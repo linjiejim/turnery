@@ -9,26 +9,26 @@ import { GithubMark } from "@/components/github-mark"
 import { Brand } from "@/components/brand"
 import { useContinue } from "@/lib/progress"
 import { REPO_URL } from "@/lib/site"
+import { learnPath } from "@/lib/learn-paths"
+import { SearchButton } from "@/components/site-search"
 import { t } from "@/lib/i18n"
 
 const NAV = [
-  { to: "/learn", label: t("学习路径", "Learning path") },
-  { to: "/teardown", label: t("案例拆解", "Teardowns") },
-  { to: "/atlas", label: t("工具图鉴", "Command atlas") },
-  { to: "/glossary", label: t("术语表", "Glossary") },
+  // Everything about learning sits under /learn: the contents, teardowns, the atlas and the glossary.
+  { to: learnPath.home, label: t("学习", "Learn") },
   { to: "/studio", label: t("工作台", "Workbench") },
   { to: "/desktop", label: t("桌面版", "Desktop app") },
 ]
 
 /**
- * Browsing pages share this 48px bar. Lessons and teardowns go full screen
- * with their own header, so the 3D viewport gets the width.
+ * Browsing pages share this 48px bar, full width so the brand lines up with the learning section's
+ * contents. Lessons and teardowns go full screen with their own bar, so the 3D viewport gets the width.
  */
 export function SiteHeader() {
   const next = useContinue()
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-12 max-w-[1200px] items-center gap-2 px-6 max-sm:px-4">
+      <div className="flex h-12 items-center gap-2 px-4">
         <Link to="/" className="mr-4 rounded-sm" aria-label={t("Turnery 首页", "Turnery home")}>
           <Brand />
         </Link>
@@ -49,6 +49,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1">
+          <SearchButton className="mr-1 max-md:mr-0" />
           {REPO_URL && (
             <IconButton label={t("GitHub 源码", "Source on GitHub")} asChild>
               <a href={REPO_URL} target="_blank" rel="noreferrer">

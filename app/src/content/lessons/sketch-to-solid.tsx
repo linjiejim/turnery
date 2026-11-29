@@ -349,7 +349,7 @@ const lesson: LessonDef<LessonState, SketchToSolid> = {
     ],
   ),
   next: {
-    to: "/teardown/mug",
+    to: "/learn/teardown/mug",
     label: t("马克杯拆解", "Mug teardown"),
     text: t("同样的思路，换成旋转、抽壳和扫掠。", "The same approach, with revolve, shell and sweep."),
   },

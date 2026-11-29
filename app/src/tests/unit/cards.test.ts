@@ -48,7 +48,7 @@ describe("图文卡 registry", () => {
     }
     for (const c of CARDS) {
       const a = availableFor(c.code)
-      if (a?.kind === "card") expect(a).toEqual({ to: `/card/${c.code}`, label: "图文", kind: "card" })
+      if (a?.kind === "card") expect(a).toEqual({ to: `/learn/card/${c.code}`, label: "图文", kind: "card" })
     }
   })
 })

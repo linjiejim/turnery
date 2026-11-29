@@ -506,7 +506,7 @@ const lesson: LessonDef<FitState, ToleranceFitsScene> = {
     ],
   ),
   next: {
-    to: "/lesson/gdt-basics",
+    to: "/learn/lesson/gdt-basics",
     label: t("GD&T 入门", "Introduction to GD&T"),
     text: t("尺寸公差只管大小，形状、方向、位置要靠几何公差。", "A size tolerance only controls size; form, orientation and location take geometric tolerances."),
   },

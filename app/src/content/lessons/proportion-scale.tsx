@@ -324,7 +324,7 @@ const lesson: LessonDef<PropState, PropScene> = {
     ],
   ),
   next: {
-    to: "/lesson/anthropometry",
+    to: "/learn/lesson/anthropometry",
     label: t("人体尺寸与百分位", "Anthropometry and percentiles"),
     text: t("手有多大、按 P5 还是 P95 定尺寸，以及为什么「平均人」并不存在。", "How big hands are, when to design for P5 or P95, and why the “average person” doesn't exist."),
   },

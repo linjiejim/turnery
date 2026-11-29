@@ -240,7 +240,7 @@ const lesson: LessonDef<DatumState, DatumPlanesScene> = {
     ],
   ),
   next: {
-    to: "/lesson/projection",
+    to: "/learn/lesson/projection",
     label: t("正投影与三视图", "Orthographic projection and three views"),
     text: t("三维的零件怎么画成二维的图纸。", "How a 3D part becomes a 2D drawing."),
   },

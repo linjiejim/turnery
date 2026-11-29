@@ -9,7 +9,7 @@ Turnery 的每节互动课由两个文件组成，放在 `app/src/content/lesson
 
 参考实现：`revolve.scene.ts` + `revolve.tsx`（最标准），`sketch-to-solid.scene.ts` + `sketch-to-solid.tsx`（交互最多）。
 
-写好后在开发服务器里打开 `/lesson/<id>` 就能试（开发模式下未注册的课按文件名打开）。上线要在 `lessons/index.ts` 里注册。
+写好后在开发服务器里打开 `/learn/lesson/<id>` 就能试（开发模式下未注册的课按文件名打开）。上线要在 `lessons/index.ts` 里注册。
 
 ## 控制器
 
@@ -97,7 +97,7 @@ npx playwright test -g <id>       # 这节课的冒烟测试
 { code: "0.3.2", load: () => import("./0.3.2") },
 ```
 
-注册后 `/card/0.3.2` 就能打开。同一个编号如果已经有互动课或拆解，学习路径优先进互动课，其次拆解，最后才是图文卡。
+注册后 `/learn/card/0.3.2` 就能打开。目录（`app/src/content/toc.ts`）按大纲编号排：同一个编号有几种课时都列出来，先互动课，其次拆解，最后图文卡。
 
 参考实现：`0.3.2.tsx`（示意图加表格），`1.5.4.tsx`（代码示例）。
 

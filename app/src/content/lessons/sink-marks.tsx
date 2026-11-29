@@ -71,7 +71,7 @@ const lesson: LessonDef<SinkState, SinkScene> = {
           <p>筋和壁交接的地方是个 T 字，塑料比壁厚。能塞进去的最大圆（内切圆）就是这里的局部厚度。厚的地方最后冷却、收缩最多，会把正面往里拉。</p>
           <p>
             筋和凸台的拔模、开模方向见
-            <Link to="/lesson/draft-analysis" className={linkCls}>
+            <Link to="/learn/lesson/draft-analysis" className={linkCls}>
               「注塑：拔模与分型线」
             </Link>
             ，这一课只看厚度。
@@ -88,7 +88,7 @@ const lesson: LessonDef<SinkState, SinkScene> = {
           </p>
           <p>
             Draft and pull direction for ribs and bosses are covered in{" "}
-            <Link to="/lesson/draft-analysis" className={linkCls}>
+            <Link to="/learn/lesson/draft-analysis" className={linkCls}>
               Injection molding: draft and parting lines
             </Link>
             ; this lesson is only about thickness.
@@ -243,7 +243,7 @@ const lesson: LessonDef<SinkState, SinkScene> = {
           </ul>
           <p>
             所以高光面的筋要按下限取，咬花面宽松一些。但咬花不是遮丑布：它要更大的拔模角，见
-            <Link to="/lesson/texture-draft" className={linkCls}>
+            <Link to="/learn/lesson/texture-draft" className={linkCls}>
               「咬花与拔模」
             </Link>
             。保压和冷却能减轻缩痕，但先把壁厚做均匀。
@@ -258,7 +258,7 @@ const lesson: LessonDef<SinkState, SinkScene> = {
           </ul>
           <p>
             So ribs behind a gloss face go to the low end, and a textured face is more forgiving. But texture isn't a cover-up: it needs more draft (see{" "}
-            <Link to="/lesson/texture-draft" className={linkCls}>
+            <Link to="/learn/lesson/texture-draft" className={linkCls}>
               Texture and draft
             </Link>
             ). Packing pressure and cooling can reduce sink, but get the wall thickness even first.
@@ -332,7 +332,7 @@ const lesson: LessonDef<SinkState, SinkScene> = {
     ],
   ),
   next: {
-    to: "/lesson/stiffness-ribs",
+    to: "/learn/lesson/stiffness-ribs",
     label: t("加强筋与刚度", "Ribs and stiffness"),
     text: t("筋只能薄，那怎么让零件够硬：筋的高度、间距和走向。", "Ribs have to stay thin, so how do you make a part stiff: rib height, spacing and direction."),
   },

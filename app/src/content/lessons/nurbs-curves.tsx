@@ -379,7 +379,7 @@ const lesson: LessonDef<NurbsState, NurbsScene> = {
     ],
   ),
   next: {
-    to: "/lesson/curve-rebuild",
+    to: "/learn/lesson/curve-rebuild",
     label: t("曲线质量与重建", "Curve quality and rebuilding"),
     text: t("点不是越多越好：用最少的点重建一条抖动的曲线。", "More points aren't better: rebuild a wobbly curve with as few points as it takes."),
   },

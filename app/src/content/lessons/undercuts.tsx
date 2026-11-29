@@ -444,7 +444,7 @@ const lesson: LessonDef<UndercutState, UndercutScene> = {
     ],
   ),
   next: {
-    to: "/lesson/snap-fits",
+    to: "/learn/lesson/snap-fits",
     label: t("卡扣", "Snap fits"),
     text: t("卡扣的钩子本身就是倒扣：怎么算应变，又怎么让它能脱模。", "A snap hook is an undercut by design: how to size its strain, and how to make it moldable."),
   },

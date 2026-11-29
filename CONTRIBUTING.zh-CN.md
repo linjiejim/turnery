@@ -68,7 +68,7 @@ node .github/scripts/pr-assets.mjs 12 before.png after.png demo.mp4   # 12 是 P
   - 任务在 3D 里完成。
   - 易错处先猜再看。
 - 最后 3 道小测，每题都有解释。
-- 开发模式下打开 `/lesson/<文件名>` 就能试；上线前在 `lessons/index.ts` 里注册。
+- 开发模式下打开 `/learn/lesson/<文件名>` 就能试；上线前在 `lessons/index.ts` 里注册。
 
 ## 写一个拆解模型
 

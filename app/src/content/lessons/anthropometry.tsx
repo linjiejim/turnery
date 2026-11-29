@@ -445,7 +445,7 @@ const lesson: LessonDef<AnthroState, AnthropometryScene> = {
     ],
   ),
   next: {
-    to: "/lesson/grip",
+    to: "/learn/lesson/grip",
     label: t("握持与把手", "Grip and handles"),
     text: t("看手的大小怎样决定把手的粗细和截面。", "See how hand size sets a handle's diameter and cross-section."),
   },

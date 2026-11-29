@@ -40,20 +40,30 @@ ssh jim-server 'ln -sfn /srv/turnery/releases/<sha7> /srv/turnery/current'
 | 文件 | 页面 |
 | --- | --- |
 | `dist/index.html` | 首页，也是未知路由的回落页 |
-| `dist/<页面>/index.html` | `learn`、`teardown`、`practice`、`atlas`、`glossary`、`studio` |
-| `dist/lesson/<id>/index.html` | 每节已注册的课 |
-| `dist/teardown/<id>/index.html` | 每个烘焙好的模型 |
-| `dist/en/…/index.html` | 上面每个页面的英文版（`/en`、`/en/learn`、`/en/lesson/<id>`……），和中文版用 `hreflang` 互指 |
-| `dist/sitemap.xml`、`dist/robots.txt` | 全部上述页面 |
-
-- 标题和描述写在 `app/src/lib/page-meta.ts`，浏览器里的 `document.title` 也用它。
-- 新加的课和模型下次构建时自动生成，不用手动维护。
-- 这些副本加载的是同一份 JS，打开后照常是单页应用。
+| `dist/<页面>/index.html` | `studio`、`desktop`，以及学习栏目的 `learn`、`learn/teardown`、`learn/atlas`、`learn/glossary` |
+| `dist/learn/<章>/index.html` | 每一章（大纲的模块，如 `learn/1.2`） |
+| `dist/learn/lesson/<id>/index.html` | 每节已注册的课 |
+| `dist/learn/card/<编号>/index.html` | 每张图文卡 |
+| `dist/learn/teardown/<id>/index.html` | 每个烘焙好的模型 |
+| `dist/en/…/index.html` | 上面每个页面的英文版（`/en`、`/en/learn`、`/en/learn/lesson/<id>`……），和中文版用 `hreflang` 互指 |
+| 旧地址 `dist/lesson/<id>/`、`card/<编号>/`、`teardown/`、`teardown/<id>/`、`atlas/`、`glossary/`（也有 `/en` 的） | 2026-11-30 学习栏目搬到 `/learn` 下之前的地址。内容是新页面那份，`canonical` 指向新地址，不进 sitemap；浏览器里由前端换到新地址，查询参数和 `#` 原样带上（`src/lib/learn-paths.ts`） |
+| `dist/sitemap.xml`、`dist/robots.txt` | 上面除了旧地址以外的全部页面 |
 
 服务器要先找 `{path}/index.html`，找不到再回落到 `/index.html`，见下面的 `try_files`。
 
 - 服务器还是旧的 `try_files {path} /index.html` 时网站照常能用，只是每个页面都拿到首页的标题。
-- 改好后用 `curl -s https://turnery.linjiejim.com/lesson/revolve | grep '<title>'` 验证，应该看到这节课的标题。
+- 改好后用 `curl -s https://turnery.linjiejim.com/learn/lesson/revolve | grep '<title>'` 验证，应该看到这节课的标题。
+
+### 旧地址要不要改成 301
+
+学习栏目搬家（2026-11-30）以后，旧地址靠上面的预渲染副本加前端跳转，不用动服务器。想让搜索引擎和不跑 JavaScript 的客户端直接拿到 301，在站点块的 `handle` 里、`try_files` 前面加：
+
+```caddyfile
+	@moved path_regexp moved ^(/en)?/(lesson/[^/]+|card/[^/]+|teardown(/[^/]+)?|atlas|glossary)/?$
+	redir @moved {re.moved.1}/learn/{re.moved.2}{?query} permanent
+```
+
+`#` 片段由浏览器自己带过去。加了以后预渲染的旧地址副本就用不到了，留着也无害。
 
 ### Caddy
 

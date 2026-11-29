@@ -15,32 +15,34 @@ test.describe("English pages", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("See how every feature")
     await expectRendered(page.locator("canvas").first(), "/en hero")
     const nav = page.getByRole("banner")
-    await expect(nav.getByRole("link", { name: "Learning path" })).toHaveAttribute("href", "/en/learn")
+    await expect(nav.getByRole("link", { name: "Learn", exact: true })).toHaveAttribute("href", "/en/learn")
     expect(await page.getByRole("main").innerText(), "the home page has no Chinese left").not.toMatch(CJK)
   })
 
-  test("/en/learn, /en/atlas, /en/glossary: the catalog is English too", async ({ page }) => {
+  test("/en/learn, its chapters, atlas and glossary: the catalog is English too", async ({ page }) => {
     for (const [path, heading] of [
-      ["/en/learn", "Learning path"],
-      ["/en/atlas", "Command atlas"],
-      ["/en/glossary", "Glossary"],
+      ["/en/learn", "Learn"],
+      ["/en/learn/1.2", "Basic features"],
+      ["/en/learn/atlas", "Command atlas"],
+      ["/en/learn/glossary", "Glossary"],
     ]) {
       await page.goto(path)
       await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible()
-      await expect(page).toHaveTitle(new RegExp(`^${heading} · Turnery`))
+      await expect(page).toHaveTitle(new RegExp(`^${heading} · (Learn · )?Turnery`))
       expect(await page.getByRole("main").innerText(), `${path} has no Chinese left`).not.toMatch(CJK)
+      expect(await page.getByRole("navigation", { name: "Contents" }).innerText(), `${path}: the contents have no Chinese left`).not.toMatch(CJK)
     }
     // Lessons are still linked from the English outline, inside /en.
     await page.goto("/en/learn")
-    await expect(page.locator(`a[href="/en/lesson/${LESSONS[0].id}"]`).first()).toBeAttached()
+    await expect(page.locator(`a[href="/en/learn/lesson/${LESSONS[0].id}"]`).first()).toBeAttached()
   })
 
-  test("/en/lesson, /en/card, /en/teardown: the course itself is English", async ({ page }) => {
-    await page.goto(`/en/lesson/${LESSONS[0].id}`)
+  test("/en/learn/lesson, card, teardown: the course itself is English", async ({ page }) => {
+    await page.goto(`/en/learn/lesson/${LESSONS[0].id}`)
     const text = page.locator("aside").first()
     await expect(text.getByRole("button", { name: /^(Next|Skip for now)$/ })).toBeVisible({ timeout: 30_000 })
     expect(await text.innerText(), "the lesson's text has no Chinese left").not.toMatch(CJK)
-    await page.goto("/en/card/0.1.4")
+    await page.goto("/en/learn/card/0.1.4")
     await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(CJK)
     // Links to the sources keep the title of the page they cite (a Chinese help page stays Chinese).
     const cardText = await page.getByRole("main").evaluate((el) => {
@@ -49,7 +51,7 @@ test.describe("English pages", () => {
       return copy.innerText
     })
     expect(cardText, "the card has no Chinese left").not.toMatch(CJK)
-    await page.goto("/en/teardown/mug")
+    await page.goto("/en/learn/teardown/mug")
     await expect(page.getByText("Mug", { exact: true }).first()).toBeVisible({ timeout: 30_000 })
   })
 
@@ -76,13 +78,13 @@ test.describe("English pages", () => {
     await page.getByRole("button", { name: /^Language/ }).click()
     await page.getByRole("menuitemradio", { name: "中文" }).click()
     await expect(page).toHaveURL(/\/learn$/)
-    await expect(page.getByRole("heading", { name: "学习路径" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "学习", exact: true })).toBeVisible()
     await page.getByRole("button", { name: /^语言/ }).click()
     await page.getByRole("menuitemradio", { name: "English" }).click()
     await expect(page).toHaveURL(/\/en\/learn$/)
     // English chosen: a Chinese address now opens its English twin.
-    await page.goto("/glossary")
-    await expect(page).toHaveURL(/\/en\/glossary$/)
+    await page.goto("/learn/glossary")
+    await expect(page).toHaveURL(/\/en\/learn\/glossary$/)
     await expect(page.getByRole("heading", { name: "Glossary", exact: true })).toBeVisible()
   })
 })

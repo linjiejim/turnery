@@ -271,7 +271,7 @@ const lesson: LessonDef<GapState, GapFlushScene> = {
       note: (
         <>
           {t("单个尺寸的公差带怎么读、孔和轴怎么配，见", "For how a single dimension's tolerance zone reads and how holes and shafts fit, see ")}
-          <Link to="/lesson/tolerance-fits" className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
+          <Link to="/learn/lesson/tolerance-fits" className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
             {t("「尺寸公差与配合」", "Dimensional tolerances and fits")}
           </Link>
           {t("。", ".")}
@@ -499,7 +499,7 @@ const lesson: LessonDef<GapState, GapFlushScene> = {
     ],
   ),
   next: {
-    to: "/lesson/electronics-layout",
+    to: "/learn/lesson/electronics-layout",
     label: t("电子件布局与开孔公差", "Electronics layout and opening tolerances"),
     text: t("同样的尺寸链，用来算外壳开孔要留多少余量。", "The same tolerance chain, used to size the clearance around housing openings."),
   },

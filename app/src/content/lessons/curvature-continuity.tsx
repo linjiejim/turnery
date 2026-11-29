@@ -295,7 +295,7 @@ const lesson: LessonDef<CurvatureState, CurvatureScene> = {
     ],
   ),
   next: {
-    to: "/lesson/zebra-stripes",
+    to: "/learn/lesson/zebra-stripes",
     label: t("斑马纹", "Zebra stripes"),
     text: t("同样的连续性，换到曲面上用反光来看。", "The same continuity, now on surfaces and judged by their reflections."),
   },

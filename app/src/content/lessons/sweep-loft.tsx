@@ -315,7 +315,7 @@ const lesson: LessonDef<SweepLoftState, SweepLoftScene> = {
     ],
   ),
   next: {
-    to: "/teardown/mug",
+    to: "/learn/teardown/mug",
     label: t("马克杯拆解", "Mug teardown"),
     text: t("杯把就是一次扫掠：看截面和路径在真实零件里怎么放。", "The handle is a single sweep: see how the profile and the path are placed in a real part."),
   },

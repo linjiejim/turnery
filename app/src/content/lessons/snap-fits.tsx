@@ -440,7 +440,7 @@ const lesson: LessonDef<SnapState, SnapScene> = {
     ],
   ),
   next: {
-    to: "/lesson/shell-split",
+    to: "/learn/lesson/shell-split",
     label: t("外观件拆件", "Splitting a styled housing"),
     text: t("卡扣和螺丝要连起来的上下壳：分在哪、止口怎么做、从哪边装。", "The two shells that snaps and screws hold together: where to split, how the lip works, which side to assemble from."),
   },

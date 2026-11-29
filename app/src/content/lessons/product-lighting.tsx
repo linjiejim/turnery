@@ -289,7 +289,7 @@ const lesson: LessonDef<LightingState, LightingScene> = {
     ],
   ),
   next: {
-    to: "/lesson/materials-finishes",
+    to: "/learn/lesson/materials-finishes",
     label: t("材质与表面处理", "Materials and finishes"),
     text: t("同一盏灯，在高光、哑光、拉丝和咬花上各是什么样。", "The same light on gloss, matte, brushed metal and texture."),
   },

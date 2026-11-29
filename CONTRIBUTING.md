@@ -89,7 +89,7 @@ Full guide (Chinese): [`docs/dev/lesson-authoring.md`](docs/dev/lesson-authoring
 - Start from `revolve` (the most standard) or `sketch-to-solid` (the most interactive).
 - 4–7 steps, one concept each: every step turns the camera to what matters, the task happens in 3D, and the easy mistake is guessed before it is shown.
 - Three quiz questions at the end, each with an explanation.
-- In dev mode open `/lesson/<file name>`; register it in `lessons/index.ts` (and its English title in `content/en/lessons.ts`) before it ships.
+- In dev mode open `/learn/lesson/<file name>`; register it in `lessons/index.ts` (and its English title in `content/en/lessons.ts`) before it ships.
 
 ## Write a teardown model
 

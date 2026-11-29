@@ -271,7 +271,7 @@ const lesson: LessonDef<SingState, SingScene> = {
     ],
   ),
   next: {
-    to: "/lesson/subd-modeling",
+    to: "/learn/lesson/subd-modeling",
     label: t("SubD 推拉造型与转 NURBS", "SubD push-pull modelling and conversion to NURBS"),
     text: t("SubD 里的星形点是另一种特殊点：转成 NURBS 后，它们周围同样要小心。", "Star points in SubD are another kind of special point, and after conversion to NURBS they need the same care."),
   },

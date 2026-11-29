@@ -273,7 +273,7 @@ const lesson: LessonDef<SubdState, SubdScene> = {
     ],
   ),
   next: {
-    to: "/lesson/shell-split",
+    to: "/learn/lesson/shell-split",
     label: t("外观件拆件与结构化", "Splitting a styled shell into parts"),
     text: t("造型转成 NURBS 之后，下一步是把一体的外观拆成能制造的零件。", "Once the form is NURBS, the next step is to split the one-piece exterior into parts that can be made."),
   },

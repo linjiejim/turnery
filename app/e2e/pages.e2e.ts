@@ -1,30 +1,28 @@
-import { LESSONS } from "../src/content/lessons/index"
 import { TERMS } from "../src/content/terms"
 import { expect, expectRendered, MODELS, test } from "./fixtures"
 
 /** The site's other pages: each opens without errors and its one main interaction works. */
 test.describe("页面", () => {
-  test("/ 首页", async ({ page }) => {
+  test("/ 首页：开始学习进学习栏目，也引导下载桌面版", async ({ page }) => {
     await page.goto("/")
     await expect(page.getByRole("heading", { level: 1 })).toContainText("看懂每一个特征")
     await expectRendered(page.locator("canvas").first(), "/ hero")
+    await expect(page.getByRole("heading", { name: "能学什么" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "下载桌面版" })).toHaveAttribute("href", "/desktop")
+    await page.getByRole("link", { name: "开始学习" }).first().click()
+    await expect(page).toHaveURL(/\/learn$/)
+    await expect(page.getByRole("heading", { name: "学习", exact: true })).toBeVisible()
   })
 
-  test("/learn 学习路径", async ({ page }) => {
-    await page.goto("/learn")
-    await expect(page.getByRole("heading", { name: "学习路径" })).toBeVisible()
-    // Every registered lesson is reachable from the outline.
-    for (const l of LESSONS) await expect(page.locator(`a[href="/lesson/${l.id}"]`).first(), `/learn links ${l.id}`).toBeAttached()
-  })
-
-  test("/teardown 案例列表", async ({ page }) => {
-    await page.goto("/teardown")
-    for (const m of MODELS) await expect(page.locator(`a[href="/teardown/${m.id}"]`), `/teardown links ${m.id}`).toBeVisible()
+  test("/learn/teardown 案例列表", async ({ page }) => {
+    await page.goto("/learn/teardown")
+    const main = page.getByRole("main")
+    for (const m of MODELS) await expect(main.locator(`a[href="/learn/teardown/${m.id}"]`), `/learn/teardown links ${m.id}`).toBeVisible()
     // Thumbnails are rendered in the browser from the baked GLBs.
-    await expect(page.locator(`a[href="/teardown/${MODELS[0].id}"] img`)).toBeVisible()
+    await expect(main.locator(`a[href="/learn/teardown/${MODELS[0].id}"] img`)).toBeVisible()
   })
 
-  test("未知地址显示 404，旧的 /practice 跳到学习路径", async ({ page }) => {
+  test("未知地址显示 404，旧的 /practice 跳到学习", async ({ page }) => {
     await page.goto("/no-such-page")
     await expect(page.getByText("没有这个页面")).toBeVisible()
     await page.getByRole("link", { name: "回到首页" }).click()
@@ -33,8 +31,8 @@ test.describe("页面", () => {
     await expect(page).toHaveURL(/\/learn$/)
   })
 
-  test("/atlas 工具图鉴", async ({ page }) => {
-    await page.goto("/atlas")
+  test("/learn/atlas 工具图鉴", async ({ page }) => {
+    await page.goto("/learn/atlas")
     await expect(page.getByRole("heading", { name: "工具图鉴" })).toBeVisible()
     const card = page.getByRole("main").getByRole("button").filter({ has: page.locator("canvas") }).first()
     await expectRendered(card.locator("canvas"), "/atlas card")
@@ -48,8 +46,8 @@ test.describe("页面", () => {
     await expect(drawer).toBeHidden()
   })
 
-  test("/glossary 术语表", async ({ page }) => {
-    await page.goto("/glossary")
+  test("/learn/glossary 术语表", async ({ page }) => {
+    await page.goto("/learn/glossary")
     await expect(page.getByRole("heading", { name: "术语表" })).toBeVisible()
     await expect(page.getByRole("tab", { name: /^命令/ })).toHaveAttribute("aria-selected", "true")
     await expect(page.getByRole("tabpanel").getByText("SOLIDWORKS").first()).toBeVisible()

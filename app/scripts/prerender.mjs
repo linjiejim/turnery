@@ -8,12 +8,17 @@
  * page's <title>, description, canonical URL and Open Graph / Twitter tags:
  *
  *   dist/index.html                      home (also the fallback for unknown routes)
- *   dist/learn/index.html                top-level pages
- *   dist/lesson/<id>/index.html          every registered lesson
- *   dist/teardown/<id>/index.html        every baked model
- *   dist/en/…/index.html                 the English twin of every top-level page
+ *   dist/learn/index.html                the fixed pages (learn, learn/teardown, learn/atlas, …)
+ *   dist/learn/<chapter>/index.html      every chapter (curriculum module: learn/1.2)
+ *   dist/learn/lesson/<id>/index.html    every registered lesson
+ *   dist/learn/card/<code>/index.html    every card
+ *   dist/learn/teardown/<id>/index.html  every baked model
+ *   dist/en/…/index.html                 the English twin of every page
  *
- * plus dist/sitemap.xml and dist/robots.txt. The copies load the same
+ * plus dist/sitemap.xml and dist/robots.txt. Addresses from before the learning section (/lesson/<id>,
+ * /card/<code>, /teardown, /atlas, /glossary, each also under /en) get a copy of the page they moved to,
+ * with its canonical link: link previews still work, search engines take the new address, and the app
+ * moves the browser on (App.tsx). They stay out of the sitemap. The copies load the same
  * bundle, so the app takes over as usual. The server must try
  * `{path}/index.html` before falling back to /index.html (docs/deploy.md).
  *
@@ -38,6 +43,7 @@ const load = async (file) => {
 }
 
 const meta = await load("src/lib/page-meta.ts")
+const { movedPath } = await load("src/lib/learn-paths.ts")
 // Both languages in one run: the English lesson and card titles come in here (on the site, only /en pages load them).
 meta.setEnglishTitles(await load("src/content/en/all.ts"))
 const { localizeIndex } = await load("src/content/en/teardowns.ts")
@@ -62,10 +68,26 @@ const pages = [
   ...fixed.map((p) => ({ path: enPath(p), ...meta.staticPages("en")[p], lang: "en", twin: p })),
   // Lessons, cards and teardowns: English titles from the catalog (their bodies are still Chinese, and
   // their descriptions say so), each paired with its Chinese page.
-  ...meta.lessonPaths().flatMap((p) => twins(p, (lang) => meta.lessonPageMeta(p.slice("/lesson/".length), lang))),
-  ...Object.values(models).flatMap((m) => twins(`/teardown/${m.id}`, (lang) => meta.teardownPageMeta(lang === "en" ? modelsEn[m.id] : m, lang))),
-  ...meta.cardPaths().flatMap((p) => twins(p, (lang) => meta.cardPageMeta(p.slice("/card/".length), lang))),
+  ...meta.chapterPaths().flatMap((p) => twins(p, (lang) => meta.chapterPageMeta(p.slice("/learn/".length), lang))),
+  ...meta.lessonPaths().flatMap((p) => twins(p, (lang) => meta.lessonPageMeta(p.slice("/learn/lesson/".length), lang))),
+  ...Object.values(models).flatMap((m) => twins(`/learn/teardown/${m.id}`, (lang) => meta.teardownPageMeta(lang === "en" ? modelsEn[m.id] : m, lang))),
+  ...meta.cardPaths().flatMap((p) => twins(p, (lang) => meta.cardPageMeta(p.slice("/learn/card/".length), lang))),
 ]
+
+/** The address a page had before the learning section, if it had another one (checked against the app's own table). */
+function oldPath(p) {
+  const en = p.startsWith("/en/")
+  const bare = en ? p.slice("/en".length) : p
+  const m = bare.match(/^\/learn\/((?:lesson|card|teardown)(?:\/[^/]+)?|atlas|glossary)$/)
+  if (!m) return null
+  const old = `/${m[1]}`
+  if (movedPath(old) !== bare) throw new Error(`prerender: ${old} doesn't move to ${bare} (lib/learn-paths.ts)`)
+  return en ? `/en${old}` : old
+}
+const moved = pages.flatMap((page) => {
+  const old = oldPath(page.path)
+  return old ? [{ old, page }] : []
+})
 for (const p of pages) {
   if (!/^\/([\w.-]+(\/[\w.-]+)*)?$/.test(p.path) || p.path.includes("..")) throw new Error(`prerender: unsafe path ${p.path}`)
   if (!p.description) throw new Error(`prerender: no description for ${p.path}`)
@@ -119,10 +141,15 @@ function render(page) {
     .replace("</head>", `  ${BEGIN}\n    ${tags.join("\n    ")}\n    ${END}\n  </head>`)
 }
 
+const dirOf = (p) => (p === "/" ? dist : path.join(dist, ...p.split("/").filter(Boolean)))
 for (const page of pages) {
-  const dir = page.path === "/" ? dist : path.join(dist, ...page.path.split("/").filter(Boolean))
-  await mkdir(dir, { recursive: true })
-  await writeFile(path.join(dir, "index.html"), render(page))
+  await mkdir(dirOf(page.path), { recursive: true })
+  await writeFile(path.join(dirOf(page.path), "index.html"), render(page))
+}
+for (const { old, page } of moved) {
+  if (!/^\/([\w.-]+(\/[\w.-]+)*)?$/.test(old) || old.includes("..")) throw new Error(`prerender: unsafe path ${old}`)
+  await mkdir(dirOf(old), { recursive: true })
+  await writeFile(path.join(dirOf(old), "index.html"), render(page))
 }
 
 const sitemap = [
@@ -135,4 +162,4 @@ const sitemap = [
 await writeFile(path.join(dist, "sitemap.xml"), sitemap)
 await writeFile(path.join(dist, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${absolute("/sitemap.xml")}\n`)
 
-console.log(`prerender: ${pages.length} pages, sitemap.xml, robots.txt`)
+console.log(`prerender: ${pages.length} pages, ${moved.length} moved addresses, sitemap.xml, robots.txt`)

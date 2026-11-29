@@ -12,9 +12,12 @@ import { ConceptTerm } from "@/components/concept-term"
 import { Quiz } from "@/components/lesson-ui"
 import { cardQuizKey, markDone, markVisited, recordQuiz, useProgress } from "@/lib/progress"
 import { useModelIndex } from "@/lib/use-async"
-import { CARDS, cardMeta } from "@/content/cards"
+import { cardMeta } from "@/content/cards"
 import type { CardDef } from "@/content/cards/types"
-import { lessonById, placeOf } from "@/content/curriculum"
+import { lessonById } from "@/content/curriculum"
+import { chapterOfItem, neighbours, stageLabel, stageOf, type TocItem } from "@/content/toc"
+import { KIND_LABEL } from "@/components/learn/kinds"
+import { learnPath } from "@/lib/learn-paths"
 import { lessonMeta } from "@/content/lessons"
 import { isEn, t } from "@/lib/i18n"
 
@@ -43,7 +46,7 @@ export function CardPage() {
   if (!meta)
     return (
       <div className="grid min-h-[60dvh] place-items-center">
-        <StateView kind="empty" title={t("没有这张图文卡", "No such card")} action={<Link to="/learn">{t("回到学习路径", "Back to the learning path")}</Link>} />
+        <StateView kind="empty" title={t("没有这张图文卡", "No such card")} action={<Link to={learnPath.home}>{t("回到学习首页", "Back to Learn")}</Link>} />
       </div>
     )
   if (failed === meta.code)
@@ -69,14 +72,6 @@ export function CardPage() {
   return <CardReader key={def.code} def={def} />
 }
 
-/** Cards in the same curriculum module, in order: the reader's 上一张 / 下一张. */
-function siblings(code: string) {
-  const place = placeOf(code)
-  const inModule = (place?.module.lessons ?? []).map((l) => l.id).filter((id) => CARDS.some((c) => c.code === id))
-  const i = inModule.indexOf(code)
-  return { prev: i > 0 ? inModule[i - 1] : undefined, next: i >= 0 && i < inModule.length - 1 ? inModule[i + 1] : undefined }
-}
-
 /** Reading styles for section bodies, so card files stay plain <p>, <ul>, <code>. */
 const prose =
   "space-y-3 text-reading [&_code]:rounded-xs [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-small [&_li]:pl-0.5 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5"
@@ -87,8 +82,11 @@ function CardReader({ def }: { def: CardDef }) {
   const progress = useProgress()
   const [quizDone, setQuizDone] = React.useState(false)
   const entry = lessonById(def.code)
-  const place = placeOf(def.code)
-  const { prev, next } = siblings(def.code)
+  const here = learnPath.card(def.code)
+  const chapter = chapterOfItem(here)
+  const stage = chapter && stageOf(chapter)
+  // The items either side in the contents, whatever their kind.
+  const { prev, next } = neighbours(here)
   const done = progress.done.includes(def.code)
 
   React.useEffect(() => markVisited(def.code), [def.code])
@@ -113,16 +111,19 @@ function CardReader({ def }: { def: CardDef }) {
   return (
     <Page width="narrow" className="mx-auto pb-16">
       <nav aria-label={t("所在位置", "Breadcrumb")} className="flex flex-wrap items-center gap-x-1.5 text-small text-muted-foreground">
-        <Link to={`/learn#${def.code}`} className="flex items-center gap-1 hover:text-foreground">
-          <ArrowLeft className="size-3.5" />
-          {t("学习路径", "Learning path")}
+        <Link to={learnPath.home} className="hover:text-foreground">
+          {t("学习", "Learn")}
         </Link>
-        {place && (
+        {stage && chapter && (
           <>
             <span className="text-faint-foreground">/</span>
-            <span>{place.track.title.split(/[：:]/)[0]}</span>
+            <Link to={`${learnPath.home}#${stage.id}`} className="hover:text-foreground">
+              {stageLabel(stage)}
+            </Link>
             <span className="text-faint-foreground">/</span>
-            <span>{place.module.title}</span>
+            <Link to={chapter.to} className="hover:text-foreground">
+              {chapter.title}
+            </Link>
           </>
         )}
       </nav>
@@ -221,17 +222,17 @@ function CardReader({ def }: { def: CardDef }) {
             disabled={!quizDone}
             onClick={() => {
               markDone(def.code)
-              navigate(next ? `/card/${next}` : `/learn#${def.code}`)
+              navigate(next?.to ?? chapter?.to ?? learnPath.home)
             }}
           >
-            {next ? t("完成，下一张", "Done, next card") : t("完成本卡", "Finish this card")}
+            {next ? t("完成，下一节", "Done, next") : t("完成本卡", "Finish this card")}
           </Button>
           {!quizDone && <span className="text-small text-muted-foreground">{t("答完小测后可以完成", "Finish the quiz first")}</span>}
         </div>
         {(prev || next) && (
           <div className="mt-6 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-            {prev ? <Pager code={prev} dir="prev" /> : <span className="max-sm:hidden" />}
-            {next && <Pager code={next} dir="next" />}
+            {prev ? <Pager item={prev} dir="prev" /> : <span className="max-sm:hidden" />}
+            {next && <Pager item={next} dir="next" />}
           </div>
         )}
       </footer>
@@ -272,11 +273,10 @@ function CardTableView({ table }: { table: NonNullable<CardDef["table"]> }) {
   )
 }
 
-function Pager({ code, dir }: { code: string; dir: "prev" | "next" }) {
-  const entry = lessonById(code)
+function Pager({ item, dir }: { item: TocItem; dir: "prev" | "next" }) {
   return (
     <Link
-      to={`/card/${code}`}
+      to={item.to}
       className={cn(
         "flex flex-col gap-0.5 rounded-lg border p-3 transition-colors duration-(--duration-fast) hover:bg-accent",
         dir === "next" && "items-end text-right max-sm:items-start max-sm:text-left",
@@ -284,12 +284,11 @@ function Pager({ code, dir }: { code: string; dir: "prev" | "next" }) {
     >
       <span className="flex items-center gap-1 text-small text-muted-foreground">
         {dir === "prev" && <ArrowLeft className="size-3.5" />}
-        {dir === "prev" ? t("上一张", "Previous") : t("下一张", "Next")}
+        {dir === "prev" ? t("上一节", "Previous") : t("下一节", "Next")}
         {dir === "next" && <ArrowRight className="size-3.5" />}
       </span>
-      <span className="text-body font-medium">
-        {entry?.title ?? code}
-      </span>
+      <span className="text-body font-medium">{item.title}</span>
+      <span className="text-caption text-faint-foreground">{KIND_LABEL[item.kind]}</span>
     </Link>
   )
 }
@@ -299,15 +298,15 @@ function Related({ def }: { def: CardDef }) {
   const items = [
     ...(def.related?.lessons ?? []).flatMap((id) => {
       const l = lessonMeta(id)
-      return l ? [{ to: `/lesson/${l.id}`, label: t("互动课", "Lesson"), title: l.title }] : []
+      return l ? [{ to: `/learn/lesson/${l.id}`, label: t("互动课", "Lesson"), title: l.title }] : []
     }),
     ...(def.related?.teardowns ?? []).flatMap((id) => {
       const m = models.find((x) => x.id === id)
-      return m ? [{ to: `/teardown/${m.id}`, label: t("拆解", "Teardown"), title: m.title }] : []
+      return m ? [{ to: `/learn/teardown/${m.id}`, label: t("拆解", "Teardown"), title: m.title }] : []
     }),
     ...(def.related?.cards ?? []).flatMap((code) => {
       const l = lessonById(code)
-      return l ? [{ to: `/card/${code}`, label: t("图文", "Card"), title: l.title }] : []
+      return l ? [{ to: `/learn/card/${code}`, label: t("图文", "Card"), title: l.title }] : []
     }),
   ]
   if (!items.length) return null

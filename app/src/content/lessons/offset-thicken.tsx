@@ -288,7 +288,7 @@ const lesson: LessonDef<OffsetState, OffsetScene> = {
     ],
   ),
   next: {
-    to: "/lesson/fillet-shell-order",
+    to: "/learn/lesson/fillet-shell-order",
     label: t("先圆角，还是先抽壳", "Fillet first, or shell first?"),
     text: t("同一个道理落到实体上：特征顺序决定内侧圆角是 R − t，还是根本做不出来。", "The same rule on a solid: the feature order decides whether the inside fillet is R − t or can't be built at all."),
   },

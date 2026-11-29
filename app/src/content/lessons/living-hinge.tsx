@@ -336,7 +336,7 @@ const lesson: LessonDef<HingeState, LivingHingeScene> = {
     ],
   ),
   next: {
-    to: "/lesson/electronics-layout",
+    to: "/learn/lesson/electronics-layout",
     label: t("电子件布局与开孔公差", "PCB layout and opening tolerances"),
     text: t("把电路板、电池和接口装进外壳。", "Fit the board, the battery and the connector into the housing."),
   },

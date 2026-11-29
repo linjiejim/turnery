@@ -1,5 +1,5 @@
 import { loadIndex } from "@/three/model-index"
-import { cardPageMeta, documentTitle, lessonPageMeta, STATIC_PAGES, teardownPageMeta } from "@/lib/page-meta"
+import { cardPageMeta, chapterPageMeta, documentTitle, lessonPageMeta, STATIC_PAGES, teardownPageMeta } from "@/lib/page-meta"
 
 let shown: string | null = null
 
@@ -15,15 +15,17 @@ export function syncDocumentTitle(pathname: string) {
   const set = (title: string | null | undefined) => {
     if (shown === path) document.title = documentTitle(title)
   }
-  const lesson = path.match(/^\/lesson\/([^/]+)$/)
-  const teardown = path.match(/^\/teardown\/([^/]+)$/)
-  const card = path.match(/^\/card\/([^/]+)$/)
+  const lesson = path.match(/^\/learn\/lesson\/([^/]+)$/)
+  const teardown = path.match(/^\/learn\/teardown\/([^/]+)$/)
+  const card = path.match(/^\/learn\/card\/([^/]+)$/)
+  const chapter = path.match(/^\/learn\/(\d+\.\d+)$/)
   if (lesson) set(lessonPageMeta(decodeURIComponent(lesson[1]))?.title)
   else if (card) set(cardPageMeta(decodeURIComponent(card[1]))?.title)
+  else if (chapter) set(chapterPageMeta(chapter[1])?.title)
   else if (teardown) {
     // The index is usually cached already; until it arrives, keep the current (often prerendered) title.
     const id = decodeURIComponent(teardown[1])
-    const fallback = STATIC_PAGES["/teardown"].title
+    const fallback = STATIC_PAGES["/learn/teardown"].title
     loadIndex().then(
       (index) => set(index[id] ? teardownPageMeta(index[id]).title : fallback),
       () => set(fallback),

@@ -335,7 +335,7 @@ const lesson: LessonDef<ElecState, ElectronicsLayoutScene> = {
     ],
   ),
   next: {
-    to: "/lesson/disassembly",
+    to: "/learn/lesson/disassembly",
     label: t("可拆解与回收", "Design for disassembly"),
     text: t("装得进去以后，还要拆得开、分得清。", "Once it goes together, it also has to come apart and sort cleanly."),
   },

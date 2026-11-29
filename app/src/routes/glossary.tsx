@@ -117,12 +117,12 @@ function Concepts() {
                   {(lessons.length > 0 || ms.length > 0) && (
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {lessons.map((l) => (
-                        <Link key={l.id} to={`/lesson/${l.id}`} className="rounded-sm border px-2 py-0.5 text-small hover:bg-accent">
+                        <Link key={l.id} to={`/learn/lesson/${l.id}`} className="rounded-sm border px-2 py-0.5 text-small hover:bg-accent">
                           {t("课", "Lesson")} · {l.title}
                         </Link>
                       ))}
                       {ms.map((m) => (
-                        <Link key={m.id} to={`/teardown/${m.id}`} className="rounded-sm border px-2 py-0.5 text-small hover:bg-accent">
+                        <Link key={m.id} to={`/learn/teardown/${m.id}`} className="rounded-sm border px-2 py-0.5 text-small hover:bg-accent">
                           {t("拆解", "Teardown")} · {m.title}
                         </Link>
                       ))}

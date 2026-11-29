@@ -301,7 +301,7 @@ const lesson: LessonDef<PatchState, PatchScene> = {
     ],
   ),
   next: {
-    to: "/lesson/singularities",
+    to: "/learn/lesson/singularities",
     label: t("四边面、奇点与收敛点", "Four-sided patches, poles and singular points"),
     text: t("角片和圆顶为什么要尽量做成四边面，收敛到一点会出什么问题。", "Why corner patches and domes should be four-sided wherever possible, and what goes wrong when a surface collapses to a point."),
   },

@@ -440,7 +440,7 @@ const lesson: LessonDef<CostState, ProcessScene> = {
     ],
   ),
   next: {
-    to: "/lesson/print-overhang",
+    to: "/learn/lesson/print-overhang",
     label: t("3D 打印：悬垂与摆放方向", "3D printing: overhangs and orientation"),
     text: t("选了打印，下一步是让零件不用支撑也能打出来。", "Once you've chosen printing, the next step is a part that prints without supports."),
   },

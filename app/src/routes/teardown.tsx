@@ -25,6 +25,10 @@ import { BakedAssemblyScene, BakedPartScene, type BakedState, type FaceStats } f
 import type { Viewer } from "@/three/viewer"
 import { isEn, t } from "@/lib/i18n"
 import { featureNameEn } from "@/content/ops"
+import { chapterOfItem } from "@/content/toc"
+import { ContentsButton } from "@/components/learn/learn-layout"
+import { SiteSearch } from "@/components/site-search"
+import { learnPath } from "@/lib/learn-paths"
 
 /**
  * A feature's name as shown: the models name features like 「拉伸2」, which on English pages reads
@@ -87,7 +91,7 @@ export function TeardownIndex() {
 function ModelCard({ model }: { model: ModelIndexEntry }) {
   const src = useBakedThumbnail(model.id)
   return (
-    <Link to={`/teardown/${model.id}`} className="group flex flex-col overflow-hidden rounded-lg border transition-colors duration-(--duration-fast) hover:border-input">
+    <Link to={`/learn/teardown/${model.id}`} className="group flex flex-col overflow-hidden rounded-lg border transition-colors duration-(--duration-fast) hover:border-input">
       <div className="aspect-[4/3] bg-scene">{src && <img src={src} alt="" className="size-full object-contain" />}</div>
       <div className="flex flex-1 flex-col gap-1 border-t p-3">
         <div className="flex items-center gap-2">
@@ -120,7 +124,7 @@ export function TeardownPage() {
   if (manifest.error || !manifest.data)
     return (
       <div className="grid h-dvh place-items-center">
-        <StateView kind="empty" title={t("没有这个案例", "No such teardown")} action={<Link to="/teardown">{t("回到案例列表", "Back to teardowns")}</Link>} />
+        <StateView kind="empty" title={t("没有这个案例", "No such teardown")} action={<Link to={learnPath.teardowns}>{t("回到案例列表", "Back to teardowns")}</Link>} />
       </div>
     )
   const m = manifest.data as Manifest
@@ -143,10 +147,18 @@ function Shell({
   children: React.ReactNode
 }) {
   const navigate = useNavigate()
+  // Back to the chapter it is listed in; the teardown list if the contents don't have it.
+  const { id = "" } = useParams()
+  const chapter = chapterOfItem(learnPath.teardown(id))
   return (
     <div className="flex h-dvh flex-col bg-background">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2">
-        <IconButton label={t("返回案例列表", "Back to teardowns")} onClick={() => navigate("/teardown")}>
+      <SiteSearch />
+      <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
+        <ContentsButton />
+        <IconButton
+          label={chapter ? t(`返回「${chapter.title}」`, `Back to ${chapter.title}`) : t("返回案例列表", "Back to teardowns")}
+          onClick={() => navigate(chapter?.to ?? learnPath.teardowns)}
+        >
           <ArrowLeft />
         </IconButton>
         <span className="truncate text-body font-semibold">{title}</span>
@@ -739,7 +751,7 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
               <p className="mt-4 text-reading">{sel.note}</p>
               {sel.model && (
                 <Button asChild variant="secondary" size="sm" className="mt-4">
-                  <Link to={`/teardown/${sel.model}`}>{t("看这个零件的特征树", "See this part's feature tree")}</Link>
+                  <Link to={`/learn/teardown/${sel.model}`}>{t("看这个零件的特征树", "See this part's feature tree")}</Link>
                 </Button>
               )}
             </>

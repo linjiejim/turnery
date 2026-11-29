@@ -12,6 +12,7 @@ import { ParamSlider } from "@/components/param-slider"
 import { OpIcon } from "@/components/op-icon"
 import { OPS, SOFTWARE, type Op, type OpCategory, type OpId } from "@/content/ops"
 import { demoDefaults, demoFor, type Demo } from "@/content/demos"
+import { codeHref } from "@/content/toc"
 import { availableFor, lessonById } from "@/content/curriculum"
 import { useModelIndex } from "@/lib/use-async"
 import { acquireSnapshotter, releaseSnapshotter } from "@/three/snapshot"
@@ -223,14 +224,14 @@ function Related({ op }: { op: Op }) {
         {lessons.map((l) => {
           const avail = availableFor(l.id)
           return (
-            <Link key={l.id} to={avail?.to ?? `/learn#${l.id}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-body hover:bg-accent">
+            <Link key={l.id} to={avail?.to ?? codeHref(l.id)} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-body hover:bg-accent">
               <span className="min-w-0 flex-1">{l.title}</span>
               {avail ? <Badge tone="info">{isEn ? KIND_EN[avail.kind] : avail.label}</Badge> : <span className="shrink-0 text-caption text-faint-foreground">{t("规划中", "Planned")}</span>}
             </Link>
           )
         })}
         {models.map((m) => (
-          <Link key={m.id} to={`/teardown/${m.id}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-body hover:bg-accent">
+          <Link key={m.id} to={`/learn/teardown/${m.id}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-body hover:bg-accent">
             <Badge tone="info" className={cn("justify-center", !isEn && "w-10")}>
               {t("拆解", "Teardown")}
             </Badge>

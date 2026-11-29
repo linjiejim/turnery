@@ -345,7 +345,7 @@ const lesson: LessonDef<RibState, StiffnessScene> = {
     ],
   ),
   next: {
-    to: "/lesson/living-hinge",
+    to: "/learn/lesson/living-hinge",
     label: t("活动铰链", "Living hinges"),
     text: t("反过来：故意做一处很薄、很软的地方让它弯。", "The other way round: a spot made thin and flexible on purpose, so it bends."),
   },

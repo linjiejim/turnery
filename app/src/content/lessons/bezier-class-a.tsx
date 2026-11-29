@@ -395,7 +395,7 @@ const lesson: LessonDef<ClassAState, ClassAScene> = {
     ],
   ),
   next: {
-    to: "/lesson/zebra-stripes",
+    to: "/learn/lesson/zebra-stripes",
     label: t("斑马纹", "Zebra stripes"),
     text: t("用反光检查曲面质量，盲测找出 G2。", "Judge surfaces by their reflections, and pick out G2 in a blind test."),
   },

@@ -333,7 +333,7 @@ const lesson: LessonDef<DfmState, DfmScene> = {
     ],
   ),
   next: {
-    to: "/lesson/draft-analysis",
+    to: "/learn/lesson/draft-analysis",
     label: t("注塑：拔模与分型线", "Injection molding: draft and parting lines"),
     text: t("回到基础：拔模角、纹理和分型线的规则。", "Back to the basics: the rules for draft angles, textures and parting lines."),
   },

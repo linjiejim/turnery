@@ -313,7 +313,7 @@ const lesson: LessonDef<TexState, TextureDraftScene> = {
     ],
   ),
   next: {
-    to: "/lesson/draft-analysis",
+    to: "/learn/lesson/draft-analysis",
     label: t("注塑：拔模与分型线", "Injection molding: draft and parting lines"),
     text: t("把整个零件拿来做拔模分析，再看分型线和倒扣。", "Run a draft analysis on a whole part, then look at the parting line and undercuts."),
   },

@@ -354,7 +354,7 @@ const lesson: LessonDef<DomeState, ButtonFeelScene> = {
     ],
   ),
   next: {
-    to: "/lesson/reach-vision",
+    to: "/learn/lesson/reach-vision",
     label: t("视线与可达范围", "Sight lines and reach"),
     text: t("按键放在哪里，才看得见、够得着。", "Where to put the buttons so they can be seen and reached."),
   },

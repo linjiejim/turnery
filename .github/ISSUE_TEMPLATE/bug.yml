@@ -20,7 +20,7 @@ body:
     attributes:
       label: Version or page · 版本或页面
       description: The desktop app's version (Turnery → About), or the page link and step. · 桌面版版本号（Turnery → 关于），或出问题的页面链接和第几步。
-      placeholder: Turnery 0.11.1 · or · https://turnery.linjiejim.com/teardown/mug step 9
+      placeholder: Turnery 0.11.1 · or · https://turnery.linjiejim.com/learn/teardown/mug step 9
     validations:
       required: true
   - type: textarea
