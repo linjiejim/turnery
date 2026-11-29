@@ -12,7 +12,9 @@ import { inside } from "../../../app/src/desktop/core/project"
 import { PART_EXT, PRODUCT, type CallContext, type ExportFormat, type KernelCall, type LookRequest, type MenuAction, type PickInfo, type RecentProject, type Snapshot } from "../../../app/src/desktop/core/protocol"
 import { addRecentProject, adoptLegacyHome, clearEngineInfo, HOME, PROJECTS_DIR, projectStamp, readRecent, readRecentProjects, readSettings, writeAppInfo, writeEngineInfo, writeSettings } from "../engine/home"
 import { startEngine } from "../engine/host"
-import { setLang, tm } from "./lang"
+import { currentLang, setLang, tm } from "./lang"
+import { SITE_URL } from "../../../app/src/lib/site"
+import { learnPath } from "../../../app/src/lib/learn-paths"
 import { agentLang, setAgentLang } from "../../../app/src/lib/agent-lang"
 import { serveEngine } from "../engine/rpc"
 import { agentSetup } from "./setup"
@@ -570,7 +572,8 @@ function refreshMenu() {
   const paths = readRecent()
     .filter((p) => existsSync(p) && !projects.some((r) => inside(r.root, p)))
     .slice(0, 10)
-  const key = [...projects.map((p) => p.root), "", ...paths].join("\n")
+  // The language is part of it: a window switching language must rebuild the menu even with the same recent files.
+  const key = [currentLang(), ...projects.map((p) => p.root), "", ...paths].join("\n")
   if (key === menuKey) return
   menuKey = key
   const tilde = (p: string) => p.replace(os.homedir(), "~")
@@ -666,10 +669,21 @@ function refreshMenu() {
       ],
     },
     { role: "windowMenu" },
-    { role: "help", submenu: [{ label: tm("接入 Agent…", "Connect an agent…"), click: () => send("agent-setup") }] },
+    {
+      role: "help",
+      submenu: [
+        { label: tm("接入 Agent…", "Connect an agent…"), click: () => send("agent-setup") },
+        { type: "separator" },
+        // The course on the website, in the window's language: opens in the browser.
+        { label: tm("在线学习建模", "Learn modeling online"), click: () => void shell.openExternal(learnUrl(currentLang())) },
+      ],
+    },
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
+
+/** The learning section of the website in a language: https://turnery.linjiejim.com/learn, or /en/learn. */
+export const learnUrl = (lang: "zh" | "en") => `${SITE_URL}${lang === "en" ? "/en" : ""}${learnPath.home}`
 
 // ------------------------------------------------------------------------ IPC
 
@@ -680,6 +694,8 @@ function wireIpc() {
   ipcMain.handle("turnery:set-language", (e, lang: unknown) => {
     const l = lang === "en" ? "en" : lang === "zh" ? "zh" : null
     if (!l) return
+    // Before TURNERY_LANG changes below: until the window first says, the menus' language comes from it.
+    const changed = setLang(l)
     // What agents read follows the window: live here, and for the next `turnery mcp` and CLI through
     // the settings (lang-boot.ts).
     if (agentLang() !== l) {
@@ -687,7 +703,7 @@ function wireIpc() {
       process.env.TURNERY_LANG = l
     }
     if (readSettings().lang !== l) writeSettings({ ...readSettings(), lang: l })
-    if (!setLang(l)) return
+    if (!changed) return
     refreshMenu()
     for (const w of BrowserWindow.getAllWindows()) if (w.webContents !== e.sender && !w.webContents.isLoading()) w.webContents.reload()
   })
