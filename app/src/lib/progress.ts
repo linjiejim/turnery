@@ -5,12 +5,19 @@ import { ALL_LESSONS } from "@/content/curriculum"
 import { t } from "@/lib/i18n"
 
 /**
- * Learning progress, kept locally (no account in the prototype).
- * Lessons and 图文卡 are marked done by curriculum id ("1.1.3"); teardowns by
- * model id. Quiz records are keyed by lesson id, or `card:<code>` for cards.
+ * Learning progress, kept locally. Lessons and 图文卡 are marked done by curriculum id ("1.1.3");
+ * teardowns by model id; workbench practices by `practice:<id>`. Quiz records are keyed by lesson id,
+ * or `card:<code>` for cards. With the optional account (src/auth/), what is done also syncs: see
+ * "The account's copy" below.
  */
 type QuizRecord = { score: number; total: number; at: number }
-type Progress = { done: string[]; last?: string; quiz?: Record<string, QuizRecord[]> }
+type Progress = {
+  done: string[]
+  /** When each was finished (ms), for the account's copy. Older progress has none: it counts as now. */
+  doneAt?: Record<string, number>
+  last?: string
+  quiz?: Record<string, QuizRecord[]>
+}
 
 const KEY = "arbor:progress"
 /** Before the site was called Arbor: read once, moved to KEY, then removed. The key keeps the `arbor:` prefix after the rename to Turnery, so nobody loses progress. */
@@ -42,7 +49,106 @@ function write(p: Progress) {
 
 export function markDone(id: string) {
   const p = read()
-  if (!p.done.includes(id)) write({ ...p, done: [...p.done, id], last: id })
+  if (p.done.includes(id)) return
+  const at = Date.now()
+  write({ ...p, done: [...p.done, id], doneAt: { ...p.doneAt, [id]: at }, last: id })
+  const key = toAccountKey(id)
+  if (key) changeListeners.forEach((l) => l(key, at))
+}
+
+// ---------------------------------------------------------------- the account's copy
+
+/*
+ * The account center keeps, per site and person, `done: { key: when }` (Ohmwork's worker/README.md):
+ * keys are 1–128 of lowercase letters, digits and `. _ / -`. Outline codes and model ids fit as they
+ * are; a practice's `practice:<id>` becomes `practice/<id>`. Quiz records (and the reviews due they
+ * drive) and "where you were" stay on this device: the account has no place for them.
+ */
+export type DoneMap = Record<string, number>
+export type PendingChanges = Record<string, number | null>
+
+const OWNER_KEY = "turnery:progress-owner"
+const PENDING_KEY = "turnery:progress-pending"
+const ACCOUNT_KEY = /^[a-z0-9][a-z0-9._/-]{0,127}$/
+const changeListeners = new Set<(key: string, value: number | null) => void>()
+
+/** A progress id as the account center's key, or null when it can't be one (it stays local). */
+export function toAccountKey(id: string): string | null {
+  const key = id.startsWith("practice:") ? `practice/${id.slice("practice:".length)}` : id
+  return ACCOUNT_KEY.test(key) ? key : null
+}
+export const fromAccountKey = (key: string) => (key.startsWith("practice/") ? `practice:${key.slice("practice/".length)}` : key)
+
+/** What is done here, as the account keeps it. */
+export function readDoneSnapshot(): DoneMap {
+  const p = read()
+  const now = Date.now()
+  const out: DoneMap = {}
+  for (const id of p.done) {
+    const key = toAccountKey(id)
+    if (key) out[key] = p.doneAt?.[id] ?? now
+  }
+  return out
+}
+
+/**
+ * The account's copy becomes what is done here (signed in, after merging): ids the account can't hold
+ * stay, as do the quiz records and where you were. No change events: this didn't happen here.
+ */
+export function replaceProgress(done: DoneMap, owner: string) {
+  setProgressOwner(owner)
+  const p = read()
+  const local = p.done.filter((id) => !toAccountKey(id))
+  const ids = Object.keys(done).map(fromAccountKey)
+  const doneAt: Record<string, number> = {}
+  for (const [key, at] of Object.entries(done)) doneAt[fromAccountKey(key)] = at
+  for (const id of local) if (p.doneAt?.[id]) doneAt[id] = p.doneAt[id]
+  write({ ...p, done: [...local, ...ids], doneAt })
+}
+
+/** Whose progress this browser holds: an account id once synced, null for a guest's. */
+export function readProgressOwner(): string | null {
+  try {
+    return localStorage.getItem(OWNER_KEY)
+  } catch {
+    return null
+  }
+}
+
+function setProgressOwner(owner: string | null) {
+  try {
+    if (owner) localStorage.setItem(OWNER_KEY, owner)
+    else localStorage.removeItem(OWNER_KEY)
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/** Changes made while the account couldn't be reached, waiting to be sent. */
+export function readPendingChanges(): PendingChanges {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(PENDING_KEY) ?? "{}")
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as PendingChanges) : {}
+  } catch {
+    return {}
+  }
+}
+
+export function writePendingChanges(changes: PendingChanges) {
+  try {
+    if (Object.keys(changes).length === 0) localStorage.removeItem(PENDING_KEY)
+    else localStorage.setItem(PENDING_KEY, JSON.stringify(changes))
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/** Something was finished here (with its account key and time): the account store sends it on. */
+export function onLocalProgressChange(cb: (key: string, value: number | null) => void) {
+  changeListeners.add(cb)
+  return () => {
+    changeListeners.delete(cb)
+  }
 }
 
 export function markVisited(id: string) {

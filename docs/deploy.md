@@ -65,6 +65,24 @@ ssh jim-server 'ln -sfn /srv/turnery/releases/<sha7> /srv/turnery/current'
 
 `#` 片段由浏览器自己带过去。加了以后预渲染的旧地址副本就用不到了，留着也无害。
 
+### 可选登录和进度同步（账号中心）
+
+学习进度可以登录后同步，用 Jim 的共用账号中心 <https://account.jimlin.me>。协议和服务端在 Ohmwork 仓库的 `worker/`，这里只有前端 `app/src/auth/`。构建时没有 `VITE_ACCOUNT_BASE` 就是纯本地，不显示登录，登录的代码也不进包。打开它要两步：
+
+1. 在 Ohmwork 仓库的 `worker/wrangler.toml` 登记 Turnery，再 `npx wrangler deploy`：
+
+   ```toml
+   [vars.APPS.turnery]
+   name = "Turnery"
+   origins = ["https://turnery.linjiejim.com"]
+   ```
+
+2. 本仓库 Settings → Secrets and variables → Actions → Variables 新增 `VITE_ACCOUNT_BASE = https://account.jimlin.me`，再部署一次（`deploy.yml` 的构建步骤会读它）。
+
+同步的是 `done`：大纲编号、拆解的模型 id、工作台练习（`practice:<id>` 在账号中心记成 `practice/<id>`），各带完成时间。小测记录、到期复习、「上次看到哪」只留在本机。
+
+本地联调：把 Ohmwork 的 `worker/` 拷到临时目录跑 `node worker/dev-server.mjs`（零依赖，`APPS` 环境变量登记 `http://localhost:5288`），再 `VITE_ACCOUNT_BASE=http://127.0.0.1:8787 npx vite --port 5288`。
+
 ### Caddy
 
 服务器上的 Caddy 配置（`/etc/caddy/Caddyfile`）：页面先找预渲染的 `{path}/index.html`，没有再回落到 `index.html`；带哈希的资源长期缓存；模型文件名不带哈希，重新烘焙后最多缓存 1 小时；页面本身不缓存（`header` 在 `try_files` 改写路径之前执行，所以按「不是 assets / models」匹配，而不是按 `/index.html`）。

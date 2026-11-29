@@ -161,6 +161,13 @@ Ohmwork 已经接了共用账号中心（`https://account.jimlin.me`，协议见
 - 没配 `VITE_ACCOUNT_BASE` 时纯本地，不显示登录。app id `turnery`。
 - 不改、不部署 Ohmwork 仓库里的 worker；要加进 `worker/wrangler.toml` 的登记段写在 PR 里，由 Jim 登记和部署。
 
+### 账号：落地（2026-11-30，第二个 PR）
+
+- `app/src/auth/`：`api.ts`、`store.ts` 照 Ohmwork 的写法改成中英两种文案，app id `turnery`；`account.tsx` 是目录左下角的「登录同步进度」和账号弹框（同步状态、立即同步、账号中心、退出登录）。互动课和拆解查看器在「目录」抽屉的底部。
+- `app/src/lib/progress.ts`：本地开始记完成时间（`doneAt`），加了和账号中心互转的 key、快照、替换、待上传队列、本地变化事件。
+- 只有构建时给了 `VITE_ACCOUNT_BASE` 才加载登录代码（`main.tsx` 里按需 import，回到网站时处理 `#acct_code`）；`deploy.yml` 从仓库变量读它。
+- 单元测试 `account-sync.test.ts` 用内存里的假账号服务跑了：key 的映射、游客进度登录后并入、学完一项逐项上传、另一台设备同步下来、别人的进度不并入、不是这个标签页发起的凭证不换、断网排队联网补传、退出登录。另外用 Ohmwork 的零依赖本地账号服务（拷到临时目录跑，没改 Ohmwork 仓库）在浏览器里走了一遍：注册、合并、学完一张卡上传、第二个浏览器登录后拿到、退出登录。
+
 ## 已定
 
 | 问题 | 决定 | 理由 |
