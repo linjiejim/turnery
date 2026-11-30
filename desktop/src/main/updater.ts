@@ -19,17 +19,24 @@ import { rm } from "node:fs/promises"
 import path from "node:path"
 import type { Notice, UpdateStatus } from "../../../app/src/desktop/core/protocol"
 import { readSettings, writeSettings } from "../engine/home"
-import { feedUrl, parseFeed, teamSigned } from "../update/feed"
+import { feedUrl, feedVersion, signatureKind } from "../update/feed"
 import { bundleOf, cannotReplace, clearStaging, download, stagingDir, swapBundles, unpack } from "../update/install"
 import { assetFor, compareVersions, parseManifest, platformKey } from "../update/manifest"
 import { UPDATE_PUBLIC_KEY, UPDATE_URL } from "../update/public-key"
 import { tm } from "./lang"
 
-/** Whether the bundle carries a team signature (so Squirrel.Mac can update it). */
+/**
+ * Whether the bundle carries a team signature (so Squirrel.Mac updates it). Rejects when codesign's answer
+ * is neither yes nor no (it didn't run, the bundle moved): a signed copy must not be taken for an unsigned one.
+ */
 function signedByTeam(bundle: string) {
-  return new Promise<boolean>((resolve) =>
+  return new Promise<boolean>((resolve, reject) =>
     // `codesign -dv` writes to stderr, and exits non-zero for unsigned code (still readable as "not signed").
-    execFile("/usr/bin/codesign", ["-dv", bundle], (_err, _stdout, stderr) => resolve(teamSigned(String(stderr)))),
+    execFile("/usr/bin/codesign", ["-dv", bundle], (err, _stdout, stderr) => {
+      const kind = signatureKind(String(stderr ?? ""))
+      if (kind) resolve(kind === "team")
+      else reject(new Error(tm(`读不出这份 Turnery 的签名：${reason(err ?? stderr)}`, `Couldn’t read this Turnery’s signature: ${reason(err ?? stderr)}`)))
+    }),
   )
 }
 
@@ -43,9 +50,19 @@ export type Updater = ReturnType<typeof createUpdater>
 export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice: (n: Notice) => void }) {
   const url = process.env.TURNERY_UPDATE_URL || UPDATE_URL
   const bundle = process.platform === "darwin" && app.isPackaged ? bundleOf(app.getPath("exe")) : null
-  // Which way this copy updates, decided once.
+  // Which way this copy updates: decided at the first check that can tell, then kept.
   let squirrel: Promise<boolean> | null = null
-  const viaSquirrel = () => (squirrel ??= bundle ? signedByTeam(bundle) : Promise.resolve(false))
+  const viaSquirrel = () =>
+    (squirrel ??= (bundle ? signedByTeam(bundle) : Promise.resolve(false)).then(
+      (yes) => {
+        if (bundle) console.log(`[turnery] update: ${yes ? "Electron’s updater (team-signed)" : "Turnery’s own installer (not team-signed)"}`)
+        return yes
+      },
+      (e) => {
+        squirrel = null // ask again at the next check
+        throw e
+      },
+    ))
   // An update ready for when Turnery quits: unpacked and checked by us (`app`), or held by Squirrel (null).
   let staged: { version: string; app: string | null } | null = null
   let status: UpdateStatus = { phase: "idle" }
@@ -83,29 +100,42 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
 
   let fed = false
   let checking = false
-  /** One check through Squirrel: true once an update is downloaded and verified, false if it found none. */
-  function squirrelCheck() {
+  /** 重启 was clicked on an update Squirrel holds: an error now means it couldn't install. */
+  let installing = false
+  /**
+   * One check through Squirrel: the version it downloaded and verified (from the release name it reports,
+   * else `expected`), or null if it found none.
+   */
+  function squirrelCheck(expected: string) {
     if (!fed) {
       autoUpdater.setFeedURL({ url: feedUrl(platformKey()), serverType: "json" })
       // An "error" with no listener would throw in the main process. One during a check is the check's
-      // (check() reports it); one outside a check only gets logged here.
+      // (check() reports it); one outside a check is logged, and after 重启 it is also shown: by then the
+      // windows are closed, the notice falls back to a dialog, and the next check starts over.
       autoUpdater.on("error", (e) => {
-        if (!checking) console.warn("[turnery] update:", reason(e))
+        if (checking) return
+        console.warn("[turnery] update:", reason(e))
+        if (!installing) return
+        installing = false
+        staged = null
+        set({ phase: "idle" })
+        hooks.notice({ tone: "error", text: tm(`重启更新失败：${reason(e)}`, `Couldn’t restart to update: ${reason(e)}`) })
       })
       fed = true
     }
     checking = true
-    return new Promise<boolean>((resolve, reject) => {
-      const settle = (fn: () => void) => () => {
+    return new Promise<string | null>((resolve, reject) => {
+      const settle = (fn: () => void) => {
         checking = false
         autoUpdater.off("update-downloaded", ok)
         autoUpdater.off("update-not-available", none)
         autoUpdater.off("error", failed)
         fn()
       }
-      const ok = settle(() => resolve(true))
-      const none = settle(() => resolve(false))
-      const failed = (e: Error) => settle(() => reject(e))()
+      // A release published between our read of the feed and Squirrel's: name what was downloaded.
+      const ok = (_e: unknown, _notes: string, name: string) => settle(() => resolve(/(\d+\.\d+\.\d+)$/.exec(String(name ?? ""))?.[1] ?? expected))
+      const none = () => settle(() => resolve(null))
+      const failed = (e: Error) => settle(() => reject(e))
       autoUpdater.on("update-downloaded", ok)
       autoUpdater.on("update-not-available", none)
       autoUpdater.on("error", failed)
@@ -122,13 +152,13 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
     const res = await net.fetch(feed, { signal: AbortSignal.timeout(30_000), cache: "no-store" })
     if (res.status === 404) return upToDate() // no release with a feed yet
     if (!res.ok) throw new Error(tm(`读不到更新源：HTTP ${res.status}`, `Couldn’t read the update feed: HTTP ${res.status}`))
-    const { version } = parseFeed(await res.json())
+    const version = feedVersion(await res.json())
     if (compareVersions(version, app.getVersion()) <= 0) return upToDate()
     await clearOnce()
     set({ phase: "downloading", version, percent: null, asked })
-    let got: boolean
+    let got: string | null
     try {
-      got = await squirrelCheck()
+      got = await squirrelCheck(version)
     } catch (e) {
       set({ phase: "idle" })
       throw e
@@ -137,8 +167,8 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
       set({ phase: "idle" })
       return upToDate()
     }
-    staged = { version, app: null }
-    downloaded(version)
+    staged = { version: got, app: null }
+    downloaded(got)
   }
 
   // ---- Turnery's own installer (ad hoc and unsigned builds) ----
@@ -229,8 +259,12 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
     /** 重启: quit (which installs) and start the new version. */
     restart() {
       if (!staged) return
-      // Squirrel's ShipIt installs once Turnery has quit, then starts the new version.
-      if (staged.app === null) return autoUpdater.quitAndInstall()
+      // Squirrel's ShipIt installs once Turnery has quit, then starts the new version. If that fails,
+      // Squirrel says so through "error" (see squirrelCheck).
+      if (staged.app === null) {
+        installing = true
+        return autoUpdater.quitAndInstall()
+      }
       relaunch = true
       app.quit()
     },

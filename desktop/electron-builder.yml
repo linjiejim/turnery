@@ -1,5 +1,5 @@
-# Turnery.app only; scripts/release.mjs signs it ad hoc and makes the dmg, the update zip and
-# turnery-update.json. No Apple certificate: macOS asks once on first open (see desktop/README.md).
+# Turnery.app only; scripts/release.mjs signs it ad hoc (or keeps a team signature made after this step) and
+# makes the dmg, the update zip, turnery-update.json and, for team-signed bundles, the update feeds (desktop/README.md).
 appId: com.linjiejim.turnery
 productName: Turnery
 copyright: Copyright © 2026 Jim Lin

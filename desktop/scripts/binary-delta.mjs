@@ -19,6 +19,7 @@ import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
+import { signatureKind } from "../src/update/feed.ts"
 import { treeDiff, treeMap } from "../src/update/tree.ts"
 
 const run = promisify(execFile)
@@ -54,10 +55,30 @@ export async function binaryDelta() {
 }
 
 /**
+ * Both bundles intact and team-signed, and `toApp` satisfying `fromApp`'s designated requirement: what
+ * Squirrel in an installed copy of `fromApp` checks before installing. Fails the release here rather
+ * than on every signed copy (a different team or bundle id, a bundle re-signed by hand).
+ */
+export async function checkPair(fromApp, toApp) {
+  for (const app of [fromApp, toApp]) {
+    await run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app])
+    const { stderr } = await run("/usr/bin/codesign", ["-dv", app])
+    if (signatureKind(stderr) !== "team") throw new Error(`${app} has no team signature`)
+  }
+  const { stdout } = await run("/usr/bin/codesign", ["-d", "-r-", fromApp])
+  const requirement = /designated => (.+)/.exec(stdout)?.[1]
+  if (!requirement) throw new Error(`no designated requirement in ${fromApp}`)
+  await run("/usr/bin/codesign", ["--verify", "-R", `=${requirement}`, toApp]).catch((e) => {
+    throw new Error(`${toApp} doesn't satisfy the requirement installed copies of ${fromApp} check (${requirement}): ${e.stderr || e.message}`)
+  })
+}
+
+/**
  * Make the patch from `fromApp` to `toApp` at `out`, then prove it: apply it to `fromApp` in a scratch
  * folder and require the new bundle back, signature intact. Returns the patch's size in bytes.
  */
 export async function createDelta(fromApp, toApp, out) {
+  await checkPair(fromApp, toApp)
   const tool = await binaryDelta()
   rmSync(out, { force: true })
   await run(tool, ["create", `--version=${DELTA_FORMAT}`, fromApp, toApp, out], { maxBuffer: 1 << 26 })

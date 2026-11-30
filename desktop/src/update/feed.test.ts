@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync }
 import os from "node:os"
 import path from "node:path"
 import { after, describe, it } from "node:test"
-import { buildFeed, feedName, feedUrl, parseFeed, teamSigned, worthDelta, type FeedUpdate } from "./feed.ts"
+import { buildFeed, feedName, feedUrl, feedVersion, signatureKind, teamSigned, worthDelta, type FeedUpdate } from "./feed.ts"
 import { treeDiff, treeMap } from "./tree.ts"
 
 const sha = (c: string) => c.repeat(64)
@@ -31,15 +31,15 @@ describe("feed", () => {
     assert.equal(feed.currentRelease, "0.15.1")
     assert.equal(feed.releases.length, 1)
     assert.equal(feed.releases[0].version, "0.15.1")
-    assert.deepEqual(feed.releases[0].updateTo.delta, delta)
+    assert.deepEqual(feed.releases[0].updateTo, update({ delta }))
     // Round trip through JSON, as the app reads it.
-    assert.deepEqual(parseFeed(JSON.parse(JSON.stringify(feed))), update({ delta }))
+    assert.equal(feedVersion(JSON.parse(JSON.stringify(feed))), "0.15.1")
   })
 
   it("leaves delta out when there is none", () => {
     const feed = JSON.parse(JSON.stringify(buildFeed(update())))
     assert.equal("delta" in feed.releases[0].updateTo, false)
-    assert.equal(parseFeed(feed).delta, undefined)
+    assert.equal(feedVersion(feed), "0.15.1")
   })
 
   it("refuses what Squirrel would ignore or reject", () => {
@@ -55,13 +55,22 @@ describe("feed", () => {
     assert.throws(() => buildFeed(update({ delta: { ...delta, from_version: "0.16.0" } })))
   })
 
-  it("reads the release currentRelease names, not the first one", () => {
+  it("gives the app the version of the release currentRelease names", () => {
     const old = buildFeed(update({ version: "0.15.0", name: "Turnery 0.15.0" })).releases[0]
     const feed = { ...buildFeed(update()), releases: [old, ...buildFeed(update()).releases] }
-    assert.equal(parseFeed(feed).version, "0.15.1")
-    assert.throws(() => parseFeed({ ...feed, currentRelease: "0.16.0" }))
-    assert.throws(() => parseFeed({ currentRelease: "0.15.1" }))
-    assert.throws(() => parseFeed("not a feed"))
+    assert.equal(feedVersion(feed), "0.15.1")
+    assert.throws(() => feedVersion({ ...feed, currentRelease: "0.16.0" }))
+    assert.throws(() => feedVersion({ ...feed, currentRelease: "0.16" }))
+    assert.throws(() => feedVersion({ currentRelease: "0.15.1" }))
+    assert.throws(() => feedVersion("not a feed"))
+  })
+
+  it("reads leniently: what Squirrel would ignore doesn't stop the app", () => {
+    // A delta in a shape a newer release might use: Squirrel drops it and takes the zip; the app goes on.
+    const feed = JSON.parse(JSON.stringify(buildFeed(update())))
+    feed.releases[0].updateTo.delta = { from_version: "build 412", url: "https://example.invalid/d", sha256: "x", size: "big" }
+    delete feed.releases[0].updateTo.pub_date
+    assert.equal(feedVersion(feed), "0.15.1")
   })
 
   it("lives in the latest release, one per platform, unless TURNERY_FEED_URL says otherwise", () => {
@@ -90,6 +99,14 @@ describe("signature", () => {
     assert.equal(teamSigned(out(["Identifier=com.linjiejim.turnery", "CodeDirectory v=20400 size=302 flags=0x2(adhoc)", "Signature=adhoc", "TeamIdentifier=not set"])), false)
     assert.equal(teamSigned("/Applications/Turnery.app: code object is not signed at all"), false)
     assert.equal(teamSigned(""), false)
+  })
+
+  it("says so when it can't tell, rather than calling a signed app unsigned", () => {
+    assert.equal(signatureKind(out(["Identifier=com.linjiejim.turnery", "TeamIdentifier=ABCDE12345"])), "team")
+    assert.equal(signatureKind(out(["Signature=adhoc", "TeamIdentifier=not set"])), "none")
+    assert.equal(signatureKind("/x/Turnery.app: code object is not signed at all"), "none")
+    assert.equal(signatureKind(""), null)
+    assert.equal(signatureKind("/x/Turnery.app: No such file or directory"), null)
   })
 })
 

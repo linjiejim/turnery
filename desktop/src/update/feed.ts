@@ -89,15 +89,18 @@ export function buildFeed(update: FeedUpdate): Feed {
   return { currentRelease: updateTo.version, releases: [{ version: updateTo.version, updateTo }] }
 }
 
-/** The update a feed announces: the `updateTo` of the release `currentRelease` names, as Squirrel picks it. */
-export function parseFeed(json: unknown): FeedUpdate {
-  if (!isObject(json) || typeof json.currentRelease !== "string") throw bad("的 currentRelease", "currentRelease")
+/**
+ * The version a feed announces, found the way Squirrel picks its update: the release `currentRelease`
+ * names. Lenient on purpose: the app only needs the version to say what is on its way, and the rest is
+ * Squirrel's to check. Reading it as strictly as `buildFeed` writes it could strand installed copies on
+ * a feed Squirrel accepts (a delta in a shape this version doesn't know, say).
+ */
+export function feedVersion(json: unknown): string {
+  if (!isObject(json) || typeof json.currentRelease !== "string" || !VERSION.test(json.currentRelease)) throw bad("的 currentRelease", "currentRelease")
   const current = json.currentRelease
-  const release = Array.isArray(json.releases) ? json.releases.find((r) => isObject(r) && r.version === current) : undefined
-  if (!isObject(release)) throw new Error(ta(`更新源里没有 ${current} 这一版`, `The update feed has no release ${current}`))
-  const update = checkUpdate(release.updateTo)
-  if (update.version !== current) throw bad(`里 ${current} 的版本号`, `version of ${current}`)
-  return update
+  const listed = Array.isArray(json.releases) && json.releases.some((r) => isObject(r) && r.version === current && isObject(r.updateTo))
+  if (!listed) throw new Error(ta(`更新源里没有 ${current} 这一版`, `The update feed has no release ${current}`))
+  return current
 }
 
 /**
@@ -107,10 +110,17 @@ export function parseFeed(json: unknown): FeedUpdate {
 export const worthDelta = (deltaSize: number, zipSize: number) => deltaSize > 0 && deltaSize <= zipSize / 2
 
 /**
- * Whether `codesign -dv` (its stderr) describes code signed by a team: Squirrel.Mac only updates an
- * app signed that way, so ad hoc and unsigned builds keep Turnery's own installer.
+ * What `codesign -dv` (its stderr) says about the signature: "team" for code signed by a team (Squirrel.Mac
+ * can update it), "none" for ad hoc or unsigned code (Turnery's own installer), and null when the output
+ * says neither, e.g. codesign couldn't run or read the bundle. A team-signed app must never be taken for
+ * an unsigned one: it would skip the signature check on its updates.
  */
-export function teamSigned(codesignOutput: string) {
+export function signatureKind(codesignOutput: string): "team" | "none" | null {
   const team = /^TeamIdentifier=(.+)$/m.exec(codesignOutput)?.[1]?.trim()
-  return Boolean(team) && team !== "not set" && !/^Signature=adhoc$/m.test(codesignOutput)
+  if (/^Signature=adhoc$/m.test(codesignOutput) || /code object is not signed at all/.test(codesignOutput)) return "none"
+  if (team && team !== "not set") return "team"
+  return team === "not set" ? "none" : null
 }
+
+/** Whether `codesign -dv` describes code signed by a team. */
+export const teamSigned = (codesignOutput: string) => signatureKind(codesignOutput) === "team"

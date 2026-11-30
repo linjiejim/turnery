@@ -3,7 +3,9 @@
 //   Turnery-<version>-<arch>.dmg                   to download and drag into Applications
 //   Turnery-<version>-mac-<arch>.zip               what installed copies download to update themselves
 //   turnery-update.json                            the update manifest for ad hoc builds, signed (only with a key, see below)
-//   turnery-feed-darwin-<arch>.json                the feed Electron's updater reads in team-signed builds (feed.ts)
+//   turnery-feed-darwin-<arch>.json                the feed Electron's updater reads in team-signed builds (feed.ts);
+//                                                  only for team-signed bundles: such a copy rejects any other, so a
+//                                                  feed for an ad hoc zip would only make it download and refuse it
 //   Turnery-<version>-from-<prev>-mac-<arch>.delta a delta from the previous release (only with --delta-from)
 // Each bundle is signed ad hoc first (no Apple certificate): a consistent signature means a
 // browser-downloaded copy is "from an unidentified developer" rather than "damaged".
@@ -17,12 +19,15 @@
 // change nothing an installed copy checks.
 //
 // --keep-signature: the bundles already carry a team signature (made after electron-builder): keep it
-// instead of signing ad hoc, and stop if one doesn't.
+// instead of signing ad hoc, and stop if one doesn't. Needs the update key: the zips change, so
+// turnery-update.json (which ad hoc copies update from) has to be signed again for them.
 //
 // --delta-from <dir>: the previous release's bundles, laid out like release/ (mac-arm64/Turnery.app,
 // mac/Turnery.app). For each architecture found there, a Sparkle delta from that bundle to this one goes
 // into the feed (scripts/binary-delta.mjs), unless it comes out larger than half the zip. Both bundles
-// must be the ones that ship, so this goes with --keep-signature.
+// must be the ones that ship, so this goes with --keep-signature. A new bundle the previous one's
+// designated requirement rejects stops the release (installed copies would refuse the zip too); a delta
+// that can't be made or doesn't check out is only left out (the feed offers the zip alone), with the reason.
 //
 //   node scripts/release.mjs [--key ~/.arbor-release/update-key.pem] [--base-url <url>] [--notes notes.md]
 //                            [--keep-signature] [--delta-from <dir>]
@@ -35,7 +40,7 @@ import { fileURLToPath } from "node:url"
 import { buildFeed, feedName, teamSigned, worthDelta } from "../src/update/feed.ts"
 import { assetFor, parseManifest, signAsset } from "../src/update/manifest.ts"
 import { UPDATE_PUBLIC_KEY } from "../src/update/public-key.ts"
-import { createDelta } from "./binary-delta.mjs"
+import { checkPair, createDelta } from "./binary-delta.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"))
@@ -52,6 +57,7 @@ const notes = notesFile ? readFileSync(notesFile, "utf8").trim() : ""
 const keepSignature = process.argv.includes("--keep-signature")
 const deltaFrom = arg("--delta-from")
 if (deltaFrom && !keepSignature) throw new Error("--delta-from 要和 --keep-signature 一起用：增量包必须从发布出去的那两个签过名的包生成")
+if (keepSignature && !key) throw new Error("--keep-signature 要带更新密钥（--key 或 TURNERY_UPDATE_KEY）：zip 换了，turnery-update.json 也得重新签，不然 ad hoc 的老版本更新时对不上")
 const pubDate = new Date().toISOString()
 
 const out = path.join(root, "release/upload")
@@ -96,16 +102,26 @@ for (const { arch, dir } of builds) {
   const url = `${baseUrl}/${path.basename(zip)}`
   if (key) platforms[platform] = { url, ...asset, signature: signAsset(version, platform, asset, key) }
 
+  // A feed only for a bundle Electron's updater would accept (see the header).
+  if (!keepSignature) continue
+
   let delta
   const previous = deltaFrom && path.join(deltaFrom, dir, "Turnery.app")
   if (previous && existsSync(previous)) {
+    // Installed copies of the previous release must accept this one at all (zip or delta): if not, stop.
+    await checkPair(previous, app)
     const from = plist(previous, "CFBundleVersion")
     const file = path.join(out, `Turnery-${version}-from-${from}-mac-${arch}.delta`)
-    const size = await createDelta(previous, app, file)
-    if (worthDelta(size, asset.size)) delta = { from_version: from, url: `${baseUrl}/${path.basename(file)}`, sha256: sha256(file), size }
-    else {
-      console.log(`${path.basename(file)}: ${size} bytes, more than half the zip (${asset.size}): not offered`)
-      rmSync(file)
+    try {
+      const size = await createDelta(previous, app, file)
+      if (worthDelta(size, asset.size)) delta = { from_version: from, url: `${baseUrl}/${path.basename(file)}`, sha256: sha256(file), size }
+      else {
+        console.log(`${path.basename(file)}: ${size} bytes, more than half the zip (${asset.size}): not offered`)
+        rmSync(file)
+      }
+    } catch (e) {
+      console.warn(`${path.basename(file)}: not offered, ${e instanceof Error ? e.message : e}`)
+      rmSync(file, { force: true })
     }
   }
   const feed = buildFeed({ version, name: `Turnery ${version}`, ...(notes ? { notes } : {}), pub_date: pubDate, url, ...asset, ...(delta ? { delta } : {}) })
