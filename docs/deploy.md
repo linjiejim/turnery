@@ -69,7 +69,7 @@ ssh jim-server 'ln -sfn /srv/turnery/releases/<sha7> /srv/turnery/current'
 
 学习进度可以登录后同步，用 Jim 各门课共用的账号中心 <https://account.jimlin.me>。账号服务、协议、课程登记表和这里用的客户端核心都在 [jim-learn](https://github.com/linjiejim/jim-learn)；这里只有 `app/src/auth/`：界面、中英文和进度的对接。构建时没有 `VITE_ACCOUNT_BASE` 就是纯本地，不显示登录，登录的代码也不进包。打开它要两步：
 
-1. jim-learn 的 `courses.ts` 已经登记了 Turnery（`https://turnery.linjiejim.com`），从 jim-learn 部署一次账号服务，登记才生效（jim-learn README → 部署账号服务）。
+1. jim-learn 的 `courses.ts` 已经登记了 Turnery（`https://turnery.linjiejim.com`），从 jim-learn 部署一次账号服务，登记才生效（步骤见 jim-learn 的 [docs/deploy.md](https://github.com/linjiejim/jim-learn/blob/main/docs/deploy.md)）。
 2. 本仓库 Settings → Secrets and variables → Actions → Variables 新增 `VITE_ACCOUNT_BASE = https://account.jimlin.me`，再部署一次（`deploy.yml` 的构建步骤会读它）。
 
 同步的是 `done`：大纲编号、拆解的模型 id、工作台练习（`practice:<id>` 在账号中心记成 `practice/<id>`），各带完成时间。小测记录、到期复习、「上次看到哪」只留在本机。
