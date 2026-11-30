@@ -1,8 +1,9 @@
-// Optional sign-in and progress sync through the shared account center (src/auth/, the protocol in
-// Ohmwork's worker/README.md), against a small in-memory account service: what maps to the account's
-// keys, signing in from a guest's progress, a lesson finished while signed in, someone else's
+// Optional sign-in and progress sync through the shared account center (src/auth/ over jim-learn's client
+// core), against the real account service from jim-learn/testing (in-memory SQLite): what maps to the
+// account's keys, signing in from a guest's progress, a lesson finished while signed in, someone else's
 // progress left on the browser, a code this tab didn't ask for, going offline, signing out.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { createTestAccountService, memoryStorage, type TestAccountService } from "jim-learn/testing"
 
 vi.mock("@/components/ui/toast", () => ({
   notify: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
@@ -10,20 +11,6 @@ vi.mock("@/components/ui/toast", () => ({
 
 const ORIGIN = "https://turnery.linjiejim.com"
 const ACCOUNT = "https://account.test"
-
-function fakeStorage() {
-  const m = new Map<string, string>()
-  return {
-    getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, v: string) => void m.set(k, String(v)),
-    removeItem: (k: string) => void m.delete(k),
-    clear: () => m.clear(),
-    key: (i: number) => [...m.keys()][i] ?? null,
-    get length() {
-      return m.size
-    },
-  }
-}
 
 /** The page's address and history, enough for the store (it reads the return hash and clears it). */
 function fakeWindow(path: string) {
@@ -55,70 +42,35 @@ function fakeWindow(path: string) {
   }
 }
 
-/** The account center's side of the protocol, in memory: users, one-time codes, sessions, progress. */
-function fakeAccountService() {
-  const progress = new Map<string, Record<string, number>>()
-  const codes = new Map<string, { user: string; challenge: string; redirectUri: string }>()
-  const sessions = new Map<string, string>()
-  const offline = { on: false }
-  const users = new Map<string, { id: string; username: string; createdAt: number }>()
-  const userFor = (name: string) => {
-    if (!users.has(name)) users.set(name, { id: `u-${name}`, username: name, createdAt: 1 })
-    return users.get(name)!
-  }
-  const payload = (user: string) => ({ done: { ...(progress.get(user) ?? {}) }, updatedAt: Date.now() })
-  const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
-  const sha = async (s: string) => {
-    const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))
-    return btoa(String.fromCharCode(...d)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
-  }
-  const KEY = /^[a-z0-9][a-z0-9._/-]{0,127}$/
-  const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
-    if (offline.on) throw new TypeError("Failed to fetch")
-    const url = new URL(input)
-    const body = init?.body ? JSON.parse(String(init.body)) : undefined
-    const token = (init?.headers as Record<string, string> | undefined)?.Authorization?.replace(/^Bearer /, "")
-    if (url.pathname === "/v1/token") {
-      const c = codes.get(body.code)
-      codes.delete(body.code)
-      if (!c || body.app !== "turnery" || c.redirectUri !== body.redirect_uri || (await sha(body.code_verifier)) !== c.challenge) return json(400, { error: "bad code" })
-      const t = `tok-${Math.random()}`
-      sessions.set(t, c.user)
-      return json(200, { token: t, user: userFor(c.user), progress: payload(c.user) })
-    }
-    const user = token ? sessions.get(token) : undefined
-    if (!user) return json(401, { error: "signed out" })
-    if (url.pathname === "/v1/me") return json(200, { user: userFor(user), app: "turnery", progress: payload(user) })
-    if (url.pathname === "/v1/logout") return sessions.delete(token!), json(200, { ok: true })
-    if (url.pathname === "/v1/progress/merge" || url.pathname === "/v1/progress") {
-      const done = { ...(progress.get(user) ?? {}) }
-      const changes: Record<string, number | true | null> = url.pathname.endsWith("merge") ? body.done : body.changes
-      for (const [k, v] of Object.entries(changes)) {
-        if (!KEY.test(k)) return json(400, { error: `bad key ${k}` })
-        if (v === null) delete done[k]
-        else if (url.pathname.endsWith("merge")) done[k] = Math.min(done[k] ?? Infinity, v as number)
-        else done[k] = v === true ? Date.now() : (v as number)
-      }
-      progress.set(user, done)
-      return json(200, payload(user))
-    }
-    return json(404, { error: "not found" })
-  })
-  /** The visitor signs in on the account center for this authorize address; where it sends them back. */
-  const signIn = (authorize: string, username: string) => {
-    const q = new URL(authorize).searchParams
-    const code = `code-${Math.random()}`
-    codes.set(code, { user: username, challenge: q.get("code_challenge")!, redirectUri: q.get("redirect_uri")! })
-    return `${q.get("redirect_uri")}#acct_code=${code}&acct_state=${q.get("state")}`
-  }
-  return { fetchMock, progress, offline, signIn, sessions }
+let svc: TestAccountService
+let win: ReturnType<typeof fakeWindow>
+let local: Storage
+let session: Storage
+const navigations: string[] = []
+const registered = new Set<string>()
+
+/** The visitor signs in (or registers, the first time) on the account center for this authorize address; where it sends them back. */
+async function signIn(authorize: string, username: string) {
+  const back = registered.has(username) ? await svc.signIn(authorize, username) : await svc.register(authorize, username)
+  registered.add(username)
+  return back.href
 }
 
-let svc: ReturnType<typeof fakeAccountService>
-let win: ReturnType<typeof fakeWindow>
-let local: ReturnType<typeof fakeStorage>
-let session: ReturnType<typeof fakeStorage>
-const navigations: string[] = []
+const serverDone = (username: string) => svc.serverDone("turnery", username)
+
+/** Progress made on another device of this account. */
+async function finishElsewhere(username: string, changes: Record<string, number>) {
+  const { token } = registered.has(username) ? { token: "" } : await svc.issueToken("turnery", username)
+  registered.add(username)
+  const res = await svc.handle(
+    new Request(`${ACCOUNT}/v1/progress`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Origin: ORIGIN },
+      body: JSON.stringify({ changes }),
+    }),
+  )
+  expect(res.status).toBe(200)
+}
 
 /** A fresh page load at an address, with this browser's storage (the modules keep state, so reload them). */
 async function load(path: string) {
@@ -133,19 +85,23 @@ async function load(path: string) {
   return { api, store, progress }
 }
 
-const flush = () => new Promise((r) => setTimeout(r, 0))
 const localDone = () => (JSON.parse(local.getItem("arbor:progress") ?? "{}").done as string[] | undefined)?.slice().sort() ?? []
 
 beforeEach(() => {
-  svc = fakeAccountService()
-  local = fakeStorage()
-  session = fakeStorage()
+  svc = createTestAccountService({ base: ACCOUNT, origin: ORIGIN, apps: { turnery: { name: "Turnery", origins: [ORIGIN] } } })
+  local = memoryStorage()
+  session = memoryStorage()
   navigations.length = 0
+  registered.clear()
   vi.stubGlobal("localStorage", local)
   vi.stubGlobal("sessionStorage", session)
-  vi.stubGlobal("fetch", svc.fetchMock)
+  vi.stubGlobal("fetch", vi.fn(svc.fetch))
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(async () => {
+  await vi.waitFor(() => expect(svc.inFlight).toBe(0))
+  vi.unstubAllGlobals()
+  svc.close()
+})
 
 describe("进度映射到账号中心", () => {
   it("大纲编号、拆解照原样，工作台练习的冒号换成斜杠；小测和「上次看到哪」不上传", async () => {
@@ -157,7 +113,7 @@ describe("进度映射到账号中心", () => {
     expect(progress.fromAccountKey("practice/p3-1")).toBe("practice:p3-1")
     expect(progress.toAccountKey("Not A Key")).toBeNull()
     // Replacing from the server keeps what only lives here.
-    progress.replaceProgress({ "1.2.5": 10, "practice/p3-2": 20 }, "u-jim")
+    progress.replaceProgress({ "1.2.5": 10, "practice/p3-2": 20 })
     const p = JSON.parse(local.getItem("arbor:progress")!)
     expect(p.done.sort()).toEqual(["1.2.5", "practice:p3-2"])
     expect(p.doneAt["practice:p3-2"]).toBe(20)
@@ -175,13 +131,16 @@ describe("进度映射到账号中心", () => {
 })
 
 describe("登录与同步", () => {
-  it("没配账号服务时不显示登录，也不发请求", async () => {
-    const { api, store } = await load("/learn")
+  it("没配账号服务时不显示登录，也不发请求，进度照常存在本地", async () => {
+    const { api, store, progress } = await load("/learn")
     api.setAccountBaseForTest("")
     store.resetAuthForTest()
     await store.initAuth()
     expect(api.isSyncEnabled()).toBe(false)
-    expect(svc.fetchMock).not.toHaveBeenCalled()
+    progress.markDone("0.1.1")
+    expect(localDone()).toEqual(["0.1.1"])
+    expect(fetch).not.toHaveBeenCalled()
+    expect(local.getItem("turnery:token")).toBeNull()
   })
 
   it("游客的进度在登录后并进账号，之后学完的逐项上传", async () => {
@@ -195,25 +154,30 @@ describe("登录与同步", () => {
     expect(new URL(authorize).searchParams.get("redirect_uri")).toBe(`${ORIGIN}/learn/1.2`)
 
     // Back from the account center, on the same page in a fresh load.
-    page = await load(svc.signIn(authorize, "jim"))
+    page = await load(await signIn(authorize, "jim"))
     await page.store.initAuth()
     expect(win.location.hash, "the return hash is cleared").toBe("")
-    expect(svc.progress.get("jim")).toMatchObject({ "0.1.1": expect.any(Number), "practice/p3-1": expect.any(Number) })
+    expect(await serverDone("jim")).toEqual(["0.1.1", "practice/p3-1"])
 
     page.progress.markDone("1.2.2")
-    await flush()
-    await flush()
-    expect(Object.keys(svc.progress.get("jim")!).sort()).toEqual(["0.1.1", "1.2.2", "practice/p3-1"])
+    await vi.waitFor(async () => expect(await serverDone("jim")).toEqual(["0.1.1", "1.2.2", "practice/p3-1"]))
   })
 
   it("另一台设备学的，打开时同步下来", async () => {
-    svc.progress.set("jim", { "5.1.1": 7 })
+    await finishElsewhere("jim", { "5.1.1": 7 })
     let page = await load("/learn")
     await page.store.startLogin()
-    page = await load(svc.signIn(navigations.pop()!, "jim"))
+    page = await load(await signIn(navigations.pop()!, "jim"))
     await page.store.initAuth()
     expect(localDone()).toEqual(["5.1.1"])
-    svc.progress.set("jim", { "5.1.1": 7, "mug": 9 })
+    const token = local.getItem("turnery:token")!
+    await svc.handle(
+      new Request(`${ACCOUNT}/v1/progress`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Origin: ORIGIN },
+        body: JSON.stringify({ changes: { mug: 9 } }),
+      }),
+    )
     page = await load("/learn")
     await page.store.initAuth()
     expect(localDone()).toEqual(["5.1.1", "mug"])
@@ -224,40 +188,55 @@ describe("登录与同步", () => {
     local.setItem("turnery:progress-owner", "u-someone-else")
     let page = await load("/learn")
     await page.store.startLogin()
-    page = await load(svc.signIn(navigations.pop()!, "jim"))
+    page = await load(await signIn(navigations.pop()!, "jim"))
     await page.store.initAuth()
-    expect(svc.progress.get("jim") ?? {}).toEqual({})
+    expect(await serverDone("jim")).toEqual([])
   })
 
   it("不是这个标签页发起的登录凭证不换", async () => {
     const page = await load("/learn#acct_code=planted&acct_state=whatever")
     await page.store.initAuth()
-    expect(svc.fetchMock).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
     expect(local.getItem("turnery:token")).toBeNull()
   })
 
   it("断网时学完的先排队，联网后补传", async () => {
     let page = await load("/learn")
     await page.store.startLogin()
-    page = await load(svc.signIn(navigations.pop()!, "jim"))
+    page = await load(await signIn(navigations.pop()!, "jim"))
     await page.store.initAuth()
-    svc.offline.on = true
+    svc.offline.add("*")
     page.progress.markDone("2.1.2")
-    await flush()
+    expect(localDone()).toContain("2.1.2")
     expect(JSON.parse(local.getItem("turnery:progress-pending")!)).toHaveProperty("2.1.2")
-    svc.offline.on = false
+    svc.offline.clear()
     win.fire("online")
-    await flush()
-    await flush()
-    expect(svc.progress.get("jim")).toHaveProperty("2.1.2")
-    expect(local.getItem("turnery:progress-pending")).toBeNull()
+    await vi.waitFor(() => expect(local.getItem("turnery:progress-pending")).toBeNull())
+    expect(await serverDone("jim")).toContain("2.1.2")
+  })
+
+  it("打开时连不上账号中心：还是登录状态，照常能学，连上后补传", async () => {
+    let page = await load("/learn")
+    await page.store.startLogin()
+    page = await load(await signIn(navigations.pop()!, "jim"))
+    await page.store.initAuth()
+    svc.offline.add("*")
+    page = await load("/learn")
+    await page.store.initAuth()
+    expect(local.getItem("turnery:token"), "a dropped connection doesn't sign anyone out").not.toBeNull()
+    page.progress.markDone("3.1.1")
+    expect(localDone()).toContain("3.1.1")
+    await vi.waitFor(() => expect(local.getItem("turnery:progress-pending")).toContain("3.1.1"))
+    svc.offline.clear()
+    win.fire("online")
+    await vi.waitFor(async () => expect(await serverDone("jim")).toContain("3.1.1"))
   })
 
   it("退出登录：本地进度留着，再经账号中心退出", async () => {
     let page = await load("/learn")
     page.progress.markDone("0.1.1")
     await page.store.startLogin()
-    page = await load(svc.signIn(navigations.pop()!, "jim"))
+    page = await load(await signIn(navigations.pop()!, "jim"))
     await page.store.initAuth()
     await page.store.signOut()
     expect(local.getItem("turnery:token")).toBeNull()

@@ -59,16 +59,14 @@ export function markDone(id: string) {
 // ---------------------------------------------------------------- the account's copy
 
 /*
- * The account center keeps, per site and person, `done: { key: when }` (Ohmwork's worker/README.md):
+ * The account center keeps, per site and person, `done: { key: when }` (jim-learn's account/README.md):
  * keys are 1–128 of lowercase letters, digits and `. _ / -`. Outline codes and model ids fit as they
  * are; a practice's `practice:<id>` becomes `practice/<id>`. Quiz records (and the reviews due they
- * drive) and "where you were" stay on this device: the account has no place for them.
+ * drive) and "where you were" stay on this device: the account has no place for them. Whose progress
+ * this is and what still has to go up, jim-learn's client keeps (turnery:progress-owner, -pending).
  */
 export type DoneMap = Record<string, number>
-export type PendingChanges = Record<string, number | null>
 
-const OWNER_KEY = "turnery:progress-owner"
-const PENDING_KEY = "turnery:progress-pending"
 const ACCOUNT_KEY = /^[a-z0-9][a-z0-9._/-]{0,127}$/
 const changeListeners = new Set<(key: string, value: number | null) => void>()
 
@@ -95,8 +93,7 @@ export function readDoneSnapshot(): DoneMap {
  * The account's copy becomes what is done here (signed in, after merging): ids the account can't hold
  * stay, as do the quiz records and where you were. No change events: this didn't happen here.
  */
-export function replaceProgress(done: DoneMap, owner: string) {
-  setProgressOwner(owner)
+export function replaceProgress(done: DoneMap) {
   const p = read()
   const local = p.done.filter((id) => !toAccountKey(id))
   const ids = Object.keys(done).map(fromAccountKey)
@@ -104,43 +101,6 @@ export function replaceProgress(done: DoneMap, owner: string) {
   for (const [key, at] of Object.entries(done)) doneAt[fromAccountKey(key)] = at
   for (const id of local) if (p.doneAt?.[id]) doneAt[id] = p.doneAt[id]
   write({ ...p, done: [...local, ...ids], doneAt })
-}
-
-/** Whose progress this browser holds: an account id once synced, null for a guest's. */
-export function readProgressOwner(): string | null {
-  try {
-    return localStorage.getItem(OWNER_KEY)
-  } catch {
-    return null
-  }
-}
-
-function setProgressOwner(owner: string | null) {
-  try {
-    if (owner) localStorage.setItem(OWNER_KEY, owner)
-    else localStorage.removeItem(OWNER_KEY)
-  } catch {
-    /* storage blocked */
-  }
-}
-
-/** Changes made while the account couldn't be reached, waiting to be sent. */
-export function readPendingChanges(): PendingChanges {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(PENDING_KEY) ?? "{}")
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as PendingChanges) : {}
-  } catch {
-    return {}
-  }
-}
-
-export function writePendingChanges(changes: PendingChanges) {
-  try {
-    if (Object.keys(changes).length === 0) localStorage.removeItem(PENDING_KEY)
-    else localStorage.setItem(PENDING_KEY, JSON.stringify(changes))
-  } catch {
-    /* storage blocked */
-  }
 }
 
 /** Something was finished here (with its account key and time): the account store sends it on. */
