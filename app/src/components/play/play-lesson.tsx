@@ -131,9 +131,18 @@ export function PlayLesson({ def }: { def: AnyDef }) {
   const pb = usePlayback({ count, hasEnd: true, seconds, onStep })
   const voiceAt = useStepAudio(pb, clips, muted)
   const { goTo, toggle, pause } = pb
+  // A new speed mid-step: the beats still to come keep their place in the step (what was left of the wait plays faster or slower).
   React.useEffect(() => {
+    const k = speed.current / pb.speed
     speed.current = pb.speed
-  }, [pb.speed])
+    if (k === 1) return
+    const now = performance.now()
+    const pending = beats.current.map((b) => ({ left: Math.max(0, b.due - now) * k, fn: b.fn }))
+    for (const b of beats.current) window.clearTimeout(b.id)
+    beats.current = []
+    for (const p of pending) beat(p.left, p.fn)
+    held.current = held.current.map((h) => ({ ...h, left: h.left * k }))
+  }, [pb.speed, beat])
   // Pausing holds the step's demo where it is; playing again picks it up.
   const wasPlaying = React.useRef(false)
   React.useEffect(() => {

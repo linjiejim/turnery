@@ -7,9 +7,6 @@ import type { Playback } from "./use-playback"
 
 const SPEEDS = [1, 1.5, 2, 0.5]
 
-/** Below this a segment is too narrow for its label (a phone): the bar shows the segments alone. */
-const LABEL_MIN = 36
-
 /**
  * The play bar over the bottom of the view: previous, play / pause, next, one segment per step with
  * its key term under it (the one on screen fills as it plays; click or drag along them to jump), the
@@ -34,16 +31,26 @@ export function Transport({
   const fill = React.useRef<HTMLSpanElement>(null)
   const count = steps.length
   const last = end ? count : count - 1
+  // The labels show when every one fits its segment whole (a phone's narrow segments show none, rather than 「自…」).
   const [labelled, setLabelled] = React.useState(false)
+  const labels = steps.map((s) => s.label ?? s.title).join("\u0000")
   React.useEffect(() => {
     const el = track.current
-    if (!el) return
-    const fit = () => setLabelled(el.clientWidth / Math.max(1, count) >= LABEL_MIN)
+    const pen = document.createElement("canvas").getContext("2d")
+    if (!el || !pen) return
+    const fit = () => {
+      const seg = el.querySelector<HTMLElement>("[data-seg]")
+      if (!seg) return setLabelled(false)
+      const size = getComputedStyle(document.documentElement).getPropertyValue("--text-caption").trim() || "12px"
+      pen.font = `500 ${size} ${getComputedStyle(el).fontFamily}`
+      const widest = Math.max(...labels.split("\u0000").map((l) => pen.measureText(l).width))
+      setLabelled(widest <= seg.clientWidth - 2)
+    }
     fit()
     const ro = new ResizeObserver(fit)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [count])
+  }, [labels])
 
   // The step on screen fills as it plays: straight on the element, every frame.
   React.useEffect(() => {
