@@ -315,7 +315,7 @@ const lesson: LessonDef<PerspState, PerspectiveScene> = {
     ],
   ),
   next: {
-    to: "/lesson/product-lighting",
+    to: "/learn/lesson/product-lighting",
     label: t("产品摄影的灯光", "Lighting a product"),
     text: t("形体画对了，再用光把它表现清楚。", "Once the form is drawn right, light makes it read."),
   },

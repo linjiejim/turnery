@@ -404,7 +404,7 @@ const lesson: LessonDef<DofState, ConstraintsDofScene> = {
     ],
   ),
   next: {
-    to: "/lesson/sketch-to-solid",
+    to: "/learn/lesson/sketch-to-solid",
     label: t("从草图到实体", "From sketch to solid"),
     text: t("把完全定义的草图拉伸成实体，再改一个尺寸看下游怎么跟着变。", "Extrude a fully defined sketch into a solid, then change a dimension and watch what's downstream follow."),
   },

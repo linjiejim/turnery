@@ -311,7 +311,7 @@ const lesson: LessonDef<FilletState, FilletScene> = {
       "Put fillets last, and don't let functional features reference a fillet's edges",
     ],
   ),
-  next: { to: "/teardown/mug", label: t("马克杯拆解", "Mug teardown"), text: t("看圆角在一个真实零件的特征树里排在哪里。", "See where the fillets sit in the feature tree of a real part.") },
+  next: { to: "/learn/teardown/mug", label: t("马克杯拆解", "Mug teardown"), text: t("看圆角在一个真实零件的特征树里排在哪里。", "See where the fillets sit in the feature tree of a real part.") },
   overlay: ({ s }) => <Badges s={s} />,
 }
 

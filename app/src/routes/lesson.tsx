@@ -11,7 +11,11 @@ import { markDone, markVisited, recordQuiz, useProgress } from "@/lib/progress"
 import { practiceFor } from "@/content/practice"
 import { practiceKey } from "@/studio/practice-state"
 import { Badge } from "@/components/ui/badge"
-import { LESSONS, lessonMeta } from "@/content/lessons"
+import { lessonMeta } from "@/content/lessons"
+import { chapterOfItem, neighbours } from "@/content/toc"
+import { ContentsButton } from "@/components/learn/learn-layout"
+import { SiteSearch } from "@/components/site-search"
+import { learnPath } from "@/lib/learn-paths"
 import type { LessonController, LessonDef } from "@/content/lessons/types"
 import type { Viewer } from "@/three/viewer"
 import { t } from "@/lib/i18n"
@@ -52,7 +56,7 @@ export function LessonPage() {
   if (!meta)
     return (
       <div className="grid h-dvh place-items-center">
-        <StateView kind="empty" title={t("没有这节课", "No such lesson")} action={<Link to="/learn">{t("回到学习路径", "Back to the learning path")}</Link>} />
+        <StateView kind="empty" title={t("没有这节课", "No such lesson")} action={<Link to={learnPath.home}>{t("回到学习首页", "Back to Learn")}</Link>} />
       </div>
     )
   if (error)
@@ -82,8 +86,10 @@ function Player({ def }: { def: LessonDef<any, LessonController<any>> }) {
   const total = def.steps.length + 1
   const isQuiz = step === def.steps.length
   const meta = lessonMeta(def.id) ?? { minutes: 5 }
-  const index = LESSONS.findIndex((l) => l.id === def.id)
-  const nextLesson = LESSONS[index + 1]
+  // Next in the contents, whatever its kind (a card, a teardown); the chapter to go back to.
+  const here = learnPath.lesson(def.id)
+  const nextItem = neighbours(here).next
+  const chapter = chapterOfItem(here)
 
   React.useEffect(() => markVisited(def.codes[0]), [def])
 
@@ -138,8 +144,10 @@ function Player({ def }: { def: LessonDef<any, LessonController<any>> }) {
 
   return (
     <div className="flex h-dvh flex-col bg-background">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2">
-        <IconButton label={t("返回学习路径", "Back to the learning path")} onClick={() => navigate("/learn")}>
+      <SiteSearch />
+      <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
+        <ContentsButton />
+        <IconButton label={chapter ? t(`返回「${chapter.title}」`, `Back to ${chapter.title}`) : t("返回学习", "Back to Learn")} onClick={() => navigate(chapter?.to ?? learnPath.home)}>
           <ArrowLeft />
         </IconButton>
         <div className="flex min-w-0 items-baseline gap-2">
@@ -217,10 +225,10 @@ function Player({ def }: { def: LessonDef<any, LessonController<any>> }) {
                 disabled={!quizDone}
                 onClick={() => {
                   for (const c of def.codes) markDone(c)
-                  navigate(nextLesson ? `/lesson/${nextLesson.id}` : "/learn")
+                  navigate(nextItem?.to ?? chapter?.to ?? learnPath.home)
                 }}
               >
-                {nextLesson ? t("完成，下一课", "Done, next lesson") : t("完成本课", "Finish the lesson")}
+                {nextItem ? t("完成，下一节", "Done, next") : t("完成本课", "Finish the lesson")}
               </Button>
             ) : (
               <Button variant={done ? "primary" : "secondary"} className="flex-1" onClick={() => go(step + 1)}>

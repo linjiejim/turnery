@@ -304,7 +304,7 @@ const lesson: LessonDef<DimState, DimensioningScene> = {
     ],
   ),
   next: {
-    to: "/lesson/tolerance-fits",
+    to: "/learn/lesson/tolerance-fits",
     label: t("尺寸公差与配合", "Dimensional tolerances and fits"),
     text: t("±0.1 只是最简单的写法，孔和轴配在一起时公差怎么定。", "±0.1 is only the simplest way to write a tolerance. How do you set the tolerances when a hole and a shaft fit together?"),
   },

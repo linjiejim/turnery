@@ -300,7 +300,7 @@ const lesson: LessonDef<HierState, HierScene> = {
     ],
   ),
   next: {
-    to: "/lesson/zebra-stripes",
+    to: "/learn/lesson/zebra-stripes",
     label: t("斑马纹：用反光看曲面质量", "Zebra stripes: judging surfaces by their reflections"),
     text: t("G0、G1、G2 在条纹里各是什么样，以及圆角和曲率连续的混接差在哪。", "What G0, G1 and G2 look like in the stripes, and how a fillet differs from a curvature-continuous blend."),
   },

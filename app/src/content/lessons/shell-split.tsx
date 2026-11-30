@@ -307,7 +307,7 @@ const lesson: LessonDef<SplitState, SplitScene> = {
     ],
   ),
   next: {
-    to: "/lesson/styling-dfm",
+    to: "/learn/lesson/styling-dfm",
     label: t("造型件的 DFM 回检", "DFM review of a styled part"),
     text: t("拆好的外观件再过一遍拔模、壁厚、倒扣，而且不碰外观面。", "Run the split part through draft, wall thickness and undercut checks, without touching the cosmetic surface."),
   },

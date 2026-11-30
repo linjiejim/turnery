@@ -45,18 +45,18 @@ const STATIC_ZH: Record<string, PageMeta> = {
     description: "中文、讲概念、不绑定软件的 3D 工业建模互动课。每个概念配一个能亲手操作的 3D 场景，真实零件按特征树一步步重建。",
   },
   "/learn": {
-    title: "学习路径",
-    description: "一条公共地基加五条主轨：坐标与视图、参数化零件、装配、工程图、面向制造的设计、曲面。按人群给入口，学完有小测和到期复习。",
+    title: "学习",
+    description: "一条主线：空间与读图、参数化零件、装配与图纸、为制造而设计；两个选修方向：曲面造型、产品设计。3D 互动课、图文卡和真实零件拆解，学完有小测和到期复习。",
   },
-  "/teardown": {
+  "/learn/teardown": {
     title: "案例拆解",
     description: "真实零件按特征树一步步重建：几何由 build123d 和 OpenCascade 内核算出，每个面都标明是哪一步生成或修改的。",
   },
-  "/atlas": {
+  "/learn/atlas": {
     title: "工具图鉴",
     description: "每个建模命令一张卡：它做什么、要什么输入、常见的坑，以及在 SOLIDWORKS、Fusion、Onshape 等软件里分别叫什么。",
   },
-  "/glossary": {
+  "/learn/glossary": {
     title: "术语表",
     description: "同一个建模命令在 8 个软件里的叫法对照，以及基准、设计意图、拓扑命名、自由度等概念卡。",
   },
@@ -76,18 +76,18 @@ const STATIC_EN: Record<string, PageMeta> = {
     description: "Parametric CAD that your coding agent builds and you can read, check and change, plus a hands-on course on how parts are modeled: interactive 3D lessons and real parts rebuilt feature by feature.",
   },
   "/learn": {
-    title: "Learning path",
-    description: "A shared foundation and five tracks: coordinates and views, parametric parts, assemblies, drawings, design for manufacturing, surfaces. Quizzes and spaced review along the way.",
+    title: "Learn",
+    description: "One main line: space and drawings, parametric parts, assemblies and drawings, design for manufacturing; two electives: surfaces and product design. 3D lessons, cards and teardowns, with quizzes and spaced review.",
   },
-  "/teardown": {
+  "/learn/teardown": {
     title: "Teardowns",
     description: "Real parts rebuilt feature by feature. The geometry comes from build123d and the OpenCascade kernel; every face says which step made or changed it.",
   },
-  "/atlas": {
+  "/learn/atlas": {
     title: "Command atlas",
     description: "One card per modeling command: what it does, what it needs, the usual pitfalls, and what it is called in SOLIDWORKS, Fusion, Onshape and others.",
   },
-  "/glossary": {
+  "/learn/glossary": {
     title: "Glossary",
     description: "What the same modeling command is called in 8 CAD packages, and concept cards for datums, design intent, topological naming and degrees of freedom.",
   },
@@ -131,7 +131,7 @@ export function cardPageMeta(code: string, lang: Locale = locale): PageMeta | un
 }
 
 /** Every card path that gets its own HTML copy. */
-export const cardPaths = () => CARDS.map((c) => `/card/${c.code}`)
+export const cardPaths = () => CARDS.map((c) => `/learn/card/${c.code}`)
 
 export function teardownPageMeta(m: Pick<ModelIndexEntry, "kind" | "title" | "subtitle" | "teaches">, lang: Locale = locale): PageMeta {
   if (lang === "en")
@@ -146,8 +146,34 @@ export function teardownPageMeta(m: Pick<ModelIndexEntry, "kind" | "title" | "su
   }
 }
 
+/** A chapter of the learning section (a curriculum module, /learn/1.2): what it covers. */
+export function chapterPageMeta(id: string, lang: Locale = locale): PageMeta | undefined {
+  for (const t of curriculum.tracks)
+    for (const m of t.modules) {
+      if (m.id !== `M${id}`) continue
+      const en = english?.curriculum
+      const title = lang === "en" ? (en?.modules[m.id]?.title ?? m.title) : m.title
+      const topics = m.lessons.map((l) => (lang === "en" ? (en?.lessons[l.id]?.title ?? l.title) : l.title))
+      return lang === "en"
+        ? { title: `${title} · Learn`, description: clip(`The “${title}” chapter: ${topics.join("; ")}.`, 180, "; ") }
+        : { title: `${title} · 学习`, description: clip(`「${title}」这一章：${topics.join("、")}。`, 110, "、") }
+    }
+  return undefined
+}
+
+/** Every chapter path that gets its own HTML copy. */
+export const chapterPaths = () => curriculum.tracks.flatMap((t) => t.modules.map((m) => `/learn/${m.id.replace(/^M/, "")}`))
+
+/** A description cut to what link previews show, at a list separator (English titles have commas of their own). */
+function clip(text: string, max: number, sep: string) {
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  const at = cut.lastIndexOf(sep)
+  return `${cut.slice(0, at > 0 ? at : max)}…`
+}
+
 /** What goes in <title>. */
 export const documentTitle = (title: string | null | undefined, lang: Locale = locale) => (title ? `${title} · ${SITE_NAME}` : `${SITE_NAME} · ${TAGLINE[lang]}`)
 
 /** Every lesson path that gets its own HTML copy. */
-export const lessonPaths = () => LESSONS.map((l) => `/lesson/${l.id}`)
+export const lessonPaths = () => LESSONS.map((l) => `/learn/lesson/${l.id}`)

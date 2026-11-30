@@ -361,7 +361,7 @@ const lesson: LessonDef<FinishState, FinishScene> = {
     ],
   ),
   next: {
-    to: "/lesson/sink-marks",
+    to: "/learn/lesson/sink-marks",
     label: t("光面会放大缺陷", "Sink marks on gloss"),
     text: t("同一个凹陷，为什么在高光面上一眼可见，在咬花面上几乎看不到。", "Why the same dent jumps out on a glossy face and nearly vanishes on a textured one."),
   },

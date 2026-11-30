@@ -366,7 +366,7 @@ const lesson: LessonDef<SealState, SealsScene> = {
     ],
   ),
   next: {
-    to: "/lesson/living-hinge",
+    to: "/learn/lesson/living-hinge",
     label: t("活动铰链", "Living hinges"),
     text: t("盒子和盖子能不能是同一个零件？", "Can a box and its lid be one part?"),
   },

@@ -373,7 +373,7 @@ const lesson: LessonDef<ThinState, ThinScene> = {
     ],
   ),
   next: {
-    to: "/lesson/fillet-hierarchy",
+    to: "/learn/lesson/fillet-hierarchy",
     label: t("圆角的层级与角落", "Fillet hierarchy and corners"),
     text: t("顶边、竖边、底边的圆角怎么分主次，三条边在角上怎么收。", "How to rank the radii on the top, vertical and bottom edges, and how three of them meet at a corner."),
   },

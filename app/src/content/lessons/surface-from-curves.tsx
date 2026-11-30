@@ -356,7 +356,7 @@ const lesson: LessonDef<SfcState, SurfaceFromCurvesScene> = {
     ],
   ),
   next: {
-    to: "/lesson/surface-matching",
+    to: "/learn/lesson/surface-matching",
     label: t("曲面连续性与匹配", "Surface continuity and matching"),
     text: t("面建好了，下一步让相邻的面接得光顺。", "With the surfaces built, the next step is making neighbours meet smoothly."),
   },

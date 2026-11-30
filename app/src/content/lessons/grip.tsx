@@ -333,7 +333,7 @@ const lesson: LessonDef<GripState, GripScene> = {
     ],
   ),
   next: {
-    to: "/lesson/button-feel",
+    to: "/learn/lesson/button-feel",
     label: t("按键手感：力–行程曲线", "Button feel: the force–travel curve"),
     text: t("从握住一个东西，到按下一个按键。", "From holding something to pressing a button."),
   },

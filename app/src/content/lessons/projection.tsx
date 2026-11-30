@@ -309,7 +309,7 @@ const lesson: LessonDef<ProjState, ProjectionScene> = {
     ],
   ),
   next: {
-    to: "/lesson/section-views",
+    to: "/learn/lesson/section-views",
     label: t("剖视", "Section views"),
     text: t("孔和空腔在视图里只是虚线，切开来看才清楚。", "In ordinary views, holes and cavities are only dashed lines; cut the part open to see them clearly."),
   },

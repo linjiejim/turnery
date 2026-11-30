@@ -4,8 +4,8 @@ import { expect, test } from "./fixtures"
 /** Every registered 图文卡: opens, shows its sections and sources, the quiz unlocks 完成. */
 test.describe("图文卡", () => {
   for (const c of CARDS) {
-    test(`/card/${c.code}`, async ({ page }) => {
-      await page.goto(`/card/${c.code}`)
+    test(`/learn/card/${c.code}`, async ({ page }) => {
+      await page.goto(`/learn/card/${c.code}`)
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
       await expect(page.getByRole("heading", { name: "参考来源" })).toBeVisible()
       const quiz = page.getByTestId("quiz")
@@ -16,7 +16,7 @@ test.describe("图文卡", () => {
         if (!(await open.count())) break
         await open.first().click()
       }
-      await expect(page.getByRole("button", { name: /^完成(，下一张|本卡)$/ })).toBeEnabled()
+      await expect(page.getByRole("button", { name: /^完成(，下一节|本卡)$/ })).toBeEnabled()
     })
   }
 })

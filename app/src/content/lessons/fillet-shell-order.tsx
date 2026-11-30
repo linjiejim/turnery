@@ -231,7 +231,7 @@ const lesson: LessonDef<OrderState, FilletShellOrderScene> = {
     ],
   ),
   next: {
-    to: "/teardown/box_fillet_first",
+    to: "/learn/teardown/box_fillet_first",
     label: t("小盒子拆解", "Small box teardown"),
     text: t("在拆解页里换更多参数组合，看每一步生成和修改了哪些面。", "Try more parameter combinations on the teardown page, and see which faces each step creates and modifies."),
   },

@@ -12,29 +12,31 @@ import { fetchJson, modelsBase } from "@/three/model-index"
 
 /** A page's code for a site path (without the /en prefix), or nothing for the home page and unknown paths. */
 function loadersFor(path: string): (() => Promise<unknown>)[] {
-  const [, first, id] = path.split("/")
-  switch (first) {
-    case "learn":
-      return [() => import("@/routes/learn")]
-    case "teardown":
-      return id ? [() => import("@/routes/teardown"), () => fetchJson(`${modelsBase}/${id}/manifest.json`)] : [() => import("@/routes/teardown")]
-    case "atlas":
-      return [() => import("@/routes/atlas")]
-    case "glossary":
-      return [() => import("@/routes/glossary")]
-    case "card":
-      return [() => import("@/routes/card")]
-    case "desktop":
-      return [() => import("@/routes/desktop")]
+  const [, first, second, id] = path.split("/")
+  if (first === "studio")
+    // The page's code only: the kernel (5.7 MB) starts when the page opens.
+    return [() => import("@/routes/studio")]
+  if (first === "desktop") return [() => import("@/routes/desktop")]
+  if (first !== "learn") return []
+  // The learning section: its contents come with every page in it but the full-screen ones.
+  const shell = () => import("@/components/learn/learn-layout")
+  switch (second) {
+    case undefined:
+      return [shell, () => import("@/routes/learn")]
     case "lesson": {
       const lesson = LESSONS.find((l) => l.id === id)
       return lesson ? [() => import("@/routes/lesson"), lesson.load] : [() => import("@/routes/lesson")]
     }
-    case "studio":
-      // The page's code only: the kernel (5.7 MB) starts when the page opens.
-      return [() => import("@/routes/studio")]
+    case "teardown":
+      return id ? [() => import("@/routes/teardown"), () => fetchJson(`${modelsBase}/${id}/manifest.json`)] : [shell, () => import("@/routes/teardown")]
+    case "atlas":
+      return [shell, () => import("@/routes/atlas")]
+    case "glossary":
+      return [shell, () => import("@/routes/glossary")]
+    case "card":
+      return [shell, () => import("@/routes/card")]
     default:
-      return []
+      return [shell, () => import("@/routes/chapter")]
   }
 }
 
@@ -81,7 +83,7 @@ export function installPrefetch() {
     if (frugal()) return
     const here = window.location.pathname.slice((routerBase ?? "").length)
     // The workbench is downloading its kernel; a lesson already has three.js.
-    if (/^\/(studio|lesson)(\/|$)/.test(here)) return
+    if (/^\/(studio|learn\/lesson)(\/|$)/.test(here)) return
     import("@/routes/lesson").catch(() => {})
   }
   if (document.readyState === "complete") idle(warm)

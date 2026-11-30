@@ -53,7 +53,7 @@ function TermCard({ term }: { term: (typeof TERMS)[number] }) {
         <p className="mt-1 text-small">{term.def}</p>
         <p className="mt-1.5 text-small text-muted-foreground">{term.why}</p>
         <Link
-          to={`/glossary?tab=concepts#${term.id}`}
+          to={`/learn/glossary?tab=concepts#${term.id}`}
           className="mt-3 inline-block text-small font-medium underline decoration-border underline-offset-4 hover:decoration-foreground"
         >
           {t("在术语表里看", "See in the glossary")}

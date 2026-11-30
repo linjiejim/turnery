@@ -307,7 +307,7 @@ const lesson: LessonDef<MatchState, SurfaceMatchingScene> = {
     ],
   ),
   next: {
-    to: "/lesson/trim-stitch",
+    to: "/learn/lesson/trim-stitch",
     label: t("修剪、分割、缝合与封闭", "Trim, split, join and close"),
     text: t("面接好了，再把它们修剪、缝合成一个封闭的实体。", "With the faces meeting well, trim and join them into a closed solid."),
   },

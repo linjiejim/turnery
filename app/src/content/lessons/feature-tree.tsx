@@ -431,7 +431,7 @@ const lesson: LessonDef<FtState, FeatureTreeScene> = {
     ],
   ),
   next: {
-    to: "/teardown/mug",
+    to: "/learn/teardown/mug",
     label: t("马克杯拆解", "Mug teardown"),
     text: t("在一个真实零件上逐个特征回滚，看每一步生成了哪些面。", "Roll a real part back one feature at a time and see which faces each step created."),
   },

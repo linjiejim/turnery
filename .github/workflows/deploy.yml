@@ -74,7 +74,7 @@ jobs:
       - name: Verify
         run: |
           SITE=https://turnery.linjiejim.com
-          for url in / /lesson/revolve /models/index.json; do
+          for url in / /learn/lesson/revolve /models/index.json; do
             for i in 1 2 3 4 5; do
               S=$(curl -sL -o /dev/null -w '%{http_code}' "$SITE$url")
               echo "$url attempt $i: HTTP $S"; [ "$S" = "200" ] && continue 2; sleep 3

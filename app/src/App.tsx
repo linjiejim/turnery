@@ -1,11 +1,13 @@
 import type * as React from "react"
-import { createBrowserRouter, Outlet, redirect, RouterProvider, ScrollRestoration } from "react-router"
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useLocation } from "react-router"
 import { SiteHeader } from "@/components/site-header"
+import { SiteSearch } from "@/components/site-search"
 import { NavigationProgress } from "@/components/navigation-progress"
 import { installPrefetch } from "@/lib/prefetch"
 import { HomePage } from "@/routes/home"
 import { syncDocumentTitle } from "@/lib/document-title"
 import { routerBase } from "@/lib/i18n"
+import { learnPath, movedPath } from "@/lib/learn-paths"
 
 /** Pages other than home load on demand: each brings only its own code. */
 const lazy =
@@ -18,8 +20,18 @@ function SiteLayout() {
       <SiteHeader />
       <Outlet />
       <ScrollRestoration />
+      <SiteSearch />
     </div>
   )
+}
+
+/**
+ * An address from before the learning section (lib/learn-paths.ts): on to where it lives now, with its
+ * query and hash. The build writes these addresses a copy of the new page with a canonical link to it.
+ */
+function Moved() {
+  const { pathname, search, hash } = useLocation()
+  return <Navigate to={(movedPath(pathname) ?? learnPath.home) + search + hash} replace />
 }
 
 const routes = [
@@ -27,20 +39,28 @@ const routes = [
     element: <SiteLayout />,
     children: [
       { path: "/", element: <HomePage /> },
-      { path: "/learn", lazy: lazy(() => import("@/routes/learn"), "LearnPage") },
-      { path: "/teardown", lazy: lazy(() => import("@/routes/teardown"), "TeardownIndex") },
-      { path: "/atlas", lazy: lazy(() => import("@/routes/atlas"), "AtlasPage") },
-      { path: "/glossary", lazy: lazy(() => import("@/routes/glossary"), "GlossaryPage") },
-      { path: "/card/:code", lazy: lazy(() => import("@/routes/card"), "CardPage") },
       { path: "/desktop", lazy: lazy(() => import("@/routes/desktop"), "DesktopPage") },
-      // 「练习」was taken down on 2026-11-06; old links land on the learning path.
-      { path: "/practice", loader: () => redirect("/learn") },
+      // The learning section: its contents on the left (components/learn/learn-layout.tsx).
+      {
+        lazy: lazy(() => import("@/components/learn/learn-layout"), "LearnLayout"),
+        children: [
+          { path: learnPath.home, lazy: lazy(() => import("@/routes/learn"), "LearnPage") },
+          { path: learnPath.teardowns, lazy: lazy(() => import("@/routes/teardown"), "TeardownIndex") },
+          { path: learnPath.atlas, lazy: lazy(() => import("@/routes/atlas"), "AtlasPage") },
+          { path: learnPath.glossary, lazy: lazy(() => import("@/routes/glossary"), "GlossaryPage") },
+          { path: learnPath.card(":code"), lazy: lazy(() => import("@/routes/card"), "CardPage") },
+          { path: learnPath.chapter(":chapter"), lazy: lazy(() => import("@/routes/chapter"), "ChapterPage") },
+        ],
+      },
+      // Addresses from before the learning section, and 「练习」(taken down on 2026-11-06).
+      ...["/teardown", "/atlas", "/glossary", "/card/:code", "/practice"].map((path) => ({ path, element: <Moved /> })),
       { path: "*", lazy: lazy(() => import("@/routes/not-found"), "NotFoundPage") },
     ],
   },
   // Immersive pages: their own header, the viewport takes the screen.
-  { path: "/lesson/:id", lazy: lazy(() => import("@/routes/lesson"), "LessonPage") },
-  { path: "/teardown/:id", lazy: lazy(() => import("@/routes/teardown"), "TeardownPage") },
+  { path: learnPath.lesson(":id"), lazy: lazy(() => import("@/routes/lesson"), "LessonPage") },
+  { path: learnPath.teardown(":id"), lazy: lazy(() => import("@/routes/teardown"), "TeardownPage") },
+  ...["/lesson/:id", "/teardown/:id"].map((path) => ({ path, element: <Moved /> })),
   {
     path: "/studio",
     lazy: lazy(() => {

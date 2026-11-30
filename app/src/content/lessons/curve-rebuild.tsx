@@ -311,7 +311,7 @@ const lesson: LessonDef<RebuildState, RebuildScene> = {
     ],
   ),
   next: {
-    to: "/lesson/curvature-continuity",
+    to: "/learn/lesson/curvature-continuity",
     label: t("曲率梳与 G0 / G1 / G2 连续", "Curvature combs and G0 / G1 / G2 continuity"),
     text: t("一条曲线顺了，接下来看两条曲线怎样光顺地接起来。", "One curve is smooth; next, how two curves join smoothly."),
   },

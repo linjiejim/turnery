@@ -288,7 +288,7 @@ const lesson: LessonDef<CoordState, CoordinatesScene> = {
     ],
   ),
   next: {
-    to: "/lesson/datum-planes",
+    to: "/learn/lesson/datum-planes",
     label: t("基准面", "Datum planes"),
     text: t("有了坐标系，再看建模的第一块参照。", "With the coordinate system in place, meet the first reference you model from."),
   },

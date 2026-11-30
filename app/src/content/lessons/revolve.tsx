@@ -162,7 +162,7 @@ const lesson: LessonDef<RevolveState, RevolveScene> = {
     ],
   ),
   next: {
-    to: "/teardown/mug",
+    to: "/learn/teardown/mug",
     label: t("马克杯拆解", "Mug teardown"),
     text: t("看旋转、圆角、抽壳在一个真实零件里怎么配合。", "See how revolve, fillet and shell work together in a real part."),
   },

@@ -10,7 +10,7 @@ import type { Page } from "@playwright/test"
  */
 test.describe("案例拆解", () => {
   for (const model of MODELS) {
-    const url = `/teardown/${model.id}`
+    const url = `/learn/teardown/${model.id}`
     test(`${url} ${model.title}`, async ({ page }) => {
       await page.goto(url)
       if (model.manifest.kind === "part") await part(page, url, model.manifest)

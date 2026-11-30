@@ -275,7 +275,7 @@ const lesson: LessonDef<ReachState, ReachVisionScene> = {
     ],
   ),
   next: {
-    to: "/teardown/toothbrush_handle",
+    to: "/learn/teardown/toothbrush_handle",
     label: t("电动牙刷手柄拆解", "Electric toothbrush handle teardown"),
     text: t("看握持、按键位置和软胶包胶怎样落到一个真实的手柄上。", "See grip, button placement and a soft-touch overmold come together in a real handle."),
   },

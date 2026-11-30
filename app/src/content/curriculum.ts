@@ -2,6 +2,7 @@ import data from "./curriculum.json"
 import { LESSONS } from "./lessons"
 import { CARDS } from "./cards"
 import { EN } from "./en/ready"
+import { learnPath } from "@/lib/learn-paths"
 
 /**
  * The curriculum (tracks → modules → lessons), drafted from the research
@@ -50,10 +51,10 @@ export type Availability = { to: string; label: string; kind: "lesson" | "teardo
  */
 export function availableFor(code: string): Availability | null {
   const lesson = LESSONS.find((l) => l.codes.includes(code))
-  if (lesson) return { to: `/lesson/${lesson.id}`, label: "互动课", kind: "lesson" }
+  if (lesson) return { to: learnPath.lesson(lesson.id), label: "互动课", kind: "lesson" }
   const model = TEARDOWN_CODES[code]
-  if (model) return { to: `/teardown/${model}`, label: "拆解", kind: "teardown" }
-  if (CARDS.some((c) => c.code === code)) return { to: `/card/${code}`, label: "图文", kind: "card" }
+  if (model) return { to: learnPath.teardown(model), label: "拆解", kind: "teardown" }
+  if (CARDS.some((c) => c.code === code)) return { to: learnPath.card(code), label: "图文", kind: "card" }
   return null
 }
 

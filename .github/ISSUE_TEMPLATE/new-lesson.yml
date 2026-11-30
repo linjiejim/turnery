@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        The learning path (/learn) has an outline of 96 lessons; ideas for the planned ones are welcome here too.
+        Learn (/learn) follows an outline of 122 topics; each chapter lists the ones still being written, and ideas for those are welcome here too.
 
-        学习路径（/learn）里有 96 节课的大纲，「规划中」的课也欢迎在这里催更或补充想法。
+        学习栏目（/learn）按 122 个话题的大纲排，每章末尾列着还在写的话题，也欢迎在这里催更或补充想法。
   - type: input
     id: topic
     attributes:

@@ -358,7 +358,7 @@ const lesson: LessonDef<CurvState, CurvatureAnalysisScene> = {
     ],
   ),
   next: {
-    to: "/lesson/draft-analysis",
+    to: "/learn/lesson/draft-analysis",
     label: t("注塑：拔模与分型线", "Injection molding: draft and parting lines"),
     text: t("在一个注塑盖子上，看拔模、分型线、倒扣和滑块怎么配合。", "See how draft, parting lines, undercuts and slides work together on a molded cover."),
   },

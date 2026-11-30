@@ -11,9 +11,8 @@ test.describe("互动课", () => {
   // frame: the 7-step gap-and-flush lesson (clipped parts rebuilt on every change) took 2.3 min there,
   // over 3 min on a busy runner.
   test.describe.configure({ timeout: 300_000 })
-  LESSONS.forEach((lesson, i) => {
-    const next = LESSONS[i + 1]
-    const url = `/lesson/${lesson.id}`
+  LESSONS.forEach((lesson) => {
+    const url = `/learn/lesson/${lesson.id}`
     test(`${url} ${lesson.title}`, async ({ page }) => {
       await page.goto(url)
       const canvas = page.locator("canvas").first()
@@ -42,11 +41,13 @@ test.describe("互动课", () => {
       await expect(page.getByText("本课要点")).toBeVisible()
       await expectRendered(canvas, `${url} quiz`)
 
-      const finish = page.getByRole("button", { name: next ? "完成，下一课" : "完成本课" })
+      // Every lesson has something after it in the contents (they end with the product design cards).
+      const finish = page.getByRole("button", { name: "完成，下一节" })
       await expect(finish).toBeEnabled()
       await finish.click()
-      // The next lesson has its own test; don't pay for loading it twice.
-      await expect(page).toHaveURL(next ? `/lesson/${next.id}` : "/learn")
+      // On to the next item in the contents, whatever its kind; it has its own test, so don't wait for it to load.
+      await expect(page).not.toHaveURL(new RegExp(`${url}$`))
+      await expect(page).toHaveURL(/\/learn\/(lesson|card|teardown)\/[^/]+$/)
     })
   })
 })

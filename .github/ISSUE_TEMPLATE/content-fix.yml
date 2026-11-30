@@ -15,7 +15,7 @@ body:
     attributes:
       label: Where · 在哪里
       description: The page link, and which step, question or card. · 页面链接，以及第几步、哪道题或哪张卡。
-      placeholder: https://turnery.linjiejim.com/lesson/projection 第 5 步
+      placeholder: https://turnery.linjiejim.com/learn/lesson/projection 第 5 步
     validations:
       required: true
   - type: textarea

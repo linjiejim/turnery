@@ -83,9 +83,9 @@ const PATH: { to: string; codes: string[] }[] = (() => {
   for (const { id } of ALL_LESSONS) {
     const lesson = lessonForCode(id)
     const step = lesson
-      ? { to: `/lesson/${lesson.id}`, codes: lesson.codes }
+      ? { to: `/learn/lesson/${lesson.id}`, codes: lesson.codes }
       : CARDS.some((c) => c.code === id)
-        ? { to: `/card/${id}`, codes: [id] }
+        ? { to: `/learn/card/${id}`, codes: [id] }
         : null
     if (step && !seen.has(step.to)) {
       seen.add(step.to)

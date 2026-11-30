@@ -271,7 +271,7 @@ const lesson: LessonDef<LineState, LineScene> = {
     ],
   ),
   next: {
-    to: "/lesson/proportion-scale",
+    to: "/learn/lesson/proportion-scale",
     label: t("比例、体块与尺度", "Proportion, massing and scale"),
     text: t("从线回到整体：主次体块、视觉重心，以及放到真实尺寸下看。", "From lines back to the whole: primary and secondary masses, the visual centre of mass, and judging at real size."),
   },

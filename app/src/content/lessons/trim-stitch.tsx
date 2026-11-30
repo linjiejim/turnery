@@ -332,7 +332,7 @@ const lesson: LessonDef<TrimState, TrimStitchScene> = {
     ],
   ),
   next: {
-    to: "/lesson/offset-thicken",
+    to: "/learn/lesson/offset-thicken",
     label: t("偏移与加厚", "Offset and thicken"),
     text: t("封好的面怎么变成有壁厚的零件。", "How closed surfaces become a part with wall thickness."),
   },

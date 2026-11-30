@@ -87,7 +87,7 @@ function AfterPractice({ p }: { p: Practice }) {
     )
   if (p.lesson)
     return (
-      <Link to={`/lesson/${p.lesson}`} className={linkClass}>
+      <Link to={`/learn/lesson/${p.lesson}`} className={linkClass}>
         {t("回到课程", "Back to the lesson")}
       </Link>
     )
