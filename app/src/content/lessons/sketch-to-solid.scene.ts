@@ -43,9 +43,9 @@ export type LessonState = {
 const OVERVIEW = new THREE.Vector3(215, -250, 185)
 
 /**
- * A draft too big for the depth: the side walls lean in until they meet before the far end, so the
- * end face would have a negative size. CAD fails the extrude (SOLIDWORKS: the draft makes the end face
- * vanish); here the body isn't drawn and a label says why.
+ * A draft too big for the depth: each side wall leans in by depth × tan(draft), and once the two of
+ * them meet before the far end the end face has no size left, so there is no valid solid to build.
+ * Here the body isn't drawn and a label says why.
  */
 export function draftTooBig(s: LessonState) {
   if (!s.extruded || s.draft <= 0) return false
