@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import type { V2 } from "@/three/geom"
-import { bezierPoint, g2CornerBlend, hodograph } from "./curvature-continuity.bezier"
+import { bezierPoint, bezierSample, g2CornerBlend, hodograph } from "./curvature-continuity.bezier"
 import type { Grid, SurfFn } from "./patch-layout.surf"
 
 /**
@@ -14,12 +14,17 @@ import type { Grid, SurfFn } from "./patch-layout.surf"
  *
  * A (one surface): the same kind of dome with its edge roll built in, interpolated by a single
  * bicubic spline over a coarse grid, then trimmed hard by a vertical side wall.
+ *
+ * `ts` is the transition width: how far the blend reaches from the sharp edge the two primaries would
+ * make, along each of them (mm). Too wide fails two ways (`fitCheck`): at the plan corners the blend's
+ * line on the top is the corner offset inwards, and an offset larger than the corner's radius folds over
+ * itself; and where the side wall is lowest the blend reaches the ground, leaving the wall no height.
  */
 
 export const HALF_W = 31
 export const HALF_L = 57
-/** Size of the G2 plan corners (the blend reaches 1.5 × this along each side). */
-export const PLAN_R = 14
+/** Size of the G2 plan corners (the blend reaches 1.5 × this along each side; its tightest radius is a little under it). */
+export const PLAN_R = 18
 const LEAN = THREE.MathUtils.degToRad(6)
 const KX = 0.0075
 const KY = 0.0016
@@ -88,7 +93,7 @@ export function section(p: MouseParams, k: number, u: number): Section {
   const { c, m } = plan(k, u)
   const f = (q: number) => dome(p, c[0] - q * m[0], c[1] - q * m[1])
   const din: V2 = [Math.sin(LEAN), Math.cos(LEAN)]
-  let qe = 1.5 * p.ts
+  let qe = p.ts
   let K: V2 = [0, 0]
   let dout: V2 = [1, 0]
   for (let it = 0; it < 16; it++) {
@@ -100,9 +105,10 @@ export function section(p: MouseParams, k: number, u: number): Section {
     const den = din[0] * dout[1] - din[1] * dout[0]
     const a = (qe * dout[1] - fq * dout[0]) / den
     K = [a * din[0], a * din[1]]
-    qe = K[0] + dout[0] * 1.5 * p.ts
+    qe = K[0] + dout[0] * p.ts
   }
-  const ctrl = g2CornerBlend(K, din, dout, p.ts)
+  // g2CornerBlend reaches 1.5 × its size along each line.
+  const ctrl = g2CornerBlend(K, din, dout, p.ts / 1.5)
   return { c, m, ctrl, wallTop: ctrl[0], end: ctrl[ctrl.length - 1] }
 }
 
@@ -194,8 +200,10 @@ export function trimmedIsoLines(poly: V2[], xs: number[], ys: number[], h: (x: n
 
 // ------------------------------------------------------------------ layout A: one big surface
 
-const A_NX = 9
-const A_NY = 15
+/** A's interpolation grid (its control net): the lesson's default, and the sparse and dense ones to compare. */
+export const A_GRIDS = { sparse: [5, 8], base: [9, 15], dense: [17, 29] } as const
+export type AGrid = keyof typeof A_GRIDS
+const [A_NX, A_NY] = A_GRIDS.base
 const A_R = 20
 
 /** Plan outline of A: a rounded rectangle with circular corners, counter-clockwise. */
@@ -264,17 +272,18 @@ function splineEval(xs: number[], ys: number[], M: number[], x: number) {
 export type FitA = { h: (x: number, y: number) => number; n: (x: number, y: number) => THREE.Vector3; xs: number[]; ys: number[] }
 
 /** Layout A: one bicubic spline through a coarse grid of the dome with its edge roll, so it can be trimmed by the wall. */
-export function fitA(p: MouseParams): FitA {
-  const w = 1.5 * p.ts
+export function fitA(p: MouseParams, nx: number = A_NX, ny: number = A_NY): FitA {
+  const w = p.ts
+  const drop = p.ts / 1.5
   const target = (x: number, y: number) => {
     const d = insetA(x, y)
     const base = dome(p, x, y)
     if (d >= w) return base
-    if (d >= 0) return base - p.ts * (1 - Math.sqrt(1 - (1 - d / w) ** 2))
-    return base - p.ts + 2 * d
+    if (d >= 0) return base - drop * (1 - Math.sqrt(1 - (1 - d / w) ** 2))
+    return base - drop + 2 * d
   }
-  const xs = Array.from({ length: A_NX }, (_, i) => -HALF_W - 1 + ((2 * HALF_W + 2) * i) / (A_NX - 1))
-  const ys = Array.from({ length: A_NY }, (_, j) => -HALF_L - 1 + ((2 * HALF_L + 2) * j) / (A_NY - 1))
+  const xs = Array.from({ length: nx }, (_, i) => -HALF_W - 1 + ((2 * HALF_W + 2) * i) / (nx - 1))
+  const ys = Array.from({ length: ny }, (_, j) => -HALF_L - 1 + ((2 * HALF_L + 2) * j) / (ny - 1))
   const rows = ys.map((y) => {
     const vals = xs.map((x) => target(x, y))
     return { vals, M: splineM(xs, vals) }
@@ -322,3 +331,91 @@ export function kindOf(id: PatchId): "top" | "wall" | "cornerWall" | "edgeBlend"
 
 /** Build-order layer of a patch: 1 primaries, 2 transitions, 3 corner patches. */
 export const layerOf = (id: PatchId) => (roleOf(id) === "primary" ? 1 : roleOf(id) === "transition" ? 2 : 3)
+
+// ------------------------------------------------------------------ too wide, too low
+
+/** Tightest radius of the plan corners (all four are the same blend turned round). */
+const CORNER_K = Array.from({ length: 41 }, (_, i) => Math.abs(bezierSample(CORNERS[0], i / 40).k))
+
+export type FitCheck = {
+  /** The lowest the blend starts on a side wall (mm above the ground). */
+  minWall: number
+  /** How far in the blend lands on the top at the plan corners, and the corner's radius there, where it is tightest relative to it. */
+  inset: number
+  radius: number
+  /** The landing line folds over itself at the corners. */
+  fold: boolean
+  /** The blend reaches (nearly) the ground somewhere: no side wall left there. */
+  low: boolean
+}
+
+const checks = new Map<string, FitCheck>()
+
+/** Can the transitions be built for these parameters? Cached: the page and the scene both ask. */
+export function fitCheck(p: MouseParams): FitCheck {
+  const key = `${p.h0}|${p.ts}`
+  const hit = checks.get(key)
+  if (hit) return hit
+  let minWall = Infinity
+  for (let k = 0; k < 8; k++) for (let i = 0; i <= 24; i++) minWall = Math.min(minWall, section(p, k, i / 24).wallTop[1])
+  // The corner's own radius against the inset at the same place: where the inset is the larger, the offset has a cusp.
+  let worst = -Infinity
+  let inset = 0
+  let radius = Infinity
+  for (let i = 0; i <= 40; i++) {
+    const q = section(p, 1, i / 40).end[0]
+    const r = 1 / Math.max(CORNER_K[i], 1e-9)
+    if (q - r > worst) {
+      worst = q - r
+      inset = q
+      radius = r
+    }
+  }
+  const out = { minWall, inset, radius, fold: worst > 0, low: minWall < 1 }
+  if (checks.size > 400) checks.clear()
+  checks.set(key, out)
+  return out
+}
+
+/** The corner's tightest radius (mm). */
+export const CORNER_RADIUS = 1 / Math.max(...CORNER_K)
+
+// ------------------------------------------------------------------ chopped up: the same shape in small pieces
+
+/** Where the chopped layout cuts the top (plan x and y) and each band (along u; the blends also at v = ½). */
+export const CHOP_XS = [-15.5, 0, 15.5]
+export const CHOP_YS = [-38, -19, 0, 19, 38]
+export const chopU = (k: number) => (k % 2 ? [0.5] : k % 4 === 0 ? [1 / 3, 2 / 3] : [])
+
+/** How many pieces the top falls into when cut at CHOP_XS × CHOP_YS (cells the trimmed region reaches). */
+export function chopTopCells(p: MouseParams): number {
+  const poly = topBoundary(p)
+  const xs = [-Infinity, ...CHOP_XS, Infinity]
+  const ys = [-Infinity, ...CHOP_YS, Infinity]
+  const hit = new Set<string>()
+  for (let x = -HALF_W; x <= HALF_W; x += 1)
+    for (let y = -HALF_L; y <= HALF_L; y += 1) {
+      if (!inside([x, y] as V2, poly)) continue
+      const i = xs.findIndex((v, j) => x >= v && x < xs[j + 1])
+      const j = ys.findIndex((v, jj) => y >= v && y < ys[jj + 1])
+      hit.add(`${i}|${j}`)
+    }
+  return hit.size
+}
+
+const chops = new Map<string, number>()
+
+/** Patch count of the chopped layout: the top's cells, then each wall and blend cut along u (blends also across). */
+export function chopPatches(p: MouseParams): number {
+  const key = `${p.h0}|${p.ts}`
+  const hit = chops.get(key)
+  if (hit !== undefined) return hit
+  let n = chopTopCells(p)
+  for (let k = 0; k < 8; k++) {
+    const pieces = chopU(k).length + 1
+    n += pieces + 2 * pieces
+  }
+  if (chops.size > 200) chops.clear()
+  chops.set(key, n)
+  return n
+}
