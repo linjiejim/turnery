@@ -659,7 +659,7 @@ const IDEA: Idea = byLocale(
     check: [
       "外形 100×60×30、壁厚 2.5 量出来；两个螺丝柱在 X = ±32，高 20",
       "算式要列出来，不只给结论。先拿一组好算的数验它：A 一次性 ¥2,000、每件 ¥30，B 一次性 ¥20,000、每件 ¥6，平衡点该是 750 件",
-      "硅胶模每浇 20 件换一副，500 件要 25 副。agent 常只算一副，复模就被算得太便宜",
+      "硅胶模每浇 20 件换一副，500 件要 25 副：看看是不是只算了一副，那样复模就被算得太便宜",
       "500 件时复模约 ¥92、注塑约 ¥104，该选复模；复模和注塑的平衡点约 566 件。差得多就是算错了",
       "量大时注塑便宜，是因为模具费被几万件摊薄、每件周期短；不是注塑的材料便宜",
       "最便宜的不一定能用：要 20 件外观样机、手感像量产 ABS、两周内交，该选复模；FDM 手感不像，注塑开模要几周",
@@ -678,7 +678,7 @@ const IDEA: Idea = byLocale(
     check: [
       "Overall 100×60×30 and a 2.5 wall, measured; the two bosses at X = ±32, 20 high",
       "The working is shown, not just the answer. Check it on easy numbers first: A ¥2,000 one-off and ¥30 a part, B ¥20,000 and ¥6: the break-even should be 750",
-      "A silicone mould is replaced every 20 castings, so 500 parts need 25. Agents often count only one, which makes casting look far too cheap",
+      "A silicone mould is replaced every 20 castings, so 500 parts need 25: check that it didn't count only one, which makes casting look far too cheap",
       "At 500 parts, casting about ¥92 and moulding about ¥104: casting it is; they cross at about 566. Far off from that means a mistake",
       "Moulding is cheap at volume because the mould is spread over tens of thousands of parts and each cycle is short, not because its material is cheaper",
       "The cheapest isn't always usable: 20 appearance models that feel like production ABS within two weeks means casting; FDM doesn't feel right, and a mould takes weeks",
