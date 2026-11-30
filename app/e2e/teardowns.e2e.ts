@@ -1,4 +1,5 @@
 import type { AssemblyManifest, PartManifest } from "../src/three/baked"
+import { TEARDOWN_IDEAS } from "../src/content/ideas"
 import { expect, expectRendered, MODELS, test } from "./fixtures"
 import type { Page } from "@playwright/test"
 
@@ -35,8 +36,14 @@ async function part(page: Page, url: string, m: PartManifest) {
     await next.click()
     await expect(page.getByText(`第 ${i} 步，共 ${n} 步`)).toBeVisible()
   }
-  await expect(next).toBeDisabled()
   await expectRendered(canvas, `${url} last feature`)
+  // Played to the end: the idea card when the teardown has one, else the last step is the end.
+  if (TEARDOWN_IDEAS[m.id]) {
+    await next.click()
+    await expect(page.getByRole("heading", { name: "思路卡", exact: true })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "对 agent 这样说" })).toBeVisible()
+  }
+  await expect(next).toBeDisabled()
 
   await page.getByRole("tab", { name: "代码" }).click()
   await expect(page.getByText("完整源码")).toBeVisible()
