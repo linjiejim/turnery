@@ -2,7 +2,7 @@ import * as THREE from "three"
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js"
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js"
 import { t } from "@/lib/i18n"
-import { faces, label, line, paint } from "@/three/build"
+import { faces, label, line, paint, tag } from "@/three/build"
 import { VIEW_DIRS, type Viewer } from "@/three/viewer"
 import { L, lBlock, type Cylinder } from "./coordinates.solid"
 import { LessonScene } from "./scene"
@@ -15,21 +15,46 @@ import { LessonScene } from "./scene"
  * — front view on the back wall, top view on the floor, left view on the
  * right wall — so the top view lands below and the left view to the right.
  * Third angle projects onto the near faces: top above, right view right.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * from scratch, so the lesson can jump back as well as on; the played actions (`project`, `unfoldTo`,
+ * `showRules`, `moveHoleTo`, `turnTo`…) act the step out, and what goes wrong when a number is pushed
+ * too far is drawn: dashed lines left out, the top view out of line, a symbol that doesn't match.
  */
 export type Angle = "first" | "third"
 export type ViewKey = "front" | "top" | "side"
+/** The projection symbol on the sheet: one of the two, or none drawn. */
+export type SymbolKind = Angle | "none"
 
 export type ProjState = {
   step: number
+  /** How the views are laid out. */
   angle: Angle
-  projected: boolean
+  /** The symbol drawn on the sheet (follows `angle` unless the learner picks another). */
+  symbol: SymbolKind
+  /** The symbol is on the sheet (「第一角与第三角」 puts it there as it is named). */
+  symbolShown: boolean
+  /** The last step points at the symbol: read it first. */
+  symbolFocus: boolean
+  /** 0–1: how far the edges have slid from the part onto the box faces. */
+  flat: number
   unfold: number
   xray: boolean
+  /** Hidden outlines drawn as thin dashed lines (「看不见的线画虚线」 can leave them out, to show what is lost). */
+  hidden: boolean
   holeX: number
-  holeMoved: boolean
-  triedThird: boolean
+  /** The top view slid sideways out of line with the front view, mm (the failure in 「长对正、高平齐、宽相等」). */
+  topShift: number
+  /** How many of 长对正、高平齐、宽相等 are drawn in (0–3). */
+  rules: number
+  /** The last step points out the top view. */
+  reveal: boolean
   clicked: ViewKey | null
   foundTop: boolean
+  // What the learner did themselves (kept across steps).
+  flatTried: boolean
+  holeMoved: boolean
+  angleTried: boolean
 }
 
 type Seg = [THREE.Vector3, THREE.Vector3]
@@ -56,6 +81,8 @@ const Z1 = 60
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const AX = v3(1, 0, 0)
 const AZ = v3(0, 0, 1)
+const TARGET = v3(0, 0, 22)
+const OVERVIEW = TARGET.clone().addScaledVector(v3(1, -1.25, 0.8).normalize(), 470)
 
 const front = (y: number) => [v3(-BX, y, Z0), v3(BX, y, Z0), v3(BX, y, Z1), v3(-BX, y, Z1)]
 const floor = (z: number) => [v3(-BX, -BY, z), v3(BX, -BY, z), v3(BX, BY, z), v3(-BX, BY, z)]
@@ -78,18 +105,45 @@ export const viewName = (angle: Angle, key: ViewKey) => VIEWS[angle].find((v) =>
 
 const HOLE_X = 10
 
+/** The top view out of line with the front view: 长对正 no longer holds, and positions can't be carried across. */
+export const misaligned = (s: ProjState) => Math.abs(s.topShift) >= 1
+
+/**
+ * How a reader takes the sheet when its symbol doesn't match the layout, or null when it reads right.
+ * A sheet without a symbol is read as first angle (GB: third angle must carry the symbol); otherwise the
+ * symbol is believed.
+ */
+export function misread(s: ProjState): Angle | null {
+  const read: Angle = s.symbol === "none" ? "first" : s.symbol
+  return read === s.angle ? null : read
+}
+
 const initial = (): ProjState => ({
   step: 0,
   angle: "first",
-  projected: false,
+  symbol: "first",
+  symbolShown: false,
+  symbolFocus: false,
+  flat: 0,
   unfold: 0,
   xray: false,
+  hidden: true,
   holeX: HOLE_X,
-  holeMoved: false,
-  triedThird: false,
+  topShift: 0,
+  rules: 0,
+  reveal: false,
   clicked: null,
   foundTop: false,
+  flatTried: false,
+  holeMoved: false,
+  angleTried: false,
 })
+
+/**
+ * A failure drawn in the scene: the whole class list (label()'s own would keep it on one line), wrapping
+ * sooner on a narrow screen, where the views are small.
+ */
+const FAIL = "rounded-xs border border-destructive bg-popover px-1.5 py-px font-sans text-caption text-destructive w-max max-w-40 lg:max-w-56"
 
 type Drawing = { vis: Seg[]; hid: Seg[] }
 type Panel = { def: ViewDef; hinge: THREE.Group; fill: THREE.Mesh; name: THREE.Object3D; vis: LineSegments2; hid: LineSegments2; drawing: Drawing }
@@ -99,19 +153,21 @@ export class ProjectionScene extends LessonScene<ProjState> {
   private box = new THREE.Group()
   private views = new THREE.Group()
   private guides = new THREE.Group()
+  private notes = new THREE.Group()
   private panels: Panel[] = []
   private builtFor = ""
-  private flatK = 0
   private proxyMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
   private down: { x: number; y: number } | null = null
-  /** Bumped on every step change so a pending fold/unfold sequence can tell it is stale. */
-  private seq = 0
+  /** Bumped on every enter(): a tween or fold sequence of the step before must not write into this one. */
+  private gen = 0
+  /** The latest change of method: one still folding from before gives way. */
+  private angleToken = 0
 
   constructor(v: Viewer, emit: (s: ProjState) => void) {
     super(v, emit, initial())
     v.showGrid(false)
     this.own(() => v.showGrid(true))
-    this.root.add(this.part, this.box, this.views, this.guides)
+    this.root.add(this.part, this.box, this.views, this.guides, this.notes)
 
     const el = v.renderer.domElement
     const onDown = (e: PointerEvent) => {
@@ -133,45 +189,59 @@ export class ProjectionScene extends LessonScene<ProjState> {
     this.proxyMat.dispose()
   }
 
+  /**
+   * The step's starting point, rebuilt from scratch (steps are 0-based here): 0–4 in first angle, the last (5)
+   * in third, a sheet to read; projected from 1 on, unfolded from 3 on. What the learner did themselves stays done.
+   */
   enter(step: number) {
+    this.gen++
+    for (const tag of ["flat", "unfold", "hole"]) this.v.tweens.cancel(tag)
     const s = this.state
-    this.seq++
-    this.v.tweens.cancel("flat")
-    this.v.tweens.cancel("unfold")
-    const patch: Partial<ProjState> = { step, xray: false, clicked: null }
-    if (step >= 1 && !s.projected) {
-      patch.projected = true
-      this.flatK = 1
+    const angle: Angle = step >= 5 ? "third" : "first"
+    this.state = {
+      ...initial(),
+      step,
+      angle,
+      symbol: angle,
+      symbolShown: step >= 5,
+      flat: step >= 1 ? 1 : 0,
+      unfold: step >= 3 ? 1 : 0,
+      flatTried: s.flatTried,
+      holeMoved: s.holeMoved,
+      angleTried: s.angleTried,
     }
-    if (step <= 3 && s.angle !== "first") patch.angle = "first"
-    if (step <= 2) patch.unfold = 0
-    if (step >= 3) patch.unfold = 1
-    if (step === 0) {
-      patch.projected = false
-      this.flatK = 0
-    }
-    this.set(patch)
-    if (step <= 2) this.v.flyTo(v3(0, 0, 22).addScaledVector(v3(1, -1.25, 0.8).normalize(), 470), v3(0, 0, 22), 800)
+    this.set({})
+    if (step <= 2) this.overview()
     else this.fitLayout()
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (show) and the learner's actions
 
-  project() {
-    if (this.state.projected) return
-    this.set({ projected: true })
-    this.v.tweens.run(1300, (k) => {
-      this.flatK = k
-      this.updateLines()
-    }, { tag: "flat" })
+  /** Played: the edges slide from the part onto the three faces. */
+  project(ms = 1300) {
+    const g = this.gen
+    const from = this.state.flat
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ flat: from + (1 - from) * k }), { tag: "flat" })
+  }
+
+  /** The learner's 投影 slider: a demo still flattening stops. */
+  setFlat(k: number) {
+    this.v.tweens.cancel("flat")
+    this.set({ flat: clamp(k, 0, 1), flatTried: true })
   }
 
   /** Show the part as a ghost and face the front view (the hidden-line reveal). */
   xray() {
     this.set({ xray: true })
-    this.v.setView("front", { target: v3(0, 0, 22), distance: 280 })
+    this.v.setView("front", { target: TARGET.clone(), distance: 280 })
   }
 
+  /** Hidden outlines drawn dashed, or left out (and the front view loses the hole). */
+  setHidden(on: boolean) {
+    this.set({ hidden: on })
+  }
+
+  /** The learner's 展开 slider: a demo still unfolding stops. */
   setUnfold(u: number) {
     this.v.tweens.cancel("unfold")
     const was = this.state.unfold
@@ -179,38 +249,127 @@ export class ProjectionScene extends LessonScene<ProjState> {
     if (was < 1 && this.state.unfold >= 1) this.fitLayout()
   }
 
+  /** Played (and the predict's reveal): open or close the box, framed flat once fully open. Resolves true if it got there. */
   unfoldTo(to: number, ms = 1300) {
+    const g = this.gen
     const from = this.state.unfold
-    return this.v.tweens.run(ms, (k) => this.set({ unfold: from + (to - from) * k }), { tag: "unfold" }).then(() => {
-      if (to === 1) this.fitLayout()
-    })
+    let arrived = false
+    return this.v.tweens
+      .run(
+        ms,
+        (k) => {
+          if (g !== this.gen) return
+          this.set({ unfold: from + (to - from) * k })
+          if (k >= 1) arrived = true
+        },
+        { tag: "unfold" },
+      )
+      .then(() => {
+        // Cancelled (the learner took the slider, the step changed): leave the camera where it is.
+        if (!arrived || g !== this.gen) return false
+        if (to === 1) this.fitLayout()
+        return true
+      })
   }
 
+  /** Played: draw in the first `n` of 长对正、高平齐、宽相等. */
+  showRules(n: number) {
+    this.set({ rules: Math.max(this.state.rules, n) })
+  }
+
+  /** Played: the hole slides along X; the front and top views follow it, the left view doesn't. */
+  moveHoleTo(x: number, ms = 1400) {
+    const g = this.gen
+    const from = this.state.holeX
+    this.v.tweens.run(
+      ms,
+      (k) => {
+        const holeX = Math.round(from + (x - from) * k)
+        if (g === this.gen && holeX !== this.state.holeX) this.set({ holeX })
+      },
+      { tag: "hole" },
+    )
+  }
+
+  /** The learner's hole: a demo still moving it stops, and all three rules are drawn to follow it. */
   setHoleX(x: number) {
+    this.v.tweens.cancel("hole")
     const holeX = clamp(Math.round(x), -10, 22)
-    this.set({ holeX, holeMoved: this.state.holeMoved || holeX !== HOLE_X })
+    this.set({ holeX, holeMoved: this.state.holeMoved || holeX !== HOLE_X, rules: 3 })
   }
 
-  /** Fold the box, switch the convention, unfold again: the views visibly change places. */
-  async setAngle(angle: Angle) {
+  /** The learner slides the top view sideways, out of line with the front view: 长对正 breaks. */
+  setTopShift(d: number) {
+    this.set({ topShift: clamp(Math.round(d), -20, 20), rules: 3 })
+  }
+
+  /** Played: fold the box, switch the method, open it again: the views visibly change places. */
+  turnTo(angle: Angle) {
+    void this.switchAngle(angle)
+  }
+
+  /** The learner's method. In the last step the names hide again, to find the top view in the new layout. */
+  setAngle(angle: Angle) {
     if (angle === this.state.angle) return
-    this.set({ triedThird: this.state.triedThird || angle === "third", clicked: null })
-    const seq = this.seq
-    if (this.state.unfold > 0) await this.unfoldTo(0, 700)
-    if (seq !== this.seq) return
-    this.set({ angle })
-    await this.unfoldTo(1, 1100)
+    const s = this.state
+    this.set({
+      angleTried: true,
+      symbolShown: s.symbolShown || s.step === 4,
+      clicked: null,
+      ...(s.step === 5 ? { reveal: false, foundTop: false, rules: 0, symbolFocus: false } : {}),
+    })
+    void this.switchAngle(angle)
+  }
+
+  /** The learner's symbol: one of the two, or none at all. */
+  setSymbol(symbol: SymbolKind) {
+    this.set({ symbol, symbolShown: true })
+  }
+
+  /** Played: the projection symbol goes on the sheet. */
+  showSymbol() {
+    this.set({ symbolShown: true })
+  }
+
+  /** Played: point at the symbol: a drawing is read from it. */
+  focusSymbol() {
+    this.set({ symbolFocus: true })
+  }
+
+  /** Played: point out the top view. */
+  revealTop() {
+    this.set({ reveal: true, symbolFocus: false })
+  }
+
+  private async switchAngle(angle: Angle) {
+    if (angle === this.state.angle) return
+    const g = this.gen
+    const token = ++this.angleToken
+    const live = () => g === this.gen && token === this.angleToken
+    // Seen from the side the box visibly closes and opens; straight on, its side faces would be edge-on.
+    this.overview()
+    if (this.state.unfold > 0) await this.unfoldTo(0, 800)
+    if (!live()) return
+    this.set({ angle, symbol: angle, clicked: null })
+    // A beat with the box closed: the views now sit on the other faces.
+    await this.v.tweens.run(500, () => {}, { tag: "unfold" })
+    if (!live()) return
+    await this.unfoldTo(1, 1300)
   }
 
   // ------------------------------------------------------------ input
 
   private onClick(e: PointerEvent) {
     const s = this.state
-    if (s.step !== 5 || s.foundTop) return
+    if (s.step !== 5 || s.foundTop || s.unfold < 1) return
     const hit = this.v.pick(e, this.panels.map((p) => p.fill), false)
     const key = hit?.object.userData.view as ViewKey | undefined
     if (!key) return
     this.set({ clicked: key, foundTop: key === "top" })
+  }
+
+  private overview() {
+    return this.v.flyTo(OVERVIEW.clone(), TARGET.clone(), 800)
   }
 
   private fitLayout() {
@@ -218,7 +377,7 @@ export class ProjectionScene extends LessonScene<ProjState> {
     const yf = this.state.angle === "first" ? BY : -BY
     if (this.state.angle === "first") box.set(v3(-BX, yf, Z0 - 2 * BY), v3(BX + 2 * BY, yf, Z1))
     else box.set(v3(-BX, yf, Z0), v3(BX + 2 * BY, yf, Z1 + 2 * BY))
-    this.v.fit(box, { dir: VIEW_DIRS.front, padding: 1.05 })
+    this.v.fit(box, { dir: VIEW_DIRS.front, padding: 1.12 })
   }
 
   // ------------------------------------------------------------ build
@@ -290,17 +449,18 @@ export class ProjectionScene extends LessonScene<ProjState> {
     this.updateLines()
   }
 
-  /** Lines slide from the part's edges onto the panel as flatK goes 0 → 1. */
+  /** Lines slide from the part's edges onto the panel as `flat` goes 0 → 1; hidden ones only while drawn. */
   private updateLines() {
+    const s = this.state
     for (const p of this.panels) {
       const { def } = p
       const flatten = (pt: THREE.Vector3, lift: number) => {
         const q = pt.clone()
         const target = def.at - def.dir.getComponent(def.axis) * lift
-        q.setComponent(def.axis, pt.getComponent(def.axis) + (target - pt.getComponent(def.axis)) * this.flatK)
+        q.setComponent(def.axis, pt.getComponent(def.axis) + (target - pt.getComponent(def.axis)) * s.flat)
         return q.sub(def.pivot)
       }
-      const set = (obj: LineSegments2, segs: Seg[], lift: number) => {
+      const set = (obj: LineSegments2, segs: Seg[], lift: number, show: boolean) => {
         const arr: number[] = []
         for (const [a, b] of segs) {
           const A = flatten(a, lift)
@@ -309,10 +469,10 @@ export class ProjectionScene extends LessonScene<ProjState> {
         }
         obj.geometry.setPositions(arr.length ? arr : [0, 0, 0, 0, 0, 0])
         obj.computeLineDistances()
-        obj.visible = arr.length > 0 && (this.state.projected || this.flatK > 0)
+        obj.visible = show && arr.length > 0 && s.flat > 0
       }
-      set(p.vis, p.drawing.vis, 0.25)
-      set(p.hid, p.drawing.hid, 0.12)
+      set(p.vis, p.drawing.vis, 0.25, true)
+      set(p.hid, p.drawing.hid, 0.12, s.hidden)
     }
     this.v.invalidate()
   }
@@ -333,20 +493,29 @@ export class ProjectionScene extends LessonScene<ProjState> {
     this.part.visible = s.unfold < 0.999
     this.box.visible = s.unfold < 0.02 && !s.xray
     for (const p of this.panels) {
+      const k = p.def.key
+      p.hinge.position.copy(p.def.pivot)
+      if (k === "top") p.hinge.position.x += s.topShift
       p.hinge.quaternion.setFromAxisAngle(p.def.hingeAxis, p.def.hingeAngle * s.unfold)
-      p.name.visible = s.projected && (s.step !== 5 || s.foundTop || s.clicked === p.def.key)
-      // Projection screens are tinted; in the last step only the one clicked keeps the tint.
-      p.fill.material = s.step !== 5 || s.clicked === p.def.key ? kit.planeHover : kit.plane
+      // In the last step the names are hidden: the one pointed out (or clicked) shows, all once found.
+      const pointed = s.clicked === k || (k === "top" && s.reveal)
+      p.name.visible = s.flat > 0 && (s.step !== 5 || s.foundTop || pointed)
+      p.fill.material = s.step !== 5 || pointed ? kit.planeHover : kit.plane
     }
     this.renderGuides()
+    this.renderNotes()
     this.v.invalidate()
   }
 
-  /** 长对正、高平齐、宽相等: thin construction lines across the unfolded views. */
+  /**
+   * 长对正、高平齐、宽相等: thin construction lines across the unfolded views, drawn in one rule at a time
+   * (step 3, 0-based); the last step draws only 长对正, between the front and top views.
+   */
   private renderGuides() {
     const s = this.state
     this.clear(this.guides)
-    if (s.step !== 3 || s.unfold < 1) return
+    const rules = s.step === 3 ? s.rules : s.step === 5 ? Math.min(1, s.rules) : 0
+    if (!rules || s.unfold < 1) return
     const kit = this.v.kit
     const first = s.angle === "first"
     const yf = (first ? BY : -BY) - 0.4
@@ -359,15 +528,46 @@ export class ProjectionScene extends LessonScene<ProjState> {
     const sideNear = BX + (first ? BY - L.y1 : L.y0 + BY)
     // Length: front ↔ top share x.
     for (const x of [L.x0, L.upX, s.holeX, L.x1]) this.guides.add(line([P(x, frontEdge), P(x, topNear)], kit.sketchThin))
+    this.guides.add(tag(t("长对正", "Lengths aligned"), P(L.x1 + 8, (frontEdge + topNear) / 2)))
+    if (rules < 2) return
     // Height: front ↔ side share z.
     for (const z of [0, L.base, L.top]) this.guides.add(line([P(z === L.top ? L.upX : L.x1, z), P(sideNear, z)], kit.sketchThin))
-    // Width: top ↔ side through the 45° mitre line.
+    this.guides.add(tag(t("高平齐", "Heights level"), P(BX, (L.base + L.top) / 2)))
+    if (rules < 3) return
+    // Width: top ↔ side through the 45° mitre line (from wherever the top view now sits).
     this.guides.add(line([P(BX, cz), P(BX + 64, cz + sgn * 64)], kit.path))
     for (const y of [L.y0, L.y1]) {
-      const t = first ? BY - y : y + BY
-      const zTop = cz + sgn * t
-      const xSide = BX + t
-      this.guides.add(line([P(L.x1, zTop), P(xSide, zTop), P(xSide, frontEdge)], kit.sketchThin))
+      const d = first ? BY - y : y + BY
+      const zTop = cz + sgn * d
+      const xSide = BX + d
+      this.guides.add(line([P(L.x1 + s.topShift, zTop), P(xSide, zTop), P(xSide, frontEdge)], kit.sketchThin))
+    }
+    this.guides.add(tag(t("宽相等", "Widths equal"), P(BX + BY, cz + sgn * 24)))
+  }
+
+  /** Failures drawn where they happen. */
+  private renderNotes() {
+    const s = this.state
+    this.clear(this.notes)
+    const first = s.angle === "first"
+    const yf = (first ? BY : -BY) - 1
+    const fail = (text: string, at: THREE.Vector3, left = false) => {
+      const l = label(text, at)
+      l.element.className = FAIL
+      if (left) l.center.set(0, 0.5)
+      this.notes.add(l)
+    }
+    // Leaving out the dashed lines: in the front view, in the empty corner above the base.
+    if (s.flat > 0 && !s.hidden) fail(t("不画虚线：主视图看不出孔", "No dashed lines: the front view loses the hole"), v3(8, yf, 30))
+    // Under the top view, in its panel's margin (it moves with the view).
+    if (s.unfold >= 1 && misaligned(s)) fail(t("俯视图错开：长对正被破坏", "Top view out of line: lengths not aligned"), v3(s.topShift, yf, Z0 - 2 * BY + 7))
+    if (s.unfold >= 1 && s.symbolShown && misread(s)) {
+      // From the left edge of the corner the unfolded views leave empty, out over it.
+      fail(
+        s.symbol === "none" ? t("没画符号：会被当成第一角来读", "No symbol: it will be read as first angle") : t("符号和摆放对不上：会被读错", "Symbol and layout disagree: it gets misread"),
+        v3(BX + 4, yf, first ? Z0 - BY : Z1 + BY),
+        true,
+      )
     }
   }
 }
