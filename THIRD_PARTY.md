@@ -37,6 +37,7 @@ Turnery 自己的代码用 MIT（[`LICENSE`](LICENSE)），课程文字和文档
 | **replicad-opencascadejs** | 1.1.0 | **LGPL-2.1-only**，见下 | 工作台的几何内核：OpenCascade 编译成的 WebAssembly | <https://github.com/sgenoud/replicad> |
 | AI SDK（`ai`） | 7.0 | Apache-2.0 | 工作台引擎里的工具定义（和桌面版共用） | <https://github.com/vercel/ai> |
 | Zod | 4.6.7 | MIT | 工作台特征树和工具参数的 schema | <https://github.com/colinhacks/zod> |
+| jim-learn（客户端核心；构建时给了 `VITE_ACCOUNT_BASE` 才打进包。它的 `jim-learn/testing` 和本地账号服务只在测试和开发时用） | 0.1.0 | MIT | 可选登录和学习进度同步（共用账号中心） | <https://github.com/linjiejim/jim-learn> |
 
 `package.json` 里还有 cmdk 和 vaul（都是 MIT），目前没有页面用到，构建时被摇树去掉了，不在产物里。
 
