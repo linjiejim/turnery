@@ -7,10 +7,14 @@ import { buildBlock, D, edgeSegment, failure, frontProfile, H, W, type EdgeId, t
 import { LessonScene } from "./scene"
 
 /**
- * 1.2.6 「圆角与倒角」: a block whose edges the learner clicks into a fillet
- * set, pushes the radius until the fillet fails, switches to a chamfer,
- * compares tangency (G1) with a corner (G0), and sees why fillets go last
- * in the feature tree.
+ * 1.2.6 「圆角与倒角」: a block whose edges are picked into a fillet set, the
+ * radius pushed until the fillet fails, a chamfer instead, tangency (G1)
+ * against a corner (G0), and why fillets go last in the feature tree.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * scratch, so the lesson can jump back as well as on; the played methods (`pickEdge`, `radiusTo`,
+ * `showMode`, `chamferTo`, `r4To`, `showFillet`, `showOrder`) act a step out without counting as the
+ * learner's own tries, and the learner's methods stop a demo still moving the same number.
  */
 export type Order = "first" | "last"
 
@@ -41,6 +45,31 @@ const HOLE_R = 4
 /** The hole sketch's dimension: 12 mm from the referenced edge to the hole centre. */
 const HOLE_DIM = 12
 const LAST_STEP = 4
+/** The reference's name: on the top face, ending at the right end of its line and just above it (a narrow view has no room past the block). */
+const REF_LABEL = "font-sans -translate-x-1/2 -translate-y-full"
+
+const initial = (): FilletState => ({
+  step: 0,
+  mode: "fillet",
+  sel: [],
+  r: 5,
+  c1: 5,
+  c2: 5,
+  fail: null,
+  picked: false,
+  triedFail: false,
+  triedUnequal: false,
+  seenFillet: false,
+  seenChamfer: false,
+  order: "first",
+  filletOn: true,
+  r4: 5,
+  triedFirst: false,
+  triedLast: false,
+})
+
+/** Tween tags: the fillet radius, the chamfer distances, the radius of 圆角1 on the order step. */
+const TAGS = ["radius", "chamfer", "r4"]
 
 export const treatment = (s: FilletState): Treatment =>
   s.step >= LAST_STEP ? { mode: "fillet", sel: s.filletOn ? ["tf"] : [], r: s.r4, c1: 0, c2: 0 } : { mode: s.mode, sel: s.sel, r: s.r, c1: s.c1, c2: s.c2 }
@@ -58,27 +87,11 @@ export class FilletScene extends LessonScene<FilletState> {
   private pickers: THREE.Mesh[] = []
   private pickMat = new THREE.MeshBasicMaterial({ visible: false })
   private hover: EdgeId | null = null
+  /** Bumped on every enter(): an animation of the step before must not write into this one. */
+  private gen = 0
 
   constructor(v: Viewer, emit: (s: FilletState) => void) {
-    super(v, emit, {
-      step: 0,
-      mode: "fillet",
-      sel: [],
-      r: 5,
-      c1: 5,
-      c2: 5,
-      fail: null,
-      picked: false,
-      triedFail: false,
-      triedUnequal: false,
-      seenFillet: false,
-      seenChamfer: false,
-      order: "first",
-      filletOn: true,
-      r4: 5,
-      triedFirst: false,
-      triedLast: false,
-    })
+    super(v, emit, initial())
     v.setGrid(100, 10)
     this.root.add(this.body, this.marks, this.extras)
     for (const id of ALL) {
@@ -94,49 +107,125 @@ export class FilletScene extends LessonScene<FilletState> {
     this.listen()
   }
 
-  /** Recompute the failure with every change; remember a failure seen on step 2. */
+  /** Recompute the failure with every change. */
   protected set(patch: Partial<FilletState>) {
     const next = { ...this.state, ...patch }
     const f = next.step < LAST_STEP ? failure(treatment(next)) : null
-    super.set({ ...patch, fail: f?.text ?? null, triedFail: next.triedFail || (!!f && next.step === 1) })
+    super.set({ ...patch, fail: f?.text ?? null })
   }
 
   enter(step: number) {
+    // The step's starting point, rebuilt from scratch (the lesson is played: it can jump back as well as on).
+    this.gen++
+    for (const tag of TAGS) this.v.tweens.cancel(tag)
     const s = this.state
-    const patch: Partial<FilletState> = { step }
-    if (step <= 1) patch.mode = "fillet"
-    if (step >= 1 && step < LAST_STEP && s.sel.length === 0) patch.sel = ["tf", "tb"]
-    if (step === 2) patch.mode = "chamfer"
-    if (step === 3) {
-      // One edge only, so the end face shows the plain profile of the front top edge.
-      patch.sel = ["tf"]
-      if (failure({ ...treatment({ ...s, ...patch }) })) Object.assign(patch, { r: 6, c1: 6, c2: 6 })
-      Object.assign(patch, s.mode === "fillet" ? { seenFillet: true } : { seenChamfer: true })
+    const next: FilletState = {
+      ...initial(),
+      step,
+      // What the learner did themselves stays done.
+      picked: s.picked,
+      triedFail: s.triedFail,
+      triedUnequal: s.triedUnequal,
+      seenFillet: s.seenFillet,
+      seenChamfer: s.seenChamfer,
+      triedFirst: s.triedFirst,
+      triedLast: s.triedLast,
     }
-    if (step === LAST_STEP) patch.filletOn = true
-    this.set(patch)
+    // Step 1: the edges are picked first, the radius comes after (show).
+    if (step === 0) next.r = 0
+    // The radius limit and the chamfer: the two long top edges, which share the 30 mm top face.
+    if (step === 1 || step === 2) next.sel = ["tf", "tb"]
+    // One edge only, so the end face shows the plain profile of the front top edge.
+    if (step === 3) Object.assign(next, { sel: ["tf"], r: 6, c1: 6, c2: 6 })
+    this.state = next
+    this.set({})
     const v = this.v
     if (step < 3) v.flyTo(new THREE.Vector3(95, -135, 100), new THREE.Vector3(0, 0, 8), 800)
     if (step === 3) v.flyTo(new THREE.Vector3(-125, -70, 55), new THREE.Vector3(-24, -10, 12), 800)
-    if (step === LAST_STEP) v.flyTo(new THREE.Vector3(45, -105, 150), new THREE.Vector3(0, -2, 10), 800)
+    // The block, room on the right for the reference's name, and room at the top left for the feature tree.
+    if (step === LAST_STEP) v.fit(new THREE.Box3(new THREE.Vector3(-44, -18, 0), new THREE.Vector3(50, 24, 26)), { dir: new THREE.Vector3(45, -103, 140), padding: 1 })
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (the demo)
+
+  /** Played: add an edge to the set (not counted as the learner's pick). */
+  pickEdge(id: EdgeId) {
+    if (!this.state.sel.includes(id)) this.set({ sel: [...this.state.sel, id] })
+  }
+
+  /** Played: the fillet radius runs from where it is to `r`. */
+  radiusTo(r: number, ms = 1000) {
+    const g = this.gen
+    const from = this.state.r
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ r: from + (r - from) * k }), { tag: "radius" })
+  }
+
+  /** Played: the same edges as a fillet or a chamfer (not counted as the learner's switch). */
+  showMode(mode: Mode) {
+    this.set({ mode })
+  }
+
+  /** Played: the chamfer distances run from where they are to `c1` × `c2`. */
+  chamferTo(c1: number, c2: number, ms = 900) {
+    const g = this.gen
+    const from = { c1: this.state.c1, c2: this.state.c2 }
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ c1: from.c1 + (c1 - from.c1) * k, c2: from.c2 + (c2 - from.c2) * k }), { tag: "chamfer" })
+  }
+
+  /** Played: 圆角1's radius runs to `r` on the order step. */
+  r4To(r: number, ms = 900) {
+    const g = this.gen
+    const from = this.state.r4
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ r4: from + (r - from) * k }), { tag: "r4" })
+  }
+
+  /** Played: delete 圆角1 or bring it back. */
+  showFillet(filletOn: boolean) {
+    this.v.tweens.cancel("r4")
+    this.set({ filletOn, r4: Math.round(this.state.r4) })
+  }
+
+  /** Played: put 圆角1 before or after 孔1. */
+  showOrder(order: Order) {
+    this.v.tweens.cancel("r4")
+    this.set({ order, filletOn: true, r4: Math.round(this.state.r4) })
+  }
+
+  // ------------------------------------------------------------ actions (the learner)
 
   toggle(id: EdgeId) {
     const sel = this.state.sel.includes(id) ? this.state.sel.filter((e) => e !== id) : [...this.state.sel, id]
     this.set({ sel, picked: true })
+    // Picked before the demo gave a radius (the first step starts at 0): the edges get the radius it would have.
+    if (this.state.r < 0.5) this.radiusTo(5, 500)
+    this.noteFail()
   }
 
+  /** The prediction's reveal: the two long top edges at `r`. */
   selectLongTop(r: number) {
+    this.v.tweens.cancel("radius")
     this.set({ sel: ["tf", "tb"], r, mode: "fillet" })
+    this.noteFail()
   }
 
+  /** The radius-limit step's edge sets: one edge, or the two that share the top face. */
+  setEdges(sel: EdgeId[]) {
+    this.set({ sel })
+    this.noteFail()
+  }
+
+  /** The learner's radius: a demo still turning it stops. */
   setRadius(r: number) {
+    this.v.tweens.cancel("radius")
     this.set({ r })
+    this.noteFail()
   }
 
+  /** The learner's chamfer: a demo still moving the distances stops. */
   setChamfer(c1: number, c2: number) {
+    this.v.tweens.cancel("chamfer")
+    c1 = Math.round(c1)
+    c2 = Math.round(c2)
     this.set({ c1, c2, triedUnequal: this.state.triedUnequal || (this.state.step === 2 && c1 !== c2) })
   }
 
@@ -151,19 +240,28 @@ export class FilletScene extends LessonScene<FilletState> {
   }
 
   setOrder(order: Order) {
-    this.set({ order, filletOn: true })
+    this.v.tweens.cancel("r4")
+    this.set({ order, filletOn: true, r4: Math.round(this.state.r4) })
   }
 
+  /** The learner's radius of 圆角1: a demo still turning it stops. */
   setR4(r4: number) {
+    this.v.tweens.cancel("r4")
     this.set({ r4, ...this.tried() })
   }
 
   setFilletOn(filletOn: boolean) {
-    this.set({ filletOn, ...(filletOn ? {} : this.tried()) })
+    this.v.tweens.cancel("r4")
+    this.set({ filletOn, r4: Math.round(this.state.r4), ...(filletOn ? {} : this.tried()) })
   }
 
   private tried(): Partial<FilletState> {
     return this.state.order === "first" ? { triedFirst: true } : { triedLast: true }
+  }
+
+  /** The radius-limit step's try: the learner made it fail. */
+  private noteFail() {
+    if (this.state.step === 1 && this.state.fail && !this.state.triedFail) this.set({ triedFail: true })
   }
 
   // ------------------------------------------------------------ rendering
@@ -219,8 +317,11 @@ export class FilletScene extends LessonScene<FilletState> {
     if (failed && !last) {
       const f = failure(t)
       if (f) {
-        const text = byLocale(`${s.mode === "fillet" ? "圆角" : "倒角"}失败：${f.face}不够`, `${s.mode === "fillet" ? "Fillet" : "Chamfer"} fails: not enough ${f.face}`)
-        this.extras.add(label(text, f.at, "border-destructive text-destructive font-sans"))
+        // The body stays as it was before the feature; the dashed lines are where each strip would end: they cross, or run off the face.
+        for (const seg of f.lines) this.extras.add(line(seg, kit.path))
+        const text = byLocale(`${s.mode === "fillet" ? "圆角" : "倒角"}失败：${f.face}放不下`, `${s.mode === "fillet" ? "Fillet" : "Chamfer"} fails: the ${f.face} is too narrow`)
+        // Raised a little, so it doesn't cover the dashed lines.
+        this.extras.add(label(text, f.at.clone().add(new THREE.Vector3(0, 0, 8)), "border-destructive text-destructive font-sans"))
       }
     }
     if (s.step === 3 && !failed) this.addComb(t)
@@ -250,11 +351,11 @@ export class FilletScene extends LessonScene<FilletState> {
     const z = H + 0.15
     if (s.order === "first" && s.filletOn) {
       this.extras.add(line([new THREE.Vector3(-W / 2, refY, z), new THREE.Vector3(W / 2, refY, z)], kit.sketch))
-      this.extras.add(label(byLocale("参照：圆角的切线边", "Reference: the fillet's tangent edge"), new THREE.Vector3(W / 2 + 4, refY, z), "font-sans translate-x-1/2"))
+      this.extras.add(label(byLocale("参照：圆角的切线边", "Reference: the fillet's tangent edge"), new THREE.Vector3(W / 2 - 1, refY, z), REF_LABEL))
     }
     if (s.order === "last") {
       this.extras.add(line([new THREE.Vector3(-W / 2, refY, H), new THREE.Vector3(W / 2, refY, H)], kit.construction))
-      this.extras.add(label(byLocale("参照：拉伸1 的原始棱边", "Reference: the original edge of Extrude1"), new THREE.Vector3(W / 2 + 4, refY, H), "font-sans translate-x-1/2"))
+      this.extras.add(label(byLocale("参照：拉伸1 的原始棱边", "Reference: the original edge of Extrude1"), new THREE.Vector3(W / 2 - 1, refY, H), REF_LABEL))
     }
     if (hy === null) {
       this.extras.add(label(byLocale("孔1：参照边不存在了", "Hole1: its reference edge is gone"), new THREE.Vector3(0, -D / 2 + HOLE_DIM, H + 6), "border-destructive text-destructive font-sans"))
