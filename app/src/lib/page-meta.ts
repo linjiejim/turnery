@@ -46,7 +46,7 @@ const STATIC_ZH: Record<string, PageMeta> = {
   },
   "/learn": {
     title: "学习",
-    description: "一条主线：空间与读图、参数化零件、装配与图纸、为制造而设计；两个选修方向：曲面造型、产品设计。3D 互动课、图文卡和真实零件拆解，学完有小测和到期复习。",
+    description: "一条主线：空间与读图、参数化零件、装配与图纸、为制造而设计；两个选修方向：曲面造型、产品设计。3D 互动课、图文卡和真实零件拆解，没有考试。",
   },
   "/learn/teardown": {
     title: "案例拆解",
@@ -77,7 +77,7 @@ const STATIC_EN: Record<string, PageMeta> = {
   },
   "/learn": {
     title: "Learn",
-    description: "One main line: space and drawings, parametric parts, assemblies and drawings, design for manufacturing; two electives: surfaces and product design. 3D lessons, cards and teardowns, with quizzes and spaced review.",
+    description: "One main line: space and drawings, parametric parts, assemblies and drawings, design for manufacturing; two electives: surfaces and product design. 3D lessons, cards and teardowns, with no tests.",
   },
   "/learn/teardown": {
     title: "Teardowns",

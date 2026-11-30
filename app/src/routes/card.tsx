@@ -9,8 +9,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { StateView } from "@/components/ui/state"
 import { OpTerm } from "@/components/op-term"
 import { ConceptTerm } from "@/components/concept-term"
-import { Quiz } from "@/components/lesson-ui"
-import { cardQuizKey, markDone, markVisited, recordQuiz, useProgress } from "@/lib/progress"
+import { markDone, markVisited, useProgress } from "@/lib/progress"
 import { useModelIndex } from "@/lib/use-async"
 import { cardMeta } from "@/content/cards"
 import type { CardDef } from "@/content/cards/types"
@@ -23,9 +22,9 @@ import { isEn, t } from "@/lib/i18n"
 
 /**
  * 图文卡 reader: a curriculum entry that needs no 3D. A few short sections,
- * one figure or table, a quiz with explanations, then where the facts come
- * from. Finishing marks the curriculum id done and schedules the quiz for
- * review, like a lesson.
+ * one figure or table, the takeaways, then where the facts come from.
+ * 「读完了」 marks the curriculum id done; there is no quiz (the lesson
+ * redesign took quizzes out, docs/specs/2026-11-30-lesson-redesign.md).
  */
 export function CardPage() {
   const { code } = useParams()
@@ -80,7 +79,6 @@ function CardReader({ def }: { def: CardDef }) {
   const navigate = useNavigate()
   const [search] = useSearchParams()
   const progress = useProgress()
-  const [quizDone, setQuizDone] = React.useState(false)
   const entry = lessonById(def.code)
   const here = learnPath.card(def.code)
   const chapter = chapterOfItem(here)
@@ -90,19 +88,11 @@ function CardReader({ def }: { def: CardDef }) {
   const done = progress.done.includes(def.code)
 
   React.useEffect(() => markVisited(def.code), [def.code])
-  // From the review list: go straight to the quiz.
+  // Old links from the review list (?quiz=1) land on the takeaways.
   React.useEffect(() => {
-    if (search.get("quiz")) document.getElementById("quiz")?.scrollIntoView({ block: "start" })
+    if (search.get("quiz")) document.getElementById("takeaways")?.scrollIntoView({ block: "start" })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  const finishQuiz = React.useCallback(
-    (score: number) => {
-      setQuizDone(true)
-      recordQuiz(cardQuizKey(def.code), score, def.quiz.length)
-    },
-    [def],
-  )
 
   const figureAfter = def.figure ? (def.figure.after ?? 0) : -1
   const tableAfter = def.table ? (def.table.after ?? def.sections.length - 1) : -1
@@ -164,25 +154,13 @@ function CardReader({ def }: { def: CardDef }) {
         </section>
       )}
 
-      <section id="quiz" className="mt-10 scroll-mt-16 border-t pt-8">
-        <h2 className="text-title font-semibold">{t("小测", "Quiz")}</h2>
-        <p className="mt-1 text-body text-muted-foreground">
-          {t(
-            "答完就能完成这张卡。每题都有解释，答错的题会在复习里再出现。",
-            "Answer every question to finish this card. Each one comes with an explanation, and the ones you miss come back in review.",
-          )}
-        </p>
-        <Quiz items={def.quiz} onDone={finishQuiz} />
-        {quizDone && (
-          <div className="mt-6 rounded-lg border p-4">
-            <div className="text-heading font-semibold">{t("要点", "Takeaways")}</div>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-body text-muted-foreground">
-              {def.takeaways.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+      <section id="takeaways" className="mt-10 scroll-mt-16 rounded-lg border p-4">
+        <h2 className="text-heading font-semibold">{t("要点", "Takeaways")}</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-body text-muted-foreground">
+          {def.takeaways.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
+        </ul>
       </section>
 
       <Related def={def} />
@@ -219,15 +197,14 @@ function CardReader({ def }: { def: CardDef }) {
             variant="primary"
             size="lg"
             className="max-sm:w-full"
-            disabled={!quizDone}
             onClick={() => {
               markDone(def.code)
               navigate(next?.to ?? chapter?.to ?? learnPath.home)
             }}
           >
-            {next ? t("完成，下一节", "Done, next") : t("完成本卡", "Finish this card")}
+            {next ? t("读完了，下一节", "Done, next") : t("读完了", "Done reading")}
           </Button>
-          {!quizDone && <span className="text-small text-muted-foreground">{t("答完小测后可以完成", "Finish the quiz first")}</span>}
+          {done && <span className="text-small text-success">{t("这张卡已经学完", "You've finished this card")}</span>}
         </div>
         {(prev || next) && (
           <div className="mt-6 grid grid-cols-2 gap-3 max-sm:grid-cols-1">

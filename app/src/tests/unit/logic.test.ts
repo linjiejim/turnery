@@ -3,7 +3,6 @@ import * as THREE from "three"
 import { clipRange, frameCamera } from "@/three/framing"
 import { filletCorner, intersect, offsetLine, type V2 } from "@/three/geom"
 import { variantKey, type BakedParam } from "@/three/baked"
-import { reviewDue } from "@/lib/progress"
 
 const param = (id: string, values: number[]): BakedParam => ({ id, label: id, unit: "mm", default: values[0], values, feature: "" })
 
@@ -48,25 +47,6 @@ describe("offsetLine / intersect", () => {
     const p: V2 = intersect([0, 0], [10, 10], [0, 10], [10, 0])
     expect(p[0]).toBeCloseTo(5)
     expect(p[1]).toBeCloseTo(5)
-  })
-})
-
-describe("reviewDue", () => {
-  const DAY = 24 * 3600 * 1000
-  const now = 100 * DAY
-  it("brings a quiz with mistakes back after a day", () => {
-    const due = reviewDue({ done: [], quiz: { a: [{ score: 2, total: 3, at: now - 1.5 * DAY }] } }, now)
-    expect(due.map((d) => d.lessonId)).toEqual(["a"])
-  })
-  it("spaces perfect quizzes out to 1, 7, then 21 days", () => {
-    const one = reviewDue({ done: [], quiz: { a: [{ score: 3, total: 3, at: now - 2 * DAY }] } }, now)
-    expect(one).toHaveLength(1)
-    const twoEarly = reviewDue({ done: [], quiz: { a: [{ score: 3, total: 3, at: 0 }, { score: 3, total: 3, at: now - 3 * DAY }] } }, now)
-    expect(twoEarly).toHaveLength(0)
-  })
-  it("stops after three perfect reviews", () => {
-    const r = { score: 3, total: 3, at: 0 }
-    expect(reviewDue({ done: [], quiz: { a: [r, r, r] } }, now)).toHaveLength(0)
   })
 })
 

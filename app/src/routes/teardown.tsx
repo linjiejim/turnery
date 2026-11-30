@@ -1,7 +1,7 @@
 import * as React from "react"
 import * as THREE from "three"
 import { Link, useNavigate, useParams } from "react-router"
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CircleX, ExternalLink, Pause, Play, SquareDashed, TriangleAlert } from "lucide-react"
+import { ArrowLeft, ArrowRight, CircleX, ExternalLink, Pause, Play, SlidersHorizontal, SquareDashed, TriangleAlert } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button, IconButton } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -29,6 +29,10 @@ import { chapterOfItem } from "@/content/toc"
 import { ContentsButton } from "@/components/learn/learn-layout"
 import { SiteSearch } from "@/components/site-search"
 import { learnPath } from "@/lib/learn-paths"
+import { IdeaCard } from "@/components/play/idea-card"
+import { Transport } from "@/components/play/transport"
+import { readingSeconds, usePlayback } from "@/components/play/use-playback"
+import { TEARDOWN_IDEAS } from "@/content/ideas"
 
 /**
  * A feature's name as shown: the models name features like 「拉伸2」, which on English pages reads
@@ -214,9 +218,9 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
   const [showFuture, setShowFuture] = React.useState(true)
   const [autoCam, setAutoCam] = React.useState(true)
   const [section, setSection] = React.useState(false)
-  const [playing, setPlaying] = React.useState(false)
   const [tab, setTab] = React.useState("step")
-  const playRef = React.useRef(false)
+  const idea = TEARDOWN_IDEAS[m.id]
+  const count = m.features.length
   const available = state.available
   const last = Math.max(0, available - 1)
   const failedAt = state.variant && !state.variant.ok ? state.variant.failedAt : undefined
@@ -250,41 +254,57 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
     [last, autoCam],
   )
 
-  const stop = () => {
-    playRef.current = false
-    setPlaying(false)
-  }
-
-  const play = async () => {
-    if (playRef.current) return stop()
-    playRef.current = true
-    setPlaying(true)
-    for (let i = 0; i <= last; i++) {
-      if (!playRef.current) break
-      await rollTo(i)
-      await new Promise((r) => setTimeout(r, 1100))
-    }
-    stop()
-    markDone(m.id)
-  }
+  // Played step by step (docs/specs/2026-11-30-lesson-playback.md): each feature stays for as long as
+  // its 「为什么」 takes to read; with values that fail, playing stops at the failing step.
+  const pb = usePlayback({
+    count,
+    hasEnd: Boolean(idea),
+    seconds: (i) => readingSeconds(m.features[i]?.why),
+    onStep: (i) => void rollTo(Math.min(i, count - 1)),
+    reach: failedIndex >= 0 ? failedIndex : undefined,
+    // Opens on the finished part, as before; 「从头播放」 goes back to the first step.
+    initial: m.features.length - 1,
+  })
+  const [started, setStarted] = React.useState(false)
+  const { goTo, toggle, pause } = pb
+  /** The step the learner is on: past the last one built when these values fail there. */
+  const at = Math.min(pb.step, count - 1)
+  // New values loaded: the model back to the learner's step (as far as it builds).
+  const variant = state.variant
+  React.useEffect(() => {
+    if (variant && scene.current && scene.current.upto !== Math.min(at, Math.max(0, available - 1))) void scene.current.rollTo(at, { animate: false, camera: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variant])
+  // Seen to the end: counts as studied.
+  React.useEffect(() => {
+    if (pb.step >= count - 1) markDone(m.id)
+  }, [pb.step, count, m.id])
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest("input, textarea, [role=tab]")) return
-      if (e.key === "ArrowDown" || e.key === "ArrowRight") rollTo(upto + 1)
-      if (e.key === "ArrowUp" || e.key === "ArrowLeft") rollTo(upto - 1)
+      const el = e.target as HTMLElement
+      if (el.closest("input, textarea, [role=tab], [role=slider]")) return
+      if (e.key === " " && !el.closest("button, a")) {
+        e.preventDefault()
+        toggle()
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") goTo(pb.step + 1)
+      if (e.key === "ArrowUp" || e.key === "ArrowLeft") goTo(pb.step - 1)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [rollTo, upto])
+  }, [goTo, toggle, pb.step])
 
   const setParam = (id: string, v: number) => {
+    pause()
     const next = { ...values, [id]: v }
     setValues(next)
     scene.current?.setValues(next)
   }
 
-  const f = m.features[upto]
+  const f = m.features[at]
+  const built = at < available
+  const stepParams = grid.filter((p) => p.feature === f.id)
   const summary = state.variant?.summaries?.[f.id] ?? (f.summaryTemplate ? f.summaryTemplate.replace(/\{(\w+)\}/g, (_, k) => String(values[k] ?? "")) : f.summary)
   return (
     <Shell
@@ -327,28 +347,27 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
                   type="button"
                   disabled={unavailable && !failed}
                   onClick={() => {
-                    stop()
-                    if (failed) setTab("params")
-                    else rollTo(i)
+                    setTab("step")
+                    goTo(i)
                   }}
                   onMouseEnter={() => i <= upto && scene.current?.setHover(x.id)}
                   onMouseLeave={() => scene.current?.setHover(null)}
                   className={cn(
                     "flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-body transition-colors duration-(--duration-fast) hover:bg-accent disabled:cursor-not-allowed disabled:hover:bg-transparent",
-                    i === upto && !failed && "bg-selected font-medium",
-                    i > upto && !failed && "text-faint-foreground",
+                    i === at && !failed && "bg-selected font-medium",
+                    i > at && !failed && "text-faint-foreground",
                     failed && "text-destructive",
                   )}
                 >
                   {failed ? (
                     <CircleX className="size-4" />
                   ) : (
-                    <OpIcon op={x.op} className={cn("size-4", i === upto ? "text-primary" : "text-muted-foreground")} />
+                    <OpIcon op={x.op} className={cn("size-4", i === at ? "text-primary" : "text-muted-foreground")} />
                   )}
                   <span className="shrink-0">{featureName(x.name)}</span>
                   <span className="truncate text-small text-faint-foreground">{failed ? t("重建失败", "Rebuild failed") : x.title}</span>
                 </button>
-                {i === upto && i < m.features.length - 1 && !failed && (
+                {i === at && i < m.features.length - 1 && !failed && (
                   <div className="mx-2 my-1 flex items-center gap-2" aria-label={t("回滚条", "Rollback bar")}>
                     <span className="h-0.5 flex-1 rounded-full bg-primary" />
                     <span className="text-caption text-primary">{t("回滚到这里", "Rolled back to here")}</span>
@@ -376,54 +395,97 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="step" className="p-4">
-            <div className="text-small text-muted-foreground">
-              {t(`第 ${upto + 1} 步，共 ${m.features.length} 步`, `Step ${upto + 1} of ${m.features.length}`)}
-            </div>
-            <h2 className="mt-1 flex items-center gap-2 text-title font-semibold">
-              <OpIcon op={f.op} className="size-5 text-primary" />
-              {featureName(f.name)} · {f.title}
-            </h2>
-            <div className="mt-1 font-mono text-caption tabular text-muted-foreground">{summary}</div>
-            <p className="mt-3 text-reading">{f.why}</p>
-            {f.pitfall && (
-              <div className="mt-3 flex gap-2 rounded-md bg-warning-subtle px-3 py-2 text-body text-warning">
-                <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                <span>{f.pitfall}</span>
-              </div>
-            )}
-            {f.op !== "sketch" && stats && (
-              <div className="mt-4 grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1 text-small">
-                <span className="size-2.5 rounded-xs bg-primary" />
-                <span>{t("这一步新生成的面", "Faces created by this step")}</span>
-                <span className="tabular text-muted-foreground">{stats.new}</span>
-                <span className="size-2.5 rounded-xs bg-scene-modified" />
-                <span>{t("被这一步修改的面", "Faces changed by this step")}</span>
-                <span className="tabular text-muted-foreground">{stats.modified}</span>
-                <span className="size-2.5 rounded-xs border bg-muted" />
-                <span>{t("没有变化的面", "Unchanged faces")}</span>
-                <span className="tabular text-muted-foreground">{stats.kept}</span>
-                {/* A big orange area reads as "this step reshaped it"; it only means the edges moved. */}
-                {stats.modifiedShare >= 0.2 && (
-                  <p className="col-span-3 mt-1 text-caption text-muted-foreground">
-                    {t(
-                      "「被修改」只是边界变了：面还在原来的曲面上，被这一步裁剪或延伸。",
-                      "“Changed” only means the boundary moved: the face is still on the same surface, trimmed or extended by this step.",
-                    )}
-                  </p>
+            {pb.atEnd && idea ? (
+              <IdeaCard idea={idea}>
+                <div className="border-t pt-4">
+                  <div className="text-small font-medium text-muted-foreground">{t("这个案例教什么", "What this teardown teaches")}</div>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-body">
+                    {(m.teaches ?? []).map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                </div>
+              </IdeaCard>
+            ) : (
+              <>
+                <div className="text-small text-muted-foreground">
+                  {t(`第 ${at + 1} 步，共 ${m.features.length} 步`, `Step ${at + 1} of ${m.features.length}`)}
+                </div>
+                <h2 className="mt-1 flex items-center gap-2 text-title font-semibold">
+                  <OpIcon op={f.op} className="size-5 text-primary" />
+                  {featureName(f.name)} · {f.title}
+                </h2>
+                <div className="mt-1 font-mono text-caption tabular text-muted-foreground">{summary}</div>
+                <p className="mt-3 text-reading">{f.why}</p>
+                {f.pitfall && (
+                  <div className="mt-3 flex gap-2 rounded-md bg-warning-subtle px-3 py-2 text-body text-warning">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                    <span>{f.pitfall}</span>
+                  </div>
                 )}
-              </div>
+                {stepParams.length > 0 && (
+                  <section aria-label={t("调一调", "Try the numbers")} className="mt-4 rounded-lg border p-3">
+                    <div className="flex items-center gap-1.5 text-small font-medium text-muted-foreground [&_svg]:size-3.5">
+                      <SlidersHorizontal />
+                      {t("调一调", "Try the numbers")}
+                      <span className="ml-auto font-normal text-faint-foreground">{t("虚线的组合会失败", "Dashed ones fail")}</span>
+                    </div>
+                    <div className="mt-2 space-y-3">
+                      {stepParams.map((p) => (
+                        <ParamChoices key={p.id} m={m} param={p} values={values} onPick={(v) => setParam(p.id, v)} />
+                      ))}
+                    </div>
+                  </section>
+                )}
+                {!built && failedAt === f.id && (
+                  <div className="mt-4 rounded-lg bg-destructive-subtle p-3">
+                    <div className="flex items-center gap-2 text-body font-medium text-destructive">
+                      <CircleX className="size-4" />
+                      {t("这组参数做到这一步就失败了", "With these values this step fails")}
+                    </div>
+                    <p className="mt-1 text-body">{m.failures[f.id] ?? t("内核没能完成这一步。", "The kernel couldn't finish this step.")}</p>
+                    <p className="mt-1 font-mono text-caption text-muted-foreground">
+                      {t("内核原话：", "Kernel message: ")}
+                      {state.variant?.reason}
+                    </p>
+                  </div>
+                )}
+                {!built && failedAt !== f.id && <p className="mt-4 text-body text-muted-foreground">{t("这组参数在前面的步骤就失败了，这一步建不出来。", "With these values an earlier step fails, so this one can't be built.")}</p>}
+                {built && f.op !== "sketch" && stats && (
+                  <div className="mt-4 grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1 text-small">
+                    <span className="size-2.5 rounded-xs bg-primary" />
+                    <span>{t("这一步新生成的面", "Faces created by this step")}</span>
+                    <span className="tabular text-muted-foreground">{stats.new}</span>
+                    <span className="size-2.5 rounded-xs bg-scene-modified" />
+                    <span>{t("被这一步修改的面", "Faces changed by this step")}</span>
+                    <span className="tabular text-muted-foreground">{stats.modified}</span>
+                    <span className="size-2.5 rounded-xs border bg-muted" />
+                    <span>{t("没有变化的面", "Unchanged faces")}</span>
+                    <span className="tabular text-muted-foreground">{stats.kept}</span>
+                    {/* A big orange area reads as "this step reshaped it"; it only means the edges moved. */}
+                    {stats.modifiedShare >= 0.2 && (
+                      <p className="col-span-3 mt-1 text-caption text-muted-foreground">
+                        {t(
+                          "「被修改」只是边界变了：面还在原来的曲面上，被这一步裁剪或延伸。",
+                          "“Changed” only means the boundary moved: the face is still on the same surface, trimmed or extended by this step.",
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
+                <div className="mt-4">
+                  <OpTerm id={f.op} />
+                </div>
+                <div className="mt-6 border-t pt-4">
+                  <div className="text-small font-medium text-muted-foreground">{t("这个案例教什么", "What this teardown teaches")}</div>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-body">
+                    {(m.teaches ?? []).map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                </div>
+              </>
             )}
-            <div className="mt-4">
-              <OpTerm id={f.op} />
-            </div>
-            <div className="mt-6 border-t pt-4">
-              <div className="text-small font-medium text-muted-foreground">{t("这个案例教什么", "What this teardown teaches")}</div>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-body">
-                {(m.teaches ?? []).map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
-            </div>
           </TabsContent>
           <TabsContent value="code" className="space-y-3 p-4">
             <p className="text-small text-muted-foreground">
@@ -478,33 +540,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
                       {t(`在 ${m.features.find((x) => x.id === p.feature)?.name ?? ""} 里生效`, `Used by ${featureName(m.features.find((x) => x.id === p.feature)?.name ?? "")}`)}
                     </span>
                   </div>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {p.values.map((val) => {
-                      const probe = { ...values, [p.id]: val }
-                      const key = grid
-                        .map((g) => g.id)
-                        .sort()
-                        .map((id) => `${id}-${Number(probe[id].toPrecision(6))}`)
-                        .join("_")
-                      const ok = m.variants[key]?.ok
-                      return (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() => setParam(p.id, val)}
-                          className={cn(
-                            "h-7 min-w-12 rounded-sm border px-2 font-mono text-caption tabular transition-colors duration-(--duration-fast) hover:bg-accent",
-                            values[p.id] === val && "border-primary bg-selected text-foreground",
-                            !ok && "border-dashed text-destructive",
-                          )}
-                          title={ok ? undefined : t("这个组合会失败", "This combination fails")}
-                        >
-                          {val}
-                          {p.unit && <span className="text-faint-foreground">{p.unit}</span>}
-                        </button>
-                      )
-                    })}
-                  </div>
+                  <ParamChoices m={m} param={p} values={values} onPick={(v) => setParam(p.id, v)} bare />
                 </div>
               ))}
             </div>
@@ -528,71 +564,106 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
         </Tabs>
       }
     >
-      <Viewport className="absolute inset-0" onReady={onReady} triadClassName="bottom-16 left-3">
-        {state.loading && (
-          <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-md border bg-popover px-3 py-1.5 text-small shadow-popover">
-            <Spinner />
-            {t("正在加载这组参数的模型", "Loading the model for these values")}
-          </div>
-        )}
-        {state.error && (
-          <div className="absolute left-3 top-3">
-            <StateView size="sm" kind="error" description={state.error} onRetry={() => scene.current?.setValues(values)} />
-          </div>
-        )}
-        {failedAt && !state.loading && (
-          <div className="absolute left-3 top-3 flex max-w-[min(420px,calc(100%-120px))] gap-2 rounded-md border bg-popover px-3 py-2 text-small shadow-popover">
-            <CircleX className="mt-0.5 size-4 shrink-0 text-destructive" />
-            <span>
-              <span className="font-medium">{t("重建失败 · ", "Rebuild failed · ")}</span>
-              {t(
-                `这组参数做到「${failedFeature?.name ?? ""} ${failedFeature?.title ?? ""}」就失败了，模型停在上一步。`,
-                `With these values the rebuild fails at “${featureName(failedFeature?.name ?? "")} ${failedFeature?.title ?? ""}”, so the model stops at the step before.`,
-              )}
-              <button type="button" className="ml-1 underline underline-offset-4" onClick={() => setTab("params")}>
-                {t("为什么", "Why")}
-              </button>
-            </span>
-          </div>
-        )}
-        <div className="absolute inset-x-3 bottom-3 flex items-center gap-1 rounded-lg border bg-popover p-1 shadow-popover">
-          <IconButton label={t("上一步", "Previous step")} size="icon-sm" disabled={upto === 0} onClick={() => rollTo(upto - 1)}>
-            <ChevronLeft />
-          </IconButton>
-          <IconButton label={playing ? t("暂停", "Pause") : t("从头播放建模过程", "Play the build from the start")} size="icon-sm" onClick={play} disabled={!available}>
-            {playing ? <Pause /> : <Play />}
-          </IconButton>
-          <IconButton label={t("下一步", "Next step")} size="icon-sm" disabled={upto >= last} onClick={() => rollTo(upto + 1)}>
-            <ChevronRight />
-          </IconButton>
-          <span className="mx-1 h-5 w-px bg-border" />
-          <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
-            {m.features.map((x, i) => (
-              <React.Fragment key={x.id}>
-                <button
-                  type="button"
-                  title={`${featureName(x.name)} · ${x.title}`}
-                  disabled={i >= available}
-                  onClick={() => {
-                    stop()
-                    rollTo(i)
-                  }}
-                  className={cn(
-                    "flex h-7 shrink-0 items-center gap-1 rounded-sm px-1.5 text-caption transition-colors duration-(--duration-fast) hover:bg-accent disabled:cursor-not-allowed [&_svg]:size-3.5",
-                    i === upto ? "bg-selected font-medium text-foreground" : i < upto ? "text-foreground" : "text-faint-foreground",
-                    i === failedIndex && "text-destructive",
-                  )}
-                >
-                  {i === failedIndex ? <CircleX /> : <OpIcon op={x.op} className={i === upto ? "text-primary" : undefined} />}
-                  {featureName(x.name)}
+      {/* Reaching into the view (to orbit) pauses: the learner wants this step. */}
+      <div className="absolute inset-0" onPointerDownCapture={(e) => !(e.target as HTMLElement).closest("[data-transport]") && pause()}>
+        <Viewport className="absolute inset-0" onReady={onReady} triadClassName="bottom-16 left-3">
+          {state.loading && (
+            <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-md border bg-popover px-3 py-1.5 text-small shadow-popover">
+              <Spinner />
+              {t("正在加载这组参数的模型", "Loading the model for these values")}
+            </div>
+          )}
+          {state.error && (
+            <div className="absolute left-3 top-3">
+              <StateView size="sm" kind="error" description={state.error} onRetry={() => scene.current?.setValues(values)} />
+            </div>
+          )}
+          {failedAt && !state.loading && (
+            <div className="absolute left-3 top-3 flex max-w-[min(420px,calc(100%-120px))] gap-2 rounded-md border bg-popover px-3 py-2 text-small shadow-popover">
+              <CircleX className="mt-0.5 size-4 shrink-0 text-destructive" />
+              <span>
+                <span className="font-medium">{t("重建失败 · ", "Rebuild failed · ")}</span>
+                {t(
+                  `这组参数做到「${failedFeature?.name ?? ""} ${failedFeature?.title ?? ""}」就失败了，模型停在上一步。`,
+                  `With these values the rebuild fails at “${featureName(failedFeature?.name ?? "")} ${failedFeature?.title ?? ""}”, so the model stops at the step before.`,
+                )}
+                <button type="button" className="ml-1 underline underline-offset-4" onClick={() => setTab("params")}>
+                  {t("为什么", "Why")}
                 </button>
-                {i === upto && i < m.features.length - 1 && <span className="h-5 w-0.5 shrink-0 rounded-full bg-primary" aria-hidden />}
-              </React.Fragment>
-            ))}
+              </span>
+            </div>
+          )}
+          {!started && !pb.still && !pb.playing && pb.step === count - 1 && available === count && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-20 flex justify-center">
+              <Button
+                variant="primary"
+                size="lg"
+                className="pointer-events-auto rounded-full px-5 shadow-popover"
+                onClick={() => {
+                  setStarted(true)
+                  goTo(0)
+                  pb.play()
+                }}
+              >
+                <Play />
+                {t("从头播放：一步步建出来", "Play from the start: build it step by step")}
+              </Button>
+            </div>
+          )}
+          <div data-transport className="absolute inset-x-3 bottom-3">
+            <Transport
+              pb={{
+                ...pb,
+                toggle: () => {
+                  setStarted(true)
+                  toggle()
+                },
+              }}
+              steps={m.features.map((x, i) => ({ title: `${featureName(x.name)} · ${x.title}`, failed: i === failedIndex, disabled: i >= available && i !== failedIndex }))}
+              end={idea ? t("思路卡", "Idea card") : undefined}
+            />
           </div>
-        </div>
-      </Viewport>
+        </Viewport>
+      </div>
     </Shell>
+  )
+}
+
+/** One sandbox parameter's values as buttons; the ones that fail with the other values are dashed. */
+function ParamChoices({ m, param: p, values, onPick, bare }: { m: PartManifest; param: PartManifest["params"][number]; values: Record<string, number>; onPick: (v: number) => void; bare?: boolean }) {
+  const grid = m.params.filter((x) => x.values.length)
+  return (
+    <div data-testid={bare ? undefined : `step-param-${p.id}`}>
+      {!bare && <div className="text-small font-medium">{p.label}</div>}
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {p.values.map((val) => {
+          const probe = { ...values, [p.id]: val }
+          const key = grid
+            .map((g) => g.id)
+            .sort()
+            .map((id) => `${id}-${Number(probe[id].toPrecision(6))}`)
+            .join("_")
+          const ok = m.variants[key]?.ok
+          return (
+            <button
+              key={val}
+              type="button"
+              onClick={() => onPick(val)}
+              aria-pressed={values[p.id] === val}
+              className={cn(
+                "h-7 min-w-12 rounded-sm border px-2 font-mono text-caption tabular transition-colors duration-(--duration-fast) hover:bg-accent",
+                values[p.id] === val && "border-primary bg-selected text-foreground",
+                !ok && "border-dashed text-destructive",
+              )}
+              title={ok ? undefined : t("这个组合会失败", "This combination fails")}
+            >
+              {val}
+              {p.unit && <span className="text-faint-foreground">{p.unit}</span>}
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 

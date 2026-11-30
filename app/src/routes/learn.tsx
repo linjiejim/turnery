@@ -6,17 +6,13 @@ import { Page, PageHeader, Section } from "@/components/ui/page"
 import { KIND_ICON, KIND_LABEL } from "@/components/learn/kinds"
 import { StartingPoints, StartRoute } from "@/components/learn-path"
 import { chapterDone, codeHref, ELECTIVES, itemDone, ITEMS, MAIN_LINE, projectTitle, stageItems, TOC_COUNTS, type TocStage } from "@/content/toc"
-import { lessonById } from "@/content/curriculum"
-import { LESSONS } from "@/content/lessons"
-import { CARDS } from "@/content/cards"
 import { projectSteps } from "@/content/practice"
-import { cardQuizKey, reviewDue, useProgress, type ReviewItem } from "@/lib/progress"
-import { learnPath } from "@/lib/learn-paths"
+import { useProgress } from "@/lib/progress"
 import { t } from "@/lib/i18n"
 
 /**
- * The learning section's landing page: where to start (five lessons, or by background), what is due
- * for review, and the whole course at a glance: the main line's four stages and the two electives,
+ * The learning section's landing page: where to start (five lessons, or by background), and the
+ * whole course at a glance: the main line's four stages and the two electives,
  * each with its chapters. The contents on the left hold the same, item by item.
  */
 export function LearnPage() {
@@ -38,8 +34,8 @@ export function LearnPage() {
       <PageHeader
         title={t("学习", "Learn")}
         info={t(
-          "课程大纲依据各厂商官方课程、认证考纲和 DFM 设计指南整理。要动手才学得会的做成 3D 互动课，读懂就够的做成图文卡，真实零件做成拆解，学完都有小测。",
-          "The syllabus follows the vendors' official courses, certification exams and DFM design guides. What you have to try with your hands is a 3D lesson, what you only need to understand is a card, real parts are teardowns, and every one ends with a quiz.",
+          "课程大纲依据各厂商官方课程、认证考纲和 DFM 设计指南整理。要动手才学得会的做成 3D 互动课，读懂就够的做成图文卡，真实零件做成拆解。没有考试。",
+          "The syllabus follows the vendors' official courses, certification exams and DFM design guides. What you have to try with your hands is a 3D lesson, what you only need to understand is a card, real parts are teardowns. There are no tests.",
         )}
       />
       <p className="-mt-2 max-w-[44em] text-reading text-muted-foreground">
@@ -49,8 +45,6 @@ export function LearnPage() {
         )}
         {finished > 0 && <span className="ml-1 font-medium text-foreground">{t(`你已学完 ${finished} / ${ITEMS.length}。`, `You've finished ${finished} of ${ITEMS.length}.`)}</span>}
       </p>
-
-      <ReviewList due={reviewDue(progress)} />
 
       <section className="mt-10 rounded-xl border bg-sunken px-6 pt-6 pb-4 max-sm:px-4">
         <h2 className="text-title font-semibold">{t("从这里开始", "Start here")}</h2>
@@ -170,27 +164,3 @@ function StageBlock({ stage, done }: { stage: TocStage; done: string[] }) {
   )
 }
 
-function ReviewList({ due }: { due: ReviewItem[] }) {
-  const items = due.flatMap((d) => {
-    const lesson = LESSONS.find((l) => l.id === d.lessonId)
-    if (lesson) return [{ ...d, title: lesson.title, to: `${learnPath.lesson(lesson.id)}?quiz=1` }]
-    const card = CARDS.find((c) => cardQuizKey(c.code) === d.lessonId)
-    const entry = card && lessonById(card.code)
-    if (entry) return [{ ...d, title: entry.title, to: `${learnPath.card(entry.id)}?quiz=1` }]
-    return []
-  })
-  if (!items.length) return null
-  return (
-    <Section title={t("该复习了", "Due for review")} className="mt-8">
-      <div className="overflow-hidden rounded-lg border">
-        {items.map((d) => (
-          <Link key={d.lessonId} to={d.to} className="flex h-10 items-center gap-3 border-t px-3 first:border-t-0 hover:bg-accent">
-            <span className="min-w-0 truncate text-body">{d.title}</span>
-            <span className="shrink-0 text-small text-muted-foreground max-sm:hidden">{d.reason}</span>
-            <span className="ml-auto shrink-0 text-small font-medium">{t("重做小测", "Retake the quiz")}</span>
-          </Link>
-        ))}
-      </div>
-    </Section>
-  )
-}

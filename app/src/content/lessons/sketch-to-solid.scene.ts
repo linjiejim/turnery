@@ -42,6 +42,20 @@ export type LessonState = {
 
 const OVERVIEW = new THREE.Vector3(215, -250, 185)
 
+/**
+ * A draft too big for the depth: the side walls lean in until they meet before the far end, so the
+ * end face would have a negative size. CAD fails the extrude (SOLIDWORKS: the draft makes the end face
+ * vanish); here the body isn't drawn and a label says why.
+ */
+export function draftTooBig(s: LessonState) {
+  if (!s.extruded || s.draft <= 0) return false
+  const reach = s.mode === "symmetric" ? s.depth / 2 : s.depth
+  const w = s.rect.x1 - s.rect.x0
+  const h = s.rect.y1 - s.rect.y0
+  // An end face under half a millimetre counts as gone (CAD rejects it as well).
+  return 2 * reach * Math.tan(THREE.MathUtils.degToRad(s.draft)) >= Math.min(w, h) - 0.5
+}
+
 export const PLANE_NAMES: Record<PlaneId, string> = byLocale(
   { XY: "上视基准面", XZ: "前视基准面", YZ: "右视基准面" },
   { XY: "Top plane", XZ: "Front plane", YZ: "Right plane" },
@@ -88,6 +102,14 @@ export class SketchToSolid {
   private dragging: "extrude" | null = null
   private flash = 0
   private trackView = false
+  /** Bumped on every enter(): an animation of the step before must not write into this one. */
+  private gen = 0
+  /**
+   * Where the rectangle is heading while it animates: the next change builds on it (a height set while
+   * the width is still on its way keeps the new width), and only the latest change lands at the end.
+   */
+  private rectTo: LessonState["rect"] | null = null
+  private rectToken = 0
 
   constructor(viewer: Viewer, emit: (s: LessonState) => void) {
     this.v = viewer
@@ -150,15 +172,32 @@ export class SketchToSolid {
   // ------------------------------------------------------------ steps
 
   enter(step: number) {
+    // The step's starting point, rebuilt from scratch (the lesson is played: it can jump back as well as on).
+    this.gen++
+    for (const tag of ["rect", "draw", "depth", "draft"]) this.v.tweens.cancel(tag)
     const s = this.state
-    const patch: Partial<LessonState> = { step, wrongPlane: null, locked: false }
-    // Bring the model to this step's starting point.
-    if (step >= 1 && !s.plane) patch.plane = "XY"
-    if (step >= 3 && !s.drawn) patch.drawn = true
-    if (step >= 4 && !s.symmetric) Object.assign(patch, { symmetric: true, rect: centred(s.rect) })
-    if (step >= 5 && !(s.dimW && s.dimH)) Object.assign(patch, { dimW: true, dimH: true, rect: { x0: -30, y0: -20, x1: 30, y1: 20 } })
-    if (step >= 6 && !s.extruded) Object.assign(patch, { extruded: true, depth: 20 })
-    this.set(patch)
+    const base = initial()
+    const next: LessonState = {
+      ...base,
+      step,
+      // What the learner did themselves stays done.
+      dragged: s.dragged,
+      orbited: s.orbited,
+      backToTop: s.backToTop,
+      triedSymmetric: s.triedSymmetric,
+      triedDraft: s.triedDraft,
+      widthChanged: s.widthChanged,
+    }
+    if (step >= 1) next.plane = "XY"
+    if (step >= 2) next.drawn = true
+    if (step >= 4) Object.assign(next, { symmetric: true, rect: centred(base.rect) })
+    if (step >= 5) Object.assign(next, { dimW: true, dimH: true, rect: { x0: -30, y0: -20, x1: 30, y1: 20 } })
+    if (step >= 6) Object.assign(next, { extruded: true, depth: 20 })
+    this.state = next
+    this.flash = 0
+    this.draw = 1
+    this.rectTo = null
+    this.set({})
 
     const v = this.v
     if (step === 0) v.flyTo(OVERVIEW.clone(), new THREE.Vector3(0, 0, 0), 700)
@@ -169,19 +208,43 @@ export class SketchToSolid {
     }
     if (step >= 5) v.flyTo(new THREE.Vector3(120, -150, 110), new THREE.Vector3(0, 0, 8), 800)
 
-    if (step === 2 && !this.state.drawn) {
-      this.set({ drawn: true })
+    // The rectangle is drawn as the sketch step begins.
+    if (step === 2) {
+      const g = this.gen
       this.draw = 0
       v.tweens.run(700, (k) => {
+        if (g !== this.gen) return
         this.draw = k
         this.render()
       }, { tag: "draw" })
     }
-    if (step === 5 && !this.state.extruded) {
-      // Show the handle at zero depth; the learner drags it.
-      this.set({ depth: 0 })
-    }
     this.render()
+  }
+
+  /** Played: drag the corner out and back, to show an under-defined rectangle still moves. */
+  wiggle() {
+    const g = this.gen
+    const from = { ...this.state.rect }
+    this.v.tweens.run(1400, (k) => {
+      if (g !== this.gen) return
+      const b = Math.sin(Math.PI * k)
+      this.state.rect = { ...from, x1: from.x1 + 10 * b, y1: from.y1 + 7 * b }
+      this.render()
+    }, { tag: "rect" })
+  }
+
+  /** Played: the extrude grows from where it is to `depth`. */
+  growTo(depth: number, ms = 1100) {
+    const g = this.gen
+    const from = this.state.depth
+    this.v.tweens.run(ms, (k) => g === this.gen && this.applyDepth(from + (depth - from) * k), { tag: "depth" })
+  }
+
+  /** Played: the draft angle turns from where it is to `deg`. */
+  draftTo(deg: number, ms = 900) {
+    const g = this.gen
+    const from = this.state.draft
+    this.v.tweens.run(ms, (k) => g === this.gen && this.applyDraft(Math.round((from + (deg - from) * k) * 2) / 2), { tag: "draft" })
   }
 
   // ------------------------------------------------------------ actions (called by the UI)
@@ -195,9 +258,13 @@ export class SketchToSolid {
   addSymmetric() {
     if (this.state.symmetric) return
     const from = { ...this.state.rect }
-    const to = centred(from)
+    const to = centred(this.rectTo ?? from)
+    const g = this.gen
+    const token = ++this.rectToken
+    this.rectTo = to
     this.set({ symmetric: true })
     this.v.tweens.run(450, (k) => {
+      if (g !== this.gen) return
       this.state.rect = {
         x0: lerp(from.x0, to.x0, k),
         y0: lerp(from.y0, to.y0, k),
@@ -205,7 +272,11 @@ export class SketchToSolid {
         y1: lerp(from.y1, to.y1, k),
       }
       this.render()
-    }, { tag: "rect" }).then(() => this.set({ rect: to }))
+    }, { tag: "rect" }).then(() => {
+      if (g !== this.gen || token !== this.rectToken) return
+      this.rectTo = null
+      this.set({ rect: to })
+    })
   }
 
   addDim(which: "w" | "h") {
@@ -225,21 +296,33 @@ export class SketchToSolid {
     const v = clamp(Math.round(value), 10, 110)
     const cur = which === "w" ? r.x1 - r.x0 : r.y1 - r.y0
     const from = { ...r }
-    const to = { ...r }
+    const to = { ...(this.rectTo ?? r) }
     if (which === "w") Object.assign(to, { x0: -v / 2, x1: v / 2 })
     else Object.assign(to, { y0: -v / 2, y1: v / 2 })
     if (this.state.step >= 7 && which === "w" && v !== cur) this.set({ widthChanged: true })
+    const g = this.gen
+    const token = ++this.rectToken
+    this.rectTo = to
     this.v.tweens.run(350, (k) => {
+      if (g !== this.gen) return
       this.state.rect = { x0: lerp(from.x0, to.x0, k), y0: lerp(from.y0, to.y0, k), x1: lerp(from.x1, to.x1, k), y1: lerp(from.y1, to.y1, k) }
       this.render()
     }, { tag: "rect" }).then(() => {
+      if (g !== this.gen || token !== this.rectToken) return
+      this.rectTo = null
       this.set({ rect: to })
       if (this.state.extruded) this.flash = 1.2
       this.render()
     })
   }
 
+  /** The learner's depth (a slider, the arrow): a demo still growing it stops. */
   setDepth(d: number, commit = true) {
+    this.v.tweens.cancel("depth")
+    this.applyDepth(d, commit)
+  }
+
+  private applyDepth(d: number, commit = true) {
     const depth = clamp(Math.round(d), 1, 80)
     this.set({ depth, extruded: commit || this.state.extruded })
     this.render()
@@ -250,7 +333,13 @@ export class SketchToSolid {
     this.render()
   }
 
+  /** The learner's draft: a demo still turning it stops. */
   setDraft(draft: number) {
+    this.v.tweens.cancel("draft")
+    this.applyDraft(draft)
+  }
+
+  private applyDraft(draft: number) {
     this.set({ draft, triedDraft: this.state.triedDraft || draft > 0 })
     this.render()
   }
@@ -377,7 +466,15 @@ export class SketchToSolid {
     // Body.
     clear(this.body)
     clear(this.handle)
-    if (s.step >= 5 && (s.extruded || s.depth > 0)) {
+    if (s.step >= 6 && draftTooBig(s)) {
+      const { x0, y0, x1, y1 } = s.rect
+      const loop = [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map(([x, y]) => new THREE.Vector3(x, y, 0.05))
+      // Not in `body`: its children are repainted as faces.
+      this.handle.add(line(loop, kit.sketchThin))
+      this.handle.add(
+        label(t("拔模角太大：侧壁在顶面之前就合拢了，拉伸失败", "Draft too big: the walls meet before the far end, so the extrude fails"), new THREE.Vector3(0, 0, 18), "border-destructive text-destructive font-sans"),
+      )
+    } else if (s.step >= 5 && (s.extruded || s.depth > 0)) {
       const { x0, y0, x1, y1 } = s.rect
       const depth = Math.max(0.5, s.depth)
       const geo = draftedPrism(x1 - x0, y1 - y0, depth, s.step >= 6 ? s.draft : 0, s.step >= 6 ? s.mode : "one")
