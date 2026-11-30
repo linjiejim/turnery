@@ -12,6 +12,12 @@ import { CMF, STRIPS, Studio, crispReflections, grainTexture } from "./materials
  * the root is than the wall (the inscribed circle of the T-junction) and drawn exaggerated; an
  * inspection booth of parallel light tubes shows it as a kink in the reflections, the way a
  * designer checks a glossy part under a row of lamps.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * from scratch, the demo moves (mold, ribTo, coreTo) are tweens that check `gen` so a step left behind
+ * never writes into this one, and the learner's setters cancel the demo of the same value. Turned past
+ * the rules of thumb (rib or boss wall over 60 % of the wall, a rib under 40 %, a solid boss) the scene
+ * labels what goes wrong.
  */
 export type SinkFinish = "gloss" | "matte" | "texture"
 
@@ -19,26 +25,38 @@ export type SinkState = {
   step: number
   /** Rib thickness as a percentage of the wall. */
   rib: number
-  cored: boolean
+  /** The boss: 0 solid … 1 cored out (in between while it is being cored). */
+  core: number
+  /** The cored boss's wall, as a percentage of the wall. */
+  bossWall: number
   finish: SinkFinish
-  ribChanged: boolean
+  /** Charcoal plastic, or mid-grey. */
+  dark: boolean
+  /** 0 as drawn in CAD … 1 as moulded (the dents shrunk in). */
+  shrink: number
+  /** Step 0: the inscribed circles drawn so far (0 none, 1 the plain wall's, 2 the rib root's too). */
+  circles: number
   foundRib: boolean
   foundBoss: boolean
   misses: number
-  seenGloss: boolean
-  seenTexture: boolean
-  /** 0 as drawn in CAD … 1 as moulded (the dents shrunk in). */
-  shrink: number
+  ribChanged: boolean
+  triedBossWall: boolean
+  seenLight: boolean
 }
 
 /** Wall thickness, mm. */
 export const WALL = 2.5
+/** Rib thickness as a share of the wall, %: the rule of thumb from Protolabs' molding guide (40–60 %). */
+export const RIB_OK = [40, 60] as const
+/** A cored boss's wall as a share of the wall, %: the same rule of thumb as a rib. */
+export const BOSS_OK = 60
 const PX = 70
 const PY = 42
 const RIB_H = 9
 const RIB_Y = [-16, 16]
 const RIB_END = 30
-const BOSS = { x: 48, y: 0, r: 4, hole: 2.5, h: 9 }
+/** The boss: centre, hole radius when cored, height. Its outside radius is the hole plus its wall. */
+const BOSS = { x: 48, y: 0, hole: 2.5, h: 9 }
 /** Displayed dent at a rib as thick as the wall, mm (exaggerated so the reflections show it). */
 const DEPTH_RIB = 0.12
 
@@ -59,10 +77,26 @@ export function ribLevel(ribPct: number) {
   return sinkLevel(junction((ribPct / 100) * WALL))
 }
 
-/** The boss root: solid, it is as thick as the boss; cored, its wall is 1.5 mm (60 % of the wall). */
-export function bossLevel(cored: boolean) {
-  return cored ? sinkLevel(junction(BOSS.r - BOSS.hole)) : Math.min(2.2, sinkLevel(BOSS.r * 2))
+/** The boss's outside radius, mm: the hole plus the boss wall. */
+export function bossR(s: Pick<SinkState, "bossWall">) {
+  return BOSS.hole + (s.bossWall / 100) * WALL
 }
+
+export const isCored = (s: Pick<SinkState, "core">) => s.core >= 0.5
+
+/** The boss root: solid, it is as thick as the boss is wide; cored, its wall stands on the plate like a rib. */
+export function bossLevel(s: Pick<SinkState, "core" | "bossWall">) {
+  const solid = Math.min(2.2, sinkLevel(bossR(s) * 2))
+  const cored = sinkLevel(junction((s.bossWall / 100) * WALL))
+  return solid + (cored - solid) * s.core
+}
+
+/** Thicker than the rule of thumb: the root shows through as a sink mark. */
+export const ribTooThick = (s: SinkState) => s.rib > RIB_OK[1]
+/** Thinner than the rule of thumb: hard to fill, and too flexible. */
+export const ribTooThin = (s: SinkState) => s.rib < RIB_OK[0]
+/** A cored boss whose wall is past the rule of thumb: its root is thick again. */
+export const bossTooThick = (s: SinkState) => isCored(s) && s.bossWall > BOSS_OK
 
 export function levelWord(k: number) {
   if (k < 0.05) return t("看不出", "None")
@@ -84,10 +118,12 @@ function dent(x: number, y: number, s: SinkState) {
     const along = 1 - smooth(RIB_END - 3, RIB_END + 5, x)
     for (const ry of RIB_Y) d += lr * along * Math.exp(-(((y - ry) / w) ** 2))
   }
-  const lb = bossLevel(s.cored) * DEPTH_RIB
+  // The boss: a round dent while solid, a ring once cored; in between while it is being cored.
+  const r = bossR(s)
   const rho = Math.hypot(x - BOSS.x, y - BOSS.y)
-  if (s.cored) d += lb * Math.exp(-(((rho - (BOSS.r + BOSS.hole) / 2) / 2.4) ** 2))
-  else d += lb * Math.exp(-((rho / (BOSS.r + 1.6)) ** 2))
+  const solid = Math.min(2.2, sinkLevel(r * 2)) * DEPTH_RIB * Math.exp(-((rho / (r + 1.6)) ** 2))
+  const cored = sinkLevel(junction((s.bossWall / 100) * WALL)) * DEPTH_RIB * Math.exp(-(((rho - (r + BOSS.hole) / 2) / 2.4) ** 2))
+  d += solid + (cored - solid) * s.core
   return d * s.shrink
 }
 
@@ -178,13 +214,15 @@ function structure(s: SinkState) {
   // Boss: outside, bottom, and the hole when cored.
   const seg = 40
   const ring = (r: number, z: number, i: number) => V(BOSS.x + Math.cos((i / seg) * Math.PI * 2) * r, BOSS.y + Math.sin((i / seg) * Math.PI * 2) * r, z)
-  const rTip = BOSS.r - BOSS.h * Math.tan(THREE.MathUtils.degToRad(0.5))
-  const hTip = BOSS.hole + BOSS.h * Math.tan(THREE.MathUtils.degToRad(0.5))
+  const r = bossR(s)
+  const hole = BOSS.hole * s.core
+  const rTip = r - BOSS.h * Math.tan(THREE.MathUtils.degToRad(0.5))
+  const hTip = hole + BOSS.h * Math.tan(THREE.MathUtils.degToRad(0.5))
   for (let i = 0; i < seg; i++) {
-    q.add(ring(BOSS.r, 0, i + 1), ring(BOSS.r, 0, i), ring(rTip, -BOSS.h, i), ring(rTip, -BOSS.h, i + 1))
-    if (s.cored) {
+    q.add(ring(r, 0, i + 1), ring(r, 0, i), ring(rTip, -BOSS.h, i), ring(rTip, -BOSS.h, i + 1))
+    if (s.core > 0.02) {
       q.add(ring(hTip, -BOSS.h, i + 1), ring(rTip, -BOSS.h, i + 1), ring(rTip, -BOSS.h, i), ring(hTip, -BOSS.h, i))
-      q.add(ring(BOSS.hole, 0, i), ring(BOSS.hole, 0, i + 1), ring(hTip, -BOSS.h, i + 1), ring(hTip, -BOSS.h, i))
+      q.add(ring(hole, 0, i), ring(hole, 0, i + 1), ring(hTip, -BOSS.h, i + 1), ring(hTip, -BOSS.h, i))
     } else q.add(V(BOSS.x, BOSS.y, -BOSS.h), ring(rTip, -BOSS.h, i + 1), ring(rTip, -BOSS.h, i), V(BOSS.x, BOSS.y, -BOSS.h))
   }
   return q.geometry()
@@ -229,6 +267,27 @@ const FRONT = { pos: V(0, -264, 140), target: V(0, 4, -6) }
 const SECTION = { pos: V(-PX - 84, -36, -36), target: V(-PX, -10, -3) }
 const BACK = { pos: V(95, -125, -135), target: V(30, 0, -4) }
 
+const initial = (): SinkState => ({
+  step: 0,
+  rib: 100,
+  core: 0,
+  bossWall: BOSS_OK,
+  finish: "gloss",
+  dark: true,
+  shrink: 1,
+  circles: 0,
+  foundRib: false,
+  foundBoss: false,
+  misses: 0,
+  ribChanged: false,
+  triedBossWall: false,
+  seenLight: false,
+})
+
+/** The demo tweens; entering a step or the learner's own change cancels them. */
+const TAGS = ["mold", "rib", "core"]
+const WARN = "border-destructive text-destructive font-sans"
+
 export class SinkScene extends LessonScene<SinkState> {
   private part = new THREE.Group()
   private marks = new THREE.Group()
@@ -240,21 +299,11 @@ export class SinkScene extends LessonScene<SinkState> {
   private grain = grainTexture("leather", 7)
   private face: THREE.Mesh | null = null
   private down: { x: number; y: number } | null = null
+  /** Bumped on every enter(): a tween of the step before must not write into this one. */
+  private gen = 0
 
   constructor(v: Viewer, emit: (s: SinkState) => void) {
-    super(v, emit, {
-      step: 0,
-      rib: 100,
-      cored: false,
-      finish: "gloss",
-      ribChanged: false,
-      foundRib: false,
-      foundBoss: false,
-      misses: 0,
-      seenGloss: false,
-      seenTexture: false,
-      shrink: 1,
-    })
+    super(v, emit, initial())
     v.setGrid(120, 10)
     v.showGrid(false)
     this.studio = new Studio(v, STRIPS, { intensity: 1, headlights: 1, room: [0.03, 0.05, 0.07] })
@@ -281,13 +330,24 @@ export class SinkScene extends LessonScene<SinkState> {
   }
 
   enter(step: number) {
+    // The step's starting point, rebuilt from scratch (the lesson is played: it can jump back as well as on).
+    this.gen++
+    for (const tag of TAGS) this.v.tweens.cancel(tag)
     const s = this.state
-    this.v.tweens.cancel("mold")
-    const patch: Partial<SinkState> = { step, finish: "gloss", cored: false, shrink: step === 1 && !(s.foundRib || s.foundBoss) ? 0 : 1 }
-    if (step <= 1 || step === 4) patch.rib = 100
-    if (step === 3) patch.rib = Math.min(s.rib, 50)
-    this.set(patch)
-    this.markSeen()
+    const next: SinkState = {
+      ...initial(),
+      step,
+      // What the learner tried themselves stays tried.
+      ribChanged: s.ribChanged,
+      triedBossWall: s.triedBossWall,
+      seenLight: s.seenLight,
+    }
+    // As drawn in CAD until step 1 moulds it.
+    if (step <= 1) next.shrink = 0
+    // Step 2 thinned the ribs; step 3 cored the boss (step 4 starts there and puts both back).
+    if (step >= 3) next.rib = 50
+    if (step >= 4) next.core = 1
+    this.set(next)
     if (step === 0) this.sectionView(900)
     else this.frontView(900)
   }
@@ -306,25 +366,68 @@ export class SinkScene extends LessonScene<SinkState> {
     this.v.flyTo(SECTION.pos.clone(), SECTION.target.clone(), ms)
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (the step's demo)
+
+  /** Draw the inscribed circles: 1 the plain wall's, 2 the rib root's as well. */
+  showCircles(n: number) {
+    this.set({ circles: Math.max(this.state.circles, n) })
+  }
+
+  /** Mould it: the dents shrink in as the plastic cools. */
+  mold(ms = 1200) {
+    const g = this.gen
+    const from = this.state.shrink
+    if (from >= 1) return
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ shrink: from + (1 - from) * k }), { tag: "mold" })
+  }
+
+  /** Circle a sink mark on the front, as if found. */
+  mark(which: "rib" | "boss") {
+    this.set(which === "rib" ? { foundRib: true } : { foundBoss: true })
+  }
+
+  /** Thin (or thicken) the ribs to `pct` of the wall. */
+  ribTo(pct: number, ms = 1100) {
+    const g = this.gen
+    const from = this.state.rib
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ rib: Math.round((from + (pct - from) * k) / 5) * 5 }), { tag: "rib" })
+  }
+
+  /** Core the boss out (1) or fill it back in (0). */
+  coreTo(k1: number, ms = 1100) {
+    const g = this.gen
+    const from = this.state.core
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ core: from + (k1 - from) * k }), { tag: "core" })
+  }
+
+  // ------------------------------------------------------------ actions (the learner's)
 
   setRib(rib: number) {
-    this.set({ rib, ribChanged: true })
+    this.v.tweens.cancel("rib")
+    this.set({ rib, ribChanged: true, circles: this.state.step === 0 ? 2 : this.state.circles })
+  }
+
+  /** As drawn in CAD (0) or as moulded (1). */
+  setShrink(shrink: number) {
+    this.v.tweens.cancel("mold")
+    this.set({ shrink })
   }
 
   setCored(cored: boolean) {
-    this.set({ cored })
+    this.v.tweens.cancel("core")
+    this.set({ core: cored ? 1 : 0 })
+  }
+
+  setBossWall(bossWall: number) {
+    this.set({ bossWall, triedBossWall: this.state.triedBossWall || bossWall > BOSS_OK })
   }
 
   setFinish(finish: SinkFinish) {
     this.set({ finish })
-    this.markSeen()
   }
 
-  /** Mould it: the dents shrink in as the plastic cools. */
-  mold() {
-    if (this.state.shrink >= 1) return
-    this.v.tweens.run(1200, (k) => this.set({ shrink: k }), { tag: "mold" })
+  setDark(dark: boolean) {
+    this.set({ dark, seenLight: this.state.seenLight || (!dark && this.state.step === 4) })
   }
 
   /** A click on the cosmetic face: is there a dent here? */
@@ -332,17 +435,10 @@ export class SinkScene extends LessonScene<SinkState> {
     const s = this.state
     if (s.shrink < 0.5) return
     const onRib = p.x < RIB_END + 2 && RIB_Y.some((ry) => Math.abs(p.y - ry) < 5)
-    const onBoss = Math.hypot(p.x - BOSS.x, p.y - BOSS.y) < 8
+    const onBoss = Math.hypot(p.x - BOSS.x, p.y - BOSS.y) < bossR(s) + 4
     if (onRib && !s.foundRib) this.set({ foundRib: true })
     else if (onBoss && !s.foundBoss) this.set({ foundBoss: true })
     else if (!onRib && !onBoss) this.set({ misses: s.misses + 1 })
-  }
-
-  private markSeen() {
-    const s = this.state
-    if (s.step !== 4) return
-    if (s.finish === "gloss" && !s.seenGloss) this.set({ seenGloss: true })
-    if (s.finish === "texture" && !s.seenTexture) this.set({ seenTexture: true })
   }
 
   // ------------------------------------------------------------ rendering
@@ -355,7 +451,7 @@ export class SinkScene extends LessonScene<SinkState> {
     this.clear(this.marks)
 
     const m = this.skin
-    m.color.copy(CMF.plastic)
+    m.color.copy(s.dark ? CMF.plastic : CMF.grey)
     m.metalness = 0
     m.roughness = s.finish === "gloss" ? 0.03 : s.finish === "matte" ? 0.42 : 0.55
     const nm = s.finish === "texture" ? this.grain : null
@@ -378,32 +474,62 @@ export class SinkScene extends LessonScene<SinkState> {
     this.part.add(this.face, body, edges, cutMesh, line(outline, kit.sketchDefined))
 
     if (s.step === 0) this.backMarks(s)
-    if (s.step === 3) this.marks.add(tag(s.cored ? t("掏空的凸台", "Cored boss") : t("实心凸台", "Solid boss"), V(BOSS.x, BOSS.y, -BOSS.h - 3)))
-    if (s.step === 1) {
+    if (s.step === 1 && s.shrink >= 0.5) {
       if (s.foundRib) this.marks.add(this.found(V(-20, RIB_Y[0], WALL + 0.5), t("筋的背后", "Behind a rib")))
-      if (s.foundBoss) this.marks.add(this.found(V(BOSS.x, BOSS.y, WALL + 0.5), t("凸台的背后", "Behind the boss")))
+      if (s.foundBoss) this.marks.add(this.found(V(BOSS.x, BOSS.y, WALL + 0.5), t("螺丝柱的背后", "Behind the boss")))
+    }
+    // Past the rules of thumb: say what goes wrong, where it goes wrong.
+    if (s.step === 2 && ribTooThick(s))
+      this.marks.add(label(t(`筋厚 ${s.rib}% 壁厚：根部太厚，正面出缩痕`, `Rib at ${s.rib}% of the wall: the root is too thick, and the front sinks`), V(-25, RIB_Y[0] - 11, WALL + 1), WARN))
+    if (s.step === 2 && ribTooThin(s))
+      this.marks.add(label(t(`筋厚 ${s.rib}% 壁厚：太薄，可能充不满，也不够硬`, `Rib at ${s.rib}% of the wall: too thin to fill reliably, and too flexible`), V(-25, RIB_Y[0] - 11, WALL + 1), WARN))
+    if (s.step === 3) {
+      const cored = isCored(s)
+      // Named under the boss when it's right (seen from the back); a wrong one is named by its warning.
+      if (cored && !bossTooThick(s)) {
+        const name = tag(t("掏空的螺丝柱", "Cored boss"), V(BOSS.x, BOSS.y, -BOSS.h - 1))
+        name.center.set(0.5, 0)
+        this.marks.add(name)
+      }
+      if (!cored)
+        this.marks.add(label(t(`实心螺丝柱：根部厚 ${(bossR(s) * 2).toFixed(0)} mm，正面凹得最深`, `Solid boss: ${(bossR(s) * 2).toFixed(0)} mm thick at the root, the deepest dent`), V(BOSS.x - 6, BOSS.y - 14, WALL + 1), WARN))
+      else if (bossTooThick(s))
+        this.marks.add(label(t(`柱壁 ${s.bossWall}% 壁厚：根部又厚了，正面一圈缩痕`, `Boss wall at ${s.bossWall}% of the wall: the root is thick again, a ring sinks`), V(BOSS.x - 6, BOSS.y - 14, WALL + 1), WARN))
     }
     this.v.invalidate()
   }
 
-  /** Back view: the inscribed circle at a rib root on the cut face, and callouts. */
+  /** Section view: the inscribed circles of the plain wall and of a rib root on the cut face, and callouts. */
   private backMarks(s: SinkState) {
     const kit = this.v.kit
     const t1 = (s.rib / 100) * WALL
-    const dj = junction(t1)
-    const zc = WALL - dj / 2
     const ry = RIB_Y[0]
-    const circle: THREE.Vector3[] = []
-    for (let i = 0; i <= 64; i++) {
-      const a = (i / 64) * Math.PI * 2
-      circle.push(V(-PX - 0.3, ry + Math.cos(a) * (dj / 2), zc + Math.sin(a) * (dj / 2)))
+    const circle = (y: number, d: number, zc: number) => {
+      const pts: THREE.Vector3[] = []
+      for (let i = 0; i <= 64; i++) {
+        const a = (i / 64) * Math.PI * 2
+        pts.push(V(-PX - 0.3, y + Math.cos(a) * (d / 2), zc + Math.sin(a) * (d / 2)))
+      }
+      return pts
     }
-    this.marks.add(line(circle, kit.sketch))
-    const root = label(t(`根部内切圆 Ø${dj.toFixed(2)} mm`, `Root circle Ø${dj.toFixed(2)} mm`), V(-PX - 0.5, ry - dj / 2 - 0.6, zc), "font-sans")
-    root.center.set(0, 0.5)
-    const wall = label(t(`壁厚 ${WALL} mm`, `Wall ${WALL} mm`), V(-PX - 0.5, ry + 10, WALL + 0.8), "font-sans")
-    wall.center.set(0.5, 1)
-    this.marks.add(root, wall, tag(t(`筋 ${s.rib}% · ${t1.toFixed(2)} mm`, `Rib ${s.rib}% · ${t1.toFixed(2)} mm`), V(-PX, ry, -RIB_H - 1.5)))
+    if (s.circles >= 1) {
+      // Seen from −X, −Y is to the right: the plain wall's circle right of the rib, the root's label to its left.
+      const yw = ry - 9
+      this.marks.add(line(circle(yw, WALL, WALL / 2), kit.sketchDefined))
+      const wall = label(t(`壁厚 ${WALL} mm`, `Wall ${WALL} mm`), V(-PX - 0.5, yw, -0.8), "font-sans")
+      wall.center.set(0.5, 0)
+      this.marks.add(wall)
+    }
+    if (s.circles >= 2) {
+      const dj = junction(t1)
+      const zc = WALL - dj / 2
+      const more = Math.round((dj / WALL - 1) * 100)
+      this.marks.add(line(circle(ry, dj, zc), kit.sketch))
+      const root = label(t(`根部 Ø${dj.toFixed(2)} mm，厚了 ${more}%`, `Root Ø${dj.toFixed(2)} mm, ${more}% thicker`), V(-PX - 0.5, ry + dj / 2 + 0.6, zc), more > 10 ? "border-warning text-warning font-sans" : "font-sans")
+      root.center.set(1, 0.5)
+      this.marks.add(root)
+    }
+    this.marks.add(tag(t(`筋 ${s.rib}% · ${t1.toFixed(2)} mm`, `Rib ${s.rib}% · ${t1.toFixed(2)} mm`), V(-PX, ry, -RIB_H - 1.5)))
   }
 
   private found(p: THREE.Vector3, text: string) {
@@ -419,7 +545,7 @@ export class SinkScene extends LessonScene<SinkState> {
   }
 
   dispose() {
-    this.v.tweens.cancel("mold")
+    for (const tag of TAGS) this.v.tweens.cancel(tag)
     this.v.showGrid(true)
     this.studio.dispose()
     super.dispose()
