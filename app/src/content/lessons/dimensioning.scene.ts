@@ -15,6 +15,12 @@ import { LessonScene } from "./scene"
  * edges, circles and centre lines to add a dimension in that view, and
  * clicks a dimension again to remove it.
  *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): each step enters at its problem (dimensions
+ * missing, duplicated, closed into a chain, chained so errors add up, in the wrong view) and the demo
+ * methods below fix it. What goes wrong is drawn on the sheet: a question at a feature nobody sized or
+ * located, a revision that changed only one copy, the worst case of a closed chain, the error a scheme
+ * piles up, a dimension sitting on hidden lines.
+ *
  * The checker treats each direction as a graph: the nodes are the planes a
  * dimension can start or end on (left face, step, hole 1, hole 2, right face
  * along X…), the dimensions are edges. Fully defined = every node connected
@@ -49,7 +55,12 @@ export type DimId =
   | "D10T"
   | "D10F"
 
-export type Scheme = "chain" | "base"
+/** How the hole positions are dimensioned: one after another, all from the left end, or hole 1 from the left end and the spacing directly. */
+export type Scheme = "chain" | "base" | "pitch"
+/** Completeness step: what the holes are given (their size, their location, both). */
+export type HoleDims = "both" | "size" | "loc"
+/** Closed-chain step: which length of the chain is a reference dimension. */
+export type RefChoice = "none" | "L30F" | "L50F" | "L80F"
 
 export type DimState = {
   step: number
@@ -57,8 +68,16 @@ export type DimState = {
   /** Reference dimensions: shown in parentheses, left out of every check. */
   refs: DimId[]
   scheme: Scheme
+  /** Duplicates step: the overall length after a revision. A copy in another view, if there is one, still says 80. */
+  revLen: number
+  /** Closed-chain step: its worst case is spelled out on the sheet. */
+  worst: boolean
   playedChain: boolean
   playedBase: boolean
+  /** Steps in which the learner added or removed a dimension in the drawing themselves. */
+  did: number[]
+  /** The learner revised the length with a duplicate still on the sheet. */
+  stale: boolean
   /** Text of the last thing that can't take a dimension (the symmetry line, hidden hole lines). */
   note: string | null
 }
@@ -153,6 +172,7 @@ const CAND = Object.fromEntries(CANDS.map((c) => [c.id, c])) as Record<DimId, Ca
 
 /** One fully defined, clean scheme. */
 export const CLEAN: DimId[] = ["L80F", "L30F", "H1T", "H2T", "Z30F", "Z12F", "W40T", "D10T"]
+/** Where each step starts (by index): its problem, which the step then fixes. The stack-up step (3) starts from SCHEMES.chain. */
 const START: DimId[][] = [
   ["L80F", "Z30F", "W40T"],
   [...CLEAN, "L80T", "Z30S"],
@@ -161,27 +181,43 @@ const START: DimId[][] = [
   ["L80F", "L30F", "H1F", "H2F", "Z30F", "Z12S", "W40T", "D10F"],
 ]
 const OTHERS: DimId[] = ["Z30F", "Z12F", "W40T", "D10T"]
-export const SCHEMES: Record<Scheme, { dims: DimId[]; refs: DimId[]; links: DimId[] }> = {
-  chain: { dims: [...OTHERS, "L30T", "C1T", "C2T", "C3T", "L80T"], refs: ["L80T"], links: ["L30T", "C1T", "C2T", "C3T"] },
-  base: { dims: [...OTHERS, "L30T", "H1T", "H2T", "L80T"], refs: [], links: ["L30T", "H1T", "H2T", "L80T"] },
+/**
+ * The three ways of placing the holes along X. `links` reach the step, hole 1, hole 2 and the right end
+ * in turn; `reach[j]` lists the links whose error ends up in feature j's position (relative to the left end).
+ */
+export const SCHEMES: Record<Scheme, { dims: DimId[]; refs: DimId[]; links: DimId[]; reach: number[][] }> = {
+  chain: { dims: [...OTHERS, "L30T", "C1T", "C2T", "C3T", "L80T"], refs: ["L80T"], links: ["L30T", "C1T", "C2T", "C3T"], reach: [[0], [0, 1], [0, 1, 2], [0, 1, 2, 3]] },
+  base: { dims: [...OTHERS, "L30T", "H1T", "H2T", "L80T"], refs: [], links: ["L30T", "H1T", "H2T", "L80T"], reach: [[0], [1], [2], [3]] },
+  pitch: { dims: [...OTHERS, "L30T", "H1T", "C2T", "L80T"], refs: [], links: ["L30T", "H1T", "C2T", "L80T"], reach: [[0], [1], [1, 2], [3]] },
 }
-/** Features along X the stack-up follows, and how many links of each scheme reach them. */
+/** Features along X the stack-up follows. */
 const STACK_NODES = ["xs", "h1", "h2", "x1"] as const
 export const TOL = 0.1
 /** Exaggeration of the error bands in the stack-up strip. */
 export const MAG = 20
+/** The closed chain: step, right-hand section, overall length. */
+const TRIO: DimId[] = ["L30F", "L50F", "L80F"]
 
 // ------------------------------------------------------------------ checking
 
 export type Flag = "dup" | "loop" | "bad"
 export type Issue = { kind: "missing" | "dup" | "loop" | "bad"; text: string; ids: DimId[] }
-export type Analysis = { issues: Issue[]; flags: Partial<Record<DimId, Flag>>; missing: number; count: number; complete: boolean; clean: boolean }
+export type Analysis = {
+  issues: Issue[]
+  flags: Partial<Record<DimId, Flag>>
+  missing: number
+  /** The nodes nobody has located yet ("d" for the hole diameter). */
+  missingNodes: string[]
+  count: number
+  complete: boolean
+  clean: boolean
+}
 
 export function analyse(dims: DimId[], refs: DimId[]): Analysis {
   const active = dims.filter((d) => !refs.includes(d)).map((d) => CAND[d])
   const issues: Issue[] = []
   const flags: Partial<Record<DimId, Flag>> = {}
-  let missing = 0
+  const missingNodes: string[] = []
   const missingNames: string[] = []
 
   for (const axis of ["x", "z", "y"] as const) {
@@ -234,7 +270,7 @@ export function analyse(dims: DimId[], refs: DimId[]): Analysis {
     }
     for (const n of nodes) {
       if (find(n) !== find(datum)) {
-        missing++
+        missingNodes.push(n)
         missingNames.push(NODE_NAME[n])
       }
     }
@@ -242,7 +278,7 @@ export function analyse(dims: DimId[], refs: DimId[]): Analysis {
 
   const holes = active.filter((c) => c.axis === "d")
   if (holes.length === 0) {
-    missing++
+    missingNodes.push("d")
     missingNames.push(tr("孔径", "hole diameter"))
   }
   if (holes.length > 1) {
@@ -264,8 +300,9 @@ export function analyse(dims: DimId[], refs: DimId[]): Analysis {
     issues.push({ kind: "bad", text: c.bad, ids: [c.id] })
   }
   const has = (k: Issue["kind"]) => issues.some((i) => i.kind === k)
+  const missing = missingNodes.length
   const complete = missing === 0
-  return { issues, flags, missing, count: active.length, complete, clean: complete && !has("dup") && !has("loop") && !has("bad") }
+  return { issues, flags, missing, missingNodes, count: active.length, complete, clean: complete && !has("dup") && !has("loop") && !has("bad") }
 }
 
 /** Dimensions on the tree path from a to b. */
@@ -298,10 +335,66 @@ export function complete(s: DimState, ...without: Issue["kind"][]) {
 }
 export const candText = (id: DimId) => CAND[id].text
 
+const active = (s: DimState, id: DimId) => s.dims.includes(id) && !s.refs.includes(id)
+
+/** What a dimension says on the sheet: a revised length, a stale copy, a tolerance, parentheses for a reference. */
+export function dimText(id: DimId, s: DimState) {
+  const c = CAND[id]
+  // The front view's 80 is the one revised; a copy in the top view is updated only when it's the only one.
+  const text = id === "L80F" || (id === "L80T" && !s.dims.includes("L80F")) ? String(s.revLen) : c.text
+  if (s.refs.includes(id)) return `(${text})`
+  // The closed chain: the lengths in the front view carry their tolerance.
+  if (s.step === 2 && c.view === "front" && c.axis === "x") return `${text}±${TOL}`
+  return text
+}
+
+/** Completeness step: what the holes are given; "" when neither their size nor their location. */
+export function holeDims(s: DimState): HoleDims | "" {
+  const an = analyse(s.dims, s.refs)
+  const size = !an.missingNodes.includes("d")
+  const loc = !an.missingNodes.includes("h1") && !an.missingNodes.includes("h2")
+  return size && loc ? "both" : size ? "size" : loc ? "loc" : ""
+}
+
+/** Duplicates step: the overall length given once (front view) or twice (front and top). */
+export function lenTimes(s: DimState): "one" | "two" | "" {
+  const f = active(s, "L80F")
+  const tv = active(s, "L80T")
+  return f && tv ? "two" : f ? "one" : ""
+}
+
+/** Duplicates step: the design changed the length, and a copy in another view still says 80. */
+export const staleCopy = (s: DimState) => lenTimes(s) === "two" && s.revLen !== P.len
+
+/** Closed-chain step: which length is a reference; "none" when all three are given with tolerances. */
+export function refChoice(s: DimState): RefChoice | "" {
+  if (!TRIO.every((d) => s.dims.includes(d))) return ""
+  const refs = TRIO.filter((d) => s.refs.includes(d))
+  return refs.length === 0 ? "none" : refs.length === 1 ? (refs[0] as RefChoice) : ""
+}
+
+/** 30, 50 and 80 all given, with tolerances: a closed chain. */
+export const closedTrio = (s: DimState) => refChoice(s) === "none"
+
+/** The nominal value of a dimension. */
+export const linkValue = (id: DimId) => Number(CAND[id].text)
+
+/** Best-view step: where the holes' dimensions are (the circles in the top view, or hidden lines in the front view). */
+export const holeView = (s: DimState): "top" | "front" => (["D10F", "H1F", "H2F"] as DimId[]).some((d) => s.dims.includes(d)) ? "front" : "top"
+
+/** Best-view step: where the base thickness is. */
+export const baseView = (s: DimState): "front" | "side" | "" => (s.dims.includes("Z12S") ? "side" : s.dims.includes("Z12F") ? "front" : "")
+
 /** Worst-case error of each X feature relative to the left face, for a scheme. */
 export function stackUp(scheme: Scheme): Record<(typeof STACK_NODES)[number], number> {
-  if (scheme === "base") return { xs: TOL, h1: TOL, h2: TOL, x1: TOL }
-  return { xs: TOL, h1: 2 * TOL, h2: 3 * TOL, x1: 4 * TOL }
+  const r = SCHEMES[scheme].reach
+  return { xs: r[0].length * TOL, h1: r[1].length * TOL, h2: r[2].length * TOL, x1: r[3].length * TOL }
+}
+
+/** Worst-case error of the hole spacing: the links that reach one hole and not the other. */
+export function pitchError(scheme: Scheme) {
+  const [a, b] = [SCHEMES[scheme].reach[1], SCHEMES[scheme].reach[2]]
+  return [...a.filter((i) => !b.includes(i)), ...b.filter((i) => !a.includes(i))].length * TOL
 }
 
 // ------------------------------------------------------------------ the drawing
@@ -378,6 +471,27 @@ function lane(view: ViewKey, axis: Axis): { horizontal: boolean; at: number; out
   return view === "top" ? { horizontal: false, at: -10, out: -8 } : { horizontal: true, at: P.hgt + 10, out: 8 }
 }
 
+/**
+ * A question at each feature nobody has sized or located yet, in the free space next to it. The two hole
+ * positions share one when both are missing (they're close together).
+ */
+const ASK: Record<string, { text: string; at: Pt; center: [number, number] }> = {
+  xs: { text: tr("台阶多长？", "Step length?"), at: [P.step / 2, P.hgt / 2], center: [0.5, 0.5] },
+  zb: { text: tr("底板多厚？", "Base thickness?"), at: [P.len, -4], center: [1, 0] },
+  zt: { text: tr("多高？", "Height?"), at: [-4, P.hgt / 2], center: [1, 0.5] },
+  x1: { text: tr("多长？", "Length?"), at: [P.len / 2 - 8, -4], center: [0.5, 0] },
+  y1: { text: tr("多宽？", "Width?"), at: [-4, TOP.wc], center: [1, 0.5] },
+  holes: { text: tr("孔在哪？", "Where are the holes?"), at: [(P.h1 + P.h2) / 2, TOP.wc + P.r + 4], center: [0.5, 1] },
+  h1: { text: tr("孔 1 在哪？", "Hole 1 where?"), at: [P.h1 - 2, TOP.wc + P.r + 4], center: [1, 1] },
+  h2: { text: tr("孔 2 在哪？", "Hole 2 where?"), at: [P.h2 + 2, TOP.wc + P.r + 4], center: [0, 1] },
+  d: { text: tr("孔多大？", "Hole size?"), at: [(P.h1 + P.h2) / 2, TOP.wc - P.r - 4], center: [0.5, 0] },
+}
+
+/** A failure on the sheet: the whole class list (label()'s own would keep it on one line), wrapping sooner on a narrow screen. */
+const FAIL = "rounded-xs border border-destructive bg-popover px-1.5 py-px font-sans text-caption text-destructive w-max max-w-40 lg:max-w-60"
+/** A dimension in the wrong view: unclear rather than wrong, in the checker's warning tone. */
+const WARN = "rounded-xs border border-warning bg-popover px-1.5 py-px font-sans text-caption text-warning w-max max-w-40 lg:max-w-60"
+
 const v3 = (p: Pt, d = 0) => new THREE.Vector3(p[0], d, p[1])
 const STRIP = TOP.w0 - 60
 
@@ -386,15 +500,21 @@ export class DimensioningScene extends LessonScene<DimState> {
   private dimsGroup = new THREE.Group()
   private hoverGroup = new THREE.Group()
   private strip = new THREE.Group()
+  private notes = new THREE.Group()
   private iso = new THREE.Group()
   private hover: number | null = null
   private down: { x: number; y: number } | null = null
   private stackT = 0
   private stackSeq = 0
   private lastLive: DimId | null = null
+  /** Dimensions the demo just put on the sheet: in the accent colour for a moment, so the eye finds them. */
+  private fresh = new Set<DimId>()
+  private freshToken = 0
+  /** Bumped on every enter(): a tween of the step before must not write into this one. */
+  private gen = 0
 
   constructor(v: Viewer, emit: (s: DimState) => void) {
-    super(v, emit, { step: 0, dims: [...START[0]], refs: [], scheme: "chain", playedChain: false, playedBase: false, note: null })
+    super(v, emit, initial())
     v.showGrid(false)
     this.own(() => v.showGrid(true))
     // A drawing is flat: pan and zoom, but don't tip it over.
@@ -402,7 +522,7 @@ export class DimensioningScene extends LessonScene<DimState> {
     this.own(() => (v.controls.enableRotate = true))
     this.buildDrawing()
     this.buildIso()
-    this.root.add(this.drawing, this.dimsGroup, this.hoverGroup, this.strip, this.iso)
+    this.root.add(this.drawing, this.dimsGroup, this.hoverGroup, this.strip, this.notes, this.iso)
 
     const el = v.renderer.domElement
     const onDown = (e: PointerEvent) => {
@@ -426,25 +546,119 @@ export class DimensioningScene extends LessonScene<DimState> {
     this.own(() => (el.style.cursor = ""))
   }
 
+  /** The step's starting point (its problem), rebuilt from scratch: the lesson is played, so it can jump back as well as on. */
   enter(step: number) {
+    this.gen++
     this.stackSeq++
-    this.v.tweens.cancel("stack")
+    for (const tag of ["stack", "rev", "fresh"]) this.v.tweens.cancel(tag)
     this.hover = null
-    const patch: Partial<DimState> = { step, note: null }
-    if (step === 3) {
-      Object.assign(patch, { scheme: "chain", dims: [...SCHEMES.chain.dims], refs: [...SCHEMES.chain.refs] })
-      this.stackT = 0
-    } else Object.assign(patch, { dims: [...START[step]], refs: [] })
-    this.set(patch)
-    this.fitDrawing()
+    this.fresh.clear()
+    this.stackT = 0
+    const s = this.state
+    this.set({
+      ...initial(),
+      step,
+      dims: step === 3 ? [...SCHEMES.chain.dims] : [...START[step]],
+      refs: step === 3 ? [...SCHEMES.chain.refs] : [],
+      // What the learner did themselves stays done.
+      playedChain: s.playedChain,
+      playedBase: s.playedBase,
+      did: s.did,
+      stale: s.stale,
+    })
+    this.fitDrawing(step)
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (the demo)
+
+  /** Put dimensions on the sheet (those already there stay), lit for a moment. */
+  addDims(ids: DimId[]) {
+    const s = this.state
+    const add = ids.filter((d) => !s.dims.includes(d))
+    if (!add.length) return
+    this.light(add)
+    this.set({ dims: [...s.dims, ...add], note: null })
+  }
+
+  /** Take dimensions off the sheet. */
+  dropDims(ids: DimId[]) {
+    const s = this.state
+    this.set({ dims: s.dims.filter((d) => !ids.includes(d)), refs: s.refs.filter((d) => !ids.includes(d)), note: null })
+  }
+
+  /** Move dimensions to another view: each `from[i]` on the sheet becomes `to[i]`. */
+  moveDims(from: DimId[], to: DimId[]) {
+    const s = this.state
+    const dims = [...new Set(s.dims.map((d) => (from.includes(d) ? to[from.indexOf(d)] : d)))]
+    this.light(to.filter((d) => dims.includes(d) && !s.dims.includes(d)))
+    this.set({ dims, note: null })
+  }
+
+  /** The design changes the overall length: only the front view's figure is updated. */
+  reviseTo(len: number, ms = 900) {
+    const g = this.gen
+    const from = this.state.revLen
+    this.v.tweens.run(
+      ms,
+      (k) => {
+        const v = Math.round(from + (len - from) * k)
+        if (g === this.gen && v !== this.state.revLen) this.set({ revLen: v })
+      },
+      { tag: "rev" },
+    )
+  }
+
+  /** Spell out the closed chain's worst case on the sheet. */
+  showWorst() {
+    this.set({ worst: true })
+  }
+
+  /** Animate the error of each feature building up link by link. */
+  playStack() {
+    const seq = ++this.stackSeq
+    const g = this.gen
+    const scheme = this.state.scheme
+    this.stackT = 0
+    this.renderStrip()
+    this.v.tweens
+      .run(
+        2600,
+        (k) => {
+          if (g !== this.gen) return
+          this.stackT = k * STACK_NODES.length
+          this.renderStrip()
+          if (this.liveLink() !== this.lastLive) this.renderDims()
+        },
+        { tag: "stack" },
+      )
+      .then(() => {
+        if (seq !== this.stackSeq || g !== this.gen) return
+        this.stackT = STACK_NODES.length
+        if (scheme === "chain") this.set({ playedChain: true })
+        else if (scheme === "base") this.set({ playedBase: true })
+        else this.render()
+      })
+  }
+
+  private light(ids: DimId[]) {
+    if (!ids.length) return
+    for (const id of ids) this.fresh.add(id)
+    const g = this.gen
+    const token = ++this.freshToken
+    void this.v.tweens.run(1400, () => {}, { tag: "fresh" }).then(() => {
+      if (g !== this.gen || token !== this.freshToken) return
+      this.fresh.clear()
+      this.renderDims()
+    })
+  }
+
+  // ------------------------------------------------------------ actions (the panel, the learner)
 
   toggle(id: DimId) {
     const s = this.state
-    if (s.dims.includes(id)) this.set({ dims: s.dims.filter((d) => d !== id), refs: s.refs.filter((d) => d !== id), note: null })
-    else this.set({ dims: [...s.dims, id], note: null })
+    const did = s.did.includes(s.step) ? s.did : [...s.did, s.step]
+    if (s.dims.includes(id)) this.set({ dims: s.dims.filter((d) => d !== id), refs: s.refs.filter((d) => d !== id), note: null, did })
+    else this.set({ dims: [...s.dims, id], note: null, did })
   }
 
   /** Turn a dimension into a reference dimension: (50). */
@@ -454,28 +668,62 @@ export class DimensioningScene extends LessonScene<DimState> {
     this.set({ refs: [...s.refs, id] })
   }
 
+  /** Completeness step: give the holes their size, their location, or both. */
+  setHoleDims(mode: HoleDims) {
+    const s = this.state
+    const holes: DimId[] = ["D10T", "D10F", "H1T", "H1F", "H2T", "H2F", "C1T", "C2T", "C3T"]
+    const add: DimId[] = mode === "size" ? ["D10T"] : mode === "loc" ? ["H1T", "H2T"] : ["D10T", "H1T", "H2T"]
+    this.set({ dims: [...s.dims.filter((d) => !holes.includes(d)), ...add], refs: s.refs.filter((d) => !holes.includes(d)), note: null })
+  }
+
+  /** Duplicates step: the overall length once (front view) or twice (front and top). */
+  setLenTimes(times: "one" | "two") {
+    const s = this.state
+    const dims: DimId[] = s.dims.filter((d) => d !== "L80T")
+    if (!dims.includes("L80F")) dims.push("L80F")
+    if (times === "two") dims.push("L80T")
+    this.set({ dims, refs: s.refs.filter((d) => d !== "L80F" && d !== "L80T"), stale: s.stale || (times === "two" && s.revLen !== P.len) })
+  }
+
+  /** Duplicates step, the learner's revision: a demo still changing it stops. */
+  setRevLen(len: number) {
+    this.v.tweens.cancel("rev")
+    const revLen = clamp(Math.round(len), 70, 95)
+    const s = this.state
+    this.set({ revLen, stale: s.stale || (revLen !== P.len && lenTimes(s) === "two") })
+  }
+
+  /** Closed-chain step: which length is a reference ("none": all three with tolerances, a closed chain). */
+  setRef(choice: RefChoice) {
+    const s = this.state
+    const dims = [...s.dims]
+    for (const d of TRIO) if (!dims.includes(d)) dims.push(d)
+    const refs = [...s.refs.filter((d) => !TRIO.includes(d)), ...(choice === "none" ? [] : [choice])]
+    this.set({ dims, refs, worst: s.worst || choice === "none", note: null })
+  }
+
+  /** Stack-up step: dimension the holes one way or another, and watch the error build up. */
   setScheme(scheme: Scheme) {
     this.set({ scheme, dims: [...SCHEMES[scheme].dims], refs: [...SCHEMES[scheme].refs] })
     this.playStack()
   }
 
-  /** Animate the error of each feature building up link by link. */
-  playStack() {
-    const seq = ++this.stackSeq
-    const scheme = this.state.scheme
-    this.stackT = 0
-    this.renderStrip()
-    this.v.tweens
-      .run(2600, (k) => {
-        this.stackT = k * STACK_NODES.length
-        this.renderStrip()
-        if (this.liveLink() !== this.lastLive) this.renderDims()
-      }, { tag: "stack" })
-      .then(() => {
-        if (seq !== this.stackSeq) return
-        this.stackT = STACK_NODES.length
-        this.set(scheme === "chain" ? { playedChain: true } : { playedBase: true })
-      })
+  /** Best-view step: the holes' diameter and positions in the top view (circles) or the front view (hidden lines). */
+  setHoleView(view: "top" | "front") {
+    const pairs: [DimId, DimId][] = [
+      ["D10T", "D10F"],
+      ["H1T", "H1F"],
+      ["H2T", "H2F"],
+    ]
+    const s = this.state
+    const dims = s.dims.map((d) => pairs.find((p) => p[view === "top" ? 1 : 0] === d)?.[view === "top" ? 0 : 1] ?? d)
+    this.set({ dims: [...new Set(dims)], note: null })
+  }
+
+  /** Best-view step: the base thickness in the front view, or on the left view's hidden line. */
+  setBaseView(view: "front" | "side") {
+    const s = this.state
+    this.set({ dims: [...s.dims.filter((d) => d !== "Z12F" && d !== "Z12S"), view === "front" ? "Z12F" : "Z12S"], note: null })
   }
 
   // ------------------------------------------------------------ input
@@ -533,16 +781,29 @@ export class DimensioningScene extends LessonScene<DimState> {
     this.toggle(t.cand)
   }
 
-  /** Frame the whole sheet head-on: the box's width and height, not its bounding sphere, set the distance. */
-  private fitDrawing() {
+  /**
+   * Frame the sheet head-on: the box's width and height, not its bounding sphere, set the distance. The
+   * subtitles and the play bar float over the view's bottom edge, so the sheet sits in what's above them.
+   * The stack-up step takes in the strip under the top view; on a narrow screen it frames only the top
+   * view and the strip (the whole sheet would crowd the error labels together), and the chips over the
+   * view's top edge, a bigger share of a short view, get their own margin.
+   */
+  private fitDrawing(step: number) {
     const v = this.v
+    const narrow = v.size.w < 640
+    const focus = narrow && step === 3
     const u0 = -34
-    const u1 = SIDE.u1 + 30
-    const w0 = STRIP - 10
-    const w1 = P.hgt + 52
+    const u1 = focus ? P.len + 34 : SIDE.u1 + 30
+    const w0 = step === 3 ? STRIP - 22 : TOP.w0 - 40
+    const w1 = focus ? TOP.w1 + 10 : P.hgt + 52
+    this.iso.visible = !focus
+    const top = narrow ? 40 : 0
+    const bottom = narrow ? 64 : 120
+    const avail = Math.max(0.5, 1 - (top + bottom) / v.size.h)
     const tanV = Math.tan(THREE.MathUtils.degToRad(v.camera.fov / 2))
-    const dist = Math.max((u1 - u0) / 2 / (tanV * v.camera.aspect), (w1 - w0) / 2 / tanV) * 1.04
-    const target = new THREE.Vector3((u0 + u1) / 2, 0, (w0 + w1) / 2)
+    const dist = Math.max((u1 - u0) / 2 / (tanV * v.camera.aspect), (w1 - w0) / 2 / (tanV * avail)) * 1.04
+    const perPx = (2 * dist * tanV) / v.size.h
+    const target = new THREE.Vector3((u0 + u1) / 2, 0, (w0 + w1) / 2 - ((bottom - top) * perPx) / 2)
     v.flyTo(target.clone().addScaledVector(VIEW_DIRS.front, dist), target, 800)
   }
 
@@ -613,6 +874,7 @@ export class DimensioningScene extends LessonScene<DimState> {
     this.renderDims()
     this.renderHover()
     this.renderStrip()
+    this.renderNotes()
   }
 
   private renderDims() {
@@ -638,13 +900,13 @@ export class DimensioningScene extends LessonScene<DimState> {
         if (row < 0) row = rows.push([]) - 1
         rows[row].push([lo, hi])
         const ln = lane(c.view, c.axis)
-        this.dimsGroup.add(this.dim(c, anchor(c.view, c.a), anchor(c.view, c.b), ln.horizontal, ln.at + row * ln.out, an.flags[c.id], s.refs.includes(c.id), live === c.id))
+        this.dimsGroup.add(this.dim(c, anchor(c.view, c.a), anchor(c.view, c.b), ln.horizontal, ln.at + row * ln.out, an.flags[c.id], live === c.id || this.fresh.has(c.id)))
       }
     }
-    if (s.dims.includes("D10T")) this.dimsGroup.add(this.leader(an.flags.D10T))
+    if (s.dims.includes("D10T")) this.dimsGroup.add(this.leader(an.flags.D10T, this.fresh.has("D10T")))
     if (s.dims.includes("D10F")) {
       const c = CAND.D10F
-      this.dimsGroup.add(this.dim(c, [P.h1 - P.r, 0], [P.h1 + P.r, 0], true, -10, an.flags.D10F, false, false))
+      this.dimsGroup.add(this.dim(c, [P.h1 - P.r, 0], [P.h1 + P.r, 0], true, -10, an.flags.D10F, this.fresh.has("D10F")))
     }
     this.v.invalidate()
   }
@@ -657,7 +919,7 @@ export class DimensioningScene extends LessonScene<DimState> {
   }
 
   /** A linear dimension between two anchor points, measured along u (horizontal) or w. */
-  private dim(c: Cand, a: Pt, b: Pt, horizontal: boolean, at: number, flag: Flag | undefined, ref: boolean, live: boolean) {
+  private dim(c: Cand, a: Pt, b: Pt, horizontal: boolean, at: number, flag: Flag | undefined, live: boolean) {
     const kit = this.v.kit
     const g = new THREE.Group()
     const mat = live ? kit.sketch : kit.dimension
@@ -679,33 +941,35 @@ export class DimensioningScene extends LessonScene<DimState> {
       const back: Pt = [P0[0] + dir[0] * t * s, P0[1] + dir[1] * t * s]
       g.add(line([v3([back[0] + nrm[0] * t * 0.35, back[1] + nrm[1] * t * 0.35], -d), v3(P0, -d), v3([back[0] - nrm[0] * t * 0.35, back[1] - nrm[1] * t * 0.35], -d)], mat))
     }
-    g.add(this.dimLabel(c, [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], flag, ref, live))
+    g.add(this.dimLabel(c, [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], flag, live))
     return g
   }
 
   /** 2×Ø10 on a leader from the right-hand circle of the top view. */
-  private leader(flag: Flag | undefined) {
+  private leader(flag: Flag | undefined, live: boolean) {
     const kit = this.v.kit
+    const mat = live ? kit.sketch : kit.dimension
     const g = new THREE.Group()
     const c: Pt = [P.h2, TOP.wc]
     const a = -Math.PI / 4
     const p0: Pt = [c[0] + Math.cos(a) * P.r, c[1] + Math.sin(a) * P.r]
     const p1: Pt = [c[0] + Math.cos(a) * (P.r + 13), c[1] + Math.sin(a) * (P.r + 13)]
     const p2: Pt = [p1[0] + 12, p1[1]]
-    g.add(line([v3(p0, -0.1), v3(p1, -0.1), v3(p2, -0.1)], kit.dimension))
+    g.add(line([v3(p0, -0.1), v3(p1, -0.1), v3(p2, -0.1)], mat))
     const t = 2.6
     const dir: Pt = [Math.cos(a), Math.sin(a)]
     const nrm: Pt = [-dir[1], dir[0]]
     const back: Pt = [p0[0] + dir[0] * t, p0[1] + dir[1] * t]
-    g.add(line([v3([back[0] + nrm[0] * t * 0.35, back[1] + nrm[1] * t * 0.35], -0.1), v3(p0, -0.1), v3([back[0] - nrm[0] * t * 0.35, back[1] - nrm[1] * t * 0.35], -0.1)], kit.dimension))
-    const l = this.dimLabel(CAND.D10T, [p1[0] + 6, p1[1] + 2.5], flag, false, false)
+    g.add(line([v3([back[0] + nrm[0] * t * 0.35, back[1] + nrm[1] * t * 0.35], -0.1), v3(p0, -0.1), v3([back[0] - nrm[0] * t * 0.35, back[1] - nrm[1] * t * 0.35], -0.1)], mat))
+    const l = this.dimLabel(CAND.D10T, [p1[0] + 6, p1[1] + 2.5], flag, live)
     g.add(l)
     return g
   }
 
-  private dimLabel(c: Cand, at: Pt, flag: Flag | undefined, ref: boolean, live: boolean) {
+  private dimLabel(c: Cand, at: Pt, flag: Flag | undefined, live: boolean) {
+    const ref = this.state.refs.includes(c.id)
     const tone = flag === "dup" || flag === "loop" ? "border-destructive text-destructive" : flag === "bad" ? "border-warning text-warning" : live ? "border-primary text-primary" : ""
-    const l = label(ref ? `(${c.text})` : c.text, v3(at, -0.3), `interactive cursor-pointer hover:border-primary ${tone}`)
+    const l = label(dimText(c.id, this.state), v3(at, -0.3), `interactive cursor-pointer hover:border-primary ${tone}`)
     l.element.title = ref ? tr("参考尺寸 · 点击删除", "Reference dimension · click to delete") : tr("点击删除这个尺寸", "Click to delete this dimension")
     l.element.addEventListener("pointerdown", (e) => e.stopPropagation())
     l.element.addEventListener("click", () => this.toggle(c.id))
@@ -743,7 +1007,7 @@ export class DimensioningScene extends LessonScene<DimState> {
     this.v.invalidate()
   }
 
-  /** Step 4: each feature's worst-case position error, exaggerated, building up as the animation runs. */
+  /** Stack-up step: each feature's worst-case position error, exaggerated, building up as the animation runs; then what goes wrong. */
   private renderStrip() {
     const s = this.state
     const kit = this.v.kit
@@ -751,18 +1015,18 @@ export class DimensioningScene extends LessonScene<DimState> {
     if (s.step !== 3) return this.v.invalidate()
     const t = this.stackT
     const w = STRIP
+    const { reach } = SCHEMES[s.scheme]
     this.strip.add(line([v3([0, w]), v3([P.len, w])], kit.dimension))
     this.strip.add(line([v3([0, w - 6]), v3([0, w + 6])], kit.sketchDefined))
     const title = label(tr(`位置误差 · 放大 ${MAG} 倍`, `Position error · shown ${MAG}× larger`), v3([-30, w + 15]), "border-transparent bg-transparent font-sans text-muted-foreground")
     title.center.set(0, 1)
-    const datum = label(tr("基准", "Datum"), v3([-2, w]),"border-transparent bg-transparent font-sans text-faint-foreground")
+    const datum = label(tr("基准", "Datum"), v3([-2, w]), "border-transparent bg-transparent font-sans text-faint-foreground")
     datum.center.set(1, 0.5)
     this.strip.add(title, datum)
     STACK_NODES.forEach((n, j) => {
-      // Chain: link i moves every feature after it. Baseline: link j moves only feature j.
+      // Link i reaches feature j once the animation has passed it.
       let e = 0
-      if (s.scheme === "chain") for (let i = 0; i <= j; i++) e += TOL * clamp(t - i, 0, 1)
-      else e = TOL * clamp(t - j, 0, 1)
+      for (const i of reach[j]) e += TOL * clamp(t - i, 0, 1)
       const x = NODE_VALUE[n]
       this.strip.add(line([v3([x, w - 4]), v3([x, w + 4])], kit.dimension))
       if (e <= 1e-4) return
@@ -776,9 +1040,68 @@ export class DimensioningScene extends LessonScene<DimState> {
       l.center.set(0.5, 1)
       this.strip.add(l)
     })
+    // Played to the end: what this scheme gets wrong, under the strip.
+    if (t >= STACK_NODES.length) {
+      const fail = (text: string, at: Pt, cx: number) => {
+        const l = label(text, v3(at, -0.5))
+        l.element.className = FAIL
+        l.center.set(cx, 0)
+        this.strip.add(l)
+      }
+      const end = stackUp(s.scheme).x1
+      const pitch = pitchError(s.scheme)
+      if (end > TOL + 1e-6) fail(tr(`逐环累加：右端面差到 ±${end.toFixed(1)}`, `Adding up link by link: the right end is off by up to ±${end.toFixed(1)}`), [P.len, w - 9], 1)
+      if (pitch > TOL + 1e-6) fail(tr(`孔距 = 65 − 45：差到 ±${pitch.toFixed(1)}`, `Hole spacing = 65 − 45: off by up to ±${pitch.toFixed(1)}`), [(P.h1 + P.h2) / 2, w - 9], 0.5)
+    }
+    this.v.invalidate()
+  }
+
+  /** What goes wrong, drawn where it happens: questions at what nobody sized or located, and each step's failure. */
+  private renderNotes() {
+    const s = this.state
+    this.clear(this.notes)
+    const put = (text: string, at: Pt, center: [number, number], tone = FAIL) => {
+      const l = label(text, v3(at, -0.5))
+      l.element.className = tone
+      l.center.set(...center)
+      this.notes.add(l)
+    }
+    const miss = new Set(analyse(s.dims, s.refs).missingNodes)
+    const asks = [...miss].filter((n) => n in ASK && n !== "h1" && n !== "h2")
+    if (miss.has("h1") && miss.has("h2")) asks.push("holes")
+    else if (miss.has("h1")) asks.push("h1")
+    else if (miss.has("h2")) asks.push("h2")
+    for (const n of asks) put(ASK[n].text, ASK[n].at, ASK[n].center)
+
+    // Between the front and the top view: the stale copy, the closed chain's worst case.
+    const gap: Pt = [P.len / 2, -20]
+    if (s.step === 1 && staleCopy(s)) put(tr(`改图漏改一处：${s.revLen} 还是 80？`, `Revised in one place only: ${s.revLen} or 80?`), gap, [0.5, 0.5])
+    if (s.step === 2 && s.worst && closedTrio(s)) {
+      const hi = (linkValue("L30F") + linkValue("L50F") + 2 * TOL).toFixed(1)
+      put(tr(`30、50 都做大 0.1，总长就是 ${hi}：超出 80±${TOL}`, `30 and 50 both 0.1 over: the overall length is ${hi}, outside 80±${TOL}`), gap, [0.5, 0.5])
+    }
+    // Dimensions on hidden lines, by the lines.
+    if (s.step === 4) {
+      if (holeView(s) === "front") put(tr("孔在主视图里是虚线：尺寸别标在这里", "The holes are hidden lines here: don't dimension them"), [(P.h1 + P.h2) / 2, -24], [0.5, 0.5], WARN)
+      if (baseView(s) === "side") put(tr("底板厚度落在了虚线上", "The base thickness sits on a hidden line"), [SIDE.uc, -12], [0.5, 0.5], WARN)
+    }
     this.v.invalidate()
   }
 }
+
+const initial = (): DimState => ({
+  step: 0,
+  dims: [...START[0]],
+  refs: [],
+  scheme: "chain",
+  revLen: P.len,
+  worst: false,
+  playedChain: false,
+  playedBase: false,
+  did: [],
+  stale: false,
+  note: null,
+})
 
 // ------------------------------------------------------------------ helpers
 
