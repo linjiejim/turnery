@@ -14,6 +14,11 @@ import { LessonScene } from "./scene"
  * The hand is a simplified model: fingers are tubes that follow the handle's surface for their length,
  * the palm covers a fixed arc. Its "overlap" and "contact area" readouts come from that model and are
  * only illustrative. Hand length and breadth are ANSUR II values (see anthropometry.data.ts).
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): each step enters at its own starting point, rebuilt
+ * from the initial handle, and the demo methods (`demo`, `diameterTo`, `edgeTo`, `twistOnce`) act it out
+ * without counting as what the learner tried. What goes wrong is drawn in the scene: a diameter outside
+ * NIOSH's range for the grip, a round handle slipping in the hand, corners too sharp, fingers on ridges.
  */
 export type GripKind = "power" | "precision"
 export type HandSize = "f5" | "m50" | "m95"
@@ -25,16 +30,24 @@ export type GripState = {
   diameter: number
   hand: HandSize
   section: Section
+  /** Corner radius of the rounded triangle, mm. */
+  edge: number
   grooves: boolean
   contact: boolean
-  sawPower: boolean
-  sawPrecision: boolean
-  /** Hand sizes looked at in step 3. */
+  /** The section the last twist was shown on: its result stays labelled until the section changes. */
+  lastTwist: Section | null
+  // What the learner did themselves (kept across steps; the played demos don't count):
+  /** Switched the grip. */
+  switchedGrip: boolean
+  /** Turned the contact view on. */
+  triedContact: boolean
+  /** Set a diameter where thumb and fingers just meet, within the power range. */
+  fitFound: boolean
+  /** Hand sizes picked. */
   hands: HandSize[]
+  /** Sections twisted. */
   twisted: Section[]
   grooveMismatch: boolean
-  /** A twist is being shown (for the label). */
-  twisting: boolean
 }
 
 const HAND_DEF: Record<HandSize, { g: Group; pct: number }> = { f5: { g: "f", pct: 5 }, m50: { g: "m", pct: 50 }, m95: { g: "m", pct: 95 } }
@@ -45,6 +58,10 @@ export const comfortDiameter = (h: HandSize) => 0.197 * handLength(h)
 /** NIOSH 2004-164: single-handle tools, power tasks 1¼–2 in; precision tasks ¼–½ in. */
 export const POWER_RANGE: [number, number] = [32, 51]
 export const PRECISION_RANGE: [number, number] = [6, 13]
+/** The rounded triangle's corner radius to start with, mm (about what a 38 mm handle of this shape gets). */
+export const EDGE = 6
+/** Corners rounded less than this count as sharp. Only the lesson's line, not a standard value. */
+export const SHARP = 2
 
 // ------------------------------------------------------------------ the hand model
 
@@ -56,15 +73,18 @@ const PALM_ARC = 0.22
 type Loop = { p: V2[]; n: V2[]; c: V2[]; s: number[]; total: number; top: number }
 
 /** The handle's cross-section (CCW, in the YZ plane), all three shapes with the same perimeter as a circle of D. */
-export function sectionPoints(section: Section, D: number, n = 180): V2[] {
+export function sectionPoints(section: Section, D: number, n = 180, edge = EDGE): V2[] {
   const R = D / 2
   let pts: V2[] = []
   if (section === "round") for (let i = 0; i < n; i++) pts.push([R * Math.cos((i / n) * 2 * Math.PI), R * Math.sin((i / n) * 2 * Math.PI)])
   else if (section === "oval") {
     for (let i = 0; i < n; i++) pts.push([1.3 * Math.cos((i / n) * 2 * Math.PI), 0.72 * Math.sin((i / n) * 2 * Math.PI)])
   } else {
-    // Rounded triangle, flat side up: a triangle (circumradius 1) grown by a disc of radius rr.
-    const rr = 0.42
+    // Rounded triangle, flat side up: a triangle (circumradius 1) grown by a disc of radius rr, chosen so the
+    // corners come out at `edge` mm once the perimeter is the circle's (3 sides + one full turn of corner).
+    const r = Math.min(edge, 0.4 * D)
+    const side = (Math.PI * D - 2 * Math.PI * r) / 3
+    const rr = r / (side / Math.sqrt(3))
     const vs = [-90, 30, 150].map((a) => (a * Math.PI) / 180)
     const per = Math.round(n / 3)
     for (let k = 0; k < 3; k++) {
@@ -135,27 +155,59 @@ function at(L: Loop, s: number) {
 }
 
 /** The wrap in the simplified model: how far the middle finger and thumb get, and their overlap (mm, < 0 is a gap). */
-export function wrapOf(section: Section, D: number, h: HandSize) {
+export function wrapOf(section: Section, D: number, h: HandSize, edge = EDGE) {
   const Lh = handLength(h)
   const rf = (handBreadth(h) / 8) * 0.95
-  const loop = loopOf(sectionPoints(section, D, 120), rf)
+  const loop = loopOf(sectionPoints(section, D, 120, edge), rf)
   const need = loop.total - PALM_ARC * Lh
   const overlap = FINGER[1] * Lh + THUMB * Lh - need
   return { overlap, loop }
 }
 
 /** Contact in the simplified model, cm²: palm and fingers along their wrap (power) or three pads (precision). */
-export function contactArea(s: Pick<GripState, "grip" | "diameter" | "hand" | "section">) {
+export function contactArea(s: Pick<GripState, "grip" | "diameter" | "hand" | "section" | "edge">) {
   const Lh = handLength(s.hand)
   const B = handBreadth(s.hand)
   const rf = (B / 8) * 0.95
   if (s.grip === "precision") return (3 * (14 * rf * 1.3)) / 100
-  const { loop } = wrapOf(s.section, s.diameter, s.hand)
+  const { loop } = wrapOf(s.section, s.diameter, s.hand, s.edge)
   const free = loop.total - PALM_ARC * Lh
   const finger = FINGER.reduce((sum, f) => sum + Math.min(f * Lh, free) * rf * 1.3, 0)
   const thumb = Math.min(THUMB * Lh, free) * rf * 1.4
   return (PALM_ARC * Lh * B * 0.8 + finger + thumb) / 100
 }
+
+/** Thumb and fingers just meet in the model (the band the lesson has always used: −4 to 10 mm of overlap). */
+export function meets(s: Pick<GripState, "section" | "diameter" | "hand" | "edge">) {
+  const o = wrapOf(s.section, s.diameter, s.hand, s.edge).overlap
+  return o >= -4 && o <= 10
+}
+
+// ------------------------------------------------------------------ what goes wrong
+
+/** Outside NIOSH's diameter range for the grip: too thick or too thin. */
+export function sizeFault(s: Pick<GripState, "grip" | "diameter">): "thick" | "thin" | null {
+  const [lo, hi] = s.grip === "power" ? POWER_RANGE : PRECISION_RANGE
+  return s.diameter > hi ? "thick" : s.diameter < lo ? "thin" : null
+}
+
+/** A triangular handle whose corners are rounded less than the lesson's line. */
+export const tooSharp = (s: Pick<GripState, "section" | "edge" | "grooves">) => s.section === "tri" && !s.grooves && s.edge < SHARP
+
+/** Fingers (0 index … 3 little) that land on a ridge between grooves spaced for a P50 man's hand: centre more than a fifth of a pitch off a groove. */
+export function ridgeFingers(s: Pick<GripState, "grooves" | "hand" | "grip">) {
+  if (!s.grooves || s.grip !== "power") return []
+  const B = handBreadth(s.hand)
+  const g = handBreadth("m50") / 4
+  return [0, 1, 2, 3].filter((i) => {
+    const x = ((3 - 2 * i) * B) / 8
+    const m = (((x - g / 2) % g) + g) % g
+    return Math.min(m, g - m) > g / 5
+  })
+}
+
+/** Typical diameters to land on when the grip is switched. */
+export const GRIP_D: Record<GripKind, number> = { power: 38, precision: 10 }
 
 // ------------------------------------------------------------------ the scene
 
@@ -165,15 +217,25 @@ const initial = (): GripState => ({
   diameter: 38,
   hand: "m50",
   section: "round",
+  edge: EDGE,
   grooves: false,
   contact: false,
-  sawPower: true,
-  sawPrecision: false,
+  lastTwist: null,
+  switchedGrip: false,
+  triedContact: false,
+  fitFound: false,
   hands: [],
   twisted: [],
   grooveMismatch: false,
-  twisting: false,
 })
+
+/** Each step's starting point, from the initial handle: the diameter step starts too thick, the corner step on the triangle, the last with finger grooves. */
+const START: Partial<GripState>[] = [{}, { diameter: 60 }, {}, {}, { section: "tri" }, { grooves: true }]
+/** The finger-groove step, seen from the side. */
+const GROOVES = 5
+
+const FAIL = "border-destructive text-destructive font-sans whitespace-normal w-max max-w-44 lg:max-w-64"
+const GOOD = "border-scene-good font-sans whitespace-normal w-max max-w-44 lg:max-w-64"
 
 /** The handle runs from X0 to X1: short on the viewer's side, so its end doesn't hide the wrap. */
 const X0 = -120
@@ -203,77 +265,143 @@ export class GripScene extends LessonScene<GripState> {
     this.root.position.z = 70
   }
 
+  /** Bumped on every enter(): a demo of the step before must not write into this one. */
+  private gen = 0
+
   enter(step: number) {
-    this.v.tweens.cancel("twist")
+    // The step's starting point, rebuilt from the initial handle (the lesson is played: it can jump back as well as on).
+    this.gen++
+    for (const tag of ["twist", "diameter", "edge"]) this.v.tweens.cancel(tag)
     this.twist = 0
     const s = this.state
-    const p: Partial<GripState> = { step, twisting: false }
-    if (step === 0) Object.assign(p, { grip: s.grip, diameter: s.grip === "power" ? 38 : 10, hand: "m50", section: "round", grooves: false })
-    if (step === 1) Object.assign(p, { grip: "power", diameter: 60, hand: "m50", section: "round", grooves: false, contact: false })
-    if (step === 2) Object.assign(p, { grip: "power", diameter: 38, hand: "f5", section: "round", grooves: false, contact: false, hands: s.hands.includes("f5") ? s.hands : [...s.hands, "f5"] })
-    if (step === 3) Object.assign(p, { grip: "power", diameter: 38, hand: "m50", section: "round", grooves: false, contact: false })
-    if (step === 4) Object.assign(p, { grip: "power", diameter: 38, hand: "m50", section: "round", grooves: true, contact: false })
-    this.set(p)
-    this.look(step === 4 ? new THREE.Vector3(0.45, 1, 0.5) : new THREE.Vector3(1, -0.32, 0.34), step === 4 ? 470 : 430)
+    this.state = {
+      ...initial(),
+      ...START[step],
+      step,
+      // What the learner did themselves stays done.
+      switchedGrip: s.switchedGrip,
+      triedContact: s.triedContact,
+      fitFound: s.fitFound,
+      hands: s.hands,
+      twisted: s.twisted,
+      grooveMismatch: s.grooveMismatch,
+    }
+    this.set({})
+    this.look(step === GROOVES ? new THREE.Vector3(0.45, 1, 0.5) : new THREE.Vector3(1, -0.32, 0.34), step === GROOVES ? 470 : 430)
   }
 
-  /** Look at the grip from `dir`, aimed left of it so it sits right of the overlay panel. */
+  /** Look at the grip from `dir`, aimed left of it so it sits right of the overlay panel (a narrow view has no panel). */
   private look(dir: THREE.Vector3, dist: number) {
     const d = dir.clone().normalize()
     const right = new THREE.Vector3().crossVectors(d.clone().negate(), new THREE.Vector3(0, 0, 1)).normalize()
-    const target = new THREE.Vector3(0, 0, 78).addScaledVector(right, -0.1 * dist)
+    const wide = window.matchMedia("(min-width: 1024px)").matches
+    const target = new THREE.Vector3(0, 0, 78).addScaledVector(right, wide ? -0.1 * dist : 0)
     this.v.flyTo(target.clone().addScaledVector(d, dist), target, 800)
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (not counted as the learner's)
 
-  setGrip(grip: GripKind) {
-    const s = this.state
-    this.set({
-      grip,
-      diameter: grip === "power" ? Math.max(s.diameter, 30) : Math.min(s.diameter, 12),
-      sawPower: s.sawPower || grip === "power",
-      sawPrecision: s.sawPrecision || grip === "precision",
-    })
+  /** Played: switches set at once. A new grip lands on its typical diameter; a new section drops the last twist's result. */
+  demo(patch: Partial<Pick<GripState, "grip" | "contact" | "hand" | "section" | "grooves">>) {
+    const p: Partial<GripState> = { ...patch }
+    if (patch.grip && patch.grip !== this.state.grip) {
+      this.v.tweens.cancel("diameter")
+      p.diameter = GRIP_D[patch.grip]
+    }
+    if (patch.section && patch.section !== this.state.section) this.unTwist(p)
+    if (patch.grooves) p.section = "round"
+    this.set(p)
   }
 
+  /** Played: the diameter moves from where it is to `d`. */
+  diameterTo(d: number, ms = 900) {
+    const g = this.gen
+    const from = this.state.diameter
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ diameter: Math.round(from + (d - from) * k) }), { tag: "diameter" })
+  }
+
+  /** Played: the triangle's corner radius moves from where it is to `r`. */
+  edgeTo(r: number, ms = 700) {
+    const g = this.gen
+    const from = this.state.edge
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ edge: Math.round((from + (r - from) * k) * 10) / 10 }), { tag: "edge" })
+  }
+
+  /**
+   * Twist the handle 35° and back. A round one turns inside the hand; a shaped one takes the hand with it.
+   * The result stays labelled until the section changes. `mine`: the learner did it (it counts for the task).
+   */
+  twistOnce(mine = false) {
+    const g = this.gen
+    const s = this.state
+    this.set({ lastTwist: s.section, twisted: mine && !s.twisted.includes(s.section) ? [...s.twisted, s.section] : s.twisted })
+    this.v.tweens.run(
+      1600,
+      (k) => {
+        if (g !== this.gen) return
+        this.twist = THREE.MathUtils.degToRad(35) * Math.sin(Math.PI * k)
+        this.place()
+      },
+      { tag: "twist" },
+    )
+  }
+
+  private unTwist(p: Partial<GripState>) {
+    this.v.tweens.cancel("twist")
+    this.twist = 0
+    p.lastTwist = null
+  }
+
+  // ------------------------------------------------------------ actions (the learner's)
+
+  setGrip(grip: GripKind) {
+    this.v.tweens.cancel("diameter")
+    this.set({ grip, diameter: grip === this.state.grip ? this.state.diameter : GRIP_D[grip], switchedGrip: true })
+  }
+
+  /** The learner's diameter: a demo still moving it stops. */
   setDiameter(diameter: number) {
-    this.set({ diameter })
+    this.v.tweens.cancel("diameter")
+    const s = { ...this.state, diameter }
+    this.set({ diameter, fitFound: this.state.fitFound || (s.step === 1 && s.grip === "power" && sizeFault(s) === null && meets(s)) })
   }
 
   setHand(hand: HandSize) {
     const s = this.state
-    this.set({ hand, hands: s.hands.includes(hand) ? s.hands : [...s.hands, hand], grooveMismatch: s.grooveMismatch || (s.grooves && hand !== "m50") })
+    this.set({ hand, hands: s.hands.includes(hand) ? s.hands : [...s.hands, hand], grooveMismatch: s.grooveMismatch || (s.grooves && ridgeFingers({ ...s, hand }).length > 0) })
   }
 
+  /** The learner picks a section: it is twisted straight away, to show whether the hand turns with it. */
   setSection(section: Section) {
-    this.v.tweens.cancel("twist")
-    this.twist = 0
-    this.set({ section, twisting: false })
+    const p: Partial<GripState> = { section }
+    this.unTwist(p)
+    this.set(p)
+    this.twistOnce(true)
+  }
+
+  /** The learner's corner radius (a triangle's): a demo still moving it stops. */
+  setEdge(edge: number) {
+    this.v.tweens.cancel("edge")
+    const p: Partial<GripState> = { edge }
+    if (this.state.section !== "tri") {
+      p.section = "tri"
+      this.unTwist(p)
+    }
+    this.set(p)
   }
 
   setGrooves(grooves: boolean) {
     const s = this.state
-    this.set({ grooves, section: grooves ? "round" : s.section, grooveMismatch: s.grooveMismatch || (grooves && s.hand !== "m50") })
+    const p: Partial<GripState> = { grooves, grooveMismatch: s.grooveMismatch || (grooves && ridgeFingers({ ...s, grooves }).length > 0) }
+    if (grooves && s.section !== "round") {
+      p.section = "round"
+      this.unTwist(p)
+    }
+    this.set(p)
   }
 
   setContact(contact: boolean) {
-    this.set({ contact })
-  }
-
-  /** Twist the handle 35° and back. A round one turns inside the hand; a shaped one takes the hand with it. */
-  twistOnce() {
-    const s = this.state
-    this.set({ twisting: true, twisted: s.twisted.includes(s.section) ? s.twisted : [...s.twisted, s.section] })
-    this.v.tweens.run(
-      1600,
-      (k) => {
-        this.twist = THREE.MathUtils.degToRad(35) * Math.sin(Math.PI * k)
-        this.place()
-        if (k >= 1 && this.state.twisting) this.set({ twisting: false })
-      },
-      { tag: "twist" },
-    )
+    this.set({ contact, triedContact: this.state.triedContact || contact })
   }
 
   // ------------------------------------------------------------ rendering
@@ -301,16 +429,29 @@ export class GripScene extends LessonScene<GripState> {
     const B = handBreadth(s.hand)
     const Lh = handLength(s.hand)
     const rf = (B / 8) * 0.95
-    const pts = sectionPoints(s.section, s.diameter)
+    const pts = sectionPoints(s.section, s.diameter, 180, s.edge)
     const loop = loopOf(pts, rf)
     const surf = loopOf(pts, 0.4)
 
     this.buildHandle(pts)
-    const ridge = s.grooves ? this.onRidges(B) : []
-    if (s.grip === "power") this.powerHand(loop, surf, B, Lh, rf, ridge)
+    if (s.grip === "power") this.powerHand(loop, surf, B, Lh, rf, ridgeFingers(s))
     else this.precisionHand(pts, B, Lh, rf)
     if (s.step === 3) this.twistArrow(s.diameter)
+    this.faults()
     this.place()
+  }
+
+  /** Over the handle's near end (clear of the subtitles): a diameter outside the grip's range, or corners too sharp. */
+  private faults() {
+    const s = this.state
+    const fault = sizeFault(s)
+    let msg: string | null = null
+    if (fault && s.grip === "power")
+      msg = fault === "thick" ? t("太粗：手指包不住，只能靠指尖扒着", "Too thick: the fingers can't wrap it, only the fingertips cling on") : t("太细：手指攥成拳，力气用不上", "Too thin: the fingers close into a fist and can't use their strength")
+    else if (fault)
+      msg = fault === "thick" ? t("太粗：指尖捏不拢，控制不细", "Too thick: the fingertips can't close on it, control is coarse") : t("太细：要捏得很紧才拿得住，手容易累", "Too thin: it takes a hard pinch to hold, and the hand tires")
+    else if (tooSharp(s)) msg = t("棱太尖：压力挤在三条棱上，硌手", "Corners too sharp: the pressure crowds onto three edges and digs in")
+    if (msg) this.marks.add(label(msg, new THREE.Vector3(X1 + 4, 0, s.diameter / 2 + 32), FAIL))
   }
 
   private skinMat() {
@@ -342,20 +483,20 @@ export class GripScene extends LessonScene<GripState> {
     geo.computeVertexNormals()
     const m = face(geo, kit, { feature: "handle", edges: 40 })
     this.handle.add(m)
+    // Corners too sharp: the three edges that dig into the hand, in the failure colour.
+    if (tooSharp(s)) {
+      const R = Math.max(...pts.map(([y, z]) => Math.hypot(y, z)))
+      for (const a of [-90, 30, 150].map((d) => (d * Math.PI) / 180)) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, X1 - X0, 8), this.bad)
+        rod.rotation.z = Math.PI / 2
+        rod.position.set((X0 + X1) / 2, R * Math.cos(a), R * Math.sin(a))
+        this.handle.add(rod)
+      }
+    }
     // A stripe along the handle, so a turn shows.
     const top = pts.reduce((a, b) => (b[1] > a[1] ? b : a))
     const z = top[1] + 0.3
     this.handle.add(line([new THREE.Vector3(X0, top[0] + 3, z), new THREE.Vector3(X1, top[0] + 3, z)], kit.sketch))
-  }
-
-  /** Fingers on ridges: those whose centre is more than a quarter pitch from a groove. */
-  private onRidges(B: number) {
-    const g = handBreadth("m50") / 4
-    return [0, 1, 2, 3].filter((i) => {
-      const x = ((3 - 2 * i) * B) / 8
-      const m = (((x - g / 2) % g) + g) % g
-      return Math.min(m, g - m) > g / 5
-    })
   }
 
   /** Power grip: palm on top, fingers over the far side and under, thumb round the near side. */
@@ -512,9 +653,10 @@ export class GripScene extends LessonScene<GripState> {
     const nrm = new THREE.Vector3(0, Math.cos(tipA), Math.sin(tipA))
     this.marks.add(line([end.clone().addScaledVector(side, -5).addScaledVector(nrm, 3), end, end.clone().addScaledVector(side, -5).addScaledVector(nrm, -3)], kit.sketch))
     const s = this.state
-    if (s.twisting) {
-      const msg = s.section === "round" ? t("把手在手里打滑", "The handle slips in the hand") : t("棱角卡住手，手跟着转", "The corners catch the hand: it turns too")
-      this.marks.add(label(msg, new THREE.Vector3(x, 0, r + 18), s.section === "round" ? "border-scene-modified font-sans" : "border-scene-good font-sans"))
+    if (s.lastTwist) {
+      const round = s.lastTwist === "round"
+      const msg = round ? t("圆的：把手在手里打滑，只靠摩擦", "Round: the handle slips in the hand, on friction alone") : t("棱角卡住手，手跟着转", "The corners catch the hand: it turns too")
+      this.marks.add(label(msg, new THREE.Vector3(x, 0, r + 18), round ? FAIL : GOOD))
     }
   }
 }
