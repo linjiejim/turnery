@@ -26,7 +26,7 @@
 //
 //   node scripts/release.mjs [--key ~/.arbor-release/update-key.pem] [--base-url <url>] [--notes notes.md]
 //                            [--keep-signature] [--delta-from <dir>]
-import { execFileSync } from "node:child_process"
+import { execFileSync, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
 import os from "node:os"
@@ -60,7 +60,8 @@ mkdirSync(out, { recursive: true })
 
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: ["ignore", "inherit", "inherit"], ...opts })
 const plist = (app, field) => execFileSync("/usr/bin/plutil", ["-extract", field, "raw", "-o", "-", path.join(app, "Contents/Info.plist")]).toString().trim()
-const codesignInfo = (app) => execFileSync("/usr/bin/codesign", ["-dv", app], { stdio: ["ignore", "ignore", "pipe"] }).toString()
+// codesign -dv writes to stderr (and exits non-zero for unsigned code, which teamSigned reads as unsigned).
+const codesignInfo = (app) => spawnSync("/usr/bin/codesign", ["-dv", app], { encoding: "utf8" }).stderr ?? ""
 const sha256 = (file) => createHash("sha256").update(readFileSync(file)).digest("hex")
 
 // electron-builder's folders: mac-arm64/ for Apple silicon, mac/ for Intel.

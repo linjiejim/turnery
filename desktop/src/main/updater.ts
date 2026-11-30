@@ -82,16 +82,22 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
   // ---- Squirrel.Mac (team-signed builds) ----
 
   let fed = false
+  let checking = false
   /** One check through Squirrel: true once an update is downloaded and verified, false if it found none. */
   function squirrelCheck() {
     if (!fed) {
       autoUpdater.setFeedURL({ url: feedUrl(platformKey()), serverType: "json" })
-      // An "error" with no listener would throw in the main process; one outside a check only gets logged.
-      autoUpdater.on("error", (e) => console.warn("[turnery] update:", reason(e)))
+      // An "error" with no listener would throw in the main process. One during a check is the check's
+      // (check() reports it); one outside a check only gets logged here.
+      autoUpdater.on("error", (e) => {
+        if (!checking) console.warn("[turnery] update:", reason(e))
+      })
       fed = true
     }
+    checking = true
     return new Promise<boolean>((resolve, reject) => {
       const settle = (fn: () => void) => () => {
+        checking = false
         autoUpdater.off("update-downloaded", ok)
         autoUpdater.off("update-not-available", none)
         autoUpdater.off("error", failed)
