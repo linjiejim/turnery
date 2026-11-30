@@ -101,6 +101,26 @@ export function pairBreakEven(a: Assume, b: Assume) {
   return hi
 }
 
+/**
+ * Requirements that rule a process out whatever it costs (the lesson's notes on material and lead time):
+ * feel: production-like material and feel, which printing's own filament, resin and powder don't give;
+ * soon: within two weeks, and a mould takes weeks to make.
+ */
+export type Need = "feel" | "soon"
+export const RULES: Record<Need, ProcId[]> = { feel: ["fdm", "sla", "sls"], soon: ["injection"] }
+export const ruledOut = (id: ProcId, needs: Need[]) => needs.find((n) => RULES[n].includes(id)) ?? null
+/** The processes in the race: sheet metal only for the redesigned part, and none a requirement rules out. */
+export const usable = (allowSheet: boolean, needs: Need[]) => enabled(allowSheet).filter((id) => !ruledOut(id, needs))
+
+/** A process this many times the cheapest one's unit cost is the wrong pick for the quantity. */
+export const TOO_DEAR = 1.5
+/** "278", "1.8": how many times dearer. */
+export const times = (r: number) => (r >= 10 ? String(Math.round(r)) : r.toFixed(1))
+/** One-off money (setup and moulds) spread over each of q parts. */
+export const oneOffEach = (a: Assume, q: number) => unitCost(a, q) - a.part
+/** Everything one-off, for q parts: the setup and every mould bought. */
+export const oneOffTotal = (a: Assume, q: number) => oneOffEach(a, q) * q
+
 /** Slider ranges for editing each process's assumptions. */
 export const RANGES: Record<keyof Assume, { min: number; max: number; step: number }> & { toolBig: { min: number; max: number; step: number } } = {
   setup: { min: 0, max: 3000, step: 50 },
