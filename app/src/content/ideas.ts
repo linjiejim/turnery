@@ -217,4 +217,128 @@ export const TEARDOWN_IDEAS: Record<string, Idea> = {
       ],
     },
   ),
+  enclosure_bottom: byLocale<Idea>(
+    {
+      order: [
+        "上视基准面画 68 × 52、四角 R10 的圆角矩形：竖直的大圆角在草图里就有了",
+        "拉伸 11：顶面就是分型面，上盖从这里对上",
+        "外壁拔模 1°，中性面放在分型面 z = 11：这里的外形保持 68 × 52，越往下越收",
+        "拔模之后再抽壳：壁厚 1.8，移除顶面，内壁也带着同样的拔模",
+        "四个 Ø6 螺丝柱长到 z = 10.8，离侧壁约 3 mm；每个柱子向最近的两面侧壁各拉一条筋，筋厚取壁厚的 60%",
+        "从底面打 Ø2.4 过孔穿过螺丝柱；最后柱根倒 R0.4",
+      ],
+      prompt:
+        "建一个温湿度计的底壳，Z 朝上，尺寸都做成参数：在上视基准面上画 68 × 52、四角 R10 的圆角矩形，中心在原点，向上拉伸 11，顶面是和上盖对合的分型面。外侧面拔模 1°，中性面放在顶面 z = 11，这里的外形保持 68 × 52，往下收。然后抽壳，壁厚 1.8，去掉顶面。在底板上做四个外径 6 的螺丝柱，长到 z = 10.8，柱子离侧壁约 3 mm，不要贴着侧壁；每个柱子向最近的两面侧壁各拉一条加强筋，筋厚取壁厚的 60%，高 5.2。从底面打 Ø2.4 的通孔穿过每个螺丝柱，最后螺丝柱根部倒 R0.4。顺序是拉伸、拔模、抽壳、螺丝柱、筋、孔、圆角。",
+      check: [
+        "量顶面外形，还是 68 × 52；底面要小一点。中性面放在底面，分型面处的外形就变了，和上盖对不上",
+        "剖开量壁厚：侧壁和底板都是 1.8，内壁也带 1° 拔模。先抽壳再拔模，内外两圈面容易漏选，壁厚会不均匀",
+        "螺丝柱没有贴着侧壁，筋比壁薄：贴壁或筋和壁一样厚，外面都会缩出凹坑",
+        "筋和螺丝柱、侧壁连成一个实体；柱根圆角是小圆角，太大等于在根部堆料",
+      ],
+    },
+    {
+      order: [
+        "Sketch a 68 × 52 rectangle with R10 corners on the Top plane: the big vertical rounds are already in the sketch",
+        "Extrude 11: the top face is the parting face, where the lid meets it",
+        "Draft the outer walls 1° with the neutral plane on the parting face, z = 11: the outline stays 68 × 52 there and shrinks towards the bottom",
+        "Shell after the draft: 1.8 walls, top face removed; the inner walls carry the same draft",
+        "Four Ø6 screw bosses up to z = 10.8, about 3 mm off the walls; a rib from each boss to the two nearest walls, 60% of the wall thick",
+        "Drill Ø2.4 clearance holes up through the bosses from the bottom; fillet the boss roots R0.4 last",
+      ],
+      prompt:
+        "Build the bottom case of a thermo-hygrometer, Z up, with every size a parameter: on the Top plane, sketch a 68 × 52 rectangle with R10 corners centred on the origin and extrude it 11 up; the top face is the parting face where the lid closes on it. Draft the outer faces 1° with the neutral plane on the top face, z = 11, so the outline stays 68 × 52 there and shrinks downward. Then shell it with 1.8 walls, removing the top face. On the floor, add four screw bosses 6 across, up to z = 10.8, about 3 mm away from the walls, not touching them; run a rib from each boss to the two nearest walls, 60% of the wall thick and 5.2 tall. Drill a Ø2.4 hole up through each boss from the bottom, and fillet the boss roots R0.4 last. The order is extrude, draft, shell, bosses, ribs, holes, fillet.",
+      check: [
+        "Measure the outline at the top: still 68 × 52, smaller at the bottom. With the neutral plane at the bottom, the outline at the parting face changes and no longer meets the lid",
+        "Section it and measure: walls and floor are 1.8, and the inner walls have the 1° draft too. Shelling before the draft means picking both rings of faces, which is easy to get wrong, and the walls end up uneven",
+        "The bosses don't touch the walls and the ribs are thinner than the wall: either mistake makes a thick spot that sinks on the outside",
+        "Ribs, bosses and walls are one solid; the root fillet is small, since a big one just piles up material",
+      ],
+    },
+  ),
+  mouse_shell: byLocale<Idea>(
+    {
+      order: [
+        "上视基准面画俯视轮廓：112 × 62，一条左右对称的闭合样条，前窄后宽，控制点少而匀",
+        "右视基准面画侧视脊线：前低，最高点 36 在中间偏后 12",
+        "轮廓向上拉伸成毛坯，侧面同时拔模 1°，越往上越收；分模线就在最底下那圈边上",
+        "沿脊线取 8 个截面，放样成顶面，用它切掉毛坯上部",
+        "抽壳：壁厚 1.8，移除底面",
+        "抽壳之后倒肩部圆角：外 R8、内 R8 − 1.8，内外同心",
+        "切分割线：缝宽 0.6，中缝分开左右键，横缝在最高点前面，竖直切成三个零件",
+        "螺丝柱带 0.5° 拔模、离开侧壁；按键下的压柱和加强筋，筋厚取壁厚的 60%",
+      ],
+      prompt:
+        "建一个无线鼠标的顶壳，Z 朝上，尺寸都做成参数：在上视基准面上画俯视轮廓，长 112、宽 62，一条左右对称的闭合样条，前窄后宽，控制点少而匀；在右视基准面上画侧视脊线，前低后高，最高点 36，在中点后方 12。轮廓向上拉伸 46 成毛坯，侧面拔模 1° 往上收。沿脊线取 8 个位置，各画一段左右方向的圆弧，弧顶高度跟着脊线，放样成顶面，用它切掉毛坯的上部。抽壳，壁厚 1.8，去掉底面。抽壳之后再倒肩部圆角：外侧 R8，内侧 R6.2，保持同心。在俯视图上画分割线，缝宽 0.6：一条中缝分开左右键，一条横缝在最高点前方，竖直向下切开，得到左键、右键和手托三个零件。手托下面加两个外径 5.6、拔模 0.5°、底孔 Ø2 的螺丝柱，柱子离开侧壁，用筋连过去；每个按键下面一根压柱，筋厚取壁厚的 60%。",
+      check: [
+        "侧面没有倒扣：从底边往上处处往里收。侧面中间鼓出来比底边还宽，零件就卡在型腔里",
+        "剖开肩部量壁厚：转角处也是 1.8，内圆角半径等于外圆角减壁厚。只倒外侧，转角会变薄",
+        "这里是先抽壳、再内外各倒一次圆角：在这张曲面上先倒外圆角再抽壳，内核偏移不出来",
+        "分割缝处处 0.6、竖直切，切完是三个独立的实体，缝两边的曲面对得上",
+        "顶面打光看没有波纹：截面太多、间距不匀，曲面会起伏",
+      ],
+    },
+    {
+      order: [
+        "Sketch the plan outline on the Top plane: 112 × 62, one closed spline, symmetric left to right, narrow at the front and wide at the back, with few, evenly spaced control points",
+        "Sketch the side spine on the Right plane: low at the front, highest (36) 12 behind the middle",
+        "Extrude the outline into a blank with 1° draft on the sides, narrowing upward; the parting line is the bottom edge",
+        "Take 8 sections along the spine, loft them into the top surface, and cut the blank's top away with it",
+        "Shell it: 1.8 walls, bottom face removed",
+        "Fillet the shoulder after the shell: R8 outside, R8 − 1.8 inside, concentric",
+        "Cut the split lines: 0.6 gaps, one down the middle between the buttons, one across in front of the high point, cut straight down into three parts",
+        "Screw bosses with 0.5° draft, away from the walls; posts under the buttons and ribs 60% of the wall thick",
+      ],
+      prompt:
+        "Build the top shell of a wireless mouse, Z up, with every size a parameter: on the Top plane, sketch the plan outline, 112 long and 62 wide, as one closed spline symmetric left to right, narrow at the front and wide at the back, with few, evenly spaced control points; on the Right plane, sketch the side spine, low at the front, highest at 36, 12 behind the middle. Extrude the outline 46 up into a blank with 1° draft on the sides, narrowing upward. At 8 places along the spine, sketch an arc across the mouse whose top follows the spine, loft them into the top surface, and cut away the blank above it. Shell it with 1.8 walls, removing the bottom face. After the shell, fillet the shoulder: R8 outside and R6.2 inside, concentric. On the plan view, sketch the split lines, 0.6 wide: one down the middle between the left and right buttons, one across in front of the high point, and cut straight down to get a left button, a right button and a palm rest. Under the palm rest, add two screw bosses 5.6 across with 0.5° draft and Ø2 pilot holes, away from the walls and tied to them with ribs; put a post under each button, ribs 60% of the wall thick.",
+      check: [
+        "No undercut on the sides: they narrow everywhere going up. A side that bulges wider than the bottom edge locks the part in the cavity",
+        "Section the shoulder: the corner is 1.8 too, and the inner fillet radius is the outer one minus the wall. Filleting only the outside thins the corner",
+        "Here it's shell first, then fillet inside and out: filleting the outside before the shell on this surface leaves an offset the kernel can't make",
+        "The split gaps are 0.6 everywhere and cut straight; afterwards there are three separate solids, and the surfaces line up across the gaps",
+        "No ripples when light runs over the top: too many sections, or uneven spacing, makes the surface wavy",
+      ],
+    },
+  ),
+  toothbrush_handle: byLocale<Idea>(
+    {
+      order: [
+        "沿高度 0 → 190 画六个椭圆截面：底部近圆，握持段左右宽、前后扁，拇指处前面鼓起；间距大致均匀",
+        "放样成一个光顺的实体",
+        "底边倒 R4：在抽壳之前，而且比壁厚大",
+        "在拇指鼓起处平切出按键平面（只切 z ≥ 80）",
+        "抽壳：壁厚 2，只移除顶面，手柄是一个只在顶上开口的杯子",
+        "前后各切一个包胶槽，深度等于包胶厚 1.2，槽边是垂直台阶",
+        "按键区中间打 Ø5 孔，只穿前壁",
+        "底部充电凹槽 Ø9 × 12：先在内腔里长一个杯子，再在杯子里切槽",
+      ],
+      prompt:
+        "建一个电动牙刷手柄，Z 朝上，长 190，尺寸都做成参数：沿 Z 从 0 到 190 画六个椭圆截面，底部接近圆，握持段左右宽、前后扁，拇指的位置前面再鼓起一点，截面间距大致均匀，放样成一个光顺的实体。底边倒 R4。在拇指鼓起处平切一刀做按键平面：平面离中心线 10.8，只切 z ≥ 80 的部分，上下两头自然收在曲面上。抽壳，壁厚 2，只去掉顶面。前面按键处和背面握持处各切一个和外表面平行的包胶槽，深 1.2，槽边是垂直的台阶。在按键包胶区中间打一个 Ø5 的孔，只穿前壁，孔边离槽边至少 2。底部做一个 Ø9、深 12 的充电凹槽：先在内腔里长一个杯子，再在杯子里切槽，杯壁和杯底都是 2，手柄不能被切穿。",
+      check: [
+        "手柄只有顶上一个开口：底部、包胶槽和充电凹槽都不通到内腔。直接在底板上切 12 深的槽，就切穿了",
+        "底部转角的内侧是同心圆角：R4 比壁厚大，而且在抽壳之前；圆角小于壁厚，内角是尖的，跌落时最先裂",
+        "包胶槽处处 1.2 深，边是垂直台阶，没有切穿硬胶壁；边做成斜坡，软胶会溢边、翘起",
+        "按键平面上下两头没有台阶，侧面光顺，截面之间没有鼓包",
+      ],
+    },
+    {
+      order: [
+        "Sketch six elliptical sections from height 0 to 190: nearly round at the base, wide and flat through the grip, bulging forward at the thumb; roughly even spacing",
+        "Loft them into one smooth solid",
+        "Fillet the base edge R4: before the shell, and larger than the wall",
+        "Cut a flat for the button where the thumb bulges (only above z = 80)",
+        "Shell it: 2 walls, only the top face removed, so the handle is a cup open at the top",
+        "Cut an overmould recess front and back, as deep as the soft layer (1.2), with a vertical step at its edge",
+        "Drill a Ø5 hole in the middle of the button area, through the front wall only",
+        "The charging recess at the base, Ø9 × 12: first grow a cup inside the cavity, then cut the recess into it",
+      ],
+      prompt:
+        "Build an electric toothbrush handle, Z up, 190 long, with every size a parameter: sketch six elliptical sections along Z from 0 to 190, nearly round at the base, wide side to side and flat front to back through the grip, bulging forward a little where the thumb goes, with roughly even spacing, and loft them into one smooth solid. Fillet the base edge R4. Cut a flat for the button where the thumb bulges: the flat is 10.8 from the centre line and only cuts above z = 80, so its ends run out smoothly into the surface. Shell it with 2 walls, removing only the top face. Cut a recess parallel to the outer surface at the button on the front and at the grip on the back, 1.2 deep, with a vertical step at its edge. Drill a Ø5 hole in the middle of the button's recess, through the front wall only, its edge at least 2 from the recess edge. At the base, make a charging recess 9 across and 12 deep: first grow a cup inside the cavity, then cut the recess into the cup, with 2 walls and floor, so the handle is never cut through.",
+      check: [
+        "The handle has one opening, at the top: the base, the recesses and the charging recess don't reach the cavity. Cutting a 12 deep recess straight into the floor goes through",
+        "The inside of the base corner is a concentric fillet: R4 is larger than the wall and comes before the shell; a fillet smaller than the wall leaves a sharp inside corner, the first place to crack in a drop",
+        "The recesses are 1.2 deep everywhere with a vertical step at the edge, and don't cut through the wall; a sloped edge lets the soft layer flash and peel",
+        "No step at either end of the button flat; the sides are smooth, with no bulges between sections",
+      ],
+    },
+  ),
 }
