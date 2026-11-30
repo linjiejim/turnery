@@ -31,8 +31,6 @@ export type Curve = {
   S1: number
   /** Force at contact, F2. */
   F2: number
-  /** Lowest return force before the key is back up; ≤ 0 means it stays down. */
-  minReturn: number
   /** (F1 − F2) / F1. */
   snap: number
   press: (w: number) => number
@@ -61,10 +59,8 @@ export function domeCurve({ t, angle }: Dome): Curve {
       S1 = w
     }
   }
-  let minReturn = Infinity
-  for (let w = 0; w <= contact; w += 0.002) minReturn = Math.min(minReturn, ret(w))
   const F2 = press(contact)
-  return { h0, span, contact, end, F1, S1, F2, minReturn, snap: (F1 - F2) / F1, press, ret }
+  return { h0, span, contact, end, F1, S1, F2, snap: (F1 - F2) / F1, press, ret }
 }
 
 /**
@@ -75,6 +71,12 @@ export function restingTravel(c: Curve, w: number) {
   for (let x = Math.min(w, c.contact); x > 0; x -= 0.002) if (c.ret(x) <= 0) return x
   return 0
 }
+
+/** Past the peak the return force reaches zero before the key is back up: let go and it stays down (bistable). */
+export const staysDown = (c: Curve) => restingTravel(c, c.contact) > 0
+
+/** No drop after the peak (a snap ratio of about 0): the force keeps rising to the contact, so there is no click. */
+export const noClick = (c: Curve) => c.snap < 0.01
 
 /** Silicone Dynamics suggests about 130 g and a 50% snap ratio for most consumer keys; Diamond HMI 40–60%. */
 export const SNAP_RANGE: [number, number] = [0.4, 0.6]

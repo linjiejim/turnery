@@ -5,7 +5,7 @@ import { lathe, type V2 } from "@/three/geom"
 import { t } from "@/lib/i18n"
 import type { Viewer } from "@/three/viewer"
 import { ease } from "@/three/tween"
-import { domeCurve, restingTravel, WEB, type Curve } from "./button-feel.dome"
+import { domeCurve, F1_RANGE, noClick, restingTravel, SNAP_RANGE, staysDown, WEB, type Curve } from "./button-feel.dome"
 import { LessonScene } from "./scene"
 
 /**
@@ -13,6 +13,12 @@ import { LessonScene } from "./scene"
  * on, the carbon pill under it and the contacts on the board. The learner drags the key down (as a
  * test machine does, controlling travel) and the force–travel curve is drawn as it goes; the web's
  * thickness and angle change the curve. Forces come from the simplified model in button-feel.dome.ts.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): each step enters at its own starting web, rebuilt
+ * from scratch, and the demo methods (`demoPress`, `pressTo`, `letGo`, `shapeTo`) act it out without
+ * counting as what the learner tried. What goes wrong is drawn over the key: a web that leaves the key
+ * down (bistable), one with no drop after the peak (no click), and, from the snap-ratio step on, a feel
+ * outside the usual ranges.
  */
 export type DomeState = {
   step: number
@@ -24,12 +30,15 @@ export type DomeState = {
   up: number[]
   /** The current stroke has reached the contact. */
   bottomed: boolean
+  stuck: boolean
+  dragging: boolean
+  // What the learner did themselves (kept across steps; the played demos don't count):
   pressedOnce: boolean
   releasedOnce: boolean
   stoppedAtPeak: boolean
-  stuck: boolean
   sawStuck: boolean
-  dragging: boolean
+  /** Their own thickness and angle brought F1 and the snap ratio into range (the structure step). */
+  tuned: boolean
 }
 
 export const SAMPLES = 120
@@ -51,13 +60,39 @@ const initial = (): DomeState => ({
   down: blank(),
   up: blank(),
   bottomed: false,
+  stuck: false,
+  dragging: false,
   pressedOnce: false,
   releasedOnce: false,
   stoppedAtPeak: false,
-  stuck: false,
   sawStuck: false,
-  dragging: false,
+  tuned: false,
 })
+
+/** Each step's starting web, [thickness mm, angle °]: a good one, a mushy one (too thick), a heavy and snappy one. */
+const START: [number, number][] = [
+  [0.6, 40],
+  [0.6, 40],
+  [0.85, 40],
+  [0.45, 50],
+  [0.6, 40],
+]
+
+const inRange = (x: number, [lo, hi]: [number, number]) => x >= lo && x <= hi
+
+/** What's off about a web's feel, in words (empty when it's in the usual ranges); F1 from the structure step on. */
+export function feelIssues(c: Curve, step: number) {
+  const out: string[] = []
+  if (step >= 3 && c.F1 > F1_RANGE[1]) out.push(t(`偏重：F1 ${c.F1.toFixed(0)} gf`, `Heavy: F1 ${c.F1.toFixed(0)} gf`))
+  if (step >= 3 && c.F1 < F1_RANGE[0]) out.push(t(`偏轻：F1 ${c.F1.toFixed(0)} gf`, `Light: F1 ${c.F1.toFixed(0)} gf`))
+  const pct = Math.round(c.snap * 100)
+  if (c.snap < SNAP_RANGE[0]) out.push(t(`发闷：咔嗒比 ${pct}%`, `Mushy: snap ratio ${pct}%`))
+  if (c.snap > SNAP_RANGE[1]) out.push(t(`偏脆：咔嗒比 ${pct}%`, `Snappy: snap ratio ${pct}%`))
+  return out
+}
+
+const FAIL = "border-destructive text-destructive font-sans"
+const WARN = "border-warning text-warning font-sans"
 
 /**
  * The web's mid-line between a and b when its ends are pushed closer than its length L: it folds outwards
@@ -93,6 +128,10 @@ export class ButtonFeelScene extends LessonScene<DomeState> {
   private padOn = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0, emissiveIntensity: 0.4, side: THREE.DoubleSide })
   private skin = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0 })
   private lastTravel = 0
+  /** Bumped on every enter(): a demo of the step before must not write into this one. */
+  private gen = 0
+  /** Bumped on every new stroke: only the latest press lets go at its end. */
+  private pressToken = 0
 
   constructor(v: Viewer, emit: (s: DomeState) => void) {
     super(v, emit, initial())
@@ -108,26 +147,115 @@ export class ButtonFeelScene extends LessonScene<DomeState> {
   }
 
   enter(step: number) {
-    this.v.tweens.cancel("press")
-    const presets: [number, number][] = [
-      [0.6, 40],
-      [0.6, 40],
-      [0.85, 40],
-      [0.45, 50],
-      [0.6, 40],
-    ]
-    const [thick, angle] = presets[Math.min(step, presets.length - 1)]
-    this.set({ step, thick, angle, travel: 0, down: blank(), up: blank(), bottomed: false, stuck: false, dragging: false, stoppedAtPeak: false })
+    // The step's starting point, rebuilt from scratch (the lesson is played: it can jump back as well as on).
+    this.gen++
+    for (const tag of ["press", "shape"]) this.v.tweens.cancel(tag)
+    const s = this.state
+    const [thick, angle] = START[Math.min(step, START.length - 1)]
     this.lastTravel = 0
-    // From the front, a little above: the cut face shows the web's section.
-    const target = new THREE.Vector3(-5.5, 0, 4.4)
+    this.state = {
+      ...initial(),
+      step,
+      thick,
+      angle,
+      // What the learner did themselves stays done.
+      pressedOnce: s.pressedOnce,
+      releasedOnce: s.releasedOnce,
+      stoppedAtPeak: s.stoppedAtPeak,
+      sawStuck: s.sawStuck,
+      tuned: s.tuned,
+    }
+    this.set({})
+    // From the front, a little above: the cut face shows the web's section. A wide view keeps the left
+    // for the curve's panel; a narrow one (the curve is under the view) centres the key.
+    const narrow = this.v.renderer.domElement.clientWidth < 640
+    const target = new THREE.Vector3(narrow ? 0 : -5.5, 0, 4.4)
     this.v.flyTo(target.clone().add(new THREE.Vector3(0.25, -1, 0.36).normalize().multiplyScalar(60)), target, 800)
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (not counted as the learner's)
+
+  /** Played: one full press and release, at a test machine's steady pace. */
+  demoPress() {
+    this.stroke(false)
+  }
+
+  /** Played: move the key to travel w and hold it there, as a test machine can. */
+  pressTo(w: number, ms: number) {
+    const g = this.gen
+    const from = this.state.travel
+    this.v.tweens.run(ms, (k) => g === this.gen && this.setTravel(from + (w - from) * k, false), { tag: "press", ease: ease.linear })
+  }
+
+  /** Played: let go of the key where it is. */
+  letGo() {
+    this.release(false)
+  }
+
+  /** Played: the web's thickness and angle move to new values (the key goes back up and the curve starts again). */
+  shapeTo(p: { thick?: number; angle?: number }, ms = 900) {
+    const g = this.gen
+    const from = { thick: this.state.thick, angle: this.state.angle }
+    const to = { ...from, ...p }
+    this.v.tweens.run(
+      ms,
+      (k) => {
+        if (g !== this.gen) return
+        this.resetStroke({ thick: Math.round((from.thick + (to.thick - from.thick) * k) * 100) / 100, angle: Math.round(from.angle + (to.angle - from.angle) * k) })
+      },
+      { tag: "shape" },
+    )
+  }
+
+  // ------------------------------------------------------------ actions (the learner's)
+
+  /** One full press and release, slowly, so the curve draws itself. */
+  pressOnce() {
+    this.stroke(true)
+  }
+
+  /** The learner's travel (a slider): the key goes there and stays, as on a test machine; a demo still pressing stops. */
+  moveTo(w: number) {
+    this.v.tweens.cancel("press")
+    if (this.state.stuck) this.set({ stuck: false })
+    this.setTravel(w, true)
+  }
+
+  /** The learner's web thickness: a demo still changing the web stops. */
+  setThick(thick: number) {
+    this.v.tweens.cancel("shape")
+    this.resetStroke({ thick })
+    this.checkTuned()
+  }
+
+  /** The learner's web angle: a demo still changing the web stops. */
+  setAngle(angle: number) {
+    this.v.tweens.cancel("shape")
+    this.resetStroke({ angle })
+    this.checkTuned()
+  }
+
+  private checkTuned() {
+    const c = this.curve
+    if (this.state.step === 3 && !this.state.tuned && inRange(c.F1, F1_RANGE) && inRange(c.snap, SNAP_RANGE)) this.set({ tuned: true })
+  }
+
+  /** Press all the way, then let go; `mine`: the learner's (it counts as what they did). */
+  private stroke(mine: boolean) {
+    const g = this.gen
+    const token = ++this.pressToken
+    this.v.tweens.cancel("press")
+    const c = this.curve
+    this.lastTravel = 0
+    this.set({ travel: 0, down: blank(), up: blank(), bottomed: false, stuck: false })
+    this.v.tweens.run(1500, (k) => g === this.gen && this.setTravel(c.end * k, mine), { tag: "press", ease: ease.linear }).then(() => {
+      if (g !== this.gen || token !== this.pressToken) return
+      if (this.state.travel >= c.end - 1e-3) this.release(mine)
+    })
+  }
 
   /** Move the key to travel w (as a test machine would), recording the force on the way. */
-  setTravel(w: number) {
+  private setTravel(w: number, mine: boolean) {
     const s = this.state
     const c = this.curve
     w = Math.max(0, Math.min(c.end, w))
@@ -152,55 +280,35 @@ export class ButtonFeelScene extends LessonScene<DomeState> {
     }
     if (w >= c.contact) bottomed = true
     this.lastTravel = w
-    const patch: Partial<DomeState> = {
-      travel: w,
-      down,
-      up,
-      bottomed,
-      pressedOnce: s.pressedOnce || w >= c.contact,
-      releasedOnce: s.releasedOnce || (s.pressedOnce && w < 0.03),
+    const patch: Partial<DomeState> = { travel: w, down, up, bottomed }
+    if (mine) {
+      patch.pressedOnce = s.pressedOnce || w >= c.contact
+      patch.releasedOnce = s.releasedOnce || (s.pressedOnce && w < 0.03)
+      if (s.step === 1 && Math.abs(w - c.S1) < 0.06) patch.stoppedAtPeak = true
     }
-    if (s.step === 1 && Math.abs(w - c.S1) < 0.06) patch.stoppedAtPeak = true
     this.set(patch)
   }
 
   /** Let go: the key comes back up along the return curve, or stays down if the dome is bistable. */
-  release() {
+  private release(mine: boolean) {
+    const g = this.gen
     const c = this.curve
     const from = this.state.travel
     const rest = restingTravel(c, from)
     this.set({ dragging: false })
     const stick = () => {
-      if (rest > 0) this.set({ stuck: true, sawStuck: true })
+      if (rest > 0) this.set({ stuck: true, sawStuck: this.state.sawStuck || mine })
     }
     if (from - rest < 1e-3) return stick()
-    this.v.tweens.run(Math.max(250, (from - rest) * 500), (k) => this.setTravel(from + (rest - from) * k), { tag: "press", ease: ease.linear }).then(() => {
-      if (Math.abs(this.state.travel - rest) < 1e-3) stick()
+    this.v.tweens.run(Math.max(250, (from - rest) * 500), (k) => g === this.gen && this.setTravel(from + (rest - from) * k, mine), { tag: "press", ease: ease.linear }).then(() => {
+      if (g === this.gen && Math.abs(this.state.travel - rest) < 1e-3) stick()
     })
-  }
-
-  /** One full press and release, slowly, so the curve draws itself. */
-  pressOnce() {
-    this.v.tweens.cancel("press")
-    const c = this.curve
-    this.lastTravel = 0
-    this.set({ travel: 0, down: blank(), up: blank(), bottomed: false, stuck: false })
-    this.v.tweens.run(1500, (k) => this.setTravel(c.end * k), { tag: "press", ease: ease.linear }).then(() => {
-      if (this.state.travel >= c.end - 1e-3) this.release()
-    })
-  }
-
-  setThick(thick: number) {
-    this.resetStroke({ thick })
-  }
-
-  setAngle(angle: number) {
-    this.resetStroke({ angle })
   }
 
   /** A changed dome: the key goes back up and the curve starts again. */
   private resetStroke(p: Partial<DomeState>) {
     this.v.tweens.cancel("press")
+    this.pressToken++
     this.lastTravel = 0
     this.set({ ...p, travel: 0, down: blank(), up: blank(), bottomed: false, stuck: false })
   }
@@ -229,8 +337,14 @@ export class ButtonFeelScene extends LessonScene<DomeState> {
     this.handleEl.position.set(0, -0.2, zTop + 0.2)
     this.handleEl.visible = true
     ;(this.handleEl.element as HTMLElement).classList.toggle("cursor-grabbing", s.dragging)
-    if (closed) this.marks.add(label(t("接通", "Contact"), new THREE.Vector3(-OUTER + 1, 0, -2), "border-scene-good font-sans"))
-    if (s.stuck) this.marks.add(label(t("按键卡在下面，弹不回来", "The key stays down: it won't come back"), new THREE.Vector3(0, 0, zTop + 4.5), "border-destructive text-destructive font-sans"))
+    // Under the contacts (clear of the web's angle on the left).
+    if (closed) this.marks.add(label(t("接通", "Contact"), new THREE.Vector3(0, 0, -2.2), "border-scene-good font-sans"))
+    // What goes wrong, over the key: one message at a time, the worst first.
+    const over = new THREE.Vector3(0, 0, zTop + 4.5)
+    if (s.stuck) this.marks.add(label(t("按键卡在下面，弹不回来", "The key stays down: it won't come back"), over, FAIL))
+    else if (staysDown(c)) this.marks.add(label(t("回程力掉到零以下：按下去就弹不回来", "The return force falls below zero: once pressed, it won't come back"), over, FAIL))
+    else if (noClick(c)) this.marks.add(label(t("力一路上升：没有咔嗒", "The force only rises: no click"), over, FAIL))
+    else if (s.step >= 2 && feelIssues(c, s.step).length) this.marks.add(label(feelIssues(c, s.step).join(" · "), over, WARN))
     // Dimension of the web angle on the cut face, in the steps that change it.
     if (s.step >= 2) {
       const foot = new THREE.Vector3(-(KEY_R + c.span), -0.05, MAT)
@@ -371,7 +485,9 @@ export class ButtonFeelScene extends LessonScene<DomeState> {
       e.stopPropagation()
       el.setPointerCapture(e.pointerId)
       this.v.controls.enabled = false
-      this.v.tweens.cancel("press")
+      // The learner takes the key: a demo still pressing it or changing its web stops.
+      for (const tag of ["press", "shape"]) this.v.tweens.cancel(tag)
+      this.pressToken++
       const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
       const start = this.v.rayOnPlane(e, plane)
       const w0 = this.state.travel
@@ -380,13 +496,13 @@ export class ButtonFeelScene extends LessonScene<DomeState> {
       const move = (ev: PointerEvent) => {
         const hit = this.v.rayOnPlane(ev, plane)
         if (!hit || !start) return
-        this.setTravel(w0 + (start.z - hit.z))
+        this.setTravel(w0 + (start.z - hit.z), true)
       }
       const up = () => {
         el.removeEventListener("pointermove", move)
         el.removeEventListener("pointerup", up)
         this.v.controls.enabled = true
-        this.release()
+        this.release(true)
       }
       el.addEventListener("pointermove", move)
       el.addEventListener("pointerup", up)
