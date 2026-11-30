@@ -24,3 +24,5 @@ mac:
   identity: null
   extendInfo:
     NSHumanReadableCopyright: Copyright © 2026 Jim Lin
+    # Electron's updater (Squirrel.Mac, team-signed builds) never installs an older version than the running one.
+    ElectronSquirrelPreventDowngrades: true

@@ -1,18 +1,37 @@
-// Self-update from GitHub Releases. The latest release's turnery-update.json names the version and,
-// per platform, a zip of Turnery.app with its size, SHA-256 and a signature from Turnery's own key.
-// A newer version is downloaded in the background (Chromium's network stack, so the system
-// proxy applies), checked, unpacked next to the installed app, and swapped in when Turnery quits;
-// the window offers 重启 to do that now. Checks run shortly after launch and every few hours,
-// unless 自动检查更新 is off in the app menu.
-import { app, net } from "electron"
+// Self-update from GitHub Releases, one of two ways, chosen once from the running app's own signature
+// (docs/specs/2026-11-30-squirrel-delta-updates.md):
+//
+// - Signed by a team: Electron's autoUpdater (Squirrel.Mac) reads this platform's turnery-feed-*.json.
+//   It downloads a delta from the running version when the feed offers one, the full zip otherwise
+//   (or when the delta fails), resumes interrupted downloads, installs only a bundle whose signature
+//   satisfies the running app's, and puts it in place when Turnery quits. Such an app never falls back
+//   to the second way: that would let an update in without the signature check.
+// - Ad hoc or unsigned (the 0.14.x copies out there, local builds): turnery-update.json names the
+//   version and, per platform, a zip of Turnery.app with its size, SHA-256 and a signature from
+//   Turnery's own key. It is downloaded in the background (Chromium's network stack, so the system
+//   proxy applies), checked, unpacked next to the installed app, and swapped in when Turnery quits.
+//
+// Either way the window offers 重启 once the update is ready. Checks run shortly after launch and every
+// few hours, unless 自动检查更新 is off in the app menu.
+import { app, autoUpdater, net } from "electron"
+import { execFile } from "node:child_process"
 import { rm } from "node:fs/promises"
 import path from "node:path"
 import type { Notice, UpdateStatus } from "../../../app/src/desktop/core/protocol"
 import { readSettings, writeSettings } from "../engine/home"
+import { feedUrl, parseFeed, teamSigned } from "../update/feed"
 import { bundleOf, cannotReplace, clearStaging, download, stagingDir, swapBundles, unpack } from "../update/install"
 import { assetFor, compareVersions, parseManifest, platformKey } from "../update/manifest"
 import { UPDATE_PUBLIC_KEY, UPDATE_URL } from "../update/public-key"
 import { tm } from "./lang"
+
+/** Whether the bundle carries a team signature (so Squirrel.Mac can update it). */
+function signedByTeam(bundle: string) {
+  return new Promise<boolean>((resolve) =>
+    // `codesign -dv` writes to stderr, and exits non-zero for unsigned code (still readable as "not signed").
+    execFile("/usr/bin/codesign", ["-dv", bundle], (_err, _stdout, stderr) => resolve(teamSigned(String(stderr)))),
+  )
+}
 
 const FIRST_CHECK = 15_000
 const EVERY = 6 * 60 * 60 * 1000
@@ -24,8 +43,11 @@ export type Updater = ReturnType<typeof createUpdater>
 export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice: (n: Notice) => void }) {
   const url = process.env.TURNERY_UPDATE_URL || UPDATE_URL
   const bundle = process.platform === "darwin" && app.isPackaged ? bundleOf(app.getPath("exe")) : null
-  // An update unpacked and checked, waiting for Turnery to quit.
-  let staged: { version: string; app: string } | null = null
+  // Which way this copy updates, decided once.
+  let squirrel: Promise<boolean> | null = null
+  const viaSquirrel = () => (squirrel ??= bundle ? signedByTeam(bundle) : Promise.resolve(false))
+  // An update ready for when Turnery quits: unpacked and checked by us (`app`), or held by Squirrel (null).
+  let staged: { version: string; app: string | null } | null = null
   let status: UpdateStatus = { phase: "idle" }
   let running: Promise<void> | null = null
   /** The person asked (menu): every outcome gets a message, not only a finished download. */
@@ -49,14 +71,78 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
     return parseManifest(await res.json())
   }
 
+  const upToDate = () => {
+    if (asked) hooks.notice({ tone: "success", text: tm(`Turnery ${app.getVersion()} 已是最新版本`, `Turnery ${app.getVersion()} is up to date`) })
+  }
+  const downloaded = (version: string) => {
+    set({ phase: "ready", version })
+    if (asked) hooks.notice({ tone: "success", text: tm(`Turnery ${version} 已下载好，重启后生效`, `Turnery ${version} is downloaded; restart to use it`) })
+  }
+
+  // ---- Squirrel.Mac (team-signed builds) ----
+
+  let fed = false
+  /** One check through Squirrel: true once an update is downloaded and verified, false if it found none. */
+  function squirrelCheck() {
+    if (!fed) {
+      autoUpdater.setFeedURL({ url: feedUrl(platformKey()), serverType: "json" })
+      // An "error" with no listener would throw in the main process; one outside a check only gets logged.
+      autoUpdater.on("error", (e) => console.warn("[turnery] update:", reason(e)))
+      fed = true
+    }
+    return new Promise<boolean>((resolve, reject) => {
+      const settle = (fn: () => void) => () => {
+        autoUpdater.off("update-downloaded", ok)
+        autoUpdater.off("update-not-available", none)
+        autoUpdater.off("error", failed)
+        fn()
+      }
+      const ok = settle(() => resolve(true))
+      const none = settle(() => resolve(false))
+      const failed = (e: Error) => settle(() => reject(e))()
+      autoUpdater.on("update-downloaded", ok)
+      autoUpdater.on("update-not-available", none)
+      autoUpdater.on("error", failed)
+      autoUpdater.checkForUpdates()
+    })
+  }
+
+  async function updateViaSquirrel() {
+    const why = cannotReplace(bundle)
+    if (why) throw new Error(why)
+    // Read the feed ourselves first: Squirrel says nothing about the version until it is downloaded,
+    // and the window shows which version is on its way.
+    const feed = feedUrl(platformKey())
+    const res = await net.fetch(feed, { signal: AbortSignal.timeout(30_000), cache: "no-store" })
+    if (res.status === 404) return upToDate() // no release with a feed yet
+    if (!res.ok) throw new Error(tm(`读不到更新源：HTTP ${res.status}`, `Couldn’t read the update feed: HTTP ${res.status}`))
+    const { version } = parseFeed(await res.json())
+    if (compareVersions(version, app.getVersion()) <= 0) return upToDate()
+    await clearOnce()
+    set({ phase: "downloading", version, percent: null, asked })
+    let got: boolean
+    try {
+      got = await squirrelCheck()
+    } catch (e) {
+      set({ phase: "idle" })
+      throw e
+    }
+    if (!got) {
+      set({ phase: "idle" })
+      return upToDate()
+    }
+    staged = { version, app: null }
+    downloaded(version)
+  }
+
+  // ---- Turnery's own installer (ad hoc and unsigned builds) ----
+
   async function update() {
+    if (await viaSquirrel()) return updateViaSquirrel()
     const why = cannotReplace(bundle)
     if (why) throw new Error(why)
     const manifest = await fetchManifest()
-    if (!manifest || compareVersions(manifest.version, app.getVersion()) <= 0) {
-      if (asked) hooks.notice({ tone: "success", text: tm(`Turnery ${app.getVersion()} 已是最新版本`, `Turnery ${app.getVersion()} is up to date`) })
-      return
-    }
+    if (!manifest || compareVersions(manifest.version, app.getVersion()) <= 0) return upToDate()
     const { version } = manifest
     const asset = assetFor(manifest, platformKey(), UPDATE_PUBLIC_KEY)
     await clearOnce()
@@ -83,8 +169,7 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
       set({ phase: "idle" })
       throw e
     }
-    set({ phase: "ready", version })
-    if (asked) hooks.notice({ tone: "success", text: tm(`Turnery ${version} 已下载好，重启后生效`, `Turnery ${version} is downloaded; restart to use it`) })
+    downloaded(version)
   }
 
   function check(manual: boolean) {
@@ -138,13 +223,15 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
     /** 重启: quit (which installs) and start the new version. */
     restart() {
       if (!staged) return
+      // Squirrel's ShipIt installs once Turnery has quit, then starts the new version.
+      if (staged.app === null) return autoUpdater.quitAndInstall()
       relaunch = true
       app.quit()
     },
-    /** Called while quitting: put the staged version in place. */
+    /** Called while quitting: put the staged version in place (Squirrel does that itself, after the quit). */
     installOnQuit() {
       for (const t of timers) clearTimeout(t)
-      if (!staged || !bundle) return
+      if (!staged?.app || !bundle) return
       try {
         swapBundles(bundle, staged.app)
       } catch (e) {
