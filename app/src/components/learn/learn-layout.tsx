@@ -9,6 +9,14 @@ import { useTocPlace } from "@/components/learn/place"
 import { learnPath } from "@/lib/learn-paths"
 import { t } from "@/lib/i18n"
 
+/** The optional account in the contents' corner (src/auth/): only in a build with an account center. */
+const Account = import.meta.env.VITE_ACCOUNT_BASE ? React.lazy(() => import("@/auth/account").then((m) => ({ default: m.AccountCorner }))) : null
+const accountFooter = Account ? (
+  <React.Suspense fallback={null}>
+    <Account />
+  </React.Suspense>
+) : undefined
+
 /** Below this (Tailwind's lg) the contents fold into a drawer: a 720 card beside 240 of contents needs the room. */
 const WIDE = "(min-width: 1024px)"
 const CONTENTS = t("目录", "Contents")
@@ -32,10 +40,11 @@ export function LearnLayout() {
   }, [setDrawer])
   return (
     <div className="flex">
-      <aside className="sticky top-12 h-[calc(100dvh-3rem)] w-60 shrink-0 border-r bg-sunken max-lg:hidden">
-        <nav aria-label={CONTENTS} className="h-full overflow-y-auto overscroll-contain px-2 pt-2 pb-8">
+      <aside className="sticky top-12 flex h-[calc(100dvh-3rem)] w-60 shrink-0 flex-col border-r bg-sunken max-lg:hidden">
+        <nav aria-label={CONTENTS} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-2 pb-8">
           <LearnNav />
         </nav>
+        {accountFooter && <div className="shrink-0 border-t p-2">{accountFooter}</div>}
       </aside>
       <div className="min-w-0 flex-1">
         <div className="sticky top-12 z-30 flex h-10 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur-sm lg:hidden">
@@ -59,7 +68,7 @@ export function LearnLayout() {
         </div>
         <Outlet />
       </div>
-      <NavDrawer open={drawer} onOpenChange={setDrawer} title={CONTENTS} header={<DrawerHead />} className="lg:hidden">
+      <NavDrawer open={drawer} onOpenChange={setDrawer} title={CONTENTS} header={<DrawerHead />} footer={accountFooter} className="lg:hidden">
         <LearnNav onNavigate={() => setDrawer(false)} />
       </NavDrawer>
     </div>
@@ -96,6 +105,7 @@ export function ContentsButton() {
         open={open}
         onOpenChange={setOpen}
         title={CONTENTS}
+        footer={accountFooter}
         header={
           <Link to="/" className="rounded-sm" aria-label={t("Turnery 首页", "Turnery home")}>
             <Brand />

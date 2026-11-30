@@ -40,6 +40,10 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+        env:
+          # Optional sign-in and progress sync (app/src/auth/): set the repository variable to the account
+          # center once it has Turnery registered; unset, the site stays local-only (docs/deploy.md).
+          VITE_ACCOUNT_BASE: ${{ vars.VITE_ACCOUNT_BASE }}
       # Smoke tests gate the deploy: a failing lesson or teardown never ships.
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
