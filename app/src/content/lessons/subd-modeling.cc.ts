@@ -191,10 +191,36 @@ export function subdivide(m: Mesh, origin: number[]): { mesh: Mesh; origin: numb
   return { mesh: { v, f, crease }, origin: og }
 }
 
+/**
+ * `levels` Catmull–Clark steps. `origin`: the cage face every face came from. `patch`: the NURBS patch it
+ * would go to: one per cage quad, and one per corner of a triangle or n-gon (it can't be one four-sided patch).
+ */
 export function subdivideN(m: Mesh, levels: number) {
-  let cur = { mesh: m, origin: m.f.map((_, i) => i) }
-  for (let i = 0; i < levels; i++) cur = subdivide(cur.mesh, cur.origin)
+  let cur = { mesh: m, origin: m.f.map((_, i) => i), patch: m.f.map((_, i) => i) }
+  for (let i = 0; i < levels; i++) {
+    const next = subdivide(cur.mesh, cur.origin)
+    const patch: number[] = []
+    cur.mesh.f.forEach((f, fi) => f.forEach(() => patch.push(i === 0 && f.length !== 4 ? m.f.length + patch.length : cur.patch[fi])))
+    cur = { ...next, patch }
+  }
   return cur
+}
+
+/**
+ * Star points: cage vertices whose valence isn't 4, and the centre of every face that isn't a quad (after
+ * one subdivision it is a vertex with as many edges as the face has sides). `at` is where each one is on
+ * `levels` levels of subdivision (the indices carry over, see the top of this file).
+ */
+export function starPoints(cage: Mesh, sub: Mesh, levels: number) {
+  const val = valences(cage)
+  const out: { p: THREE.Vector3; valence: number }[] = []
+  val.forEach((n, i) => n !== 4 && out.push({ p: sub.v[i], valence: n }))
+  const ne = edgesOf(cage).size
+  cage.f.forEach((f, fi) => {
+    if (f.length === 4) return
+    out.push({ p: levels > 0 ? sub.v[cage.v.length + ne + fi] : faceCentre(cage, fi), valence: f.length })
+  })
+  return out
 }
 
 /**
@@ -261,18 +287,144 @@ export function patchBoundaries(m: Mesh, origin: number[]) {
   return out
 }
 
-/** The example handle: a block, pushed up, across and down into an arch. */
-export function presetHandle(): { mesh: Mesh; extrusions: number } {
-  let m = box(new THREE.Vector3(-28, -8, 0), new THREE.Vector3(-12, 8, 14))
-  const up = new THREE.Vector3(0, 0, 1)
-  const right = new THREE.Vector3(1, 0, 0)
-  m = extrude(m, findFace(m, new THREE.Vector3(-20, 0, 14), up), 16)
-  m = extrude(m, findFace(m, new THREE.Vector3(-12, 0, 22), right), 12)
-  m = extrude(m, findFace(m, new THREE.Vector3(0, 0, 22), right), 12)
-  m = extrude(m, findFace(m, new THREE.Vector3(12, 0, 22), right), 16)
-  m = extrude(m, findFace(m, new THREE.Vector3(20, 0, 14), up.clone().negate()), 14)
-  return { mesh: m, extrusions: 5 }
+
+/** The starting block: 16 × 16 × 14, the example handle's left foot. */
+export const startBlock = () => box(new THREE.Vector3(-28, -8, 0), new THREE.Vector3(-12, 8, 14))
+
+const UP = new THREE.Vector3(0, 0, 1)
+const RIGHT = new THREE.Vector3(1, 0, 0)
+
+/** The example handle, a pull at a time: the face near `near` facing `dir`, pulled out by `d`. */
+export const HANDLE_PULLS = [
+  { near: new THREE.Vector3(-20, 0, 14), dir: UP, d: 16 },
+  { near: new THREE.Vector3(-12, 0, 22), dir: RIGHT, d: 12 },
+  { near: new THREE.Vector3(0, 0, 22), dir: RIGHT, d: 12 },
+  { near: new THREE.Vector3(12, 0, 22), dir: RIGHT, d: 16 },
+  { near: new THREE.Vector3(20, 0, 14), dir: UP.clone().negate(), d: 14 },
+]
+
+/** The block with its first n pulls made. */
+export function handleAfter(n: number): Mesh {
+  let m = startBlock()
+  for (const p of HANDLE_PULLS.slice(0, n)) m = extrude(m, findFace(m, p.near, p.dir), p.d)
+  return m
 }
 
-/** The starting block. */
-export const startBlock = () => box(new THREE.Vector3(-14, -9, 0), new THREE.Vector3(14, 9, 16))
+/** The example handle: the block pushed up, across in three segments and down into an arch, 56 × 16 × 30. */
+export function presetHandle(): { mesh: Mesh; extrusions: number } {
+  return { mesh: handleAfter(HANDLE_PULLS.length), extrusions: HANDLE_PULLS.length }
+}
+
+let handle: Mesh | null = null
+const theHandle = () => (handle ??= presetHandle().mesh)
+
+/** The arch: its top and its underside (it is 16 thick). */
+export const ARCH = { top: 30, under: 14 }
+
+export type Feet = "none" | "support" | "crease"
+export type Top = "quad" | "tri" | "ngon"
+
+/**
+ * The example handle as the lesson shows it: the arch's two middle top faces moved down by `press`
+ * (a dip), its top re-cut (`top`: one of those quads into two triangles, or both into one hexagon), and
+ * its feet's bottom edges held (`feet`: creased, or by support loops `support` from the edge).
+ */
+export function exampleCage(o: { press: number; top: Top; feet: Feet; support: number }): Mesh {
+  const h = theHandle()
+  let m = cloneMesh(h)
+  if (o.top !== "quad") {
+    const a = findFace(h, new THREE.Vector3(-6, 0, ARCH.top), UP)
+    const b = findFace(h, new THREE.Vector3(6, 0, ARCH.top), UP)
+    if (o.top === "tri") {
+      const [p, q, r, s] = m.f[a]
+      m.f[a] = [p, q, r]
+      m.f.push([p, r, s])
+    } else {
+      m.f[a] = merged(m.f[a], m.f[b])
+      m.f.splice(b, 1)
+    }
+  }
+  if (o.press) for (const p of m.v) if (p.z > ARCH.top - 0.01 && Math.abs(p.x) < 12.01) p.z -= o.press
+  if (o.feet === "crease") m = creaseFeet(m)
+  if (o.feet === "support") m = supportFeet(m, o.support)
+  return m
+}
+
+/** Two faces sharing an edge as one face: f1 runs u → v along it and f2 runs v → u; the edge goes. */
+function merged(f1: number[], f2: number[]) {
+  const i = f1.findIndex((u, k) => {
+    const v = f1[(k + 1) % f1.length]
+    const j = f2.indexOf(v)
+    return j >= 0 && f2[(j + 1) % f2.length] === u
+  })
+  const u = f1[i]
+  const a = [...f1.slice(i + 1), ...f1.slice(0, i + 1)] // v … u
+  const j = f2.indexOf(u)
+  const b = [...f2.slice(j), ...f2.slice(0, j)] // u … v
+  return [...a, ...b.slice(1, -1)]
+}
+
+const onGround = (p: THREE.Vector3) => p.z < 1e-3
+
+/** Crease every edge lying on the ground: the rim of each foot. */
+function creaseFeet(m: Mesh): Mesh {
+  const out = cloneMesh(m)
+  for (const [k, e] of edgesOf(m)) if (onGround(m.v[e.a]) && onGround(m.v[e.b])) out.crease.add(k)
+  return out
+}
+
+/**
+ * Support loops round each foot's rim, `s` from the edge on both sides: the bottom face inset by s, and
+ * the walls cut s above the ground. The closer they are, the tighter the edge rounds over.
+ */
+function supportFeet(m: Mesh, s: number): Mesh {
+  const out = cloneMesh(m)
+  const bottoms = m.f.flatMap((f, fi) => (f.every((i) => onGround(m.v[i])) ? [fi] : []))
+  const walls = m.f.flatMap((f, fi) => (f.length === 4 && f.filter((i) => onGround(m.v[i])).length === 2 ? [fi] : []))
+  for (const fi of bottoms) {
+    const f = m.f[fi]
+    const inner = f.map((i, k) => {
+      const p = m.v[i]
+      const next = m.v[f[(k + 1) % f.length]].clone().sub(p).normalize()
+      const prev = m.v[f[(k - 1 + f.length) % f.length]].clone().sub(p).normalize()
+      out.v.push(p.clone().addScaledVector(next, s).addScaledVector(prev, s))
+      return out.v.length - 1
+    })
+    out.f[fi] = inner
+    f.forEach((a, k) => out.f.push([a, f[(k + 1) % f.length], inner[(k + 1) % f.length], inner[k]]))
+  }
+  // A cut point on each wall edge rising from the ground, shared by the two walls beside it.
+  const cut = new Map<string, number>()
+  const cutOn = (ground: number, top: number) => {
+    const k = ek(ground, top)
+    let i = cut.get(k)
+    if (i === undefined) {
+      out.v.push(m.v[ground].clone().add(m.v[top].clone().sub(m.v[ground]).setLength(s)))
+      i = out.v.length - 1
+      cut.set(k, i)
+    }
+    return i
+  }
+  for (const fi of walls) {
+    const f = m.f[fi]
+    // Rotate to [A, B, C, D]: A on the ground with B above it, D on the ground with C above it.
+    const r = f.findIndex((i, k) => onGround(m.v[i]) && !onGround(m.v[f[(k + 1) % 4]]))
+    const [A, B, C, D] = [0, 1, 2, 3].map((k) => f[(r + k) % 4])
+    const X = cutOn(A, B)
+    const Y = cutOn(D, C)
+    out.f[fi] = [A, X, Y, D]
+    out.f.push([X, B, C, Y])
+  }
+  return out
+}
+
+/**
+ * The arch's thickness in the middle with its top pressed down by `press`: the limit surface's top
+ * minus its underside at x = 0, on the side where the two meet first. At 0 the surface goes through itself.
+ */
+export function archThickness(press: number) {
+  const h = theHandle()
+  const at = (x: number, z: number) => h.v.findIndex((p) => p.distanceTo(new THREE.Vector3(x, -8, z)) < 1e-3)
+  const { mesh } = subdivideN(exampleCage({ press, top: "quad", feet: "none", support: 0 }), 3)
+  return mesh.v[at(0, ARCH.top)].z - mesh.v[at(0, ARCH.under)].z
+}
