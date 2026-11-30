@@ -24,13 +24,15 @@ export type Kettle = {
   handle: number
   /** Spout size factor (0 = no spout). */
   spout: number
+  /** Lid knob size factor (a tertiary detail). */
+  knob: number
   /** Overall size factor. */
   scale: number
   humanHandle: boolean
   darkHeavy: boolean
 }
 
-export const DESIGN: Kettle = { bodyH: 170, bodyD: 160, taper: 0.82, baseH: 14, lidH: 14, handle: 1, spout: 0.8, scale: 1, humanHandle: false, darkHeavy: true }
+export const DESIGN: Kettle = { bodyH: 170, bodyD: 160, taper: 0.82, baseH: 14, lidH: 14, handle: 1, spout: 0.8, knob: 1, scale: 1, humanHandle: false, darkHeavy: true }
 
 /** Weight of dark parts in the visual centroid (an assumption, shown in the lesson). */
 export const DARK_WEIGHT = 1.5
@@ -59,6 +61,8 @@ export type Layout = {
   grip: number
   /** Handle's clear opening for the fingers, mm. */
   opening: number
+  /** A hand-sized handle longer than the body has room for: it had to stand up past where the body puts it. */
+  handleTooBig: boolean
   /** Spout as a quad in the XZ plane (root top, root bottom, tip bottom, tip top), and its axis for 3D. */
   spout: [number, number][] | null
   spoutAxis: { from: [number, number]; to: [number, number]; r0: number; r1: number } | null
@@ -79,7 +83,7 @@ export function layout(p: Kettle): Layout {
   const zb = p.baseH * k
   const zt = zb + p.bodyH * k
   const lidH = p.lidH * k
-  const knob = { r: KNOB.r * k, z0: zt + lidH - 2 * k, z1: zt + lidH + KNOB.h * k }
+  const knob = { r: KNOB.r * k * p.knob, z0: zt + lidH - 2 * k, z1: zt + lidH + KNOB.h * k * p.knob }
   const rAt = (z: number) => r0 + ((r1 - r0) * (z - zb)) / (zt - zb)
 
   // Handle: a D loop on +X. Sized by the product, or by the hand.
@@ -90,6 +94,7 @@ export function layout(p: Kettle): Layout {
   let zTop = zt - 0.1 * p.bodyH * k
   const zLow = Math.max(grip + 2, zTop - span)
   // A hand-sized handle keeps its span even if the product is too small for it.
+  const handleTooBig = p.humanHandle && zTop - span < grip + 2
   if (p.humanHandle) zTop = Math.max(zTop, zLow + span)
   const xT = rAt(Math.min(zTop, zt)) - grip * 0.3
   const xL = rAt(Math.max(zb, Math.min(zLow, zt))) - grip * 0.3
@@ -141,6 +146,7 @@ export function layout(p: Kettle): Layout {
     handle,
     grip,
     opening,
+    handleTooBig,
     spout,
     spoutAxis,
     height: knob.z1,
@@ -193,8 +199,17 @@ export function handleCurve(pts: [number, number][], n = 48): [number, number][]
   return out
 }
 
-/** Which part covers a point of the front silhouette (front-most first), or null. */
-function partAt(L: Layout, curve: [number, number][], x: number, z: number): Part | null {
+type Bounds = { x0: number; x1: number; z0: number; z1: number }
+const within = (b: Bounds | null, x: number, z: number) => b !== null && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1
+
+function bounds(pts: [number, number][], pad: number): Bounds {
+  const xs = pts.map((q) => q[0])
+  const zs = pts.map((q) => q[1])
+  return { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, z0: Math.min(...zs) - pad, z1: Math.max(...zs) + pad }
+}
+
+/** Which part covers a point of the front silhouette (front-most first), or null. `hb`, `sb`: the handle's and spout's bounds. */
+function partAt(L: Layout, curve: [number, number][], hb: Bounds, sb: Bounds | null, x: number, z: number): Part | null {
   if (z >= L.knob.z0 && z <= L.knob.z1 && Math.abs(x) <= L.knob.r) return "knob"
   if (z >= L.zt && z <= L.zt + L.lidH) {
     const u = x / L.r1
@@ -206,8 +221,8 @@ function partAt(L: Layout, curve: [number, number][], x: number, z: number): Par
     if (Math.abs(x) <= r) return "body"
   }
   if (z >= 0 && z <= L.zb && Math.abs(x) <= L.rb) return "base"
-  if (L.spout && inPoly(x, z, L.spout)) return "spout"
-  if (x > 0 && distToPolyline(x, z, curve) <= L.grip) return "handle"
+  if (L.spout && within(sb, x, z) && inPoly(x, z, L.spout)) return "spout"
+  if (x > 0 && within(hb, x, z) && distToPolyline(x, z, curve) <= L.grip) return "handle"
   return null
 }
 
@@ -219,6 +234,8 @@ export type Measure = {
   czShare: number
   /** Silhouette area share by level. */
   share: Record<Level, number>
+  /** Silhouette area by part, mm². */
+  area: Record<Part, number>
   /** How far the silhouette plate can lean either way before tipping, degrees. */
   tipHandle: number
   tipSpout: number
@@ -240,15 +257,19 @@ export function measure(p: Kettle): Measure {
   let mx = 0
   let mz = 0
   const area: Record<Level, number> = { 1: 0, 2: 0, 3: 0 }
+  const byPart: Record<Part, number> = { base: 0, body: 0, lid: 0, knob: 0, handle: 0, spout: 0, switch: 0 }
+  const hb = bounds(curve, L.grip)
+  const sb = L.spout ? bounds(L.spout, 0) : null
   for (let z = cell / 2; z < z1; z += cell)
     for (let x = x0 + cell / 2; x < x1; x += cell) {
-      const part = partAt(L, curve, x, z)
+      const part = partAt(L, curve, hb, sb, x, z)
       if (!part) continue
       const wt = p.darkHeavy && DARK[part] ? DARK_WEIGHT : 1
       w += wt
       mx += wt * x
       mz += wt * z
       area[LEVEL[part]] += 1
+      byPart[part] += cell * cell
     }
   const total = area[1] + area[2] + area[3] || 1
   const cx = mx / (w || 1)
@@ -259,6 +280,7 @@ export function measure(p: Kettle): Measure {
     cz,
     czShare: cz / L.height,
     share: { 1: area[1] / total, 2: area[2] / total, 3: area[3] / total },
+    area: byPart,
     tipHandle: deg(L.rb - cx),
     tipSpout: deg(L.rb + cx),
     height: L.height,
