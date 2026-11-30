@@ -43,4 +43,178 @@ export const TEARDOWN_IDEAS: Record<string, Idea> = {
       ],
     },
   ),
+  brick: byLocale<Idea>(
+    {
+      order: [
+        "上视基准面画底面矩形，边长由凸点数算：8 × 个数 − 0.2，中心在原点",
+        "拉伸 9.6，得到实心砖体",
+        "先抽壳：壁厚 1.2，打开底面",
+        "做第一个凸点 Ø4.8、高 1.8，再按节距 8 矩形阵列铺满顶面",
+        "加底管 Ø6.51，从底面长到顶板下表面；最后凸点顶边倒 R0.3",
+      ],
+      prompt:
+        "建一块 4×2 的积木砖，Z 朝上：长向凸点数 nx=4、宽向 ny=2 做成参数，节距 8，底面边长 = 8 × 个数 − 0.2，画在上视基准面上、中心在原点；拉伸高 9.6；抽壳，壁厚 1.2，去掉底面；在顶面做一个 Ø4.8、高 1.8 的凸点，再按节距 8 矩形阵列成 nx × ny 个，以砖的中心对称；在四个凸点中间加外径 6.51 的底管，从底面一直长到顶板下表面；最后凸点顶边倒 R0.3。先抽壳，再加凸点。",
+      check: [
+        "4×2 时外形是不是 31.8 × 15.8 × 9.6：两块并排要留 0.2 的缝",
+        "凸点是实心的：先加凸点再抽壳，凸点会被掏成空心的小杯子",
+        "底管下端和底面齐平，上端接到顶板下表面，不是悬空的",
+        "把 nx 改成 2：外形、阵列个数和底管跟着变，凸点仍然居中",
+      ],
+    },
+    {
+      order: [
+        "Sketch the base rectangle on the Top plane, its sides from the stud counts: 8 × count − 0.2, centered on the origin",
+        "Extrude it 9.6 into a solid brick",
+        "Shell it first: 1.2 walls, the bottom face open",
+        "Make one stud, Ø4.8 and 1.8 tall, then a rectangular pattern at an 8 pitch across the top",
+        "Add the Ø6.51 tube from the bottom up to the underside of the top; fillet the studs' top edges R0.3 last",
+      ],
+      prompt:
+        "Build a 4×2 brick, Z up: make the stud counts parameters, nx=4 along the length and ny=2 across, with an 8 pitch; the base is 8 × count − 0.2 on each side, sketched on the Top plane and centered on the origin; extrude it 9.6; shell it with 1.2 walls, removing the bottom face; make one stud on top, Ø4.8 and 1.8 tall, and pattern it nx × ny at an 8 pitch, symmetric about the brick's center; add a tube of 6.51 outside diameter between the four middle studs, from the bottom face up to the underside of the top; finally fillet the studs' top edges R0.3. Shell first, then add the studs.",
+      check: [
+        "At 4×2, is it 31.8 × 15.8 × 9.6? Two bricks side by side need the 0.2 gap",
+        "The studs are solid: add them before the shell and they come out as hollow cups",
+        "The tube is flush with the bottom and reaches the underside of the top, not floating",
+        "Set nx to 2: the size, the pattern count and the tube follow, and the studs stay centered",
+      ],
+    },
+  ),
+  box_fillet_first: byLocale<Idea>(
+    {
+      order: [
+        "上视基准面画 60 × 40 的矩形，中心在原点",
+        "拉伸 30，得到实心盒体",
+        "先倒外圆角 R4：四条竖边和底面四条边，顶面那圈留作开口",
+        "再抽壳：壁厚 2.5，去掉顶面。外圆角被偏移成同心的内圆角，R4 − 2.5 = R1.5",
+      ],
+      prompt:
+        "建一个 60 × 40 × 30 的开口小盒，Z 朝上：上视基准面画矩形、中心在原点，拉伸 30；先给四条竖边和底面四条边倒 R4（顶面那圈不倒），然后抽壳，壁厚 2.5，去掉顶面。必须先圆角后抽壳，这样内角是同心圆角，转角处的壁和平面处一样厚。",
+      check: [
+        "剖开看转角：内角是圆的（R1.5），转角处壁厚和平面处一样是 2.5",
+        "外圆角要明显大于壁厚：两者相等时抽壳失败，小于壁厚时内角变尖",
+        "顶面是开口，顶边那圈没有倒圆角",
+        "特征树里圆角排在抽壳前面；反过来就是小盒子 B，转角处的壁会变薄",
+      ],
+    },
+    {
+      order: [
+        "Sketch a 60 × 40 rectangle on the Top plane, centered on the origin",
+        "Extrude it 30 into a solid box",
+        "Fillet the outside first, R4: the four vertical edges and the four bottom edges, leaving the top rim for the opening",
+        "Then shell it: 2.5 walls, the top face removed. The fillets are offset into concentric inside fillets, R4 − 2.5 = R1.5",
+      ],
+      prompt:
+        "Build an open box 60 × 40 × 30, Z up: sketch the rectangle on the Top plane centered on the origin and extrude it 30; fillet the four vertical edges and the four bottom edges R4 (not the top rim), then shell it with 2.5 walls, removing the top face. Fillet before the shell, so the inside corners are concentric fillets and the walls are as thick at the corners as on the flats.",
+      check: [
+        "Section a corner: the inside corner is round (R1.5), and the wall there is 2.5 like everywhere else",
+        "The fillet must be clearly larger than the wall: equal and the shell fails, smaller and the inside corners go sharp",
+        "The top is open, and its rim has no fillet",
+        "The fillet comes before the shell in the feature tree; the other way round is box B, with thinner corners",
+      ],
+    },
+  ),
+  box_shell_first: byLocale<Idea>(
+    {
+      order: [
+        "同样的 60 × 40 矩形，拉伸 30",
+        "先抽壳：壁厚 2.5，去掉顶面。这时边都是尖的，内腔的角也是尖的",
+        "再给外侧竖边和底边倒 R4：只圆了外面，转角处的壁变薄",
+        "结论：要壁厚均匀，外圆角放在抽壳之前（小盒子 A 的做法）",
+      ],
+      prompt:
+        "建一个 60 × 40 × 30 的开口小盒，Z 朝上：上视基准面画矩形、中心在原点，拉伸 30；先给四条竖边和底面四条边倒 R4，再抽壳，壁厚 2.5，去掉顶面。不要先抽壳再倒外圆角：那样转角处的壁会变薄。",
+      check: [
+        "剖开量转角：先抽壳后圆角时，竖边处的壁只剩约 1.9（4 − 1.41 × 1.5），底面三边交汇的角只剩约 1.4，都比 2.5 薄",
+        "圆角越大、壁越薄，转角越容易被吃穿；有时结果看起来正常，其实内外表面互相穿过，要让 agent 做自相交检查",
+        "特征树里圆角应该排在抽壳前面",
+      ],
+    },
+    {
+      order: [
+        "The same 60 × 40 rectangle, extruded 30",
+        "Shell it first: 2.5 walls, the top removed. The edges are still sharp, so the inside corners are sharp too",
+        "Then fillet the outside vertical and bottom edges R4: only the outside gets round, and the walls thin at the corners",
+        "The lesson: for an even wall, fillet the outside before the shell (box A's way)",
+      ],
+      prompt:
+        "Build an open box 60 × 40 × 30, Z up: sketch the rectangle on the Top plane centered on the origin and extrude it 30; fillet the four vertical edges and the four bottom edges R4, then shell it with 2.5 walls, removing the top face. Don't shell first and fillet the outside after: the walls get thinner at the corners that way.",
+      check: [
+        "Section a corner: shelled first and filleted after, the wall is down to about 1.9 at the vertical edges (4 − 1.41 × 1.5) and about 1.4 where three edges meet at the bottom, both thinner than 2.5",
+        "Bigger fillets and thinner walls eat through the corners sooner; sometimes the result looks fine but its inside and outside surfaces cross, so have the agent check for self-intersection",
+        "In the feature tree, the fillet should come before the shell",
+      ],
+    },
+  ),
+  keycap: byLocale<Idea>(
+    {
+      order: [
+        "上视基准面画 18 × 18 的底面；在高 8 的基准面上画 12.5 × 14 的顶面",
+        "直纹放样连成四个斜面，斜面自带拔模",
+        "用 R35 的球从顶面切出浅碟，碟口 Ø11；球的极点不要落在碟中心",
+        "抽壳：壁厚 1.5，打开底面，顶板跟着碟面一样厚",
+        "离底面 1 画轴座截面，拉伸到顶板下表面再多 0.3；最后顶面四边倒 R0.6",
+      ],
+      prompt:
+        "建一个 1u 机械键盘键帽，Z 朝上：上视基准面画 18 × 18 的底面，在高 8 的偏移基准面上画 12.5 × 14 的顶面，两张草图顶点数一样，直纹放样成外形；用半径 35 的球从顶面切出碟口 Ø11 的浅碟，球的极点不要落在碟的中心；抽壳，壁厚 1.5，去掉底面；离底面 1 画 Ø5.5 的圆减掉 4 × 1.17 的十字，向上拉伸到顶板下表面再多伸 0.3，和顶板合成一体；最后顶面四条边倒 R0.6。尺寸都做成参数。",
+      check: [
+        "剖开看：顶板沿着碟面也是 1.5 厚，不是中间厚四周薄",
+        "轴座和顶板是一个实体，中间没有一圈缝：顶板下表面是球面，离中心越远越高",
+        "碟很浅：碟口 Ø11 时，R25 深约 0.6，R50 只有约 0.3；碟没有切到顶面边缘",
+        "顶边圆角没有伸进碟面；放样没有扭成麻花（两张草图顶点数一样）",
+      ],
+    },
+    {
+      order: [
+        "Sketch the 18 × 18 base on the Top plane, and the 12.5 × 14 top on a plane 8 up",
+        "Loft them with ruled sides: the sloped sides are their own draft",
+        "Cut a shallow dish from the top with an R35 sphere, Ø11 across; keep the sphere's pole off the dish's center",
+        "Shell it: 1.5 walls, the bottom open; the top plate follows the dish at the same thickness",
+        "Sketch the stem's section 1 up from the bottom and extrude it to the underside of the top plus 0.3; fillet the four top edges R0.6 last",
+      ],
+      prompt:
+        "Build a 1u mechanical keycap, Z up: sketch an 18 × 18 base on the Top plane and a 12.5 × 14 top on an offset plane 8 up, both sketches with the same number of corners, and loft them with ruled sides; cut a shallow dish Ø11 across into the top with a sphere of radius 35, its pole away from the dish's center; shell it with 1.5 walls, removing the bottom face; 1 up from the bottom, sketch a Ø5.5 circle minus a 4 × 1.17 cross and extrude it up to the underside of the top plate plus 0.3, merged with the plate; finally fillet the four top edges R0.6. Make every size a parameter.",
+      check: [
+        "Section it: the top plate is 1.5 thick along the dish too, not thick in the middle and thin at the sides",
+        "The stem and the top plate are one solid with no gap ring between them: the plate's underside is a sphere, higher the further out you go",
+        "The dish is shallow: Ø11 across, about 0.6 deep at R25 and about 0.3 at R50; it doesn't reach the top's edges",
+        "The top edge fillet doesn't run into the dish, and the loft isn't twisted (the two sketches have the same number of corners)",
+      ],
+    },
+  ),
+  gear: byLocale<Idea>(
+    {
+      order: [
+        "各个圆都由模数 m 和齿数 z 算：分度圆 m × z，齿顶比分度圆高一个 m，齿根低 1.25 m；草图只画齿根圆，其余画成构造线",
+        "拉伸齿宽 8，得到轮坯",
+        "在顶面画一个渐开线齿（压力角 20°），拉伸一个齿宽并合并，齿脚伸进齿根圆一点",
+        "圆周阵列成 z 个",
+        "轴孔取分度圆的 0.4 倍左右、贯穿；最后孔口和齿顶倒角",
+      ],
+      prompt:
+        "建一个直齿圆柱齿轮，Z 朝上：模数 m=1.5、齿数 z=18、压力角 20°、齿宽 8 都做成参数，分度圆、齿顶圆、齿根圆都用 m 和 z 的公式算，不要写死数字。先拉出齿根圆柱，再画一个渐开线齿廓，拉伸一个齿宽并和轮坯合并，齿脚伸进齿根圆一点；绕 Z 轴圆周阵列成 z 个；中心打一个约 0.4 倍分度圆的贯穿轴孔（m=1.5、z=18 时是 Ø11）；最后孔口倒 C0.5，齿顶两端倒小角。",
+      check: [
+        "直径对不对：分度圆 m × z = 27，齿顶圆 m × (z + 2) = 30，齿根圆 m × (z − 2.5) = 23.25",
+        "所有齿和轮坯是一个实体：没合并的话会是好几个实体",
+        "把 z 改成 24：分度圆变成 36，齿数和轴孔（约 Ø14）都跟着变",
+        "齿数少于 17 时，真实加工会根切掉齿根一部分；模型里是理论齿形，要做真零件得让 agent 说明这一点",
+      ],
+    },
+    {
+      order: [
+        "Every circle comes from the module m and the tooth count z: the pitch circle is m × z, the tips one m above it, the roots 1.25 m below; the sketch draws only the root circle, the rest as construction",
+        "Extrude it 8 thick: the blank",
+        "On the top, sketch one involute tooth (20° pressure angle), extrude it one face width and merge it, its foot reaching a little into the root circle",
+        "Pattern it z times around the axis",
+        "A through bore about 0.4 × the pitch circle; chamfer the bore and the tooth tips last",
+      ],
+      prompt:
+        "Build a spur gear, Z up: module m=1.5, z=18 teeth, 20° pressure angle and an 8 face width as parameters, with the pitch, tip and root circles computed from m and z, not typed in as numbers. Extrude the root cylinder first, then sketch one involute tooth, extrude it one face width merged with the blank, its foot reaching a little into the root circle; pattern it z times around Z; bore a through hole at the center about 0.4 × the pitch diameter (Ø11 at m=1.5, z=18); finally chamfer the bore C0.5 and break the tooth tips.",
+      check: [
+        "The diameters: pitch m × z = 27, tip m × (z + 2) = 30, root m × (z − 2.5) = 23.25",
+        "The teeth and the blank are one solid: unmerged, you get several",
+        "Set z to 24: the pitch circle becomes 36, and the teeth and the bore (about Ø14) follow",
+        "Below 17 teeth, real cutting undercuts the tooth roots; the model has the theoretical form, so for a real part have the agent say so",
+      ],
+    },
+  ),
 }

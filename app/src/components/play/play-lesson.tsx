@@ -37,7 +37,9 @@ export function PlayLesson({ def }: { def: AnyDef }) {
   const [state, setState] = React.useState<unknown>(null)
   const ctrl = React.useRef<LessonController<unknown> | null>(null)
   const viewer = React.useRef<Viewer | null>(null)
-  const timers = React.useRef<number[]>([])
+  /** The step's demo beats still to come; while paused from the bar they wait in `held` with the time they had left. */
+  const beats = React.useRef<{ id: number; due: number; fn: () => void }[]>([])
+  const held = React.useRef<{ left: number; fn: () => void }[]>([])
   const [still] = React.useState(prefersReducedMotion)
   /** The step whose change is on screen (the end card keeps the last one's). */
   const entered = React.useRef(-1)
@@ -66,36 +68,62 @@ export function PlayLesson({ def }: { def: AnyDef }) {
 
   React.useEffect(() => markVisited(def.codes[0]), [def])
 
+  const beat = React.useCallback((ms: number, fn: () => void) => {
+    const b = { id: 0, due: performance.now() + ms, fn }
+    b.id = window.setTimeout(() => {
+      beats.current = beats.current.filter((x) => x !== b)
+      fn()
+    }, ms)
+    beats.current.push(b)
+  }, [])
+  /** Drop every beat still to come (a new step, or the learner taking over). */
+  const dropBeats = React.useCallback(() => {
+    for (const b of beats.current) window.clearTimeout(b.id)
+    beats.current = []
+    held.current = []
+  }, [])
+  /** Paused from the bar: the beats wait, so the scene doesn't move on under a paused voice. */
+  const holdBeats = React.useCallback(() => {
+    const now = performance.now()
+    held.current = [...held.current, ...beats.current.map((b) => ({ left: Math.max(0, b.due - now), fn: b.fn }))]
+    for (const b of beats.current) window.clearTimeout(b.id)
+    beats.current = []
+  }, [])
+  const resumeBeats = React.useCallback(() => {
+    const waiting = held.current
+    held.current = []
+    for (const h of waiting) beat(h.left, h.fn)
+  }, [beat])
+  /** Where the playback is, for a timer that fires later (the end card's framing). */
+  const atEnd = React.useRef(false)
+
   /** Enter a step and act it out; the end card shows the last step's result. */
   const onStep = React.useCallback(
     (i: number) => {
-      for (const id of timers.current) window.clearTimeout(id)
-      timers.current = []
+      dropBeats()
+      atEnd.current = i >= count
       const c = ctrl.current
       if (!c) return
       const n = Math.min(i, count - 1)
       // The end card: the finished part, framed whole (a narrow screen crops the last step's view).
-      const frame = () => i >= count && viewer.current && void viewer.current.fit(viewer.current.content, { padding: 1.3 })
+      const frame = () => atEnd.current && viewer.current && void viewer.current.fit(viewer.current.content, { padding: 1.3 })
       // Played on from the last step to the end card: its result is already there.
       if (i >= count && entered.current === n) return frame()
       entered.current = n
       c.enter(n)
       // A step's beats keep pace with the playing speed; with reduced motion they land at once (the step's result).
-      const after = (ms: number, fn: () => void) => void timers.current.push(window.setTimeout(fn, still ? 0 : ms / speed.current))
+      const after = (ms: number, fn: () => void) => beat(still ? 0 : ms / speed.current, fn)
       const at = (frac: number, fn: () => void) => after(frac * secondsRef.current(n) * 1000, fn)
       def.steps[n].show?.({ s: c.state, c, after, at })
-      // Jumped straight to the end: once the last step has played its change.
-      if (i >= count) after(1500, frame)
+      // Jumped straight to the end: once the last step has played its change (a plain timer: arriving at the end stops playing, and that mustn't hold it).
+      if (i >= count) window.setTimeout(frame, still ? 0 : 1500)
     },
-    [def, count, still],
+    [def, count, still, beat, dropBeats],
   )
-  React.useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), [])
+  React.useEffect(() => () => beats.current.forEach((b) => window.clearTimeout(b.id)), [])
 
   /** The learner reaches in: the step's demo stops where it is (its later beats would undo what they do), and playing pauses. */
-  const takeOver = React.useCallback(() => {
-    for (const id of timers.current) window.clearTimeout(id)
-    timers.current = []
-  }, [])
+  const takeOver = dropBeats
 
   const pb = usePlayback({ count, hasEnd: true, seconds, onStep })
   useStepAudio(pb, clips, muted)
@@ -103,6 +131,13 @@ export function PlayLesson({ def }: { def: AnyDef }) {
   React.useEffect(() => {
     speed.current = pb.speed
   }, [pb.speed])
+  // Pausing holds the step's demo where it is; playing again picks it up.
+  const wasPlaying = React.useRef(false)
+  React.useEffect(() => {
+    if (wasPlaying.current && !pb.playing) holdBeats()
+    if (!wasPlaying.current && pb.playing) resumeBeats()
+    wasPlaying.current = pb.playing
+  }, [pb.playing, holdBeats, resumeBeats])
   const [started, setStarted] = React.useState(false)
 
   const onReady = React.useCallback(
