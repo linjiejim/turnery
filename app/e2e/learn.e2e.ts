@@ -116,7 +116,8 @@ test.describe("学习栏目", () => {
     await input.fill("马克杯")
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL(/\/learn\/teardown\/mug$/)
-    // From a full-screen page too.
+    // From a full-screen page too, once it has rendered: it binds ⌘K itself, and the address changes before it mounts.
+    await expect(page.getByRole("button", { name: "目录" })).toBeVisible()
     await page.keyboard.press("ControlOrMeta+k")
     await expect(page.getByRole("dialog", { name: "搜索" })).toBeVisible()
     await page.getByRole("dialog", { name: "搜索" }).getByRole("combobox").fill("术语表")
