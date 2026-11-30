@@ -32,20 +32,23 @@ npm start          # 打开 Turnery
 
 - Electron 的二进制从 GitHub 下载，本机直连慢时用上面的镜像；`NODE_USE_ENV_PROXY=1` 让 Node 的 fetch 走 `https_proxy`。
 - `npm run dev`：窗口走 Vite 开发服务器（热更新），主进程和引擎改了要重新运行。
-- `npm run dist`：打包成 `release/mac-arm64/Turnery.app`，再由 `scripts/release.mjs` 签上临时签名（ad hoc），在 `release/upload/` 里做出 dmg 和更新用的 zip。本机打的包不生成更新清单，也不会推送给已安装的 App。
+- `npm run dist`：打包成 `release/mac-arm64/Turnery.app`，再由 `scripts/release.mjs` 签上临时签名（ad hoc），在 `release/upload/` 里做出 dmg、更新用的 zip 和更新源。本机打的包不生成更新清单，也不会推送给已安装的 App。
 
 ## 下载安装和更新
 
 从 [GitHub Releases](https://github.com/linjiejim/turnery/releases/latest) 下载 `Turnery-<版本>-arm64.dmg`（Intel Mac 选 `x64`），把 Turnery 拖进「应用程序」。Turnery 没有 Apple 签名，第一次打开时 macOS 会拦一下：到「系统设置 → 隐私与安全性」点「仍要打开」。也可以在终端运行 `xattr -dr com.apple.quarantine /Applications/Turnery.app`。
 
-装好以后 Turnery 会自己更新：启动 15 秒后检查一次，之后每 6 小时检查一次。它读取最新 release 里的 `turnery-update.json`，在后台下载这台机器对应的 zip，校验大小、SHA-256 和签名（公钥内置在 App 里，`desktop/src/update/public-key.ts`），解压到 App 旁边的隐藏文件夹 `.turnery-update/`。下载好以后，标题栏出现「重启以更新到 x.y.z」；不点也没关系，下次退出 Turnery 时会换上新版本。
+装好以后 Turnery 会自己更新：启动 15 秒后检查一次，之后每 6 小时检查一次。下载好以后，标题栏出现「重启以更新到 x.y.z」；不点也没关系，下次退出 Turnery 时会换上新版本。怎么下载取决于这份 App 的代码签名（启动时判断一次，见 [spec](../docs/specs/2026-11-30-squirrel-delta-updates.md)）：
+
+- 有团队签名的 App 用 Electron 自带的更新器（Squirrel.Mac）。它读最新 release 里的 `turnery-feed-darwin-<架构>.json`；更新源里有从当前版本出发的增量包，就只下增量（只含改动，通常几 MB），没有或增量出了任何问题，就下完整 zip。下载断了，下次检查时接着下。新 App 的代码签名要满足当前 App 的签名要求才装；这样的 App 不会退回下面那种方式。
+- 其他 App（ad hoc 签名的，比如 0.14.x）读 `turnery-update.json`，下载这台机器对应的 zip，校验大小、SHA-256 和签名（公钥内置在 App 里，`desktop/src/update/public-key.ts`），解压到 App 旁边的隐藏文件夹 `.turnery-update/`。
 
 - 菜单 Turnery → 检查更新…：立即检查，结果会提示出来（已是最新、正在下载、失败原因）。
 - 更新后第一次打开，右上角会说几秒「已更新到 x.y.z · 查看更新内容」；点「查看更新内容」列出从你原来那一版之后每一版改了什么。菜单 Turnery → 查看更新内容… 列出全部。更新内容打包在 App 里（`desktop/CHANGELOG.zh-CN.md`，跟随窗口的语言）；第一次安装不提示。
 - 菜单 Turnery → 自动检查更新：取消勾选后就不再自动检查，设置存在 `~/.turnery/settings.json`。
 - 只有放在可写位置的 Turnery.app 能自动更新：直接从 dmg 里运行不行，被 macOS 隔离运行（App Translocation）时也不行，检查更新会说明原因。
-- 下载走 Chromium 的网络栈，跟随系统代理。
-- 测试时可以用环境变量 `TURNERY_UPDATE_URL` 指向另一份清单；签名照样要校验。
+- 下载跟随系统代理（清单和更新源走 Chromium 的网络栈，Squirrel 的下载走 macOS 的）。Squirrel 不报下载进度，所以它下载时不显示百分比。
+- 测试时可以用环境变量 `TURNERY_UPDATE_URL` 指向另一份清单、`TURNERY_FEED_URL` 指向另一份更新源；签名照样要校验。
 
 ### 发布
 
@@ -59,8 +62,10 @@ npm start          # 打开 Turnery
    ```
 2. 把两份草稿改成用的人看得懂的话：一条说一件事，放进对的组，删掉用的人感觉不到的；不写提交号、PR 号、模块名、重构。只有网站才有的改动用「网站：」（Website:）开头，或者删掉。两份文件的版本、分组、条数一一对应（`app/src/tests/unit/release-notes.test.ts`）。
 3. 把 `desktop/package.json` 的 `version`（同时改 `package-lock.json` 顶部的版本）改成草稿的版本号，和更新内容一起提交为 `chore(turnery): <版本>`，合并进 main。`package.json` 的版本号在任一份文件里没有对应的一节，CI 就会失败。
-4. 推送 `turnery-v<版本>` tag。工作流 `.github/workflows/turnery-release.yml` 会核对 tag 和版本号是否一致，然后在 macOS 上构建 arm64 和 x64 两个包，签名并打包，建一个草稿 release，上传 dmg、zip 和 `turnery-update.json`。草稿的说明是这一版的那一节，先英文、后中文，最后是下载说明；`turnery-update.json` 带同样的 `notes`（签名不覆盖它）。这一版没有对应的一节时，从提交起草，运行记录里留一条警告：发布前改好。已经存在的 release 不覆盖它的说明。
+4. 推送 `turnery-v<版本>` tag。工作流 `.github/workflows/turnery-release.yml` 会核对 tag 和版本号是否一致，然后在 macOS 上构建 arm64 和 x64 两个包，签名并打包，建一个草稿 release，上传 dmg、zip、`turnery-update.json` 和两份 `turnery-feed-darwin-*.json`。草稿的说明是这一版的那一节，先英文、后中文，最后是下载说明；`turnery-update.json` 带同样的 `notes`（签名不覆盖它）。这一版没有对应的一节时，从提交起草，运行记录里留一条警告：发布前改好。已经存在的 release 不覆盖它的说明。
 5. 检查草稿，然后发布，并设为 latest：`gh release edit turnery-v<版本> --draft=false --latest`。已安装的 App 只读最新一个已发布的 release，发布这一步才算推送了更新。这个仓库的 latest release 只留给 Turnery 用。
+
+增量包不由工作流生成：它必须用上一版发布出去时一模一样的包和这一版的包来做，所以在拿得到最终那两个包的地方做。`node scripts/release.mjs --keep-signature --delta-from <目录>`（`<目录>` 里放上一版的 `mac-arm64/Turnery.app` 和 `mac/Turnery.app`）会保留包上已有的团队签名，用 Sparkle 的 `BinaryDelta`（版本固定在 `scripts/binary-delta.mjs` 里）给每个架构做一个增量包，先套用一遍、确认能逐文件还原出新包，不超过 zip 一半才写进更新源。只给上一个版本做增量包；更早的版本下完整 zip。
 
 更新内容要在打 tag 之前改在 CHANGELOG 里，不要只改草稿：App 里显示的是打包时的那一份。已经发布的那一节不再改，写错了就在下一版里说。
 

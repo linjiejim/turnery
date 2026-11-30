@@ -1,5 +1,6 @@
 # Turnery (desktop/) releases. Push a tag like turnery-v0.2.0: this builds Turnery.app for Apple silicon
-# and Intel, signs it ad hoc, and opens a draft release with the two dmgs, the two update zips and
+# and Intel, signs it ad hoc, and opens a draft release with the two dmgs, the two update zips, the two
+# update feeds (turnery-feed-darwin-*.json, read by team-signed builds; no deltas here, see desktop/README.md) and
 # turnery-update.json (signed with the update key, secret TURNERY_UPDATE_KEY; the old name ARBOR_UPDATE_KEY is still read). Publish the draft by
 # hand: installed copies read turnery-update.json from this repository's latest published release,
 # so publishing is what ships the update. Keep "latest" for Turnery (the site has no releases).

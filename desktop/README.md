@@ -32,20 +32,23 @@ npm start          # opens Turnery
 
 - The Electron binary is downloaded from GitHub; the mirrors above are for when a direct connection is slow. `NODE_USE_ENV_PROXY=1` makes Node's fetch use `https_proxy`.
 - `npm run dev`: the window is served by the Vite dev server (hot reload). After changing the main process or the engine, run it again.
-- `npm run dist`: packages `release/mac-arm64/Turnery.app`, then `scripts/release.mjs` signs it ad hoc and makes the dmg and the update zip in `release/upload/`. A local build writes no update manifest and is never pushed to installed apps.
+- `npm run dist`: packages `release/mac-arm64/Turnery.app`, then `scripts/release.mjs` signs it ad hoc and makes the dmg, the update zip and the update feed in `release/upload/`. A local build writes no update manifest and is never pushed to installed apps.
 
 ## Download, install and update
 
 Download `Turnery-<version>-arm64.dmg` from [GitHub Releases](https://github.com/linjiejim/turnery/releases/latest) (`x64` for an Intel Mac) and drag Turnery to Applications. Turnery is not signed by Apple, so macOS blocks it the first time you open it: go to System Settings → Privacy & Security and click “Open Anyway”. Or run `xattr -dr com.apple.quarantine /Applications/Turnery.app` in a terminal.
 
-Once installed, Turnery updates itself: it checks 15 seconds after launch and then every 6 hours. It reads `turnery-update.json` from the latest release, downloads the zip for this machine in the background, verifies its size, SHA-256 and signature (the public key is built into the app, `desktop/src/update/public-key.ts`), and unpacks it into a hidden folder `.turnery-update/` next to the app. When the download is ready, the title bar shows “Restart to update to x.y.z” (重启以更新到 x.y.z). You don't have to click it: the new version goes in the next time you quit Turnery.
+Once installed, Turnery updates itself: it checks 15 seconds after launch and then every 6 hours. When the download is ready, the title bar shows “Restart to update to x.y.z” (重启以更新到 x.y.z). You don't have to click it: the new version goes in the next time you quit Turnery. How it downloads depends on the copy's code signature (decided once at launch, [spec](../docs/specs/2026-11-30-squirrel-delta-updates.md)):
+
+- A copy signed by a team uses Electron's own updater (Squirrel.Mac). It reads `turnery-feed-darwin-<arch>.json` from the latest release; when the feed offers a delta from the running version it downloads only that (the changes, usually a few MB), and otherwise, or when anything about the delta fails, the full zip. An interrupted download resumes at the next check. It installs the new app only if its code signature satisfies the running one's; such a copy never falls back to the second way.
+- Any other copy (ad hoc, like the 0.14.x builds) reads `turnery-update.json`, downloads the zip for this machine, verifies its size, SHA-256 and signature (the public key is built into the app, `desktop/src/update/public-key.ts`), and unpacks it into a hidden folder `.turnery-update/` next to the app.
 
 - Menu Turnery → “Check for updates…” (检查更新…): checks now and tells you the result (up to date, downloading, or why it failed).
 - The first launch after an update says “Updated to x.y.z · See what’s new” (已更新到 x.y.z · 查看更新内容) for a few seconds; “See what’s new” lists what changed in every version since the one you had. Menu Turnery → “What’s new…” (查看更新内容…) shows all of it. The notes are built into the app (`desktop/CHANGELOG.md`, in the window's language); a first install says nothing.
 - Menu Turnery → “Check for updates automatically” (自动检查更新): untick it to stop the automatic checks. The setting is stored in `~/.turnery/settings.json`.
 - Only a Turnery.app in a writable location can update itself: not when it runs straight from the dmg, and not when macOS runs it in isolation (App Translocation). Checking for updates tells you why.
-- Downloads go through Chromium's network stack and follow the system proxy.
-- For testing, the environment variable `TURNERY_UPDATE_URL` points to another manifest; the signature is still verified.
+- Downloads follow the system proxy (Chromium's network stack for the manifest and the feed, macOS's for Squirrel's downloads). Squirrel doesn't report progress, so its download shows no percentage.
+- For testing, the environment variable `TURNERY_UPDATE_URL` points to another manifest and `TURNERY_FEED_URL` to another feed; signatures are still verified.
 
 ### Releasing
 
@@ -59,8 +62,10 @@ What changed is written once, in [`CHANGELOG.md`](CHANGELOG.md) and its Chinese 
    ```
 2. Edit both drafts into plain words for the people using the app: one thing per line, in the right group, nothing they wouldn't notice; no commit or PR numbers, module names or refactors. Changes only the website sees start with “Website:” (网站：) or go. The two files keep the same versions, groups and number of items (`app/src/tests/unit/release-notes.test.ts`).
 3. Change `version` in `desktop/package.json` (and the version at the top of `package-lock.json`) to the one drafted, commit it with the notes as `chore(turnery): <version>`, and merge into main. CI fails when the version in `package.json` has no section in either file.
-4. Push the tag `turnery-v<version>`. The workflow `.github/workflows/turnery-release.yml` checks that the tag matches the version, then builds the arm64 and x64 packages on macOS, signs and packages them, creates a draft release and uploads the dmgs, the zips and `turnery-update.json`. The draft's notes are the version's section, English then Chinese, then the download line; `turnery-update.json` carries the same notes (the signatures don't cover them). A version without a section is drafted from the commits, with a warning on the run: fix it before publishing. A release that already exists keeps its notes.
+4. Push the tag `turnery-v<version>`. The workflow `.github/workflows/turnery-release.yml` checks that the tag matches the version, then builds the arm64 and x64 packages on macOS, signs and packages them, creates a draft release and uploads the dmgs, the zips, `turnery-update.json` and the two `turnery-feed-darwin-*.json`. The draft's notes are the version's section, English then Chinese, then the download line; `turnery-update.json` carries the same notes (the signatures don't cover them). A version without a section is drafted from the commits, with a warning on the run: fix it before publishing. A release that already exists keeps its notes.
 5. Check the draft, then publish it and mark it latest: `gh release edit turnery-v<version> --draft=false --latest`. Installed apps read only the latest published release, so the update goes out at this step. The latest release of this repository is reserved for Turnery.
+
+Deltas aren't made by the workflow: a delta has to be made from the previous release's bundles exactly as they shipped and this release's, so it is made where the final bundles are. `node scripts/release.mjs --keep-signature --delta-from <dir>` (with the previous release's `mac-arm64/Turnery.app` and `mac/Turnery.app` in `<dir>`) keeps the bundles' existing team signature, makes a delta per architecture with Sparkle's `BinaryDelta` (pinned in `scripts/binary-delta.mjs`), applies it once to check it gives back the new bundle file for file, and offers it in the feed unless it is over half the zip. Only the previous version gets a delta; older copies download the zip.
 
 Correct the notes in the changelog before tagging, not in the draft: the app shows what it was built with. A published section doesn't change afterwards; say what was wrong in the next version's notes.
 
