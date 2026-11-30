@@ -8,8 +8,13 @@ import { LessonScene } from "./scene"
 
 /**
  * 6.2.4 「视线与可达范围」: a seated mannequin seen from the side (it faces +X), with its comfortable
- * viewing zones (from the eye) and reach envelopes (from the elbow and the shoulder). The learner drags
- * a screen and two controls; colour says how comfortable each one is, for the person shown.
+ * viewing zones (from the eye) and reach envelopes (from the elbow and the shoulder). A screen and two
+ * controls are placed; colour says how comfortable each one is, for the person shown.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * from scratch (so it can jump back as well as on), the demo moves (`moveTo`, tagged per item and
+ * guarded by `gen`) act each step out, and the learner's sliders and drag dots take over from a demo
+ * of the same item. Placed too far, an item fails in the scene: a red label says why.
  *
  * Angles: MIL-STD-1472G as quoted in the FAA's human factors design guidance (normal line of sight 15°
  * below horizontal; eye rotation alone: ±15° optimum around it, 40° up and 20° down at most) and the OSHA
@@ -21,6 +26,7 @@ import { LessonScene } from "./scene"
 export type Person = "f5" | "m50" | "m95"
 export type Status = "good" | "ok" | "bad"
 export type P2 = [number, number]
+export type Item = "screen" | "freq" | "occ"
 
 export type ReachState = {
   step: number
@@ -28,9 +34,11 @@ export type ReachState = {
   screen: P2
   freq: P2
   occ: P2
+  /** Mannequins the learner switched to themselves (the demo's switches don't count). */
   persons: Person[]
+  /** The learner moved something in this step (a drag dot or a slider). */
   moved: boolean
-  /** Step 2's guess answered: the viewing zones show. */
+  /** Step 1's viewing zones are showing (the demo, or the learner's guess, reveals them). */
   revealed: boolean
 }
 
@@ -89,6 +97,36 @@ export function screenView(p: Person, c: P2) {
   return { angle, dist, topAbove, status, osha: angle >= OSHA_ANGLE[0] && angle <= OSHA_ANGLE[1] && inRange }
 }
 
+/**
+ * What is wrong with the screen for this person, the worst first: behind the eye, beyond what the eyes
+ * can turn to, too near or too far, above the eyes, near the lower limit; then (OSHA) its top above the
+ * eyes. Null when nothing is.
+ */
+export type ScreenProblem = "behind" | "up" | "down" | "near" | "far" | "high" | "low" | "top"
+export function screenProblem(p: Person, c: P2): ScreenProblem | null {
+  const v = screenView(p, c)
+  if (c[0] <= bodyOf(p).eye[0]) return "behind"
+  if (v.angle > MAXV[1]) return "up"
+  if (v.angle < MAXV[0]) return "down"
+  if (v.dist < OSHA_DIST[0]) return "near"
+  if (v.dist > OSHA_DIST[1]) return "far"
+  if (v.angle > OPT[1]) return "high"
+  if (v.angle < OPT[0]) return "low"
+  if (v.topAbove > 0) return "top"
+  return null
+}
+
+export const SCREEN_PROBLEM: Record<ScreenProblem, string> = {
+  behind: t("在眼睛后面：看不到", "Behind the eyes: out of sight"),
+  up: t("太高：超出眼动范围，要仰头", "Too high: past eye rotation, the head tips back"),
+  down: t("太低：超出眼动范围，要低头", "Too low: past eye rotation, the head bends down"),
+  near: t("太近：人要往后仰", "Too close: you lean back"),
+  far: t("太远：人会往前探", "Too far: you crane forward"),
+  high: t("高过视线：要一直抬头", "Above eye level: head tilted back all the time"),
+  low: t("偏低：快到眼动范围的下限", "Low: near the limit of eye rotation"),
+  top: t("顶边高过眼睛", "Top of the screen above the eyes"),
+}
+
 export function reachOf(p: Person, c: P2) {
   const b = bodyOf(p)
   const fromElbow = Math.hypot(c[0] - b.elbow[0], c[1] - b.elbow[1])
@@ -101,11 +139,58 @@ export function reachOf(p: Person, c: P2) {
 export const freqOk = (p: Person, c: P2) => reachOf(p, c).status === "good"
 export const occOk = (p: Person, c: P2) => reachOf(p, c).status !== "bad"
 
-const START = { screen: [980, 1480] as P2, freq: [880, 760] as P2, occ: [1050, 1150] as P2 }
+/** Where things start (all out of place) and where the demos put them (steps counted from 0). */
+export const START = { screen: [980, 1480] as P2, freq: [880, 760] as P2, occ: [1050, 1150] as P2 }
+export const PLACED = {
+  /** Step 1: in the optimum zone for the P50 man. */
+  sight: [980, 1060] as P2,
+  /** Step 2: OSHA's spot for the P50 man (about 17° below, 700 mm away), and one too far (1150 mm). */
+  osha: [805, 1025] as P2,
+  far: [1230, 890] as P2,
+  /** Steps 3–5: the button in the P5 woman's normal area, the knob in her maximum reach (both fine for the P95 man too). */
+  freq: [420, 660] as P2,
+  occ: [640, 860] as P2,
+  /** Step 4: a knob only the P95 man reaches. */
+  occFar: [900, 1000] as P2,
+  /** Step 5: a screen right for the small woman only, then one that suits both ends. */
+  smallOnly: [790, 835] as P2,
+  both: [940, 930] as P2,
+}
 
-const initial = (): ReachState => ({ step: 0, person: "m50", screen: START.screen, freq: START.freq, occ: START.occ, persons: [], moved: false, revealed: false })
+/** Each step's starting point. */
+const STARTS: Pick<ReachState, "person" | "screen" | "freq" | "occ">[] = [
+  { person: "m50", ...START },
+  { person: "m50", ...START },
+  { person: "m50", ...START, screen: PLACED.sight },
+  { person: "f5", ...START },
+  { person: "m95", ...START, freq: PLACED.freq, occ: PLACED.occ },
+  { person: "f5", screen: PLACED.smallOnly, freq: PLACED.freq, occ: PLACED.occ },
+]
 
-type Item = "screen" | "freq" | "occ"
+const ITEMS: Item[] = ["screen", "freq", "occ"]
+
+/**
+ * What each step frames, side view: [x0, x1, z0, z1] in mm, wide enough for every mannequin the step
+ * shows (switching person doesn't move the camera): the figure; the viewing zones; the reach envelopes.
+ */
+const FRAMES: [number, number, number, number][] = [
+  [-80, 820, 0, 1480],
+  [-80, 1550, 0, 1800],
+  [-80, 1550, 0, 1800],
+  [-80, 1080, 0, 2080],
+  [-80, 1080, 0, 2080],
+  [-80, 1550, 0, 2080],
+]
+/** The side view, from a little in front and above. */
+const VIEW_DIR = new THREE.Vector3(0.22, -1, 0.16).normalize()
+
+const initial = (): ReachState => ({ step: 0, ...STARTS[0], persons: [], moved: false, revealed: false })
+
+/** Where on the floor plan an item may go (x forward from the seat back, z up from the floor). */
+const clampItem = (item: Item, p: P2): P2 => [
+  THREE.MathUtils.clamp(p[0], 150, 1700),
+  THREE.MathUtils.clamp(p[1], item === "screen" ? SCREEN.h / 2 + 20 : 80, 1900),
+]
 
 export class ReachVisionScene extends LessonScene<ReachState> {
   private body = new THREE.Group()
@@ -124,6 +209,8 @@ export class ReachVisionScene extends LessonScene<ReachState> {
     good: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }),
     ok: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide }),
   }
+  /** Bumped on every enter(): a demo of the step before must not write into this one. */
+  private gen = 0
 
   constructor(v: Viewer, emit: (s: ReachState) => void) {
     super(v, emit, initial())
@@ -134,36 +221,89 @@ export class ReachVisionScene extends LessonScene<ReachState> {
   }
 
   enter(step: number) {
-    const s = this.state
-    const p: Partial<ReachState> = { step }
-    if (step === 0) Object.assign(p, { person: "m50" })
-    if (step === 1 || step === 2) Object.assign(p, { person: "m50" })
-    if (step === 1 && !s.moved) p.screen = START.screen
-    if (step === 3) Object.assign(p, { person: "f5" })
-    // Step 5 starts from a screen set right for the small woman only: too low for the big man.
-    if (step === 4) Object.assign(p, { person: "f5", screen: [790, 835], persons: s.persons.includes("f5") ? s.persons : [...s.persons, "f5"] })
-    this.set(p)
-    const dir = new THREE.Vector3(0.22, -1, 0.16).normalize()
-    const center = step === 0 ? new THREE.Vector3(420, 0, 780) : new THREE.Vector3(660, 0, 900)
-    const dist = step === 0 ? 3500 : 4900
-    const right = new THREE.Vector3().crossVectors(dir.clone().negate(), new THREE.Vector3(0, 0, 1)).normalize()
-    const target = center.clone().addScaledVector(right, -0.05 * dist)
-    this.v.flyTo(target.clone().addScaledVector(dir, dist), target, 800)
+    // The step's starting point, rebuilt from scratch (the lesson is played: it can jump back as well as on).
+    this.gen++
+    for (const tag of ITEMS) this.v.tweens.cancel(tag)
+    // What the learner switched to themselves stays.
+    this.set({ step, ...STARTS[step], persons: this.state.persons, moved: false, revealed: step === 2 || step === 5 })
+    this.frame(step)
   }
 
-  // ------------------------------------------------------------ actions
+  /**
+   * Fit the step's side-view box into the part of the view the overlays leave free: the chips and the
+   * readout panel at the top left, the subtitles and the play bar at the bottom. Sized for the viewport
+   * the lesson has (a phone's is short and narrow, and hides the panel).
+   */
+  private frame(step: number) {
+    const el = this.v.renderer.domElement
+    const w = el.clientWidth || 800
+    const h = el.clientHeight || 600
+    const phone = w < 640
+    // Pixels kept clear. Step 0's figure stands beside its readout panel (hidden on phones).
+    const m = { top: phone ? 76 : 56, bottom: phone ? 100 : 150, left: step === 0 && !phone ? 300 : 16, right: 16 }
+    const [x0, x1, z0, z1] = FRAMES[step]
+    const cam = this.v.camera
+    const tv = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)
+    const th = tv * cam.aspect
+    const freeH = Math.max(0.3, 1 - (m.top + m.bottom) / h)
+    const freeW = Math.max(0.3, 1 - (m.left + m.right) / w)
+    const d = Math.max((z1 - z0) / 2 / freeH / tv, (x1 - x0) / 2 / freeW / th) * 1.04
+    // Shift the target so the box's centre lands in the middle of the free part.
+    const up = ((m.bottom - m.top) / 2 / h) * 2 * d * tv
+    const right = ((m.left - m.right) / 2 / w) * 2 * d * th
+    const target = new THREE.Vector3((x0 + x1) / 2 - right, 0, (z0 + z1) / 2 - up)
+    this.v.flyTo(target.clone().addScaledVector(VIEW_DIR, d), target, 800)
+  }
 
-  setPerson(person: Person) {
+  // ------------------------------------------------------------ played
+
+  /** Played: an item glides to `to`. */
+  moveTo(item: Item, to: P2, ms = 900) {
+    const g = this.gen
+    const from = this.state[item]
+    this.v.tweens.run(
+      ms,
+      (k) => {
+        if (g !== this.gen) return
+        this.set({ [item]: [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k] } as Partial<ReachState>)
+      },
+      { tag: item },
+    )
+  }
+
+  /** Played and learner: the mannequin shown. Only the learner's own switches count for the 「试一试」. */
+  setPerson(person: Person, learner = true) {
     const s = this.state
-    this.set({ person, persons: s.persons.includes(person) ? s.persons : [...s.persons, person] })
+    this.set({ person, persons: learner && !s.persons.includes(person) ? [...s.persons, person] : s.persons })
   }
 
   reveal() {
     this.set({ revealed: true })
   }
 
+  // ------------------------------------------------------------ actions (the learner)
+
+  /** The learner places an item (a drag dot, a slider): a demo still moving it stops. */
   move(item: Item, p: P2) {
-    this.set({ [item]: p, moved: true } as Partial<ReachState>)
+    this.v.tweens.cancel(item)
+    this.set({ [item]: clampItem(item, p), moved: true } as Partial<ReachState>)
+  }
+
+  /** The screen centre's height above the floor, at the same distance forward. */
+  setScreenZ(z: number) {
+    this.move("screen", [this.state.screen[0], z])
+  }
+
+  /** The screen by its distance from the eye and its angle below horizontal eye level (OSHA's terms). */
+  setScreenPolar(dist: number, below: number) {
+    const e = bodyOf(this.state.person).eye
+    const a = THREE.MathUtils.degToRad(-below)
+    this.move("screen", [e[0] + dist * Math.cos(a), e[1] + dist * Math.sin(a)])
+  }
+
+  /** A control's distance forward from the seat back, at the same height. */
+  setX(item: "freq" | "occ", x: number) {
+    this.move(item, [x, this.state[item][1]])
   }
 
   // ------------------------------------------------------------ rendering
@@ -185,13 +325,12 @@ export class ReachVisionScene extends LessonScene<ReachState> {
     this.clear(this.items)
     this.clear(this.marks)
     this.buildBody(b)
-    const vision = (s.step === 1 && s.revealed) || s.step === 2 || s.step === 4
-    const reach = s.step >= 3
-    if (vision) this.visionZones(b)
-    if (reach) this.reachZones(b)
-    const showScreen = s.step >= 1 && s.step !== 3
+    const showScreen = s.step === 1 || s.step === 2 || s.step === 5
     const showControls = s.step >= 3
-    if (showScreen) this.screen(s.screen, screenView(s.person, s.screen).status, b)
+    const vision = showScreen && (s.step !== 1 || s.revealed)
+    if (vision) this.visionZones(b)
+    if (showControls) this.reachZones(b)
+    if (showScreen) this.screen(s.screen, b)
     if (showControls) {
       this.control(s.freq, reachOf(s.person, s.freq).status, "freq")
       this.control(s.occ, reachOf(s.person, s.occ).status, "occ")
@@ -310,15 +449,16 @@ export class ReachVisionScene extends LessonScene<ReachState> {
     this.zones.add(this.ray(e, 0, NLOS, R + 80))
     const tag = "font-sans"
     const at = (a: number, r: number) => new THREE.Vector3(e[0] + r * Math.cos((a * Math.PI) / 180), -40, e[1] + r * Math.sin((a * Math.PI) / 180))
-    this.marks.add(label(t("水平", "Horizontal"), at(0, R + 170), "border-transparent bg-transparent font-sans text-faint-foreground"))
-    this.marks.add(label(t("正常视线 −15°", "Normal line of sight −15°"), at(NLOS, R + 260), tag))
+    this.marks.add(label(t("水平", "Horizontal"), at(0, R + 110), "border-transparent bg-transparent font-sans text-faint-foreground"))
+    this.marks.add(label(t("正常视线 −15°", "Normal line of sight −15°"), at(NLOS, R + 60), tag))
     if (s.step === 1) {
       this.marks.add(label(t("最佳 ±15°", "Optimum ±15°"), at(OPT[0] + 3, R - 120), "border-scene-good font-sans"))
       this.marks.add(label(t("眼动最大范围", "Eye rotation limit"), at(MAXV[1] - 4, R - 160), "border-scene-modified font-sans"))
     }
     if (s.step === 2) {
-      // OSHA's preferred viewing distance.
+      // OSHA's preferred viewing distance, and its 15–20° band between them.
       for (const r of OSHA_DIST) this.zones.add(this.arc(e, -2, r, MAXV[0], MAXV[1]))
+      this.zones.add(this.sector(e, 3, OSHA_DIST[0], OSHA_DIST[1], OSHA_ANGLE[0], OSHA_ANGLE[1], this.fill.good))
       this.marks.add(label("500", at(MAXV[0] - 3, OSHA_DIST[0]), "border-transparent bg-transparent font-sans text-faint-foreground"))
       this.marks.add(label("1000 mm", at(MAXV[0] - 3, OSHA_DIST[1]), "border-transparent bg-transparent font-sans text-faint-foreground"))
     }
@@ -335,8 +475,10 @@ export class ReachVisionScene extends LessonScene<ReachState> {
     this.marks.add(label(t(`最大可达区 · 手臂 ${b.max.toFixed(0)}`, `Maximum reach · arm ${b.max.toFixed(0)}`), at(b.shoulder, b.max + 60, 68), "border-scene-modified font-sans"))
   }
 
-  /** The screen, facing the eye, on a thin stand. */
-  private screen(c: P2, st: Status, b: Body) {
+  /** The screen, facing the eye, on a thin stand; a label says what's wrong with where it is. */
+  private screen(c: P2, b: Body) {
+    const s = this.state
+    const st = screenView(s.person, c).status
     const g = new THREE.Group()
     const panel = new THREE.Mesh(new THREE.BoxGeometry(24, SCREEN.w, SCREEN.h), this.mats[st])
     const bezel = new THREE.Mesh(new THREE.BoxGeometry(4, SCREEN.w - 30, SCREEN.h - 30), this.chair)
@@ -351,6 +493,12 @@ export class ReachVisionScene extends LessonScene<ReachState> {
     this.items.add(this.cyl(new THREE.Vector3(c[0] + 26, 0, 0), new THREE.Vector3(c[0] + 26, 0, c[1]), 12, this.chair))
     // Line of sight to the centre.
     this.items.add(line([new THREE.Vector3(b.eye[0], -6, b.eye[1]), new THREE.Vector3(c[0], -6, c[1])], this.v.kit.sketchThin))
+    // What's wrong: in red when it's out of range, in amber when it's only marginal. The top edge is OSHA's, so only on its step.
+    const problem = screenProblem(s.person, c)
+    if (problem && (problem !== "top" || s.step === 2)) {
+      const cls = st === "bad" ? "border-destructive text-destructive font-sans" : "border-scene-modified font-sans"
+      this.marks.add(label(SCREEN_PROBLEM[problem], new THREE.Vector3(c[0] + 60, -SCREEN.w / 2 - 40, c[1] + SCREEN.h / 2 + 90), cls))
+    }
   }
 
   private control(c: P2, st: Status, which: "freq" | "occ") {
@@ -369,7 +517,11 @@ export class ReachVisionScene extends LessonScene<ReachState> {
     this.items.add(g)
     this.items.add(this.cyl(new THREE.Vector3(c[0], SIDE, 0), new THREE.Vector3(c[0], SIDE, c[1] - 40), 10, this.chair))
     const name = which === "freq" ? t("常用按键", "Frequent control") : t("偶尔用的旋钮", "Occasional knob")
-    this.marks.add(label(name, new THREE.Vector3(c[0] + 110, SIDE - 80, c[1] + 110), st === "good" ? "border-scene-good font-sans" : st === "ok" ? "border-scene-modified font-sans" : "border-destructive text-destructive font-sans"))
+    // Out of reach fails; a frequent control that needs the straight arm is only marginal.
+    const why = st === "bad" ? t(" · 够不着", " · out of reach") : st === "ok" && which === "freq" ? t(" · 要伸直手臂", " · needs the straight arm") : ""
+    this.marks.add(
+      label(name + why, new THREE.Vector3(c[0] + 110, SIDE - 80, c[1] + 110), st === "good" ? "border-scene-good font-sans" : st === "ok" ? "border-scene-modified font-sans" : "border-destructive text-destructive font-sans"),
+    )
   }
 
   /** A drag dot for an item, moving it in its side plane. */
@@ -390,8 +542,8 @@ export class ReachVisionScene extends LessonScene<ReachState> {
       const moveFn = (ev: PointerEvent) => {
         const hit = this.v.rayOnPlane(ev, plane)
         if (!hit || !start) return
-        const x = Math.round(Math.max(150, Math.min(1700, p0[0] + hit.x - start.x)) / 5) * 5
-        const z = Math.round(Math.max(item === "screen" ? SCREEN.h / 2 + 20 : 80, Math.min(1900, p0[1] + hit.z - start.z)) / 5) * 5
+        const x = Math.round((p0[0] + hit.x - start.x) / 5) * 5
+        const z = Math.round((p0[1] + hit.z - start.z) / 5) * 5
         this.move(item, [x, z])
       }
       const up = () => {
