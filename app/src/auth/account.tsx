@@ -52,12 +52,12 @@ export function AccountDialog() {
     auth.syncState === "syncing"
       ? t("正在同步…", "Syncing…")
       : auth.syncState === "offline"
-        ? t("暂时连不上，联网后自动补传", "Offline for now; it uploads once you're back online")
-        : t("已和云端同步", "Synced")
+        ? t("暂时连不上，联网后自动补传", "Offline for now. Changes upload when you're back online.")
+        : t("已与云端同步", "Synced")
   return (
     <Dialog open={auth.dialog === "account"} onOpenChange={(v) => !v && closeAccountDialog()}>
       <DialogContent size="sm">
-        <DialogHeader title={t("账号与进度同步", "Account and sync")} description={t(`当前账号：${displayName(user)}`, `Signed in as ${displayName(user)}`)} />
+        <DialogHeader title={t("账号与进度同步", "Account and progress sync")} description={t(`当前账号：${displayName(user)}`, `Signed in as ${displayName(user)}`)} />
         <DialogBody className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3 rounded-lg border bg-sunken px-3.5 py-3">
             <div className="min-w-0">
@@ -79,7 +79,7 @@ export function AccountDialog() {
             )}
           </p>
           <div className="flex items-center justify-between gap-3 rounded-lg border px-3.5 py-3">
-            <p className="min-w-0 text-caption text-muted-foreground">{t("改密码请到账号中心。", "Change your password at the account center.")}</p>
+            <p className="min-w-0 text-caption text-muted-foreground">{t("修改密码请到账号中心。", "Change your password in the account center.")}</p>
             <Button asChild variant="ghost" size="sm">
               <a href={accountCenterUrl()} target="_blank" rel="noreferrer">
                 {t("账号中心", "Account center")}

@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:account": "jim-learn-account",
+    "dev:account": "jim-learn-account vite",
     "build": "tsc -b && vite build && node scripts/prerender.mjs && node scripts/precompress.mjs",
     "lint": "oxlint",
     "preview": "vite preview",

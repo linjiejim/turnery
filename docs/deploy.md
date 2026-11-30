@@ -74,7 +74,7 @@ ssh jim-server 'ln -sfn /srv/turnery/releases/<sha7> /srv/turnery/current'
 
 同步的是 `done`：大纲编号、拆解的模型 id、工作台练习（`practice:<id>` 在账号中心记成 `practice/<id>`），各带完成时间。小测记录、到期复习、「上次看到哪」只留在本机。
 
-本地联调：`app/` 下另开一个终端跑 `npm run dev:account`（jim-learn 带的本地账号服务，零依赖，默认登记了 `http://localhost:5287`，数据存在 `app/.account.sqlite`），再 `VITE_ACCOUNT_BASE=http://127.0.0.1:8787 npm run dev`。
+本地开发：`npm run dev` 纯本地，不连账号服务。联调登录和同步用 `app/` 下的 `npm run dev:account`：它用 jim-learn 带的 `jim-learn-account` 起本地账号中心（<http://127.0.0.1:8787>，零依赖，已登记 `http://localhost:5287`，数据存在 `app/.account.sqlite`），再带着 `VITE_ACCOUNT_BASE` 跑 vite。
 
 ### Caddy
 

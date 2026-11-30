@@ -42,7 +42,7 @@ export const displayName = (user: PublicUser) => user.username || t("学习者",
 function tell(notice: AccountNotice) {
   switch (notice.type) {
     case "storage-blocked":
-      return notify.error(t("浏览器不让这个网站存数据，没法登录", "Your browser blocks this site's storage, so you can't sign in"))
+      return notify.error(t("浏览器禁止了本地存储，无法登录", "Your browser blocks local storage, so you can't sign in."))
     case "signed-in":
       return notice.synced
         ? notify.success(t("已登录，学习进度已同步", "Signed in. Your progress is synced."))
@@ -50,21 +50,20 @@ function tell(notice: AccountNotice) {
     case "link-expired":
       return notify.error(t("这个登录链接已失效，请重新登录", "This sign-in link has expired. Sign in again."))
     case "sign-in-failed":
-      return notify.error(
-        notice.error.status === 0
-          ? t("连不上账号服务，检查网络后重试", "Can't reach the account service. Check your connection and try again.")
-          : (notice.error.serverMessage ?? t("登录没成功，请重新登录", "Sign-in failed. Try again.")),
-      )
+      // The account center's own error text is Chinese only: say it in this page's language instead.
+      return notice.error.status === 0
+        ? notify.error(t("连不上账号中心，检查网络后重试", "Can't reach the account center. Check your connection and try again."))
+        : notify.error(t("登录失败，请重新登录", "Sign-in failed. Try again."))
     case "session-expired":
       return notice.during === "sync"
-        ? notify.warning(t("登录过期了，进度留在这台设备上", "Your sign-in expired. Progress stays on this device."))
-        : notify.warning(t("登录过期了，请重新登录", "Your sign-in expired. Sign in again."))
+        ? notify.warning(t("登录已过期，进度留在这台设备上", "Your sign-in expired. Progress stays on this device."))
+        : notify.warning(t("登录已过期，请重新登录", "Your sign-in expired. Sign in again."))
     case "synced":
       return notify.success(t("学习进度已同步", "Progress synced"))
     case "sync-failed":
-      return notify.error(t("同步没成功，检查网络后重试", "Sync failed. Check your connection and try again."))
+      return notify.error(t("同步失败，检查网络后重试", "Sync failed. Check your connection and try again."))
     case "signed-out-offline":
-      return notify.info(t("已退出登录，进度还在这台设备上", "Signed out. Progress stays on this device."))
+      return notify.info(t("已退出登录，进度留在这台设备上", "Signed out. Progress stays on this device."))
   }
 }
 

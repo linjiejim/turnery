@@ -131,13 +131,16 @@ describe("进度映射到账号中心", () => {
 })
 
 describe("登录与同步", () => {
-  it("没配账号服务时不显示登录，也不发请求", async () => {
-    const { api, store } = await load("/learn")
+  it("没配账号服务时不显示登录，也不发请求，进度照常存在本地", async () => {
+    const { api, store, progress } = await load("/learn")
     api.setAccountBaseForTest("")
     store.resetAuthForTest()
     await store.initAuth()
     expect(api.isSyncEnabled()).toBe(false)
+    progress.markDone("0.1.1")
+    expect(localDone()).toEqual(["0.1.1"])
     expect(fetch).not.toHaveBeenCalled()
+    expect(local.getItem("turnery:token")).toBeNull()
   })
 
   it("游客的进度在登录后并进账号，之后学完的逐项上传", async () => {
@@ -204,13 +207,29 @@ describe("登录与同步", () => {
     await page.store.initAuth()
     svc.offline.add("*")
     page.progress.markDone("2.1.2")
-    // the failed upload settles before the connection comes back
-    await new Promise((r) => setTimeout(r, 0))
+    expect(localDone()).toContain("2.1.2")
     expect(JSON.parse(local.getItem("turnery:progress-pending")!)).toHaveProperty("2.1.2")
     svc.offline.clear()
     win.fire("online")
     await vi.waitFor(() => expect(local.getItem("turnery:progress-pending")).toBeNull())
     expect(await serverDone("jim")).toContain("2.1.2")
+  })
+
+  it("打开时连不上账号中心：还是登录状态，照常能学，连上后补传", async () => {
+    let page = await load("/learn")
+    await page.store.startLogin()
+    page = await load(await signIn(navigations.pop()!, "jim"))
+    await page.store.initAuth()
+    svc.offline.add("*")
+    page = await load("/learn")
+    await page.store.initAuth()
+    expect(local.getItem("turnery:token"), "a dropped connection doesn't sign anyone out").not.toBeNull()
+    page.progress.markDone("3.1.1")
+    expect(localDone()).toContain("3.1.1")
+    await vi.waitFor(() => expect(local.getItem("turnery:progress-pending")).toContain("3.1.1"))
+    svc.offline.clear()
+    win.fire("online")
+    await vi.waitFor(async () => expect(await serverDone("jim")).toContain("3.1.1"))
   })
 
   it("退出登录：本地进度留着，再经账号中心退出", async () => {
