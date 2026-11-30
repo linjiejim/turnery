@@ -23,6 +23,9 @@ import * as THREE from "three"
  */
 export const BOX = { w: 120, d: 80, h: 64 }
 export type Radii = { rv: number; rt: number; rb: number }
+/** The three edge groups, by the radius that rounds them. */
+export type EdgeGroup = keyof Radii
+export const GROUPS: EdgeGroup[] = ["rv", "rt", "rb"]
 export type CornerMode = "roll" | "blend"
 export type CornerKind = "sphere" | "torus" | "crease" | "blend" | "sharp"
 
@@ -123,14 +126,16 @@ export type BoxMesh = {
 }
 
 /**
- * The box. Geometry groups: 0 ordinary faces, 1 corner patches (where the
- * top or bottom loop turns round a vertical edge).
+ * The box. Geometry groups: 0 flat faces, 1 and 2 the top and bottom corner
+ * patches (where that loop turns round a vertical edge), then the straight
+ * fillet strips of each edge group: 3 vertical, 4 top, 5 bottom.
  */
 export function buildBox(r: Radii, mode: CornerMode): BoxMesh {
   const pos: number[] = []
   const nor: number[] = []
   const plain: number[] = []
-  const patch: number[] = []
+  const patch: Record<"top" | "bottom", number[]> = { top: [], bottom: [] }
+  const strips: Record<EdgeGroup, number[]> = { rv: [], rt: [], rb: [] }
   const pieces = rows(r)
   const grids: RingPt[][][] = []
   for (const pc of pieces) {
@@ -143,7 +148,7 @@ export function buildBox(r: Radii, mode: CornerMode): BoxMesh {
         pos.push(q.p.x, q.p.y, q.p.z)
         nor.push(q.n.x, q.n.y, q.n.z)
       }
-    const isCornerPiece = pc[0].loop !== "wall"
+    const loop = pc[0].loop
     for (let j = 0; j < pc.length - 1; j++)
       for (let i = 0; i < cols; i++) {
         const i2 = (i + 1) % cols
@@ -151,9 +156,11 @@ export function buildBox(r: Radii, mode: CornerMode): BoxMesh {
         const b = start + j * cols + i2
         const c = start + (j + 1) * cols + i2
         const d = start + (j + 1) * cols + i
-        // Inside one corner's arc (not the straight run between corners).
+        // Inside one corner's arc (not the straight run between corners): on the wall that's a vertical
+        // fillet, above and below it's where the loop turns round one.
         const inArc = i % (K + 1) !== K
-        ;(isCornerPiece && inArc ? patch : plain).push(a, b, c, a, c, d)
+        const into = loop === "wall" ? (inArc ? strips.rv : plain) : inArc ? patch[loop] : loop === "top" ? strips.rt : strips.rb
+        into.push(a, b, c, a, c, d)
       }
   }
   // Caps.
@@ -181,9 +188,13 @@ export function buildBox(r: Radii, mode: CornerMode): BoxMesh {
   const g = new THREE.BufferGeometry()
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
   g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3))
-  g.setIndex([...plain, ...patch])
-  g.addGroup(0, plain.length, 0)
-  g.addGroup(plain.length, patch.length, 1)
+  const parts = [plain, patch.top, patch.bottom, strips.rv, strips.rt, strips.rb]
+  g.setIndex(parts.flat())
+  let at = 0
+  for (const [i, p] of parts.entries()) {
+    g.addGroup(at, p.length, i)
+    at += p.length
+  }
 
   // Lines.
   const soft: THREE.Vector3[][] = []
