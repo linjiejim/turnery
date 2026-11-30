@@ -27,6 +27,12 @@ import {
  * strays from the intent. Then: dragging the middle crown (who listens to
  * interior curves), matching curve sets to methods, loft order and section
  * direction (folds and twists), and too many slightly-off sections (ripples).
+ * Edge curves get a step of their own: a gap at a corner leaves no surface, and an edge shrunk to a
+ * point leaves a singular point where the structure lines crowd together.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * scratch (what the learner did themselves stays), and the `show*` / `*To` methods act it out; a
+ * tween from an earlier step (an older `gen`) never writes into this one.
  *
  * The panel: z = 8(1 − Y²) + 6(1 − X²) + c(1 − X²)(1 − Y²), X = x/60, Y = y/40.
  * Its end sections, side edges, middle section and spine are the input curves.
@@ -34,33 +40,53 @@ import {
 export type Method = "loft" | "sweep1" | "sweep2" | "network" | "edge"
 export const METHODS: Method[] = ["loft", "sweep1", "sweep2", "network", "edge"]
 
+/** The steps, in order. */
+export const STEP = { methods: 0, crown: 1, match: 2, edges: 3, order: 4, ripples: 5 } as const
+
 export type SfcState = {
   step: number
   method: Method
   crown: number
+  /** Methods the learner switched to themselves. */
   seen: Method[]
   crownChanged: boolean
   sawEdgeAfterCrown: boolean
-  /** Matching game: which curve set is shown, which are solved, the last pick. */
+  /** Matching game: which curve set is shown, which the learner has solved, the command picked for it. */
   set: number
   matched: boolean[]
   pick: Method | null
+  /** Edge curves: the gap left at one corner (mm), and the length of the far edge (0: shrunk to a point). */
+  gap: number
+  tip: number
   /** Loft order (section indices in the order picked) and each section's direction. */
   order: number[]
   flipped: boolean[]
-  sawBad: boolean
   clean: boolean
-  /** Ripples: 9 measured sections instead of 3. */
+  /** The learner picked the sections in order, all one way, by clicking them. */
+  pickedClean: boolean
+  /** Ripples: 9 measured sections instead of 3, each off by up to `err` mm. */
   many: boolean
-  sawMany: boolean
-  sawFew: boolean
+  err: number
 }
 
 const HX = 60
 const HY = 40
 const CROWN = 4
-const KEY_POS = new THREE.Vector3(150, -195, 135)
-const KEY_TARGET = new THREE.Vector3(0, 0, 6)
+/** The far edge's full length: the panel's width. */
+export const TIP = 2 * HY
+/** The measurement error the nine sections carry by default (± mm). */
+export const ERR = 0.5
+/** The loft orders the 「调一调」 offers: in turn, and B and C swapped. */
+export const ORDERS = { abcd: [0, 1, 2, 3], acbd: [0, 2, 1, 3] } as const
+export type OrderName = keyof typeof ORDERS
+/** The panel and a little headroom: what each step frames, from its own direction (fits any viewport's shape). */
+const PANEL = new THREE.Box3(new THREE.Vector3(-HX, -HY, 0), new THREE.Vector3(HX, HY, 22))
+const VIEW_DIR = {
+  key: new THREE.Vector3(150, -195, 129),
+  edges: new THREE.Vector3(70, -200, 188),
+  order: new THREE.Vector3(95, -215, 166),
+  ripples: new THREE.Vector3(120, -185, 114),
+}
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
@@ -258,6 +284,49 @@ export function curveSets(): CurveSet[] {
   return [network, sweep1, edge, loft, sweep2]
 }
 
+/** Picks that do build something from a set but throw some of its curves away ("set:method"). */
+const PARTLY = new Set(["0:loft", "0:sweep2", "2:loft", "4:sweep1"])
+
+export type Verdict = "fits" | "partly" | "wrong"
+
+export function verdictOf(cs: CurveSet, set: number, m: Method): Verdict {
+  if (m === cs.best || cs.also.includes(m)) return "fits"
+  return PARTLY.has(`${set}:${m}`) ? "partly" : "wrong"
+}
+
+// ------------------------------------------------------------------ edge curves: a gap, a collapsed edge
+
+/**
+ * The panel's four edges for edge curves, with a gap of `gap` mm at the far top corner (that edge's end
+ * lifted) and the far edge `tip` long: at 0 it has shrunk to a point and the patch is a triangle.
+ * With no gap they meet, and the result is a Coons patch: the inside a blend of the four edges.
+ */
+export function edgeLoop(gap: number, tip: number) {
+  const hw = tip / 2
+  const arch = (k: number) => 1 - (2 * k - 1) ** 2
+  const L = (v: number) => V(-HX, -HY + 2 * HY * v, 8 * arch(v))
+  const R = (v: number) => V(HX, (2 * v - 1) * hw, 8 * (hw / HY) * arch(v))
+  const B = (u: number) => V(-HX + 2 * HX * u, -HY + (HY - hw) * u, 6 * arch(u))
+  const T = (u: number) => V(-HX + 2 * HX * u, HY - (HY - hw) * u, 6 * arch(u) + gap * u * u)
+  const [c00, c10, c01, c11] = [L(0), R(0), L(1), R(1)]
+  const surf: Surf = (u, v) =>
+    B(u)
+      .multiplyScalar(1 - v)
+      .addScaledVector(T(u), v)
+      .addScaledVector(L(v), 1 - u)
+      .addScaledVector(R(v), u)
+      .addScaledVector(c00, -(1 - u) * (1 - v))
+      .addScaledVector(c10, -u * (1 - v))
+      .addScaledVector(c01, -(1 - u) * v)
+      .addScaledVector(c11, -u * v)
+  return { edges: [L, R, B, T], surf, corner: R(1), end: T(1), pole: R(0.5) }
+}
+
+/** The edges don't meet: the boundary isn't closed. */
+export const edgeOpen = (s: Pick<SfcState, "gap">) => s.gap > 0
+/** The far edge has shrunk to a point: a degenerate patch with a singular point. */
+export const edgePole = (s: Pick<SfcState, "gap" | "tip">) => !edgeOpen(s) && s.tip < 1
+
 // ------------------------------------------------------------------ loft order and ripples
 
 /** The sections for the order lesson: x = −60, −20, 20, 60, five control points across. */
@@ -271,10 +340,14 @@ const noise = (i: number, j: number) => {
   return (s - Math.floor(s)) * 2 - 1
 }
 
-function rippleSections(many: boolean) {
+/** Three clean sections, or nine measured ones: the inner seven each off by up to `err` mm. */
+function rippleSections(many: boolean, err: number) {
   const xs = many ? Array.from({ length: 9 }, (_, i) => -60 + 15 * i) : [-60, 0, 60]
-  return xs.map((x, i) => [-40, -20, 0, 20, 40].map((y, j) => V(x, y, intent(x, y, CROWN) + (many && i > 0 && i < 8 ? 0.45 * noise(i, j) : 0))))
+  return xs.map((x, i) => [-40, -20, 0, 20, 40].map((y, j) => V(x, y, intent(x, y, CROWN) + (many && i > 0 && i < 8 ? err * noise(i, j) : 0))))
 }
+
+/** Nine sections close together, with errors big enough to ripple the stripes. */
+export const rippled = (s: Pick<SfcState, "many" | "err">) => s.many && s.err >= 0.15
 
 export function orderIsClean(order: number[], flipped: boolean[]) {
   if (order.length !== 4) return false
@@ -282,6 +355,34 @@ export function orderIsClean(order: number[], flipped: boolean[]) {
   const down = order.every((o, i) => o === 3 - i)
   return (up || down) && flipped.every((f) => f === flipped[0])
 }
+
+/** What goes wrong with a loft through the sections picked so far: out of order (it folds back), or not all one way (it twists). */
+export function loftTrouble(order: readonly number[], flipped: boolean[]) {
+  if (order.length < 2) return { fold: false, twist: false }
+  const steps = order.every((o, i) => i === 0 || Math.abs(o - order[i - 1]) === 1)
+  const mono = order.every((o, i) => i < 2 || Math.sign(o - order[i - 1]) === Math.sign(order[1] - order[0]))
+  return { fold: !(steps && mono), twist: new Set(order.map((o) => flipped[o])).size > 1 }
+}
+
+const initial = (): SfcState => ({
+  step: 0,
+  method: "loft",
+  crown: CROWN,
+  seen: ["loft"],
+  crownChanged: false,
+  sawEdgeAfterCrown: false,
+  set: 0,
+  matched: [false, false, false, false, false],
+  pick: null,
+  gap: 0,
+  tip: TIP,
+  order: [],
+  flipped: [false, false, true, false],
+  clean: false,
+  pickedClean: false,
+  many: false,
+  err: ERR,
+})
 
 // ------------------------------------------------------------------ scene
 
@@ -297,26 +398,11 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
   private sets = curveSets()
   private down: { x: number; y: number } | null = null
   private dead = false
+  /** Bumped on every enter(): a tween of the step before must not write into this one. */
+  private gen = 0
 
   constructor(v: Viewer, emit: (s: SfcState) => void) {
-    super(v, emit, {
-      step: 0,
-      method: "loft",
-      crown: CROWN,
-      seen: ["loft"],
-      crownChanged: false,
-      sawEdgeAfterCrown: false,
-      set: 0,
-      matched: [false, false, false, false, false],
-      pick: null,
-      order: [],
-      flipped: [false, false, true, false],
-      sawBad: false,
-      clean: false,
-      many: false,
-      sawMany: false,
-      sawFew: false,
-    })
+    super(v, emit, initial())
     v.setGrid(120, 10)
     this.crownHandle = this.makeCrownHandle()
     this.root.add(this.body, this.marks, this.pickables, this.crownHandle)
@@ -326,7 +412,7 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
     const onUp = (e: PointerEvent) => {
       const d = this.down
       this.down = null
-      if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4 || this.state.step !== 3) return
+      if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4 || this.state.step !== STEP.order) return
       this.onPick(e)
     }
     el.addEventListener("pointerdown", onDown)
@@ -338,37 +424,90 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
   }
 
   enter(step: number) {
+    // The step's starting point, rebuilt from scratch (the lesson is played: it can jump back as well as on).
+    this.gen++
+    for (const tag of ["crown", "gap", "tip"]) this.v.tweens.cancel(tag)
     const s = this.state
-    this.v.tweens.cancel("crown")
-    const patch: Partial<SfcState> = { step }
-    if (step === 0) patch.crown = CROWN
-    if (step === 1 && s.method === "sweep1") patch.method = "network"
-    if (step === 2) patch.pick = null
-    if (step === 3) Object.assign(patch, { order: [], flipped: [false, false, true, false], clean: false })
-    if (step === 4) patch.sawFew = s.sawFew || !s.many
-    this.set(patch)
+    this.set({
+      ...initial(),
+      step,
+      // The crown step starts from a result that uses the middle curve.
+      method: step === STEP.crown ? "network" : "loft",
+      // What the learner did themselves stays done.
+      seen: s.seen,
+      crownChanged: s.crownChanged,
+      sawEdgeAfterCrown: s.sawEdgeAfterCrown,
+      matched: s.matched,
+      pickedClean: s.pickedClean,
+    })
     const v = this.v
     // Input curves are nudged towards the eye: draw them again once the camera has arrived.
     const settle = () => !this.dead && this.state.step === step && this.render()
-    if (step === 2) this.fitSet()
-    else if (step === 3) v.flyTo(V(95, -215, 170), V(0, 0, 4), 900).then(settle)
-    else if (step === 4) v.flyTo(V(120, -185, 120), V(0, 0, 6), 900).then(settle)
-    else v.flyTo(KEY_POS.clone(), KEY_TARGET.clone(), 900).then(settle)
+    if (step === STEP.match) return this.fitSet()
+    const dir = step === STEP.edges ? VIEW_DIR.edges : step === STEP.order ? VIEW_DIR.order : step === STEP.ripples ? VIEW_DIR.ripples : VIEW_DIR.key
+    v.fit(PANEL, { dir, padding: 1 }).then(settle)
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (the step's demo; not counted as the learner's own)
+
+  /** Show another method's result. */
+  showMethod(method: Method) {
+    this.set({ method })
+  }
+
+  /** The crown in the middle rises (or falls) to `to`. */
+  crownTo(to: number, ms = 1100, mine = false) {
+    const g = this.gen
+    const from = this.state.crown
+    this.v.tweens.run(ms, (k) => g === this.gen && this.applyCrown(Math.round((from + (to - from) * k) * 2) / 2, mine), { tag: "crown" })
+  }
+
+  /** Show a curve set and what a command makes of it. */
+  showMatch(set: number, m: Method) {
+    const moved = set !== this.state.set
+    this.set({ set, pick: m })
+    if (moved) this.fitSet()
+  }
+
+  /** Open (or close) the gap at the corner. */
+  gapTo(to: number, ms = 700) {
+    const g = this.gen
+    const from = this.state.gap
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ gap: Math.round((from + (to - from) * k) * 2) / 2 }), { tag: "gap" })
+  }
+
+  /** Shrink (or grow) the far edge. */
+  tipTo(to: number, ms = 1300) {
+    const g = this.gen
+    const from = this.state.tip
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ tip: Math.round(from + (to - from) * k) }), { tag: "tip" })
+  }
+
+  /** Loft these sections in this order, with these directions. */
+  showOrder(order: readonly number[], flipped: boolean[]) {
+    this.updateOrder([...order], flipped)
+  }
+
+  // ------------------------------------------------------------ actions (the learner's)
 
   setMethod(method: Method) {
     const s = this.state
     this.set({
       method,
       seen: s.seen.includes(method) ? s.seen : [...s.seen, method],
-      sawEdgeAfterCrown: s.sawEdgeAfterCrown || (s.step === 1 && method === "edge" && s.crownChanged),
+      sawEdgeAfterCrown: s.sawEdgeAfterCrown || (s.step === STEP.crown && method === "edge" && s.crownChanged),
     })
   }
 
+  /** The learner's crown (the slider, the handle): a demo still raising it stops. */
   setCrown(crown: number) {
+    this.v.tweens.cancel("crown")
+    this.applyCrown(crown, true)
+  }
+
+  private applyCrown(crown: number, mine: boolean) {
     const s = this.state
+    if (!mine) return this.set({ crown })
     const changed = s.crownChanged || Math.abs(crown - CROWN) >= 3
     this.set({ crown, crownChanged: changed, sawEdgeAfterCrown: s.sawEdgeAfterCrown || (changed && s.method === "edge") })
   }
@@ -376,9 +515,7 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
   /** Predict reveal: show the edge-curve surface, then raise the middle section. */
   raiseCrown() {
     this.setMethod("edge")
-    const from = this.state.crown
-    const to = from < 9 ? 12 : 4
-    this.v.tweens.run(1100, (k) => this.setCrown(Math.round((from + (to - from) * k) * 2) / 2), { tag: "crown" })
+    this.crownTo(this.state.crown < 9 ? 12 : 4, 1100, true)
   }
 
   setSet(set: number) {
@@ -388,8 +525,7 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
 
   pickMethod(m: Method) {
     const s = this.state
-    const cs = this.sets[s.set]
-    const ok = cs.best === m || cs.also.includes(m)
+    const ok = this.verdict(s.set, m) === "fits"
     const matched = ok ? s.matched.map((x, i) => (i === s.set ? true : x)) : s.matched
     this.set({ pick: m, matched })
   }
@@ -398,23 +534,53 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
     return this.sets[set]
   }
 
+  verdict(set: number, m: Method) {
+    return verdictOf(this.sets[set], set, m)
+  }
+
+  /** The learner's gap: a demo still opening it stops. */
+  setGap(gap: number) {
+    this.v.tweens.cancel("gap")
+    this.set({ gap })
+  }
+
+  /** The learner's far-edge length: a demo still shrinking it stops. */
+  setTip(tip: number) {
+    this.v.tweens.cancel("tip")
+    this.set({ tip })
+  }
+
   resetOrder() {
     this.set({ order: [], clean: false })
   }
 
-  /** Predict reveal: loft all four in order, as they are (one of them runs the other way). */
+  /** Predict reveal: loft all four in order, with C running the other way. */
   loftAsIs() {
-    this.updateOrder([0, 1, 2, 3], this.state.flipped)
+    this.updateOrder([0, 1, 2, 3], [false, false, true, false])
+  }
+
+  /** 「调一调」: loft all four in one of the offered orders, keeping the directions. */
+  setOrder(name: OrderName) {
+    this.updateOrder([...ORDERS[name]], this.state.flipped)
+  }
+
+  /** 「调一调」: C runs the same way as the others, or the other way (lofting all four if nothing is picked yet). */
+  setReversedC(reversed: boolean) {
+    const s = this.state
+    this.updateOrder(s.order.length >= 2 ? s.order : [0, 1, 2, 3], [false, false, reversed, false])
   }
 
   setMany(many: boolean) {
-    this.set({ many, sawMany: this.state.sawMany || many, sawFew: this.state.sawFew || !many })
+    this.set({ many })
   }
 
-  private updateOrder(order: number[], flipped: boolean[]) {
+  setErr(err: number) {
+    this.set({ err: Math.round(err * 10) / 10 })
+  }
+
+  private updateOrder(order: number[], flipped: boolean[], mine = false) {
     const clean = orderIsClean(order, flipped)
-    const bad = order.length >= 2 && !orderIsCleanPartial(order, flipped)
-    this.set({ order, flipped, clean, sawBad: this.state.sawBad || bad })
+    this.set({ order, flipped, clean, pickedClean: this.state.pickedClean || (mine && clean) })
   }
 
   private onPick(e: PointerEvent) {
@@ -422,8 +588,8 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
     if (!hit) return
     const { kind, index } = hit.object.userData as { kind: string; index: number }
     const s = this.state
-    if (kind === "arrow") this.updateOrder(s.order, s.flipped.map((f, i) => (i === index ? !f : f)))
-    else if (kind === "section" && !s.order.includes(index)) this.updateOrder([...s.order, index], s.flipped)
+    if (kind === "arrow") this.updateOrder(s.order, s.flipped.map((f, i) => (i === index ? !f : f)), true)
+    else if (kind === "section" && !s.order.includes(index)) this.updateOrder([...s.order, index], s.flipped, true)
   }
 
   private fitSet() {
@@ -432,7 +598,7 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
     for (const c of this.sets[this.state.set].curves) for (const p of c) box.expandByPoint(p)
     for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) box.expandByPoint(S(i / 8, j / 8))
     const set = this.state.set
-    this.v.fit(box, { dir: V(0.75, -1, 0.85), padding: 1.05 }).then(() => !this.dead && this.state.step === 2 && this.state.set === set && this.render())
+    this.v.fit(box, { dir: V(0.75, -1, 0.85), padding: 1.05 }).then(() => !this.dead && this.state.step === STEP.match && this.state.set === set && this.render())
   }
 
   // ------------------------------------------------------------ rendering
@@ -446,10 +612,11 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
     this.surfMat.color.copy(tk.model)
     this.ghostMat.color.copy(tk.ghost)
     paintZebra(this.zebra, tk, 9)
-    this.crownHandle.visible = s.step === 1
-    if (s.step <= 1) this.renderMethod()
-    else if (s.step === 2) this.renderSet()
-    else if (s.step === 3) this.renderOrder()
+    this.crownHandle.visible = s.step === STEP.crown
+    if (s.step <= STEP.crown) this.renderMethod()
+    else if (s.step === STEP.match) this.renderSet()
+    else if (s.step === STEP.edges) this.renderEdges()
+    else if (s.step === STEP.order) this.renderOrder()
     else this.renderRipples()
     this.v.invalidate()
   }
@@ -491,7 +658,7 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
       const txt = t(`离设计意图 ${dev.d.toFixed(1)} mm`, `${dev.d.toFixed(1)} mm off the intent`)
       this.marks.add(label(txt, dev.p.clone().lerp(q, 0.5).add(V(0, 0, 10)), "border-warning text-warning font-sans"))
     }
-    if (s.step === 1) this.crownHandle.position.set(0, 0, intent(0, 0, s.crown) + 0.5)
+    if (s.step === STEP.crown) this.crownHandle.position.set(0, 0, intent(0, 0, s.crown) + 0.5)
   }
 
   private renderSet() {
@@ -499,11 +666,64 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
     const kit = this.v.kit
     const cs = this.sets[s.set]
     for (const c of cs.curves) this.marks.add(line(this.towardEye(c), kit.sketch))
-    if (s.matched[s.set]) {
+    // The command picked for this set decides what is drawn; with none picked, a set already solved shows its surface.
+    const verdict = s.pick ? this.verdict(s.set, s.pick) : s.matched[s.set] ? "fits" : null
+    if (verdict === "fits") {
       const { geo } = tessellate(cs.surf, 36, 24)
       this.body.add(new THREE.Mesh(geo, this.surfMat))
       this.body.add(edgeLine(boundary(cs.surf), kit))
       for (const k of [0.25, 0.5, 0.75]) this.body.add(edgeLine(isoU(cs.surf, k), kit, true), edgeLine(isoV(cs.surf, k), kit, true))
+    } else if (verdict) {
+      // Not drawn: what this command would make of these curves isn't the surface they describe.
+      const box = new THREE.Box3()
+      for (const c of cs.curves) for (const p of c) box.expandByPoint(p)
+      const at = box.getCenter(V(0, 0, 0)).setZ(box.max.z + 12)
+      this.marks.add(
+        verdict === "partly"
+          ? label(t("能建，但丢掉了一部分曲线", "It builds, but throws curves away"), at, "border-warning text-warning font-sans")
+          : label(t("命令和曲线对不上：建不出想要的面", "The command doesn't fit these curves: no surface as intended"), at, "border-destructive text-destructive font-sans"),
+      )
+    }
+  }
+
+  private renderEdges() {
+    const s = this.state
+    const kit = this.v.kit
+    const loop = edgeLoop(s.gap, s.tip)
+    const [L, R, B, T] = loop.edges
+    const along = (f: (k: number) => THREE.Vector3, n = 40) => Array.from({ length: n + 1 }, (_, i) => f(i / n))
+    const curves = [L, B, T, ...(s.tip >= 1 ? [R] : [])].map((f) => along(f))
+    if (edgeOpen(s)) {
+      // No surface: the boundary isn't closed. The gap is measured off between the two loose ends.
+      for (const c of curves) this.marks.add(line(c, kit.sketch))
+      this.marks.add(line([loop.corner, loop.end], kit.dimension))
+      for (const p of [loop.corner, loop.end]) {
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(1.3, 14, 10), kit.modified)
+        dot.position.copy(p)
+        this.marks.add(dot)
+      }
+      this.marks.add(
+        label(
+          t(`角上缺 ${fmt(s.gap)} mm：四条边没围成一圈，建不出面`, `A ${fmt(s.gap)} mm gap at the corner: the edges don't close, no surface`),
+          loop.end.clone().add(V(-55, 0, 24)),
+          "border-destructive text-destructive font-sans",
+        ),
+      )
+      return
+    }
+    const S = loop.surf
+    const { geo } = tessellate(S, 48, 32)
+    this.body.add(new THREE.Mesh(geo, this.surfMat))
+    this.body.add(edgeLine(boundary(S), kit))
+    for (const k of [0.25, 0.5, 0.75]) this.body.add(edgeLine(isoU(S, k), kit, true), edgeLine(isoV(S, k), kit, true))
+    for (const c of curves) this.marks.add(line(this.towardEye(c), kit.sketch))
+    if (edgePole(s)) {
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 12), kit.modified)
+      dot.position.copy(loop.pole)
+      this.marks.add(dot)
+      // Left of the point and above it: the point sits at the panel's far end, near the view's edge.
+      this.marks.add(line([loop.pole, loop.pole.clone().add(V(-40, 0, 15))], kit.dimension))
+      this.marks.add(label(t("退化点：结构线全挤到这一点", "Singular point: the structure lines all crowd in here"), loop.pole.clone().add(V(-45, 0, 19)), "border-warning text-warning font-sans"))
     }
   }
 
@@ -550,20 +770,29 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
       const name = k >= 0 ? t(`第 ${k + 1} 条`, `#${k + 1}`) : t(`截面 ${"ABCD"[i]}`, `Section ${"ABCD"[i]}`)
       this.marks.add(tag(name, V(sec[0].x, 0, intent(sec[0].x, 0, CROWN) + 9), k >= 0 ? "" : "bg-primary text-primary-foreground"))
     })
-    if (s.order.length >= 2 && !orderIsCleanPartial(s.order, s.flipped))
-      this.marks.add(label(t("曲面扭了或折回来了", "The surface twists or folds back"), V(0, -HY - 14, 22), "border-warning text-warning font-sans"))
+    const { fold, twist } = loftTrouble(s.order, s.flipped)
+    if (fold || twist) {
+      const text =
+        fold && twist
+          ? t("顺序乱了，方向也不一致：曲面又折又拧", "Out of order and not all one way: the surface folds and twists")
+          : fold
+            ? t("顺序乱了：曲面折回来了", "Out of order: the surface folds back")
+            : t("截面方向不一致：曲面拧成了麻花", "Sections not all one way: the surface twists")
+      this.marks.add(label(text, V(0, 0, 42), "border-destructive text-destructive font-sans"))
+    }
   }
 
   private renderRipples() {
     const s = this.state
     const kit = this.v.kit
-    const secs = rippleSections(s.many)
+    const secs = rippleSections(s.many, s.err)
     const P = loftPatch(secs, 3, 3)
     const S = patchSurf(P)
     const { geo } = tessellate(S, 96, 64)
     this.body.add(new THREE.Mesh(geo, this.zebra))
     this.body.add(edgeLine(boundary(S, 64), kit))
     for (const sec of secs) this.marks.add(line(sampleCurve(sec, 3, 40).map((p) => p.add(V(0, 0, 0.4))), kit.sketch))
+    if (rippled(s)) this.marks.add(label(t("截面太密：误差变成了波纹", "Sections too close: the errors became ripples"), V(0, 0, 34), "border-warning text-warning font-sans"))
   }
 
   /** Input curves lie on the result's edges: nudge them towards the eye so the surface doesn't hide them. */
@@ -614,9 +843,5 @@ export class SurfaceFromCurvesScene extends LessonScene<SfcState> {
   }
 }
 
-/** A partial pick (fewer than four) that is still in order and in one direction. */
-function orderIsCleanPartial(order: number[], flipped: boolean[]) {
-  const steps = order.every((o, i) => i === 0 || Math.abs(o - order[i - 1]) === 1)
-  const mono = order.every((o, i) => i < 2 || Math.sign(o - order[i - 1]) === Math.sign(order[1] - order[0]))
-  return steps && mono && new Set(order.map((o) => flipped[o])).size === 1
-}
+/** 6 → 「6」, 6.5 → 「6.5」. */
+export const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
