@@ -1,5 +1,8 @@
 import * as THREE from "three"
+import type { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js"
 import type { Viewer } from "@/three/viewer"
+import { label } from "@/three/build"
+import { t } from "@/lib/i18n"
 import { LessonScene } from "./scene"
 import { CMF, SOFTBOXES, Studio, contactShadow, grainTexture, greyTexture, hash2, type Grain } from "./materials-finishes.studio"
 
@@ -10,8 +13,19 @@ import { CMF, SOFTBOXES, Studio, contactShadow, grainTexture, greyTexture, hash2
  * maps for grain, bead blast, brushing and paint flake. With flaws on, the top face carries a
  * fingerprint, a few fine scratches and a shallow dent; each finish shows them as it really would,
  * because the flaws only change roughness and shape, never the colour.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * scratch, the demo moves (`roughnessTo`, `metalnessTo`, `showFinish`…) are tweens tagged by what they
+ * turn, and one from an earlier step (an older `gen`) never writes into this one; the learner's own
+ * setters stop the demo of the same quantity. Turned too far, the scene says so: a metalness halfway
+ * between plastic and metal, anodizing on stainless steel, a finish on the handled top face that shows
+ * the fingerprints and scratches clearly.
  */
 export type Finish = "custom" | "gloss" | "matte" | "texture" | "soft" | "anodized" | "brushed" | "painted"
+/** What a metal finish is put on. */
+export type Base = "alu" | "steel"
+/** How dark a plastic is: the charcoal of the lesson, or a mid grey. */
+export type Tone = "dark" | "mid"
 
 export const PLASTICS: Finish[] = ["gloss", "matte", "texture", "soft"]
 export const METALS: Finish[] = ["anodized", "brushed", "painted"]
@@ -47,9 +61,11 @@ const SWATCH = CMF
 
 /** 0 hardly shows, 1 shows, 2 shows clearly. Typical tendencies, not measurements. */
 export type Rating = 0 | 1 | 2
-export const SHOWS: Record<Exclude<Finish, "custom">, { prints: Rating; scratches: Rating; dents: Rating }> = {
+type Shows = { prints: Rating; scratches: Rating; dents: Rating }
+/** On the colours shown here: the plastics charcoal, the paint a dark metallic blue. */
+export const SHOWS: Record<Exclude<Finish, "custom">, Shows> = {
   gloss: { prints: 2, scratches: 2, dents: 2 },
-  matte: { prints: 1, scratches: 1, dents: 1 },
+  matte: { prints: 2, scratches: 1, dents: 1 },
   texture: { prints: 0, scratches: 0, dents: 0 },
   soft: { prints: 2, scratches: 1, dents: 0 },
   anodized: { prints: 1, scratches: 1, dents: 0 },
@@ -64,6 +80,12 @@ export type FinishState = {
   metalness: number
   flaws: boolean
   brushAcross: boolean
+  /** What the metal finish is put on (step 4). */
+  base: Base
+  /** How dark the plastic is (step 5). */
+  tone: Tone
+  /** A demo is turning the metalness: the values on its way aren't a material anyone chose. */
+  turning: boolean
   seen: Finish[]
   flawSeen: Finish[]
   lowR: boolean
@@ -71,6 +93,40 @@ export type FinishState = {
   m0: boolean
   m1: boolean
   turned: boolean
+}
+
+/** What the flaws do on this finish in this colour: a lighter plastic hides oil and fine scratches better (a dent still bends the reflection). */
+export function showsOf(s: Pick<FinishState, "finish" | "tone">): Shows | null {
+  if (s.finish === "custom") return null
+  const r = SHOWS[s.finish]
+  if (s.tone === "dark" || !PLASTICS.includes(s.finish)) return r
+  const down = (v: Rating) => Math.max(0, v - 1) as Rating
+  return { prints: down(r.prints), scratches: down(r.scratches), dents: r.dents }
+}
+
+/** Between plastic and metal: no real material is half metal (the metallic paint stands in for flakes in a clear binder, so it's exempt). */
+export const halfMetal = (s: FinishState) => !s.turning && s.finish !== "painted" && s.metalness > 0.15 && s.metalness < 0.85
+/** Anodizing grows an oxide film out of aluminium (titanium, magnesium); steel can't grow one. */
+export const anodizedSteel = (s: FinishState) => s.finish === "anodized" && s.base === "steel"
+/** The handled top face with its flaws on, in a finish that shows them clearly. */
+export function flawsShow(s: FinishState) {
+  const r = s.flaws ? showsOf(s) : null
+  return r !== null && Math.max(r.prints, r.scratches, r.dents) === 2
+}
+
+const FLAW_LABEL: Partial<Record<Finish, string>> = {
+  gloss: t("常摸的面做高光：指纹、划痕、凹陷都显", "Gloss where hands go: every flaw shows"),
+  painted: t("高光清漆：指纹、划痕、凹陷都显", "Glossy clear coat: every flaw shows"),
+  matte: t("深色哑光：指纹反而发亮", "Dark matte: the fingerprints shine"),
+  soft: t("深色类肤感：油印很显", "Dark soft-touch: the oil shows"),
+}
+
+/** What has gone wrong in the scene, if anything. */
+function failure(s: FinishState) {
+  if (anodizedSteel(s)) return t("不锈钢做不了阳极氧化：钢上长不出氧化膜", "Steel can't be anodized: no oxide film grows on it")
+  if (halfMetal(s)) return t(`金属度 ${s.metalness.toFixed(2)}：现实里没有半金属的材料`, `Metalness ${s.metalness.toFixed(2)}: no real material is half metal`)
+  if (flawsShow(s)) return FLAW_LABEL[s.finish] ?? null
+  return null
 }
 
 /** The product: a rounded slab lying on the table. */
@@ -306,7 +362,26 @@ function flawMask() {
   return tex
 }
 
-const START = { step: 0, finish: "custom" as Finish, roughness: 0.15, metalness: 0 }
+const initial = (): FinishState => ({
+  step: 0,
+  finish: "custom",
+  roughness: 0.15,
+  metalness: 0,
+  flaws: false,
+  brushAcross: false,
+  base: "alu",
+  tone: "dark",
+  turning: false,
+  seen: [],
+  flawSeen: [],
+  lowR: false,
+  highR: false,
+  m0: false,
+  m1: false,
+  turned: false,
+})
+
+const TWEENS = ["rough", "metal"]
 
 export class FinishScene extends LessonScene<FinishState> {
   private product = new THREE.Group()
@@ -318,25 +393,20 @@ export class FinishScene extends LessonScene<FinishState> {
   private uniforms = { uFlaws: { value: 0 }, uPrintRough: { value: 0.3 }, uScratchRough: { value: 0.45 } }
   private builtDent: boolean | null = null
   private mesh: THREE.Mesh | null = null
+  /** The failure, over the product (kept across renders; its text changes). */
+  private fail: CSS2DObject
+  /** Bumped on every enter(): a tween of the step before must not write into this one. */
+  private gen = 0
 
   constructor(v: Viewer, emit: (s: FinishState) => void) {
-    super(v, emit, {
-      ...START,
-      flaws: false,
-      brushAcross: false,
-      seen: [],
-      flawSeen: [],
-      lowR: false,
-      highR: false,
-      m0: false,
-      m1: false,
-      turned: false,
-    })
+    super(v, emit, initial())
     v.setGrid(120, 10)
     v.showGrid(false)
     this.studio = new Studio(v, SOFTBOXES, { intensity: 1, headlights: 0.35 })
     this.shadow = contactShadow(W, D, RC, 5, v.tokens.bg, 0.55)
-    this.root.add(this.product, this.shadow.mesh)
+    this.fail = label("", new THREE.Vector3(33, -40, 0), "border-destructive text-destructive font-sans")
+    this.fail.visible = false
+    this.root.add(this.product, this.shadow.mesh, this.fail)
     this.mat.roughnessMap = this.mask
     this.mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms)
@@ -362,13 +432,28 @@ material.clearcoatRoughness = mix( material.clearcoatRoughness, max( material.cl
   }
 
   enter(step: number) {
+    // The step's starting point, rebuilt from scratch (the lesson is played: it can jump back as well as on).
+    this.gen++
+    for (const tag of TWEENS) this.v.tweens.cancel(tag)
     const s = this.state
-    const patch: Partial<FinishState> = { step, flaws: step === 4 }
-    if (step <= 1) Object.assign(patch, { finish: "custom", roughness: step === 0 ? 0.15 : 0.12, metalness: step === 1 ? s.metalness : 0 })
-    if (step === 2 && !PLASTICS.includes(s.finish)) Object.assign(patch, this.finishPatch("gloss"))
-    if (step === 3 && !METALS.includes(s.finish)) Object.assign(patch, this.finishPatch("anodized"))
-    if (step === 4) Object.assign(patch, this.finishPatch(s.finish === "custom" ? "gloss" : s.finish))
-    this.set(patch)
+    const next: FinishState = {
+      ...initial(),
+      step,
+      // What the learner did themselves stays done.
+      seen: s.seen,
+      flawSeen: s.flawSeen,
+      lowR: s.lowR,
+      highR: s.highR,
+      m0: s.m0,
+      m1: s.m1,
+      turned: s.turned,
+    }
+    if (step === 1) next.roughness = 0.12
+    if (step === 2) Object.assign(next, this.finishPatch("gloss"))
+    if (step === 3) Object.assign(next, this.finishPatch("anodized"))
+    // The flaws go on as the step says so.
+    if (step === 4) Object.assign(next, this.finishPatch("gloss"))
+    this.set(next)
     this.markSeen()
     this.keyView(900)
   }
@@ -380,25 +465,82 @@ material.clearcoatRoughness = mix( material.clearcoatRoughness, max( material.cl
     this.v.flyTo(dir.multiplyScalar(300).add(target), target, ms)
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (the step's demo)
+
+  /** A demo tween: tagged by what it turns, and silent once the step has changed. */
+  private tween(tag: string, ms: number, fn: (k: number) => void) {
+    const g = this.gen
+    return this.v.tweens.run(ms, (k) => g === this.gen && fn(k), { tag })
+  }
+
+  /** Played: the roughness moves through `path` and stops at the last value. */
+  roughnessTo(path: number | number[], ms = 1200) {
+    const pts = [this.state.roughness, ...(Array.isArray(path) ? path : [path])]
+    this.tween("rough", ms, (k) => {
+      const f = k * (pts.length - 1)
+      const i = Math.min(pts.length - 2, Math.floor(f))
+      this.set({ roughness: Math.round(lerp(pts[i], pts[i + 1], f - i) * 100) / 100 })
+    })
+  }
+
+  /** Played: the metalness turns to `m`; on its way it isn't a material anyone chose, so no failure is called. */
+  metalnessTo(m: number, ms = 1000) {
+    const g = this.gen
+    const from = this.state.metalness
+    this.set({ turning: true })
+    this.tween("metal", ms, (k) => this.set({ metalness: Math.round(lerp(from, m, k) * 100) / 100 })).then(() => {
+      if (g === this.gen && this.state.turning) this.set({ turning: false })
+    })
+  }
+
+  /** Played: switch the finish (not counted as the learner's own look). */
+  showFinish(finish: Finish) {
+    for (const tag of TWEENS) this.v.tweens.cancel(tag)
+    this.set(this.finishPatch(finish))
+  }
+
+  showBase(base: Base) {
+    this.set({ base })
+  }
+
+  showBrushAcross(brushAcross: boolean) {
+    this.set({ brushAcross })
+  }
+
+  showFlaws(flaws: boolean) {
+    this.set({ flaws })
+  }
+
+  // ------------------------------------------------------------ actions (the learner's own; they stop the demo of the same quantity)
 
   setRoughness(roughness: number) {
+    this.v.tweens.cancel("rough")
     this.set({ roughness, lowR: this.state.lowR || roughness <= 0.1, highR: this.state.highR || roughness >= 0.6 })
   }
 
   setMetalness(metalness: number) {
-    this.set({ metalness, m0: this.state.m0 || metalness <= 0.05, m1: this.state.m1 || metalness >= 0.95 })
+    this.v.tweens.cancel("metal")
+    this.set({ metalness, turning: false, m0: this.state.m0 || metalness <= 0.05, m1: this.state.m1 || metalness >= 0.95 })
   }
 
   /** Predict-then-reveal: sweep the roughness from mirror to matte. */
   sweepRoughness() {
-    // Shown, not done: the task still asks the learner to drag it themselves.
-    this.v.tweens.run(1300, (k) => this.set({ roughness: Math.round((0.04 + 0.6 * k) * 100) / 100 }), { tag: "sweep" })
+    this.set({ roughness: 0.04 })
+    this.roughnessTo(0.64, 1300)
   }
 
   setFinish(finish: Finish) {
+    for (const tag of TWEENS) this.v.tweens.cancel(tag)
     this.set(this.finishPatch(finish))
     this.markSeen()
+  }
+
+  setBase(base: Base) {
+    this.set({ base })
+  }
+
+  setTone(tone: Tone) {
+    this.set({ tone })
   }
 
   setFlaws(flaws: boolean) {
@@ -412,7 +554,7 @@ material.clearcoatRoughness = mix( material.clearcoatRoughness, max( material.cl
 
   private finishPatch(finish: Finish): Partial<FinishState> {
     const d = FINISHES[finish]
-    return { finish, roughness: d.roughness, metalness: d.metalness }
+    return { finish, roughness: d.roughness, metalness: d.metalness, turning: false }
   }
 
   private markSeen() {
@@ -435,6 +577,15 @@ material.clearcoatRoughness = mix( material.clearcoatRoughness, max( material.cl
     return t
   }
 
+  /** The finish's colour: metals take their base's, plastics their tone's. */
+  private colour(s: FinishState) {
+    const def = FINISHES[s.finish]
+    if (def.swatch === "accent") return this.v.tokens.highlight
+    if (s.finish === "anodized" || s.finish === "brushed") return SWATCH[s.base]
+    if (def.swatch === "plastic" && s.tone === "mid") return SWATCH.grey
+    return SWATCH[def.swatch]
+  }
+
   protected render() {
     const s = this.state
     const def = FINISHES[s.finish]
@@ -446,7 +597,7 @@ material.clearcoatRoughness = mix( material.clearcoatRoughness, max( material.cl
       this.builtDent = s.flaws
     }
     const m = this.mat
-    m.color.copy(def.swatch === "accent" ? this.v.tokens.highlight : SWATCH[def.swatch])
+    m.color.copy(this.colour(s))
     m.roughness = s.roughness
     m.metalness = s.metalness
     const nm = def.grain ? this.grain(def.grain) : null
@@ -466,11 +617,14 @@ material.clearcoatRoughness = mix( material.clearcoatRoughness, max( material.cl
     m.anisotropyRotation = Math.PI / 2
     this.uniforms.uFlaws.value = s.flaws ? 1 : 0
     this.shadow.recolor(this.v.tokens.bg)
+    const why = failure(s)
+    this.fail.visible = why !== null
+    if (why !== null && this.fail.element.textContent !== why) this.fail.element.textContent = why
     this.v.invalidate()
   }
 
   dispose() {
-    this.v.tweens.cancel("sweep")
+    for (const tag of TWEENS) this.v.tweens.cancel(tag)
     this.v.showGrid(true)
     this.studio.dispose()
     super.dispose()
@@ -480,3 +634,5 @@ material.clearcoatRoughness = mix( material.clearcoatRoughness, max( material.cl
     for (const t of this.grains.values()) t.dispose()
   }
 }
+
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k
