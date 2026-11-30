@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 import { LESSONS } from "@/content/lessons"
 
 /**
- * Narration (scripts/voice/build.py): every played lesson and every part teardown has a Chinese clip
+ * Narration (scripts/voice/build.py): every played lesson and every teardown has a Chinese clip
  * per step, and each clip says exactly the words its step shows now. A changed `say` or `why` without a
  * rebuild fails here (the page would skip that clip). Played lessons also need their idea card.
  */
@@ -34,12 +34,14 @@ describe("配音", () => {
     })
 
   const index = JSON.parse(fs.readFileSync(path.join(pub, "models", "index.json"), "utf8")) as Record<string, { kind: string }>
-  for (const [id, entry] of Object.entries(index).filter(([, e]) => e.kind === "part"))
-    it(`拆解 ${id}：每个特征的「为什么」都有对得上的配音`, () => {
-      const model = JSON.parse(fs.readFileSync(path.join(pub, "models", id, "manifest.json"), "utf8")) as { features: { why: string }[] }
+  for (const [id, entry] of Object.entries(index).filter(([, e]) => e.kind === "part" || e.kind === "assembly"))
+    it(`拆解 ${id}：每一步（特征的「为什么」、装配里每个零件的说明）都有对得上的配音`, () => {
+      type Model = { kind: "part"; features: { why: string }[] } | { kind: "assembly"; parts: { note: string; order: number }[] }
+      const model = JSON.parse(fs.readFileSync(path.join(pub, "models", id, "manifest.json"), "utf8")) as Model
+      const words = model.kind === "assembly" ? [...model.parts].sort((a, b) => a.order - b.order).map((p) => p.note) : model.features.map((f) => f.why)
       const m = manifest("teardown", id)
       expect(m, `${id}: no narration. ${rebuild("teardown", id)}`).toBeTruthy()
-      expect(m!.clips.map((c) => c.text), `${id} (${entry.kind}): narration out of date. ${rebuild("teardown", id)}`).toEqual(model.features.map((f) => f.why))
+      expect(m!.clips.map((c) => c.text), `${id} (${entry.kind}): narration out of date. ${rebuild("teardown", id)}`).toEqual(words)
       for (const c of m!.clips) expect(fs.existsSync(path.join(pub, "voice", "teardown", id, c.file)), c.file).toBe(true)
     })
 })

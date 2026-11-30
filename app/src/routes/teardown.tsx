@@ -1,7 +1,7 @@
 import * as React from "react"
 import * as THREE from "three"
 import { Link, useNavigate, useParams } from "react-router"
-import { ArrowLeft, ArrowRight, CircleX, ExternalLink, Pause, Play, SlidersHorizontal, SquareDashed, TriangleAlert } from "lucide-react"
+import { ArrowLeft, ArrowRight, CircleX, ExternalLink, Play, SlidersHorizontal, SquareDashed, TriangleAlert } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button, IconButton } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -689,20 +689,85 @@ function ParamChoices({ m, param: p, values, onPick, bare }: { m: PartManifest; 
 
 // ------------------------------------------------------------------ assembly
 
+/** A part's name on the play bar: the name without its size (「灯杆 Ø20」 → 「灯杆」, "Coin cell CR2032" → "Coin cell"). */
+const shortName = (name: string) => (isEn ? name.replace(/(\s+\S*\d\S*)+$/, "") : name.split(" ")[0]) || name
+
 function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
   const scene = React.useRef<BakedAssemblyScene | null>(null)
   const [ready, setReady] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [explode, setExplode] = React.useState(0)
   const [hover, setHover] = React.useState<string | null>(null)
-  const [selected, setSelected] = React.useState<string | null>(null)
   const [section, setSection] = React.useState(false)
   const [cut, setCut] = React.useState(0)
   const [range, setRange] = React.useState<[number, number]>([-40, 40])
-  const [playing, setPlaying] = React.useState(false)
   const [joints, setJoints] = React.useState<Record<string, number>>({})
-  const cancel = React.useRef(false)
   const moving = m.parts.filter((p) => p.motion)
+  const parts = React.useMemo(() => [...m.parts].sort((a, b) => a.order - b.order), [m])
+  const count = parts.length
+  const total = m.parts.reduce((n, p) => n + p.qty, 0)
+  const idea = TEARDOWN_IDEAS[m.id]
+
+  // Played in assembly order (docs/specs/2026-11-30-lesson-playback.md): each step puts one part on,
+  // the way it really goes on, and says why it is made the way it is.
+  const clips = useVoice("teardown", m.id, parts.map((p) => p.note))
+  const [muted, setMuted] = useMuted()
+  const still = React.useRef(false)
+  const pb = usePlayback({
+    count,
+    hasEnd: Boolean(idea),
+    seconds: (i) => (clips?.[i] ? clips[i]!.duration + AFTER_CLIP : readingSeconds(parts[i]?.note)),
+    onStep: (i) => {
+      const s = scene.current
+      if (!s) return
+      setExplode(0)
+      // The first part: the whole kit apart, framed once; the camera stays while it goes together.
+      if (i === 0) void s.frameApart(!still.current)
+      s.buildTo(i, { animate: !still.current })
+      if (i >= count) void s.frame(!still.current)
+    },
+    // Opens on the finished thing; 「从头播放」 goes back to the first part.
+    initial: count - 1,
+  })
+  React.useLayoutEffect(() => {
+    still.current = pb.still
+  })
+  const [started, setStarted] = React.useState(false)
+  const { goTo, toggle, pause } = pb
+  const voiceAt = useStepAudio(pb, clips, muted)
+  const at = Math.min(pb.step, count - 1)
+  const part = parts[at]
+  const intro = !started && !pb.still && !pb.playing && pb.step === count - 1 && ready
+  React.useEffect(() => {
+    if (started && pb.step >= count - 1) markDone(m.id)
+  }, [started, pb.step, count, m.id])
+
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      if (el.closest("input, textarea, [role=tab], [role=slider], [role=switch]")) return
+      if (e.key === " " && !el.closest("button, a")) {
+        e.preventDefault()
+        setStarted(true)
+        toggle()
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") goTo(pb.step + 1)
+      if (e.key === "ArrowUp" || e.key === "ArrowLeft") goTo(pb.step - 1)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [goTo, toggle, pb.step])
+
+  /** A part picked (in the view or the list): its step, paused there. */
+  const pick = React.useRef((id: string | null) => void id)
+  React.useLayoutEffect(() => {
+    pick.current = (id) => {
+      const i = parts.findIndex((p) => p.id === id)
+      if (i < 0) return
+      pause()
+      goTo(i)
+    }
+  })
 
   const onReady = React.useCallback(
     (v: Viewer) => {
@@ -728,9 +793,7 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
           const click = (e: PointerEvent) => {
             if (!down.on || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return
             down.on = false
-            const id = s.pickPart(e)
-            s.setSelected(id)
-            setSelected(id)
+            pick.current(s.pickPart(e))
           }
           el.addEventListener("pointermove", move)
           el.addEventListener("pointerdown", press)
@@ -746,7 +809,6 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
       )
       return () => {
         life.alive = false
-        cancel.current = true
         life.cleanup()
         scene.current = null
       }
@@ -754,26 +816,12 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
     [m],
   )
 
-  const parts = [...m.parts].sort((a, b) => a.order - b.order)
-  const sel = m.parts.find((p) => p.id === selected)
-  const total = m.parts.reduce((n, p) => n + p.qty, 0)
-
-  const play = async () => {
-    if (!scene.current) return
-    if (playing) {
-      cancel.current = true
-      return
-    }
-    cancel.current = false
-    setPlaying(true)
-    setExplode(0)
-    await scene.current.playSequence(
-      (id) => setSelected(id),
-      () => cancel.current,
-    )
-    setPlaying(false)
-    scene.current?.frame()
-    markDone(m.id)
+  /** The learner's own explode: the whole thing apart by that much (the step's build waits). */
+  const onExplode = (f: number) => {
+    pause()
+    setExplode(f)
+    scene.current?.assembled()
+    scene.current?.setExplode(f)
   }
 
   return (
@@ -796,10 +844,11 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
             <span className="flex-1">{t("零件清单", "Parts list")}</span>
             <span className="text-caption font-normal">{t("装配顺序", "Assembly order")}</span>
           </div>
-          {parts.map((p) => (
+          {parts.map((p, i) => (
             <button
               key={p.id}
               type="button"
+              aria-current={i === at && !pb.atEnd ? "step" : undefined}
               onMouseEnter={() => {
                 scene.current?.setHover(p.id)
                 setHover(p.id)
@@ -808,14 +857,10 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
                 scene.current?.setHover(null)
                 setHover(null)
               }}
-              onClick={() => {
-                const next = selected === p.id ? null : p.id
-                scene.current?.setSelected(next)
-                setSelected(next)
-              }}
+              onClick={() => pick.current(p.id)}
               className={cn(
                 "flex h-9 w-full items-center gap-2 rounded-sm px-2 text-left text-body transition-colors duration-(--duration-fast) hover:bg-accent",
-                (hover === p.id || selected === p.id) && "bg-selected",
+                (hover === p.id || (i === at && !pb.atEnd)) && "bg-selected",
               )}
             >
               <span className="w-4 text-right font-mono text-caption tabular text-faint-foreground">{p.order}</span>
@@ -827,130 +872,164 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
       }
       right={
         <div className="p-4">
-          {sel ? (
-            <>
-              <div className="text-small text-muted-foreground">{t(`第 ${sel.order} 个装上`, `Assembly step ${sel.order}`)}</div>
-              <h2 className="mt-1 text-title font-semibold">{sel.name}</h2>
-              <dl className={cn("mt-3 grid gap-y-1.5 text-body", isEn ? "grid-cols-[80px_1fr]" : "grid-cols-[64px_1fr]")}>
-                <dt className="text-muted-foreground">{t("数量", "Quantity")}</dt>
-                <dd className="tabular">{sel.qty}</dd>
-                <dt className="text-muted-foreground">{t("材料", "Material")}</dt>
-                <dd>{sel.material}</dd>
-                <dt className="text-muted-foreground">{t("工艺", "Process")}</dt>
-                <dd>{sel.process}</dd>
-              </dl>
-              <p className="mt-4 text-reading">{sel.note}</p>
-              {sel.model && (
-                <Button asChild variant="secondary" size="sm" className="mt-4">
-                  <Link to={`/learn/teardown/${sel.model}`}>{t("看这个零件的特征树", "See this part's feature tree")}</Link>
-                </Button>
-              )}
-            </>
-          ) : (
-            <>
-              <h2 className="text-title font-semibold">{t("怎么看这张爆炸图", "How to read this exploded view")}</h2>
-              <ul className="mt-3 list-disc space-y-2 pl-5 text-reading">
-                <li>{t("零件沿真实的拆卸方向分开。", "The parts move apart in the directions they really come off.")}</li>
-                <li>
-                  {t(
-                    "「按装配顺序播放」把零件一个个装回去，顺序就是产线上的工序。",
-                    "“Play in assembly order” puts the parts back one at a time, in the order they go on at the factory.",
-                  )}
-                </li>
-                <li>{t("打开剖切，看零件之间怎么配合、怎么固定。", "Turn on the section to see how the parts fit together and what holds them in place.")}</li>
-              </ul>
+          {pb.atEnd && idea ? (
+            <IdeaCard idea={idea}>
               {m.notes.length > 0 && (
-                <>
-                  <h3 className="mt-6 text-heading font-semibold">{t("这件东西里的设计规则", "Design rules at work here")}</h3>
-                  <ul className="mt-2 space-y-2 text-body text-muted-foreground">
+                <div className="border-t pt-4">
+                  <div className="text-small font-medium text-muted-foreground">{t("这件东西里的设计规则", "Design rules at work here")}</div>
+                  <ul className="mt-2 list-disc space-y-1.5 pl-5 text-body">
                     {m.notes.map((n) => (
                       <li key={n}>{n}</li>
                     ))}
                   </ul>
-                </>
+                  <SourceLink path={m.source} label={t("build123d 源码", "build123d source")} className="mt-4" />
+                </div>
               )}
-              <SourceLink path={m.source} label={t("build123d 源码", "build123d source")} className="mt-6" />
-            </>
+            </IdeaCard>
+          ) : (
+            part && (
+              <div key={part.id} className="animate-fade-in">
+                <div className="text-small text-muted-foreground">{t(`第 ${at + 1} 步，共 ${count} 步`, `Step ${at + 1} of ${count}`)}</div>
+                <h2 className="mt-1 text-title font-semibold">
+                  {part.name}
+                  {part.qty > 1 && <span className="ml-1.5 font-normal tabular text-muted-foreground">×{part.qty}</span>}
+                </h2>
+                {/* A narrow screen reads the words here (the subtitles over the view only follow the voice). */}
+                {!followsVoice(pb, clips?.[at]) && <p className="mt-3 text-reading lg:hidden">{part.note}</p>}
+                <dl className={cn("mt-3 grid gap-y-1.5 text-body", isEn ? "grid-cols-[80px_1fr]" : "grid-cols-[64px_1fr]")}>
+                  <dt className="text-muted-foreground">{t("材料", "Material")}</dt>
+                  <dd>{part.material}</dd>
+                  <dt className="text-muted-foreground">{t("工艺", "Process")}</dt>
+                  <dd>{part.process}</dd>
+                </dl>
+                {part.model && (
+                  <Button asChild variant="secondary" size="sm" className="mt-4">
+                    <Link to={`/learn/teardown/${part.model}`}>{t("看这个零件的特征树", "See this part's feature tree")}</Link>
+                  </Button>
+                )}
+              </div>
+            )
           )}
+
+          {/* The whole thing's own numbers: always there; touching them pauses. */}
+          <section aria-label={t("调一调", "Try the numbers")} className="mt-5 space-y-3 rounded-lg border p-3" onPointerDownCapture={() => pause()} onKeyDownCapture={() => pause()}>
+            <div className="flex items-center gap-1.5 text-small font-medium text-muted-foreground [&_svg]:size-3.5">
+              <SlidersHorizontal />
+              {t("调一调", "Try the numbers")}
+              <span className="ml-auto font-normal text-faint-foreground">{t("动一下就暂停", "Touching pauses")}</span>
+            </div>
+            <label className="flex items-center gap-3 text-small font-medium">
+              {t("爆炸", "Explode")}
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={explode}
+                disabled={!ready}
+                onChange={(e) => onExplode(Number(e.target.value))}
+                onPointerUp={() => scene.current?.frame()}
+                className="h-5 flex-1 cursor-pointer accent-primary"
+              />
+              <span className="w-9 text-right font-mono text-caption tabular text-muted-foreground">{Math.round(explode * 100)}%</span>
+            </label>
+            {section && (
+              <label className="flex items-center gap-3 text-small font-medium">
+                {t("剖切位置", "Section position")}
+                <input
+                  type="range"
+                  min={range[0]}
+                  max={range[1]}
+                  step={0.5}
+                  value={cut}
+                  onChange={(e) => {
+                    const x = Number(e.target.value)
+                    setCut(x)
+                    scene.current?.setSection(x)
+                  }}
+                  className="h-5 flex-1 cursor-pointer accent-primary"
+                />
+              </label>
+            )}
+            {moving.map((p) => (
+              <label key={p.id} className="flex items-center gap-3 text-small font-medium">
+                {p.motion!.label}
+                <input
+                  type="range"
+                  min={p.motion!.min}
+                  max={p.motion!.max}
+                  step={1}
+                  value={joints[p.id] ?? 0}
+                  disabled={!ready}
+                  onChange={(e) => {
+                    const a = Number(e.target.value)
+                    setJoints((j) => ({ ...j, [p.id]: a }))
+                    scene.current?.setMotion(p.id, a)
+                  }}
+                  className="h-5 flex-1 cursor-pointer accent-primary"
+                />
+                <span className="w-9 text-right font-mono text-caption tabular text-muted-foreground">{joints[p.id] ?? 0}°</span>
+              </label>
+            ))}
+            <p className="text-caption text-faint-foreground">
+              {t("零件沿真实的拆卸方向分开；打开右上角的剖切，看零件之间怎么配合、怎么固定。", "Parts move apart the way they really come off; turn on the section (top right) to see how they fit and what holds them.")}
+            </p>
+          </section>
         </div>
       }
     >
-      <Viewport className="absolute inset-0" onReady={onReady} triadClassName="bottom-16 left-3">
-        {!ready && !error && (
-          <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-md border bg-popover px-3 py-1.5 text-small shadow-popover">
-            <Spinner />
-            {t("正在加载装配", "Loading the assembly")}
-          </div>
-        )}
-        {error && (
-          <div className="absolute left-3 top-3">
-            <StateView size="sm" kind="error" description={error} />
-          </div>
-        )}
-        <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border bg-popover px-3 py-1.5 shadow-popover">
-          <label className="flex min-w-48 flex-1 items-center gap-3 text-small font-medium">
-            {t("爆炸", "Explode")}
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={explode}
-              disabled={playing || !ready}
-              onChange={(e) => {
-                const f = Number(e.target.value)
-                setExplode(f)
-                scene.current?.setExplode(f)
-              }}
-              onPointerUp={() => scene.current?.frame()}
-              className="h-5 flex-1 cursor-pointer accent-primary"
-            />
-            <span className="w-9 text-right font-mono text-caption tabular text-muted-foreground">{Math.round(explode * 100)}%</span>
-          </label>
-          {section && (
-            <label className="flex min-w-40 items-center gap-3 text-small font-medium">
-              {t("剖切位置", "Section position")}
-              <input
-                type="range"
-                min={range[0]}
-                max={range[1]}
-                step={0.5}
-                value={cut}
-                onChange={(e) => {
-                  const x = Number(e.target.value)
-                  setCut(x)
-                  scene.current?.setSection(x)
-                }}
-                className="h-5 flex-1 cursor-pointer accent-primary"
-              />
-            </label>
+      {/* Reaching into the view (to orbit) pauses: the learner wants this step. */}
+      <div className="absolute inset-0" onPointerDownCapture={(e) => !(e.target as HTMLElement).closest("[data-transport]") && pause()}>
+        {/* The triad by the view cube: the bottom edge is the subtitles' and the bar's. */}
+        <Viewport className="absolute inset-0" onReady={onReady} triadBesideCube>
+          {!ready && !error && (
+            <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-md border bg-popover px-3 py-1.5 text-small shadow-popover">
+              <Spinner />
+              {t("正在加载装配", "Loading the assembly")}
+            </div>
           )}
-          {moving.map((p) => (
-            <label key={p.id} className="flex min-w-44 items-center gap-3 text-small font-medium">
-              {p.motion!.label}
-              <input
-                type="range"
-                min={p.motion!.min}
-                max={p.motion!.max}
-                step={1}
-                value={joints[p.id] ?? 0}
-                disabled={!ready}
-                onChange={(e) => {
-                  const a = Number(e.target.value)
-                  setJoints((j) => ({ ...j, [p.id]: a }))
-                  scene.current?.setMotion(p.id, a)
+          {error && (
+            <div className="absolute left-3 top-3">
+              <StateView size="sm" kind="error" description={error} />
+            </div>
+          )}
+          {intro && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-20 flex justify-center">
+              <Button
+                variant="primary"
+                size="lg"
+                className="pointer-events-auto rounded-full px-5 shadow-popover"
+                onClick={() => {
+                  setStarted(true)
+                  goTo(0)
+                  pb.play()
                 }}
-                className="h-5 flex-1 cursor-pointer accent-primary"
+              >
+                <Play />
+                {t("从头播放：一个个装上去", "Play from the start: put it together part by part")}
+              </Button>
+            </div>
+          )}
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col gap-2">
+            {!intro && !pb.atEnd && part && <Caption key={at} pb={pb} text={part.note} clip={clips?.[at]} voiceAt={voiceAt} />}
+            <div data-transport className="pointer-events-auto">
+              <Transport
+                pb={{
+                  ...pb,
+                  toggle: () => {
+                    setStarted(true)
+                    toggle()
+                  },
+                }}
+                // Under each segment the part that goes on: the bar reads as the assembly order.
+                steps={parts.map((p) => ({ title: p.qty > 1 ? `${p.name} ×${p.qty}` : p.name, label: shortName(p.name), disabled: !ready }))}
+                end={idea ? t("思路卡", "Idea card") : undefined}
+                voice={clips?.some(Boolean) ? { muted, onMuted: setMuted } : undefined}
               />
-              <span className="w-9 text-right font-mono text-caption tabular text-muted-foreground">{joints[p.id] ?? 0}°</span>
-            </label>
-          ))}
-          <Button size="sm" variant="secondary" onClick={play} disabled={!ready}>
-            {playing ? <Pause /> : <Play />}
-            {playing ? t("停止播放", "Stop") : t("按装配顺序播放", "Play in assembly order")}
-          </Button>
-        </div>
-      </Viewport>
+            </div>
+          </div>
+        </Viewport>
+      </div>
     </Shell>
   )
 }

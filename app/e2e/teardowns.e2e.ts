@@ -83,7 +83,7 @@ async function part(page: Page, url: string, m: PartManifest) {
 
 async function assembly(page: Page, url: string, m: AssemblyManifest) {
   const canvas = page.locator("canvas").first()
-  await expect(page.getByRole("button", { name: "按装配顺序播放" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "从头播放：一个个装上去" })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText("正在加载装配")).toBeHidden()
   await expectRendered(canvas, `${url} loaded`)
 
@@ -106,10 +106,16 @@ async function assembly(page: Page, url: string, m: AssemblyManifest) {
   await expectRendered(canvas, `${url} section`)
   await page.getByRole("switch", { name: "剖切" }).click()
 
-  await page.getByRole("button", { name: "按装配顺序播放" }).click()
-  await expect(page.getByRole("button", { name: "停止播放" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "按装配顺序播放" })).toBeVisible({ timeout: 30_000 })
-  await expectRendered(canvas, `${url} after playback`)
+  // Played in assembly order: one part per step, under each segment the part's name; the idea card ends it.
+  const bar = page.getByRole("group", { name: "播放" })
+  const first = [...m.parts].sort((a, b) => a.order - b.order)[0]
+  await page.getByRole("button", { name: "从头播放：一个个装上去" }).click()
+  await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
+  await expect(page.getByText(`第 1 步，共 ${m.parts.length} 步`)).toBeVisible()
+  await expect(page.getByRole("heading", { name: first.name })).toBeVisible()
+  await bar.getByRole("button", { name: "思路卡" }).click()
+  await expect(page.getByRole("heading", { name: "思路卡", exact: true })).toBeVisible()
+  await expectRendered(canvas, `${url} put together`)
 }
 
 /** Same key as the app's variantKey (src/three/baked.ts), kept here so the test doesn't load three.js. */

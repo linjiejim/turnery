@@ -341,4 +341,116 @@ export const TEARDOWN_IDEAS: Record<string, Idea> = {
       ],
     },
   ),
+  desk_lamp: byLocale<Idea>(
+    {
+      order: [
+        "先定重心：最重的放最下面（压铸底座加钢配重板），灯杆插在底座中心偏后",
+        "底座：壁厚 3 处处一致，套筒插灯杆的深度 20，等于灯杆直径；后面一个出线孔",
+        "灯杆：Ø20 铝管，插进套筒、从下面锁住，中空走线",
+        "阻尼铰链（外购件只建包络和接口）插在灯杆顶端，只留绕轴线转一个自由度，限位 −25° 到 60°",
+        "灯头组件：铝型材外壳兼散热器、LED 铝基板、PC 扩散板，一起绕铰链转",
+        "配重板锁在底座里面的螺丝柱上，最后贴防滑垫盖住螺丝",
+      ],
+      prompt:
+        "建一个桌面台灯的装配，Z 朝上：一个装配文件，每个零件一个文件，共用一张参数表。零件按装配顺序：① 底座，锌合金压铸，壁厚 3 处处一致，中心偏后一个套筒，插灯杆的深度 20，等于灯杆直径，后面一个出线孔，里面三个螺丝柱；② 灯杆，外径 20 的铝管，下端插到套筒底；③ 阻尼铰链模组，外购件，只建包络和安装接口，插在灯杆顶端，轴是空心的；④ 灯头组件，铝型材外壳，顶上 5 片散热筋，里面贴 LED 铝基板，底下卡一片 PC 扩散板，三者绕铰链轴线转，范围 −25° 到 60°；⑤ 6 mm 厚的钢配重板，用三颗螺丝锁在底座的螺丝柱上；⑥ 防滑垫整张贴在底面，盖住这三颗螺丝。没给的尺寸先定一个合理值，做成参数列给我。建完做干涉检查；把灯头转到 −25° 和 60° 各查一次；再算整灯重心的位置。",
+      check: [
+        "重心的投影落在底座里面，灯头伸到最远也不出底座；越靠下、越靠后越稳",
+        "灯头转到 −25° 和 60° 两头，不撞灯杆和铰链座（转动时也做干涉检查）",
+        "套筒深度等于灯杆直径，灯杆插到底；电线的路径从出线孔、灯杆一直通到铰链的空心轴，没有被零件挡住",
+        "铰链只留一个转动：灯头在轴线方向被两片耳板夹住，不会晃",
+        "外购的铰链只建包络和接口，别让 agent 花时间画内部的碟簧和垫片",
+      ],
+    },
+    {
+      order: [
+        "Settle the centre of mass first: the heaviest parts lowest (die-cast base plus steel weight plate), the pole set behind the base's centre",
+        "Base: 3 walls everywhere, a socket that takes the pole 20 deep, equal to its diameter, and a cable hole at the back",
+        "Pole: a Ø20 aluminium tube, pushed into the socket and screwed from below, hollow for the cable",
+        "Damped hinge (bought in: only its envelope and interfaces) at the top of the pole, leaving one rotation about its axis, limited to −25° to 60°",
+        "Head: an aluminium extrusion that is also the heat sink, the LED board and a PC diffuser, turning together about the hinge",
+        "The weight plate screwed to bosses inside the base; the non-slip pad last, over the screws",
+      ],
+      prompt:
+        "Build a desk lamp assembly, Z up: one assembly file, a file per part, one shared parameter table. The parts, in assembly order: 1) the base, die-cast zinc, 3 walls everywhere, with a socket behind its centre that takes the pole 20 deep, equal to the pole's diameter, a cable hole at the back and three bosses inside; 2) the pole, an aluminium tube 20 across, pushed to the bottom of the socket; 3) the damped hinge module, bought in, modelled only as its envelope and mounting interfaces, at the top of the pole, with a hollow axle; 4) the head: an aluminium extrusion with 5 fins on top, an LED board inside against its roof and a PC diffuser clipped underneath, turning together about the hinge axis from −25° to 60°; 5) a 6 mm steel weight plate screwed to the base's bosses with three screws; 6) a non-slip pad covering the whole underside and those three screws. Pick sensible values for any size I haven't given, make them parameters and list them. When it's built, check for interference, once with the head at −25° and once at 60°, and compute where the whole lamp's centre of mass is.",
+      check: [
+        "The centre of mass falls inside the base, even with the head reaching furthest out; lower and further back is steadier",
+        "At −25° and 60° the head clears the pole and the hinge mount (check interference in motion too)",
+        "The socket is as deep as the pole is wide and the pole goes to the bottom; the cable runs from the hole through the pole into the hinge's hollow axle without hitting anything",
+        "The hinge leaves one rotation: the head is held between two lugs along the axis and doesn't wobble",
+        "The bought-in hinge is an envelope with interfaces; don't let the agent spend time on its springs and washers",
+      ],
+    },
+  ),
+  enclosure: byLocale<Idea>(
+    {
+      order: [
+        "底壳：68 × 52 × 11，分型面 z = 11，拔模往下收，壁厚 1.8，四个螺丝柱加筋",
+        "纽扣电池和屏幕模组是外购件：只建包络（外形、厚度、出线位置）",
+        "主板：外形比内腔每边小 1.2，四个孔和螺丝柱同心",
+        "上盖：从分型面往上，拔模往上收；螺丝柱从顶板往下长，柱里 Ø1.8 底孔；镜片从内侧贴上",
+        "四颗 M2 × 15 自攻螺丝从底部穿过底壳和主板，拧进上盖的柱子；最后脚垫盖住螺丝头",
+      ],
+      prompt:
+        "建一个桌面温湿度计的装配，Z 朝上：一个装配文件，每个零件一个文件，共用一张参数表。底壳 68 × 52 × 11，四角 R10，上表面 z = 11 是分型面，外壁拔模 1° 往下收，壁厚 1.8，四个外径 6 的螺丝柱，筋连到侧壁。上盖和底壳在分型面对齐，拔模往上收，螺丝柱从顶板往下长，柱里是 Ø1.8 的底孔，顶面开视窗，镜片从内侧贴，比视窗每边大 2。主板外形比内腔每边小 1.2，四个孔和螺丝柱同心，被底壳柱顶和上盖柱底夹住。纽扣电池 CR2032 和屏幕模组只建包络。四颗 M2 × 15 的自攻螺丝从底部穿过底壳和主板，拧进上盖的螺丝柱。四个硅胶脚垫盖住螺丝头。爆炸方向按真实的拆卸方向。建完做干涉检查，再剖开看主板是不是被上下柱子夹住。",
+      check: [
+        "上下壳在 z = 11 对齐，接缝处外形完全一样：两边的拔模都从分型面开始",
+        "剖开看：主板被上下螺丝柱夹住，不悬空也不干涉；四周各留 1.2 的间隙",
+        "螺丝长度对得上：穿过底壳和主板后，在上盖柱里还有约 3 mm 的啮合；底孔比螺丝细",
+        "外观面上看不到螺丝和分模痕：螺丝在底部，被脚垫盖住",
+        "外购件只是包络，别让 agent 去画电池和屏幕的内部",
+      ],
+    },
+    {
+      order: [
+        "Bottom case: 68 × 52 × 11, parting face at z = 11, drafted narrowing downward, 1.8 walls, four ribbed screw bosses",
+        "The coin cell and display module are bought in: envelopes only (outline, thickness, where the cable leaves)",
+        "Board: 1.2 smaller than the cavity on every side, its four holes concentric with the bosses",
+        "Top cover: up from the parting face, drafted narrowing upward; bosses grow down from its roof with Ø1.8 pilot holes; the lens is stuck on from inside",
+        "Four M2 × 15 self-tapping screws from below through the case and the board into the cover's bosses; the feet last, over the screw heads",
+      ],
+      prompt:
+        "Build a desk thermo-hygrometer assembly, Z up: one assembly file, a file per part, one shared parameter table. The bottom case is 68 × 52 × 11 with R10 corners; its top at z = 11 is the parting face; the outer walls have 1° of draft narrowing downward, the walls are 1.8, and four screw bosses 6 across are ribbed to the walls. The top cover meets the case at the parting face, drafted narrowing upward, with bosses growing down from its roof, Ø1.8 pilot holes in them, and a window in the top; a lens 2 larger than the window on every side is stuck on from inside. The board is 1.2 smaller than the cavity on every side, its four holes concentric with the bosses, clamped between the tops of the case's bosses and the bottoms of the cover's. The CR2032 coin cell and the display module are envelopes only. Four M2 × 15 self-tapping screws go up from below through the case and the board into the cover's bosses, and four silicone feet cover the screw heads. Explode each part the way it really comes off. When it's built, check for interference, and section it to see that the board is clamped between the bosses.",
+      check: [
+        "The case and cover meet at z = 11 with exactly the same outline at the seam: both drafts start at the parting face",
+        "In section: the board is clamped between the bosses, neither floating nor overlapping them, with 1.2 clearance all round",
+        "The screw length works: after the case and the board, about 3 mm still engages in the cover's boss; the pilot hole is smaller than the screw",
+        "No screws or parting marks on the show faces: the screws are underneath, under the feet",
+        "Bought-in parts are envelopes; don't let the agent model the inside of the cell or the display",
+      ],
+    },
+  ),
+  hinge_box: byLocale<Idea>(
+    {
+      order: [
+        "盒身：后壁外侧长出三个关节，和盒身一体；关节孔 Ø2，和销钉过盈",
+        "盒盖：两个关节插在盒身三个关节的空当里，相邻关节之间留 0.4 的轴向间隙；关节孔 Ø2.2，比销钉大 0.2",
+        "铰链销 Ø2 × 48 从侧面穿过五个关节；轴线在后壁外侧、盒身和盒盖的分界面上",
+        "盖子只留绕销钉轴线转这一个自由度，开合 0° 到 110°",
+      ],
+      prompt:
+        "建一个带铰链的小盒子装配，Z 朝上：一个装配文件，三个零件，共用一张参数表。盒身后壁外侧长出三个关节，和盒身一体；盒盖后边两个关节，插在盒身三个关节的空当里，相邻关节之间留 0.4 mm 的轴向间隙。一根 Ø2 × 48 的销钉从侧面穿过这五个关节，轴线放在后壁外侧、正好在盒身和盒盖的分界面上。盒身的关节孔 Ø2，和销钉过盈；盒盖的关节孔 Ø2.2，比销钉大 0.2，盖子能转。盖子绕销钉轴线转，范围 0° 到 110°。建完做干涉检查，把盖子转到 110° 再查一次。",
+      check: [
+        "五个关节在同一根轴线上交错排列，相邻关节之间有 0.4 的间隙，不互相干涉；间隙太大，盖子会沿轴线晃",
+        "孔径分对了：盒身 Ø2 过盈、盒盖 Ø2.2 间隙。弄反了，盖子转不动，销钉还会滑出来",
+        "销钉和五个孔同轴，48 够穿过五个关节",
+        "盖子转到 110° 时后边缘不撞盒身：轴线要在分界面上、后壁外侧",
+      ],
+    },
+    {
+      order: [
+        "Box: three knuckles grown out of the outside of the back wall, one piece with the box; knuckle holes Ø2, an interference fit on the pin",
+        "Lid: two knuckles in the gaps between the box's three, 0.4 axial clearance between neighbours; knuckle holes Ø2.2, 0.2 larger than the pin",
+        "A Ø2 × 48 pin pushed in from the side through all five knuckles; its axis outside the back wall, on the line where box and lid meet",
+        "The lid keeps one freedom, turning about the pin, from 0° to 110°",
+      ],
+      prompt:
+        "Build a small hinged box assembly, Z up: one assembly file, three parts, one shared parameter table. Three knuckles grow out of the outside of the box's back wall, one piece with the box; the lid has two knuckles at its back edge that sit in the gaps between the box's three, with 0.4 mm of axial clearance between neighbours. A pin, 2 across and 48 long, goes in from the side through all five knuckles, its axis outside the back wall, exactly on the line where box and lid meet. The box's knuckle holes are Ø2, an interference fit on the pin; the lid's are Ø2.2, 0.2 larger, so the lid turns. The lid turns about the pin from 0° to 110°. When it's built, check for interference, then again with the lid at 110°.",
+      check: [
+        "The five knuckles alternate on one axis with 0.4 between neighbours and don't interfere; with too big a gap the lid slides along the axis",
+        "The holes are the right way round: Ø2 interference on the box, Ø2.2 clearance on the lid. Swapped, the lid won't turn and the pin slides out",
+        "The pin is coaxial with all five holes, and 48 is long enough to go through them",
+        "At 110° the lid's back edge clears the box: the axis must be on the parting line, outside the back wall",
+      ],
+    },
+  ),
 }
