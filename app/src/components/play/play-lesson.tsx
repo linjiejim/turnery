@@ -39,7 +39,6 @@ export function PlayLesson({ def }: { def: AnyDef }) {
   const [controller, setController] = React.useState<LessonController<unknown> | null>(null)
   const [state, setState] = React.useState<unknown>(null)
   const ctrl = React.useRef<LessonController<unknown> | null>(null)
-  const viewer = React.useRef<Viewer | null>(null)
   /** The step's demo beats still to come; while paused from the bar they wait in `held` with the time they had left. */
   const beats = React.useRef<{ id: number; due: number; fn: () => void }[]>([])
   const held = React.useRef<{ left: number; fn: () => void }[]>([])
@@ -97,7 +96,7 @@ export function PlayLesson({ def }: { def: AnyDef }) {
     held.current = []
     for (const h of waiting) beat(h.left, h.fn)
   }, [beat])
-  /** Where the playback is, for a timer that fires later (the end card's framing). */
+  /** On the end card: arriving there stops playing, and that mustn't hold the last step's change. */
   const atEnd = React.useRef(false)
 
   /** Enter a step and act it out; the end card shows the last step's result. */
@@ -108,18 +107,15 @@ export function PlayLesson({ def }: { def: AnyDef }) {
       const c = ctrl.current
       if (!c) return
       const n = Math.min(i, count - 1)
-      // The end card: the finished part, framed whole (a narrow screen crops the last step's view).
-      const frame = () => atEnd.current && viewer.current && void viewer.current.fit(viewer.current.content, { padding: 1.3 })
-      // Played on from the last step to the end card: its result is already there.
-      if (i >= count && entered.current === n) return frame()
+      // The end card keeps the last step's view (each step frames for the viewport it has). Played on
+      // from the last step: its result is already there.
+      if (i >= count && entered.current === n) return
       entered.current = n
       c.enter(n)
       // A step's beats keep pace with the playing speed; with reduced motion they land at once (the step's result).
       const after = (ms: number, fn: () => void) => beat(still ? 0 : ms / speed.current, fn)
       const at = (frac: number, fn: () => void) => after(frac * secondsRef.current(n) * 1000, fn)
       def.steps[n].show?.({ s: c.state, c, after, at })
-      // Jumped straight to the end: once the last step has played its change (a plain timer: arriving at the end stops playing, and that mustn't hold it).
-      if (i >= count) window.setTimeout(frame, still ? 0 : 1500)
     },
     [def, count, still, beat, dropBeats],
   )
@@ -146,7 +142,7 @@ export function PlayLesson({ def }: { def: AnyDef }) {
   // Pausing holds the step's demo where it is; playing again picks it up.
   const wasPlaying = React.useRef(false)
   React.useEffect(() => {
-    if (wasPlaying.current && !pb.playing) holdBeats()
+    if (wasPlaying.current && !pb.playing && !atEnd.current) holdBeats()
     if (!wasPlaying.current && pb.playing) resumeBeats()
     wasPlaying.current = pb.playing
   }, [pb.playing, holdBeats, resumeBeats])
@@ -156,7 +152,6 @@ export function PlayLesson({ def }: { def: AnyDef }) {
 
   const onReady = React.useCallback(
     (v: Viewer) => {
-      viewer.current = v
       const c = def.create(v, (s) => setState(s))
       ctrl.current = c
       setController(c)
@@ -164,7 +159,6 @@ export function PlayLesson({ def }: { def: AnyDef }) {
       return () => {
         c.dispose()
         ctrl.current = null
-        viewer.current = null
         setController(null)
       }
     },
