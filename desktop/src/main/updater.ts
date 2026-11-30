@@ -110,16 +110,20 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
     if (!fed) {
       autoUpdater.setFeedURL({ url: feedUrl(platformKey()), serverType: "json" })
       // An "error" with no listener would throw in the main process. One during a check is the check's
-      // (check() reports it); one outside a check is logged, and after 重启 it is also shown: by then the
-      // windows are closed, the notice falls back to a dialog, and the next check starts over.
+      // (check() reports it); one outside a check is logged, and after 重启 it is also shown (by then the
+      // windows are closed, so the notice falls back to a dialog). The update stays staged: Squirrel
+      // remembers it downloaded this release (its ETag, or the delta's digest), so a new check would only
+      // say there is nothing new, and 重启 is what can try again.
       autoUpdater.on("error", (e) => {
         if (checking) return
         console.warn("[turnery] update:", reason(e))
         if (!installing) return
         installing = false
-        staged = null
-        set({ phase: "idle" })
-        hooks.notice({ tone: "error", text: tm(`重启更新失败：${reason(e)}`, `Couldn’t restart to update: ${reason(e)}`) })
+        if (staged) set({ phase: "ready", version: staged.version })
+        hooks.notice({
+          tone: "error",
+          text: tm(`重启更新失败：${reason(e)}。可以再点一次「重启以更新」，或者退出 Turnery 再打开。`, `Couldn’t restart to update: ${reason(e)}. Click “Restart to update” again, or quit Turnery and open it again.`),
+        })
       })
       fed = true
     }

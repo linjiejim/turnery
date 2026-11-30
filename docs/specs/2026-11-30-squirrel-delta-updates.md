@@ -146,7 +146,7 @@ export function teamSigned(codesignOutput: string): boolean  // 解析 codesign 
 2026-11-30，分支 `worktree-squirrel-delta-updates`，无人值守（/yolo）完成，PR 开出、未合并、未发版。
 
 **交付了什么**
-- App 端：`updater.ts` 两条路径（D2）；正式签名的走 Squirrel.Mac + 每个架构一份静态 JSON 更新源，不退回自写更新器（D3）；更新源宽松读取（D8）；签名三态判断（D9）；重启安装失败会提示并重来；已下载的版本以 Squirrel 报的为准。
+- App 端：`updater.ts` 两条路径（D2）；正式签名的走 Squirrel.Mac + 每个架构一份静态 JSON 更新源，不退回自写更新器（D3）；更新源宽松读取（D8）；签名三态判断（D9）；重启安装失败会提示，已下载的版本保留，可以再点重启（Squirrel 记得下载过这一版，重新检查只会说没有新版本，Codex 审查指出）；已下载的版本以 Squirrel 报的为准。
 - 发版端：`release.mjs` 的 `--keep-signature`（D11）、`--delta-from`（D10）；更新源只给团队签名的包（D7）；`scripts/binary-delta.mjs`（D5）。
 - 测试：`src/update/feed.test.ts`，`npm test` 25 项全过；`npm run check` 通过。
 
