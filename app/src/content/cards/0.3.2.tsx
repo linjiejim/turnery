@@ -116,6 +116,30 @@ const card: CardDef = {
         </ul>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为同事收到 STEP，打开后能在特征树里改尺寸。STEP 里没有草图、尺寸和特征顺序；Fusion 能用直接编辑工具移动孔所在的面，但原来的设计意图要靠他自己重建。</li>
+          <li>零件打印出来小了约 25 倍，以为是导出时网格精度太低。网格精度只影响表面是否光顺，不影响大小；多半是 STL 不记录单位，模型按英寸导出，切片软件按毫米读了。</li>
+          <li>想保留颜色和多个零件的摆放位置，还交 STL 或 IGES。STL 只有三角形，IGES 是交换精确曲面的老格式，不是给打印用的；3MF 为增材制造设计，这些都能存。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking a colleague who receives your STEP can open it and change the dimension in the feature tree. STEP has no sketches, dimensions or feature order. Fusion's direct editing tools can move the faces of the hole, but
+            rebuilding the original design intent is up to them.
+          </li>
+          <li>
+            Blaming low mesh resolution on export when a part prints about 25 times too small. Mesh resolution only affects how smooth the surfaces are, not the size. Most likely the STL recorded no units: the model was exported in
+            inches and the slicer read it as millimeters.
+          </li>
+          <li>
+            Sending an STL or an IGES when you want to keep the colors and where several parts are placed. STL has only triangles, and IGES is an old format for exchanging exact surfaces, not for printing. 3MF is designed for additive
+            manufacturing and can store all of that.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -175,47 +199,6 @@ const card: CardDef = {
     ),
   },
   terms: { concepts: ["dumb-solid"] },
-  quiz: [
-    {
-      q: t(
-        "你用 SOLIDWORKS，同事用 Fusion。你导出 STEP 发给他，他想把孔距从 40 改到 50。会怎样？",
-        "You use SOLIDWORKS and a colleague uses Fusion. You export a STEP and send it over, and they want to change a hole spacing from 40 to 50. What happens?",
-      ),
-      options: byLocale(
-        ["打开后直接改特征树里的尺寸", "STEP 里没有特征树，他只能直接编辑面或重新建模", "STEP 在 Fusion 里打不开，必须改用 IGES"],
-        ["They open it and change the dimension in the feature tree", "STEP has no feature tree, so they can only edit the faces directly or model it again", "Fusion can't open STEP, so you have to use IGES instead"],
-      ),
-      answer: 1,
-      explain: t(
-        "STEP 带的是精确几何和装配结构，草图、尺寸和特征顺序都不在里面。Fusion 能用直接编辑工具移动孔所在的面，但原来的设计意图要靠他自己重建。",
-        "STEP carries the exact geometry and the assembly structure; the sketches, dimensions and feature order aren't in it. Fusion's direct editing tools can move the faces of the hole, but rebuilding the original design intent is up to them.",
-      ),
-    },
-    {
-      q: t("一个零件导出 STL 后，打印出来小了约 25 倍。最可能的原因是？", "A part exported as STL prints about 25 times too small. What is the most likely cause?"),
-      options: byLocale(
-        ["导出时网格精度设得太低", "STL 不记录单位：模型按英寸导出，切片软件按毫米读", "打印机的步进电机没校准"],
-        ["The mesh resolution was set too low on export", "STL records no units: the model was exported in inches and the slicer read it as millimeters", "The printer's stepper motors aren't calibrated"],
-      ),
-      answer: 1,
-      explain: t(
-        "STL 里只有坐标数字。同一个数字按英寸和毫米理解，差 25.4 倍。网格精度只影响表面是否光顺，不影响大小。3MF 写明了单位，能避免这类问题。",
-        "An STL holds only coordinate numbers. The same number read as inches and as millimeters differs by a factor of 25.4. Mesh resolution only affects how smooth the surfaces are, not the size. 3MF states its units, which avoids this problem.",
-      ),
-    },
-    {
-      q: t(
-        "交给打印服务，还想保留颜色和多个零件的摆放位置，优先选哪种格式？",
-        "You're sending a job to a print service and want to keep the colors and where several parts are placed. Which format should you choose first?",
-      ),
-      options: ["STL", "3MF", "IGES"],
-      answer: 1,
-      explain: t(
-        "3MF 为增材制造设计，能存单位、颜色、材料和多个物体。STL 只有三角形；IGES 是交换精确曲面的老格式，不是给打印用的。",
-        "3MF is designed for additive manufacturing and can store units, colors, materials and several objects. STL has only triangles; IGES is an old format for exchanging exact surfaces, not for printing.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "原生格式带特征树和参数；STEP、IGES、Parasolid 只带精确几何；STL、3MF 只剩三角网格",

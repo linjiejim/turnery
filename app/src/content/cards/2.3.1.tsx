@@ -86,6 +86,29 @@ const card: CardDef = {
         </ul>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为在装配里引用盒子画出的盖子，拿到另一个产品的装配里照样能用，或者盒子会被自动带过去。外部参考指向的是原来那个装配里的盒子，换了地方就失效，无法再跟着更新；要复用，定型后先锁定或断开参考。</li>
+          <li>以为在 Onshape 里同事改了盒子，你在关联中编辑过的盖子会马上自动跟着变。被引用的几何存的是快照，要等你手动「更新关联环境」才会变。</li>
+          <li>好几个零件要对齐同一组孔位时，让盖子引用盒子、按钮引用盖子，一层层传下去，或者每个零件各画一遍。前者会连环牵动，还可能绕成循环；后者没有任何关联，改的时候容易漏。孔位画在一份布局草图或参数表里，各零件都引用它。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking a lid drawn off the box's edges works just the same in another product's assembly, or that the box comes along automatically. The external reference points to the box in the original assembly, so in a new place it fails
+            and can no longer update; to reuse the part, lock or break the references once the design settles.
+          </li>
+          <li>
+            Thinking that in Onshape, when a colleague changes the box, the lid you edited in context follows immediately. The referenced geometry is stored as a snapshot, and the lid only changes when you run “Update context” by hand.
+          </li>
+          <li>
+            Lining several parts up with the same hole positions by passing them down layer by layer (the lid references the box, the button references the lid), or by drawing them separately in each part. The first drags a chain of parts
+            along and can loop back on itself; the second leaves no link at all, so a change is easy to miss. Draw the hole positions in one layout sketch or parameter table and have every part reference that.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -135,51 +158,6 @@ const card: CardDef = {
     after: 2,
   },
   terms: { concepts: ["external-reference", "parent-child", "design-intent"] },
-  quiz: [
-    {
-      q: t(
-        "你在装配里画盖子时引用了盒子的边。后来把这个盖子用到另一个产品的装配里，会怎样？",
-        "You drew the lid in the assembly, referencing the box's edges. Later you use this lid in another product's assembly. What happens?",
-      ),
-      options: byLocale(
-        ["一切正常", "盖子找不到原来引用的盒子，外部参考失效，无法再跟着更新", "盒子会被自动带到新装配里"],
-        ["Everything works as before", "The lid can't find the box it referenced: the external reference fails and can no longer update", "The box is brought into the new assembly automatically"],
-      ),
-      answer: 1,
-      explain: t(
-        "外部参考指向的是原来那个装配里的盒子。换了地方，参考找不到来源。要复用的零件，定型后先锁定或断开参考。",
-        "The external reference points to the box in the original assembly. In a new place, the reference can't find its source. For a part you'll reuse, lock or break the references once the design settles.",
-      ),
-    },
-    {
-      q: t("Onshape 里，同事改了盒子。你在关联中编辑过的盖子会怎样？", "In Onshape, a colleague changes the box. What happens to the lid you edited in context?"),
-      options: byLocale(
-        ["马上自动跟着变", "暂时不变，等你手动更新关联环境", "报错并被删除"],
-        ["It follows immediately and automatically", "It stays as it is for now, until you update the context by hand", "It errors and gets deleted"],
-      ),
-      answer: 1,
-      explain: t(
-        "Onshape 把被引用的几何存成快照，只有手动「更新关联环境」时才会变。这样别人的改动不会悄悄带走你的零件。",
-        "Onshape stores the referenced geometry as a snapshot, and it only changes when you run “Update context” by hand. That way other people's changes can't quietly carry your part off.",
-      ),
-    },
-    {
-      q: t("好几个零件都要对齐同一组孔位。更稳的做法是？", "Several parts must line up with the same set of hole positions. What is the more robust approach?"),
-      options: byLocale(
-        ["盖子引用盒子，按钮引用盖子，一层层传下去", "孔位画在一份布局草图或参数表里，各零件都引用它", "每个零件各画一遍孔位"],
-        [
-          "The lid references the box, the button references the lid, passing it down layer by layer",
-          "Draw the hole positions in one layout sketch or parameter table and have every part reference that",
-          "Draw the hole positions separately in each part",
-        ],
-      ),
-      answer: 1,
-      explain: t(
-        "所有零件引用同一个稳定的来源，依赖关系是一层，不会连环牵动，也不会绕成循环。各画一遍则没有任何关联，改的时候容易漏。",
-        "When every part references the same stable source, the dependencies are one level deep: no chain reactions and no loops. Drawing them separately in each part leaves no link at all, so a change is easy to miss.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "装配上下文设计让零件照着邻居画，邻居变它就变：方便，但多了跨零件的依赖",

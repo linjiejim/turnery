@@ -77,6 +77,30 @@ const card: CardDef = {
         </ul>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>把「产品要简洁好用」写成成功标准，或者把「电池盖用卡扣，不用螺钉」写进任务书。前者无法判断达没达到，成功标准要能检验：谁、做什么、多快；后者是一个具体解法，会提前排除滑盖、磁吸等别的做法。</li>
+          <li>为酒吧设计更安全的啤酒杯，目标用户只写喝啤酒的顾客，或者写「所有人」。设计委员会的示例任务书提醒：啤酒杯还要被店员端、收、洗，由店主采购，只照顾喝酒的人，方案可能在店里推行不了；「所有人」等于没写。</li>
+          <li>以为写了「出厂成本不超过 25 元」就够了，成本和产量无关。注塑要先开模具，这笔钱是一次性的：产量大，摊到每台就少；产量小，摊不开，就要换成不用模具或模具便宜的工艺。同一个成本目标，产量不同，设计方向就不同。</li>
+        </ul>,
+        <ul>
+          <li>
+            Writing “the product should be simple and easy to use” as a success criterion, or putting “the battery cover uses snap fits, not screws” in the brief. There's no way to tell whether the first has been met, and success criteria
+            must be checkable: who, doing what, how fast. The second is a specific solution, and it rules out sliding covers, magnets and other options in advance.
+          </li>
+          <li>
+            Listing only the customers who drink from it as the target users of a safer pint glass for pubs, or listing “everyone”. The Design Council's example brief points out that pint glasses are also served, collected and washed by bar
+            staff, and bought by landlords: design only for the drinker and the idea may never make it into pubs. “Everyone” says nothing.
+          </li>
+          <li>
+            Thinking “ex-factory cost at most ¥25” is enough on its own, as if cost had nothing to do with volume. Injection molding needs a mold first, a one-off cost: at high volume it adds little to each unit; at low volume it can't be
+            spread out, so you switch to processes with no tooling or cheap tooling. The same cost target means a different design at a different volume.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   table: {
     caption: t("示例：桌面温湿度计的任务书", "Example: a brief for a desktop thermo-hygrometer"),
@@ -106,44 +130,6 @@ const card: CardDef = {
     after: 2,
   },
   terms: {},
-  quiz: [
-    {
-      q: t("下面哪条最适合写进任务书的成功标准？", "Which of these belongs in a brief's success criteria?"),
-      options: byLocale(
-        ["产品要简洁好用", "第一次用的人不看说明书，1 分钟内能换好电池", "电池盖用卡扣，不用螺钉"],
-        ["The product should be simple and easy to use", "A first-time user can change the batteries in under a minute without the manual", "The battery cover uses snap fits, not screws"],
-      ),
-      answer: 1,
-      explain: t(
-        "成功标准要能检验：谁、做什么、多快。「简洁好用」无法判断达没达到。「用卡扣」是一个具体解法，写进任务书会提前排除滑盖、磁吸等别的做法。",
-        "Success criteria must be checkable: who, doing what, how fast. There's no way to tell whether “simple and easy to use” has been met. “Snap fits” is a specific solution; putting it in the brief rules out sliding covers, magnets and other options in advance.",
-      ),
-    },
-    {
-      q: t("为酒吧设计一款更安全的啤酒杯，任务书的目标用户该写谁？", "For a safer pint glass for pubs, who should the brief list as target users?"),
-      options: byLocale(
-        ["只写喝啤酒的顾客", "顾客，以及端杯、收杯、洗杯的店员，和买杯子的店主", "所有人"],
-        ["Only the customers who drink from it", "The customers, plus the staff who serve, collect and wash the glasses, and the landlord who buys them", "Everyone"],
-      ),
-      answer: 1,
-      explain: t(
-        "用的人、维护的人、买的人往往不是同一个。设计委员会的示例任务书就提醒：啤酒杯还要被店员端、收、洗，由店主采购。只照顾喝酒的人，方案可能在店里推行不了。「所有人」等于没写。",
-        "The people who use it, look after it and buy it are often different. The Design Council's example brief points out that pint glasses are also served, collected and washed by bar staff, and bought by landlords. Design only for the drinker and the idea may never make it into pubs. “Everyone” says nothing.",
-      ),
-    },
-    {
-      q: t("任务书写了「出厂成本不超过 25 元」，为什么还要写年产量？", "The brief says “ex-factory cost at most ¥25”. Why state the annual volume as well?"),
-      options: byLocale(
-        ["不用写，成本和产量无关", "模具费是一次性的：产量大才摊得开，产量决定了能用什么工艺", "方便采购部门排产"],
-        ["No need: cost has nothing to do with volume", "Tooling is a one-off cost that only spreads out over large volumes, so volume decides which processes are possible", "So purchasing can plan production"],
-      ),
-      answer: 1,
-      explain: t(
-        "注塑要先开模具，这笔钱是一次性的。产量大，摊到每台就少；产量小，摊不开，就要换成不用模具或模具便宜的工艺。同一个成本目标，产量不同，设计方向就不同。",
-        "Injection molding needs a mold first, a one-off cost. At high volume it adds little to each unit; at low volume it can't be spread out, so you switch to processes with no tooling or cheap tooling. The same cost target means a different design at a different volume.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "任务书写要求，不写答案：为谁、在哪用、受什么限制、怎样算成功，一页写完",

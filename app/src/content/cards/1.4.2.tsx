@@ -80,6 +80,30 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>导入后是一堆曲面，就直接在曲面上打孔，或者导出成 STL 再导回来。很多实体操作要求封闭的实体，要先修复缝隙、缝合成实体；转成 STL 会把精确曲面变成三角网格，问题更大。</li>
+          <li>只想把一个孔挪 5 mm，也照着它重建整个零件，或者用文本编辑器改 STEP 文件里的坐标。一次性的小改动，用移动面平移孔的圆柱面最快；手改 STEP 文件既难又容易破坏拓扑。</li>
+          <li>要按客户需求反复改尺寸的导入零件，每次都用移动面改。没有尺寸和意图的模型，每次都要重新判断改哪些面；花一次时间重建成原生参数化模型，以后改一个数就行。</li>
+        </ul>,
+        <ul>
+          <li>
+            Putting holes straight into the surfaces when the import comes in as a pile of surfaces, or exporting it to STL and importing it back. Many solid operations need a closed solid, so repair the gaps and knit the surfaces
+            into a solid first. Converting to STL turns the exact surfaces into a triangle mesh, which is a bigger problem.
+          </li>
+          <li>
+            Rebuilding the whole part, or editing the coordinates in the STEP file with a text editor, when all you need is to move one hole 5 mm. For a small one-off change, translating the hole's cylindrical face with move face is
+            fastest; editing a STEP file by hand is hard and easily breaks the topology.
+          </li>
+          <li>
+            Using move face every time on an imported part that customers keep asking to resize. A model with no dimensions and no intent makes you work out again each time which faces to move. Spend the time to rebuild it once as a
+            native parametric model, and from then on you change one number.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   table: {
     caption: t("各软件里的直接编辑工具", "Direct editing tools in each package"),
@@ -106,44 +130,6 @@ const card: CardDef = {
     note: t("「—」表示这个软件里没有同名的专用命令，可以用其他方式完成。", "“—” means the package has no dedicated command by that name; you can get the same result another way."),
   },
   terms: { ops: ["fillet", "hole"], concepts: ["dumb-solid", "feature-tree"] },
-  quiz: [
-    {
-      q: t("供应商发来一个 STEP 零件，你只需要把一个孔挪 5 mm。最省事的做法是？", "A supplier sends you a STEP part, and all you need is to move one hole 5 mm. What takes the least effort?"),
-      options: byLocale(
-        ["用移动面把孔的圆柱面平移 5 mm", "照着它重建整个零件", "用文本编辑器改 STEP 文件里的坐标"],
-        ["Translate the hole's cylindrical face 5 mm with move face", "Rebuild the whole part from it", "Edit the coordinates in the STEP file with a text editor"],
-      ),
-      answer: 0,
-      explain: t(
-        "一次性的小改动，直接编辑面最快。重建适合以后还要反复改的零件；手改 STEP 文件既难又容易破坏拓扑。",
-        "For a small one-off change, editing the face directly is fastest. Rebuilding suits a part you will keep changing; editing a STEP file by hand is hard and easily breaks the topology.",
-      ),
-    },
-    {
-      q: t("导入后得到的是一堆曲面，不是实体。先做什么？", "After import you get a pile of surfaces, not a solid. What do you do first?"),
-      options: byLocale(
-        ["用输入诊断这类工具修复缝隙，缝合成实体", "直接在曲面上打孔", "导出成 STL 再导回来"],
-        ["Repair the gaps with a tool like Import Diagnostics and knit the surfaces into a solid", "Put holes straight into the surfaces", "Export it to STL and import it back"],
-      ),
-      answer: 0,
-      explain: t(
-        "很多实体操作要求封闭的实体，先修复、缝合，后面的编辑才可靠。转成 STL 会把精确曲面变成三角网格，问题更大。",
-        "Many solid operations need a closed solid. Repair and knit it first, and the edits after that are reliable. Converting to STL turns the exact surfaces into a triangle mesh, which is a bigger problem.",
-      ),
-    },
-    {
-      q: t("这个导入的零件以后要按客户需求反复改尺寸。最好怎么办？", "This imported part will be resized again and again as customers ask. What is the best approach?"),
-      options: byLocale(
-        ["每次都用移动面改", "照着它重建一个原生参数化模型，以后改参数", "让客户每次重新发 STEP"],
-        ["Use move face every time", "Rebuild it as a native parametric model and change parameters from then on", "Have the customer send a new STEP every time"],
-      ),
-      answer: 1,
-      explain: t(
-        "直接编辑适合少量修改；反复改的时候，没有尺寸和意图的模型每次都要重新判断改哪些面。花一次时间重建，以后改一个数就行。",
-        "Direct editing suits a few changes. When the changes keep coming, a model with no dimensions and no intent makes you work out again each time which faces to move. Spend the time to rebuild it once, and from then on you change one number.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     ["导入的 STEP 只有面和边：先检查、修复成干净的实体", "少量修改直接编辑面：移动、删除、替换；新结构用普通特征叠上去", "要长期反复改的零件，重建成原生参数化模型"],
     [

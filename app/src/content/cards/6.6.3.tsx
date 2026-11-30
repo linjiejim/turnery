@@ -88,6 +88,33 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为纸盒外面覆塑料膜、里面泡沫粘在纸托上没问题，纸和塑料都能回收。回收是按材料分开处理的，粘在一起就很难各自回收；改成单一材料，或者让不同材料能徒手拆开。</li>
+          <li>
+            包装件跌落测试没坏，就以为够了，好像跌落是运输中唯一的风险，或者再把泡沫加厚一倍就行。运输中还有振动、堆码压力和温湿度：ISTA 3 系列把不同高度的跌落、随机振动和温湿度预处理组合起来，GB/T 4857 也分别规定了振动、抗压和堆码的试验方法；盲目加厚缓冲件只会增加材料和体积。
+          </li>
+          <li>运输固定螺钉没拆，新设备第一次开机就报错，就以为是用户自己的问题，或者把说明书写得更详细就行。这是开箱故障，对品牌伤害很大，而用户很少读完说明书；让固定件醒目、开箱第一眼就能看到，并把拆它写成快速上手卡的第一步。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking a carton laminated with plastic film, with foam glued to a paper tray inside, is fine because paper and plastic are both recyclable. Recycling processes each material separately, and bonded together they are hard to
+            recycle as either; switch to a single material, or make the materials separable by hand.
+          </li>
+          <li>
+            Thinking a package that passes a drop test undamaged is done, as if drops were the only risk in shipping, or that doubling the foam thickness is enough. Vibration, stacking loads and temperature and humidity count too: the ISTA
+            3 series combines drops from different heights, random vibration and temperature and humidity conditioning, and GB/T 4857 has separate methods for vibration, compression and stacking. Thickening the cushioning blindly only adds
+            material and volume.
+          </li>
+          <li>
+            Blaming the user when a new appliance throws an error at first switch-on because the transit screw wasn't removed, or fixing it with a more detailed manual. That's an out-of-box failure, which does real damage to a brand, and
+            few users read the whole manual: make the lock conspicuous and the first thing seen on opening, and make removing it step one on the quick-start card.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -155,47 +182,6 @@ const card: CardDef = {
     after: 1,
   },
   terms: {},
-  quiz: [
-    {
-      q: t("一个包装方案：纸盒外面覆了塑料膜，里面是粘在纸托上的泡沫。从回收的角度看，主要问题是？", "A packaging design: a carton laminated with plastic film, and foam glued to a paper tray inside. From a recycling point of view, what's the main problem?"),
-      options: byLocale(
-        ["纸用得太多了", "不同材料粘在一起，很难分开，会影响回收", "没有问题，纸和塑料都能回收"],
-        ["It uses too much paper", "Different materials are stuck together and hard to separate, which gets in the way of recycling", "No problem: paper and plastic are both recyclable"],
-      ),
-      answer: 1,
-      explain: t(
-        "回收是按材料分开处理的。纸和塑料粘在一起，就很难各自回收。改成单一材料，或者让不同材料能徒手拆开。",
-        "Recycling processes each material separately. Paper and plastic bonded together are hard to recycle as either. Switch to a single material, or make the materials separable by hand.",
-      ),
-    },
-    {
-      q: t("包装件做完跌落测试，产品没坏。还需要关心什么？", "The packaged product passes a drop test undamaged. What else should you care about?"),
-      options: byLocale(
-        ["不需要了，跌落是运输中唯一的风险", "还有振动、堆码压力和温湿度；运输测试程序通常把它们组合起来，比如 ISTA 3 系列", "再把泡沫加厚一倍就够了"],
-        ["Nothing: drops are the only risk in shipping", "Vibration, stacking loads and temperature and humidity too; transit test procedures usually combine them, as the ISTA 3 series does", "Doubling the foam thickness is enough"],
-      ),
-      answer: 1,
-      explain: t(
-        "运输中不只有跌落。ISTA 3 系列把不同高度的跌落、随机振动和温湿度预处理组合起来；GB/T 4857 也分别规定了跌落、振动、抗压和堆码的试验方法。盲目加厚缓冲件只会增加材料和体积。",
-        "Shipping isn't only drops. The ISTA 3 series combines drops from different heights, random vibration and temperature and humidity conditioning; GB/T 4857 likewise has separate methods for drops, vibration, compression and stacking. Thickening the cushioning blindly only adds material and volume.",
-      ),
-    },
-    {
-      q: t(
-        "新买的设备第一次开机就报错，原因是运输固定螺钉没拆，拆卸说明在说明书第 12 页。怎么改最好？",
-        "A new appliance throws an error the first time it's switched on, because the transit screw wasn't removed; the instructions are on page 12 of the manual. What's the best fix?",
-      ),
-      options: byLocale(
-        ["这是用户自己的问题，不用改", "让固定件醒目、开箱第一眼就能看到，并把拆它写成快速上手卡的第一步", "把说明书写得更详细"],
-        ["It's the user's fault; nothing to change", "Make the lock conspicuous and the first thing seen on opening, and make removing it step one on the quick-start card", "Make the manual more detailed"],
-      ),
-      answer: 1,
-      explain: t(
-        "第一次使用就出问题，是开箱故障，对品牌伤害很大。用户很少读完说明书。开箱的顺序就是使用的顺序：第一步要做的事，放在第一眼能看到的地方。",
-        "A problem at first use is an out-of-box failure, and it does real damage to a brand. Few users read the whole manual. Unboxing follows the order of use: the first thing to do goes where it's seen first.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "包装要扛住跌落、振动、堆码和温湿度变化，按 GB/T 4857 或 ISTA 的程序验证",

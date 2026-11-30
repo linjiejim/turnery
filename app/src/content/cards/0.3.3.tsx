@@ -81,6 +81,32 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>
+            一块 100 × 50 × 20 mm 的 6061 铝报出 100 g，以为是单位设成了英寸。单位错了会差 25.4 的三次方倍，远不止这点；铝应该是 270 g，100 g 正好是密度 1 g/cm³ 的结果，多半是零件没指定材料，用了水的密度，这是 SOLIDWORKS 常见的默认值。
+          </li>
+          <li>以为把小数位数从 2 改成 4，尺寸会重新取整、质量会变。小数位数只控制显示和报告时的舍入，内部按完整精度计算；考试规定小数位数，是为了让答案好比对。</li>
+          <li>以为在 Onshape 里不写单位输入 20，得到的是 20 mm。首选项从没改过时，工作区单位是出厂默认的英寸，这条线是 20 in，也就是 508 mm。先改默认单位，或者直接输入 20 mm。</li>
+        </ul>,
+        <ul>
+          <li>
+            Blaming the units being set to inches when a 100 × 50 × 20 mm block of 6061 aluminum shows 100 g. Wrong units would put it off by a factor of 25.4 cubed, far more than this. Aluminum should give 270 g; 100 g is exactly
+            what a density of 1 g/cm³ gives, so most likely the part has no material assigned and got the density of water, a common SOLIDWORKS default.
+          </li>
+          <li>
+            Thinking that changing the decimal places from 2 to 4 rounds every dimension again or changes the mass. Decimal places only control rounding for display and reports; internally the software computes at full precision.
+            Exams specify the decimal places so that answers are easy to compare.
+          </li>
+          <li>
+            Thinking that typing 20 with no unit in Onshape gives 20 mm. If you've never changed your account preferences, the workspace units are the factory default, inches, so the line is 20 in, which is 508 mm. Change the default
+            units first, or just type 20 mm.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   table: {
     caption: t("同一个 100 × 50 × 20 mm 的方块（体积 100 cm³）", "The same 100 × 50 × 20 mm block (volume 100 cm³)"),
@@ -105,47 +131,6 @@ const card: CardDef = {
     ),
   },
   terms: {},
-  quiz: [
-    {
-      q: t(
-        "一块 100 × 50 × 20 mm 的 6061 铝（2.70 g/cm³），软件报质量 100 g。最可能哪里错了？",
-        "A 100 × 50 × 20 mm block of 6061 aluminum (2.70 g/cm³) shows a mass of 100 g. What is most likely wrong?",
-      ),
-      options: byLocale(
-        ["单位设成了英寸", "零件没有指定材料，软件用了水的密度", "小数位数设得太少"],
-        ["The units are set to inches", "The part has no material assigned, so the software used the density of water", "Too few decimal places are set"],
-      ),
-      answer: 1,
-      explain: t(
-        "体积是 100 cm³，铝应该是 270 g。100 g 正好是密度 1 g/cm³ 的结果，SOLIDWORKS 没指定材料时常常就是这个值。单位错了会差 25.4 的三次方倍，远不止这点。",
-        "The volume is 100 cm³, so aluminum should give 270 g. 100 g is exactly what a density of 1 g/cm³ gives, which is often the value SOLIDWORKS uses when no material is assigned. Wrong units would put it off by a factor of 25.4 cubed, far more than this.",
-      ),
-    },
-    {
-      q: t("把显示的小数位数从 2 改成 4，模型会怎样？", "You change the displayed decimal places from 2 to 4. What happens to the model?"),
-      options: byLocale(
-        ["几何不变，只是数字显示得更细", "所有尺寸被重新取整", "质量会变"],
-        ["The geometry stays the same; the numbers just show more digits", "Every dimension gets rounded again", "The mass changes"],
-      ),
-      answer: 0,
-      explain: t(
-        "小数位数只控制显示和报告时的舍入，内部按完整精度计算。考试规定小数位数，是为了让答案好比对。",
-        "Decimal places only control rounding for display and reports; internally the software computes at full precision. Exams specify the decimal places so that answers are easy to compare.",
-      ),
-    },
-    {
-      q: t(
-        "Onshape 账户首选项从没改过，在新文档里不写单位输入「20」画线。线有多长？",
-        "You've never changed your Onshape account preferences. In a new document you draw a line and type “20” with no unit. How long is the line?",
-      ),
-      options: byLocale(["20 mm", "20 in，也就是 508 mm", "20 cm"], ["20 mm", "20 in, which is 508 mm", "20 cm"]),
-      answer: 1,
-      explain: t(
-        "Onshape 出厂的默认单位是英寸，不写单位的数字按工作区单位理解。改「帐户 > 首选项」的默认单位，或者直接输入 20 mm。",
-        "Onshape's factory default unit is inches, and a number with no unit is read in the workspace units. Change the default units in your account preferences, or just type 20 mm.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "质量 = 体积 × 密度：单位决定体积，材料决定密度，设错了都不会报错",

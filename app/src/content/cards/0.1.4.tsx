@@ -107,6 +107,34 @@ const card: CardDef = {
         </p>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>
+            以为 <code>r20,0</code> 是放到 <code>20,0</code>。r（或 @）表示相对上一个点：上一个点在 <code>10,10</code>，新点就在 <code>30,10</code>。不带 r 的 <code>20,0</code> 才从工作平面原点量起。
+          </li>
+          <li>
+            以为不带 r 的 <code>{"50<90"}</code> 是从上一个点往上走 50。不带 r 时从工作平面原点量起；角度从工作平面 X 轴逆时针量，90° 就是 Y 轴正向。要从上一个点走，写 <code>{"r50<90"}</code> 或 <code>{"@50<90"}</code>。
+          </li>
+          <li>以为在 Rhino 里把一条 50 长的线改成 60，双击尺寸就行。曲线没有记住尺寸，Rhino 的尺寸标注只是注释，不驱动几何：要用缩放、延伸等编辑命令改，或者重画。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking <code>r20,0</code> puts the point at <code>20,0</code>. r (or @) means relative to the previous point: if the previous point is at <code>10,10</code>, the new point is at <code>30,10</code>. Only <code>20,0</code>{" "}
+            without the r is measured from the construction plane's origin.
+          </li>
+          <li>
+            Thinking <code>{"50<90"}</code> without an r goes 50 up from the previous point. Without an r, the distance is measured from the construction plane's origin; the angle is measured counterclockwise from its X axis, so 90° is
+            the positive Y axis. To go from the previous point, type <code>{"r50<90"}</code> or <code>{"@50<90"}</code>.
+          </li>
+          <li>
+            Thinking you can change a line drawn 50 long in Rhino to 60 by double-clicking its dimension. The curve doesn't remember a dimension, and Rhino's dimensions are annotations only and don't drive the geometry: change it with an
+            editing command such as Scale or Extend, or redraw it.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -167,48 +195,6 @@ const card: CardDef = {
     after: 1,
   },
   terms: { ops: ["plane", "sketch"], concepts: ["datum"] },
-  quiz: [
-    {
-      q: t("上一个点在 10,10，键入 r20,0 后，新点在哪里？", "The previous point is at 10,10. You type r20,0. Where is the new point?"),
-      options: ["20,0", "30,10", "20,10"],
-      answer: 1,
-      explain: t(
-        "r（或 @）表示相对上一个点：X 加 20，Y 不变。不带 r 的 20,0 才是从工作平面原点量起。",
-        "r (or @) means relative to the previous point: X goes up by 20 and Y stays the same. Only 20,0 without the r is measured from the construction plane's origin.",
-      ),
-    },
-    {
-      q: t("不带 r，键入 50<90，点会放在哪里？", "You type 50<90, without an r. Where does the point go?"),
-      options: byLocale(
-        ["从上一个点向上 50", "从工作平面原点出发，沿工作平面 Y 轴正向 50", "从世界原点出发，沿世界 Z 轴 50"],
-        ["50 up from the previous point", "50 from the construction plane's origin, along its positive Y axis", "50 from the world origin, along the world Z axis"],
-      ),
-      answer: 1,
-      explain: t(
-        "极坐标的角度从工作平面 X 轴量起，逆时针 90° 就是 Y 轴正向；不带 r 时从工作平面原点量起。要相对上一个点，写 r50<90 或 @50<90。",
-        "A polar angle is measured from the construction plane's X axis, so 90° counterclockwise is the positive Y axis. Without an r, the distance is measured from the construction plane's origin. To go from the previous point, type r50<90 or @50<90.",
-      ),
-    },
-    {
-      q: t(
-        "在 Rhino 里用坐标精确画了一条 50 长的线，后来想改成 60。最直接的办法是？",
-        "In Rhino you used coordinates to draw a line exactly 50 long. Later you want it to be 60. What is the most direct way?",
-      ),
-      options: byLocale(
-        ["双击尺寸改成 60", "曲线没有记住尺寸：用缩放、延伸等编辑命令改，或者重画", "移动工作平面的原点"],
-        [
-          "Double-click the dimension and change it to 60",
-          "The curve doesn't remember a dimension: change it with an editing command such as Scale or Extend, or redraw it",
-          "Move the construction plane's origin",
-        ],
-      ),
-      answer: 1,
-      explain: t(
-        "坐标输入只决定这一次点放在哪里，曲线不带驱动尺寸；Rhino 的尺寸标注只是注释，不会驱动几何。参数化软件的尺寸会一直驱动形状，这是两类软件的根本区别。",
-        "Coordinate input only decides where the point goes this one time; the curve carries no driving dimension. Rhino's dimensions are annotations only and don't drive the geometry. In parametric software, dimensions keep driving the shape: that is the fundamental difference between the two kinds of software.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "鼠标点下去的点落在当前视图的工作平面上；每个视图各有一个，可以用 CPlane 指令摆到任何面上",

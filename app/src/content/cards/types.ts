@@ -4,7 +4,8 @@ import type { OpId } from "@/content/ops"
 
 /**
  * A 图文卡 (reading card): a curriculum entry that doesn't need 3D, taught in
- * a few short sections, one figure or table, and a 2–3 question quiz.
+ * a few short sections (the last one, 「容易弄错的地方」, the misconceptions a quiz used to test) and
+ * one figure or table.
  *
  * Text is plain Chinese and short (3–5 minutes to read). Every fact that a
  * learner could check comes with a source; engineering conventions follow
@@ -47,7 +48,8 @@ export type CardDef = {
   table?: CardTable
   /** Glossary links: commands (ops.ts, shown with every package's name) and concepts (terms.ts). */
   terms: { ops?: OpId[]; concepts?: string[] }
-  quiz: QuizItem[]
+  /** @deprecated No longer shown (quizzes were taken out): being rewritten into the last section, 「容易弄错的地方」. */
+  quiz?: QuizItem[]
   takeaways: string[]
   sources: CardSource[]
   /** Where to go next: interactive lessons (lesson id), teardowns (model id), other cards (code). */

@@ -47,21 +47,37 @@ const card: CardDef = {
       ),
     },
     {
-      heading: t("常见的坑", "Common traps"),
+      heading: t("容易弄错的地方", "Easy to get wrong"),
       body: byLocale(
         <ul>
           <li>拿外观样机问「好不好用」：它不能工作，用户只能想象，答案不可靠。</li>
-          <li>用 3D 打印件的结果代替量产件：打印件的材料和内部结构（层纹、填充）都和注塑件不同，强度和跌落结果只能作参考。</li>
           <li>太早把外观和功能合到一起：先分开验证，各自定下来再合，合的时候常会发现电路板装不进那个薄外壳，这正是工程样机要解决的。</li>
           <li>给人看原型不说清目的：先告诉对方这个原型要回答什么、不回答什么。</li>
+          <li>
+            想知道手持吸尘器握久了累不累，先去做喷了漆的外观样机，或者电机和电池都能工作的功能样机。累不累取决于重量、重心和握把形状，泡沫或 3D 打印件加配重块就能试，几天里能做好几个版本；外观样机的钱花在表面上，功能样机的零件布置还没定，重心往往和最终产品不同。
+          </li>
+          <li>评审一个很精致的外观样机，大家只说了「颜色再亮一点」，就以为设计已经没有大问题了。其实是样机太精致，把大家引向了表面；想问结构或用法，用更粗糙的原型，或者先说清要评什么。</li>
+          <li>3D 打印的外壳跌落没裂，就以为量产的注塑件也不会裂，理由是「形状一样」或者「打印件一定更弱」。打印件有的地方比注塑件弱，有的地方不一定，这个结果只能作参考，要用接近量产的样机再验证。</li>
         </ul>,
         <ul>
           <li>Asking “is it easy to use?” of a looks-like model: it doesn't work, so users can only imagine, and the answers are unreliable.</li>
-          <li>Treating 3D-printed results as production results: the material and internal structure (layer lines, infill) differ from a molded part, so strength and drop results are only indicative.</li>
           <li>
             Merging looks-like and works-like too early: prove each separately, settle them, then combine. Combining is often when you find the board won't fit the slim shell, which is exactly what the engineering prototype is for.
           </li>
           <li>Showing a prototype without saying what it's for: tell people first which questions it answers and which it doesn't.</li>
+          <li>
+            Building a painted looks-like model, or a works-like prototype with a working motor and battery, to find out whether a handheld vacuum gets tiring to hold. Tiredness depends on weight, center of gravity and handle shape, and
+            foam or a 3D print with added weights lets you test that, several versions in a few days; a looks-like model spends its money on the surface, and a works-like prototype's layout isn't settled, so its center of gravity often
+            differs from the final product.
+          </li>
+          <li>
+            Taking it to mean the design has no big problems left when the only comment on a very polished looks-like model is “make the color brighter”. The polish steered everyone to the surface; to ask about structure or use, show
+            something rougher, or say first what you want judged.
+          </li>
+          <li>
+            Concluding from a 3D-printed housing that survives a drop test that the molded production part won't crack either, because the shape is the same or because printed parts are always weaker. Printed parts are weaker than molded
+            ones in some ways but not necessarily in all, so the result is only indicative and needs confirming on a production-like prototype.
+          </li>
         </ul>,
       ),
     },
@@ -92,52 +108,6 @@ const card: CardDef = {
     ),
   },
   terms: {},
-  quiz: [
-    {
-      q: t("你想知道一款手持吸尘器握久了累不累。最先做哪种原型？", "You want to know whether a handheld vacuum gets tiring to hold. Which prototype do you build first?"),
-      options: byLocale(
-        ["CNC 加工、喷了漆的外观样机", "配重到目标重量、重心位置对的手感模型", "电机和电池都能工作的功能样机"],
-        ["A CNC-machined, painted looks-like model", "A feels-like model weighted to the target mass with the center of gravity in the right place", "A works-like prototype with a working motor and battery"],
-      ),
-      answer: 1,
-      explain: t(
-        "累不累取决于重量、重心和握把形状。泡沫或 3D 打印件加配重块就能试，几天里能做好几个版本。外观样机的钱花在表面上；功能样机的零件布置还没定，重心往往和最终产品不同。",
-        "Tiredness depends on weight, center of gravity and handle shape. Foam or a 3D print with added weights lets you test that, and you can make several versions in a few days. A looks-like model spends its money on the surface; a works-like prototype's layout isn't settled, so its center of gravity often differs from the final product.",
-      ),
-    },
-    {
-      q: t("评审一个很精致的外观样机时，大家只说了「颜色再亮一点」。这说明什么？", "At a review of a very polished looks-like model, the only comment is “make the color brighter”. What does that suggest?"),
-      options: byLocale(
-        ["设计已经没有大问题了", "样机太精致，把大家引向了表面；想问结构或用法，应该用更粗糙的原型，或者先说清要评什么", "应该换一批评审的人"],
-        [
-          "The design has no big problems left",
-          "The model is so polished it steered everyone to the surface; to ask about structure or use, show something rougher, or say first what you want judged",
-          "You need different reviewers",
-        ],
-      ),
-      answer: 1,
-      explain: t(
-        "越完整的原型，人越倾向于评论表面，也越不好意思提大的意见。Houde 和 Hill 建议：给人看原型之前，先说清它要回答什么、不回答什么。",
-        "The more finished a prototype looks, the more people comment on the surface, and the less comfortable they are raising big objections. Houde and Hill advise saying, before you show a prototype, which questions it answers and which it doesn't.",
-      ),
-    },
-    {
-      q: t("用 3D 打印的外壳做跌落测试，没有裂。能说量产的注塑件也不会裂吗？", "A 3D-printed housing survives a drop test without cracking. Can you say the molded production part won't crack either?"),
-      options: byLocale(
-        ["能，形状一样结果就一样", "不能直接下结论：材料和内部结构都不同，只能作参考，要用接近量产的样机再验证", "能，打印件一定比注塑件弱"],
-        [
-          "Yes: same shape, same result",
-          "Not directly: the material and internal structure differ, so it's only indicative and needs confirming on a production-like prototype",
-          "Yes: printed parts are always weaker than molded ones",
-        ],
-      ),
-      answer: 1,
-      explain: t(
-        "打印件有层纹和填充，材料也常和量产料不同，有的地方比注塑件弱，有的地方不一定。结构结论最终要用接近量产的材料和工艺来验证，比如工程样机。",
-        "Printed parts have layer lines and infill, and often a different material from production; they're weaker than molded parts in some ways but not necessarily in all. Structural conclusions have to be confirmed with production-like materials and processes, such as an engineering prototype.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "先写下原型要回答的问题，再决定做什么原型",

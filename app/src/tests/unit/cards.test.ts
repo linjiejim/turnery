@@ -61,9 +61,9 @@ describe.each(defs.map((d) => [d.code, d] as const))("图文卡 %s", (code, def)
     expect(def.minutes).toBeLessThanOrEqual(6)
   })
 
-  it("has 2–4 sections, each with a heading", () => {
-    expect(def.sections.length).toBeGreaterThanOrEqual(2)
-    expect(def.sections.length).toBeLessThanOrEqual(4)
+  it("has 2–4 sections, each with a heading, then what's easy to get wrong", () => {
+    expect(def.sections.length).toBeGreaterThanOrEqual(3)
+    expect(def.sections.length).toBeLessThanOrEqual(5)
     for (const s of def.sections) expect(s.heading.trim()).not.toBe("")
     if (def.figure?.after != null) expect(def.figure.after).toBeLessThan(def.sections.length)
     if (def.table?.after != null) expect(def.table.after).toBeLessThan(def.sections.length)
@@ -79,17 +79,9 @@ describe.each(defs.map((d) => [d.code, d] as const))("图文卡 %s", (code, def)
     expect(new Set(def.sources.map((s) => s.url)).size).toBe(def.sources.length)
   })
 
-  it("has a quiz of 2–3 items, each with an explanation", () => {
-    expect(def.quiz.length).toBeGreaterThanOrEqual(2)
-    expect(def.quiz.length).toBeLessThanOrEqual(3)
-    for (const q of def.quiz) {
-      expect(q.explain.trim(), q.q).not.toBe("")
-      expect(q.options.length, q.q).toBeGreaterThanOrEqual(2)
-      expect(new Set(q.options).size, q.q).toBe(q.options.length)
-      expect(q.answer, q.q).toBeGreaterThanOrEqual(0)
-      expect(q.answer, q.q).toBeLessThan(q.options.length)
-    }
-    expect(new Set(def.quiz.map((q) => q.q)).size).toBe(def.quiz.length)
+  it("ends with what's easy to get wrong (the quiz it used to have, rewritten into the text)", () => {
+    expect(def.quiz, `${def.code}: no quiz any more`).toBeUndefined()
+    expect(["容易弄错的地方", "Easy to get wrong"]).toContain(def.sections.at(-1)?.heading)
   })
 
   it("has takeaways", () => {

@@ -74,6 +74,32 @@ const card: CardDef = {
         </p>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为当对称轴的构造线会在拉伸时和其他线一起围成轮廓。构造几何在生成特征时被忽略，只给别的线提供对齐、对称的参照。</li>
+          <li>
+            以为删掉被投影的特征后，投进来的线会自动变成普通线，没有影响。投影建立了父子关系：父特征没了，投影线找不到来源，就会出现悬空或丢失参考的错误，要重新选参考。Fusion 会在时间轴上给出警告，并提供重新链接或断开链接。
+          </li>
+          <li>外轮廓左右两半各画各的、内圈逐条画平行线。这些线之间没有关系，宽度从 80 改到 100 时只能一条条改；画一半再镜像、内圈用偏移，改一个尺寸，两边和内圈都跟着变。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking a construction line drawn as the axis of symmetry forms the profile with the other lines when you extrude. Construction geometry is ignored when the feature is built; it only gives other lines a reference to
+            align with and mirror across.
+          </li>
+          <li>
+            Thinking that once the projected feature is deleted, the projected lines just turn into ordinary lines with no effect. A projection creates a parent–child relationship: with the parent gone, the projected lines can't find
+            their source, you get dangling or missing-reference errors, and you have to pick a new reference. Fusion shows a warning on the timeline and offers to relink or break the link.
+          </li>
+          <li>
+            Drawing the outer profile's left and right halves separately and the inner loop one parallel line at a time. Those lines have no relationship to each other, so when the width changes from 80 to 100 you can only change
+            them one at a time. Draw one half and mirror it, make the inner loop with an offset, and one dimension change carries both halves and the inner loop with it.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -135,54 +161,6 @@ const card: CardDef = {
     after: 3,
   },
   terms: { ops: ["sketch", "mirror"], concepts: ["construction-geometry", "constraint", "fully-defined", "parent-child"] },
-  quiz: [
-    {
-      q: t("草图里画了一条构造线当对称轴。拉伸这个草图时，它会怎样？", "You drew a construction line in a sketch as the axis of symmetry. What happens to it when you extrude the sketch?"),
-      options: byLocale(
-        ["和其他线一起围成轮廓", "不参与轮廓，只作为约束和镜像的参照", "被拉伸成一个薄片"],
-        ["It forms the profile together with the other lines", "It stays out of the profile and serves only as a reference for constraints and mirroring", "It gets extruded into a thin sheet"],
-      ),
-      answer: 1,
-      explain: t(
-        "构造几何在生成特征时被忽略。它的用处是给别的线提供对齐、对称的参照。",
-        "Construction geometry is ignored when the feature is built. Its job is to give other lines a reference to align with and mirror across.",
-      ),
-    },
-    {
-      q: t(
-        "把上一个特征的边投进草图（转换实体引用 / 投影 / 使用），之后删掉了那个特征。会怎样？",
-        "You brought an edge of the previous feature into a sketch (Convert Entities / Project / Use), then deleted that feature. What happens?",
-      ),
-      options: byLocale(
-        ["投进来的线自动变成普通线，没有影响", "投进来的线失去来源，草图报错，要重新选参考", "被删的特征会自动恢复"],
-        [
-          "The projected lines turn into ordinary lines on their own, with no effect",
-          "The projected lines lose their source: the sketch fails, and you have to pick a new reference",
-          "The deleted feature comes back on its own",
-        ],
-      ),
-      answer: 1,
-      explain: t(
-        "投影保持关联，也就建立了父子关系。父特征没了，投影线找不到来源，就会出现悬空或丢失参考的错误。Fusion 会在时间轴上给出警告，并提供重新链接或断开链接。",
-        "A projection stays linked, which creates a parent–child relationship. With the parent gone, the projected lines can't find their source, and you get dangling or missing-reference errors. Fusion shows a warning on the timeline and offers to relink or break the link.",
-      ),
-    },
-    {
-      q: t(
-        "外轮廓宽度要从 80 改到 100。哪种画法只改一个尺寸，左右两边和内圈都跟着变？",
-        "The outer profile's width has to change from 80 to 100. Which way of drawing it lets you change one dimension and have both halves and the inner loop follow?",
-      ),
-      options: byLocale(
-        ["左右两半各画各的，分别标尺寸", "画一半再镜像，内圈用偏移", "整圈画好后，内圈逐条画平行线"],
-        ["Draw the left and right halves separately and dimension each one", "Draw one half and mirror it, and make the inner loop with an offset", "Draw the full outline, then draw the inner loop one parallel line at a time"],
-      ),
-      answer: 1,
-      explain: t(
-        "镜像带着对称约束，偏移带着一个偏移尺寸，它们都和原轮廓关联。逐条画的线之间没有关系，只能一条条改。",
-        "A mirror carries symmetric constraints and an offset carries one offset dimension, and both are linked to the original profile. Lines drawn one at a time have no relationship to each other, so you can only change them one at a time.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "构造几何只当参照，不进轮廓：先画骨架，再把轮廓挂上去",
