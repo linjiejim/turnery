@@ -262,6 +262,7 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
       // Squirrel's ShipIt installs once Turnery has quit, then starts the new version. If that fails,
       // Squirrel says so through "error" (see squirrelCheck).
       if (staged.app === null) {
+        if (installing) return // a second click while the windows close
         installing = true
         return autoUpdater.quitAndInstall()
       }

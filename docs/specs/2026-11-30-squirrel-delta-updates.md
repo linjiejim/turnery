@@ -1,6 +1,6 @@
 # Turnery 桌面版：改用 Electron 自带的更新器，支持增量更新
 
-- 状态：confirmed（Jim 2026-11-30：「你来写 specs，然后开新的工作区，推进实施，验证，提交 PR」）
+- 状态：done（PR 已开，未合并；增量包那两条验收见落地记录）。confirmed：Jim 2026-11-30「你来写 specs，然后开新的工作区，推进实施，验证，提交 PR」
 - 日期：2026-11-30
 - 范围：macOS 桌面版的自动更新。正式签名的 Turnery 改用 Electron 自带的 `autoUpdater`（Squirrel.Mac）：读每个架构一份的静态 JSON 更新源，有从当前版本出发的 Sparkle BinaryDelta 增量包就只下增量，没有或出错就下完整 zip。发版脚本生成更新源和增量包。没有正式签名的包（ad hoc，包括现在已经装出去的 0.14.x）继续走现有的自写更新器，`turnery-update.json` 照常发布。
 - 不在范围：
@@ -94,11 +94,11 @@ export function teamSigned(codesignOutput: string): boolean  // 解析 codesign 
 
 ### 发版端
 
-- `desktop/scripts/release.mjs`（CI 和本机 `npm run dist` 都用）：在写 `turnery-update.json` 的同时，用 `buildFeed` 给每个架构写一份 `turnery-feed-darwin-<arch>.json`（不带 `delta`）。加两个参数：
-  - `--keep-signature`：包已经有正式签名时不再 ad hoc 重签（给发版前签过名的包重新打包用）；
+- `desktop/scripts/release.mjs`（CI 和本机 `npm run dist` 都用）：在写 `turnery-update.json` 的同时，用 `buildFeed` 给每个架构写一份 `turnery-feed-darwin-<arch>.json`（不带 `delta`）。**实施时改了：只给有团队签名的包写，见 D7。** 加两个参数：
+  - `--keep-signature`：包已经有正式签名时不再 ad hoc 重签（给发版前签过名的包重新打包用）；必须带更新密钥（D11）；
   - `--delta-from <目录>`：目录里放着上一版发布出去的 `mac-arm64/Turnery.app`、`mac/Turnery.app`，有就为对应架构生成增量包并写进更新源。
 - `desktop/scripts/binary-delta.mjs`：下载并缓存 Sparkle 官方发布包（固定版本和 sha256，缓存在 `~/Library/Caches/turnery-release/`），用里面的 `BinaryDelta create` 生成格式 4 的增量包，生成后立刻用 `BinaryDelta apply` 在临时目录里套一遍，结果必须和新包逐文件一致、`codesign --verify --deep --strict` 通过，否则不发这个增量包。增量包大于完整 zip 的一半也不发（不划算）。
-- 增量包必须从**真正发布出去的那两个 .app** 生成：签名、公证、staple 之后，打 zip 之前的那份。
+- 增量包必须从**真正发布出去的那两个 .app** 生成：签名、公证、staple 之后，打 zip 之前的那份。（实施时细化：和用户手里的包逐字节一致的那份，见 D12；新包不满足上一版的签名要求时整个发版停下，见 D10。）
 
 ## 验收标准
 
@@ -107,8 +107,8 @@ export function teamSigned(codesignOutput: string): boolean  // 解析 codesign 
 3. 增量包损坏（sha256 对不上）时，同一次检查里改下完整 zip，最后同样装上 B。
 4. 下载好之后不点重启、直接退出 Turnery，再打开就是 B。
 5. 正式签名的 App 遇到 ad hoc 的新包：不安装，手动检查时提示失败；不会退回自写更新器。
-6. ad hoc 的 App 照旧走自写更新器：现有 `npm test`（`src/update/*.test.ts`）全部通过；`release.mjs` 照旧写出 `turnery-update.json`，并多写两份更新源。
-7. `feed.ts`（`buildFeed`、`parseFeed`、`teamSigned`）和增量包大小门槛有单元测试，在 CI 的 desktop 任务里跑；`docs/distribution.md`、`desktop/README.md` 写明新的更新方式和发版步骤。
+6. ad hoc 的 App 照旧走自写更新器：现有 `npm test`（`src/update/*.test.ts`）全部通过；`release.mjs` 照旧写出 `turnery-update.json`，并多写两份更新源。（D7 之后：ad hoc 的包不写更新源，团队签名的包才写。）
+7. `feed.ts`（`buildFeed`、`parseFeed`、`teamSigned`）和增量包大小门槛有单元测试，在 CI 的 desktop 任务里跑；`docs/distribution.md`、`desktop/README.md` 写明新的更新方式和发版步骤。（实施时 `parseFeed` 换成了宽松的 `feedVersion`，见 D8；`docs/distribution.md` 讲的是插件收录，不涉及，没改。）
 
 1–5 需要正式签名的两个本机构建和本机 HTTP 服务器，在 PR 里写明怎么做和结果；CI 跑不了这几条。
 
@@ -121,17 +121,46 @@ export function teamSigned(codesignOutput: string): boolean  // 解析 codesign 
 - **D5 增量包用 Sparkle 官方的 `BinaryDelta`，格式 4，固定版本和 sha256。** Squirrel 内置的是 Sparkle 的应用代码，只认格式 3/4；Electron Forge 的增量工具（electron/forge#4417）还没合并发布，自己固定下载 Sparkle 发布包最直接。生成后先在本机套一遍、逐文件比对，才放心发。没选：等 Forge 的 npm 包；自己写 bsdiff。
 - **D6 下载中不显示百分比。** Electron 45 的 `autoUpdater` 没有下载进度事件；`UpdateStatus` 里 `percent` 本来就可以是 `null`，界面已经处理了不显示百分比的情况。没选：去读 Squirrel 缓存目录里文件的大小来估进度（依赖 Squirrel 的内部目录结构，不稳）。
 
+实施中新增的决定（2026-11-30，无人值守模式下自己定的，读 PR 的人可以推翻）：
+
+- **D7 更新源只给有团队签名的包写，CI 的 ad hoc 草稿不带（取代设计里「CI 也写」）。** 正式签名的 App 不收 ad hoc 的 zip；要是有人直接发布了 CI 草稿，它每次检查都会下 125 MB 再拒掉。没有更新源时它读到 404，说「已是最新」。没选：照写，靠发版流程别出错。
+- **D8 App 读更新源只取版本号（`feedVersion`），严格校验只在发版端（`buildFeed`）。** 已装出去的 App 比 Squirrel 更挑剔的话，以后更新源换个写法（比如增量包的格式变了）就会把它们卡住，而 Squirrel 本来会忽略增量包、改下 zip。没选：App 也按发版端的规则全量校验（原来的 `parseFeed`）。
+- **D9 读不出签名时不当成「没签名」。** `codesign` 没跑起来或读不到包时，这次检查失败、下次再问，不走自写更新器；否则一个正式签名的 App 会绕开签名核对（违反 D3）。
+- **D10 新包不满足上一版的签名要求时整个发版停下；增量包做不出来或核对不过，只是不发增量包。** 前者意味着已安装的 App 连完整 zip 也会拒；后者只是少省点流量（细化 D5 的「否则不发这个增量包」）。
+- **D11 `--keep-signature` 必须带更新密钥。** zip 换了，`turnery-update.json`（ad hoc 的老版本靠它更新到第一个签名版）也得重新签，不然它们全部「SHA-256 和清单不符」。
+- **D12 发布的 App 本身不单独 staple，只 staple 外层的 dmg。** staple 会往包里加文件；只有这样，从 dmg 装的人、通过更新装的人手里的 App 才和做增量包用的那份逐字节一致，增量包对所有人都能套上。dmg 上的票覆盖里面的 App；zip 只给更新器用，不带隔离标记，Gatekeeper 不查。
+
 ## 实施清单
 
-- [ ] `desktop/src/update/feed.ts` + 单元测试（`buildFeed`、`parseFeed`、`teamSigned`、增量大小门槛）
-- [ ] `updater.ts` 分两条路径；Squirrel 路径接 `autoUpdater` 的事件；`TURNERY_FEED_URL`
-- [ ] `electron-builder.yml`：`ElectronSquirrelPreventDowngrades`
-- [ ] `release.mjs`：写每个架构的更新源；`--keep-signature`、`--delta-from`
-- [ ] `scripts/binary-delta.mjs`：固定版本的 Sparkle `BinaryDelta`，生成 + 自检
-- [ ] 本机验证验收 1–5（两个正式签名的本机构建 + 本机 HTTP 服务器）
-- [ ] `docs/distribution.md`、`desktop/README.md` 更新
-- [ ] 收尾：状态改 done，补落地记录
+- [x] `desktop/src/update/feed.ts` + 单元测试（`buildFeed`、`feedVersion`、`signatureKind`/`teamSigned`、增量大小门槛；另有 `tree.ts` 的逐文件比对）
+- [x] `updater.ts` 分两条路径；Squirrel 路径接 `autoUpdater` 的事件；`TURNERY_FEED_URL`
+- [x] `electron-builder.yml`：`ElectronSquirrelPreventDowngrades`
+- [x] `release.mjs`：写每个架构的更新源（只给团队签名的包）；`--keep-signature`、`--delta-from`
+- [x] `scripts/binary-delta.mjs`：固定版本的 Sparkle `BinaryDelta`，生成 + 自检 + 签名要求检查
+- [ ] 本机验证验收 1–5：1、4、5 通过；2、3 未跑（见落地记录）
+- [x] `desktop/README.md`（中英）更新；`docs/distribution.md` 不涉及
+- [x] 收尾：状态改 done，补落地记录
 
 ## 落地记录
 
-（实施完成后补）
+2026-11-30，分支 `worktree-squirrel-delta-updates`，无人值守（/yolo）完成，PR 开出、未合并、未发版。
+
+**交付了什么**
+- App 端：`updater.ts` 两条路径（D2）；正式签名的走 Squirrel.Mac + 每个架构一份静态 JSON 更新源，不退回自写更新器（D3）；更新源宽松读取（D8）；签名三态判断（D9）；重启安装失败会提示并重来；已下载的版本以 Squirrel 报的为准。
+- 发版端：`release.mjs` 的 `--keep-signature`（D11）、`--delta-from`（D10）；更新源只给团队签名的包（D7）；`scripts/binary-delta.mjs`（D5）。
+- 测试：`src/update/feed.test.ts`，`npm test` 25 项全过；`npm run check` 通过。
+
+**验证（本机，两个用本团队开发证书签名的测试构建 0.15.0 → 0.15.1，独立 bundle id，`LSEnvironment` 把主目录和更新源钉在 `/tmp`，本机 HTTP 服务器）**
+- 验收 1：通过。点「重启以更新」约 3 秒装好 0.15.1，`codesign --verify --deep --strict` 通过，新版本由 ShipIt 重新启动。
+- 验收 4：通过。不点重启直接退出，约 2 秒后装好，没有自己再启动。
+- 验收 5：通过。给正式签名的 A 一个 ad hoc 的 B：Squirrel 下完后报「code failed to satisfy specified code requirement(s)」，不装，仍是 0.15.0，日志只记一次。
+- 验收 6、7：通过（ad hoc 打包不写更新源；`--keep-signature` 不带密钥会报错）。
+- 验收 2、3（增量包）：**未验证**。运行 Sparkle 的 `BinaryDelta`（从 Sparkle 的 GitHub 发布页下载）需要 Jim 同意，在 PR 开出时还没得到答复；`binary-delta.mjs` 的生成和自检代码因此没有真正跑过，`checkPair` 的签名要求检查单独跑过（签名版通过、ad hoc 被拦）。
+
+**和计划不同的地方**：D7–D12；`parseFeed` 改为 `feedVersion`；`docs/distribution.md` 不涉及。
+
+**已知、没修**
+- 本机端到端测试抓到并修了：`--keep-signature` 读不到 `codesign -dv` 的输出（它写在 stderr）；更新出错的日志记两遍。
+- 两轮独立审查：第一轮 P1 1 / P2 5，全部修掉；第二轮 P2 2（重复点击重启、spec 和代码不一致），已修。
+- 没修：`install.ts` 里 `cannotReplace` 把 `/Volumes/` 下的路径都当成 dmg（装在外接盘上的 Turnery 不会自动更新），这是原来就有的，现在也挡住 Squirrel 路径；`checkPair` 在 `release.mjs` 里会跑两遍（多花几十秒，无害）；重启安装失败那条提示只读过代码，没有真正触发过。
+- 第一个签名版只能由自写更新器整包送到 0.14.x 用户手上（D2），它的更新源不带增量包；从第二个签名版起才有增量包。
