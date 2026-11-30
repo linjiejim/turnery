@@ -64,7 +64,8 @@ export class Tweens {
     if (!this.list.length) return false
     const keep: Tween[] = []
     for (const t of this.list) {
-      const k = Math.min(1, (now - t.start) / t.duration)
+      // The frame's time can be a little before the tween started (it was started during this frame): never below 0.
+      const k = Math.max(0, Math.min(1, (now - t.start) / t.duration))
       t.update(t.ease(k))
       if (k < 1) keep.push(t)
       else t.done()
