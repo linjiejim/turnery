@@ -50,6 +50,9 @@ const routes = [
           { path: learnPath.glossary, lazy: lazy(() => import("@/routes/glossary"), "GlossaryPage") },
           { path: learnPath.card(":code"), lazy: lazy(() => import("@/routes/card"), "CardPage") },
           { path: learnPath.chapter(":chapter"), lazy: lazy(() => import("@/routes/chapter"), "ChapterPage") },
+          // Lessons and teardowns fill the height under the top bar, beside the contents.
+          { path: learnPath.lesson(":id"), lazy: lazy(() => import("@/routes/lesson"), "LessonPage") },
+          { path: learnPath.teardown(":id"), lazy: lazy(() => import("@/routes/teardown"), "TeardownPage") },
         ],
       },
       // Addresses from before the learning section, and 「练习」(taken down on 2026-11-06).
@@ -57,9 +60,6 @@ const routes = [
       { path: "*", lazy: lazy(() => import("@/routes/not-found"), "NotFoundPage") },
     ],
   },
-  // Immersive pages: their own header, the viewport takes the screen.
-  { path: learnPath.lesson(":id"), lazy: lazy(() => import("@/routes/lesson"), "LessonPage") },
-  { path: learnPath.teardown(":id"), lazy: lazy(() => import("@/routes/teardown"), "TeardownPage") },
   ...["/lesson/:id", "/teardown/:id"].map((path) => ({ path, element: <Moved /> })),
   {
     path: "/studio",

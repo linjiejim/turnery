@@ -80,15 +80,22 @@ test.describe("学习栏目", () => {
     await expect(page.locator('[id="4.2.2"]')).toBeVisible()
   })
 
-  test("互动课整屏；「目录」一键打开抽屉，「返回」回到所在章", async ({ page }) => {
+  test("互动课留在学习栏目里：目录在旁边、可收起且记住；「返回」回到所在章", async ({ page }) => {
     await page.goto("/learn/lesson/revolve")
-    await expect(page.getByRole("complementary").getByRole("navigation", { name: "目录" })).toHaveCount(0)
-    await page.getByRole("button", { name: "目录" }).click()
-    const drawer = page.getByRole("dialog", { name: "目录" })
-    await expect(drawer).toBeVisible()
-    await expect(drawer.locator('a[href="/learn/lesson/revolve"]')).toHaveAttribute("aria-current", "page")
-    await page.keyboard.press("Escape")
-    await expect(drawer).toBeHidden()
+    // 1440 wide: the contents start open beside the lesson, the lesson marked.
+    await expect(contents(page).locator('a[href="/learn/lesson/revolve"]')).toHaveAttribute("aria-current", "page")
+    await page.getByRole("button", { name: "收起目录" }).click()
+    await expect(contents(page)).toHaveCount(0)
+    // Remembered on the next lesson, and after a reload.
+    await page.goto("/learn/teardown/mug")
+    await expect(page.getByRole("button", { name: "展开目录" })).toBeVisible()
+    await expect(contents(page)).toHaveCount(0)
+    await page.getByRole("button", { name: "展开目录" }).click()
+    await expect(contents(page).locator('a[href="/learn/teardown/mug"]')).toHaveAttribute("aria-current", "page")
+    // A lesson picked in the contents opens in place.
+    await contents(page).locator('a[href="/learn/lesson/revolve"]').click()
+    await expect(page).toHaveURL(/\/learn\/lesson\/revolve$/)
+    await expect(contents(page)).toBeVisible()
     await page.getByRole("button", { name: "返回「基础特征」" }).click()
     await expect(page).toHaveURL(/\/learn\/1\.2$/)
   })
@@ -116,8 +123,8 @@ test.describe("学习栏目", () => {
     await input.fill("马克杯")
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL(/\/learn\/teardown\/mug$/)
-    // From a full-screen page too, once it has rendered: it binds ⌘K itself, and the address changes before it mounts.
-    await expect(page.getByRole("button", { name: "目录" })).toBeVisible()
+    // From a teardown too, once it has rendered.
+    await expect(page.getByRole("button", { name: /^(收起|展开)目录$/ })).toBeVisible()
     await page.keyboard.press("ControlOrMeta+k")
     await expect(page.getByRole("dialog", { name: "搜索" })).toBeVisible()
     await page.getByRole("dialog", { name: "搜索" }).getByRole("combobox").fill("术语表")

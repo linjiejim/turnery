@@ -5,8 +5,7 @@ import { Button, IconButton } from "@/components/ui/button"
 import { Viewport } from "@/components/viewport"
 import { OpTerm } from "@/components/op-term"
 import { Note, TaskCard } from "@/components/lesson-ui"
-import { ContentsButton } from "@/components/learn/learn-layout"
-import { SiteSearch } from "@/components/site-search"
+import { ContentsToggle } from "@/components/learn/learn-layout"
 import { lessonMeta } from "@/content/lessons"
 import { practiceFor } from "@/content/practice"
 import { chapterOfItem, neighbours } from "@/content/toc"
@@ -15,9 +14,11 @@ import { markDone, markVisited } from "@/lib/progress"
 import { t } from "@/lib/i18n"
 import type { LessonController, LessonDef, StepCtx } from "@/content/lessons/types"
 import type { Viewer } from "@/three/viewer"
+import { prefersReducedMotion } from "@/three/tween"
 import { IdeaCard } from "./idea-card"
 import { Transport } from "./transport"
 import { readingSeconds, usePlayback } from "./use-playback"
+import { AFTER_CLIP, useMuted, useStepAudio, useVoice } from "./use-voice"
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type AnyDef = LessonDef<any, LessonController<any>>
@@ -35,10 +36,27 @@ export function PlayLesson({ def }: { def: AnyDef }) {
   const [controller, setController] = React.useState<LessonController<unknown> | null>(null)
   const [state, setState] = React.useState<unknown>(null)
   const ctrl = React.useRef<LessonController<unknown> | null>(null)
+  const viewer = React.useRef<Viewer | null>(null)
   const timers = React.useRef<number[]>([])
+  const [still] = React.useState(prefersReducedMotion)
   /** The step whose change is on screen (the end card keeps the last one's). */
   const entered = React.useRef(-1)
   const speed = React.useRef(1)
+  const clips = useVoice("lesson", def.id, def.steps.map((x) => x.say))
+  const [muted, setMuted] = useMuted()
+  /** A step's time: its narration and a breath after it, or reading time; never under its own `seconds`. */
+  const seconds = React.useCallback(
+    (i: number) => {
+      const s = def.steps[i]
+      const c = clips?.[i]
+      return Math.max(s?.seconds ?? 0, c ? c.duration + AFTER_CLIP : readingSeconds(s?.say))
+    },
+    [def, clips],
+  )
+  const secondsRef = React.useRef(seconds)
+  React.useLayoutEffect(() => {
+    secondsRef.current = seconds
+  })
   const count = def.steps.length
   const meta = lessonMeta(def.id) ?? { minutes: 5 }
   const here = learnPath.lesson(def.id)
@@ -56,15 +74,20 @@ export function PlayLesson({ def }: { def: AnyDef }) {
       const c = ctrl.current
       if (!c) return
       const n = Math.min(i, count - 1)
+      // The end card: the finished part, framed whole (a narrow screen crops the last step's view).
+      const frame = () => i >= count && viewer.current && void viewer.current.fit(viewer.current.content, { padding: 1.3 })
       // Played on from the last step to the end card: its result is already there.
-      if (i >= count && entered.current === n) return
+      if (i >= count && entered.current === n) return frame()
       entered.current = n
       c.enter(n)
-      // A step's beats keep pace with the playing speed.
-      const after = (ms: number, fn: () => void) => void timers.current.push(window.setTimeout(fn, ms / speed.current))
-      def.steps[n].show?.({ s: c.state, c, after })
+      // A step's beats keep pace with the playing speed; with reduced motion they land at once (the step's result).
+      const after = (ms: number, fn: () => void) => void timers.current.push(window.setTimeout(fn, still ? 0 : ms / speed.current))
+      const at = (frac: number, fn: () => void) => after(frac * secondsRef.current(n) * 1000, fn)
+      def.steps[n].show?.({ s: c.state, c, after, at })
+      // Jumped straight to the end: once the last step has played its change.
+      if (i >= count) after(1500, frame)
     },
-    [def, count],
+    [def, count, still],
   )
   React.useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), [])
 
@@ -74,7 +97,8 @@ export function PlayLesson({ def }: { def: AnyDef }) {
     timers.current = []
   }, [])
 
-  const pb = usePlayback({ count, hasEnd: true, seconds: (i) => def.steps[i]?.seconds ?? readingSeconds(def.steps[i]?.say), onStep })
+  const pb = usePlayback({ count, hasEnd: true, seconds, onStep })
+  useStepAudio(pb, clips, muted)
   const { goTo, toggle, pause } = pb
   React.useEffect(() => {
     speed.current = pb.speed
@@ -83,6 +107,7 @@ export function PlayLesson({ def }: { def: AnyDef }) {
 
   const onReady = React.useCallback(
     (v: Viewer) => {
+      viewer.current = v
       const c = def.create(v, (s) => setState(s))
       ctrl.current = c
       setController(c)
@@ -90,6 +115,7 @@ export function PlayLesson({ def }: { def: AnyDef }) {
       return () => {
         c.dispose()
         ctrl.current = null
+        viewer.current = null
         setController(null)
       }
     },
@@ -126,10 +152,9 @@ export function PlayLesson({ def }: { def: AnyDef }) {
   const ctx: AnyCtx | null = state && controller ? { s: state, c: controller } : null
 
   return (
-    <div className="flex h-dvh flex-col bg-background">
-      <SiteSearch />
+    <div className="flex h-[calc(100dvh-3rem)] flex-col bg-background">
       <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
-        <ContentsButton />
+        <ContentsToggle />
         <IconButton label={chapter ? t(`返回「${chapter.title}」`, `Back to ${chapter.title}`) : t("返回学习", "Back to Learn")} onClick={() => navigate(chapter?.to ?? learnPath.home)}>
           <ArrowLeft />
         </IconButton>
@@ -139,7 +164,7 @@ export function PlayLesson({ def }: { def: AnyDef }) {
 
       <div className="flex min-h-0 flex-1 max-lg:flex-col">
         <div
-          className="relative min-h-0 min-w-0 flex-1 max-lg:h-[55dvh] max-lg:flex-none"
+          className="relative min-h-0 min-w-0 flex-1 max-lg:h-[50dvh] max-lg:flex-none"
           // Reaching into the view (to orbit, to drag a point) pauses: the learner wants this step.
           onPointerDownCapture={(e) => {
             if ((e.target as HTMLElement).closest("[data-transport]")) return
@@ -176,6 +201,7 @@ export function PlayLesson({ def }: { def: AnyDef }) {
                 }}
                 steps={def.steps.map((x) => ({ title: x.title }))}
                 end={t("思路卡", "Idea card")}
+                voice={clips?.some(Boolean) ? { muted, onMuted: setMuted } : undefined}
               />
             </div>
           </Viewport>

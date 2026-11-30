@@ -14,8 +14,7 @@ import { practiceKey } from "@/studio/practice-state"
 import { Badge } from "@/components/ui/badge"
 import { lessonMeta } from "@/content/lessons"
 import { chapterOfItem, neighbours } from "@/content/toc"
-import { ContentsButton } from "@/components/learn/learn-layout"
-import { SiteSearch } from "@/components/site-search"
+import { ContentsToggle } from "@/components/learn/learn-layout"
 import { learnPath } from "@/lib/learn-paths"
 import type { LessonController, LessonDef } from "@/content/lessons/types"
 import type { Viewer } from "@/three/viewer"
@@ -57,19 +56,19 @@ export function LessonPage() {
   const error = current?.error ?? false
   if (!meta)
     return (
-      <div className="grid h-dvh place-items-center">
+      <div className="grid h-[calc(100dvh-3rem)] place-items-center">
         <StateView kind="empty" title={t("没有这节课", "No such lesson")} action={<Link to={learnPath.home}>{t("回到学习首页", "Back to Learn")}</Link>} />
       </div>
     )
   if (error)
     return (
-      <div className="grid h-dvh place-items-center">
+      <div className="grid h-[calc(100dvh-3rem)] place-items-center">
         <StateView kind="error" description={t("课程没加载出来。", "The lesson didn't load.")} onRetry={() => location.reload()} />
       </div>
     )
   if (!def)
     return (
-      <div className="grid h-dvh place-items-center">
+      <div className="grid h-[calc(100dvh-3rem)] place-items-center">
         <Spinner label={t("正在加载课程", "Loading the lesson")} />
       </div>
     )
@@ -138,10 +137,9 @@ function Player({ def }: { def: LessonDef<any, LessonController<any>> }) {
   const ctx = state && controller ? { s: state, c: controller } : null
 
   return (
-    <div className="flex h-dvh flex-col bg-background">
-      <SiteSearch />
+    <div className="flex h-[calc(100dvh-3rem)] flex-col bg-background">
       <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
-        <ContentsButton />
+        <ContentsToggle />
         <IconButton label={chapter ? t(`返回「${chapter.title}」`, `Back to ${chapter.title}`) : t("返回学习", "Back to Learn")} onClick={() => navigate(chapter?.to ?? learnPath.home)}>
           <ArrowLeft />
         </IconButton>

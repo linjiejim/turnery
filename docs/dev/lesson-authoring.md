@@ -48,8 +48,8 @@ const lesson: LessonDef<MyState, MyScene> = {
 export default lesson
 ```
 
-- `say`：播放时的解读，一两句：这一步做什么、为什么这样做、什么时候会失败。不讲「点哪个按钮」。每步停留的时间按它的长短算（5–10 秒），`seconds` 可以另指定。
-- `show({ s, c, after })`：`enter(step)` 之后把这一步演到结果，用控制器的动作方法；分几拍的用 `after(ms, fn)`，换步时自动取消，按播放速度缩放。
+- `say`：播放时的解读，一两句：这一步做什么、为什么这样做、什么时候会失败。不讲「点哪个按钮」。它也是配音稿：写成念得顺的句子，`say: t("中文", "English")` 必须是字面量（配音脚本按这个格式取中文）。每步停留的时间按配音长度（没有配音时按文字长短，5–10 秒），`seconds` 是下限。
+- `show({ s, c, at, after })`：`enter(step)` 之后把这一步演到结果，用控制器的动作方法；分几拍的用 `at(0.4, fn)`（这一步播到 40% 时，大致落在念到它的那个词上）或 `after(ms, fn)`，换步或学员动手时自动取消，按播放速度缩放。
 - `params({ s, c })`：「调一调」，这一步的 1–2 个关键参数（`ParamSlider`、`Segmented`），一直显示，一碰就暂停。找一个「调过头会坏」的值，在场景里画出失败并写明为什么（样板：拔模角太大，侧壁在顶面之前合拢）。
 - `task`、`extra`：暂停时的「试一试」，不做也能接着播。`Predict`（先猜再看）放在 `extra` 里。
 - `body`：长一点的讲解，收在「多说两句」里，可以不写。
@@ -91,6 +91,7 @@ npx playwright test -g <id>       # 这节课的冒烟测试
 - 每一步不做任务也要能走下去：点「先跳过」后，下一步的 `enter(step)` 照常进入。
 - 视口每一步都要画出东西（不能整块空白），整个过程不能有未捕获的异常或 `console.error`。
 - 不要再写 `quiz`（已废弃，不显示）。
+- 播放式的课要有配音：`set -a; source ~/.config/letpot-film/minimax.env; set +a` 之后 `python3 scripts/voice/build.py lesson <id>`（在 `app/` 里跑），文件进 `public/voice/lesson/<id>/`。改了 `say` 要重跑，`src/tests/unit/voice.test.ts` 会检查每段对得上。生成完听一遍：数字、单位、英文词念得对不对；念错的符号加到脚本的 `SPOKEN` 表里。
 
 怎么跑见根目录 `README.zh-CN.md` 的「开发」一节。
 

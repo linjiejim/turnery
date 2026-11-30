@@ -30,6 +30,19 @@ test.describe("播放式：互动课", () => {
     await expect(bar.getByRole("button", { name: "播放", exact: true })).toBeVisible()
   })
 
+  test("配音：播放时念这一步的解读，可以关掉并记住", async ({ page }) => {
+    await page.goto(LESSON)
+    const bar = page.getByRole("group", { name: "播放" })
+    await expect(bar.getByRole("button", { name: "关掉配音" })).toBeVisible({ timeout: 30_000 })
+    const clip = page.waitForRequest(/\/voice\/lesson\/sketch-to-solid\/01-[0-9a-f]+\.zh\.mp3$/)
+    await page.getByRole("button", { name: "播放：一步步建出来" }).click()
+    await clip
+    await bar.getByRole("button", { name: "关掉配音" }).click()
+    await expect(bar.getByRole("button", { name: "打开配音" })).toHaveAttribute("aria-pressed", "true")
+    await page.reload()
+    await expect(page.getByRole("group", { name: "播放" }).getByRole("button", { name: "打开配音" })).toBeVisible({ timeout: 30_000 })
+  })
+
   test("调一调：拔模角太大，拉伸失败并说明为什么", async ({ page }) => {
     await page.goto(LESSON)
     const bar = page.getByRole("group", { name: "播放" })
@@ -74,6 +87,8 @@ test.describe("播放式：互动课", () => {
   test("英文版：播放条、解读和思路卡都是英文", async ({ page }) => {
     await page.goto(`/en${LESSON}`)
     await expect(page.getByRole("button", { name: "Play: build it step by step" })).toBeVisible({ timeout: 30_000 })
+    // No English narration yet.
+    await expect(page.getByRole("button", { name: "Mute" })).toHaveCount(0)
     const aside = page.getByRole("complementary", { name: "This step" })
     await expect(aside.getByText("Step 1 of 8", { exact: true })).toBeVisible()
     expect(await aside.innerText(), "the step has no Chinese left").not.toMatch(CJK)
@@ -102,18 +117,18 @@ test.describe("播放式：拆解", () => {
 
   test("打开是成品，从头播放；每步的参数，调到失败的组合时说明为什么；最后是思路卡", async ({ page }) => {
     await page.goto(MUG)
+    const bar = page.getByRole("group", { name: "播放" })
     await expect(page.getByText("第 9 步，共 9 步")).toBeVisible({ timeout: 30_000 })
     await page.getByRole("button", { name: "从头播放：一步步建出来" }).click()
     await expect(page.getByText("第 1 步，共 9 步")).toBeVisible()
-    await page.getByRole("group", { name: "播放" }).getByRole("button", { name: "暂停" }).click()
+    await bar.getByRole("button", { name: "暂停" }).click()
 
     // 圆角1: the base fillet down to 5; 抽壳1: the wall up to 5. The shell fails, and says why.
-    const tree = page.getByRole("complementary").first()
-    await tree.getByRole("button", { name: /^圆角1/ }).click()
+    await bar.getByRole("button", { name: /^第 3 步：圆角1/ }).click()
     await expect(page.getByText("第 3 步，共 9 步")).toBeVisible()
     await page.getByTestId("step-param-rb").getByRole("button", { name: /^5/ }).click()
     await expect(page.getByText("正在加载这组参数的模型")).toBeHidden({ timeout: 30_000 })
-    await tree.getByRole("button", { name: /^抽壳1/ }).click()
+    await bar.getByRole("button", { name: /^第 4 步：抽壳1/ }).click()
     await expect(page.getByText("第 4 步，共 9 步")).toBeVisible()
     await page.getByTestId("step-param-t").getByRole("button", { name: /^5/ }).click()
     await expect(page.getByText("这组参数做到这一步就失败了")).toBeVisible({ timeout: 30_000 })

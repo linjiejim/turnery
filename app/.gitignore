@@ -29,3 +29,6 @@ dist-ssr
 /blob-report/
 /playwright/.cache/
 .account.sqlite*
+
+# Narration lines from MiniMax, cached by text (scripts/voice/build.py)
+/.cache/

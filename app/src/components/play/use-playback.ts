@@ -18,6 +18,10 @@ export type Playback = {
   still: boolean
   /** How far into the step, 0–1 (read every frame by the bar; not React state). */
   progress: () => number
+  /** Seconds into the step (the narration follows it). */
+  elapsed: () => number
+  /** Bumped whenever the position jumps (a step entered, a drag along the bar): what follows the clock re-syncs. */
+  epoch: number
   goTo: (step: number, frac?: number) => void
   /** Move within the step on screen without entering it again (dragging along its segment). */
   seek: (frac: number) => void
@@ -54,6 +58,7 @@ export function usePlayback({
   const [step, setStep] = React.useState(initial)
   const [playing, setPlaying] = React.useState(false)
   const [speed, setSpeed] = React.useState(1)
+  const [epoch, setEpoch] = React.useState(0)
   // Opening on a later step: it has been seen, so playing from there moves straight on.
   const elapsed = React.useRef(initial > 0 ? Infinity : 0)
   const last = hasEnd ? count : count - 1
@@ -69,6 +74,7 @@ export function usePlayback({
       elapsed.current = frac * dur
       // Always (re)enters the step: picking the step on screen plays its change again.
       setStep(n)
+      setEpoch((e) => e + 1)
       fns.current.onStep(n)
       if (n >= count) setPlaying(false)
     },
@@ -99,7 +105,10 @@ export function usePlayback({
     if (still) return
     // From the end card, or a finished step: start that step again (from the top after the end).
     if (step >= count) goTo(0)
-    else if (elapsed.current >= fns.current.seconds(step)) elapsed.current = 0
+    else if (elapsed.current >= fns.current.seconds(step)) {
+      elapsed.current = 0
+      setEpoch((e) => e + 1)
+    }
     setPlaying(true)
   }, [still, step, count, goTo])
   const pause = React.useCallback(() => setPlaying(false), [])
@@ -112,9 +121,13 @@ export function usePlayback({
     atEnd: step >= count,
     still,
     progress: () => (step >= count ? 1 : Math.min(1, elapsed.current / fns.current.seconds(step))),
+    elapsed: () => elapsed.current,
+    epoch,
     goTo,
     seek: (frac: number) => {
-      if (step < count) elapsed.current = Math.max(0, Math.min(1, frac)) * fns.current.seconds(step)
+      if (step >= count) return
+      elapsed.current = Math.max(0, Math.min(1, frac)) * fns.current.seconds(step)
+      setEpoch((e) => e + 1)
     },
     play,
     pause,

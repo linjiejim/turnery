@@ -30,8 +30,13 @@ export interface LessonController<S> {
 
 export type StepCtx<S, C> = { s: S; c: C }
 
-/** What `show` gets: the state, the controller, and timers that are cancelled when the step changes. */
-export type ShowCtx<S, C> = StepCtx<S, C> & { after: (ms: number, fn: () => void) => void }
+/**
+ * What `show` gets: the state, the controller, and timers cancelled when the step changes or the learner
+ * takes over. `at(0.4, fn)` runs when 40% of the step has played, which keeps a beat near the words that
+ * name it whether the step is narrated (its clip's length) or read (reading time); `after(ms, fn)` for a
+ * fixed delay. Both follow the playing speed.
+ */
+export type ShowCtx<S, C> = StepCtx<S, C> & { after: (ms: number, fn: () => void) => void; at: (frac: number, fn: () => void) => void }
 
 export type StepDef<S, C> = {
   title: string
@@ -39,7 +44,7 @@ export type StepDef<S, C> = {
   say?: string
   /** Played lessons: act the step out to its result, after `enter(step)` brought it to its start. */
   show?: (ctx: ShowCtx<S, C>) => void
-  /** Played lessons: seconds on screen at 1× (default: from the length of `say`). */
+  /** Played lessons: at least this many seconds on screen at 1× (default: the narration's length, else reading time). */
   seconds?: number
   /** Played lessons: the step's key parameters (sliders, choices); touching them pauses. */
   params?: (ctx: StepCtx<S, C>) => React.ReactNode

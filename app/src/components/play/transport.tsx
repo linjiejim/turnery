@@ -1,5 +1,5 @@
 import * as React from "react"
-import { ChevronLeft, ChevronRight, Lightbulb, Pause, Play } from "lucide-react"
+import { ChevronLeft, ChevronRight, Lightbulb, Pause, Play, Volume2, VolumeX } from "lucide-react"
 import { IconButton } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { t } from "@/lib/i18n"
@@ -12,7 +12,20 @@ const SPEEDS = [1, 1.5, 2, 0.5]
  * one on screen fills as it plays; click or drag along them to jump), the 思路卡 at the end, the
  * speed. Space plays and pauses, ← → step (handled by the page).
  */
-export function Transport({ pb, steps, end, className }: { pb: Playback; steps: { title: string; failed?: boolean; disabled?: boolean }[]; end?: string; className?: string }) {
+export function Transport({
+  pb,
+  steps,
+  end,
+  voice,
+  className,
+}: {
+  pb: Playback
+  steps: { title: string; failed?: boolean; disabled?: boolean }[]
+  end?: string
+  /** Narrated: the mute switch. */
+  voice?: { muted: boolean; onMuted: (m: boolean) => void }
+  className?: string
+}) {
   const track = React.useRef<HTMLDivElement>(null)
   const fill = React.useRef<HTMLSpanElement>(null)
   const count = steps.length
@@ -107,6 +120,11 @@ export function Transport({ pb, steps, end, className }: { pb: Playback; steps: 
         )}
       </div>
       <span className="w-10 shrink-0 text-center text-caption tabular text-muted-foreground max-sm:hidden">{pb.atEnd ? t("思路", "Idea") : `${pb.step + 1}/${count}`}</span>
+      {voice && !pb.still && (
+        <IconButton size="icon-sm" label={voice.muted ? t("打开配音", "Unmute") : t("关掉配音", "Mute")} aria-pressed={voice.muted} onClick={() => voice.onMuted(!voice.muted)}>
+          {voice.muted ? <VolumeX /> : <Volume2 />}
+        </IconButton>
+      )}
       {!pb.still && (
         <button
           type="button"

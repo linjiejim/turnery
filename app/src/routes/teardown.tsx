@@ -26,12 +26,12 @@ import type { Viewer } from "@/three/viewer"
 import { isEn, t } from "@/lib/i18n"
 import { featureNameEn } from "@/content/ops"
 import { chapterOfItem } from "@/content/toc"
-import { ContentsButton } from "@/components/learn/learn-layout"
-import { SiteSearch } from "@/components/site-search"
+import { ContentsToggle } from "@/components/learn/learn-layout"
 import { learnPath } from "@/lib/learn-paths"
 import { IdeaCard } from "@/components/play/idea-card"
 import { Transport } from "@/components/play/transport"
 import { readingSeconds, usePlayback } from "@/components/play/use-playback"
+import { AFTER_CLIP, useMuted, useStepAudio, useVoice } from "@/components/play/use-voice"
 import { TEARDOWN_IDEAS } from "@/content/ideas"
 
 /**
@@ -121,13 +121,13 @@ export function TeardownPage() {
   }, [manifest.data, id])
   if (manifest.loading)
     return (
-      <div className="grid h-dvh place-items-center">
+      <div className="grid h-[calc(100dvh-3rem)] place-items-center">
         <Spinner label={t("正在加载模型", "Loading the model")} />
       </div>
     )
   if (manifest.error || !manifest.data)
     return (
-      <div className="grid h-dvh place-items-center">
+      <div className="grid h-[calc(100dvh-3rem)] place-items-center">
         <StateView kind="empty" title={t("没有这个案例", "No such teardown")} action={<Link to={learnPath.teardowns}>{t("回到案例列表", "Back to teardowns")}</Link>} />
       </div>
     )
@@ -155,10 +155,9 @@ function Shell({
   const { id = "" } = useParams()
   const chapter = chapterOfItem(learnPath.teardown(id))
   return (
-    <div className="flex h-dvh flex-col bg-background">
-      <SiteSearch />
+    <div className="flex h-[calc(100dvh-3rem)] flex-col bg-background">
       <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
-        <ContentsButton />
+        <ContentsToggle />
         <IconButton
           label={chapter ? t(`返回「${chapter.title}」`, `Back to ${chapter.title}`) : t("返回案例列表", "Back to teardowns")}
           onClick={() => navigate(chapter?.to ?? learnPath.teardowns)}
@@ -170,8 +169,9 @@ function Shell({
         <div className="ml-auto flex items-center gap-4 pr-2">{actions}</div>
       </header>
       <div className="flex min-h-0 flex-1 max-lg:flex-col">
-        <aside className="w-64 shrink-0 overflow-y-auto border-r max-lg:hidden">{left}</aside>
-        <div className="relative min-h-0 min-w-0 flex-1 max-lg:min-h-[55dvh]">{children}</div>
+        {/* The feature tree: beside the section's contents only when there is room; the play bar lists the steps too. */}
+        <aside className="w-64 shrink-0 overflow-y-auto border-r max-lg:hidden group-data-[contents=open]/learn:max-[1700px]:hidden">{left}</aside>
+        <div className="relative min-h-0 min-w-0 flex-1 max-lg:min-h-[50dvh]">{children}</div>
         <aside className="w-[340px] shrink-0 overflow-y-auto border-l max-lg:w-full max-lg:border-l-0 max-lg:border-t">{right}</aside>
       </div>
     </div>
@@ -256,10 +256,13 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
 
   // Played step by step (docs/specs/2026-11-30-lesson-playback.md): each feature stays for as long as
   // its 「为什么」 takes to read; with values that fail, playing stops at the failing step.
+  // Narrated in Chinese: each step lasts its clip and a breath after it.
+  const clips = useVoice("teardown", m.id, m.features.map((x) => x.why))
+  const [muted, setMuted] = useMuted()
   const pb = usePlayback({
     count,
     hasEnd: Boolean(idea),
-    seconds: (i) => readingSeconds(m.features[i]?.why),
+    seconds: (i) => (clips?.[i] ? clips[i]!.duration + AFTER_CLIP : readingSeconds(m.features[i]?.why)),
     onStep: (i) => void rollTo(Math.min(i, count - 1)),
     reach: failedIndex >= 0 ? failedIndex : undefined,
     // Opens on the finished part, as before; 「从头播放」 goes back to the first step.
@@ -267,6 +270,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
   })
   const [started, setStarted] = React.useState(false)
   const { goTo, toggle, pause } = pb
+  useStepAudio(pb, clips, muted)
   /** The step the learner is on: past the last one built when these values fail there. */
   const at = Math.min(pb.step, count - 1)
   // New values loaded: the model back to the learner's step (as far as it builds).
@@ -621,6 +625,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
               }}
               steps={m.features.map((x, i) => ({ title: `${featureName(x.name)} · ${x.title}`, failed: i === failedIndex, disabled: i >= available && i !== failedIndex }))}
               end={idea ? t("思路卡", "Idea card") : undefined}
+              voice={clips?.some(Boolean) ? { muted, onMuted: setMuted } : undefined}
             />
           </div>
         </Viewport>
