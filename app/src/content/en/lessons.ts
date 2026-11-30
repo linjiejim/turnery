@@ -32,6 +32,10 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
     title: "Geometric constraints and degrees of freedom",
     gist: "Count degrees of freedom live with the FreeCAD solver: geometric constraints, dimensions, fully defined and over-defined (redundant / conflicting), and three ways to constrain one shape.",
   },
+  "design-intent": {
+    title: "Design intent",
+    gist: "One cover plate with two holes, dimensioned three ways: change the length, bolt it to a base, change the hole pitch and the bolts, and see what follows and what stays put. Functional dimensions go in directly, symmetric and equal are intent too, and pushing a dimension to its limits shows where it breaks.",
+  },
   revolve: {
     title: "Revolve: half a profile, once around an axis",
     gist: "A revolved part needs only half its profile; the angle, where the axis goes, and why a profile that crosses the axis fails.",

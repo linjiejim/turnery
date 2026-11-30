@@ -63,6 +63,15 @@ const LESSONS_ZH: LessonMeta[] = [
     load: () => import("./constraints-dof"),
   },
   {
+    id: "design-intent",
+    codes: ["1.1.5"],
+    title: "设计意图入门",
+    track: "T1",
+    minutes: 8,
+    gist: "同一块带孔盖板的三种标法：改板长、装到底座上、换孔距、换螺栓，看哪里跟着走、哪里不动；功能尺寸直接标，对称和相等也是意图，最后把尺寸拉到头，看它在哪里坏。",
+    load: () => import("./design-intent"),
+  },
+  {
     id: "revolve",
     codes: ["1.2.2"],
     title: "旋转：半截面绕轴转一圈",
