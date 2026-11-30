@@ -176,6 +176,7 @@ function ViewPicker({ view, onPick }: { view: ViewName | null; onPick: (v: ViewN
 const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
   {
     title: t("三根轴与右手定则", "Three axes and the right-hand rule"),
+    label: t("右手定则", "Right hand"),
     say: t(
       "每个零件都有自己的坐标系：一个原点，三根互相垂直的轴，X 红、Y 绿、Z 蓝。Z 朝哪边由右手定则决定：拇指指向 X，食指指向 Y，中指指的就是 Z。",
       "Every part has its own coordinate system: an origin and three perpendicular axes, X red, Y green, Z blue. The right-hand rule decides which way Z points: thumb along X, index finger along Y, and your middle finger points along Z.",
@@ -243,6 +244,7 @@ const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
   },
   {
     title: t("转、移、缩放", "Orbit, pan, zoom"),
+    label: t("视图操作", "Navigate"),
     say: t(
       "看 3D 只有三个动作：旋转，绕着中心转；平移，把中心挪开；缩放，拉近拉远。动的是相机，零件没动。中心挪远了再转，零件会甩出画面；把中心挪回零件上就好。",
       "Looking at 3D takes three moves: orbit turns around a center, pan moves that center, zoom goes closer or farther. The camera moves, the part doesn't. Move the center far off and then orbit, and the part swings out of view; bring the center back onto the part.",
@@ -302,6 +304,7 @@ const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
   },
   {
     title: t("标准视图", "Standard views"),
+    label: t("标准视图", "Views"),
     say: t(
       "视图方块把常用方向固定下来：前、后、左、右、上、下六个正视图，加上等轴测。视图的名字说的是站在哪边看：右视图，就是站在正 X 那一侧往回看，正对所有朝正 X 的面。",
       "The view cube pins down the common directions: six straight-on views, front, back, left, right, top and bottom, plus isometric. A view is named for where you stand: the right view looks back from the plus X side, straight at every face that points plus X.",
@@ -344,6 +347,7 @@ const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
   },
   {
     title: t("用视图找面", "Finding a face with the views"),
+    label: t("找面", "Find a face"),
     say: t(
       "零件上有一个盲孔，从等轴测看不到。每个正视图只正对一组朝向相同的面，挨个换着看：前视图没有，上视图也没有，左视图正对朝负 X 的面，孔就在这里。",
       "The part has a blind hole you can't see from isometric. Each straight-on view faces one set of faces pointing the same way, so try them in turn: not in the front view, not in the top view; the left view faces the minus X side, and there it is.",
@@ -389,6 +393,7 @@ const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
   },
   {
     title: t("Z 朝上，还是 Y 朝上", "Z up, or Y up?"),
+    label: t("Z 朝上", "Z up"),
     say: t(
       "哪根轴算「上」，各家软件约定不同：Onshape、Fusion、NX 默认 Z 朝上，SOLIDWORKS 默认 Y 朝上。切到 Y 朝上，零件没动，坐标轴转了 90 度，水平的上视基准面就从 XY 变成了 XZ。",
       "Which axis counts as up depends on the software: Onshape, Fusion and NX are Z-up by default, SOLIDWORKS is Y-up. Switch to Y-up: the part stays put, the axes turn 90°, and the horizontal Top plane changes from XY to XZ.",
@@ -446,6 +451,7 @@ const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
   },
   {
     title: t("导进来，零件躺倒了", "Imported, and lying down"),
+    label: t("导入", "Import"),
     say: t(
       "从 Z 朝上的软件把零件原样导进 Y 朝上的软件，坐标值没变，原来朝上的正 Z 现在指向前方，零件就躺倒了。导入时选对向上轴，或者绕 X 转 90 度，就能摆正。",
       "Bring a part from a Z-up package into a Y-up one as it is: the numbers don't change, but the +Z that pointed up now points to the front, so the part lies down. Pick the up axis when you import, or turn it 90° about X, and it stands up again.",

@@ -44,6 +44,7 @@ const PLANE_TEXT: Record<PlaneId, string> = byLocale(
 const STEPS: StepDef<DatumState, DatumPlanesScene>[] = [
   {
     title: t("三个默认基准面", "The three default datum planes"),
+    label: t("基准面", "Datums"),
     say: t(
       "新建零件，先有一个原点和三个互相垂直的基准面。Z 朝上时，水平的是上视基准面 XY，正对前方的是前视 XZ，朝右的是右视 YZ。改模型时它们不会动，是最稳的参照。",
       "A new part starts with an origin and three mutually perpendicular datum planes. With Z up, the flat one is the Top plane, XY; the one facing the front is the Front plane, XZ; the one facing right is the Right plane, YZ. Changing the model never moves them: they're the steadiest references.",
@@ -84,6 +85,7 @@ const STEPS: StepDef<DatumState, DatumPlanesScene>[] = [
   },
   {
     title: t("偏移：平行挪一段距离", "Offset: parallel, a set distance away"),
+    label: t("偏移", "Offset"),
     say: t(
       "最常用的新基准面是偏移：和参考面平行，隔开一段距离。这里把基准面1 从上视基准面往上推 30 mm，好在离底面 30 mm 高的地方画截面。",
       "The most common new datum plane is an offset plane: parallel to a reference, a set distance away. Here Plane1 is pushed 30 mm up from the Top plane, to draw a cross-section 30 mm above the base.",
@@ -103,6 +105,7 @@ const STEPS: StepDef<DatumState, DatumPlanesScene>[] = [
   },
   {
     title: t("草图跟着基准面走", "The sketch goes where its plane goes"),
+    label: t("草图附着", "Attached"),
     say: t(
       "在基准面1 上画一个圆，叫草图1。草图记住的是「画在基准面1 上」，不是某个高度。把基准面1 再往上移 20 mm，草图跟着上去，用它做的特征也会重新计算。",
       "A circle drawn on Plane1 is Sketch1. What the sketch remembers is “on Plane1”, not a height. Move Plane1 up another 20 mm, and the sketch goes with it, and the features built from it are recomputed.",
@@ -137,6 +140,7 @@ const STEPS: StepDef<DatumState, DatumPlanesScene>[] = [
   },
   {
     title: t("角度：绕一根轴转", "Angle: turned about an axis"),
+    label: t("角度", "Angle"),
     say: t(
       "斜孔、斜筋要一个斜着的基准面：选一根轴，再给一个和参考面的夹角。这里基准面2 过 X 轴，和上视基准面成 30°。说角度时，要说清绕哪根轴、从哪个面算起。",
       "An angled hole or rib needs an angled datum plane: pick an axis, then give an angle to a reference plane. Here Plane2 passes through the X axis at 30° to the Top plane. Whenever you give an angle, say which axis it turns about and which face it's measured from.",
@@ -155,6 +159,7 @@ const STEPS: StepDef<DatumState, DatumPlanesScene>[] = [
   },
   {
     title: t("中面：两个面的正中间", "Mid-plane: exactly halfway between two faces"),
+    label: t("中面", "Mid-plane"),
     say: t(
       "左右对称的零件，要一个永远在正中间的平面。选左右两个端面，在正中建出中面，凸台以它镜像。块宽从 60 改到 80 mm，中面还在正中；换成固定距离偏移的平面，就偏了。",
       "A part that's symmetric left to right wants a plane that always stays in the middle. Pick the two end faces, and a mid-plane is built halfway between them; the boss is mirrored about it. Widen the block from 60 to 80 mm: the mid-plane stays centered. A plane at a fixed offset would be off center.",

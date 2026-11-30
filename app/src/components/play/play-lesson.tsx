@@ -15,6 +15,8 @@ import { t } from "@/lib/i18n"
 import type { LessonController, LessonDef, StepCtx } from "@/content/lessons/types"
 import type { Viewer } from "@/three/viewer"
 import { prefersReducedMotion } from "@/three/tween"
+import { Caption } from "./caption"
+import { followsVoice } from "./cues"
 import { IdeaCard } from "./idea-card"
 import { Transport } from "./transport"
 import { readingSeconds, usePlayback } from "./use-playback"
@@ -27,9 +29,10 @@ type AnyCtx = StepCtx<any, LessonController<any>>
 
 /**
  * A played lesson (docs/specs/2026-11-30-lesson-playback.md): the lesson's scene with a play bar
- * over its bottom edge, and beside it the step's words, its parameters (always there; touching them
- * pauses) and, while paused, what to try. Each step enters at its start and acts out its change; the
- * last segment is the idea card, which ends the lesson.
+ * over its bottom edge and the step's words as subtitles above it; beside it the step's parameters
+ * (always there; touching them pauses), the knowledge behind it and, while paused, what to try. Each
+ * step enters at its start and acts out its change; the last segment is the idea card, which ends the
+ * lesson.
  */
 export function PlayLesson({ def }: { def: AnyDef }) {
   const navigate = useNavigate()
@@ -126,7 +129,7 @@ export function PlayLesson({ def }: { def: AnyDef }) {
   const takeOver = dropBeats
 
   const pb = usePlayback({ count, hasEnd: true, seconds, onStep })
-  useStepAudio(pb, clips, muted)
+  const voiceAt = useStepAudio(pb, clips, muted)
   const { goTo, toggle, pause } = pb
   React.useEffect(() => {
     speed.current = pb.speed
@@ -139,6 +142,8 @@ export function PlayLesson({ def }: { def: AnyDef }) {
     wasPlaying.current = pb.playing
   }, [pb.playing, holdBeats, resumeBeats])
   const [started, setStarted] = React.useState(false)
+  /** Not started yet: the big play button stands where the subtitles go. */
+  const intro = !started && !pb.still && pb.step === 0 && !pb.playing
 
   const onReady = React.useCallback(
     (v: Viewer) => {
@@ -207,9 +212,10 @@ export function PlayLesson({ def }: { def: AnyDef }) {
             pause()
           }}
         >
-          <Viewport className="absolute inset-0" onReady={onReady} triad={def.triad !== false} triadClassName="bottom-16 left-3">
+          {/* The triad by the view cube: the bottom edge is the subtitles' and the bar's. */}
+          <Viewport className="absolute inset-0" onReady={onReady} triad={def.triad !== false} triadBesideCube>
             {ctx && def.overlay?.(ctx)}
-            {!started && !pb.still && pb.step === 0 && !pb.playing && (
+            {intro && (
               <div className="pointer-events-none absolute inset-x-0 bottom-20 flex justify-center">
                 <Button
                   variant="primary"
@@ -225,19 +231,22 @@ export function PlayLesson({ def }: { def: AnyDef }) {
                 </Button>
               </div>
             )}
-            <div data-transport className="absolute inset-x-3 bottom-3">
-              <Transport
-                pb={{
-                  ...pb,
-                  toggle: () => {
-                    setStarted(true)
-                    toggle()
-                  },
-                }}
-                steps={def.steps.map((x) => ({ title: x.title }))}
-                end={t("思路卡", "Idea card")}
-                voice={clips?.some(Boolean) ? { muted, onMuted: setMuted } : undefined}
-              />
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col gap-2">
+              {!intro && !pb.atEnd && <Caption key={i} pb={pb} text={s.say} clip={clips?.[i]} voiceAt={voiceAt} />}
+              <div data-transport className="pointer-events-auto">
+                <Transport
+                  pb={{
+                    ...pb,
+                    toggle: () => {
+                      setStarted(true)
+                      toggle()
+                    },
+                  }}
+                  steps={def.steps.map((x) => ({ title: x.title, label: x.label }))}
+                  end={t("思路卡", "Idea card")}
+                  voice={clips?.some(Boolean) ? { muted, onMuted: setMuted } : undefined}
+                />
+              </div>
             </div>
           </Viewport>
         </div>
@@ -274,7 +283,8 @@ export function PlayLesson({ def }: { def: AnyDef }) {
             <div key={i} className="animate-fade-in px-5 py-5">
               <div className="text-small tabular text-muted-foreground">{t(`第 ${i + 1} 步 / 共 ${count} 步`, `Step ${i + 1} of ${count}`)}</div>
               <h1 className="mt-1 text-title font-semibold">{s.title}</h1>
-              {s.say && <p className="mt-3 text-reading text-foreground">{s.say}</p>}
+              {/* A narrow screen reads the words here (the subtitles over the view only follow the voice). */}
+              {s.say && !followsVoice(pb, clips?.[i]) && <p className="mt-3 text-reading text-foreground lg:hidden">{s.say}</p>}
 
               {ctx && s.params && (
                 <section aria-label={t("调一调", "Try the numbers")} className="mt-5 rounded-lg border p-3"
@@ -296,6 +306,13 @@ export function PlayLesson({ def }: { def: AnyDef }) {
                 </section>
               )}
 
+              {s.body && (
+                <section aria-label={t("多说两句", "More on this")} className="mt-5">
+                  <h2 className="text-small font-medium text-muted-foreground">{t("多说两句", "More on this")}</h2>
+                  <div className="mt-2 space-y-2 text-body text-foreground">{s.body}</div>
+                </section>
+              )}
+
               {(s.task || s.extra) && ctx && (
                 <section aria-label={t("试一试", "Try it")} className="mt-5">
                   {pb.playing ? (
@@ -309,12 +326,6 @@ export function PlayLesson({ def }: { def: AnyDef }) {
                 </section>
               )}
 
-              {s.body && (
-                <details className="group mt-5 text-small">
-                  <summary className="cursor-pointer text-muted-foreground hover:text-foreground">{t("多说两句", "More on this")}</summary>
-                  <div className="mt-2 space-y-2 text-body text-foreground">{s.body}</div>
-                </details>
-              )}
               {s.note && <Note title={s.noteTitle}>{s.note}</Note>}
               {s.terms && (
                 <div className="mt-6">

@@ -39,7 +39,7 @@ const lesson: LessonDef<MyState, MyScene> = {
   codes: ["1.2.6"],          // 覆盖的课程编号（见 curriculum.json）
   title: "圆角与倒角",
   create: (v, emit) => new MyScene(v, emit),
-  steps: [ { title, say, show?, seconds?, params?, task?, extra?, body?, note?, terms? }, ... ],   // 4–8 步
+  steps: [ { title, label, say, show?, seconds?, params?, task?, extra?, body?, note?, terms? }, ... ],   // 4–8 步
   takeaways: ["…", "…", "…"],
   idea: { order: ["…"], prompt: "…", check: ["…"] },   // 思路卡
   next: { to, label, text },  // 可选：下一步去哪
@@ -48,11 +48,12 @@ const lesson: LessonDef<MyState, MyScene> = {
 export default lesson
 ```
 
-- `say`：播放时的解读，一两句：这一步做什么、为什么这样做、什么时候会失败。不讲「点哪个按钮」。它也是配音稿：写成念得顺的句子，`say: t("中文", "English")` 必须是字面量（配音脚本按这个格式取中文）。每步停留的时间按配音长度（没有配音时按文字长短，5–10 秒），`seconds` 是下限。
+- `label`：播放条上这一段下面的短标签，中文 2–4 个字、英文一两个词，是这一步讲的建模名词或操作名（「基准面」「约束」「拉伸」「拔模」），不是句子。整节课的标签连起来读，应该就是这节课的脉络。
+- `say`：播放时的解读，一两句：这一步做什么、为什么这样做、什么时候会失败。不讲「点哪个按钮」。它是配音稿，也是字幕：显示在播放条上方，播放时按句号（长句再按逗号）一句一句跟着配音走，暂停时显示整段；右栏不再显示它。所以写成念得顺、也好读的短句，一句最好不超过 30 字，长句用逗号断开（`src/tests/unit/cues.test.ts` 要求断出来的每行不超过 40 字）。`say: t("中文", "English")` 必须是字面量（配音脚本按这个格式取中文）。每步停留的时间按配音长度（没有配音时按文字长短，5–10 秒），`seconds` 是下限。
 - `show({ s, c, at, after })`：`enter(step)` 之后把这一步演到结果，用控制器的动作方法；分几拍的用 `at(0.4, fn)`（这一步播到 40% 时，大致落在念到它的那个词上）或 `after(ms, fn)`，换步或学员动手时自动取消，按播放速度缩放。
 - `params({ s, c })`：「调一调」，这一步的 1–2 个关键参数（`ParamSlider`、`Segmented`），一直显示，一碰就暂停。找一个「调过头会坏」的值，在场景里画出失败并写明为什么（样板：拔模角太大，侧壁在顶面之前合拢）。
 - `task`、`extra`：暂停时的「试一试」，不做也能接着播。`Predict`（先猜再看）放在 `extra` 里。
-- `body`：长一点的讲解，收在「多说两句」里，可以不写。
+- `body`：这一步的核心知识点展开，直接显示在右栏的「多说两句」里（不折叠）：原理、为什么、常见误区。别重复 `say` 已经说过的话；没有要补充的可以不写。
 - `idea`：思路卡。`order` 一步一句的建模顺序；`prompt` 一段能直接发给 agent 的需求，尺寸、约束、顺序都写进去；`check` 拿到结果要验收什么、容易错在哪。
 - 还没改成播放式的课：`body` 是步骤正文，`task.done(state)` 决定这一步算不算完成，没完成时按钮显示「先跳过」，不强制。
 - `extra` 放这一步的控件：`ParamSlider`、`Segmented`、`Button`、`Predict`（先猜再看）、`Hint`。

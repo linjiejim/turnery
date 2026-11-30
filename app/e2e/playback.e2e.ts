@@ -30,6 +30,31 @@ test.describe("播放式：互动课", () => {
     await expect(bar.getByRole("button", { name: "播放", exact: true })).toBeVisible()
   })
 
+  test("播放条每段有短标签；字幕在播放条上方，播放时一句一句走，暂停时是整段", async ({ page }) => {
+    await page.goto(LESSON)
+    const bar = page.getByRole("group", { name: "播放" })
+    for (const label of ["基准面", "约束", "拉伸", "参数化"]) await expect(bar.getByText(label, { exact: true })).toBeVisible({ timeout: 30_000 })
+    await expect(bar.getByRole("button", { name: "关掉配音" })).toBeVisible()
+    const caption = page.locator("[data-caption]")
+    const whole = "建模从「画在哪儿」开始。每个零件自带原点和三个基准面；这里 Z 朝上，水平的那块是上视基准面 XY，草图就画在它上面。"
+    await page.getByRole("button", { name: "播放：一步步建出来" }).click()
+    // Playing: one line of the step's words at a time.
+    await expect
+      .poll(async () => {
+        const line = (await caption.textContent()) ?? ""
+        return line.length > 0 && line !== whole && whole.includes(line)
+      })
+      .toBe(true)
+    const c = (await caption.boundingBox())!
+    const b = (await bar.boundingBox())!
+    expect(c.y + c.height).toBeLessThanOrEqual(b.y)
+    // Paused: the step's words whole, to read; the panel beside the view doesn't repeat them.
+    await bar.getByRole("button", { name: "暂停" }).click()
+    await bar.getByRole("button", { name: "第 1 步：先选一个平面" }).click()
+    await expect(caption).toHaveText(whole)
+    await expect(page.getByRole("complementary", { name: "这一步" }).getByText(whole)).toBeHidden()
+  })
+
   test("配音：播放时念这一步的解读，可以关掉并记住", async ({ page }) => {
     await page.goto(LESSON)
     const bar = page.getByRole("group", { name: "播放" })
@@ -119,6 +144,8 @@ test.describe("播放式：拆解", () => {
     await page.goto(MUG)
     const bar = page.getByRole("group", { name: "播放" })
     await expect(page.getByText("第 9 步，共 9 步")).toBeVisible({ timeout: 30_000 })
+    // Under the segments, the operations in the order they're built.
+    for (const op of ["旋转", "抽壳", "扫掠"]) await expect(bar.getByText(op, { exact: true })).toBeVisible()
     await page.getByRole("button", { name: "从头播放：一步步建出来" }).click()
     await expect(page.getByText("第 1 步，共 9 步")).toBeVisible()
     await bar.getByRole("button", { name: "暂停" }).click()

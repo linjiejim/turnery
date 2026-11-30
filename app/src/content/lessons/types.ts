@@ -40,7 +40,15 @@ export type ShowCtx<S, C> = StepCtx<S, C> & { after: (ms: number, fn: () => void
 
 export type StepDef<S, C> = {
   title: string
-  /** Played lessons: one or two sentences, what this step does and why (not which button to press). */
+  /**
+   * Played lessons: the step's key term under its segment of the play bar, 2–4 字 / one or two words
+   * (the operation or idea it is about: 「约束」「拉伸」「拔模」). Falls back to the title.
+   */
+  label?: string
+  /**
+   * Played lessons: one or two sentences, what this step does and why (not which button to press). Spoken
+   * by the narration and shown as subtitles over the play bar, a sentence at a time.
+   */
   say?: string
   /** Played lessons: act the step out to its result, after `enter(step)` brought it to its start. */
   show?: (ctx: ShowCtx<S, C>) => void
@@ -48,7 +56,7 @@ export type StepDef<S, C> = {
   seconds?: number
   /** Played lessons: the step's key parameters (sliders, choices); touching them pauses. */
   params?: (ctx: StepCtx<S, C>) => React.ReactNode
-  /** The longer explanation (step-by-step lessons; tucked under 「多说两句」 in played ones). */
+  /** The longer explanation (step-by-step lessons; in played ones, the knowledge beside the view under 「多说两句」). */
   body?: React.ReactNode
   task?: { label: React.ReactNode; done: (s: S) => boolean }
   extra?: (ctx: StepCtx<S, C>) => React.ReactNode

@@ -28,6 +28,8 @@ import { featureNameEn } from "@/content/ops"
 import { chapterOfItem } from "@/content/toc"
 import { ContentsToggle } from "@/components/learn/learn-layout"
 import { learnPath } from "@/lib/learn-paths"
+import { Caption } from "@/components/play/caption"
+import { followsVoice } from "@/components/play/cues"
 import { IdeaCard } from "@/components/play/idea-card"
 import { Transport } from "@/components/play/transport"
 import { readingSeconds, usePlayback } from "@/components/play/use-playback"
@@ -270,9 +272,11 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
   })
   const [started, setStarted] = React.useState(false)
   const { goTo, toggle, pause } = pb
-  useStepAudio(pb, clips, muted)
+  const voiceAt = useStepAudio(pb, clips, muted)
   /** The step the learner is on: past the last one built when these values fail there. */
   const at = Math.min(pb.step, count - 1)
+  /** Opened on the finished part, not played yet: the big play button stands where the subtitles go. */
+  const intro = !started && !pb.still && !pb.playing && pb.step === count - 1 && available === count
   // New values loaded: the model back to the learner's step (as far as it builds).
   const variant = state.variant
   React.useEffect(() => {
@@ -420,7 +424,8 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
                   {featureName(f.name)} · {f.title}
                 </h2>
                 <div className="mt-1 font-mono text-caption tabular text-muted-foreground">{summary}</div>
-                <p className="mt-3 text-reading">{f.why}</p>
+                {/* A narrow screen reads the words here (the subtitles over the view only follow the voice). */}
+                {!followsVoice(pb, clips?.[at]) && <p className="mt-3 text-reading lg:hidden">{f.why}</p>}
                 {f.pitfall && (
                   <div className="mt-3 flex gap-2 rounded-md bg-warning-subtle px-3 py-2 text-body text-warning">
                     <TriangleAlert className="mt-0.5 size-4 shrink-0" />
@@ -570,7 +575,8 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
     >
       {/* Reaching into the view (to orbit) pauses: the learner wants this step. */}
       <div className="absolute inset-0" onPointerDownCapture={(e) => !(e.target as HTMLElement).closest("[data-transport]") && pause()}>
-        <Viewport className="absolute inset-0" onReady={onReady} triadClassName="bottom-16 left-3">
+        {/* The triad by the view cube: the bottom edge is the subtitles' and the bar's. */}
+        <Viewport className="absolute inset-0" onReady={onReady} triadBesideCube>
           {state.loading && (
             <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-md border bg-popover px-3 py-1.5 text-small shadow-popover">
               <Spinner />
@@ -597,7 +603,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
               </span>
             </div>
           )}
-          {!started && !pb.still && !pb.playing && pb.step === count - 1 && available === count && (
+          {intro && (
             <div className="pointer-events-none absolute inset-x-0 bottom-20 flex justify-center">
               <Button
                 variant="primary"
@@ -614,19 +620,28 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
               </Button>
             </div>
           )}
-          <div data-transport className="absolute inset-x-3 bottom-3">
-            <Transport
-              pb={{
-                ...pb,
-                toggle: () => {
-                  setStarted(true)
-                  toggle()
-                },
-              }}
-              steps={m.features.map((x, i) => ({ title: `${featureName(x.name)} · ${x.title}`, failed: i === failedIndex, disabled: i >= available && i !== failedIndex }))}
-              end={idea ? t("思路卡", "Idea card") : undefined}
-              voice={clips?.some(Boolean) ? { muted, onMuted: setMuted } : undefined}
-            />
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col gap-2">
+            {!intro && !pb.atEnd && <Caption key={at} pb={pb} text={f.why} clip={clips?.[at]} voiceAt={voiceAt} />}
+            <div data-transport className="pointer-events-auto">
+              <Transport
+                pb={{
+                  ...pb,
+                  toggle: () => {
+                    setStarted(true)
+                    toggle()
+                  },
+                }}
+                // Under each segment the operation (草图 → 旋转 → 圆角 …): the bar reads as the build order.
+                steps={m.features.map((x, i) => ({
+                  title: `${featureName(x.name)} · ${x.title}`,
+                  label: featureName(x.name).replace(/\d+$/, ""),
+                  failed: i === failedIndex,
+                  disabled: i >= available && i !== failedIndex,
+                }))}
+                end={idea ? t("思路卡", "Idea card") : undefined}
+                voice={clips?.some(Boolean) ? { muted, onMuted: setMuted } : undefined}
+              />
+            </div>
           </div>
         </Viewport>
       </div>

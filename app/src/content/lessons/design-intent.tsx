@@ -159,6 +159,7 @@ function Choice({ label, children }: { label: string; children: React.ReactNode 
 const STEPS: StepDef<IntentState, DesignIntentScene>[] = [
   {
     title: t("同一块盖板，三种标法", "One cover plate, three ways to dimension it"),
+    label: t("标法", "Schemes"),
     say: t(
       "这块盖板 80 × 40，厚 5 mm，两个孔拧 M5 螺栓。它可以从两头量、从左端量，或者关于中心对称：画出来一模一样，草图都是完全定义。区别只在改尺寸的时候，哪里跟着走，哪里不动。",
       "This cover plate is 80 × 40 and 5 mm thick, with two holes for M5 bolts. It can be dimensioned from both ends, from the left end, or symmetric about its center: all three draw the same plate, and each sketch is fully defined. They differ only when a dimension changes: what follows, and what stays put.",
@@ -194,6 +195,7 @@ const STEPS: StepDef<IntentState, DesignIntentScene>[] = [
   },
   {
     title: t("改板长：意图露出来", "Change the length: the intent shows"),
+    label: t("改尺寸", "Change"),
     say: t(
       "板长从 80 改成 120。从两头量，孔跟着两端走，孔距变成 80；从左端量，孔不动，板只往右长；对称的，孔距还是 40，两头各长 20。同一个改动，三种结果。",
       "Change the length from 80 to 120. Measured from both ends, the holes move out with the ends and the pitch becomes 80; from the left end, the holes stay put and the plate grows only to the right; symmetric, the pitch stays 40 and each end grows by 20. One change, three results.",
@@ -243,6 +245,7 @@ const STEPS: StepDef<IntentState, DesignIntentScene>[] = [
   },
   {
     title: t("意图从哪来：看它装在哪", "Where intent comes from: what the part mounts on"),
+    label: t("装配关系", "Where it fits"),
     say: t(
       "盖板拧在底座上，底座的两个螺孔相距 40：孔距必须是 40，盖板还要居中。板长 120 时，从两头量的孔对不上，从左端量的偏到一边，只有对称的两条都满足。",
       "The cover is bolted onto a base whose two tapped holes are 40 apart: the pitch must be 40, and the cover must sit centered. At a length of 120, measured from both ends the holes miss, measured from the left end the plate sits off to one side, and only the symmetric scheme meets both.",
@@ -291,6 +294,7 @@ const STEPS: StepDef<IntentState, DesignIntentScene>[] = [
   },
   {
     title: t("要改的数，就该是一个尺寸", "A number that will change should be one dimension"),
+    label: t("驱动尺寸", "Driving dim"),
     say: t(
       "底座换了，螺孔改成相距 50。从左端量，要改孔距，还要算出左孔到左端是 35，改两个数；对称的只改孔距一个数。以后会变的数，本身就该是一个尺寸。",
       "The base changes, and its tapped holes are now 50 apart. Measured from the left end, you change the pitch and also work out that the left hole is now 35 from the left end: two numbers. Symmetric, only the pitch changes: one number. A number that will change should be a dimension of its own.",
@@ -346,6 +350,7 @@ const STEPS: StepDef<IntentState, DesignIntentScene>[] = [
   },
   {
     title: t("关系也是意图：两个孔一样大", "Relations are intent too: two holes the same size"),
+    label: t("相等", "Equal"),
     say: t(
       "两个孔装同一种螺栓，就该一样大。螺栓换成 M6，孔改成 Ø6.6：各标各的，只改了第一个孔，第二个还是 Ø5.5，螺栓穿不过去；加上相等约束，改一个，另一个就跟着变。",
       "Both holes take the same bolt, so they should be the same size. Switch to M6 bolts, and the hole becomes Ø6.6: with each sized on its own, only the first one changes, the second stays Ø5.5, and the bolt won't go through. Tie them with an equal constraint, change one, and the other follows.",
@@ -406,6 +411,7 @@ const STEPS: StepDef<IntentState, DesignIntentScene>[] = [
   },
   {
     title: t("把尺寸拉到头", "Push the dimension to its limits"),
+    label: t("拉到头", "Limits"),
     say: t(
       "标完尺寸，把它往大往小拉一拉，看在哪里坏。从左端量，右孔离左端一直是 60，板长短到 62，右孔就切穿了端面；对称的孔跟着板一起缩，要短到 45 左右才出问题。",
       "Once it's dimensioned, push it bigger and smaller and see where it breaks. Measured from the left end, the right hole stays 60 from that end, so at a length of 62 it cuts through the end face; in the symmetric scheme the holes move in with the plate, and nothing breaks until about 45.",

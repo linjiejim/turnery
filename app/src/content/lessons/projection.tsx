@@ -125,6 +125,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 const STEPS: StepDef<ProjState, ProjectionScene>[] = [
   {
     title: t("玻璃盒里的零件", "A part in a glass box"),
+    label: t("玻璃盒", "Glass box"),
     say: t(
       "工程图用正投影：平行的投射线垂直打到投影面上，把零件压成平面图。国标用第一角画法，轮廓投到零件后面、下面和右边的三块面上。",
       "Drawings use orthographic projection: parallel lines strike a plane at right angles and flatten the part into a picture. GB uses first angle: the outline lands on the faces behind, below and to the right of the part.",
@@ -151,6 +152,7 @@ const STEPS: StepDef<ProjState, ProjectionScene>[] = [
   },
   {
     title: t("看不见的线画虚线", "Hidden lines are dashed"),
+    label: t("虚线", "Hidden lines"),
     say: t(
       "看不见的轮廓画细虚线，看得见的画粗实线。底板的通孔从前面看被挡住了，主视图里就是两条竖直的虚线；只有俯视图正对着它，画成圆。",
       "Hidden outlines are thin dashed lines, visible ones thick solid lines. From the front, the base hides its through hole, so the front view shows two vertical dashed lines; only the top view looks down it and draws a circle.",
@@ -205,6 +207,7 @@ const STEPS: StepDef<ProjState, ProjectionScene>[] = [
   },
   {
     title: t("把盒子摊平", "Unfold the box"),
+    label: t("展开", "Unfold"),
     say: t(
       "三块投影面不在一张纸上，所以把盒子摊平：主视图不动，另外两块绕着相交的棱翻转 90°。第一角画法里，俯视图落在主视图下方，左视图在右边。",
       "The three faces don't fit on one sheet, so the box is unfolded: the front view stays, the other two swing 90° about the edges they share with it. In first angle, the top view lands below the front view, the left view to its right.",
@@ -240,6 +243,7 @@ const STEPS: StepDef<ProjState, ProjectionScene>[] = [
   },
   {
     title: t("长对正、高平齐、宽相等", "Lengths aligned, heights level, widths equal"),
+    label: t("三等规律", "Alignment"),
     say: t(
       "摊平以后，主视图和俯视图长对正，主视图和左视图高平齐，俯视图和左视图宽相等。把孔往右移，主视图和俯视图一起变，左视图不变。",
       "Unfolded, front and top have their lengths aligned, front and left their heights level, top and left their widths equal. Move the hole right: the front and top views change together, the left view doesn't.",
@@ -307,6 +311,7 @@ const STEPS: StepDef<ProjState, ProjectionScene>[] = [
   },
   {
     title: t("第一角与第三角", "First angle and third angle"),
+    label: t("第一/三角", "1st / 3rd"),
     say: t(
       "美国的 ASME 标准用第三角画法：俯视图画在主视图上方，右视图画在右边。视图本身一样，只是摆放不同，所以图上要画投影符号来区分。",
       "The American ASME standards use third angle: the top view goes above the front view, the right view to its right. Each view is the same, only placed differently, so the sheet carries a projection symbol to tell them apart.",
@@ -357,6 +362,7 @@ const STEPS: StepDef<ProjState, ProjectionScene>[] = [
   },
   {
     title: t("认出俯视图", "Find the top view"),
+    label: t("俯视图", "Top view"),
     say: t(
       "拿到一张图，先看投影符号，再找俯视图：第一角在主视图下方，第三角在上方。再核对一下：它和主视图长对正，孔画成圆。",
       "Given a drawing, read the projection symbol first, then find the top view: below the front view in first angle, above it in third. Then check it: it lines up with the front view, and the hole is a circle.",

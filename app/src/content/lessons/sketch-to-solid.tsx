@@ -18,6 +18,7 @@ import type { LessonDef, StepDef } from "./types"
 const STEPS: StepDef<LessonState, SketchToSolid>[] = [
   {
     title: t("先选一个平面", "Pick a plane first"),
+    label: t("基准面", "Plane"),
     say: t(
       "建模从「画在哪儿」开始。每个零件自带原点和三个基准面；这里 Z 朝上，水平的那块是上视基准面 XY，草图就画在它上面。",
       "Modeling starts with where to draw. Every part comes with an origin and three datum planes; with Z up, the flat one is the Top plane, XY, and the sketch goes on it.",
@@ -56,6 +57,7 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
   },
   {
     title: t("正对草图平面", "Face the sketch plane"),
+    label: t("正视", "Face it"),
     say: t(
       "开始草图时，视图转过来正对草图平面（SOLIDWORKS 叫「正视于」）。草图里都是 2D 线条，正对着才看得准。",
       "Starting a sketch turns the view to face its plane (SOLIDWORKS calls it “Normal To”). A sketch is all 2D lines, and you judge them best face-on.",
@@ -79,6 +81,7 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
   },
   {
     title: t("画一个矩形", "Draw a rectangle"),
+    label: t("草图", "Sketch"),
     say: t(
       "画一个矩形：软件自动加上水平、竖直约束，所以它始终是矩形。但位置和大小还没定，还剩 4 个自由度，线是蓝的，拖得动。",
       "Draw a rectangle: the software adds horizontal and vertical constraints, so it stays a rectangle. Its position and size aren't set, 4 degrees of freedom are left, and the blue lines can still be dragged.",
@@ -99,6 +102,7 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
   },
   {
     title: t("用约束固定位置", "Fix the position with a constraint"),
+    label: t("约束", "Constrain"),
     say: t(
       "约束管关系，不管数值。加一条「关于原点对称」，矩形的中心就钉在原点上，自由度从 4 降到 2，只剩宽和高。",
       "Constraints set relationships, not values. Make the rectangle symmetric about the origin, and its center is pinned there: the degrees of freedom drop from 4 to 2, leaving width and height.",
@@ -118,6 +122,7 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
   },
   {
     title: t("用尺寸确定大小", "Set the size with dimensions"),
+    label: t("尺寸", "Dimension"),
     say: t(
       "尺寸管大小。标上宽 60、高 40，最后两个自由度也定了：自由度为 0，线条变黑，叫「完全定义」。对 agent 说需求时，要说清的就是这些数。",
       "Dimensions set sizes. Width 60 and height 40 pin the last two degrees of freedom: at 0 the lines turn black, and the sketch is “fully defined”. These are the numbers to spell out when you ask an agent.",
@@ -156,6 +161,7 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
   },
   {
     title: t("拉伸成实体", "Extrude it into a solid"),
+    label: t("拉伸", "Extrude"),
     say: t(
       "退出草图，用「拉伸」把轮廓沿平面的法向推出厚度，这里拉到 20 mm。高亮的面，是这一步新长出来的。",
       "Leave the sketch, and Extrude pushes the profile out along the plane's normal, here to 20 mm. The highlighted faces are the ones this step made.",
@@ -177,6 +183,7 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
   },
   {
     title: t("拉伸的选项", "Extrude options"),
+    label: t("拉伸选项", "Options"),
     say: t(
       "同一个轮廓，选项不同，实体就不同：「两侧对称」以草图平面为中面，总深度不变；拔模角让侧壁带斜度，注塑件才脱得了模。拔模角大到侧壁在顶面之前合拢，拉伸就失败。",
       "Same profile, different options, a different solid: “Symmetric” uses the sketch plane as the mid-plane with the same total depth; a draft angle tilts the walls so a molded part releases. Tilt them until they meet before the far end, and the extrude fails.",
@@ -246,6 +253,7 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
   },
   {
     title: t("改一个尺寸，下游跟着变", "Change a dimension, and what's downstream follows"),
+    label: t("参数化", "Parametric"),
     say: t(
       "特征树里，拉伸1 挂在草图1 下面：拉伸用的是草图的轮廓。回去把宽改成 90，拉伸自动跟着变宽，深度和选项照旧。这就是参数化。",
       "In the feature tree, Extrude1 hangs under Sketch1: the extrude uses the sketch's profile. Change the width to 90, and the extrude widens by itself, keeping its depth and options. That is what parametric means.",

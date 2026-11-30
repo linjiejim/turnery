@@ -62,6 +62,7 @@ function offCenterHint(d: number) {
 const STEPS: StepDef<SectionState, SectionViewsScene>[] = [
   {
     title: t("外面看不出里面", "You can't see inside from outside"),
+    label: t("看不见", "Hidden"),
     say: t(
       "这个零件里藏着两处空的地方：左边是一个沉孔，右边是一个从底面挖进去的空腔，从上面看不到它。在普通视图里，它只能画成虚线，和外轮廓叠在一起，很难读。",
       "This part hides two hollow places: a counterbored hole on the left, and on the right a cavity cut in from the bottom face, which you can't see from above. In an ordinary view it can only be drawn as dashed lines over the outline, which is hard to read.",
@@ -96,6 +97,7 @@ const STEPS: StepDef<SectionState, SectionViewsScene>[] = [
   },
   {
     title: t("用平面切开", "Cut it with a plane"),
+    label: t("剖切面", "Cut plane"),
     say: t(
       "剖视的做法：假想用一个平面把零件切开，拿走挡在前面的那部分，看剩下的。平面切到实体的地方就是剖面；切过孔的时候，剖面在孔那里断开。",
       "A section view: imagine cutting the part with a plane, take away the piece in front, and look at what's left. Where the plane cuts solid material is the section; where it passes through the hole, the section breaks apart.",
@@ -136,6 +138,7 @@ const STEPS: StepDef<SectionState, SectionViewsScene>[] = [
   },
   {
     title: t("剖在中心线上", "Cut on the center line"),
+    label: t("中心线", "Centre line"),
     say: t(
       "平面离孔的中心还差 3 mm，切到的只是孔的一条弦：孔看起来只有 8 mm 宽，比 Ø10 窄。剖切平面要放在孔的中心线上，或零件的对称面上，量出来才是真实大小。",
       "The plane is still 3 mm off the hole's center, so it only cuts a chord: the hole looks just 8 mm wide, narrower than its Ø10. Put the cutting plane on the hole's center line, or on the part's plane of symmetry, and what you measure is the true size.",
@@ -172,6 +175,7 @@ const STEPS: StepDef<SectionState, SectionViewsScene>[] = [
   },
   {
     title: t("剖面线", "Hatching"),
+    label: t("剖面线", "Hatching"),
     say: t(
       "剖到的实体要画剖面线：金属零件用间隔相等的细实线，一般和主要轮廓或对称线成 45°。孔和空腔是空的，不画剖面线，读图的人一眼就知道哪里是实心的。",
       "Cut solid material gets hatching: for metal parts, thin continuous lines evenly spaced, usually at 45° to the main outline or the line of symmetry. Holes and cavities are empty and get none, so a reader sees at a glance what is solid.",
@@ -238,6 +242,7 @@ const STEPS: StepDef<SectionState, SectionViewsScene>[] = [
   },
   {
     title: t("剖在哪，就表达哪", "Where you cut is what you show"),
+    label: t("剖切位置", "Where to cut"),
     say: t(
       "剖在哪，就表达哪。想表达空腔有多深，又不想被沉孔打断，就把平面移到只穿过空腔的地方。平面不在对称面上时，图上要用剖切符号和字母标出它的位置。",
       "Where you cut is what you show. To show how deep the cavity is without the counterbore breaking it up, move the plane to where it passes through the cavity only. When the plane isn't on a plane of symmetry, the drawing marks its position with the cutting-plane symbol and a letter.",
