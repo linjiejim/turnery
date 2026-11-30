@@ -26,14 +26,8 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
     // Beats land near their words: 「上视基准面」 is said about halfway.
     show: ({ c, at }) => at(0.55, () => c.pickPlane("XY")),
     body: byLocale(
-      <>
-        <p>建模从「画在哪儿」开始。每个零件都自带一个原点和三个互相垂直的基准面，后面所有的几何都以它们为参照。</p>
-        <p>这里用 Z 轴朝上的约定（Onshape、Rhino、NX 都这样），所以水平的那块是上视基准面 XY。</p>
-      </>,
-      <>
-        <p>Modeling starts with “where do I draw?” Every part comes with an origin and three mutually perpendicular datum planes, and all the geometry that follows references them.</p>
-        <p>This lesson uses the Z-up convention (as Onshape, Rhino and NX do), so the horizontal one is the Top plane, XY.</p>
-      </>,
+      <p>三个基准面互相垂直，后面所有的几何都以它们为参照。这里用的 Z 朝上，是 Onshape、Rhino、NX 的约定。</p>,
+      <p>The three datum planes are mutually perpendicular, and all the geometry that follows references them. The Z-up used here is the convention in Onshape, Rhino and NX.</p>,
     ),
     task: { label: t("点一下竖着的两块基准面，看它们叫什么", "Click the two upright planes to see what they're called"), done: (s) => s.wrongPlane !== null },
     extra: ({ s }) =>
@@ -63,14 +57,11 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
       "Starting a sketch turns the view to face its plane (SOLIDWORKS calls it “Normal To”). A sketch is all 2D lines, and you judge them best face-on.",
     ),
     body: byLocale(
-      <>
-        <p>在平面上开始草图后，视图会转过来正对它（SOLIDWORKS 叫「正视于」，Fusion 叫 Look At）。草图里画的都是 2D 线条。</p>
-        <p>看 3D 的时候可以随便转，但回到草图时，最好正对着画。</p>
-      </>,
-      <>
-        <p>When you start a sketch on a plane, the view turns to face it squarely (SOLIDWORKS calls this “Normal To”, Fusion “Look At”). A sketch contains only 2D lines.</p>
-        <p>Orbit freely while you look at the 3D model, but when you come back to the sketch, it's best to draw face-on.</p>
-      </>,
+      <p>斜着看时，草图平面上的长度会显得变短，直角也不像 90°，线画得准不准就看不出来。看 3D 模型时可以随便转，回到草图再正对着画。Fusion 里这个动作叫 Look At。</p>,
+      <p>
+        Seen at a slant, lengths on the sketch plane look shorter and right angles don't look like 90°, so you can't tell whether the lines are right. Orbit freely while you look at the 3D model, and face the sketch again
+        when you draw. In Fusion this is called Look At.
+      </p>,
     ),
     task: {
       label: t("拖动画面转开一点，再点右上角视图方块的「上」回到正对", "Drag to orbit away a little, then click “Top” on the view cube at the top right to face the sketch again"),
@@ -88,14 +79,11 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
     ),
     show: ({ c, at }) => at(0.5, () => c.wiggle()),
     body: byLocale(
-      <>
-        <p>矩形由 4 条线组成。软件会自动给它加上「水平」「竖直」约束，所以它始终是个矩形。</p>
-        <p>但它的位置和大小还没定：还剩 4 个自由度，横向位置、纵向位置、宽、高。蓝色就表示「还能动」。</p>
-      </>,
-      <>
-        <p>A rectangle is made of 4 lines. The software adds “horizontal” and “vertical” constraints to it automatically, so it always stays a rectangle.</p>
-        <p>But its position and size aren't set yet. It has 4 degrees of freedom left: horizontal position, vertical position, width and height. Blue means “can still move”.</p>
-      </>,
+      <p>剩下的 4 个自由度是横向位置、纵向位置、宽和高。数一数：4 个角点各有 2 个自由度，共 8 个；两条水平、两条竖直约束各消掉 1 个，剩 4 个。</p>,
+      <p>
+        The 4 degrees of freedom left are the horizontal position, the vertical position, the width and the height. Count them: the 4 corners have 2 each, 8 in all, and the two horizontal and two vertical constraints
+        remove one apiece, leaving 4.
+      </p>,
     ),
     task: { label: t("自己拖一下右上角的蓝点", "Drag the blue point at the top right yourself"), done: (s) => s.dragged },
     terms: ["sketch"],
@@ -109,14 +97,11 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
     ),
     show: ({ c, at }) => at(0.35, () => c.addSymmetric()),
     body: byLocale(
-      <>
-        <p>约束描述的是几何之间的关系，不是具体数值。给矩形加一条「关于原点对称」，它的中心就钉在原点上了。</p>
-        <p>自由度从 4 降到 2，只剩宽和高。</p>
-      </>,
-      <>
-        <p>A constraint describes a relationship between pieces of geometry, not a value. Make the rectangle “symmetric about the origin”, and its center is pinned to the origin.</p>
-        <p>The degrees of freedom drop from 4 to 2: only the width and height are left.</p>
-      </>,
+      <p>降 2，是因为对称把中心的横、纵两个位置都定了。把一个角点重合到原点，同样消掉 2 个自由度；区别在以后改宽度时：对称的两边一起收放，钉住的那个角不动。</p>,
+      <p>
+        It drops by 2 because symmetry fixes both coordinates of the center. Putting one corner on the origin would also remove 2; the difference shows when the width changes later: with symmetry both sides move
+        together, with a pinned corner that corner stays put.
+      </p>,
     ),
     extra: () => <Hint>{t("拖一下角点：现在它只能绕着原点对称地缩放。", "Drag the corner: now it can only grow and shrink about the origin.")}</Hint>,
   },
@@ -139,14 +124,8 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
       </>
     ),
     body: byLocale(
-      <>
-        <p>尺寸把剩下的自由度一个个钉死。加上宽和高，自由度变成 0，线条变黑：草图「完全定义」。</p>
-        <p>尺寸数字可以直接点开改，形状会跟着变。</p>
-      </>,
-      <>
-        <p>Dimensions pin down the remaining degrees of freedom one by one. Add the width and the height, and the degrees of freedom reach 0 and the lines turn black: the sketch is “fully defined”.</p>
-        <p>Click a dimension's value to edit it, and the shape follows.</p>
-      </>,
+      <p>一个尺寸正好钉死一个自由度，剩 2 个就要 2 个尺寸。再多标一个，比如对角线长度，它和宽、高定的是同一件事，草图就过定义，变红。</p>,
+      <p>Each dimension pins exactly one degree of freedom, so the last 2 take 2 dimensions. Add one more, say the diagonal, and it fixes what the width and height already fix: the sketch is over-defined and turns red.</p>,
     ),
     extra: ({ s }) => (
       <>
@@ -169,14 +148,11 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
     show: ({ c, at }) => at(0.3, () => c.growTo(20)),
     params: ({ s, c }) => <ParamSlider className="mt-2 px-0" label={t("深度", "Depth")} value={s.depth} min={1} max={80} onChange={(v) => c.setDepth(v)} />,
     body: byLocale(
-      <>
-        <p>退出草图，用「拉伸」把轮廓沿着平面的法向推出厚度。</p>
-        <p>拖动蓝色箭头，或者直接输入深度。高亮的面，就是这一步新长出来的。</p>
-      </>,
-      <>
-        <p>Exit the sketch and use Extrude to push the profile out along the plane's normal, giving it depth.</p>
-        <p>Drag the blue arrow, or type in the depth. The highlighted faces are the new ones this step creates.</p>
-      </>,
+      <p>拉伸的轮廓必须封闭：哪里有缺口，或者线自己交叉，就围不出面积，也就拉不出实体。轮廓的每条边各长出一个侧面：矩形 4 条边，加上顶面和底面，一共 6 个面。</p>,
+      <p>
+        The profile has to be closed: with a gap, or lines that cross each other, it encloses no area, and nothing solid can be extruded. Each edge of the profile grows one side face: the rectangle's 4 edges, plus the top
+        and bottom, make 6 faces.
+      </p>,
     ),
     extra: () => <Hint>{t("也可以直接拖视图里的蓝色箭头。", "You can also drag the blue arrow in the view.")}</Hint>,
     terms: ["extrude"],
@@ -230,7 +206,13 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
         )}
       </div>
     ),
-    body: byLocale(<p>同一个轮廓，换个选项，长出来的实体就不一样。先猜，再看。</p>, <p>The same profile with different options gives a different solid. Guess first, then look.</p>),
+    body: byLocale(
+      <p>拔模角从拉伸方向量起，0° 就是竖直的侧壁。每边往里收「深度 × tan 拔模角」：深 20、拔模 6° 时每边收约 2.1 mm，顶面比底面小一圈。两边收的加起来够到矩形的短边，侧壁就合拢了。</p>,
+      <p>
+        The draft angle is measured from the extrude direction: 0° means vertical walls. Each wall leans in by depth × tan(draft): at a depth of 20 and 6° of draft that's about 2.1 mm a side, so the far face comes out
+        smaller all round. When the two sides together reach the rectangle's short side, the walls meet.
+      </p>,
+    ),
     extra: ({ c }) => (
       <Predict
         question={t("方向改成「两侧对称」、深度还是 20，实体会怎样？", "Set the direction to “Symmetric” and keep the depth at 20. What happens to the solid?")}
@@ -263,12 +245,11 @@ const STEPS: StepDef<LessonState, SketchToSolid>[] = [
       <ParamSlider className="mt-2 px-0" label={t("草图1 · 宽度", "Sketch1 · width")} value={Math.round(s.rect.x1 - s.rect.x0)} min={20} max={110} onChange={(v) => c.setSize("w", v)} />
     ),
     body: byLocale(
-      <>
-        <p>左上角的特征树里，拉伸1 挂在草图1 下面：拉伸用的是草图的轮廓。这叫父子关系。</p>
-      </>,
-      <>
-        <p>In the feature tree at the top left, Extrude1 hangs under Sketch1: the extrude uses the sketch's profile. This is called a parent–child relationship.</p>
-      </>,
+      <p>这种引用叫父子关系：草图1 是父，拉伸1 是子。子特征只能引用特征树里排在它前面的特征；删掉父特征，子特征就没了依据，重建不出来。</p>,
+      <p>
+        This reference is a parent–child relationship: Sketch1 is the parent, Extrude1 the child. A child can only reference features above it in the feature tree; delete the parent, and the child has nothing to build
+        from and can't rebuild.
+      </p>,
     ),
     extra: ({ s, c }) => <WidthPredict width={Math.round(s.rect.x1 - s.rect.x0)} onReveal={(w) => c.setSize("w", w)} />,
   },

@@ -57,14 +57,8 @@ const STEPS: StepDef<DatumState, DatumPlanesScene>[] = [
       at(0.8, () => c.point(null))
     },
     body: byLocale(
-      <>
-        <p>新建一个零件，软件先给你一个原点和三个互相垂直的基准面。它们其实是无限大的平面，只是画成了方块。</p>
-        <p>后面所有的草图和特征，追根溯源都挂在它们上面。它们删不掉，也不会因为改模型而移动，是最稳的参照。</p>
-      </>,
-      <>
-        <p>When you start a new part, the software first gives you an origin and three mutually perpendicular datum planes. They are really infinite planes, only drawn as squares.</p>
-        <p>Every sketch and feature you add later traces back to them. You can't delete them, and changing the model never moves them, so they are the most stable references you have.</p>
-      </>,
+      <p>基准面其实是无限大的平面，只是画成了方块，草图画到方块外面也没关系。后面所有的草图和特征，追根溯源都挂在它们上面；它们也删不掉。</p>,
+      <p>A datum plane is really infinite, only drawn as a square, so a sketch can run past the square's edges. Every sketch and feature you add later traces back to these planes, and you can't delete them.</p>,
     ),
     task: { label: t("自己把三个基准面各点一下，看它们叫什么、常画什么", "Click each of the three planes yourself to see its name and what usually goes on it"), done: (s) => s.clicked.length === 3 },
     extra: ({ s }) =>
@@ -94,8 +88,11 @@ const STEPS: StepDef<DatumState, DatumPlanesScene>[] = [
     show: ({ c, at }) => at(0.5, () => c.offsetTo(OFFSET_SHOWN, 1100)),
     params: ({ s, c }) => <ParamSlider className="mt-2 px-0" label={t("偏移距离", "Offset distance")} value={s.offset} min={5} max={80} onChange={(v) => c.setOffset(v)} />,
     body: byLocale(
-      <p>最常用的新基准面是偏移基准面：和参考面平行，隔开一段距离。比如要在离底面 30 mm 高的地方画一个截面。尺寸随时显示它离参考面多远。</p>,
-      <p>The most common new datum plane is an offset plane: parallel to a reference plane, a set distance away. You'd use one to draw a cross-section 30 mm above the base, for example. The dimension always shows how far it is from the reference.</p>,
+      <p>偏移基准面记住的只是一个数：离参考面多远，尺寸随时显示它。如果它要跟着零件的高度走，偏移量就引用高度参数，别写死：零件改高了，写死的平面还留在原处。</p>,
+      <p>
+        An offset plane remembers just one number, its distance from the reference, and the dimension always shows it. If the plane should follow the part's height, have the offset reference the height parameter rather
+        than a fixed number: make the part taller, and a hard-coded plane stays where it was.
+      </p>,
     ),
     task: {
       label: t("自己推一推基准面1：拖左下角的蓝点（每格 5 mm），或者用上面的滑杆", "Push Plane1 around yourself: drag the blue point at the lower left (5 mm a notch), or use the slider above"),
@@ -115,8 +112,8 @@ const STEPS: StepDef<DatumState, DatumPlanesScene>[] = [
       <ParamSlider className="mt-2 px-0" label={t("基准面1 · 偏移", "Plane1 · offset")} value={s.offset} min={5} max={80} onChange={(v) => c.setOffset(v)} />
     ),
     body: byLocale(
-      <p>在基准面1 上画了一个圆，叫草图1。草图记住的是「我画在基准面1 上」，不是「我在某个高度」。</p>,
-      <p>A circle has been drawn on Plane1; it's called Sketch1. What the sketch remembers is “I'm drawn on Plane1”, not “I'm at a certain height”.</p>,
+      <p>草图里的坐标是在基准面自己的二维坐标系里量的：圆心记的是它在平面上的位置，不是空间里的 X、Y、Z。平面挪了、转了，整张草图原样跟过去。</p>,
+      <p>Coordinates in a sketch are measured in the plane's own 2D frame: the circle's center is stored as a position on the plane, not as X, Y, Z in space. Move or turn the plane, and the whole sketch goes along unchanged.</p>,
     ),
     task: { label: t("自己改一次基准面1 的偏移，看草图1 跟着走", "Change Plane1's offset yourself and watch Sketch1 follow"), done: (s) => s.sketchMoved },
     extra: ({ c }) => (
@@ -151,8 +148,8 @@ const STEPS: StepDef<DatumState, DatumPlanesScene>[] = [
       <ParamSlider className="mt-2 px-0" label={t("与上视基准面的夹角", "Angle to the Top plane")} unit="°" value={s.angle} min={0} max={90} onChange={(v) => c.setAngle(v)} />
     ),
     body: byLocale(
-      <p>斜面上的孔、倾斜的筋，需要一个斜着的基准面。做法是选一根轴（或一条直边），再给出和参考面的夹角。这里的基准面2 过 X 轴，和上视基准面成一个角度。</p>,
-      <p>A hole in a sloping face, or a slanted rib, needs an angled datum plane. To make one, pick an axis (or a straight edge) and give the angle to a reference plane. Here Plane2 passes through the X axis at an angle to the Top plane.</p>,
+      <p>转轴不一定是坐标轴，模型上的一条直边也可以。同样是 30°，朝两个方向转会得到两个不同的平面，所以往哪边转也要说清。</p>,
+      <p>The axis needn't be a coordinate axis: a straight edge of the model works too. And 30° turned one way or the other gives two different planes, so say which way it turns as well.</p>,
     ),
     task: { label: t("把基准面2 转到 90°，看它和哪个默认基准面重合", "Turn Plane2 to 90° and see which default plane it lands on"), done: (s) => s.angleTouched && s.angle === 90 },
     terms: ["plane"],
@@ -171,16 +168,11 @@ const STEPS: StepDef<DatumState, DatumPlanesScene>[] = [
     },
     params: ({ s, c }) => <MirrorParams s={s} c={c} />,
     body: byLocale(
-      <>
-        <p>左右对称的零件，最好有一个永远在正中间的平面，镜像和对称约束都以它为参照。</p>
-        <p>选两个平行的面，软件就在它们正中间建一个中面。之后零件变宽变窄，中面始终居中。</p>
-        <p>如果零件一开始就画成关于原点对称，右视基准面本身就在正中间，可以直接拿来当镜像面。</p>
-      </>,
-      <>
-        <p>A part that's symmetric left to right is best given a plane that always stays exactly in the middle, as the reference for mirrors and symmetric constraints.</p>
-        <p>Pick two parallel faces, and the software builds a mid-plane exactly halfway between them. When the part later gets wider or narrower, the mid-plane stays centered.</p>
-        <p>If the part is drawn symmetric about the origin from the start, the Right plane is already in the middle and can serve as the mirror plane.</p>
-      </>,
+      <p>中面除了当镜像面，也能当草图里对称约束的参照。如果零件一开始就画成关于原点对称，右视基准面本身就在正中间，可以直接拿来当镜像面，不用另建中面。</p>,
+      <p>
+        Besides serving as a mirror plane, the mid-plane can be the reference for symmetric constraints in a sketch. If the part is drawn symmetric about the origin from the start, the Right plane is already in the middle
+        and can serve as the mirror plane, with no mid-plane needed.
+      </p>,
     ),
     task: {
       label: t("把镜像面换成「左端面」或「右视偏移 50」，再改改宽度，看凸台落到哪", "Switch the mirror plane to the left end face or Right + 50, change the width, and see where the boss lands"),

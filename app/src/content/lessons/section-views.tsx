@@ -88,8 +88,8 @@ const STEPS: StepDef<SectionState, SectionViewsScene>[] = [
       </div>
     ),
     body: byLocale(
-      <p>从上面、前面都看不到空腔。在普通视图里，它只能画成一堆虚线，和外轮廓叠在一起；零件里面的东西一多，虚线就读不清了。</p>,
-      <p>You can't see the cavity from the top or the front. In an ordinary view it can only be drawn as dashed lines over the outline, and once there's more inside, the dashes can't be read.</p>,
+      <p>虚线只画出轮廓在哪，看不出线的哪一侧是实心、哪一侧是空的。零件里面的东西一多，几组虚线叠在一起，就分不清哪条属于哪个孔。</p>,
+      <p>Dashed lines only show where an outline is, not which side of it is solid and which is empty. Once there's more inside, several sets of dashes overlap and you can't tell which belongs to which hole.</p>,
     ),
     task: { label: t("想自己找：拖动画面转到下面，看那个空腔", "If you like: orbit around underneath and find the cavity yourself"), done: (s) => s.sawBelow },
     extra: ({ s }) =>
@@ -116,8 +116,10 @@ const STEPS: StepDef<SectionState, SectionViewsScene>[] = [
       </>
     ),
     body: byLocale(
-      <p>剖视的做法：假想用一个平面把零件切开，拿走挡在前面的那部分，再看剩下的。平面切到实体的地方，就是剖面。</p>,
-      <p>Here's how a section view works: imagine cutting the part with a plane, take away the piece in front, and look at what's left. Where the plane cuts through solid material is the section.</p>,
+      <p>切开是假想的：同一张图上的其他视图，仍然按完整的零件来画，不会因为这里剖开了就少一块。剖视图上除了剖面，剖切平面后面看得见的轮廓也要画出来。</p>,
+      <p>
+        The cut is imaginary: the other views on the same drawing still show the whole part, not one missing a piece. And besides the cut surface, a section view also shows the outlines visible beyond the cutting plane.
+      </p>,
     ),
     task: { label: t("想自己试：拖剖切平面右上角的蓝点，推进推出", "If you like: drag the blue dot at the plane's top right corner in and out"), done: (s) => s.moved },
     extra: ({ c }) => (
@@ -161,14 +163,11 @@ const STEPS: StepDef<SectionState, SectionViewsScene>[] = [
       )
     },
     body: byLocale(
-      <>
-        <p>剖切平面偏离孔的中心，剖面切到的只是孔的一条弦，看起来就比实际窄，量出来不是真实直径。</p>
-        <p>所以剖切平面一般放在孔的中心线上，或者零件的对称面上。</p>
-      </>,
-      <>
-        <p>If the cutting plane is off the hole's center, the section only cuts a chord of the hole. The hole looks narrower than it really is, and what you measure isn't the true diameter.</p>
-        <p>So the cutting plane usually goes through the hole's center line, or through the part's plane of symmetry.</p>
-      </>,
+      <p>弦宽按 2√(r² − d²) 算，r 是孔的半径，d 是平面离中心的距离：r = 5、d = 3 时是 2√(25 − 9) = 8。偏 1 mm 只窄到 9.8，几乎看不出来，反而最容易被当成真实尺寸。</p>,
+      <p>
+        The chord is 2√(r² − d²) wide, where r is the hole's radius and d the plane's distance from the center: with r = 5 and d = 3, that's 2√(25 − 9) = 8. 1 mm off, it only narrows to 9.8, which is hard to notice, and so
+        the easiest to take for the true size.
+      </p>,
     ),
     task: { label: t("想自己试：把平面拖偏几毫米，看孔宽读数怎么变", "If you like: drag the plane a few millimeters off and watch the hole width"), done: (s) => s.triedOff },
     terms: ["hole"],
@@ -215,17 +214,8 @@ const STEPS: StepDef<SectionState, SectionViewsScene>[] = [
       </>
     ),
     body: byLocale(
-      <>
-        <p>工程图里，剖到的实体要画剖面线。金属零件的剖面线用细实线，间隔相等，一般与剖面区域的主要轮廓或对称线成 45°；同一个零件在所有剖视图里，剖面线的方向和间隔都一样。</p>
-        <p>孔和空腔是空的，剖面线不能画进去。读图的人一眼就知道哪里是实心的。</p>
-      </>,
-      <>
-        <p>
-          In an engineering drawing, solid material that has been cut gets hatching. For metal parts, hatching is thin continuous lines, evenly spaced, usually at 45° to the main outline or the line of symmetry of the cut
-          area. A part has the same hatching direction and spacing in every section view.
-        </p>
-        <p>Holes and cavities are empty, so hatching must stay out of them. That way the reader sees at a glance what is solid.</p>
-      </>,
+      <p>同一个零件在所有剖视图里，剖面线的方向和间隔都一样，读图的人靠这个认出几块剖面属于同一个零件。</p>,
+      <p>A part has the same hatching direction and spacing in every section view; that's how a reader tells that the cut areas belong to one part.</p>,
     ),
     task: { label: t("想自己试：在剖面上分别点一下孔和空腔", "If you like: in the section, click the hole and then the cavity"), done: (s) => s.foundHole && s.foundCavity },
     extra: ({ s }) => (
@@ -273,19 +263,11 @@ const STEPS: StepDef<SectionState, SectionViewsScene>[] = [
       )
     },
     body: byLocale(
-      <>
-        <p>同一个零件，剖切平面放在哪，剖视图就表达什么。想表达空腔的深度，又不想被沉孔打断，就把平面放在只穿过空腔的位置。</p>
-        <p>图纸上用剖切符号（两端的粗短画和箭头）加字母标出剖切位置，剖视图上方写「A–A」。剖切平面过零件的对称面、视图又按投影关系摆放时，这些标注可以省略。</p>
-      </>,
-      <>
-        <p>
-          For the same part, where you put the cutting plane decides what the section view shows. To show the cavity's depth without the counterbore breaking it up, put the plane where it passes through the cavity only.
-        </p>
-        <p>
-          On a drawing, the position of the cut is marked with the cutting-plane symbol (short thick strokes at the ends, with arrows) and a letter, and the section view is labeled “A–A” above it. When the cutting plane
-          passes through the part's plane of symmetry and the view sits in its projected position, these labels may be left off.
-        </p>
-      </>,
+      <p>剖切符号是剖切位置两端的粗短画，加上表示投射方向的箭头；剖视图上方写同样的字母，比如「A–A」。只有剖切平面过零件的对称面、剖视图又按投影关系摆放时，这些标注才可以省略。</p>,
+      <p>
+        The cutting-plane symbol is a short thick stroke at each end of the cut, with arrows giving the direction of view; the section view is labeled above with the same letter, as in “A–A”. These labels may be left off
+        only when the cutting plane passes through the part's plane of symmetry and the section view sits in its projected position.
+      </p>,
     ),
     task: {
       label: t("想自己试：把平面移到另一侧（y 为负），同样只切到空腔", "If you like: move the plane to the other side (negative y) so it again cuts the cavity only"),

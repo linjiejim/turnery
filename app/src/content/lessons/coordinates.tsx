@@ -205,12 +205,12 @@ const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
     ),
     body: byLocale(
       <>
-        <p>几乎所有 CAD 软件都用同一套颜色：X 红、Y 绿、Z 蓝。</p>
-        <p>三根轴的方向遵守右手定则：右手拇指指向 X，食指指向 Y，中指自然伸出的方向就是 Z。写成式子是 Z = X × Y。</p>
+        <p>颜色按 RGB 的顺序对应 XYZ，几乎所有 CAD 软件都这样配。右手定则写成式子是 Z = X × Y。</p>
+        <p>它也定旋转的正方向：右手握住轴，拇指指向轴的正方向，四指弯的方向就是正角度；从轴的正端往回看，是逆时针。</p>
       </>,
       <>
-        <p>Almost every CAD package colors the axes the same way: X red, Y green, Z blue.</p>
-        <p>Their directions follow the right-hand rule: point your right thumb along X and your index finger along Y, and your middle finger, held out naturally, points along Z. As a formula, Z = X × Y.</p>
+        <p>The colors follow RGB in XYZ order, and almost every CAD package uses them. As a formula, the right-hand rule is Z = X × Y.</p>
+        <p>It also sets the positive direction of rotation: grip the axis with your right hand, thumb toward its positive end, and your fingers curl the positive way; looking back from the positive end, that's counterclockwise.</p>
       </>,
     ),
     task: { label: t("可以自己比一下右手，在视图里点出 Z 轴的正方向", "Try it with your right hand, and click the positive Z direction in the view"), done: (s) => s.zFound },
@@ -274,14 +274,8 @@ const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
       </>
     ),
     body: byLocale(
-      <>
-        <p>旋转绕着看的中心转，平移把这个中心挪开，缩放把相机拉近拉远。零件和坐标轴一直没动。</p>
-        <p>在这里：左键拖动旋转，右键拖动平移，滚轮缩放。视图方块下面的小房子回到等轴测方向。</p>
-      </>,
-      <>
-        <p>Orbit turns around the point you look at, pan moves that point, and zoom moves the camera closer or farther. The part and the axes never move.</p>
-        <p>Here, drag with the left button to orbit, drag with the right button to pan, and scroll to zoom. The little house under the view cube turns back to the isometric direction.</p>
-      </>,
+      <p>在这里：左键拖动旋转，右键拖动平移，滚轮缩放。视图方块下面的小房子回到等轴测方向。</p>,
+      <p>Here, drag with the left button to orbit, drag with the right button to pan, and scroll to zoom. The little house under the view cube turns back to the isometric direction.</p>,
     ),
     task: {
       label: t("可以用鼠标试试：转、平移、缩放各一下，再点小房子回到等轴测", "Try it with the mouse: orbit, pan and zoom once each, then click the little house to go back to isometric"),
@@ -323,12 +317,15 @@ const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
     ),
     body: byLocale(
       <>
-        <p>转来转去容易迷路。右上角的视图方块把常用方向固定下来：点方块的一个面，相机就转到正对那一面的方向。</p>
-        <p>视图的名字说的是「站在哪边看」：右视图，就是站在 +X 那一侧往回看。</p>
+        <p>点右上角视图方块的一个面，相机就转过去正对那一面。</p>
+        <p>正视图里，正对你的面显出的是真实形状。等轴测的视线和三根轴的夹角相等，三个方向上的长度按同样的比例缩短：看得出立体，但看到的长度都不是真长。</p>
       </>,
       <>
-        <p>Orbiting around, it's easy to get lost. The view cube at the top right pins down the common directions: click a face of the cube and the camera turns to look squarely at that side.</p>
-        <p>A view is named for “where you stand to look”: the right view is what you see standing on the +X side, looking back toward the origin.</p>
+        <p>Click a face of the view cube at the top right, and the camera turns to face that side squarely.</p>
+        <p>
+          In a straight-on view, the faces turned square to you show their true shape. Isometric looks along a line at equal angles to all three axes, so lengths in all three directions shrink by the same ratio: you see
+          it in 3D, but no length you see is true.
+        </p>
       </>,
     ),
     task: { label: t("可以自己用视图方块转到右视图（先转开一点再点）", "Try using the view cube to reach the right view (orbit away a little first)"), done: (s) => s.atRight },
@@ -366,11 +363,14 @@ const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
     ),
     body: byLocale(
       <>
-        <p>每个正视图都正对一组朝向相同的面：前视图正对朝 −Y 的面，右视图正对朝 +X 的面。孔开在朝 −X 的面上，只有左视图能正对它。</p>
+        <p>一个面「朝哪边」，说的是它的法向。正视图只正对法向沿坐标轴的面；斜面的法向不沿任何一根轴，六个正视图都不正对它，要看它的真实形状，得顺着它的法向看。</p>
         <p>视图方块只露出朝着你的几面。想点「左」或「后」，先把画面转过去一点。</p>
       </>,
       <>
-        <p>Each straight-on view looks squarely at the faces that point one way: the front view at faces pointing −Y, the right view at faces pointing +X. The hole is in a face pointing −X, and only the left view looks straight at it.</p>
+        <p>
+          Which way a face “points” means its normal. The straight-on views face only the faces whose normals run along an axis; a sloping face's normal runs along none of them, so none of the six views faces it, and to
+          see its true shape you have to look along its normal.
+        </p>
         <p>The view cube only shows the faces turned toward you. To click “Left” or “Back”, orbit the view a little first.</p>
       </>,
     ),
@@ -417,14 +417,11 @@ const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
       </div>
     ),
     body: byLocale(
-      <>
-        <p>零件放在桌上，「上」是哪根轴，各家软件的约定不同。Onshape、Fusion、Rhino、NX、build123d 默认 Z 朝上；SOLIDWORKS 默认 Y 朝上。</p>
-        <p>零件没动，坐标轴转了 90°。水平的那块「上视基准面」从 XY 变成了 XZ。</p>
-      </>,
-      <>
-        <p>With a part sitting on a table, which axis is “up” depends on the software's convention. Onshape, Fusion, Rhino, NX and build123d are Z-up by default; SOLIDWORKS is Y-up.</p>
-        <p>The part stays put while the axes turn 90°. The horizontal “Top plane” changes from XY to XZ.</p>
-      </>,
+      <p>Rhino、build123d 也默认 Z 朝上。两种约定都是右手系，差别只在哪根轴算「上」：Y 朝上和屏幕的习惯一致，X 朝右、Y 朝上、Z 指出屏幕；Z 朝上和地图、建筑图的习惯一致，XY 是地面，Z 是高度。</p>,
+      <p>
+        Rhino and build123d are Z-up by default too. Both conventions are right-handed; they differ only in which axis counts as up. Y-up matches the screen: X right, Y up, Z out of the screen. Z-up matches maps and
+        building plans: XY is the ground, Z the height.
+      </p>,
     ),
     task: { label: t("可以切到 Y 朝上，再用视图方块看一次「上」", "Switch to Y up, then use the view cube to look from “Top”"), done: (s) => s.topInY },
     extra: ({ s, c }) => (
@@ -493,14 +490,11 @@ const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
       </div>
     ),
     body: byLocale(
-      <>
-        <p>坐标值没变，变的是对「上」的约定。零件是按 Z 朝上建的，它的高度在 +Z 上；到了 Y 朝上的软件里，+Z 指向前方，零件就像躺倒了。</p>
-        <p>文件没坏，单位也没错。导入时选好向上轴，或者转 90° 摆正即可。</p>
-      </>,
-      <>
-        <p>The coordinates didn't change; the convention for “up” did. The part was built Z-up, with its height along +Z; in a Y-up package +Z points to the front, so the part looks as if it's lying down.</p>
-        <p>The file isn't damaged and the units are fine. Choose the up axis when you import, or rotate the part 90° to stand it up.</p>
-      </>,
+      <p>文件没坏，单位也没错，只是两边对「上」的约定不同。转的方向用右手定则判断：要把 +Z 转到 +Y，是绕 X 转 −90°；转成 +90°，+Z 去了 −Y，零件就头朝下了。</p>,
+      <p>
+        The file isn't damaged and the units are fine; the two sides just disagree on “up”. Use the right-hand rule for the direction: to turn +Z onto +Y, rotate −90° about X. Rotate +90° instead and +Z goes to −Y: the
+        part ends up upside down.
+      </p>,
     ),
     task: { label: t("可以切回 Z 朝上，再选「坐标原样」：零件还躺着吗？", "Switch back to Z up and choose “As it is”: is the part still lying down?"), done: (s) => s.up === "z" && s.asIs },
   },

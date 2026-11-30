@@ -137,15 +137,15 @@ const STEPS: StepDef<ProjState, ProjectionScene>[] = [
     ),
     body: byLocale(
       <>
-        <p>正投影的投射线互相平行，并且垂直于投影面，所以每个视图只能反映三个方向里的两个：主视图看得出长和高，看不出宽。</p>
-        <p>第一角画法里，零件在你和投影面之间：你从前往后看，轮廓就投到零件后面的那块面上。</p>
+        <p>投射线互相平行，零件离投影面多远都不影响画出来的大小；和投影面平行的面，画出来就是真实的形状和大小。代价是每个视图只反映三个方向里的两个：主视图看得出长和高，看不出宽，所以要几个视图配合着看。</p>
+        <p>第一角画法的要点是零件在你和投影面之间。</p>
       </>,
       <>
         <p>
-          In orthographic projection the projection lines are parallel and strike the plane at right angles, so each view shows only two of the three directions: the front view shows length and height, not
-          width.
+          Because the projection lines are parallel, how far the part is from the plane doesn't change the size drawn, and a face parallel to the plane comes out in its true shape and size. The price is that each view
+          shows only two of the three directions: the front view shows length and height, not width, so it takes several views together.
         </p>
-        <p>In first-angle projection the part sits between you and the plane of projection: looking from the front, its outline lands on the face behind it.</p>
+        <p>What makes it first angle is that the part sits between you and the plane of projection.</p>
       </>,
     ),
     task: { label: t("把「投影」拖回 0，再慢慢拉满，看棱线怎么压到三块面上", "Drag “Projection” back to 0, then slowly up again, and watch the edges flatten onto the three faces"), done: (s) => s.flatTried },
@@ -183,14 +183,11 @@ const STEPS: StepDef<ProjState, ProjectionScene>[] = [
       </div>
     ),
     body: byLocale(
-      <>
-        <p>投影时，被挡住的轮廓也要画出来，只是改用细虚线；看得见的轮廓用粗实线。这样一张图就能交代零件背后和内部的形状。</p>
-      </>,
-      <>
-        <p>
-          Outlines that are hidden from view are drawn too, but as thin dashed lines; visible outlines are thick continuous lines. That way one drawing can show the shape at the back of the part and inside it.
-        </p>
-      </>,
+      <p>画出虚线，一张图就能交代零件背后和内部的形状。虚线落在粗实线上时，只画粗实线。虚线一多就难读，里面复杂的零件改用剖视来表达。</p>,
+      <p>
+        With the dashed lines, one drawing can show the shape at the back of the part and inside it. Where a dashed line falls on a thick continuous one, only the continuous line is drawn. Too many dashes are hard to
+        read, so a part with a lot inside is shown in section instead.
+      </p>,
     ),
     extra: ({ c }) => (
       <Predict
@@ -218,15 +215,11 @@ const STEPS: StepDef<ProjState, ProjectionScene>[] = [
       <ParamSlider className="mt-2 px-0" label={t("展开", "Unfold")} unit="%" value={Math.round(s.unfold * 100)} min={0} max={100} onChange={(v) => c.setUnfold(v / 100)} />
     ),
     body: byLocale(
-      <>
-        <p>三块投影面不在同一个平面上，没法画在一张纸上。于是把它们摊平：正对你的主视图不动，另外两块绕着和它相交的那条棱翻转 90°。</p>
-      </>,
-      <>
-        <p>
-          The three planes of projection don't lie in one plane, so they can't be drawn on one sheet. So you unfold them: the front view, facing you, stays put, and the other two each swing 90° about the edge they share
-          with it.
-        </p>
-      </>,
+      <p>第一角画法里，每个视图都摆在观察者的对面：从上往下看的俯视图在下方，从左往右看的左视图在右边。真正的图纸上不画投影面的边框，只留下视图本身和它们的相对位置。</p>,
+      <p>
+        In first angle, each view goes on the side opposite where you stand to look: the top view, looking down, goes below; the left view, looking from the left, goes on the right. A real drawing leaves out the planes'
+        borders and keeps only the views and where they sit relative to each other.
+      </p>,
     ),
     extra: ({ c }) => (
       <Predict
@@ -279,20 +272,15 @@ const STEPS: StepDef<ProjState, ProjectionScene>[] = [
     ),
     body: byLocale(
       <>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>主视图和俯视图长对正：左右对齐。</li>
-          <li>主视图和左视图高平齐：上下对齐。</li>
-          <li>俯视图和左视图宽相等：前后方向的尺寸一样，借 45° 线转过去。</li>
-        </ul>
-        <p>画图、读图都靠这九个字。</p>
+        <p>每个视图反映两个方向：主视图是长和高，俯视图是长和宽，左视图是高和宽。两个视图共有哪个方向，就在哪个方向上对齐。俯视图和左视图一个横着放、一个竖着放，宽要借一条 45° 线转过去。</p>
+        <p>还要分清前后：第一角画法里，俯视图和左视图离主视图远的那一侧，是零件的前面。</p>
       </>,
       <>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>Front and top views have their lengths aligned: left-to-right positions match.</li>
-          <li>Front and left views have their heights level: top-to-bottom positions match.</li>
-          <li>Top and left views have their widths equal: front-to-back sizes are the same, carried across by a 45° line.</li>
-        </ul>
-        <p>Drawing views and reading them both rest on these three rules.</p>
+        <p>
+          Each view shows two directions: the front view length and height, the top view length and width, the left view height and width. Whichever direction two views share is the one they line up on. The top and left
+          views hold the width one lying down and one standing up, so it's carried across with a 45° line.
+        </p>
+        <p>Keep front and back straight too: in first angle, the side of the top and left views farther from the front view is the part's front.</p>
       </>,
     ),
     task: { label: t("自己拖一下孔的位置，看哪几个视图跟着变", "Drag the hole yourself and watch which views change with it"), done: (s) => s.holeMoved },
@@ -334,17 +322,17 @@ const STEPS: StepDef<ProjState, ProjectionScene>[] = [
     ),
     body: byLocale(
       <>
-        <p>国标规定优先用第一角画法，有合同约定等必要时才用第三角（GB/T 14692《技术制图 投影法》）。美国的 ASME 标准用第三角画法：投影面在你和零件之间，像隔着玻璃往里看。很多英文教程默认第三角。</p>
-        <p>两种画法里每个视图本身一样，只是摆放位置不同，所以图纸上用投影符号说明用的是哪种。按国标，用第三角画法时必须画出符号；用第一角时常省略。</p>
+        <p>国标规定优先用第一角画法，有合同约定等必要时才用第三角（GB/T 14692《技术制图 投影法》）。很多英文教程默认第三角。</p>
+        <p>第三角画法里，投影面在你和零件之间，像隔着玻璃往里看，所以每个视图就摆在观察者这一侧。按国标，用第三角画法时必须画出投影符号；用第一角时常省略。</p>
       </>,
       <>
         <p>
-          GB prefers first-angle projection and allows third angle only when needed, for example when a contract calls for it (GB/T 14692, Technical drawings: Projection methods). The American ASME standards use third-angle
-          projection: the plane of projection sits between you and the part, like looking in through glass. Many English tutorials default to third angle.
+          GB prefers first-angle projection and allows third angle only when needed, for example when a contract calls for it (GB/T 14692, Technical drawings: Projection methods). Many English tutorials default to third
+          angle.
         </p>
         <p>
-          Each view looks the same in both methods; only where it is placed differs. So a drawing carries a projection symbol to say which method it uses. Under GB, the symbol is required with third angle and is often left
-          off with first angle.
+          In third angle, the plane of projection sits between you and the part, like looking in through glass, so each view goes on the side you look from. Under GB, the projection symbol is required with third angle and
+          is often left off with first angle.
         </p>
       </>,
     ),
@@ -381,12 +369,8 @@ const STEPS: StepDef<ProjState, ProjectionScene>[] = [
       </div>
     ),
     body: byLocale(
-      <>
-        <p>拿到一张图，先看投影符号，再判断每个视图是从哪边看的。这一步视图名字先藏起来了。</p>
-      </>,
-      <>
-        <p>Given a drawing, look at the projection symbol first, then work out which side each view is seen from. The view names are hidden in this step.</p>
-      </>,
+      <p>这一步视图名字先藏起来了，只能靠符号和摆放位置判断每个视图是从哪边看的。图上要是没画符号，按国标就当第一角来读。</p>,
+      <p>The view names are hidden in this step, so only the symbol and the layout tell you which side each view is seen from. If a sheet has no symbol, under GB it is read as first angle.</p>,
     ),
     task: { label: t("换一种画法，名字又藏起来了：自己点出俯视图", "Switch the method and the names hide again: click the top view yourself"), done: (s) => s.foundTop },
     extra: ({ s }) => (
