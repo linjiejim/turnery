@@ -73,6 +73,8 @@ node scripts/release.mjs --keep-signature --key ~/.arbor-release/update-key.pem 
 
 `--keep-signature` 保留包上的团队签名（没有就报错），并给新的 zip 重新签 `turnery-update.json`，所以要带密钥。`--delta-from <目录>` 里放上一版发布出去时一模一样的 `mac-arm64/Turnery.app` 和 `mac/Turnery.app`：每个架构先确认两个包都完好、新包满足旧包的签名要求（designated requirement，已安装的 App 就是按它核对），再用 Sparkle 的 `BinaryDelta`（版本固定在 `scripts/binary-delta.mjs` 里）做增量包，套用一遍、确认能逐文件还原出新包，不超过 zip 一半才写进更新源。新包不满足旧包的签名要求时整个发版停下（已安装的 App 连完整 zip 也会拒）；增量包做不出来或核对不过，只是不发增量包，并打印原因。只给上一个版本做增量包；更早的版本下完整 zip。
 
+只给 Mach-O 文件单独签名。数据文件（`.pak`、`.nib`、`.dat`；`@electron/osx-sign` 默认会签它们）单独签名后，签名存在扩展属性里，`BinaryDelta` 遇到就拒绝做增量包（「Diffing code signed extended attributes are not supported」）；这些文件本来就由框架的 `CodeResources` 覆盖。
+
 更新内容要在打 tag 之前改在 CHANGELOG 里，不要只改草稿：App 里显示的是打包时的那一份。已经发布的那一节不再改，写错了就在下一版里说。
 
 仓库先后叫过 `featuretree`（到 2026-11-08）和 `arbor`（到 2026-11-10），App 也叫过 Arbor。改名时更新包的 bundle id 变了（`com.linjiejim.arbor` → `com.linjiejim.turnery`），所以 Arbor 0.5.x 及更早的 App 不会自动更新到 Turnery：要手动下载一次。以后不要再建名叫 `featuretree` 或 `arbor` 的仓库，否则 GitHub 对旧地址的转发会断。旧文件照常能用：`*.arbor.json`、`*.arbor-asm.json` 仍然能打开和保存，新建的文件用 `*.turnery.json`；第一次启动 Turnery 时，`~/.arbor` 会整个改名为 `~/.turnery`（旧的 Arbor 还在运行时不动）。

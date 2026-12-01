@@ -1,6 +1,6 @@
 # Turnery 桌面版：改用 Electron 自带的更新器，支持增量更新
 
-- 状态：done（PR 已开，未合并；增量包那两条验收见落地记录）。confirmed：Jim 2026-11-30「你来写 specs，然后开新的工作区，推进实施，验证，提交 PR」
+- 状态：done（linjiejim/turnery#80；验收 1–7 全部在本机通过，见落地记录）。confirmed：Jim 2026-11-30「你来写 specs，然后开新的工作区，推进实施，验证，提交 PR」
 - 日期：2026-11-30
 - 范围：macOS 桌面版的自动更新。正式签名的 Turnery 改用 Electron 自带的 `autoUpdater`（Squirrel.Mac）：读每个架构一份的静态 JSON 更新源，有从当前版本出发的 Sparkle BinaryDelta 增量包就只下增量，没有或出错就下完整 zip。发版脚本生成更新源和增量包。没有正式签名的包（ad hoc，包括现在已经装出去的 0.14.x）继续走现有的自写更新器，`turnery-update.json` 照常发布。
 - 不在范围：
@@ -128,6 +128,7 @@ export function teamSigned(codesignOutput: string): boolean  // 解析 codesign 
 - **D9 读不出签名时不当成「没签名」。** `codesign` 没跑起来或读不到包时，这次检查失败、下次再问，不走自写更新器；否则一个正式签名的 App 会绕开签名核对（违反 D3）。
 - **D10 新包不满足上一版的签名要求时整个发版停下；增量包做不出来或核对不过，只是不发增量包。** 前者意味着已安装的 App 连完整 zip 也会拒；后者只是少省点流量（细化 D5 的「否则不发这个增量包」）。
 - **D11 `--keep-signature` 必须带更新密钥。** zip 换了，`turnery-update.json`（ad hoc 的老版本靠它更新到第一个签名版）也得重新签，不然它们全部「SHA-256 和清单不符」。
+- **D13 只给 Mach-O 文件单独签名（2026-12-01 补测增量包时发现）。** `@electron/osx-sign` 默认把 `.pak`、`.nib`、`.dat` 这些数据文件也单独签一遍，签名存进扩展属性，Sparkle 的 `BinaryDelta` 遇到就拒绝做增量包；这些文件本来就由框架的 `CodeResources` 覆盖。签名步骤不在本仓库，README 写明了这条要求。没选：做增量包前清掉扩展属性（会破坏签名）。
 - **D12 发布的 App 本身不单独 staple，只 staple 外层的 dmg。** staple 会往包里加文件；只有这样，从 dmg 装的人、通过更新装的人手里的 App 才和做增量包用的那份逐字节一致，增量包对所有人都能套上。dmg 上的票覆盖里面的 App；zip 只给更新器用，不带隔离标记，Gatekeeper 不查。
 
 ## 实施清单
@@ -137,7 +138,7 @@ export function teamSigned(codesignOutput: string): boolean  // 解析 codesign 
 - [x] `electron-builder.yml`：`ElectronSquirrelPreventDowngrades`
 - [x] `release.mjs`：写每个架构的更新源（只给团队签名的包）；`--keep-signature`、`--delta-from`
 - [x] `scripts/binary-delta.mjs`：固定版本的 Sparkle `BinaryDelta`，生成 + 自检 + 签名要求检查
-- [ ] 本机验证验收 1–5：1、4、5 通过；2、3 未跑（见落地记录）
+- [x] 本机验证验收 1–5：全部通过（2、3 在 2026-12-01 补测）
 - [x] `desktop/README.md`（中英）更新；`docs/distribution.md` 不涉及
 - [x] 收尾：状态改 done，补落地记录
 
@@ -155,7 +156,12 @@ export function teamSigned(codesignOutput: string): boolean  // 解析 codesign 
 - 验收 4：通过。不点重启直接退出，约 2 秒后装好，没有自己再启动。
 - 验收 5：通过。给正式签名的 A 一个 ad hoc 的 B：Squirrel 下完后报「code failed to satisfy specified code requirement(s)」，不装，仍是 0.15.0，日志只记一次。
 - 验收 6、7：通过（ad hoc 打包不写更新源；`--keep-signature` 不带密钥会报错）。
-- 验收 2、3（增量包）：**未验证**。运行 Sparkle 的 `BinaryDelta`（从 Sparkle 的 GitHub 发布页下载）需要 Jim 同意，在 PR 开出时还没得到答复；`binary-delta.mjs` 的生成和自检代码因此没有真正跑过，`checkPair` 的签名要求检查单独跑过（签名版通过、ad hoc 被拦）。
+- 验收 2、3（增量包）：2026-12-01 Jim 同意运行 Sparkle 的 `BinaryDelta` 后补测，用 PR 最终代码（d6aad99）重新构建的 A、B，五个场景全部重跑通过。
+  - `release.mjs --keep-signature --delta-from` 做出 50 KB 的增量包（完整 zip 131 MB；两个测试版只差版本号和签名，正常发版会是几 MB），自检（套回去逐文件比对、`codesign --verify`）通过。
+  - 验收 2：A 只请求了 `.delta`，没请求 zip，Squirrel 日志「Applying delta update.delta」，退出后装好 0.15.1。
+  - 验收 3：增量包改坏一个字节，Squirrel 报「Delta update from 0.15.0 could not be used」，同一次检查里接着下了 zip，点重启后装好并重新启动。
+  - 第一次跑时 `BinaryDelta` 拒绝做增量包：签名时数据文件也被单独签了（D13）。`release.mjs` 按 D10 只是不发增量包、照常出了完整包；改成只签 Mach-O 后通过。
+  - `checkPair` 的签名要求检查：签名版 B 满足 A 的要求，ad hoc 的 0.14.1 被拦。
 
 **和计划不同的地方**：D7–D12；`parseFeed` 改为 `feedVersion`；`docs/distribution.md` 不涉及。
 
