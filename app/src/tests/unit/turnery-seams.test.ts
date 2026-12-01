@@ -12,6 +12,7 @@ import type { Tree } from "@/studio/dsl"
 import { compileComponent, Kernel } from "@/studio/kernel/build"
 import { initNodeKernel } from "@/studio/kernel/node"
 import { analyzeSeams } from "@/studio/kernel/seams"
+import { renameInAssembly } from "@/desktop/core/rename"
 import { memFiles } from "./mem-files"
 
 const AGENT: CallContext = { actor: "agent", session: "s1", cwd: "/work" }
@@ -682,4 +683,157 @@ describe("turnery: assembly & multi-part seam review", () => {
       k.dispose()
     }
   }, 60_000)
+})
+
+describe("turnery: seam review measures what it claims", () => {
+  const parts = (k: Kernel) => (k as unknown as { lastBuilt(i: number): { parts: { name: string; body: never }[] } }).lastBuilt(Infinity).parts
+  const plate = (id: string, z: number, h: number, part: string, size = 40): Tree["features"] => [
+    { id: `s_${id}`, op: "sketch", on: { plane: "XY", offset: z }, shapes: [{ type: "rect", w: size, h: size }] },
+    { id, op: "extrude", sketch: `s_${id}`, distance: h, part },
+  ]
+
+  it("passes a screw only into a hole on its axis, not driven through solid", async () => {
+    const mem = memFiles()
+    const kernel = new DirectKernel()
+    const engine = new Engine({ kernel, files: mem.files })
+    const run = (name: string, input: unknown) => engine.run(name, input, AGENT)
+    try {
+      await mem.files.write("/work/block.turnery.json", JSON.stringify({ params: {}, features: plate("b", 0, 10, "方块", 20).map(({ part: _, ...f }) => f) }))
+      await run("open_part", { path: "a.turnery-asm.json", create: true })
+      await run("component", { id: "c_block", name: "方块", file: "block.turnery.json" })
+      await run("component", { id: "c_screw", name: "螺钉", standard: { type: "screw", size: "M3", head: "socket", length: 10 }, at: [0, 0, 10] })
+      const ins = await run("inspect", { what: "seams" })
+      expect(ins.text).toMatch(/✗ 方块 ↔ 螺钉［标准件］：干涉相交/)
+      const chk = await run("check", { items: [{ id: "seam", said: "接缝", kind: "seam" }] })
+      expect(chk.text).toMatch(/✗ seam[^\n]*相交/)
+    } finally {
+      engine.dispose()
+      kernel.dispose()
+    }
+  }, 60_000)
+
+  it("holds dovetail flanks and taper seats to the clearance asked for", () => {
+    const k = new Kernel()
+    try {
+      const dovetail: Tree = {
+        params: {},
+        features: [
+          { id: "sa", op: "sketch", on: { plane: "XZ" }, shapes: [{ type: "polyline", points: [[-15, 0], [15, 0], [15, 8], [4, 8], [6, 12], [-6, 12], [-4, 8], [-15, 8]] }] },
+          { id: "a", op: "extrude", sketch: "sa", distance: 20, part: "燕尾公" },
+          { id: "sb", op: "sketch", on: { plane: "XZ" }, shapes: [{ type: "polyline", points: [[-15, 8], [-4.25, 8], [-6.35, 12.2], [6.35, 12.2], [4.25, 8], [15, 8], [15, 18], [-15, 18]] }] },
+          { id: "b", op: "extrude", sketch: "sb", distance: 20, part: "燕尾母" },
+        ],
+      }
+      const r = k.rebuild({ ...dovetail, checks: [{ id: "dt", said: "燕尾留 0.4", kind: "seam", min_clearance: 0.4 }] })
+      expect(r.checks?.[0].pass).toBe(false)
+      expect(r.checks?.[0].actual).toMatch(/斜面间隙 0\.\d+ mm < 0\.4 mm/)
+      // A taper seat touches: fine by default, short of an explicit clearance.
+      const frustum = { type: "polyline" as const, points: [[0, 0], [5, 0], [4, 10], [0, 10]] as [number, number][] }
+      const taper: Tree = {
+        params: {},
+        features: [
+          ...plate("block", 0, 10, "底座", 30),
+          { id: "sc", op: "sketch", on: { plane: "XZ" }, shapes: [frustum] },
+          { id: "socket", op: "revolve", sketch: "sc", axis: "Z", mode: "cut", part: "底座" },
+          { id: "sp", op: "sketch", on: { plane: "XZ" }, shapes: [frustum] },
+          { id: "pin", op: "revolve", sketch: "sp", axis: "Z", part: "锥销" },
+        ],
+      }
+      const plain = k.rebuild({ ...taper, checks: [{ id: "t", said: "锥销", kind: "seam" }] })
+      expect(plain.checks?.[0].pass).toBe(true)
+      const strict = k.rebuild({ ...taper, checks: [{ id: "t", said: "锥销留 0.15", kind: "seam", min_clearance: 0.15 }] })
+      expect(strict.checks?.[0].actual).toMatch(/锥面间隙 0 mm < 0\.15 mm/)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("takes a pin's offset from its bore's axis off the radial clearance", () => {
+    const k = new Kernel()
+    try {
+      // ⌀10 pin 0.18 off the axis of a ⌀10.4 bore: 0.2 on one side, 0.02 on the other.
+      const r = k.rebuild({
+        params: {},
+        features: [
+          ...plate("base", 0, 5, "底板"),
+          { id: "sp", op: "sketch", on: { plane: "XY", offset: 5 }, shapes: [{ type: "circle", d: 10, center: [0.18, 0] }] },
+          { id: "pin", op: "extrude", sketch: "sp", distance: 5, part: "底板" },
+          ...plate("top", 5, 8, "顶板"),
+          { id: "h", op: "hole", on: { plane: "XY", offset: 5 }, at: [[0, 0]], d: 10.4, depth: 5.3, reverse: true, part: "顶板" },
+        ],
+        checks: [{ id: "pin", said: "销孔留 0.15", kind: "seam", min_clearance: 0.15 }],
+      })
+      expect(r.features.every((f) => f.state === "ok")).toBe(true)
+      expect(r.checks?.[0].pass).toBe(false)
+      expect(analyzeSeams(parts(k))[0].radialClearance).toBeCloseTo(0.02, 2)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("doesn't count a tilted pin that stops short of its collar as engaged", () => {
+    const k = new Kernel()
+    try {
+      const pin: Tree = { params: {}, features: [{ id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "circle", d: 10 }] }, { id: "e", op: "extrude", sketch: "s", distance: 10 }] }
+      const collar: Tree = {
+        params: {},
+        features: [
+          { id: "s", op: "sketch", on: { plane: "XY", offset: 10.3 }, shapes: [{ type: "circle", d: 20 }, { type: "circle", d: 10.4, cut: true }] },
+          { id: "e", op: "extrude", sketch: "s", distance: 10 },
+        ],
+      }
+      k.setComponents([
+        { file: "pin.turnery.json", tree: pin },
+        { file: "collar.turnery.json", tree: collar },
+      ])
+      const tilt = [{ axis: "X" as const, angle: 45 }]
+      k.rebuild({
+        params: {},
+        features: [
+          { id: "p", op: "component", name: "销", file: "pin.turnery.json", rotate: tilt },
+          { id: "c", op: "component", name: "套", file: "collar.turnery.json", rotate: tilt },
+        ],
+      })
+      expect(analyzeSeams(parts(k)).filter((r) => r.cylinders > 0)).toEqual([])
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("names a seam on a part's underside by where it is, and says which parts it couldn't read", () => {
+    const k = new Kernel()
+    try {
+      // The upper block comes first: its seating face looks down (-Z) at z = 10.
+      k.rebuild({ params: {}, features: [...plate("up", 10, 10, "上块"), ...plate("down", 0, 10, "下块")] })
+      expect(k.inspect("seams")).toMatch(/贴合面 Z=10[，)）]/)
+      // A plate with over 400 faces next to a pair that passes: the check passes and names what it left out.
+      const at: [number, number][] = []
+      for (let i = 0; i < 21; i++) for (let j = 0; j < 20; j++) at.push([-50 + i * 5, -47.5 + j * 5])
+      const r = k.rebuild({
+        params: {},
+        features: [
+          { id: "s1", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 110, h: 105 }] },
+          { id: "plate", op: "extrude", sketch: "s1", distance: 3, part: "孔板" },
+          { id: "h", op: "hole", on: { plane: "XY", offset: 3 }, at, d: 2, part: "孔板" },
+          ...plate("lid", 3, 3, "盖板", 110),
+          ...plate("cube", 6, 5, "方块", 10),
+        ],
+        checks: [{ id: "seam", said: "接缝", kind: "seam", allow_butt: true }],
+      })
+      expect(r.checks?.[0].pass).toBe(true)
+      expect(r.checks?.[0].actual).toMatch(/没有逐面分析：孔板/)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("renames the parts a seam check names along with their component", () => {
+    const tree: Tree = {
+      params: {},
+      features: [{ id: "c", op: "component", name: "盒子", file: "box.turnery.json" }],
+      checks: [{ id: "seam", said: "接缝", kind: "seam", parts: ["盒子/底壳", "盒子/上盖"] }],
+    }
+    const out = renameInAssembly(tree, "盒子", "外壳", (f) => ({ ...f, name: "外壳" }))
+    expect(out.checks?.[0]).toMatchObject({ parts: ["外壳/底壳", "外壳/上盖"] })
+  })
 })

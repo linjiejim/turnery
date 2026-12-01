@@ -33,6 +33,7 @@ const MIN_CYL_ENGAGE = 0.25
 const ZERO_CLEARANCE = 0.01
 
 const fmt = (x: number) => String(Math.round(x * 100) / 100)
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k]
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -71,6 +72,12 @@ function axisLabel(n: V3): string {
   if (abs[0] > 0.985) return "X"
   if (abs[1] > 0.985) return "Y"
   return `(${n.map(fmt).join(", ")})`
+}
+
+/** The seating plane `dot(p, n) = pos` as a coordinate where n is along an axis (n = -Z at pos -10 is Z=10). */
+function planeLabel(n: V3, pos: number): string {
+  const k = [0, 1, 2].find((i) => Math.abs(n[i]) > 0.985)
+  return k === undefined ? `(${n.map(fmt).join(", ")})=${fmt(pos)}` : `${"XYZ"[k]}=${fmt(pos * Math.sign(n[k]))}`
 }
 
 export type SeamPart = {
@@ -125,6 +132,10 @@ export type SeamReport = {
   bridgedBy: string[]
   /** Number of opposing oblique/angled mating face pairs (dovetails, tapers, snap ramps). */
   angledCount: number
+  /** Minimum gap (mm) between angled planar mating faces (dovetail flanks, ramps); null if none. */
+  angledClearance: number | null
+  /** Minimum gap (mm) between a taper pin and its seat; null if none. Seats are meant to touch: only an explicit min_clearance applies. */
+  coneClearance: number | null
   edgeTreatment: EdgeTreatment
   issues: SeamIssue[]
   /** OpenCascade face hashes involved in the seam (for 3D highlighting). */
@@ -134,7 +145,7 @@ export type SeamReport = {
 }
 
 type CylGeo = { a: V3; d: V3; r: number; convex: boolean; tMin: number; tMax: number }
-type ConeGeo = { a: V3; d: V3; semiAngle: number; convex: boolean }
+type ConeGeo = { a: V3; d: V3; semiAngle: number; convex: boolean; t0: number; t1: number; r0: number; r1: number }
 type IndexedFace = {
   info: FaceInfo
   box: Box
@@ -162,25 +173,27 @@ function readCylinder(f: FaceInfo, box: Box): CylGeo | null {
     const a: V3 = [loc.X(), loc.Y(), loc.Z()]
     const d = unit([dir.X(), dir.Y(), dir.Z()])
     const r: number = c.Radius()
-    let tMin = Infinity
-    let tMax = -Infinity
-    for (const corner of boxCorners(box)) {
-      const t = dot(corner, d)
-      if (t < tMin) tMin = t
-      if (t > tMax) tMax = t
-    }
     const base = dot(a, d)
-    const u0: number = ad.FirstUParameter()
-    const u1: number = ad.LastUParameter()
-    const v0: number = ad.FirstVParameter()
-    const v1: number = ad.LastVParameter()
+    // Along the axis the face runs over its own v range (v is the distance along the axis from `a`): exact,
+    // where the world box projected on a tilted axis claims far more (9.9 mm of a pin 0.3 mm short of its collar).
+    const { uMin, uMax, vMin, vMax } = f.face.UVBounds
     const bounded = (x: number) => Number.isFinite(x) && Math.abs(x) < 1e6
-    const uMid = bounded(u0) && bounded(u1) ? (u0 + u1) / 2 : 0
-    const vMid = bounded(v0) && bounded(v1) ? (v0 + v1) / 2 : (tMin + tMax) / 2 - base
-    if (bounded(v0) && bounded(v1)) {
-      tMin = Math.max(tMin, base + Math.min(v0, v1))
-      tMax = Math.min(tMax, base + Math.max(v0, v1))
+    let tMin: number
+    let tMax: number
+    if (bounded(vMin) && bounded(vMax)) {
+      tMin = base + Math.min(vMin, vMax)
+      tMax = base + Math.max(vMin, vMax)
+    } else {
+      tMin = Infinity
+      tMax = -Infinity
+      for (const corner of boxCorners(box)) {
+        const t = dot(corner, d)
+        if (t < tMin) tMin = t
+        if (t > tMax) tMax = t
+      }
     }
+    const uMid = bounded(uMin) && bounded(uMax) ? (uMin + uMax) / 2 : 0
+    const vMid = (tMin + tMax) / 2 - base
     let convex = true
     const pt = ad.Value(uMid, vMid)
     try {
@@ -215,7 +228,7 @@ function readCone(f: FaceInfo): ConeGeo | null {
     try {
       const diff = sub(c.mid, c.a)
       const rad = sub(diff, mul(c.d, dot(diff, c.d)))
-      return { a: c.a, d: c.d, semiAngle: c.semiAngle, convex: dot([nObj.x, nObj.y, nObj.z], rad) > 0 }
+      return { a: c.a, d: c.d, semiAngle: c.semiAngle, convex: dot([nObj.x, nObj.y, nObj.z], rad) > 0, t0: c.t0, t1: c.t1, r0: c.r0, r1: c.r1 }
     } finally {
       nObj.delete?.()
     }
@@ -327,6 +340,33 @@ type HolePair = {
 /** Distance between two parallel lines (a1 + t*d) and (a2 + s*d), `d` unit. */
 function parallelAxisGap(a1: V3, a2: V3, d: V3): number {
   return len(cross(sub(a2, a1), d))
+}
+
+/** How far cylinder b's axis is from cylinder a's at axial place `t` along a's axis. */
+function axisDistanceAt(a: CylGeo, b: CylGeo, t: number): number {
+  const p = add(a.a, mul(a.d, t - dot(a.a, a.d)))
+  return len(cross(sub(p, b.a), b.d))
+}
+
+/**
+ * The gap between a taper pin and its seat, when they're one fit: on one axis, the same angle, overlapping
+ * at least MIN_CYL_ENGAGE along it, and their surfaces within `reach` there (else null).
+ */
+function coneGap(a: ConeGeo, b: ConeGeo, reach: number): number | null {
+  if (Math.abs(dot(a.d, b.d)) < 0.995 || Math.abs(a.semiAngle - b.semiAngle) > 0.08 || parallelAxisGap(a.a, b.a, a.d) > reach + 0.2) return null
+  // b's ends along a's axis.
+  const s = dot(a.d, b.d) >= 0 ? 1 : -1
+  const ends = [{ t: s * b.t0, r: b.r0 }, { t: s * b.t1, r: b.r1 }].sort((x, y) => x.t - y.t)
+  const own = [{ t: a.t0, r: a.r0 }, { t: a.t1, r: a.r1 }].sort((x, y) => x.t - y.t)
+  const lo = Math.max(own[0].t, ends[0].t)
+  const hi = Math.min(own[1].t, ends[1].t)
+  if (hi - lo < MIN_CYL_ENGAGE) return null
+  const at = (e: { t: number; r: number }[], t: number) => e[0].r + ((e[1].r - e[0].r) * (t - e[0].t)) / (e[1].t - e[0].t || 1)
+  const t = (lo + hi) / 2
+  const [male, female] = a.convex ? [at(own, t), at(ends, t)] : [at(ends, t), at(own, t)]
+  // Radial difference across the slant: the distance between the two surfaces.
+  const gap = (female - male) * Math.cos(a.semiAngle) - parallelAxisGap(a.a, b.a, a.d)
+  return gap >= -0.02 && gap <= reach ? Math.max(0, gap) : null
 }
 
 /** Deduplicate coaxial cylindrical hits into distinct axis groups. */
@@ -447,6 +487,20 @@ function detectEdgeTreatment(A: PartIndex, B: PartIndex, n0: V3, h0: number, mat
   return "unknown"
 }
 
+/** Whether a fastener's shank stands in a hole of the host: coaxial, overlapping along the axis, the hole no wider than the shank (+ reach). */
+function inHole(fastener: PartIndex, host: PartIndex, reach: number): boolean {
+  return fastener.faces.some((m) => {
+    const c = m.cyl
+    if (!c?.convex) return false
+    return host.faces.some((h) => {
+      if (!h.cyl || h.cyl.convex || Math.abs(dot(c.d, h.cyl.d)) < 0.995 || parallelAxisGap(c.a, h.cyl.a, c.d) > 0.3 || h.cyl.r > c.r + reach) return false
+      const s = dot(c.d, h.cyl.d) >= 0
+      const [lo, hi] = s ? [h.cyl.tMin, h.cyl.tMax] : [-h.cyl.tMax, -h.cyl.tMin]
+      return Math.min(c.tMax, hi) - Math.max(c.tMin, lo) > MIN_CYL_ENGAGE
+    })
+  })
+}
+
 /** Check whether part `C` coaxially engages cylindrical faces on both `A` and `B` (e.g. screw or dowel pin). */
 function findBridges(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number): string[] {
   const bridges: string[] = []
@@ -500,6 +554,8 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
     alignedHoles: 0,
     bridgedBy: [],
     angledCount: 0,
+    angledClearance: null,
+    coneClearance: null,
     edgeTreatment: "unknown",
     issues: [],
     faces: [],
@@ -542,8 +598,10 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
   rep.overlap = overlap
 
   if (overlap > 1e-6) {
-    if (A.part.bites || B.part.bites) {
-      // Screws / heat-set inserts intentionally bite into tap / insert holes (same rule as build.ts).
+    // A screw or heat-set insert bites into its tap or insert hole on purpose (build.ts doesn't report it
+    // either), but only into a hole on its own axis: driven through solid wall, it's interference.
+    const [fastener, host] = A.part.bites ? [A, B] : [B, A]
+    if (fastener.part.bites && inHole(fastener, host, reach)) {
       rep.kind = "coaxial"
       return rep
     }
@@ -562,6 +620,7 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
   const rawCyls: CylEngage[] = []
   const rawHoles: HolePair[] = []
   let coneEngagements = 0
+  const coneGaps: number[] = []
   const coneHashes: number[] = []
   let closestCalls = 0
   let overlapCalls = 0
@@ -581,13 +640,17 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
           if (ca.convex !== cb.convex) {
             const rMale = ca.convex ? ca.r : cb.r
             const rFemale = ca.convex ? cb.r : ca.r
-            const clear = rFemale - rMale
+            // Project both cylinders onto the same unit axis orientation `ca.d`.
+            const sameDir = dot(ca.d, cb.d) >= 0
+            const bMin = sameDir ? cb.tMin : -cb.tMax
+            const bMax = sameDir ? cb.tMax : -cb.tMin
+            const lo = Math.max(ca.tMin, bMin)
+            const hi = Math.min(ca.tMax, bMax)
+            const eng = hi - lo
+            // A pin off its bore's axis is that much tighter on one side (axes nearly parallel: at both ends).
+            const off = Math.max(axisDistanceAt(ca, cb, lo), axisDistanceAt(ca, cb, hi))
+            const clear = rFemale - rMale - off
             if (axGap <= reach + 0.2 && clear >= -0.02 && clear <= reach) {
-              // Project both cylinders onto the same unit axis orientation `ca.d`.
-              const sameDir = dot(ca.d, cb.d) >= 0
-              const bMin = sameDir ? cb.tMin : -cb.tMax
-              const bMax = sameDir ? cb.tMax : -cb.tMin
-              const eng = Math.min(ca.tMax, bMax) - Math.max(ca.tMin, bMin)
               if (eng >= MIN_CYL_ENGAGE) {
                 rawCyls.push({
                   a: ca.a,
@@ -624,8 +687,10 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
 
       // 2b. Conical male-in-female pairs (tapered seats / countersunk pins).
       if (fa.cone && fb.cone && fa.cone.convex !== fb.cone.convex) {
-        if (Math.abs(dot(fa.cone.d, fb.cone.d)) > 0.99 && Math.abs(fa.cone.semiAngle - fb.cone.semiAngle) < 0.08 && parallelAxisGap(fa.cone.a, fb.cone.a, fa.cone.d) < reach + 0.2) {
+        const gap = coneGap(fa.cone, fb.cone, reach)
+        if (gap !== null) {
           coneEngagements++
+          coneGaps.push(gap)
           coneHashes.push(fa.info.face.hashCode, fb.info.face.hashCode)
         }
         continue
@@ -767,6 +832,8 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
   }
 
   rep.angledCount = angledPairs.length + coneEngagements
+  rep.angledClearance = angledPairs.length ? Math.min(...angledPairs.map((m) => m.gap)) : null
+  rep.coneClearance = coneGaps.length ? Math.min(...coneGaps) : null
   rep.lateralClearance = lateralPairs.length ? Math.min(...lateralPairs.map((m) => m.gap)) : null
 
   if (steppedParallel.length) {
@@ -874,6 +941,17 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
         `Lateral fit clearance is ${fmt(rep.lateralClearance)} mm (zero clearance): tolerances or 3D-print swell will likely cause binding`,
       ),
       suggestion: ta("侧面单边留间隙：注塑 0.05–0.1 mm，SLA 0.1–0.15 mm，FDM 0.15–0.25 mm，并在导入端加 0.3–0.5 mm 导向倒角。", "Leave per-side clearance: 0.05–0.1 mm molded, 0.1–0.15 mm SLA, 0.15–0.25 mm FDM, plus a 0.3–0.5 mm lead-in chamfer."),
+    })
+  }
+  if (rep.angledClearance !== null && rep.angledClearance <= ZERO_CLEARANCE) {
+    rep.issues.push({
+      kind: "zero_clearance",
+      severity: "warning",
+      message: ta(
+        `斜面配合间隙 ${fmt(rep.angledClearance)} mm（零间隙）：燕尾、斜面推不进去或卡死`,
+        `Angled fit clearance is ${fmt(rep.angledClearance)} mm (zero clearance): a dovetail or ramp will bind`,
+      ),
+      suggestion: ta("斜面单边留间隙：FDM 0.2–0.3 mm，SLA 0.15–0.2 mm。", "Leave clearance on the angled faces: 0.2–0.3 mm FDM, 0.15–0.2 mm SLA."),
     })
   }
   if (rep.radialClearance !== null && rep.radialClearance <= ZERO_CLEARANCE) {
@@ -1015,7 +1093,7 @@ function seamDetails(r: SeamReport): string {
   const en = agentLang() === "en"
   const bits: string[] = []
   if (r.seatingNormal) {
-    const plane = r.seatingPos !== null ? `${axisLabel(r.seatingNormal)}=${fmt(r.seatingPos)}` : axisLabel(r.seatingNormal)
+    const plane = r.seatingPos !== null ? planeLabel(r.seatingNormal, r.seatingPos) : axisLabel(r.seatingNormal)
     bits.push(en ? `plane ${plane}` : `贴合面 ${plane}`)
   }
   if (r.kind === "stepped" || r.kind === "interlock") {
@@ -1035,6 +1113,8 @@ function seamDetails(r: SeamReport): string {
     bits.push(ta(`${r.cylinders} 处圆柱嵌套（深 ${fmt(r.engageDepth)} mm，径向间隙 ${fmt(r.radialClearance ?? 0)} mm）`, `${r.cylinders} coaxial ${r.cylinders === 1 ? "engagement" : "engagements"} (depth ${fmt(r.engageDepth)} mm, radial clearance ${fmt(r.radialClearance ?? 0)} mm)`))
   }
   if (r.angledCount > 0) bits.push(ta(`${r.angledCount} 处斜面互锁`, `${r.angledCount} angled interlock ${r.angledCount === 1 ? "pair" : "pairs"}`))
+  const angled = Math.min(r.angledClearance ?? Infinity, r.coneClearance ?? Infinity)
+  if (Number.isFinite(angled)) bits.push(ta(`斜面间隙 ${fmt(angled)} mm`, `angled clearance ${fmt(angled)} mm`))
   if (r.alignedHoles > 0) bits.push(ta(`${r.alignedHoles} 处对准孔`, `${r.alignedHoles} aligned ${r.alignedHoles === 1 ? "hole" : "holes"}`))
   if (r.bridgedBy.length > 0) bits.push(ta(`跨接件：${r.bridgedBy.join("、")}`, `bridged by: ${r.bridgedBy.join(", ")}`))
   const edge = en ? EDGE_EN[r.edgeTreatment] : EDGE_ZH[r.edgeTreatment]
@@ -1238,7 +1318,17 @@ export function evaluateSeamCheck(
         if (r.radialClearance !== null && r.radialClearance <= ZERO_CLEARANCE) {
           pairProblems.push(ta(`径向间隙 ${fmt(r.radialClearance)} mm（零间隙）`, `radial clearance ${fmt(r.radialClearance)} mm (zero clearance)`))
         }
+        if (r.angledClearance !== null && r.angledClearance <= ZERO_CLEARANCE) {
+          pairProblems.push(ta(`斜面间隙 ${fmt(r.angledClearance)} mm（零间隙）`, `angled clearance ${fmt(r.angledClearance)} mm (zero clearance)`))
+        }
       } else if (minClear > 0) {
+        // A taper seat is meant to touch: held to a clearance only when one is asked for.
+        for (const [v, zh, en] of [
+          [r.angledClearance, "斜面间隙", "angled clearance"],
+          [r.coneClearance, "锥面间隙", "taper clearance"],
+        ] as const) {
+          if (v !== null && v < minClear - tol) pairProblems.push(ta(`${zh} ${fmt(v)} mm < ${fmt(minClear)} mm`, `${en} ${fmt(v)} mm < ${fmt(minClear)} mm`))
+        }
         if (r.lateralClearance !== null && r.lateralClearance < minClear - tol) {
           pairProblems.push(ta(`侧面间隙 ${fmt(r.lateralClearance)} mm < ${fmt(minClear)} mm`, `lateral clearance ${fmt(r.lateralClearance)} mm < ${fmt(minClear)} mm`))
         }
@@ -1257,11 +1347,13 @@ export function evaluateSeamCheck(
     }
   }
 
+  // Parts too complex to read were left out: say so, pass or fail (their interference is check interference's).
+  const left = skipped.length ? ta(`；没有逐面分析：${skipped.join("、")}（面数超过 ${MAX_PART_FACES}）`, `; not analyzed face by face: ${skipped.join(", ")} (over ${MAX_PART_FACES} faces)`) : ""
   if (problems.length) {
     return {
       pass: false,
       expected,
-      actual: problems.join(ta("；", "; ")),
+      actual: problems.join(ta("；", "; ")) + left,
       faces: [...hitFaces],
       edges: [],
     }
@@ -1289,8 +1381,7 @@ export function evaluateSeamCheck(
       const relText = r.axialRelief !== null && !r.doubleSeated ? ta(`，避空 ${fmt(r.axialRelief)} mm`, `, relief ${fmt(r.axialRelief)} mm`) : ""
       return en ? `${r.a} ↔ ${r.b} (${k}${cText}${relText})` : `${r.a} ↔ ${r.b}（${k}${cText}${relText}）`
     })
-  const actual = okSummary.length
-    ? okSummary.join(en ? "; " : "；")
-    : ta("所有相邻接缝通过", "all adjacent seams pass")
+  const actual =
+    (okSummary.length ? okSummary.join(en ? "; " : "；") : ta("所有相邻接缝通过", "all adjacent seams pass")) + left
   return { pass: true, expected, actual, faces: [], edges: [] }
 }

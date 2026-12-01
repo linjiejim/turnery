@@ -32,6 +32,9 @@ export type ConeGeom = {
   /** Radius where the face starts and ends along d (0 at an apex). */
   r0: number
   r1: number
+  /** Where along the axis (`dot(point, d)`) the face starts and ends. */
+  t0: number
+  t1: number
   /** A point on the face, half way across it. */
   mid: V3
 }
@@ -62,9 +65,11 @@ export function coneOf(face: Face): ConeGeom | null {
     if (!lo || !hi) return null
     const h = len(sub(hi.c, lo.c))
     if (h < 1e-9) return null
-    // The radius changes linearly along the face: out to its two ends from the circles at 20 % and 80 %.
+    const d = mul(sub(hi.c, lo.c), 1 / h)
+    // Radius and axial place change linearly along the face: out to its two ends from the circles at 20 % and 80 %.
     const r = (v: number) => Math.max(0, lo.r + ((hi.r - lo.r) * (v - 0.2)) / 0.6)
-    return { a: lo.c, d: mul(sub(hi.c, lo.c), 1 / h), semiAngle: Math.atan(Math.abs(hi.r - lo.r) / h), r0: r(0), r1: r(1), mid: at(0.5, 0.5) }
+    const t = (v: number) => dot(lo.c, d) + (h * (v - 0.2)) / 0.6
+    return { a: lo.c, d, semiAngle: Math.atan(Math.abs(hi.r - lo.r) / h), r0: r(0), r1: r(1), t0: t(0), t1: t(1), mid: at(0.5, 0.5) }
   } catch {
     return null
   } finally {

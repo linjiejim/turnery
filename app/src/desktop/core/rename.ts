@@ -40,6 +40,12 @@ function renameCheck(c: Check, r: (n: string) => string): Check {
       changed = true
     }
   }
+  // A seam check names its two parts in a list.
+  const parts = out.parts
+  if (Array.isArray(parts) && parts.some((n) => typeof n === "string" && r(n) !== n)) {
+    out.parts = parts.map((n) => (typeof n === "string" ? r(n) : n))
+    changed = true
+  }
   for (const k of ["a", "b"]) {
     const w = out[k] as { part?: unknown } | undefined
     if (w && typeof w === "object" && typeof w.part === "string" && r(w.part) !== w.part) {
