@@ -2,8 +2,9 @@ import { expect, expectRendered, test } from "./fixtures"
 
 /**
  * Played lessons and teardowns (docs/specs/2026-11-30-lesson-playback.md), on the two samples:
- * 「从草图到实体」 and the mug. Playing moves on by itself, touching pauses, a step's numbers can be
- * turned (too far and it fails, with why), the idea card ends it; reduced motion has no playing.
+ * 「从草图到实体」 and the mug. Playing moves on by itself; turning the view goes on playing and the camera is the
+ * learner's until handed back; touching a step's numbers pauses and says so; too far and it fails, with why; the idea
+ * card ends it; reduced motion has no playing.
  */
 const LESSON = "/learn/lesson/sketch-to-solid"
 const MUG = "/learn/teardown/mug"
@@ -12,7 +13,7 @@ const CJK = /[㐀-鿿]/
 test.describe("播放式：互动课", () => {
   test.setTimeout(120_000)
 
-  test("播放、自动进下一步、碰一下就暂停", async ({ page }) => {
+  test("播放、自动进下一步；转视角不停，调参数才暂停", async ({ page }) => {
     await page.goto(LESSON)
     const bar = page.getByRole("group", { name: "播放" })
     await expect(page.getByText("第 1 步 / 共 8 步", { exact: true })).toBeVisible({ timeout: 30_000 })
@@ -24,10 +25,26 @@ test.describe("播放式：互动课", () => {
     await page.getByRole("button", { name: "播放：一步步建出来" }).click()
     await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
     await expect(page.getByText("第 2 步 / 共 8 步", { exact: true })).toBeVisible({ timeout: 15_000 })
-    // Reaching into the view pauses.
+    // Turning the view goes on playing: the camera is the learner's until they hand it back.
     const box = (await page.locator("canvas").first().boundingBox())!
-    await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3)
+    await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.45, { steps: 8 })
+    await page.mouse.up()
+    await expect(page.getByText("视角由你控制")).toBeVisible()
+    await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
+    await page.getByRole("button", { name: "回到推荐视角" }).click()
+    await expect(page.getByText("视角由你控制")).toBeHidden()
+    await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
+    // Reaching into a step (its numbers) pauses there, and says how to go on.
+    await bar.getByRole("button", { name: "第 7 步：拉伸的选项" }).click()
+    await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
+    await page.getByRole("region", { name: "调一调" }).getByRole("radio", { name: "单向" }).click()
     await expect(bar.getByRole("button", { name: "播放", exact: true })).toBeVisible()
+    await expect(page.getByText("已暂停，你在试这一步")).toBeVisible()
+    await page.getByRole("button", { name: /^继续播放/ }).click()
+    await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
+    await expect(page.getByText("已暂停，你在试这一步")).toBeHidden()
   })
 
   test("播放条每段有短标签；字幕在播放条上方，播放时一句一句走，暂停时是整段", async ({ page }) => {

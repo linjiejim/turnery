@@ -64,11 +64,13 @@ export function RightPanel({
   const badge = (t: PanelTab) => (t === "notes" && openNotes ? String(openNotes) : t === "params" && checksFailing ? "!" : null)
   if (!open)
     return (
-      <nav aria-label={t("右栏（已收起）", "Right panel (hidden)")} className="flex shrink-0 flex-col items-center gap-1 border-l py-2" style={{ width: RAIL }}>
-        <IconButton label={t("展开右栏（⌥⌘B）", "Show right panel (⌥⌘B)")} size="icon-sm" onClick={() => onOpen(true)}>
-          <PanelRightOpen />
-        </IconButton>
-        <div className="my-1 h-px w-5 bg-border" />
+      <nav aria-label={t("右栏（已收起）", "Right panel (hidden)")} className="flex shrink-0 flex-col items-center gap-1 border-l pb-2" style={{ width: RAIL }}>
+        {/* The top of the window, level with the title bar: it drags the window too. */}
+        <div className="mb-1 flex h-12 w-full shrink-0 items-center justify-center border-b select-none [-webkit-app-region:drag]">
+          <IconButton label={t("展开右栏（⌥⌘B）", "Show right panel (⌥⌘B)")} size="icon-sm" className="[-webkit-app-region:no-drag]" onClick={() => onOpen(true)}>
+            <PanelRightOpen />
+          </IconButton>
+        </div>
         {tabs.map((t) => (
           <IconButton
             key={t.value}
@@ -108,8 +110,9 @@ export function RightPanel({
         onValueChange={(w) => onWidth(w, false)}
         onValueCommit={(w) => onWidth(w)}
       />
-      <div className="flex shrink-0 items-center border-b pr-1.5">
-        <TabsList className="min-w-0 flex-1 border-b-0 px-3">
+      {/* The top of the window, level with the title bar: the tabs, and room to drag the window by. */}
+      <div className="flex h-12 shrink-0 items-end border-b pr-1.5 select-none [-webkit-app-region:drag]">
+        <TabsList className="min-w-0 border-b-0 px-3 [-webkit-app-region:no-drag]">
           {tabs.map((t) => (
             <TabsTrigger key={t.value} value={t.value}>
               {t.label}
@@ -118,7 +121,7 @@ export function RightPanel({
             </TabsTrigger>
           ))}
         </TabsList>
-        <IconButton label={t("收起右栏（⌥⌘B）", "Hide right panel (⌥⌘B)")} size="icon-sm" onClick={() => onOpen(false)}>
+        <IconButton label={t("收起右栏（⌥⌘B）", "Hide right panel (⌥⌘B)")} size="icon-sm" className="ml-auto self-center [-webkit-app-region:no-drag]" onClick={() => onOpen(false)}>
           <PanelRightClose />
         </IconButton>
       </div>

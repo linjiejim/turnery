@@ -36,7 +36,8 @@ export function StatusBar({ snapshot, doc, pick, onGo, agentSeen = true, sheet =
   const openNotes = doc?.notes.filter((n) => n.status === "open").length ?? 0
   const last = doc?.changes[0]
   return (
-    <footer className="flex h-7 shrink-0 items-center gap-4 border-t px-3 text-caption text-muted-foreground select-none" aria-label={t("状态", "Status")}>
+    // Under the model only (the panels beside it run the full height): as it narrows, the less useful items give way first.
+    <footer className="@container flex h-7 shrink-0 items-center gap-4 overflow-hidden border-t px-3 text-caption whitespace-nowrap text-muted-foreground select-none" aria-label={t("状态", "Status")}>
       <Go label={agentSeen ? t("看动态", "Show activity") : t("接入 Agent", "Connect an agent")} onClick={() => onGo(agentSeen ? "activity" : "setup")}>
         <AgentStatus snapshot={snapshot} pick={pick} className="text-caption" />
       </Go>
@@ -67,17 +68,21 @@ export function StatusBar({ snapshot, doc, pick, onGo, agentSeen = true, sheet =
           )}
           {report?.checksPending && <Item><Spinner className="size-3" />{t("后台核对中", "Checking in the background")}</Item>}
           {openNotes > 0 && (
-            <Go label={t("看备注", "Show notes")} onClick={() => onGo("notes")}>
-              {t(`${openNotes} 条备注待处理`, openNotes === 1 ? "1 open note" : `${openNotes} open notes`)}
-            </Go>
+            <span className="contents @max-lg:hidden">
+              <Go label={t("看备注", "Show notes")} onClick={() => onGo("notes")}>
+                {t(`${openNotes} 条备注待处理`, openNotes === 1 ? "1 open note" : `${openNotes} open notes`)}
+              </Go>
+            </span>
           )}
           <span className="flex-1" />
-          <Go label={t("看动态", "Show activity")} onClick={() => onGo("activity")}>
-            <span className="tabular">
-              {t(`第 ${doc.rev} 版`, `Version ${doc.rev}`)}
-              {last ? t(` · ${ACTOR_LABEL[last.actor]} ${ago(last.at, now)}`, ` · ${ACTOR_LABEL[last.actor]}, ${ago(last.at, now)}`) : ""}
-            </span>
-          </Go>
+          <span className="contents @max-2xl:hidden">
+            <Go label={t("看动态", "Show activity")} onClick={() => onGo("activity")}>
+              <span className="tabular">
+                {t(`第 ${doc.rev} 版`, `Version ${doc.rev}`)}
+                {last ? t(` · ${ACTOR_LABEL[last.actor]} ${ago(last.at, now)}`, ` · ${ACTOR_LABEL[last.actor]}, ${ago(last.at, now)}`) : ""}
+              </span>
+            </Go>
+          </span>
           {onSheet && (
             <div role="radiogroup" aria-label={t("视图", "View")} className="-mr-1.5 flex items-center gap-0.5">
               {([["3D", false], [t("工程图", "Drawing"), true]] as const).map(([label, on]) => (

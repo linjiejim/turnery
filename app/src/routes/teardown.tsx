@@ -30,6 +30,8 @@ import { chapterOfItem } from "@/content/toc"
 import { SidebarToggle } from "jim-learn/kit/shell"
 import { learnPath } from "@/lib/learn-paths"
 import { Caption } from "@/components/play/caption"
+import { CameraHeld, PausedHint } from "@/components/play/hints"
+import { pressPauses } from "@/components/play/press"
 import { followsVoice } from "@/components/play/cues"
 import { IdeaCard } from "@/components/play/idea-card"
 import { Transport } from "@/components/play/transport"
@@ -157,37 +159,52 @@ function Shell({
   // Back to the chapter it is listed in; the teardown list if the contents don't have it.
   const { id = "" } = useParams()
   const chapter = chapterOfItem(learnPath.teardown(id))
+  // The bar over the view only; the panels beside it run the full height, like the shell's sidebar.
   return (
-    <div className="flex h-full flex-col bg-background">
-      <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
-        <SidebarToggle />
-        <IconButton
-          label={chapter ? t(`返回「${chapter.title}」`, `Back to ${chapter.title}`) : t("返回案例列表", "Back to teardowns")}
-          onClick={() => navigate(chapter?.to ?? learnPath.teardowns)}
-        >
-          <ArrowLeft />
-        </IconButton>
-        <span className="truncate text-body font-semibold">{title}</span>
-        <span className="truncate text-small text-faint-foreground max-sm:hidden">{meta}</span>
-        <div className="ml-auto flex items-center gap-4 pr-2">{actions}</div>
-      </header>
-      <div className="flex min-h-0 flex-1 max-lg:flex-col">
-        {/* The feature tree: beside the shell's open sidebar only when there is room; the play bar lists the steps too. */}
-        <aside className="w-64 shrink-0 overflow-y-auto border-r max-lg:hidden group-data-[sidebar=open]/shell:max-[1700px]:hidden">{left}</aside>
-        <div className="relative min-h-0 min-w-0 flex-1 max-lg:min-h-[50dvh]">{children}</div>
-        <aside className="w-[340px] shrink-0 overflow-y-auto border-l max-lg:w-full max-lg:border-l-0 max-lg:border-t">{right}</aside>
+    <div className="flex h-full bg-background max-lg:flex-col">
+      {/* The feature tree: beside the shell's open sidebar only when there is room; the play bar lists the steps too. */}
+      <aside className="w-64 shrink-0 overflow-y-auto border-r max-lg:hidden group-data-[sidebar=open]/shell:max-[1700px]:hidden">{left}</aside>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-lg:flex-none">
+        <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
+          <SidebarToggle />
+          <IconButton
+            label={chapter ? t(`返回「${chapter.title}」`, `Back to ${chapter.title}`) : t("返回案例列表", "Back to teardowns")}
+            onClick={() => navigate(chapter?.to ?? learnPath.teardowns)}
+          >
+            <ArrowLeft />
+          </IconButton>
+          <span className="truncate text-body font-semibold">{title}</span>
+          <span className="truncate text-small text-faint-foreground max-xl:hidden">{meta}</span>
+          <div className="ml-auto flex shrink-0 items-center gap-4 pr-1">{actions}</div>
+        </header>
+        <div className="relative min-h-0 min-w-0 flex-1 max-lg:h-[50dvh] max-lg:flex-none">{children}</div>
       </div>
+      <aside className="w-[340px] shrink-0 overflow-y-auto border-l max-lg:min-h-0 max-lg:w-full max-lg:flex-1 max-lg:border-l-0 max-lg:border-t">{right}</aside>
     </div>
   )
 }
 
-function ToggleLabel({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+/** A small switch over the view, with a line under its name saying what it does. */
+function ToggleLabel({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
   const id = React.useId()
   return (
-    <label htmlFor={id} className="flex items-center gap-2 text-small text-muted-foreground max-sm:hidden">
-      <Switch id={id} checked={checked} onCheckedChange={onChange} />
-      {label}
-    </label>
+    <div className="flex items-start gap-2 max-sm:hidden">
+      <Switch
+        id={id}
+        aria-describedby={`${id}-hint`}
+        checked={checked}
+        onCheckedChange={onChange}
+        className="mt-0.5 h-4 w-7 [&>span]:size-3 [&>span]:data-[state=checked]:translate-x-3"
+      />
+      <div className="flex flex-col leading-tight">
+        <label htmlFor={id} className="cursor-pointer text-small text-foreground">
+          {label}
+        </label>
+        <span id={`${id}-hint`} className="text-caption text-faint-foreground">
+          {hint}
+        </span>
+      </div>
+    </div>
   )
 }
 
@@ -219,7 +236,6 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
   const [state, setState] = React.useState<BakedState>({ loading: true, error: null, variant: null, available: 0 })
   const [stats, setStats] = React.useState<FaceStats | null>(null)
   const [showFuture, setShowFuture] = React.useState(true)
-  const [autoCam, setAutoCam] = React.useState(true)
   const [section, setSection] = React.useState(false)
   const [tab, setTab] = React.useState("step")
   const idea = TEARDOWN_IDEAS[m.id]
@@ -252,9 +268,10 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
     (i: number, animate = true) => {
       const n = Math.max(0, Math.min(last, i))
       setUpto(n)
-      return scene.current?.rollTo(n, { animate, camera: autoCam }) ?? Promise.resolve()
+      // Each step turns to its view, unless the learner has the camera (Viewer.yieldsToUser, CameraHeld).
+      return scene.current?.rollTo(n, { animate, camera: true }) ?? Promise.resolve()
     },
-    [last, autoCam],
+    [last],
   )
 
   // Played step by step (docs/specs/2026-11-30-lesson-playback.md): each feature stays for as long as
@@ -272,7 +289,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
     initial: m.features.length - 1,
   })
   const [started, setStarted] = React.useState(false)
-  const { goTo, toggle, pause } = pb
+  const { goTo, toggle, interrupt } = pb
   const voiceAt = useStepAudio(pb, clips, muted)
   /** The step the learner is on: past the last one built when these values fail there. */
   const at = Math.min(pb.step, count - 1)
@@ -284,9 +301,11 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
     if (variant && scene.current && scene.current.upto !== Math.min(at, Math.max(0, available - 1))) void scene.current.rollTo(at, { animate: false, camera: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [variant])
-  // Seen to the end: counts as studied.
+  // Seen to the end from an earlier step: counts as studied. Opening on the finished part doesn't.
+  const fromEarlier = React.useRef(false)
   React.useEffect(() => {
-    if (pb.step >= count - 1) markDone(m.id)
+    if (pb.step < count - 1) fromEarlier.current = true
+    else if (fromEarlier.current) markDone(m.id)
   }, [pb.step, count, m.id])
 
   React.useEffect(() => {
@@ -305,7 +324,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
   }, [goTo, toggle, pb.step])
 
   const setParam = (id: string, v: number) => {
-    pause()
+    interrupt()
     const next = { ...values, [id]: v }
     setValues(next)
     scene.current?.setValues(next)
@@ -322,7 +341,8 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
       actions={
         <>
           <ToggleLabel
-            label={t("显示后续特征", "Show later features")}
+            label={t("后续特征", "Later features")}
+            hint={t("半透明显示还没建的部分", "What’s still to come, see-through")}
             checked={showFuture}
             onChange={(v) => {
               setShowFuture(v)
@@ -331,13 +351,13 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
           />
           <ToggleLabel
             label={t("剖切", "Section")}
+            hint={t("切开看里面", "Cut it open to see inside")}
             checked={section}
             onChange={(v) => {
               setSection(v)
               scene.current?.setSection(v)
             }}
           />
-          <ToggleLabel label={t("自动转到关键视角", "Turn to key views")} checked={autoCam} onChange={setAutoCam} />
         </>
       }
       left={
@@ -395,7 +415,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
       }
       right={
         <Tabs value={tab} onValueChange={setTab} className="flex min-h-full flex-col">
-          <TabsList className="sticky top-0 z-10 bg-background px-4">
+          <TabsList className="sticky top-0 z-10 h-12 shrink-0 items-end bg-background px-4">
             <TabsTrigger value="step">{t("这一步", "This step")}</TabsTrigger>
             <TabsTrigger value="code">{t("代码", "Code")}</TabsTrigger>
             <TabsTrigger value="params">
@@ -574,10 +594,11 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
         </Tabs>
       }
     >
-      {/* Reaching into the view (to orbit) pauses: the learner wants this step. */}
-      <div className="absolute inset-0" onPointerDownCapture={(e) => !(e.target as HTMLElement).closest("[data-transport]") && pause()}>
+      {/* Reaching into the model pauses on this step; turning the view doesn't (the camera is the learner's, CameraHeld). */}
+      <div className="absolute inset-0" onPointerDownCapture={(e) => pressPauses(e.target) && interrupt()}>
         {/* The triad by the view cube: the bottom edge is the subtitles' and the bar's. */}
         <Viewport className="absolute inset-0" onReady={onReady} triadBesideCube>
+          <CameraHeld />
           {state.loading && (
             <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-md border bg-popover px-3 py-1.5 text-small shadow-popover">
               <Spinner />
@@ -622,6 +643,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
             </div>
           )}
           <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col gap-2">
+            <PausedHint pb={pb} onPlay={() => pb.play()} />
             {!intro && !pb.atEnd && <Caption key={at} pb={pb} text={f.why} clip={clips?.[at]} voiceAt={voiceAt} />}
             <div data-transport className="pointer-events-auto">
               <Transport
@@ -734,7 +756,7 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
     still.current = pb.still
   })
   const [started, setStarted] = React.useState(false)
-  const { goTo, toggle, pause } = pb
+  const { goTo, toggle, pause, interrupt } = pb
   const voiceAt = useStepAudio(pb, clips, muted)
   const at = Math.min(pb.step, count - 1)
   const part = parts[at]
@@ -819,7 +841,7 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
 
   /** The learner's own explode: the whole thing apart by that much (the step's build waits). */
   const onExplode = (f: number) => {
-    pause()
+    interrupt()
     setExplode(f)
     scene.current?.assembled()
     scene.current?.setExplode(f)
@@ -832,6 +854,7 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
       actions={
         <ToggleLabel
           label={t("剖切", "Section")}
+          hint={t("切开看零件怎么配合", "Cut it open to see how the parts fit")}
           checked={section}
           onChange={(v) => {
             setSection(v)
@@ -913,7 +936,7 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
           )}
 
           {/* The whole thing's own numbers: always there; touching them pauses. */}
-          <section aria-label={t("调一调", "Try the numbers")} className="mt-5 space-y-3 rounded-lg border p-3" onPointerDownCapture={() => pause()} onKeyDownCapture={() => pause()}>
+          <section aria-label={t("调一调", "Try the numbers")} className="mt-5 space-y-3 rounded-lg border p-3" onPointerDownCapture={() => interrupt()} onKeyDownCapture={() => interrupt()}>
             <div className="flex items-center gap-1.5 text-small font-medium text-muted-foreground [&_svg]:size-3.5">
               <SlidersHorizontal />
               {t("调一调", "Try the numbers")}
@@ -979,10 +1002,11 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
         </div>
       }
     >
-      {/* Reaching into the view (to orbit) pauses: the learner wants this step. */}
-      <div className="absolute inset-0" onPointerDownCapture={(e) => !(e.target as HTMLElement).closest("[data-transport]") && pause()}>
+      {/* Reaching into the model pauses on this step; turning the view doesn't (the camera is the learner's, CameraHeld). */}
+      <div className="absolute inset-0" onPointerDownCapture={(e) => pressPauses(e.target) && interrupt()}>
         {/* The triad by the view cube: the bottom edge is the subtitles' and the bar's. */}
         <Viewport className="absolute inset-0" onReady={onReady} triadBesideCube>
+          <CameraHeld />
           {!ready && !error && (
             <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-md border bg-popover px-3 py-1.5 text-small shadow-popover">
               <Spinner />
@@ -1012,6 +1036,7 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
             </div>
           )}
           <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col gap-2">
+            <PausedHint pb={pb} onPlay={() => pb.play()} />
             {!intro && !pb.atEnd && part && <Caption key={at} pb={pb} text={part.note} clip={clips?.[at]} voiceAt={voiceAt} />}
             <div data-transport className="pointer-events-auto">
               <Transport

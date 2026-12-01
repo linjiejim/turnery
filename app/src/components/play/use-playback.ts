@@ -27,6 +27,10 @@ export type Playback = {
   seek: (frac: number) => void
   play: () => void
   pause: () => void
+  /** Paused because the learner reached in (a parameter, a handle in the scene): the view says so and offers to go on. */
+  interrupted: boolean
+  /** Pause for the learner reaching in; it counts as an interruption only when it was playing. */
+  interrupt: () => void
   toggle: () => void
   setSpeed: (s: number) => void
 }
@@ -59,6 +63,11 @@ export function usePlayback({
   const [playing, setPlaying] = React.useState(false)
   const [speed, setSpeed] = React.useState(1)
   const [epoch, setEpoch] = React.useState(0)
+  const [interrupted, setInterrupted] = React.useState(false)
+  const live = React.useRef(false)
+  React.useLayoutEffect(() => {
+    live.current = playing
+  })
   // Opening on a later step: it has been seen, so playing from there moves straight on.
   const elapsed = React.useRef(initial > 0 ? Infinity : 0)
   /** The step as of the last jump, for a play that follows a goTo in the same event (the state isn't there yet). */
@@ -76,6 +85,7 @@ export function usePlayback({
       elapsed.current = frac * dur
       // Always (re)enters the step: picking the step on screen plays its change again.
       at.current = n
+      setInterrupted(false)
       setStep(n)
       setEpoch((e) => e + 1)
       fns.current.onStep(n)
@@ -112,9 +122,14 @@ export function usePlayback({
     const n = at.current
     if (n >= count) goTo(0)
     else if (elapsed.current >= fns.current.seconds(n) || elapsed.current < 0.05) goTo(n)
+    setInterrupted(false)
     setPlaying(true)
   }, [still, count, goTo])
   const pause = React.useCallback(() => setPlaying(false), [])
+  const interrupt = React.useCallback(() => {
+    if (live.current) setInterrupted(true)
+    setPlaying(false)
+  }, [])
   const toggle = React.useCallback(() => (playing ? pause() : play()), [playing, pause, play])
 
   return {
@@ -134,6 +149,8 @@ export function usePlayback({
     },
     play,
     pause,
+    interrupted,
+    interrupt,
     toggle,
     setSpeed,
   }
