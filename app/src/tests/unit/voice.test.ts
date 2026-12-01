@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest"
 import { LESSONS } from "@/content/lessons"
 
 /**
- * Narration (scripts/voice/build.py): every played lesson and every teardown has a Chinese clip
+ * Narration (scripts/voice/build.py): every lesson and every teardown has a Chinese clip
  * per step, and each clip says exactly the words its step shows now. A changed `say` or `why` without a
- * rebuild fails here (the page would skip that clip). Played lessons also need their idea card.
+ * rebuild fails here (the page would skip that clip).
  */
 const pub = path.resolve(import.meta.dirname, "../../../public")
 type Manifest = { clips: { text: string; file: string; duration: number }[] }
@@ -17,16 +17,12 @@ const manifest = (kind: string, id: string): Manifest | null => {
 const rebuild = (kind: string, id: string) => `rebuild: python3 scripts/voice/build.py ${kind} ${id}`
 
 const lessons = await Promise.all(LESSONS.map(async (l) => (await l.load()).default))
-const played = lessons.filter((d) => d.steps.some((s) => s.say))
 
 describe("配音", () => {
-  it("至少有一节播放式的课", () => expect(played.length).toBeGreaterThan(0))
-
-  for (const def of played)
-    it(`互动课 ${def.id}：每一步都有解读和对得上的配音，最后有思路卡`, () => {
-      expect(def.idea, `${def.id}: a played lesson ends with an idea card`).toBeTruthy()
+  for (const def of lessons)
+    it(`互动课 ${def.id}：每一步都有解读和对得上的配音`, () => {
       const says = def.steps.map((s) => s.say)
-      expect(says.every(Boolean), `${def.id}: every step of a played lesson has its say`).toBe(true)
+      expect(says.every(Boolean), `${def.id}: every step has its say`).toBe(true)
       const m = manifest("lesson", def.id)
       expect(m, `${def.id}: no narration. ${rebuild("lesson", def.id)}`).toBeTruthy()
       expect(m!.clips.map((c) => c.text), `${def.id}: narration out of date. ${rebuild("lesson", def.id)}`).toEqual(says)

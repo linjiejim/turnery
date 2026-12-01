@@ -257,7 +257,7 @@ export function PlayLesson({ def }: { def: AnyDef }) {
         <aside className="w-[380px] shrink-0 overflow-y-auto border-l max-lg:min-h-0 max-lg:w-full max-lg:flex-1 max-lg:border-t max-lg:border-l-0" aria-label={t("这一步", "This step")}>
           {pb.atEnd ? (
             <div className="animate-fade-in px-5 py-5">
-              <IdeaCard idea={def.idea!}>
+              <IdeaCard idea={def.idea}>
                 <div className="border-t pt-5">
                   <Button variant="primary" className="w-full" onClick={finish}>
                     {nextItem ? t("完成，下一节", "Done, next") : t("完成本课", "Finish the lesson")}
