@@ -22,21 +22,77 @@ npm run dev         # http://localhost:5287
 
 只改前端不需要 Python：烘焙好的模型已经提交在 `app/public/models/`。
 
+桌面版（Electron、MCP 服务和命令行）在 `desktop/`，窗口从 `app/` 构建：
+
+```bash
+cd desktop
+npm ci
+npm run build                             # 产物在 desktop/dist
+TURNERY_HOME=/tmp/turnery-dev npm start   # 打开窗口，和装好的 Turnery 互不干扰
+```
+
+想让 agent 连到你正在改的版本，用 `node desktop/dist/cli.mjs mcp` 代替装好的 App（见 [`desktop/README.zh-CN.md`](desktop/README.zh-CN.md)）。
+
+## 仓库结构
+
+```
+app/                 网站：React 19 + Vite 8 + TypeScript + Tailwind v4 + three.js r187
+  src/three/         轻量 CAD 视口引擎：按需渲染、主题配色、视图方块、剖切、烘焙模型加载
+  src/content/       课程（lessons/）、命令与术语、课程大纲
+  src/studio/        工作台（网页和桌面版共用）：特征树格式、浏览器内核（Worker）、给 agent 的工具和提示词
+  src/desktop/       桌面版 Turnery 的引擎核心（core/）和窗口
+  e2e/               Playwright 冒烟测试
+  public/models/     烘焙好的模型（manifest.json + 每组参数一个 GLB）
+desktop/             桌面版 Turnery：Electron 主进程、MCP 服务和 turnery 命令行、打包
+examples/            agent 建出来的示例项目（传感器外壳随 App 发布，首次启动时打开）
+plugin/              Claude Code / Codex 插件：MCP 服务和 build-part skill（.claude-plugin/marketplace.json 在仓库根目录）
+packages/turnery-mcp/  登记到 MCP Registry 用的 npm 启动包：找到已安装的 Turnery 并启动它的 MCP 服务
+connectors/          WorkBuddy 连接器的打包脚本
+models/              build123d 模型源码和烘焙器 turnerybake
+docs/
+  how-it-works.md    桌面版怎么工作、工具、和同类项目的比较
+  course.md          课程各板块和网站的技术取舍
+  report.md          完成报告：做了什么、怎么验证、局限、下一步
+  media/             README 用的图和介绍动画
+  film/              介绍动画的合成源文件和重渲染步骤
+  dev/               写课程、写模型、工作台的说明
+  specs/             每个功能的方案和落地记录
+  research/          调研报告和原始笔记
+  DESIGN.md          设计规范（基于 jim-uiux）
+  deploy.md          部署
+spikes/              浏览器内 OCCT 内核（replicad）实测
+```
+
 ## 提交前检查
 
 ```bash
 cd app
 npm run check       # 类型检查 + oxlint + 设计守卫 + 单元测试
 npm run build       # 生产构建，并为每个页面生成带标题和描述的 HTML
+npm run e2e         # Playwright，改了界面时跑
 ```
 
-`npm run check` 和 `npm run build` 都要通过；CI 部署前也跑这两步。
+```bash
+cd desktop
+npm run check && npm test && npm run build
+```
+
+这些都要通过；CI 也跑同样的步骤。
 
 - oxlint 要零警告。
 - 设计守卫（`src/tests/design`）会拦住：
   - 裸色值
   - 12px 以下的字号
   - 手写的弹层
+
+### 冒烟测试
+
+`app/e2e/` 走一遍每节课（用播放条从第 1 步走到思路卡、完成本课）和每个拆解（逐步、切参数、装配播放和爆炸），再看首页、学习路径、图鉴和术语表。课程从 `src/content/lessons/index.ts`、模型从 `public/models/index.json` 自动发现，新增内容不用改测试。任何页面报错、`console.error` 或画布空白都算失败，失败截图按路由命名，在 `test-results/` 和 `npx playwright show-report` 里看。
+
+- 第一次跑先装浏览器：`npx playwright install chromium`。本机下载慢时加 `PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright`；还是装不上，用本机的 Google Chrome：`E2E_CHANNEL=chrome npm run e2e`。
+- 只跑一部分：`npx playwright test -g revolve`；看着跑：`npm run e2e:ui`。端口被占用时设 `E2E_PORT`。
+- WebGL 用 SwiftShader 软件渲染，不需要显卡。
+- CI（`.github/workflows/ci.yml`）在每个 PR 和非 main 分支的推送上跑 check、build 和 e2e；部署（`deploy.yml`）也先跑 e2e，不通过不发布。失败时报告作为 `playwright-report` 制品上传。
 
 ### PR 里的截图和录屏
 

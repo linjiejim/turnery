@@ -35,6 +35,38 @@ TURNERY_HOME=/tmp/turnery-dev npm start   # opens the window, apart from an inst
 
 Point your agent at the build you are working on with `node desktop/dist/cli.mjs mcp` instead of the installed app (see [`desktop/README.md`](desktop/README.md)).
 
+## Repository layout
+
+```
+app/                 The website: React 19 + Vite 8 + TypeScript + Tailwind v4 + three.js r187
+  src/three/         A small CAD viewport: on-demand rendering, theme colors, view cube, sections, baked-model loading
+  src/content/       The course (lessons/), commands and terms, the syllabus
+  src/studio/        The workbench (shared by the site and the desktop app): tree format, in-browser kernel (Worker), agent tools and prompts
+  src/desktop/       The desktop app's engine core (core/) and window
+  e2e/               Playwright smoke tests
+  public/models/     Baked models (manifest.json + one GLB per parameter set)
+desktop/             The desktop app: Electron main process, MCP server and turnery CLI, packaging
+examples/            Example projects an agent built (the sensor enclosure ships with the app and opens on first launch)
+plugin/              Claude Code / Codex plugin: the MCP server and the build-part skill (.claude-plugin/marketplace.json is at the root)
+packages/turnery-mcp/  The npm launcher listed in the MCP Registry: finds the installed Turnery and starts its MCP server
+connectors/          Packaging for the WorkBuddy connector
+models/              build123d model sources and the baker turnerybake
+docs/
+  how-it-works.en.md How the desktop app works, the tools, and similar projects
+  course.en.md       The parts of the course and the website's technical choices
+  report.md          Progress report: what was built, how it was verified, limits, next steps
+  media/             Images and the intro animation used by the README
+  film/              Sources of the intro animation and how to re-render it
+  dev/               Writing lessons, models and the workbench
+  specs/             One spec per feature, with how it landed
+  research/          Research report and raw notes
+  DESIGN.md          Design rules (based on jim-uiux)
+  deploy.md          Deployment
+spikes/              Measurements of the in-browser OCCT kernel (replicad)
+```
+
+Most of `docs/` is in Chinese; the pages linked from the README have an English version (`*.en.md`).
+
 ## Before you open a pull request
 
 ```bash
@@ -50,6 +82,15 @@ npm run check && npm test && npm run build
 ```
 
 CI runs the same steps; all of them have to pass.
+
+### End-to-end tests
+
+`app/e2e/` walks through every lesson (with the play bar, from step 1 to the idea card, then finishing it) and every teardown (step by step, switching parameters, assembly playback and explode), then the home page, the learning path, the atlas and the glossary. Lessons are found from `src/content/lessons/index.ts` and models from `public/models/index.json`, so new content needs no new test. A page error, a `console.error` or a blank canvas fails the test; failure screenshots are named by route, in `test-results/` and `npx playwright show-report`.
+
+- The first time, install the browser: `npx playwright install chromium`. If the download is slow, set `PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright`; if it still fails, use your Google Chrome: `E2E_CHANNEL=chrome npm run e2e`.
+- Run some of them: `npx playwright test -g revolve`; watch them: `npm run e2e:ui`. Set `E2E_PORT` when the port is taken.
+- WebGL renders on SwiftShader, in software, so no GPU is needed.
+- CI (`.github/workflows/ci.yml`) runs check, build and e2e on every pull request and every push to a branch other than main; the deploy (`deploy.yml`) runs e2e first and ships nothing that fails. On failure the report is uploaded as the `playwright-report` artifact.
 
 - oxlint with zero warnings.
 - The design guards (`app/src/tests/design`) stop raw colour values, font sizes under 12px and hand-rolled popovers.

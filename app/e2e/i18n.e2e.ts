@@ -35,6 +35,11 @@ test.describe("English pages", () => {
     // Lessons are still linked from the English outline, inside /en.
     await page.goto("/en/learn")
     await expect(page.locator(`a[href="/en/learn/lesson/${LESSONS[0].id}"]`).first()).toBeAttached()
+    // The kit shell's own entries stay inside /en too (a new tab opens the English page), and speak English.
+    const side = page.getByRole("complementary").filter({ has: page.getByRole("navigation", { name: "Contents" }) })
+    await expect(side.getByRole("link", { name: "Workbench" })).toHaveAttribute("href", "/en/studio")
+    await expect(side.getByRole("link", { name: "Start here" })).toHaveAttribute("href", "/en/learn")
+    expect((await side.innerText()).replaceAll("中文", ""), "the sidebar has no Chinese but the switch to it").not.toMatch(CJK)
   })
 
   test("/en/learn/lesson, card, teardown: the course itself is English", async ({ page }) => {
@@ -77,18 +82,23 @@ test.describe("English pages", () => {
     await expect(tree.getByRole("button", { name: "Pause" })).toBeVisible()
   })
 
-  test("the language menu goes to the same page in the other language, and is remembered", async ({ page }) => {
+  test("the language switch goes to the same page in the other language, and is remembered", async ({ page }) => {
+    // The learning section: the 中文 / EN button beside the appearance in the sidebar (the kit shell's).
     await page.goto("/en/learn")
-    await page.getByRole("button", { name: /^Language/ }).click()
-    await page.getByRole("menuitemradio", { name: "中文" }).click()
+    await page.getByRole("complementary").getByRole("button", { name: /^中文/ }).click()
     await expect(page).toHaveURL(/\/learn$/)
     await expect(page.getByRole("heading", { name: "学习", exact: true })).toBeVisible()
-    await page.getByRole("button", { name: /^语言/ }).click()
-    await page.getByRole("menuitemradio", { name: "English" }).click()
+    await page.getByRole("complementary").getByRole("button", { name: /^EN/ }).click()
     await expect(page).toHaveURL(/\/en\/learn$/)
     // English chosen: a Chinese address now opens its English twin.
     await page.goto("/learn/glossary")
     await expect(page).toHaveURL(/\/en\/learn\/glossary$/)
     await expect(page.getByRole("heading", { name: "Glossary", exact: true })).toBeVisible()
+    // The home page keeps its language menu in its own top bar.
+    await page.goto("/en")
+    await page.getByRole("banner").getByRole("button", { name: /^Language/ }).click()
+    await page.getByRole("menuitemradio", { name: "中文" }).click()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("看懂每一个特征")
   })
 })

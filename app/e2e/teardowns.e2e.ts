@@ -8,11 +8,16 @@ import type { Page } from "@playwright/test"
  * feature timeline and get one sandbox parameter changed (plus one failing
  * combination when there is one); assemblies explode, play their assembly
  * order and move their joints. A newly baked model is covered automatically.
+ *
+ * A pull request's smoke run takes the first part and the first assembly; the rest are tagged @full for the
+ * full run (.github/workflows/ci.yml).
  */
+const SMOKE = new Set(["part", "assembly"].map((kind) => MODELS.find((m) => m.manifest.kind === kind)?.id))
+
 test.describe("案例拆解", () => {
   for (const model of MODELS) {
     const url = `/learn/teardown/${model.id}`
-    test(`${url} ${model.title}`, async ({ page }) => {
+    test(`${url} ${model.title}`, { tag: SMOKE.has(model.id) ? [] : ["@full"] }, async ({ page }) => {
       await page.goto(url)
       if (model.manifest.kind === "part") await part(page, url, model.manifest)
       else await assembly(page, url, model.manifest)

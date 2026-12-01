@@ -1,0 +1,52 @@
+# The full Playwright run: every lesson walked step by step, every teardown, every page and feature test.
+# Nightly on main, before a desktop release (turnery-release.yml calls it), and by hand. Pull requests run
+# it only when they touch the lessons, the teardowns or what plays them (ci.yml); the deploy doesn't run
+# it (deploy.yml). A night that fails says something on main broke a lesson: fix it, or roll the site back
+# (docs/deploy.md).
+name: E2E (full)
+
+on:
+  schedule:
+    # 02:00 in Beijing
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    # A half took 13–21 minutes, past 25 on a busy runner.
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      # As in ci.yml: the system packages may not install, and Chromium runs without them.
+      - run: npx playwright install chromium
+      - run: npx playwright install-deps chromium
+        timeout-minutes: 3
+        continue-on-error: true
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/2
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-full-${{ matrix.shard }}
+          path: |
+            app/playwright-report/
+            app/test-results/
+          retention-days: 14

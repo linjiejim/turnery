@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./styles/jim-theme.css";
 @import "./styles/turnery-theme.css";
+/* The kit shell around the learning section (jim-learn/kit, components/learn/learn-shell.tsx): Tailwind
+   doesn't look in node_modules on its own. Its theme and course styles aren't imported, only its classes. */
+@source "../node_modules/jim-learn/dist/kit/src";
 
 /* The feature timeline: faint at rest; lit while pointed at, focused, a step is open, or one of its
    popovers (the ⓘ, the colour) is open, so what opened it doesn't vanish under it. */

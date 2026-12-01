@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch"
 import { Page, PageHeader } from "@/components/ui/page"
 import { StateView } from "@/components/ui/state"
 import { Spinner } from "@/components/ui/spinner"
+import { WideState } from "@/components/learn/wide-state"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Viewport } from "@/components/viewport"
 import { OpIcon } from "@/components/op-icon"
@@ -26,7 +27,7 @@ import type { Viewer } from "@/three/viewer"
 import { isEn, t } from "@/lib/i18n"
 import { featureNameEn } from "@/content/ops"
 import { chapterOfItem } from "@/content/toc"
-import { ContentsToggle } from "@/components/learn/learn-layout"
+import { SidebarToggle } from "jim-learn/kit/shell"
 import { learnPath } from "@/lib/learn-paths"
 import { Caption } from "@/components/play/caption"
 import { followsVoice } from "@/components/play/cues"
@@ -123,15 +124,15 @@ export function TeardownPage() {
   }, [manifest.data, id])
   if (manifest.loading)
     return (
-      <div className="grid h-[calc(100dvh-3rem)] place-items-center">
+      <WideState>
         <Spinner label={t("正在加载模型", "Loading the model")} />
-      </div>
+      </WideState>
     )
   if (manifest.error || !manifest.data)
     return (
-      <div className="grid h-[calc(100dvh-3rem)] place-items-center">
+      <WideState>
         <StateView kind="empty" title={t("没有这个案例", "No such teardown")} action={<Link to={learnPath.teardowns}>{t("回到案例列表", "Back to teardowns")}</Link>} />
-      </div>
+      </WideState>
     )
   const m = manifest.data as Manifest
   return m.kind === "part" ? <PartTeardown key={m.id} manifest={m} /> : <AssemblyTeardown key={m.id} manifest={m} />
@@ -157,9 +158,9 @@ function Shell({
   const { id = "" } = useParams()
   const chapter = chapterOfItem(learnPath.teardown(id))
   return (
-    <div className="flex h-[calc(100dvh-3rem)] flex-col bg-background">
+    <div className="flex h-full flex-col bg-background">
       <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
-        <ContentsToggle />
+        <SidebarToggle />
         <IconButton
           label={chapter ? t(`返回「${chapter.title}」`, `Back to ${chapter.title}`) : t("返回案例列表", "Back to teardowns")}
           onClick={() => navigate(chapter?.to ?? learnPath.teardowns)}
@@ -171,8 +172,8 @@ function Shell({
         <div className="ml-auto flex items-center gap-4 pr-2">{actions}</div>
       </header>
       <div className="flex min-h-0 flex-1 max-lg:flex-col">
-        {/* The feature tree: beside the section's contents only when there is room; the play bar lists the steps too. */}
-        <aside className="w-64 shrink-0 overflow-y-auto border-r max-lg:hidden group-data-[contents=open]/learn:max-[1700px]:hidden">{left}</aside>
+        {/* The feature tree: beside the shell's open sidebar only when there is room; the play bar lists the steps too. */}
+        <aside className="w-64 shrink-0 overflow-y-auto border-r max-lg:hidden group-data-[sidebar=open]/shell:max-[1700px]:hidden">{left}</aside>
         <div className="relative min-h-0 min-w-0 flex-1 max-lg:min-h-[50dvh]">{children}</div>
         <aside className="w-[340px] shrink-0 overflow-y-auto border-l max-lg:w-full max-lg:border-l-0 max-lg:border-t">{right}</aside>
       </div>
