@@ -2,6 +2,7 @@ import * as React from "react"
 import { Link, useParams } from "react-router"
 import { StateView } from "@/components/ui/state"
 import { Spinner } from "@/components/ui/spinner"
+import { WideState } from "@/components/learn/wide-state"
 import { PlayLesson } from "@/components/play/play-lesson"
 import { lessonMeta } from "@/content/lessons"
 import { learnPath } from "@/lib/learn-paths"
@@ -42,21 +43,21 @@ export function LessonPage() {
   const error = current?.error ?? false
   if (!meta)
     return (
-      <div className="grid h-[calc(100dvh-3rem)] place-items-center">
+      <WideState>
         <StateView kind="empty" title={t("没有这节课", "No such lesson")} action={<Link to={learnPath.home}>{t("回到学习首页", "Back to Learn")}</Link>} />
-      </div>
+      </WideState>
     )
   if (error)
     return (
-      <div className="grid h-[calc(100dvh-3rem)] place-items-center">
+      <WideState>
         <StateView kind="error" description={t("课程没加载出来。", "The lesson didn't load.")} onRetry={() => location.reload()} />
-      </div>
+      </WideState>
     )
   if (!def)
     return (
-      <div className="grid h-[calc(100dvh-3rem)] place-items-center">
+      <WideState>
         <Spinner label={t("正在加载课程", "Loading the lesson")} />
-      </div>
+      </WideState>
     )
   return <PlayLesson key={def.id} def={def} />
 }

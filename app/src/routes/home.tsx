@@ -7,6 +7,8 @@ import { OPS } from "@/content/ops"
 import { CARDS } from "@/content/cards"
 import { MoreLink, StartingPoints, StartRoute } from "@/components/learn-path"
 import { TurneryMark } from "@/components/turnery-mark"
+import { HomeHeader } from "@/components/home-header"
+import { useContinue } from "@/lib/progress"
 import { useModelIndex } from "@/lib/use-async"
 import type { ModelIndexEntry } from "@/three/model-index"
 import { byLocale, isEn, t } from "@/lib/i18n"
@@ -17,8 +19,19 @@ import { ELECTIVES, MAIN_LINE, stageItems, TOC_COUNTS } from "@/content/toc"
 const HeroBuild = React.lazy(() => import("./home-3d").then((m) => ({ default: m.HeroBuild })))
 const ModelThumb = React.lazy(() => import("./home-3d").then((m) => ({ default: m.ModelThumb })))
 
+/** The product's front page, outside the kit shell around every other page (components/learn/learn-shell.tsx). */
 export function HomePage() {
+  return (
+    <div className="min-h-dvh">
+      <HomeHeader />
+      <Home />
+    </div>
+  )
+}
+
+function Home() {
   const models = useModelIndex()
+  const next = useContinue()
   return (
     <main>
       <section className="relative overflow-hidden border-b">
@@ -47,9 +60,10 @@ export function HomePage() {
               )}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
+              {/* 开始第一课 for a newcomer, then 继续学习 to the next item not done (the sidebar's first entry too). */}
               <Button asChild variant="primary" size="lg">
-                <Link to={learnPath.home}>
-                  {t("开始学习", "Start learning")}
+                <Link to={next.to}>
+                  {next.label}
                   <ArrowRight />
                 </Link>
               </Button>

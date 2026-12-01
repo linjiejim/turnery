@@ -1,33 +1,26 @@
 import * as React from "react"
 import { Link } from "react-router"
-import { BookA, BookOpen, ChevronRight, CircleCheck, Hammer, Layers, Search, Shapes } from "lucide-react"
+import { ChevronRight, CircleCheck, Hammer } from "lucide-react"
 import { KIND_ICON, KIND_LABEL } from "@/components/learn/kinds"
-import { Kbd } from "@/components/ui/kbd"
 import { cn } from "@/lib/utils"
-import { openSearch, prefetchSearch, SEARCH_KEY } from "@/lib/search"
 import { useTocPlace } from "@/components/learn/place"
 import { chapterDone, ELECTIVES, itemDone, MAIN_LINE, projectTitle, stageItems, type StageId, type TocStage } from "@/content/toc"
 import { projectSteps } from "@/content/practice"
 import { practiceKey } from "@/studio/practice-state"
 import { useProgress } from "@/lib/progress"
-import { learnPath } from "@/lib/learn-paths"
 import { shortTitle } from "@/lib/learn-items"
 import { t } from "@/lib/i18n"
 
 /**
- * The learning section's contents (docs/specs/2026-11-30-learn-section.md): the section's own pages,
- * then the main line and the electives, stage → chapter → item. Stages fold (remembered); the current
- * page's stage is always open and its chapter lists its items, each with its kind and a tick when done.
- * Rows are links, so they open in a new tab and prefetch like any other link. Same rows as the kit's
- * AppShell (30 high, pressed fill for the current one).
+ * The learning section's contents (docs/specs/2026-11-30-learn-section.md), in the kit shell's sidebar
+ * under its pages (learn-shell.tsx): the main line and the electives, stage → chapter → item. Stages fold
+ * (remembered); the current page's stage is always open and its chapter lists its items, each with its
+ * kind and a tick when done. Rows are links, so they open in a new tab and prefetch like any other link,
+ * and the shell closes its phone drawer on every navigation. Same rows as the kit's NavItem (30 high,
+ * pressed fill for the current one). The shell's sidebar folded to its icon rail has no room for them.
  */
 
-const SECTION_PAGES = [
-  { to: learnPath.home, label: t("从这里开始", "Start here"), icon: BookOpen },
-  { to: learnPath.teardowns, label: t("案例拆解", "Teardowns"), icon: Layers },
-  { to: learnPath.atlas, label: t("工具图鉴", "Command atlas"), icon: Shapes },
-  { to: learnPath.glossary, label: t("术语表", "Glossary"), icon: BookA },
-]
+const CONTENTS = t("目录", "Contents")
 
 const OPEN_KEY = "turnery:toc-open"
 function readOpen(): StageId[] {
@@ -53,8 +46,13 @@ const Count = ({ n, of }: { n: number; of: number }) => (
   </span>
 )
 
-/** The contents. `onNavigate` closes the drawer it sits in. */
-export function LearnNav({ onNavigate }: { onNavigate?: () => void }) {
+/** The nearest box that scrolls: the shell's sidebar, or its drawer on a phone. */
+function scroller(el: HTMLElement | null): HTMLElement | null {
+  for (let p = el?.parentElement; p; p = p.parentElement) if (/(auto|scroll)/.test(getComputedStyle(p).overflowY)) return p
+  return null
+}
+
+export function LearnNav() {
   const { done } = useProgress()
   const place = useTocPlace()
   const [open, setOpen] = React.useState<StageId[]>(readOpen)
@@ -69,10 +67,10 @@ export function LearnNav({ onNavigate }: { onNavigate?: () => void }) {
       return next
     })
 
-  // The current row in view: the contents scroll on their own (centre it once per page).
-  const ref = React.useRef<HTMLDivElement>(null)
+  // The current row in view: the sidebar scrolls on its own (centre it once per page).
+  const ref = React.useRef<HTMLElement>(null)
   React.useEffect(() => {
-    const box = ref.current?.closest("nav")
+    const box = scroller(ref.current)
     const el = ref.current?.querySelector<HTMLElement>('[aria-current="page"]')
     if (!box || !el) return
     const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop
@@ -100,7 +98,7 @@ export function LearnNav({ onNavigate }: { onNavigate?: () => void }) {
               const empty = c.items.length === 0
               return (
                 <li key={c.id}>
-                  <Link to={c.to} onClick={onNavigate} aria-current={place.path === c.to ? "page" : undefined} title={c.title} className={row(place.path === c.to, empty)}>
+                  <Link to={c.to} aria-current={place.path === c.to ? "page" : undefined} title={c.title} className={row(place.path === c.to, empty)}>
                     <span className="min-w-0 flex-1 truncate">{c.title}</span>
                     {empty ? <span className="shrink-0 text-caption text-faint-foreground">{t("在写", "Soon")}</span> : <Count n={chapterDone(c, done)} of={c.items.length} />}
                   </Link>
@@ -111,7 +109,7 @@ export function LearnNav({ onNavigate }: { onNavigate?: () => void }) {
                         const finished = itemDone(item, done)
                         return (
                           <li key={item.to}>
-                            <Link to={item.to} onClick={onNavigate} aria-current={place.path === item.to ? "page" : undefined} title={`${KIND_LABEL[item.kind]} · ${item.title}`} className={row(place.path === item.to)}>
+                            <Link to={item.to} aria-current={place.path === item.to ? "page" : undefined} title={`${KIND_LABEL[item.kind]} · ${item.title}`} className={row(place.path === item.to)}>
                               <Icon aria-label={KIND_LABEL[item.kind]} className={item.kind === "lesson" ? "text-primary" : undefined} />
                               <span className="min-w-0 flex-1 truncate">{item.short}</span>
                               {finished && <CircleCheck className="text-success" aria-label={t("已完成", "Done")} />}
@@ -125,7 +123,7 @@ export function LearnNav({ onNavigate }: { onNavigate?: () => void }) {
               )
             })}
             {stage.projects.map((p) => (
-              <ProjectRow key={p.id} id={p.id} title={shortTitle(projectTitle(p.title))} done={done} onNavigate={onNavigate} />
+              <ProjectRow key={p.id} id={p.id} title={shortTitle(projectTitle(p.title))} done={done} />
             ))}
           </ul>
         )}
@@ -134,41 +132,24 @@ export function LearnNav({ onNavigate }: { onNavigate?: () => void }) {
   }
 
   return (
-    <div ref={ref} className="flex flex-col">
-      <ul className="mt-1 flex flex-col gap-px">
-        <li>
-          <button type="button" onClick={() => (onNavigate?.(), openSearch())} onPointerEnter={prefetchSearch} className={row()}>
-            <Search />
-            <span className="min-w-0 flex-1 truncate text-left">{t("搜索", "Search")}</span>
-            <Kbd className="pointer-coarse:hidden">{SEARCH_KEY}</Kbd>
-          </button>
-        </li>
-        {SECTION_PAGES.map((p) => (
-          <li key={p.to}>
-            <Link to={p.to} onClick={onNavigate} aria-current={place.path === p.to ? "page" : undefined} className={row(place.path === p.to)}>
-              <p.icon />
-              <span className="min-w-0 flex-1 truncate">{p.label}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <nav ref={ref} aria-label={CONTENTS} className="flex flex-col group-data-[sidebar=collapsed]/shell:hidden">
       <div className="mt-4 mb-1 px-2 font-sans text-caption font-medium text-faint-foreground">{t("主线", "Main line")}</div>
       <ul className="flex flex-col gap-px">{MAIN_LINE.map(stageBlock)}</ul>
       <div className="mt-4 mb-1 px-2 font-sans text-caption font-medium text-faint-foreground">{t("选修方向", "Electives")}</div>
       <ul className="flex flex-col gap-px">{ELECTIVES.map(stageBlock)}</ul>
-    </div>
+    </nav>
   )
 }
 
 /** A workbench project at the end of its stage: opens at the first step not done; not listed until it has steps. */
-function ProjectRow({ id, title, done, onNavigate }: { id: string; title: string; done: string[]; onNavigate?: () => void }) {
+function ProjectRow({ id, title, done }: { id: string; title: string; done: string[] }) {
   const steps = projectSteps(id)
   if (!steps.length) return null
   const finished = steps.filter((s) => done.includes(practiceKey(s.id))).length
   const next = steps.find((s) => !done.includes(practiceKey(s.id))) ?? steps[0]
   return (
     <li>
-      <Link to={`/studio?practice=${next.id}`} onClick={onNavigate} title={`${t("综合项目", "Project")} · ${title}`} className={row()}>
+      <Link to={`/studio?practice=${next.id}`} title={`${t("综合项目", "Project")} · ${title}`} className={row()}>
         <Hammer aria-label={t("综合项目", "Project")} />
         <span className="min-w-0 flex-1 truncate">{title}</span>
         {finished === steps.length ? <CircleCheck className="text-success" aria-label={t("已完成", "Done")} /> : <Count n={finished} of={steps.length} />}

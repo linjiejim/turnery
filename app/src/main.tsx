@@ -28,7 +28,8 @@ if (!applyLocale()) {
       <LucideProvider strokeWidth={1.75}>
         <TooltipProvider>
           <App />
-          {/* Below the 48 px top bar every page has (as the desktop's below its title bar): its actions stay clickable. */}
+          {/* Below a 48 px bar's actions: the home page's, a lesson's or teardown's own, the workbench's (as the desktop's
+              below its title bar). Other pages have the sidebar instead and lose nothing. */}
           <Toaster offset={{ top: 56, right: 16 }} />
           <NewVersionPrompt />
         </TooltipProvider>

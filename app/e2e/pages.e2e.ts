@@ -3,13 +3,16 @@ import { expect, expectRendered, MODELS, test } from "./fixtures"
 
 /** The site's other pages: each opens without errors and its one main interaction works. */
 test.describe("页面", () => {
-  test("/ 首页：开始学习进学习栏目，也引导下载桌面版", async ({ page }) => {
+  test("/ 首页：自己的顶栏进学习栏目，主按钮开始第一课，也引导下载桌面版", async ({ page }) => {
     await page.goto("/")
     await expect(page.getByRole("heading", { level: 1 })).toContainText("看懂每一个特征")
     await expectRendered(page.locator("canvas").first(), "/ hero")
     await expect(page.getByRole("heading", { name: "能学什么" })).toBeVisible()
     await expect(page.getByRole("link", { name: "下载桌面版" })).toHaveAttribute("href", "/desktop")
-    await page.getByRole("link", { name: "开始学习" }).first().click()
+    // Outside the kit shell: no sidebar, a top bar of its own.
+    await expect(page.getByRole("complementary")).toHaveCount(0)
+    await expect(page.getByRole("main").getByRole("link", { name: "开始第一课" })).toHaveAttribute("href", "/learn/lesson/coordinates")
+    await page.getByRole("banner").getByRole("link", { name: "学习", exact: true }).click()
     await expect(page).toHaveURL(/\/learn$/)
     await expect(page.getByRole("heading", { name: "学习", exact: true })).toBeVisible()
   })

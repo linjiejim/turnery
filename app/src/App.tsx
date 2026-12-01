@@ -1,6 +1,5 @@
 import type * as React from "react"
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useLocation } from "react-router"
-import { SiteHeader } from "@/components/site-header"
 import { SiteSearch } from "@/components/site-search"
 import { NavigationProgress } from "@/components/navigation-progress"
 import { installPrefetch } from "@/lib/prefetch"
@@ -14,14 +13,14 @@ const lazy =
   <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
   async () => ({ Component: (await load())[name] })
 
+/** Every page but the workbench: ⌘K searches the site (components/site-search.tsx). */
 function SiteLayout() {
   return (
-    <div className="min-h-dvh">
-      <SiteHeader />
+    <>
       <Outlet />
       <ScrollRestoration />
       <SiteSearch />
-    </div>
+    </>
   )
 }
 
@@ -38,11 +37,12 @@ const routes = [
   {
     element: <SiteLayout />,
     children: [
+      // The product's front page, with a top bar of its own.
       { path: "/", element: <HomePage /> },
-      { path: "/desktop", lazy: lazy(() => import("@/routes/desktop"), "DesktopPage") },
-      // The learning section: its contents on the left (components/learn/learn-layout.tsx).
+      // The learning section, the desktop app's page and the 404, in jim-learn/kit's shell: its sidebar
+      // holds the section's pages, 工作台, 桌面版 and the contents (components/learn/learn-shell.tsx).
       {
-        lazy: lazy(() => import("@/components/learn/learn-layout"), "LearnLayout"),
+        lazy: lazy(() => import("@/components/learn/learn-shell"), "LearnShell"),
         children: [
           { path: learnPath.home, lazy: lazy(() => import("@/routes/learn"), "LearnPage") },
           { path: learnPath.teardowns, lazy: lazy(() => import("@/routes/teardown"), "TeardownIndex") },
@@ -50,14 +50,15 @@ const routes = [
           { path: learnPath.glossary, lazy: lazy(() => import("@/routes/glossary"), "GlossaryPage") },
           { path: learnPath.card(":code"), lazy: lazy(() => import("@/routes/card"), "CardPage") },
           { path: learnPath.chapter(":chapter"), lazy: lazy(() => import("@/routes/chapter"), "ChapterPage") },
-          // Lessons and teardowns fill the height under the top bar, beside the contents.
+          // Lessons and teardowns fill the window; the sidebar folds away beside them (the shell's wide pages).
           { path: learnPath.lesson(":id"), lazy: lazy(() => import("@/routes/lesson"), "LessonPage") },
           { path: learnPath.teardown(":id"), lazy: lazy(() => import("@/routes/teardown"), "TeardownPage") },
+          { path: "/desktop", lazy: lazy(() => import("@/routes/desktop"), "DesktopPage") },
+          { path: "*", lazy: lazy(() => import("@/routes/not-found"), "NotFoundPage") },
         ],
       },
       // Addresses from before the learning section, and 「练习」(taken down on 2026-11-06).
       ...["/teardown", "/atlas", "/glossary", "/card/:code", "/practice"].map((path) => ({ path, element: <Moved /> })),
-      { path: "*", lazy: lazy(() => import("@/routes/not-found"), "NotFoundPage") },
     ],
   },
   ...["/lesson/:id", "/teardown/:id"].map((path) => ({ path, element: <Moved /> })),
