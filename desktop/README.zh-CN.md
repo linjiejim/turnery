@@ -36,7 +36,7 @@ npm start          # 打开 Turnery
 
 ## 下载安装和更新
 
-从 [GitHub Releases](https://github.com/linjiejim/turnery/releases/latest) 下载 `Turnery-<版本>-arm64.dmg`（Intel Mac 选 `x64`），把 Turnery 拖进「应用程序」。Turnery 没有 Apple 签名，第一次打开时 macOS 会拦一下：到「系统设置 → 隐私与安全性」点「仍要打开」。也可以在终端运行 `xattr -dr com.apple.quarantine /Applications/Turnery.app`。
+从 [GitHub Releases](https://github.com/linjiejim/turnery/releases/latest) 下载 `Turnery-<版本>-arm64.dmg`（Intel Mac 选 `x64`），把 Turnery 拖进「应用程序」。从 0.15.0 起 Turnery 已签名并经过 Apple 公证，第一次打开时 macOS 只弹一次「从互联网下载的 App」确认。
 
 装好以后 Turnery 会自己更新：启动 15 秒后检查一次，之后每 6 小时检查一次。下载好以后，标题栏出现「重启以更新到 x.y.z」；不点也没关系，下次退出 Turnery 时会换上新版本。怎么下载取决于这份 App 的代码签名（第一次检查时读出来，见 [spec](../docs/specs/2026-11-30-squirrel-delta-updates.md)）：
 
@@ -186,7 +186,7 @@ python3 -I scripts/make-icons.py                           # 从标志生成 App
 
 ## 已知局限
 
-- 只有 macOS 包（arm64 和 x64），没有 Apple 签名和公证，第一次打开要在系统设置里放行。
+- 只有 macOS 包（arm64 和 x64）。
 - 没有「代码特征」：特征树表达不了的形状还做不了（规划见 `docs/specs/2026-11-07-arbor-desktop.md`）。
 - 贴合只用来摆放（按顺序算一次），不是约束求解，也没有运动；标准件只有公制粗牙 M2–M12，螺钉上的螺纹画成光杆。
 - 真实螺纹一个要几秒，面也多，放在最后；build123d 导出里省略螺纹（build123d 本身没有螺纹命令）。

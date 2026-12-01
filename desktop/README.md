@@ -36,7 +36,7 @@ npm start          # opens Turnery
 
 ## Download, install and update
 
-Download `Turnery-<version>-arm64.dmg` from [GitHub Releases](https://github.com/linjiejim/turnery/releases/latest) (`x64` for an Intel Mac) and drag Turnery to Applications. Turnery is not signed by Apple, so macOS blocks it the first time you open it: go to System Settings → Privacy & Security and click “Open Anyway”. Or run `xattr -dr com.apple.quarantine /Applications/Turnery.app` in a terminal.
+Download `Turnery-<version>-arm64.dmg` from [GitHub Releases](https://github.com/linjiejim/turnery/releases/latest) (`x64` for an Intel Mac) and drag Turnery to Applications. Since 0.15.0 Turnery is signed and notarized, so macOS opens it after its usual “downloaded from the internet” prompt.
 
 Once installed, Turnery updates itself: it checks 15 seconds after launch and then every 6 hours. When the download is ready, the title bar shows “Restart to update to x.y.z” (重启以更新到 x.y.z). You don't have to click it: the new version goes in the next time you quit Turnery. How it downloads depends on the copy's code signature (read at the first check, [spec](../docs/specs/2026-11-30-squirrel-delta-updates.md)):
 
@@ -186,7 +186,7 @@ Where the code is:
 
 ## Known limitations
 
-- macOS packages only (arm64 and x64), without Apple signing or notarization: the first launch has to be allowed in System Settings.
+- macOS packages only (arm64 and x64).
 - The window is in English and Chinese (the language menu in the title bar; the system language until you pick one). What the agent reads is still in Chinese: the guide, the tool descriptions and the kernel's messages. Tool names and fields are English.
 - No “code feature”: shapes the feature tree can't express can't be made yet (plans in `docs/specs/2026-11-07-arbor-desktop.md`, in Chinese).
 - Mates only place parts (computed once, in order). They are not a constraint solver, and there is no motion. Standard parts are metric coarse M2–M12 only, and screw threads are drawn as plain shanks.

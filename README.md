@@ -2,69 +2,46 @@
 
 # Turnery
 
-**Parametric CAD that your coding agent builds and you can read, check and change.**
+**Your agent builds. The kernel checks. You steer.**
 
-[简体中文](README.zh-CN.md) · [Download for macOS](https://github.com/linjiejim/turnery/releases/latest) · [Website and course](https://turnery.linjiejim.com/en) · [Try it in the browser](https://turnery.linjiejim.com/en/studio) · [Example](examples/sensor-enclosure)
+agent 来建，内核来核对，你来定方向。
 
-![Every number in the request lands on the part, then in a check the kernel measures](docs/media/turnery-intro-en.gif)
+简体中文 · [English](README.en.md) · [下载 macOS 版](https://github.com/linjiejim/turnery/releases/latest) · [课程网站](https://turnery.linjiejim.com) · [在浏览器里试](https://turnery.linjiejim.com/studio) · [示例](examples/sensor-enclosure)
 
-<sub>A 27-second animation of the idea, not a screen recording. With sound: [`turnery-intro-en.mp4`](docs/media/turnery-intro-en.mp4).</sub>
+![需求里的每个数字先落到零件上，再落进由内核量的核对表](docs/media/turnery-intro-zh.gif)
 
-Turnery is a desktop app with an MCP server. Claude Code, Codex or any other MCP agent on your machine calls 40 modeling tools; an OpenCascade kernel computes the geometry; you watch every step in a 3D window, drag parameters, and leave notes on faces for the agent to act on.
+<sub>27 秒的理念动画，不是录屏。带声音的版本：[`turnery-intro-zh.mp4`](docs/media/turnery-intro-zh.mp4)。</sub>
 
-What the agent hands you is a **feature tree**: named parameters, ordered features that each say why they exist, and a list of your requirements that the kernel re-measures on every rebuild. It is one JSON file. It diffs, it goes in git, and you can open it a month later and change the wall thickness.
+Turnery 有两部分：
 
-## Why a feature tree
+- **桌面应用**：你电脑上的 Claude Code、Codex 等 agent 通过 MCP 调用四十多个建模工具，OpenCascade 内核算出几何。你在 3D 窗口里实时看每一步、改参数、在面上留备注。agent 交给你的是一棵看得懂、改得动、核得准的特征树。
+- **课程**：一门讲参数化建模思路的互动课。它不教你在哪里点，教你一个物体是怎样一步步被建出来的。
 
-Ask a model for a 3D part today and you usually get one of two things.
+## 为什么做它
 
-| You get | What happens when you say "make the walls 3 mm" |
+学 CAD，大半时间花在找按钮上：命令在哪个菜单，先选面还是先点命令，对话框里哪一栏是什么。每个软件一套，换个软件再学一遍。可要表达的从来不是点击的顺序，而是想法：盒子多大，壁多厚，孔开在哪，改尺寸时哪些地方要跟着变。
+
+现在 agent 能替人去点了，问题却换了个样子。让模型做一个零件，拿回来的要么是网格，想改只能重新生成，其余部分变没变看运气；要么是一段脚本，得读懂代码才能改，孔还在不在你要的位置，没人告诉你。人和 agent 之间缺一样东西：两边都读得懂、都能改，做没做到有人来量。
+
+Turnery 想把人的时间还给想法本身：
+
+- **你负责意图和判断**：要什么，哪里不对，往哪个方向改。
+- **agent 负责执行**：把一句话拆成草图、拉伸、抽壳、开孔，一步一步建出来。
+- **内核负责事实**：尺寸、壁厚、孔位由 OpenCascade 量出来，不靠 agent 自己说。
+
+整个过程一直是活的。模型实时预览，改一个参数马上看到结果；哪里不满意，就在那个面上写一句，agent 下一轮就知道你指的是哪里。
+
+## 核心思路
+
+### 交出来的是特征树，不是网格，也不是脚本
+
+| 你拿到的 | 说一句「壁厚改成 3」会怎样 |
 | --- | --- |
-| A mesh (text-to-3D) | Nothing to edit. Generate again and hope the rest stays the same. |
-| A script (OpenSCAD, CadQuery, KCL…) | Editable, if you read the code and it still runs. Nothing tells you the holes are still where you asked. |
-| **A Turnery feature tree** | Change `t` from 2 to 3. Everything that referenced it follows, and the check "wall 2 mm" turns red because that is not what you asked for. |
+| 网格（文生 3D） | 没法改。重新生成一次，其余部分还一样不一样看运气。 |
+| 脚本（OpenSCAD、CadQuery……） | 能改，前提是你读得懂代码、改完还能跑。孔还在不在原位，没人告诉你。 |
+| **Turnery 的特征树** | 把 `t` 从 2 改成 3。引用它的地方都跟着变，「壁厚 2」这项核对变红，因为这不是你当初要的。 |
 
-The design choices behind that:
-
-- **Tools with schemas, not generated code.** The agent can only change the tree through validated tool calls. A failed feature comes back with the reason and a suggested fix, so the agent repairs that step and does not stack a workaround on top.
-- **Selectors by meaning.** Faces and edges are picked by description (`{ normal: "+Z", extreme: "+Z" }`, "the edges of the top face, outer loop only") and resolved again on every rebuild. There are no face IDs to go stale when an earlier feature changes.
-- **The agent can look and measure.** `look` renders views, sections and close-ups for it. `measure` returns distances from the kernel. It does not have to trust its own arithmetic, and neither do you.
-- **Requirements are stored and re-checked.** `check` turns "80×50×28, 2 mm walls, four M3 holes" into items the kernel measures after every change: size, wall thickness, hole count and diameter, clearances to an imported board, gaps between parts.
-- **Two-way with you.** Click a face, write "USB-C opening here, 6 mm above the floor", and the agent's next call sees the note with the face and coordinates. The agent can also ask you to click the face it is unsure about.
-- **Your agent, your subscription.** With Claude Code or Codex connected, Turnery calls no model and needs no API key. Without one, the built-in assistant uses a model and key you choose.
-
-## What a session looks like
-
-The request, in one message:
-
-> Build a sensor enclosure with turnery: 80×50×28, 2 mm walls, R6 corners. Split it into a base and a lid, held by four M3 countersunk screws into heat-set inserts. USB-C opening in the front wall, five vent slots and "TURNERY" engraved on the lid. Check the dimensions and take a look when you are done.
-
-Fifteen tool calls later:
-
-![The enclosure, one feature at a time](docs/media/feature-tree-steps.png)
-
-<p>
-<img src="docs/media/enclosure.png" width="46%" alt="The finished enclosure">
-<img src="docs/media/enclosure-section.png" width="46%" alt="Section through the screw posts">
-</p>
-
-```
-✓ size     80 × 50 × 28                  measured 80 × 50 × 28
-✓ wall     2 mm                          measured 2 mm
-✓ inserts  4 × M3 heat-set insert        measured 4 × ⌀4
-✓ screws   4 × M3 countersunk clearance  measured 4 × ⌀3.4
-✓ seat     lid sits on the base, no gap  measured contact (0 mm)
-```
-
-What you see in the window when the wall is changed to 3 mm: the part follows, and the request "wall 2" is flagged. (Shown in Chinese; the window also comes in English and follows your system language.)
-
-![The Turnery window: the check list flags the wall that no longer matches the request](docs/media/window-check.png)
-
-When words are not enough, click the face and write the note there. The agent receives the face, where it came from and your text.
-
-![Leaving a note on a face for the agent](docs/media/window-note.png)
-
-The whole result is [`examples/sensor-enclosure/enclosure.turnery.json`](examples/sensor-enclosure/enclosure.turnery.json): 11 parameters, 17 features, 5 checks. One feature from it:
+特征树就是一个 JSON 文件：有名字的参数，一步步的特征，每一步都写着为什么这样做。它能 diff，能进 git，一个月后打开还能把壁厚改掉。
 
 ```json
 {
@@ -77,25 +54,43 @@ The whole result is [`examples/sensor-enclosure/enclosure.turnery.json`](example
 }
 ```
 
-The `intent` reads: "the posts run from the floor to the ceiling; after the split the lower half takes the insert and the screw passes through the upper half. They follow the total height." Open that file, set `H` to 40, and the posts grow to 36 mm on their own, because the feature says "until the next face" and not "24 mm".
+把总高 `H` 从 28 改成 40，螺丝柱自己长到 36 mm：这个特征写的是「长到下一个面为止」，不是「24 mm」。
 
-## Install
+### 做没做到，由内核来量
 
-1. Download `Turnery-<version>-arm64.dmg` (Apple silicon) or `-x64.dmg` (Intel) from [Releases](https://github.com/linjiejim/turnery/releases/latest) and drag Turnery to Applications.
-2. Turnery is not signed with an Apple certificate yet. On first launch macOS blocks it: open System Settings → Privacy & Security and choose "Open Anyway", or run
+你说的每个数字都存成一项核对：外形、壁厚、孔数和孔径、零件之间贴没贴上、和导入的开发板之间的间隙。每次改动以后，内核重新量一遍。agent 不用相信自己的心算，你也不用。
 
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/Turnery.app
-   ```
+![Turnery 窗口：壁厚改成 3 之后，核对表把「壁厚 2」标出来](docs/media/window-check.png)
 
-3. Connect your agent. The plugin is the easiest way (the MCP server plus a skill that tells the agent when and how to use it). In Claude Code:
+### 说不清的地方，指给它看
+
+点一个面，写「USB-C 口再宽 1 mm」。agent 下一次调用就读到这条备注，连同这个面、它来自哪个特征、一个只选中它的选择器。反过来，agent 拿不准你指的是哪个面时，也会请你在模型上点一下。
+
+![在前壁上给 agent 留一条备注](docs/media/window-note.png)
+
+## 桌面应用
+
+一句话需求：
+
+> 用 turnery 建一个传感器外壳：外形 80×50×28，壁厚 2，四角 R6。分成底壳和上盖，四角用 M3 沉头螺钉拧进底壳的热熔螺母。前壁开一个 USB-C 口，上盖开 5 条散热槽，刻上 TURNERY。建完核对尺寸再看一眼。
+
+15 次工具调用之后，外壳一个特征一个特征长出来，5 项核对全部通过。结果就是 [`examples/sensor-enclosure`](examples/sensor-enclosure)，Turnery 第一次启动时会打开它。
+
+![外壳一个特征一个特征长出来](docs/media/feature-tree-steps.png)
+
+### 安装
+
+1. 从 [Releases](https://github.com/linjiejim/turnery/releases/latest) 下载 `Turnery-<版本>-arm64.dmg`（Apple 芯片）或 `-x64.dmg`（Intel），把 Turnery 拖进「应用程序」。App 已经签名并经过 Apple 公证，直接打开就行；之后会自动更新。
+2. 接入 agent。装插件最省事，里面是 MCP 服务和一个告诉 agent 什么时候、怎么用它的 skill。
+
+   Claude Code：
 
    ```
    /plugin marketplace add linjiejim/turnery
    /plugin install turnery@turnery
    ```
 
-   In Codex:
+   Codex：
 
    ```bash
    codex plugin marketplace add linjiejim/turnery
@@ -105,121 +100,54 @@ The `intent` reads: "the posts run from the floor to the ceiling; after the spli
    codex plugin add turnery@turnery
    ```
 
-   In WorkBuddy, add the plugin marketplace `linjiejim/turnery` with **+** on the Plugins page, then install `turnery`.
+   WorkBuddy：在「插件」页点 **+** 添加插件市场 `linjiejim/turnery`，再安装 `turnery`。其他支持 MCP 的客户端，窗口右上角「接入 Agent」会给出这台机器上的命令。
+3. 对 agent 说要建什么，以「用 turnery……」开头。
 
-   Or add the server by hand; the "接入 Agent" button in the window shows the exact command for your machine:
+没有 agent 也能用：窗口里的「对话」用你自己选的模型和 key（DeepSeek、Kimi、通义、本机的 Ollama 等）跑同一套工具，它只能调 Turnery 的建模命令，碰不到别的文件。接了 Claude Code 或 Codex 时，Turnery 不调用任何模型，也不需要 API key。
 
-   ```bash
-   claude mcp add --scope user turnery -- /Applications/Turnery.app/Contents/Resources/bin/turnery mcp
-   ```
+工具清单、命令行和内部结构见 [怎么工作](docs/how-it-works.md)；每个工具的完整说明见 [`desktop/README.zh-CN.md`](desktop/README.zh-CN.md)。
 
-   ```bash
-   codex mcp add turnery -- /Applications/Turnery.app/Contents/Resources/bin/turnery mcp
-   ```
+## 课程
 
-   Any other MCP client: `command` is that `turnery` path, `args` is `["mcp"]`.
+[turnery.linjiejim.com](https://turnery.linjiejim.com) 是一门讲参数化建模思路的课，和桌面版用同一个内核、同一种特征树。
 
-4. Tell the agent what to build. Start with "use turnery to…".
+它不手把手教你怎么用某个软件。点哪里、菜单叫什么，每个软件都不一样，过几个版本还会变；不变的是一个物体怎样一步步被建出来。这门课想让你看懂三件事：
 
-No agent yet? The first time Turnery starts it opens the example above. Change `t` in the parameter panel and watch the check list.
+- **一个零件是怎么来的**：先画什么草图，拉伸还是旋转，为什么先圆角再抽壳。每一步视角自动转到该看的地方，把变化演出来。
+- **改一个参数会发生什么**：暂停就能调这一步的参数，零件立刻跟着变；调过头，就看到它怎么坏、为什么坏。
+- **怎么把想法交给 agent**：每节课最后是一张思路卡，写着按什么顺序建、怎么对 agent 说、拿到结果验收什么。
 
-### Or use the built-in assistant
+![互动课：拔模角调过头，拉伸失败，并说明为什么](docs/media/course-lesson.png)
 
-The Chat button in the window's title bar opens the built-in assistant, which runs the same tools with a model you pick: DeepSeek, OpenRouter, Anthropic, OpenAI, Gemini, Moonshot, Zhipu, DashScope, SiliconFlow, a local Ollama, or any OpenAI-compatible endpoint. It can call Turnery's modeling commands and nothing else: no other files, no shell. Your key stays on your machine, outside the project folder.
+<p>
+<img src="docs/media/course-teardown.png" width="49%" alt="案例拆解：马克杯一步步建出来，这一步新生成的面蓝色、被修改的面橙色">
+<img src="docs/media/course-learn.png" width="49%" alt="学习栏目：左侧目录，从这里开始的五节课，按背景挑起点">
+</p>
 
-![The built-in assistant widening an opening and re-running the checks](docs/media/window-assistant.png)
+一条主线分四个阶段（空间与读图、参数化零件、装配与图纸、为制造而设计），另有两个选修方向（曲线曲面与造型、产品设计）：57 节 3D 互动课、24 张图文卡、12 个真实零件的拆解，还有 8 个软件的命令对照和一个浏览器里的工作台。中文有配音，整门课都有英文版。不用安装，打开网页就能学。
 
-The same loop runs from a terminal, with or without the window:
+各板块的详细内容见 [课程](docs/course.md)。
 
-```bash
-turnery model use deepseek
-```
+## 现在做到哪了
 
-```bash
-turnery ask "make the walls 3 mm and check again" --part box
-```
+0.15，更新很快。已经能用：单个零件、共用参数的多零件装配、标准紧固件、真实螺纹、导入 STEP 围着开发板做外壳、工程图、需求核对表、按特征回放建模过程，窗口、网站、课程和给 agent 看的文字都有中英两种语言。
 
-The app updates itself from GitHub Releases; update packages are verified against a key built into the app.
+还不行的：只有 macOS 包（Windows 和 Linux 在计划里）；建模工具里没有草图约束求解；贴合只按顺序摆放一次，没有运动；导入的 STEP 的面还不能在窗口里点选。和同类项目的比较见 [怎么工作](docs/how-it-works.md#turnery-和同类项目)。
 
-## How it fits together
-
-```
-Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1──► Turnery app: engine ◄──IPC──► window
-                     turnery CLI ───────────────────┘                  │ OpenCascade (WASM) in a worker thread
-                                                                      ▼
-                                              your project folder: part.turnery.json, part.notes.json
-```
-
-- A folder is a project. Parts are `*.turnery.json`, assemblies are `*.turnery-asm.json`, shared parameters are `*.params.json`.
-- Edits can come from the agent, from you in the window, or from a text editor or git. All of them land in one history with undo. When you change something, the agent's next result starts with what you changed, so it does not put your edit back.
-- The same engine runs without a window: `turnery check part.turnery.json --no-app` works in CI.
-
-## The tools
-
-| Group | Tools |
-| --- | --- |
-| Parts and assemblies | `open_project` `open_part` `list_parts` `get_state` `share_params` `guide` |
-| Modeling | `set_params` `sketch` `extrude` `revolve` `sweep` `loft` `fillet` `chamfer` `shell` `draft` `hole` `thread` `rib` `split` `mirror` `linear_pattern` `circular_pattern` |
-| Bought-in and standard parts | `import` (STEP files as reference bodies) · `component` (parts, sub-assemblies, STEP files, ISO screws, nuts, washers and heat-set inserts, placed with mates) |
-| Editing the tree | `edit_feature` `delete_feature` `move_feature` `set_tree` `undo` `redo` |
-| Seeing | `look` (views, sections, close-ups, with a scale) · `inspect` · `measure` |
-| Checking and delivering | `check` · `export` (STEP, STL, build123d Python, JSON, bill of materials) |
-| Working with you | `get_notes` `resolve_note` `request_pick` `show` |
-
-Full reference, the CLI and the internals: [`desktop/README.md`](desktop/README.md) ([中文](desktop/README.zh-CN.md)).
-
-## Where it stands
-
-Turnery is young (0.11) and moving fast. What works today: single parts and multi-part assemblies with shared parameters, standard fasteners, real thread geometry, STEP import for building around a board, engineering drawings, the check list described above, a timeline that replays the model feature by feature, and English and Chinese throughout: the window, the website and course, and what the agent reads.
-
-What does not, yet:
-
-- **macOS only**, and unsigned. Windows and Linux builds are planned.
-- **No sketch constraint solver in the modeling tools.** Sketches are written with parameters and expressions.
-- **No free-form "code feature"** for shapes the tree cannot express.
-- **Mates place parts once, in order.** They are not a constraint system and there is no motion.
-- **Faces of an imported STEP can be measured, checked and sketched on, but not clicked in the window yet.**
-
-## Turnery and its neighbours
-
-Giving a coding agent CAD skills is a busy field, and several projects do parts of it well. Where Turnery sits, as of November 2026:
-
-| If you want | Look at | How Turnery differs |
-| --- | --- | --- |
-| The agent to write CAD code you keep as source | [text-to-cad](https://github.com/earthtojake/text-to-cad), [agentcad](https://github.com/jdilla1277/agentcad), [torno](https://github.com/luisg0nc/torno) (build123d), [CADAM](https://github.com/Adam-CAD/CADAM) (OpenSCAD) | The model is a feature tree you can read and edit without reading code. Turnery exports build123d when you want the script. |
-| A full open-source CAD application with an agent interface | [SolidCraft](https://github.com/tangency-labs/solidcraft), [Chili3D](https://github.com/xiangechen/chili3d), [Zoo Design Studio](https://github.com/KittyCAD/modeling-app) | Turnery is not a general CAD program. It is narrower: the agent builds, the kernel checks, you steer. Faces are selected by meaning, and your requirements stay in the file as checks. |
-| An agent inside the CAD package you already use | [freecad-mcp](https://github.com/neka-nat/freecad-mcp), Autodesk's Fusion MCP, Onshape's FeatureScript MCP | No CAD package needed. The file is plain JSON in your repository. |
-
-What we have not found elsewhere in one tool: semantic selectors, a persistent requirement check list, notes pinned to faces, and the agent asking you to click a face when your words are ambiguous. If another project does this and we missed it, open an issue and we will correct this table.
-
-## Also in this repository: the course
-
-[turnery.linjiejim.com](https://turnery.linjiejim.com/en) is a software-neutral course on mechanical CAD and product design built on the same kernel and file format: 57 interactive lessons, 24 illustrated cards, 12 teardowns of real parts that replay feature by feature, a command atlas across 8 CAD packages, and a browser workbench where you build parametric parts by hand, with 18 practices the kernel checks as you go (to have an agent build them, use the desktop app). The desktop app is for making things; the site is for learning why they are made that way.
-
-The whole course, lessons, cards and teardowns included, is in English and Chinese.
-
-## Develop
+## 参与
 
 ```bash
-cd app && npm install
-npm run dev          # the website on http://localhost:5287
-npm run check        # types, lint, design guards, unit tests
-
-cd ../desktop && npm install
-npm run build && npm start     # the desktop app from source
+cd app && npm ci && npm run dev      # 网站，http://localhost:5287
+npm run check                        # 类型检查、lint、设计守卫、单元测试
 ```
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for checks, end-to-end tests, writing lessons, baking teardown models and the two languages, and [`README.zh-CN.md`](README.zh-CN.md) for the layout of the repository.
+桌面版从源码跑、端到端测试、写课程和拆解模型、仓库结构，见 [`CONTRIBUTING.zh-CN.md`](CONTRIBUTING.zh-CN.md)。
 
-Screenshots and recordings for a pull request: `node .github/scripts/pr-assets.mjs <PR number> before.png after.png` stores them on `refs/pr-assets/pr-<N>`, which `git clone` doesn't download, and prints the markdown for the description. Uploads are public forever, so nothing from real users, no keys or local paths. From a fork, drag the images into GitHub's editor instead. More in [`CONTRIBUTING.md`](CONTRIBUTING.md#screenshots-and-recordings).
+- 问题、bug 和想法：[issues](https://github.com/linjiejim/turnery/issues)。纠正课程内容要给出处，模板里会问。
+- 安全问题请私下报告，见 [`SECURITY.md`](SECURITY.md)。
+- 参与的人都遵守[行为准则](CODE_OF_CONDUCT.md)。
+- 每一版改了什么：[Releases](https://github.com/linjiejim/turnery/releases)。
 
-## Community
+## 许可
 
-- Questions, bugs and ideas: [issues](https://github.com/linjiejim/turnery/issues). Corrections to course content need a source; the template asks for it.
-- Security problems: privately, see [`SECURITY.md`](SECURITY.md).
-- Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
-- Releases and what changed in each: [Releases](https://github.com/linjiejim/turnery/releases).
-
-## License
-
-Code is MIT ([`LICENSE`](LICENSE)). Course text and documentation are CC BY 4.0 ([`LICENSE-content`](LICENSE-content)). Third-party components, including OpenCascade (LGPL-2.1 with exception, shipped as a separate WASM file), are listed in [`THIRD_PARTY.md`](THIRD_PARTY.md).
+代码用 MIT（[`LICENSE`](LICENSE)），课程文字和文档用 CC BY 4.0（[`LICENSE-content`](LICENSE-content)）。第三方组件见 [`THIRD_PARTY.md`](THIRD_PARTY.md)，其中 OpenCascade 按 LGPL-2.1（附例外条款），作为单独的 WASM 文件发布。
