@@ -72,7 +72,7 @@ ssh jim-server 'ln -sfn /srv/turnery/releases/<sha7> /srv/turnery/current'
 1. jim-learn 的 `courses.ts` 已经登记了 Turnery（`https://turnery.linjiejim.com`），从 jim-learn 部署一次账号服务，登记才生效（步骤见 jim-learn 的 [docs/deploy.md](https://github.com/linjiejim/jim-learn/blob/main/docs/deploy.md)）。
 2. 本仓库 Settings → Secrets and variables → Actions → Variables 新增 `VITE_ACCOUNT_BASE = https://account.jimlin.me`，再部署一次（`deploy.yml` 的构建步骤会读它）。
 
-同步的是 `done`：大纲编号、拆解的模型 id、工作台练习（`practice:<id>` 在账号中心记成 `practice/<id>`），各带完成时间。小测记录、到期复习、「上次看到哪」只留在本机。
+同步的是 `done`：大纲编号、拆解的模型 id、工作台练习（`practice:<id>` 在账号中心记成 `practice/<id>`），各带完成时间。「上次看到哪」只留在本机（以前的小测记录还在本机，不再读）。
 
 本地开发：`npm run dev` 纯本地，不连账号服务。联调登录和同步用 `app/` 下的 `npm run dev:account`：它用 jim-learn 带的 `jim-learn-account` 起本地账号中心（<http://127.0.0.1:8787>，零依赖，已登记 `http://localhost:5287`，数据存在 `app/.account.sqlite`），再带着 `VITE_ACCOUNT_BASE` 跑 vite。
 
