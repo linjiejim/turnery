@@ -1,30 +1,16 @@
 import * as React from "react"
-import { Link, useNavigate, useParams, useSearchParams } from "react-router"
-import { ArrowLeft } from "lucide-react"
-import { Button, IconButton } from "@/components/ui/button"
+import { Link, useParams } from "react-router"
 import { StateView } from "@/components/ui/state"
 import { Spinner } from "@/components/ui/spinner"
-import { Viewport } from "@/components/viewport"
-import { OpTerm } from "@/components/op-term"
-import { Note, StepBar, TaskCard } from "@/components/lesson-ui"
 import { PlayLesson } from "@/components/play/play-lesson"
-import { markDone, markVisited, useProgress } from "@/lib/progress"
-import { practiceFor } from "@/content/practice"
-import { practiceKey } from "@/studio/practice-state"
-import { Badge } from "@/components/ui/badge"
 import { lessonMeta } from "@/content/lessons"
-import { chapterOfItem, neighbours } from "@/content/toc"
-import { ContentsToggle } from "@/components/learn/learn-layout"
 import { learnPath } from "@/lib/learn-paths"
-import type { LessonController, LessonDef } from "@/content/lessons/types"
-import type { Viewer } from "@/three/viewer"
+import type { LessonDef } from "@/content/lessons/types"
 import { t } from "@/lib/i18n"
 
 /**
- * A lesson page. Played lessons (steps with `say` and an idea card; docs/specs/2026-11-30-lesson-playback.md)
- * play step by step over the 3D view (PlayLesson). The others, until converted: text on the left,
- * model on the right (stacked on phones), each step a key view and one small task, and a last page of
- * takeaways (no quiz any more).
+ * A lesson page: loads the lesson and plays it step by step over the 3D view (PlayLesson,
+ * docs/specs/2026-11-30-lesson-playback.md).
  */
 /** Lesson files not yet in the registry still open in dev at /lesson/<file-name>. */
 const lessonFiles = import.meta.glob<{ default: LessonDef<any, any> }>(["../content/lessons/*.tsx"]) // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -72,185 +58,5 @@ export function LessonPage() {
         <Spinner label={t("正在加载课程", "Loading the lesson")} />
       </div>
     )
-  if (def.idea && def.steps.some((x) => x.say)) return <PlayLesson key={def.id} def={def} />
-  return <Player key={def.id} def={def} />
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function Player({ def }: { def: LessonDef<any, LessonController<any>> }) {
-  const navigate = useNavigate()
-  const ctrl = React.useRef<LessonController<unknown> | null>(null)
-  const [controller, setController] = React.useState<LessonController<unknown> | null>(null)
-  const [state, setState] = React.useState<unknown>(null)
-  const [search] = useSearchParams()
-  const [step, setStep] = React.useState(() => (search.get("quiz") ? def.steps.length : 0))
-  const total = def.steps.length + 1
-  // The last page: the takeaways (it was a quiz before quizzes were taken out; ?quiz=1 still lands here).
-  const isEnd = step === def.steps.length
-  const meta = lessonMeta(def.id) ?? { minutes: 5 }
-  // Next in the contents, whatever its kind (a card, a teardown); the chapter to go back to.
-  const here = learnPath.lesson(def.id)
-  const nextItem = neighbours(here).next
-  const chapter = chapterOfItem(here)
-
-  React.useEffect(() => markVisited(def.codes[0]), [def])
-
-  const onReady = React.useCallback(
-    (v: Viewer) => {
-      const c = def.create(v, (s) => setState(s))
-      ctrl.current = c
-      setController(c)
-      setState(c.state)
-      c.enter(search.get("quiz") ? def.steps.length - 1 : 0)
-      return () => {
-        c.dispose()
-        ctrl.current = null
-        setController(null)
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [def],
-  )
-
-  const go = React.useCallback(
-    (i: number) => {
-      const n = Math.max(0, Math.min(total - 1, i))
-      setStep(n)
-      ctrl.current?.enter(Math.min(n, def.steps.length - 1))
-    },
-    [total, def],
-  )
-
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement
-      if (t.closest("input, textarea, [contenteditable]")) return
-      if (e.key === "ArrowRight") go(step + 1)
-      if (e.key === "ArrowLeft") go(step - 1)
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [go, step])
-
-  const s = def.steps[Math.min(step, def.steps.length - 1)]
-  const done = !isEnd && state && s.task ? s.task.done(state) : true
-  const ctx = state && controller ? { s: state, c: controller } : null
-
-  return (
-    <div className="flex h-[calc(100dvh-3rem)] flex-col bg-background">
-      <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
-        <ContentsToggle />
-        <IconButton label={chapter ? t(`返回「${chapter.title}」`, `Back to ${chapter.title}`) : t("返回学习", "Back to Learn")} onClick={() => navigate(chapter?.to ?? learnPath.home)}>
-          <ArrowLeft />
-        </IconButton>
-        <div className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-body font-semibold">{def.title}</span>
-          <span className="text-small text-faint-foreground max-sm:hidden">
-            {t(`约 ${meta.minutes} 分钟`, `About ${meta.minutes} min`)}
-          </span>
-        </div>
-        <StepBar titles={[...def.steps.map((x) => x.title), t("本课要点", "Takeaways")]} current={step} onJump={go} className="mx-auto max-sm:hidden" />
-        <span className="ml-auto pr-2 text-small tabular text-muted-foreground sm:ml-0">
-          {step + 1} / {total}
-        </span>
-      </header>
-
-      <div className="flex min-h-0 flex-1 max-md:flex-col-reverse">
-        <aside className="flex w-[400px] shrink-0 flex-col border-r max-md:h-[50dvh] max-md:w-full max-md:border-r-0 max-md:border-t">
-          <div key={step} className="min-h-0 flex-1 animate-fade-in overflow-y-auto px-5 py-5">
-            <div className="text-small text-muted-foreground">{isEnd ? t("最后", "Last") : t(`第 ${step + 1} 步`, `Step ${step + 1}`)}</div>
-            <h1 className="mt-1 text-title font-semibold">{isEnd ? t("本课要点", "Takeaways") : s.title}</h1>
-            {isEnd ? (
-              <>
-                <div className="mt-4">
-                  <ul className="list-disc space-y-1.5 pl-5 text-reading">
-                    {def.takeaways.map((point) => (
-                      <li key={point}>{point}</li>
-                    ))}
-                  </ul>
-                  {def.next && (
-                    <div className="mt-3 text-small text-muted-foreground">
-                      {t("接着看", "Read next:")}{" "}
-                      <Link to={def.next.to} className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
-                        {def.next.label}
-                      </Link>
-                      {t("：", ": ")}
-                      {def.next.text}
-                    </div>
-                  )}
-                </div>
-                <PracticeLinks lesson={def.id} />
-              </>
-            ) : (
-              <>
-                <div className="mt-3 space-y-3 text-reading text-foreground">{s.body}</div>
-                {s.task && state != null && <TaskCard done={s.task.done(state)}>{s.task.label}</TaskCard>}
-                {ctx && s.extra?.(ctx)}
-                {s.note && <Note title={s.noteTitle}>{s.note}</Note>}
-                {s.terms && (
-                  <div className="mt-6">
-                    <div className="mb-2 text-small text-faint-foreground">{t("本步用到", "Used in this step")}</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {s.terms.map((term) => (
-                        <OpTerm key={term} id={term} />
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-2 border-t px-4 py-3">
-            <Button variant="secondary" disabled={step === 0} onClick={() => go(step - 1)}>
-              {t("上一步", "Back")}
-            </Button>
-            {isEnd ? (
-              <Button
-                variant="primary"
-                className="flex-1"
-                onClick={() => {
-                  for (const c of def.codes) markDone(c)
-                  navigate(nextItem?.to ?? chapter?.to ?? learnPath.home)
-                }}
-              >
-                {nextItem ? t("完成，下一节", "Done, next") : t("完成本课", "Finish the lesson")}
-              </Button>
-            ) : (
-              <Button variant={done ? "primary" : "secondary"} className="flex-1" onClick={() => go(step + 1)}>
-                {done ? t("下一步", "Next") : t("先跳过", "Skip for now")}
-              </Button>
-            )}
-          </div>
-        </aside>
-
-        <Viewport className="min-h-0 flex-1" onReady={onReady} triad={def.triad !== false}>
-          {ctx && def.overlay?.(ctx)}
-        </Viewport>
-      </div>
-    </div>
-  )
-}
-
-/** 「去工作台练一练」: the lesson's practices, each opening the workbench with its task. */
-function PracticeLinks({ lesson }: { lesson: string }) {
-  const progress = useProgress()
-  const list = practiceFor(lesson)
-  if (!list.length) return null
-  return (
-    <div className="mt-6 space-y-2">
-      <div className="text-small text-faint-foreground">{t("去工作台练一练", "Practice in the Workbench")}</div>
-      {list.map((p) => {
-        const done = progress.done.includes(practiceKey(p.id))
-        return (
-          <Link key={p.id} to={`/studio?practice=${p.id}`} className="block rounded-lg border p-3 transition-colors duration-(--duration-fast) hover:bg-accent">
-            <div className="flex items-center gap-2">
-              <span className="text-body font-medium">{p.title}</span>
-              {done && <Badge tone="success">{t("已完成", "Done")}</Badge>}
-            </div>
-            <p className="mt-1 text-small text-muted-foreground">{p.task}</p>
-          </Link>
-        )
-      })}
-    </div>
-  )
+  return <PlayLesson key={def.id} def={def} />
 }

@@ -19,6 +19,12 @@ import { LessonScene } from "./scene"
  *   level (so the overhead light reaches it) and is in the light colour.
  * The shading is a simplified overhead room light, so faces that point down
  * really do go dark, and the table gets a soft shadow under the body.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): each step enters at its own starting shape,
+ * rebuilt from the plain box, and the demo methods (`demoView`, `demoPreset`, `shapeTo`, `demo`) act it
+ * out without counting as what the learner tried. What goes wrong is drawn over the scene: an eye-level
+ * view that makes the side look its thickest, a change that leaves the outline as it was, a parting line
+ * off the crease, a dark base on a light desk, and a shape that keeps under 90% of the room.
  */
 export type ViewId = "desk" | "counter" | "level"
 export type TopKind = "round" | "chamfer"
@@ -26,12 +32,15 @@ export type PresetId = "plain" | "tuck" | "curve" | "chamfer" | "dark" | "split"
 
 export type Shape = {
   tuck: number
+  /** Where the lower shell starts to tuck in (the crease), mm above the table; the parting line sits here unless `seam` lifts it. */
   split: number
   curve: number
   chamfer: number
   top: number
   topKind: TopKind
   dark: boolean
+  /** How far the parting line sits above the crease, mm (0: on it). */
+  seam: number
 }
 
 export type Measure = {
@@ -59,9 +68,12 @@ export type ThinState = Shape &
     view: ViewId
     side: boolean
     darkTable: boolean
-    seenViews: ViewId[]
+    /** The preset on screen (step 2's buttons). */
     preset: PresetId
+    // What the learner did themselves (kept across steps; the played demos don't count):
+    seenViews: ViewId[]
     seenPresets: PresetId[]
+    /** Desk colours tried: 1 light, 2 dark. */
     tables: number
     /** Top edge kinds tried at 8 mm or more: 1 round, 2 chamfer. */
     tops: number
@@ -77,7 +89,7 @@ export const EYES: Record<ViewId, { up: number; out: number }> = {
   level: { up: BODY.h / 2, out: 700 },
 }
 
-export const PLAIN: Shape = { tuck: 0, split: 18, curve: 0, chamfer: 0, top: 2, topKind: "round", dark: false }
+export const PLAIN: Shape = { tuck: 0, split: 18, curve: 0, chamfer: 0, top: 2, topKind: "round", dark: false, seam: 0 }
 
 export const PRESETS: Record<PresetId, Shape> = {
   plain: PLAIN,
@@ -88,6 +100,20 @@ export const PRESETS: Record<PresetId, Shape> = {
   split: { ...PLAIN, split: 6 },
   round: { ...PLAIN, top: 12 },
 }
+
+/** The room the lesson asks to keep (its last step's target), % of the plain box. */
+export const ROOM_MIN = 90
+
+/** Each step's starting shape, from the plain box, and whether it starts in the side view. */
+const START: { shape: Partial<Shape>; side?: boolean }[] = [
+  { shape: {} },
+  { shape: {} },
+  { shape: { split: 14 }, side: true },
+  { shape: {} },
+  { shape: { split: 12 } },
+  { shape: { tuck: 12, split: 14 } },
+  { shape: { split: 14 } },
+]
 
 /** Surfaces flatter than this (normal's up component) read as part of the top. */
 const TOP_NZ = 0.7
@@ -171,6 +197,8 @@ function topEnd(p: Shape) {
 }
 
 const effSplit = (p: Shape) => Math.max(2, Math.min(p.split, BODY.h - topInset(p) - 0.5))
+/** The parting line: the groove, and where a darker lower shell's colour ends. */
+const seamZ = (p: Shape) => Math.max(effSplit(p), Math.min(effSplit(p) + p.seam, BODY.h - topInset(p) - 0.5))
 
 /** Measure a shape from an eye point, on the front centre line (x = 0). */
 function raw(p: Shape, view: ViewId): Omit<Measure, "base"> {
@@ -179,6 +207,7 @@ function raw(p: Shape, view: ViewId): Omit<Measure, "base"> {
   const alpha = (r: number, z: number) => Math.atan2(E.z - z, y0 - r - E.y)
   const d0 = Math.hypot(E.y - y0, E.z - BODY.h / 2)
   const split = effSplit(p)
+  const seam = seamZ(p)
   const T = topEnd(p)
   const aT = alpha(T.r, T.z)
 
@@ -204,7 +233,7 @@ function raw(p: Shape, view: ViewId): Omit<Measure, "base"> {
       aB = Math.max(aB, aa, ab)
       const side = nz <= TOP_NZ
       const litUp = nz >= -0.05
-      const light = !(p.dark && mz < split)
+      const light = !(p.dark && mz < seam)
       if (side && litUp && light) lit += Math.abs(aa - ab)
     }
   }
@@ -361,6 +390,51 @@ function bodyGeometry(p: Shape) {
   return g
 }
 
+type Num = Pick<Shape, "tuck" | "split" | "curve" | "chamfer" | "top" | "seam">
+const NUMS: (keyof Num)[] = ["tuck", "split", "curve", "chamfer", "top", "seam"]
+
+const initial = (): ThinState => ({
+  ...PLAIN,
+  ...measure(PLAIN, "desk"),
+  step: 0,
+  view: "desk",
+  side: false,
+  darkTable: false,
+  preset: "plain",
+  seenViews: ["desk"],
+  seenPresets: ["plain"],
+  tables: 1,
+  tops: 0,
+})
+
+// ------------------------------------------------------------------ what goes wrong
+
+const shapeOf = (s: ThinState): Shape => ({ tuck: s.tuck, split: s.split, curve: s.curve, chamfer: s.chamfer, top: s.top, topKind: s.topKind, dark: s.dark, seam: s.seam })
+
+/** Judged from eye level: the side at its largest, this much thicker than from the seated eye. */
+export function eyeLevel(s: ThinState) {
+  return s.view === "level" && !s.side ? s.sil - measure(shapeOf(s), "desk").sil : null
+}
+
+/** A change meant to thin it that leaves the outline within 1 mm (step 2's presets, step 4's top round): how much thinner. */
+export function barelyThinner(s: ThinState) {
+  const tried = (s.step === 1 && s.preset !== "plain") || (s.step === 3 && s.topKind === "round" && s.top >= 6)
+  return tried && !s.side && s.base - s.sil < 1 ? Math.max(0, s.base - s.sil) : null
+}
+
+/** Less room inside than the lesson keeps. */
+export const lowRoom = (s: ThinState) => s.volume < ROOM_MIN - 0.05
+
+/** A dark lower shell on a light desk, where it shows (from the colour step on: step 2 says it doesn't move the outline). */
+export const darkBand = (s: ThinState) => s.step >= 4 && s.dark && !s.darkTable && !s.hidden && !s.side
+
+/** The parting line lifted off the crease of a tucked lower shell. */
+export const seamOff = (s: ThinState) => (s.tuck > 0.5 || s.curve > 0.5) && seamZ(s) - effSplit(s) > 1
+
+const WARN = "border-warning text-warning font-sans whitespace-normal w-max max-w-44 lg:max-w-80"
+const FAIL = "border-destructive text-destructive font-sans whitespace-normal w-max max-w-44 lg:max-w-80"
+const mm1 = (v: number) => v.toFixed(1)
+
 export class ThinScene extends LessonScene<ThinState> {
   private body = new THREE.Group()
   private marks = new THREE.Group()
@@ -375,21 +449,17 @@ export class ThinScene extends LessonScene<ThinState> {
     uniforms: { uTable: { value: new THREE.Color() }, uHalf: { value: new THREE.Vector2(BODY.w / 2, BODY.d / 2) }, uR: { value: BODY.rc } },
   })
   private zoneMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide })
+  /** Bumped on every enter(): a demo of the step before must not write into this one. */
+  private gen = 0
+  /**
+   * Where the shape is heading while a demo animates it: the next demo builds on it (a parting line
+   * moved while the tuck is still growing keeps the new tuck), and only the latest one lands at the end.
+   */
+  private aim: Partial<Num> | null = null
+  private aimToken = 0
 
   constructor(v: Viewer, emit: (s: ThinState) => void) {
-    super(v, emit, {
-      ...PLAIN,
-      ...measure(PLAIN, "desk"),
-      step: 0,
-      view: "desk",
-      side: false,
-      darkTable: false,
-      seenViews: ["desk"],
-      preset: "plain",
-      seenPresets: ["plain"],
-      tables: 1,
-      tops: 0,
-    })
+    super(v, emit, initial())
     v.showGrid(false)
     const table = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), this.tableMat)
     table.position.set(0, 200, -0.05)
@@ -398,20 +468,74 @@ export class ThinScene extends LessonScene<ThinState> {
   }
 
   enter(step: number) {
-    const shape: Shape =
-      step === 2 ? { ...PLAIN, tuck: 8, split: 14 } : step === 4 ? { ...PLAIN, split: 12 } : step === 5 ? { ...PLAIN, split: 14 } : { ...PLAIN }
-    this.update({
-      step,
+    // The step's starting point, rebuilt from the plain box (the lesson is played: it can jump back as well as on).
+    this.gen++
+    this.stopDemo()
+    const s = this.state
+    const start = START[step] ?? START[0]
+    const shape: Shape = { ...PLAIN, ...start.shape }
+    this.state = {
+      ...initial(),
       ...shape,
-      view: "desk",
-      side: step === 2,
-      darkTable: false,
-      preset: "plain",
-    })
+      step,
+      side: !!start.side,
+      // What the learner did themselves stays done.
+      seenViews: s.seenViews,
+      seenPresets: s.seenPresets,
+      tables: s.tables,
+      tops: s.tops,
+    }
+    this.update({})
     this.frame()
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (not counted as the learner's)
+
+  /** Played: look from another eye point. */
+  demoView(view: ViewId) {
+    this.update({ view, side: false })
+    this.frame()
+  }
+
+  /** Played: put a preset on, its sizes moving there (its button lights up once it's on). */
+  demoPreset(preset: PresetId) {
+    const p = PRESETS[preset]
+    this.update({ topKind: p.topKind, dark: p.dark })
+    this.shapeTo(pick(p), 900, () => this.update({ preset }))
+  }
+
+  /** Played: a switch (top edge kind, colour, desk) set at once. */
+  demo(patch: Partial<Pick<ThinState, "topKind" | "dark" | "darkTable">>) {
+    this.update(patch)
+  }
+
+  /** Played: sizes move from where they are to `patch`; `then` runs once they're there (not if something else took over). */
+  shapeTo(patch: Partial<Num>, ms = 1000, then?: () => void) {
+    const g = this.gen
+    const to: Partial<Num> = { ...this.aim, ...patch }
+    const from: Partial<Num> = {}
+    for (const k of NUMS) if (to[k] !== undefined) from[k] = this.state[k]
+    const token = ++this.aimToken
+    this.aim = to
+    this.v.tweens
+      .run(
+        ms,
+        (k) => {
+          if (g !== this.gen) return
+          const p: Partial<Num> = {}
+          for (const key of NUMS) if (to[key] !== undefined) p[key] = from[key]! + (to[key]! - from[key]!) * k
+          this.update(p)
+        },
+        { tag: "shape" },
+      )
+      .then(() => {
+        if (g !== this.gen || token !== this.aimToken) return
+        this.aim = null
+        then?.()
+      })
+  }
+
+  // ------------------------------------------------------------ actions (the learner's)
 
   setView(view: ViewId) {
     const seen = this.state.seenViews.includes(view) ? this.state.seenViews : [...this.state.seenViews, view]
@@ -424,11 +548,16 @@ export class ThinScene extends LessonScene<ThinState> {
     this.frame()
   }
 
+  /** The learner's sizes and switches: a demo still moving the shape stops. */
   setShape(patch: Partial<Shape>) {
+    this.stopDemo()
     this.update(patch)
+    const s = this.state
+    if (s.step === 3 && s.top >= 8) this.update({ tops: s.tops | (s.topKind === "round" ? 1 : 2) })
   }
 
   setPreset(preset: PresetId) {
+    this.stopDemo()
     const seen = this.state.seenPresets.includes(preset) ? this.state.seenPresets : [...this.state.seenPresets, preset]
     this.update({ ...PRESETS[preset], preset, seenPresets: seen })
   }
@@ -437,11 +566,16 @@ export class ThinScene extends LessonScene<ThinState> {
     this.update({ darkTable, tables: this.state.tables | (darkTable ? 2 : 1) })
   }
 
+  private stopDemo() {
+    this.aimToken++
+    this.aim = null
+    this.v.tweens.cancel("shape")
+  }
+
   /** Change state and recompute the measurements. */
   private update(patch: Partial<ThinState>) {
     const next = { ...this.state, ...patch }
-    const tops = next.step === 3 && next.top >= 8 ? next.tops | (next.topKind === "round" ? 1 : 2) : next.tops
-    this.set({ ...patch, tops, ...measure(next, next.view) })
+    this.set({ ...patch, ...measure(next, next.view) })
   }
 
   private frame() {
@@ -449,7 +583,8 @@ export class ThinScene extends LessonScene<ThinState> {
     // The side view is drawn without perspective, so the overlay in front of the body lines up with its outline.
     this.v.setProjection(s.side ? "orthographic" : "perspective")
     if (s.side) {
-      this.v.setView("right", { target: new THREE.Vector3(0, -95, 60), distance: 680 })
+      // Close enough to see the tuck and the hidden wedge under it; the sight lines run off to the left.
+      this.v.setView("right", { target: new THREE.Vector3(0, -100, 30), distance: 520 })
       return
     }
     const E = eyePoint(s.view)
@@ -465,7 +600,7 @@ export class ThinScene extends LessonScene<ThinState> {
     const u = this.bodyMat.uniforms
     ;(u.uLight.value as THREE.Color).copy(tk.model)
     ;(u.uDark.value as THREE.Color).copy(tk.modelDark).multiplyScalar(0.7)
-    u.uSplit.value = effSplit(s)
+    u.uSplit.value = seamZ(s)
     u.uDarkOn.value = s.dark ? 1 : 0
     const light = tk.dark ? tk.ink : tk.paper
     const dark = tk.modelDark.clone().lerp(tk.dark ? tk.paper : tk.ink, 0.45)
@@ -477,13 +612,49 @@ export class ThinScene extends LessonScene<ThinState> {
     mesh.userData = { kind: "face", feature: "body", role: "model" }
     this.body.add(mesh)
     // Parting line: a thin groove that reads as a dark line.
-    const groove = ring(0.15, effSplit(s)).map((q) => q.p)
+    const groove = ring(0.15, seamZ(s)).map((q) => q.p)
     this.body.add(edgeLine([...groove, groove[0]], kit))
 
     this.clear(this.marks)
     if (s.side) this.drawSection()
     else this.drawBar()
+    this.drawTrouble()
     this.v.invalidate()
+  }
+
+  /** What's wrong with what's on screen, written over the scene (behind the product from the eye, above it from the side). */
+  private drawTrouble() {
+    const s = this.state
+    const notes: { text: string; cls: string }[] = []
+    const level = eyeLevel(s)
+    if (level !== null)
+      notes.push({
+        text: t(`平视：侧面放到最大，比坐着看厚 ${mm1(level)} mm`, `Eye level shows the side at its largest: ${mm1(level)} mm thicker than seated`),
+        cls: WARN,
+      })
+    const barely = barelyThinner(s)
+    if (barely !== null)
+      notes.push({
+        text:
+          barely < 0.05
+            ? t(`轮廓没变：看起来还是 ${mm1(s.sil)} mm`, `The outline hasn't changed: still looks ${mm1(s.sil)} mm`)
+            : t(`轮廓只薄了 ${mm1(barely)} mm`, `The outline is only ${mm1(barely)} mm thinner`),
+        cls: WARN,
+      })
+    if (seamOff(s)) notes.push({ text: t("分型线不在转折处：侧面被切成两条", "Parting line off the crease: the side is cut into two bands"), cls: FAIL })
+    if (darkBand(s)) notes.push({ text: t("浅色桌面上，深色下壳是一条看得见的深色带", "On a light desk, the dark lower shell is a stripe you can see"), cls: WARN })
+    if (lowRoom(s))
+      notes.push({
+        text: t(`内部空间只剩 ${Math.round(s.volume)}%，不到 ${ROOM_MIN}%`, `Only ${Math.round(s.volume)}% of the room is left, under ${ROOM_MIN}%`),
+        cls: FAIL,
+      })
+    notes.forEach((n, i) => {
+      // From the eye: over the desk behind the product, one above the other. From the side: under the desk, in front of it.
+      const at = s.side ? new THREE.Vector3(BODY.w / 2 + 2, -120, -20 - i * 22) : new THREE.Vector3(0, BODY.d / 2 + 6 + i * 70, BODY.h)
+      const l = label(n.text, at, n.cls)
+      l.center.set(0.5, s.side ? 0 : 1)
+      this.marks.add(l)
+    })
   }
 
   /** The measured band, as a bar in front of the front face from where the top ends to the lowest visible point. */
@@ -525,11 +696,12 @@ export class ThinScene extends LessonScene<ThinState> {
     const eyeDir = (p: THREE.Vector3) => new THREE.Vector3(0, E.y - p.y, E.z - p.z).normalize()
     const pT = P(T.r, T.z)
     const pB = P(B.r, B.z)
-    this.marks.add(line([pT, pT.clone().addScaledVector(eyeDir(pT), 150)], kit.sketch))
-    this.marks.add(line([pB, pB.clone().addScaledVector(eyeDir(pB), 150)], kit.sketch))
-    const end = pT.clone().addScaledVector(eyeDir(pT), 154)
+    this.marks.add(line([pT, pT.clone().addScaledVector(eyeDir(pT), 100)], kit.sketch))
+    this.marks.add(line([pB, pB.clone().addScaledVector(eyeDir(pB), 100)], kit.sketch))
+    const end = pT.clone().addScaledVector(eyeDir(pT), 104)
     const lb = label(t("视线：去往眼睛", "Sight lines, to the eye"), end, "border-transparent bg-transparent font-sans text-primary")
-    lb.center.set(1, 1)
+    // Running on from the line's far end, above it (the far end is near the screen's left edge).
+    lb.center.set(0, 1)
     this.marks.add(lb)
 
     // Hidden zone: below the sight line through B, down to the table, outside the body.
@@ -547,14 +719,15 @@ export class ThinScene extends LessonScene<ThinState> {
       m.raycast = () => {}
       this.marks.add(m)
       this.marks.add(line([pB, q], kit.construction))
-      const hz = label(t("这里看不见", "Hidden from here"), P(B.r + 8, Math.max(2, B.z * 0.35)), "border-transparent bg-transparent font-sans text-foreground")
-      hz.center.set(0, 0.5)
+      // Under the desk line, right below the wedge (the wedge itself is thin when the tuck is just steep enough).
+      const hz = label(t("这里看不见", "Hidden from here"), new THREE.Vector3(x, (q.y + P(B.r, 0).y) / 2, -2), "border-transparent bg-transparent font-sans text-foreground")
+      hz.center.set(0.5, 0)
       this.marks.add(hz)
     }
 
     // The desk, seen edge on.
     this.marks.add(edgeLine([new THREE.Vector3(x, -260, 0), new THREE.Vector3(x, 110, 0)], kit))
-    const desk = label(t("桌面", "Desk"), new THREE.Vector3(x, -250, -2), "border-transparent bg-transparent font-sans text-muted-foreground")
+    const desk = label(t("桌面", "Desk"), new THREE.Vector3(x, -205, -2), "border-transparent bg-transparent font-sans text-muted-foreground")
     desk.center.set(0, 0)
     this.marks.add(desk)
 
@@ -565,8 +738,9 @@ export class ThinScene extends LessonScene<ThinState> {
       this.marks.add(line([a, b], kit.dimension))
       this.marks.add(line([b.clone().add(new THREE.Vector3(0, -3, 5)), b, b.clone().add(new THREE.Vector3(0, 3, 5))], kit.dimension))
     }
-    const lt = label(t("顶光：灯在头顶", "Overhead light"), new THREE.Vector3(x, 0, 109), "border-transparent bg-transparent font-sans text-muted-foreground")
-    lt.center.set(0.5, 1)
+    // Beside the front arrow, halfway down it: clear of the view cube and the axes on a narrow screen.
+    const lt = label(t("顶光：灯在头顶", "Overhead light"), new THREE.Vector3(x, -53, 84), "border-transparent bg-transparent font-sans text-muted-foreground")
+    lt.center.set(1, 0.5)
     this.marks.add(lt)
   }
 
@@ -600,3 +774,5 @@ function lowestVisible(p: Shape, E: THREE.Vector3) {
     }
   return best
 }
+
+const pick = (p: Shape): Num => ({ tuck: p.tuck, split: p.split, curve: p.curve, chamfer: p.chamfer, top: p.top, seam: p.seam })

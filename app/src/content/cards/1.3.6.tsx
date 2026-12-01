@@ -94,6 +94,30 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>总长从 80 改到 120 后，一个孔跑到了正中间，以为是软件算错了，或者长度改得太多。模型照着你给的参考变化：孔位从左端量，长度变了它当然不动。想让孔靠两端，就从两端标；想让孔对称，就从对称面标。</li>
+          <li>为了省时间所有尺寸一起改，或者只改大一点点、不报错就算过。一次改好几个，出了问题不知道是谁引起的；只做小改动，暴露不出极端值下的失败。</li>
+          <li>以为改完不报错、重建成功就没问题。选错参考和拓扑命名问题常常不报错，只是悄悄做错；还要看特征位置、对称和质量变化，才知道模型是不是按意图变。</li>
+        </ul>,
+        <ul>
+          <li>
+            Blaming a software miscalculation, or too big a change, when a hole ends up in the middle of the part after the overall length goes from 80 to 120. The model changes according to the references you gave it: a hole
+            located from the left end naturally stays put when the length changes. Want the holes near both ends? Dimension them from both ends. Want them symmetric? Dimension them from the plane of symmetry.
+          </li>
+          <li>
+            Changing all the dimensions at once to save time, or making it just a little bigger and calling it done when nothing errors. Change several at once, and when something breaks you can't tell which change caused it. Small
+            changes alone won't expose the failures that happen at extreme values.
+          </li>
+          <li>
+            Thinking that no errors, or a successful rebuild, means the model is right. Wrong references and the topological naming problem often raise no error; they just quietly get it wrong. You also have to check positions,
+            symmetry and the change in mass to know whether the model changes as intended.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -136,44 +160,6 @@ const card: CardDef = {
     after: 0,
   },
   terms: { ops: ["pattern", "hole"], concepts: ["design-intent", "parameter", "tnp"] },
-  quiz: [
-    {
-      q: t("总长从 80 改到 120 后，一个孔跑到了零件正中间。最可能的原因是？", "After the overall length goes from 80 to 120, one hole ends up in the middle of the part. What is the most likely cause?"),
-      options: byLocale(
-        ["孔位从左端标起，没有表达「靠两端」或「对称」", "软件计算出错", "长度改得太多了"],
-        ["The holes are dimensioned from the left end, so nothing says “near both ends” or “symmetric”", "The software miscalculated", "The length was changed by too much"],
-      ),
-      answer: 0,
-      explain: t(
-        "模型照着你给的参考变化。孔位从左端量，长度变了它当然不动。想让孔靠两端，就从两端标；想让孔对称，就从对称面标。",
-        "The model changes according to the references you gave it. A hole located from the left end naturally stays put when the length changes. Want the holes near both ends? Dimension them from both ends. Want them symmetric? Dimension them from the plane of symmetry.",
-      ),
-    },
-    {
-      q: t("演练的正确做法是？", "What is the right way to run the drill?"),
-      options: byLocale(
-        ["一次只改一个关键尺寸，改到范围两头，每次都重建检查", "所有尺寸一起改，节省时间", "只改大一点点，确认不报错就行"],
-        ["Change one key dimension at a time, to each end of its range, and rebuild and check every time", "Change all the dimensions at once to save time", "Make it just a little bigger and check that nothing errors"],
-      ),
-      answer: 0,
-      explain: t(
-        "一次改好几个，出了问题不知道是谁引起的；只做小改动，暴露不出极端值下的失败。",
-        "Change several at once, and when something breaks you can't tell which change caused it. Small changes alone won't expose the failures that happen at extreme values.",
-      ),
-    },
-    {
-      q: t("改尺寸后模型没有报错，就说明它是对的吗？", "The model shows no errors after you change a dimension. Does that mean it's right?"),
-      options: byLocale(
-        ["是，不报错就没问题", "不一定：还要看特征位置是否符合意图，质量变化是否合理", "是，只要重建成功就行"],
-        ["Yes, no errors means no problems", "Not necessarily: you also have to check that the features sit where the intent says and that the mass changed sensibly", "Yes, as long as it rebuilds successfully"],
-      ),
-      answer: 1,
-      explain: t(
-        "选错参考和拓扑命名问题常常不报错，只是悄悄做错。看位置、看对称、看质量变化，才知道模型是不是按意图变。",
-        "Wrong references and the topological naming problem often raise no error; they just quietly get it wrong. Only by checking positions, symmetry and the change in mass do you know whether the model changes as intended.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "建完不算完：把关键尺寸改到两头，看模型是否按意图变化",

@@ -109,6 +109,30 @@ const card: CardDef = {
         </ul>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为警告和错误只是颜色不同，可以不管。错误是这一步的几何没出来，下游都会受影响；警告时几何已经生成，但参考或关系可能不对，值得检查，否则以后会变成错误。</li>
+          <li>一串报错时先修最下面那个，因为它离最终结果最近。特征按顺序重算，下游引用上游，下游的错误常常是上游引起的；先修最上面的，很多下游错误会自己消失。</li>
+          <li>草图所在的基准面被删了，就把草图和它后面的特征全删掉重做。草图的线和尺寸都还在，缺的只是它挂的那个面；换一个面挂上去，下游特征通常就恢复了。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking a warning differs from an error only in color, so you can ignore it. An error means this step's geometry didn't come out, and everything downstream is affected. With a warning the geometry was built, but a
+            reference or relation may be off. It's worth checking, or it may turn into an error later.
+          </li>
+          <li>
+            Fixing the bottom error first because it's closest to the final result. Features rebuild in order and downstream features reference upstream ones, so downstream errors are often caused upstream. Fix the topmost one
+            first, and many downstream errors go away on their own.
+          </li>
+          <li>
+            Deleting the sketch and every feature after it when the plane it sits on was deleted. The sketch's lines and dimensions are all still there; all it's missing is the plane it was attached to. Attach it to another one, and
+            the downstream features usually recover.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -160,44 +184,6 @@ const card: CardDef = {
     after: 2,
   },
   terms: { ops: ["fillet", "shell"], concepts: ["tnp", "parent-child", "rollback", "feature-tree"] },
-  quiz: [
-    {
-      q: t("特征树里有 4 个特征报错，最上面的是「草图3」。先修哪个？", "Four features in the feature tree have errors, and the topmost is “Sketch3”. Which do you fix first?"),
-      options: byLocale(
-        ["最下面那个，它离最终结果最近", "最上面的草图3，下游的错误常常是它引起的", "随便哪个都行"],
-        ["The bottom one, since it's closest to the final result", "Sketch3 at the top: it often causes the errors downstream", "Any of them, it doesn't matter"],
-      ),
-      answer: 1,
-      explain: t(
-        "特征按顺序重算，下游引用上游。上游坏了，下游拿不到参考也跟着坏。先修最上面的，很多下游错误会自己消失。",
-        "Features rebuild in order, and downstream features reference upstream ones. When an upstream feature breaks, the downstream ones can't get their references and break too. Fix the topmost one first, and many downstream errors go away on their own.",
-      ),
-    },
-    {
-      q: t("草图所在的基准面被删了，草图报错。不重画草图，怎么修？", "The plane a sketch sits on was deleted, and the sketch fails. How do you fix it without redrawing the sketch?"),
-      options: byLocale(
-        ["把草图换到另一个面上：编辑草图基准面 / 重新定义草图平面 / 替换参考", "删掉草图和它后面的所有特征", "关掉错误提示"],
-        ["Move the sketch onto another plane: Edit Sketch Plane / Redefine Sketch Plane / Replace reference", "Delete the sketch and every feature after it", "Turn off the error messages"],
-      ),
-      answer: 0,
-      explain: t(
-        "草图的线和尺寸都还在，缺的只是它挂的那个面。换一个面挂上去，下游特征通常就恢复了。",
-        "The sketch's lines and dimensions are all still there; all it's missing is the plane it was attached to. Attach it to another one, and the downstream features usually recover.",
-      ),
-    },
-    {
-      q: t("错误和警告有什么区别？", "What is the difference between an error and a warning?"),
-      options: byLocale(
-        ["错误是特征没生成；警告是生成了，但有地方需要注意", "没有区别，只是颜色不同", "警告比错误更严重"],
-        ["An error means the feature wasn't built; a warning means it was built, but something needs attention", "There's no difference, only the color", "A warning is more serious than an error"],
-      ),
-      answer: 0,
-      explain: t(
-        "错误意味着这一步的几何没有出来，下游会受影响；警告时几何已经生成，但参考或关系可能不对，值得检查，否则以后会变成错误。",
-        "An error means this step's geometry didn't come out, and everything downstream is affected. With a warning the geometry was built, but a reference or relation may be off. It's worth checking, or it may turn into an error later.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "错误是特征没生成，警告是生成了但有隐患",

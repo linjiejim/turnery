@@ -93,6 +93,30 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为所有可见的边一样粗才整齐，或者分模线、按键这些细节最重要、该画得最粗。外轮廓把物体从背景里分出来，所以最粗，尤其是背光一侧和前后零件重叠的地方；全都一样粗，图就变平了。</li>
+          <li>以为光从左上方来时，竖着的圆柱最暗的一带在最右边的轮廓上，或者在正中间。最暗的是明暗交界线，在暗面里靠近明暗转折的地方；再往右，暗面被地面和周围物体的反射光提亮一点，所以最右边的轮廓并不是最暗的。</li>
+          <li>两个面之间明暗突然变化，就以为画错了，明暗总是渐变的，或者以为那里是一个大圆角。平面一面一个明度，锐边或很小的圆角处明度突变；大圆角是曲面，明度在一条宽带里逐渐过渡。</li>
+        </ul>,
+        <ul>
+          <li>
+            Drawing every visible edge at one weight for neatness, or making detail lines such as parting lines and buttons heaviest because they matter most. The outline separates the object from the background, so it's heaviest,
+            especially on the side away from the light and where parts overlap; draw everything at one weight and the sketch goes flat.
+          </li>
+          <li>
+            Thinking that with the light from the upper left, the darkest band on an upright cylinder is on the right-hand outline, or down the middle. The darkest is the core shadow, inside the shadow side near the turn from light to dark;
+            further right, light reflected from the ground and nearby objects lifts the shadow side a little, so the right-hand outline isn't the darkest part.
+          </li>
+          <li>
+            Thinking an abrupt change of value between two faces is a mistake because values always change gradually, or that it means a large fillet. Flat faces each have one value, and the value jumps at a sharp edge or a very small
+            fillet; a large fillet is curved, so the value shifts gradually across a wide band.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -204,44 +228,6 @@ const card: CardDef = {
     after: 1,
   },
   terms: {},
-  quiz: [
-    {
-      q: t("草图里哪种线应该最粗？", "Which lines should be heaviest in a sketch?"),
-      options: byLocale(
-        ["所有可见的边，一样粗才整齐", "外轮廓线，尤其是背光一侧和前后零件重叠的地方", "分模线和按键这些细节线，因为它们最重要"],
-        ["Every visible edge, at one weight for neatness", "The outline, especially on the side away from the light and where parts overlap", "Detail lines such as parting lines and buttons, because they matter most"],
-      ),
-      answer: 1,
-      explain: t(
-        "粗细要分层才能表达前后和体积。外轮廓把物体从背景里分出来，所以最粗；面与面的交线中等；细节最细。全都一样粗，图就变平了。",
-        "Weights only show depth and volume if they're layered. The outline separates the object from the background, so it's heaviest; edges between faces are medium; details are thinnest. Draw everything at one weight and the sketch goes flat.",
-      ),
-    },
-    {
-      q: t("光从左上方来，竖着的圆柱上最暗的一带在哪里？", "With the light from the upper left, where is the darkest band on an upright cylinder?"),
-      options: byLocale(
-        ["最右边的轮廓上", "暗面里靠近明暗转折的地方，最右边还留着一条反光", "圆柱正中间"],
-        ["On the right-hand outline", "Inside the shadow side near the turn from light to dark, with a strip of reflected light still at the far right", "Down the middle of the cylinder"],
-      ),
-      answer: 1,
-      explain: t(
-        "明暗交界线在亮部转入暗部的地方，最暗。再往右，暗面靠近地面和周围物体，会被反射光提亮一点，所以最右边的轮廓并不是最暗的。",
-        "The core shadow sits where the light side turns into the shadow side, and it's the darkest. Further right, the shadow side picks up a little light reflected from the ground and nearby objects, so the right-hand outline isn't the darkest part.",
-      ),
-    },
-    {
-      q: t("一个零件的两个面之间，草图上明暗是突然变化的。这说明什么？", "In a sketch, the value changes abruptly between two faces of a part. What does that tell you?"),
-      options: byLocale(
-        ["两个面之间是锐边或很小的圆角", "两个面之间是一个很大的圆角", "画错了，明暗总是渐变的"],
-        ["The faces meet at a sharp edge or a very small fillet", "The faces meet in a very large fillet", "It's a mistake: values always change gradually"],
-      ),
-      answer: 0,
-      explain: t(
-        "平面一面一个明度，锐边处明度突变。大圆角是曲面，明度会在一条宽带里逐渐过渡。看明暗变化的快慢，就能读出圆角的大小。",
-        "Flat faces each have one value, and the value jumps at a sharp edge. A large fillet is curved, so the value shifts gradually across a wide band. How quickly the value changes tells you how large the fillet is.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "线分三层：外轮廓最粗，面与面的交线中等，细节和辅助线最细；只在少数地方加粗",

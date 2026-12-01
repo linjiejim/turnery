@@ -1,5 +1,4 @@
 import type * as React from "react"
-import type { QuizItem } from "@/components/lesson-ui"
 import type { Idea } from "@/components/play/idea-card"
 import type { OpId } from "@/content/ops"
 import type { Viewer } from "@/three/viewer"
@@ -10,17 +9,14 @@ import type { Viewer } from "@/three/viewer"
  * - The controller owns the 3D scene and the lesson state. `enter(step)`
  *   brings the scene to that step's starting point (so learners can jump
  *   around) and sets the key viewpoint; actions mutate state and emit it.
- * - Steps hold the words, the task (judged from state), and optional
- *   controls rendered in the side panel.
+ * - Steps hold the words, the change to act out, the parameters to turn,
+ *   and an optional task (judged from state).
  *
- * Learning-science defaults baked in: one idea per step, a key view per
- * step, the task inside the 3D, predict-then-reveal where useful.
- *
- * Played lessons (docs/specs/2026-11-30-lesson-playback.md): steps with `say` are played like a
- * film you can stop. Each step enters at its starting point, `show` acts out its change, the words
- * say what and why, `params` can be turned at any time (touching them pauses), the task and `extra`
- * become optional 「试一试」 while paused, and an `idea` card ends the lesson. Lessons not yet
- * converted keep the step-by-step page.
+ * Lessons are played like a film you can stop (docs/specs/2026-11-30-lesson-playback.md): each step
+ * enters at its starting point, `show` acts out its change, `say` is narrated and subtitled, `params`
+ * can be turned at any time (touching them pauses), the task and `extra` are an optional 「试一试」
+ * while paused, and an `idea` card ends the lesson. One idea per step, a key view per step,
+ * predict-then-reveal where useful.
  */
 export interface LessonController<S> {
   state: S
@@ -40,15 +36,23 @@ export type ShowCtx<S, C> = StepCtx<S, C> & { after: (ms: number, fn: () => void
 
 export type StepDef<S, C> = {
   title: string
-  /** Played lessons: one or two sentences, what this step does and why (not which button to press). */
-  say?: string
-  /** Played lessons: act the step out to its result, after `enter(step)` brought it to its start. */
+  /**
+   * The step's key term under its segment of the play bar, 2–4 字 / one or two words (the operation or
+   * idea it is about: 「约束」「拉伸」「拔模」). Falls back to the title.
+   */
+  label?: string
+  /**
+   * One or two sentences, what this step does and why (not which button to press). Spoken by the
+   * narration and shown as subtitles over the play bar, a sentence at a time.
+   */
+  say: string
+  /** Act the step out to its result, after `enter(step)` brought it to its start. */
   show?: (ctx: ShowCtx<S, C>) => void
-  /** Played lessons: at least this many seconds on screen at 1× (default: the narration's length, else reading time). */
+  /** At least this many seconds on screen at 1× (default: the narration's length, else reading time). */
   seconds?: number
-  /** Played lessons: the step's key parameters (sliders, choices); touching them pauses. */
+  /** The step's key parameters (sliders, choices); touching them pauses. */
   params?: (ctx: StepCtx<S, C>) => React.ReactNode
-  /** The longer explanation (step-by-step lessons; tucked under 「多说两句」 in played ones). */
+  /** The longer explanation (step-by-step lessons; in played ones, the knowledge beside the view under 「多说两句」). */
   body?: React.ReactNode
   task?: { label: React.ReactNode; done: (s: S) => boolean }
   extra?: (ctx: StepCtx<S, C>) => React.ReactNode
@@ -64,11 +68,9 @@ export type LessonDef<S = unknown, C extends LessonController<S> = LessonControl
   title: string
   create: (v: Viewer, emit: (s: S) => void) => C
   steps: StepDef<S, C>[]
-  /** @deprecated No longer shown (quizzes were taken out); rewrite into the idea card's checks, then delete. */
-  quiz?: QuizItem[]
   takeaways: string[]
-  /** 思路卡: required for played lessons. */
-  idea?: Idea
+  /** 思路卡: the order to build it in, how to ask an agent for it, what to check in what comes back. */
+  idea: Idea
   next?: { to: string; label: string; text: string }
   /** Floating overlay in the viewport (mode chips, mini feature tree…). */
   overlay?: (ctx: StepCtx<S, C>) => React.ReactNode

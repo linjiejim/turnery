@@ -77,6 +77,30 @@ const card: CardDef = {
         </ul>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为结构一样的 3 种长度，建 3 个文件就行，或者只建最长的、用的时候再切短。3 个文件改结构要改 3 遍；只建最长的，另外两个规格就没有模型可以出图和下料。做成一个模型的 3 个配置，改结构只改一处。</li>
+          <li>SOLIDWORKS 问作用于「此配置」还是「所有配置」时，以为选哪个结果都一样。只想改当前规格却选了「所有配置」，会把每个规格的这个尺寸都改成同一个值，整个系列就乱了。</li>
+          <li>以为配置越多越省事，只有一半特征相同的两个零件也做成一个模型的两个配置。配置适合「结构相同、尺寸不同」的系列；结构差得多，配置表里全是开关，谁也看不懂，改一个特征还可能影响另一个零件。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking three lengths of the same design can be three files, or that you can model only the longest and cut it short when needed. Three files means making every design change three times; model only the longest, and the other
+            two sizes have no model to make drawings from or to cut stock by. Make them three configurations of one model, and a design change happens in one place.
+          </li>
+          <li>
+            Thinking it makes no difference whether you answer “This configuration” or “All configurations” when SOLIDWORKS asks. If you only meant to change the current size, “All configurations” sets this dimension to the same value in
+            every size, and the whole series is wrong.
+          </li>
+          <li>
+            Thinking the more configurations, the less work, and making two parts that share only half their features into two configurations of one model. Configurations suit a series that is “same design, different sizes”; when the
+            designs differ a lot, the configuration table is all switches that nobody can follow, and changing one feature may affect the other part too.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -128,44 +152,6 @@ const card: CardDef = {
     ),
   },
   terms: { concepts: ["configuration", "parameter", "design-intent"] },
-  quiz: [
-    {
-      q: t("一个支架有 3 种长度，结构完全一样。最好怎么建？", "A bracket comes in 3 lengths with exactly the same design. What's the best way to model it?"),
-      options: byLocale(["建 3 个文件", "一个模型，3 个配置", "只建最长的，用的时候再切短"], ["Three files", "One model with 3 configurations", "Model only the longest one and cut it short when needed"]),
-      answer: 1,
-      explain: t(
-        "配置让 3 个规格共享同一套特征，改结构只改一处。3 个文件要改 3 遍；只建最长的，另外两个规格就没有模型可以出图和下料。",
-        "Configurations let the 3 sizes share one set of features, so a design change happens in one place. Three files means making every change three times; model only the longest, and the other two sizes have no model to make drawings from or to cut stock by.",
-      ),
-    },
-    {
-      q: t(
-        "在 SOLIDWORKS 里改一个尺寸，弹出「此配置 / 所有配置」。只想改当前这个规格，该选？",
-        "You change a dimension in SOLIDWORKS and it asks “This configuration / All configurations”. You only want to change the current size. Which do you pick?",
-      ),
-      options: byLocale(["此配置", "所有配置", "随便，结果一样"], ["This configuration", "All configurations", "Either, the result is the same"]),
-      answer: 0,
-      explain: t(
-        "选「所有配置」会把每个规格的这个尺寸都改成同一个值，整个系列就乱了。",
-        "“All configurations” sets this dimension to the same value in every size, and the whole series is wrong.",
-      ),
-    },
-    {
-      q: t(
-        "两个零件只有一半特征相同，另一半完全不同。适合做成一个模型的两个配置吗？",
-        "Two parts share only half their features; the other half is completely different. Should they be two configurations of one model?",
-      ),
-      options: byLocale(
-        ["适合，配置越多越省事", "不太适合：靠压缩大量特征变出另一个零件，难维护，不如分成两个模型", "必须用配置"],
-        ["Yes: the more configurations, the less work", "Not really: getting one part out of the other by suppressing lots of features is hard to maintain, so two models are better", "You have to use configurations"],
-      ),
-      answer: 1,
-      explain: t(
-        "配置适合「结构相同、尺寸不同」的系列。结构差得多，配置表里全是开关，谁也看不懂，改一个特征还可能影响另一个零件。",
-        "Configurations suit a series that is “same design, different sizes”. When the designs differ a lot, the configuration table is all switches that nobody can follow, and changing one feature may affect the other part too.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     ["结构相同、尺寸不同的一组零件，用一个模型的多个配置来管", "规格多了用表格：每行一个规格，每列一个参数或特征开关", "控制组合数量；改尺寸时看清是此配置还是所有配置"],
     [

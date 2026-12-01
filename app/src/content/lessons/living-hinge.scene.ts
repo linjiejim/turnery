@@ -13,6 +13,12 @@ import { LessonScene } from "./scene"
  * radius r = L / φ (a semicircle of R = L / π when closed); the outer fibre
  * stretches by ε = t / (2r) = t·φ / (2L). Simplified on purpose: real webs
  * bend unevenly and PP goes far past yield, which is the point of PP.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * from scratch, the demo moves (foldTo, runCycles, playFill, flexWarm, thickTo) are tweens that check
+ * `gen` so a step left behind never writes into this one, and the learner's setters cancel the demo of
+ * the same value. Turned past the rules of thumb (a rigid plastic, a gate that sends the melt along the
+ * hinge or meets on it, no warm flex, a web thinner or thicker than every guide) the scene says what goes wrong.
  */
 
 export type Material = "PP" | "PE" | "ABS" | "PC" | "PS"
@@ -32,6 +38,10 @@ export const T_SOFT_MAX = 0.5
 /** Hinge (land) length: about 1.5 mm is typical; the band drawn green here is illustrative. */
 export const L_GUIDE: [number, number] = [1, 3]
 
+/** The hinge as moulded in this lesson: 0.3 mm thick, 1.5 mm long (Protolabs' suggestion). */
+export const T0 = 0.3
+export const L0 = 1.5
+
 export type Gate = "base" | "side" | "two"
 
 export type HingeState = {
@@ -47,12 +57,18 @@ export type HingeState = {
   gate: Gate
   /** Melt flow progress 0 … 1.2. */
   fill: number
+  /** Folded a few times straight out of the mould, while warm. */
   flexed: boolean
+  /** Step 4: the learner chose not to flex it out of the mould. */
+  flexSkipped: boolean
+  // What the learner tried themselves (kept across steps).
   closedOnce: boolean
-  triedStrain: boolean
   triedLong: boolean
   materialsRun: Material[]
   gatesRun: Gate[]
+  triedSkip: boolean
+  triedThin: boolean
+  triedThick: boolean
 }
 
 /** Strain of the outer fibre at fold angle phi, %. */
@@ -61,6 +77,8 @@ export const strainAt = (t: number, L: number, phi: number) => ((t * phi) / (2 *
 export const strain180 = (t: number, L: number) => strainAt(t, L, Math.PI)
 /** The hinge length a stiff plastic would need to stay under its repeated-use strain at 180°. */
 export const lengthFor = (t: number, limitPct: number) => (Math.PI * t) / (2 * (limitPct / 100))
+/** Long enough to keep a rigid plastic under its repeated-use strain: by then it's a spring strip, not a hinge. */
+export const springStrip = (s: Pick<HingeState, "t" | "L">) => strain180(s.t, s.L) <= PC_REPEAT
 
 export type Check = "good" | "warn" | "bad"
 export const thicknessCheck = (t: number): Check => (t >= T_GUIDE[0] - 1e-9 && t <= T_GUIDE[1] + 1e-9 ? "good" : t > T_GUIDE[1] && t <= T_SOFT_MAX + 1e-9 ? "warn" : "bad")
@@ -121,20 +139,29 @@ function webGeo(L: number, t: number, phi: number, zh: number, n = 28) {
 const initial = (): HingeState => ({
   step: 0,
   phi: 0,
-  t: 0.3,
-  L: 1.5,
+  t: T0,
+  L: L0,
   material: "PP",
   cycles: 0,
   cracked: false,
   gate: "side",
   fill: 0,
   flexed: false,
+  flexSkipped: false,
   closedOnce: false,
-  triedStrain: false,
   triedLong: false,
   materialsRun: [],
   gatesRun: [],
+  triedSkip: false,
+  triedThin: false,
+  triedThick: false,
 })
+
+/** The demo tweens; entering a step cancels them, and the learner's own change cancels its own. */
+const TAGS = ["fold", "cycles", "melt", "flex", "thick"]
+const WARN = "border-destructive text-destructive font-sans"
+const CAUTION = "border-warning text-warning font-sans"
+const GOOD = "border-success text-success font-sans"
 
 export class LivingHingeScene extends LessonScene<HingeState> {
   private base = new THREE.Group()
@@ -149,6 +176,10 @@ export class LivingHingeScene extends LessonScene<HingeState> {
   private gateMat = new THREE.MeshBasicMaterial()
   private builtL = NaN
   private meltTimes: number[] = []
+  /** Bumped on every enter(): a tween of the step before must not write into this one. */
+  private gen = 0
+  /** Bumped by every flex run or skip: only the latest one may mark the hinge flexed. */
+  private flexToken = 0
 
   constructor(v: Viewer, emit: (s: HingeState) => void) {
     super(v, emit, initial())
@@ -160,68 +191,90 @@ export class LivingHingeScene extends LessonScene<HingeState> {
   }
 
   enter(step: number) {
-    for (const tag of ["fold", "cycles", "melt", "flex"]) this.v.tweens.cancel(tag)
-    const patch: Partial<HingeState> = { step, cycles: 0, cracked: false }
-    if (step === 0) Object.assign(patch, { phi: 0, t: 0.3, L: 1.5, material: "PP" })
-    if (step === 1) Object.assign(patch, { phi: Math.PI, t: 0.3, L: 1.5, material: "PP" })
-    if (step === 2) Object.assign(patch, { phi: 0, t: 0.3, L: 1.5, material: "ABS" })
-    if (step === 3) Object.assign(patch, { phi: 0, t: 0.3, L: 1.5, material: "PP", gate: "side", fill: 1.2 })
-    if (step === 4) Object.assign(patch, { phi: 0, material: "PP", flexed: false })
-    if (step === 4 && this.state.gatesRun.length === 0) patch.gate = "base"
-    this.set(patch)
-    const v = this.v
-    const zh = H - this.state.L / Math.PI
-    if (step === 0) v.flyTo(V(70, -95, 92), V(-8, 14, 4), 900)
-    else if (step === 1) v.setView("right", { target: V(WX / 2, 0.2, zh + 0.5), distance: 15 })
-    else if (step === 2) v.flyTo(V(85, -40, 70), V(-4, 6, 8), 900)
-    else if (step === 3) v.setView("top", { target: V(-14, this.state.L / 2, 0), distance: 165 })
-    else v.flyTo(V(58, 40, 42), V(-6, 2, zh - 2), 900)
-  }
-
-  // ------------------------------------------------------------ actions
-
-  setPhi(phi: number) {
-    const p = Math.max(0, Math.min(Math.PI, phi))
-    this.set({ phi: p, closedOnce: this.state.closedOnce || p > Math.PI * 0.97 })
-  }
-
-  playFold() {
-    const from = this.state.phi
-    const to = from > Math.PI / 2 ? 0 : Math.PI
-    this.v.tweens.run(1300, (k) => this.setPhi(from + (to - from) * k), { tag: "fold" })
-  }
-
-  setT(t: number) {
-    this.set({ t, triedStrain: this.state.triedStrain || this.state.step === 1 })
-  }
-
-  setL(L: number) {
+    // The step's starting point, rebuilt from scratch (the lesson is played: it can jump back as well as on).
+    this.gen++
+    for (const tag of TAGS) this.v.tweens.cancel(tag)
     const s = this.state
-    this.set({ L, triedStrain: s.triedStrain || s.step === 1, triedLong: s.triedLong || (s.step === 1 && strain180(s.t, L) <= PC_REPEAT) })
+    const next: HingeState = {
+      ...initial(),
+      step,
+      closedOnce: s.closedOnce,
+      triedLong: s.triedLong,
+      materialsRun: s.materialsRun,
+      gatesRun: s.gatesRun,
+      triedSkip: s.triedSkip,
+      triedThin: s.triedThin,
+      triedThick: s.triedThick,
+    }
+    // Step 3 ends on the gate that sends the melt across the hinge; step 4 flexes it warm.
+    if (step >= 4) next.gate = "base"
+    if (step >= 5) next.flexed = true
+    this.set(next)
+    const v = this.v
+    const zh = H - L0 / Math.PI
+    if (step === 0) v.flyTo(V(70, -95, 92), V(-8, 14, 4), 900)
+    else if (step === 1) this.hingeView(60, 900)
+    else if (step === 2) v.flyTo(V(85, -40, 70), V(-4, 6, 8), 900)
+    else if (step === 3) v.fit(new THREE.Box3(V(-W / 2 - 8, -D - 4, 0), V(W / 2 + 8, L0 + D + 4, H)), { view: "top", padding: 0.95 })
+    else if (step === 4) v.flyTo(V(58, 40, 42), V(-6, 2, zh - 2), 900)
+    else this.closeUp(900)
   }
 
-  setMaterial(material: Material) {
-    this.v.tweens.cancel("cycles")
-    this.set({ material, cycles: 0, cracked: false, phi: 0 })
+  /** Step 1: look along the hinge line at the web's end face, from `dist` away. */
+  private hingeView(dist: number, ms: number) {
+    const target = V(WX / 2, this.state.L / Math.PI / 2, H)
+    this.v.flyTo(target.clone().add(V(dist, 0, 0)), target, ms)
+  }
+
+  /** Step 5: look along the hinge line at the web's end face, where its thickness and length show (further back for a longer one). */
+  private closeUp(ms: number) {
+    const L = this.state.L
+    const target = V(WX / 2, L / 2, H - L / Math.PI)
+    this.v.flyTo(target.clone().addScaledVector(V(1, 0, 0.12).normalize(), Math.max(13, L * 2.6 + 6)), target, ms)
+  }
+
+  // ------------------------------------------------------------ played (the step's demo)
+
+  /** Step 1: frame the bent web (further back for a longer hinge), keeping the direction it's seen from. */
+  zoomHinge(ms = 800) {
+    const R = this.state.L / Math.PI
+    const target = V(WX / 2, R / 2, H)
+    const dir = this.v.camera.position.clone().sub(this.v.controls.target).normalize()
+    this.v.flyTo(target.clone().addScaledVector(dir, Math.max(15, R * 9)), target, ms)
+  }
+
+  /** Fold the lid to `to` (radians). */
+  foldTo(to: number, ms = 1300) {
+    const g = this.gen
+    const from = this.state.phi
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ phi: from + (to - from) * k }), { tag: "fold" })
+  }
+
+  /** Thin or thicken the web to `to` mm. */
+  thickTo(to: number, ms = 700) {
+    const g = this.gen
+    const from = this.state.t
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ t: Math.round((from + (to - from) * k) * 100) / 100 }), { tag: "thick" })
   }
 
   /**
-   * Open and close ten times. PP and PE come through; the stiff plastics whiten on the first fold
-   * (past their strain limit) and crack a few cycles in (illustrative: the count depends on grade and design).
+   * Switch to `m`, then open and close ten times. PP and PE come through; the stiff plastics whiten on the
+   * first fold (past their strain limit) and crack a few cycles in (illustrative: the count depends on grade and design).
+   * `record`: the learner ran it (the 「试一试」 counts it).
    */
-  runCycles() {
-    const s = this.state
-    this.set({ cycles: 0, cracked: false, phi: 0 })
-    const m = s.material
+  runCycles(m: Material = this.state.material, record = false) {
+    const g = this.gen
+    this.v.tweens.cancel("cycles")
+    this.set({ material: m, cycles: 0, cracked: false, phi: 0 })
     const flexes = FLEXES(m)
     const total = 10
     const crackAt = 3
-    const seen = () => (this.state.materialsRun.includes(m) ? this.state.materialsRun : [...this.state.materialsRun, m])
+    const seen = () => (!record || this.state.materialsRun.includes(m) ? this.state.materialsRun : [...this.state.materialsRun, m])
     this.v.tweens
       .run(
         total * 520,
         (k) => {
-          if (this.state.cracked) return
+          if (g !== this.gen || this.state.cracked) return
           const c = k * total
           if (!flexes && c >= crackAt - 0.5) {
             this.set({ cracked: true, cycles: crackAt, phi: Math.PI * 0.62, materialsRun: seen() })
@@ -234,34 +287,80 @@ export class LivingHingeScene extends LessonScene<HingeState> {
         { tag: "cycles", ease: (x) => x },
       )
       .then(() => {
-        if (flexes && this.state.material === m && this.state.cycles >= total - 1) this.set({ cycles: total, phi: 0, materialsRun: seen() })
+        if (g === this.gen && flexes && this.state.material === m && this.state.cycles >= total - 1) this.set({ cycles: total, phi: 0, materialsRun: seen() })
       })
   }
 
-  setGate(gate: Gate) {
-    this.v.tweens.cancel("melt")
+  /** Fill the open cavity from `gate`. `record`: the learner ran it. */
+  playFill(gate: Gate = this.state.gate, record = false) {
+    const g = this.gen
     this.set({ gate, fill: 0 })
-  }
-
-  playFill(gate = this.state.gate) {
-    this.set({ gate, fill: 0 })
-    this.v.tweens.run(1800, (k) => this.set({ fill: k * 1.2 }), { tag: "melt", ease: (x) => x }).then(() => {
-      if (this.state.fill >= 1.2 && !this.state.gatesRun.includes(gate)) this.set({ gatesRun: [...this.state.gatesRun, gate] })
+    this.v.tweens.run(1800, (k) => g === this.gen && this.set({ fill: k * 1.2 }), { tag: "melt", ease: (x) => x }).then(() => {
+      const s = this.state
+      if (g !== this.gen || !record || s.gate !== gate || s.fill < 1.2 || s.gatesRun.includes(gate)) return
+      this.set({ gatesRun: [...s.gatesRun, gate] })
     })
   }
 
   /** Fold it a few times straight out of the mould, while it's warm. */
   flexWarm() {
-    this.v.tweens.run(
-      2400,
-      (k) => {
-        const c = k * 3
-        const phase = c - Math.floor(c)
-        this.state.phi = k >= 1 ? 0 : Math.PI * 0.95 * (phase < 0.5 ? phase * 2 : 2 - phase * 2)
-        this.render()
-      },
-      { tag: "flex", ease: (x) => x },
-    ).then(() => this.set({ phi: 0, flexed: true }))
+    const g = this.gen
+    const token = ++this.flexToken
+    this.set({ flexed: false, flexSkipped: false, phi: 0 })
+    this.v.tweens
+      .run(
+        2400,
+        (k) => {
+          if (g !== this.gen) return
+          const c = k * 3
+          const phase = c - Math.floor(c)
+          this.set({ phi: k >= 1 ? 0 : Math.PI * 0.95 * (phase < 0.5 ? phase * 2 : 2 - phase * 2) })
+        },
+        { tag: "flex", ease: (x) => x },
+      )
+      .then(() => {
+        if (g === this.gen && token === this.flexToken) this.set({ phi: 0, flexed: true })
+      })
+  }
+
+  // ------------------------------------------------------------ actions (the learner's)
+
+  /** The fold angle (the slider, or the dot on the lid): a demo still folding it stops. */
+  setPhi(phi: number) {
+    this.v.tweens.cancel("fold")
+    const p = Math.max(0, Math.min(Math.PI, phi))
+    this.set({ phi: p, closedOnce: this.state.closedOnce || p > Math.PI * 0.97 })
+  }
+
+  setT(t: number) {
+    this.v.tweens.cancel("thick")
+    const s = this.state
+    this.set({ t, triedThin: s.triedThin || (s.step === 5 && t < T_GUIDE[0]), triedThick: s.triedThick || (s.step === 5 && t > T_SOFT_MAX) })
+  }
+
+  setL(L: number) {
+    const s = this.state
+    this.set({ L, triedLong: s.triedLong || (s.step === 1 && springStrip({ t: s.t, L })) })
+    if (s.step === 1) this.zoomHinge(300)
+    if (s.step === 5) this.closeUp(300)
+  }
+
+  /** Pick a material and run it through ten cycles. */
+  tryMaterial(m: Material) {
+    this.runCycles(m, true)
+  }
+
+  /** Pick a gate and fill the cavity from it. */
+  tryGate(gate: Gate) {
+    this.playFill(gate, true)
+  }
+
+  /** Flex it warm out of the mould, or leave it unflexed. */
+  setFlex(warm: boolean) {
+    if (warm) return this.flexWarm()
+    this.flexToken++
+    this.v.tweens.cancel("flex")
+    this.set({ flexed: false, flexSkipped: true, phi: 0, triedSkip: true })
   }
 
   // ------------------------------------------------------------ rendering
@@ -296,15 +395,17 @@ export class LivingHingeScene extends LessonScene<HingeState> {
     this.lid.position.set(0, ey - pivot.y, ez - pivot.z)
     this.handle.visible = s.step === 0
 
-    // Web colour: its state for this material and this fold.
+    // Web colour: how this web fares in this step.
     const eps = strainAt(s.t, s.L, s.phi)
-    const flexes = FLEXES(s.material)
     let tone: THREE.Color = tk.highlight
-    if (s.step >= 2) {
-      if (!flexes) tone = s.cracked ? tk.bad : eps > PC_REPEAT ? tk.warn : tk.good
-      else tone = s.step === 4 && thicknessCheck(s.t) !== "good" ? tk.warn : tk.good
+    if (s.step === 2 || s.step === 3) {
+      if (FLEXES(s.material)) tone = tk.good
+      else tone = s.cracked ? tk.bad : eps > PC_REPEAT ? tk.paper.clone().lerp(tk.warn, 0.55) : tk.good
+    } else if (s.step === 4) tone = s.flexSkipped ? tk.warn : s.flexed ? tk.good : tk.highlight
+    else if (s.step === 5) {
+      const c = thicknessCheck(s.t)
+      tone = c === "bad" ? tk.bad : c === "warn" || lengthCheck(s.L) !== "good" ? tk.warn : tk.good
     }
-    if (!flexes && s.step >= 2 && eps > PC_REPEAT && !s.cracked) tone = tk.paper.clone().lerp(tk.warn, 0.55)
     this.webMat.color.copy(tone)
     this.clear(this.web)
     const webMesh = new THREE.Mesh(geo, this.webMat)
@@ -336,12 +437,9 @@ export class LivingHingeScene extends LessonScene<HingeState> {
     if (s.step === 1 && s.phi > 0.5) {
       // The outer fibre (stretched) and the inner one (squashed), drawn on the web's end face.
       const outer: THREE.Vector3[] = []
-      const inner: THREE.Vector3[] = []
       for (let i = 0; i <= 24; i++) {
         const [oy, oz] = g.at((s.L * i) / 24, s.t / 2)
-        const [iy, iz] = g.at((s.L * i) / 24, -s.t / 2)
         outer.push(V(x, oy, oz))
-        inner.push(V(x, iy, iz))
       }
       n.add(line(outer, kit.sketch))
       const [my, mz] = g.at(s.L / 2, s.t / 2)
@@ -350,20 +448,41 @@ export class LivingHingeScene extends LessonScene<HingeState> {
       n.add(label(t("内侧被压短", "Inside squashed"), V(x, ny - 1.3, nz + 0.9), "font-sans"))
       const r = s.L / s.phi
       n.add(label(t(`弯曲半径 R ≈ ${r.toFixed(2)} mm`, `Bend radius R ≈ ${r.toFixed(2)} mm`), V(x, my + 1.4, g.zh + 2.2), "font-sans"))
+      if (springStrip(s))
+        n.add(
+          label(
+            t(`长 ${s.L.toFixed(1)} mm 才压到 ${PC_REPEAT}%：成了弹簧片，盖子会晃`, `${s.L.toFixed(1)} mm long to get under ${PC_REPEAT}%: a spring strip, and the lid flops`),
+            V(x, my + 1.4, H + s.L / Math.PI + 2.5),
+            WARN,
+          ),
+        )
     }
     if (s.step === 2 && !FLEXES(s.material)) {
-      if (s.cracked) n.add(label(t("发白，几次后开裂（示意）", "Whitened, then cracked after a few folds (illustrative)"), V(0, 0, H + 6), "border-destructive text-destructive font-sans"))
-      else if (g.eps > PC_REPEAT) n.add(label(t("超过允许应变：发白", "Past the allowable strain: whitening"), V(0, 0, H + 6), "border-warning text-warning font-sans"))
+      if (s.cracked) n.add(label(t("发白，几次后开裂（示意）", "Whitened, then cracked after a few folds (illustrative)"), V(0, 0, H + 6), WARN))
+      else if (g.eps > PC_REPEAT) n.add(label(t("超过允许应变：发白", "Past the allowable strain: whitening"), V(0, 0, H + 6), CAUTION))
     }
-    if (s.step === 2 && FLEXES(s.material) && s.cycles > 0)
-      n.add(label(t(`开合 ${s.cycles} 次：完好`, `${s.cycles} cycles: intact`), V(0, 0, H + 6), "border-success text-success font-sans"))
+    if (s.step === 2 && FLEXES(s.material) && s.cycles > 0) n.add(label(t(`开合 ${s.cycles} 次：完好`, `${s.cycles} cycles: intact`), V(0, 0, H + 6), GOOD))
     if (s.step === 4) {
-      n.add(label(t(`厚 ${s.t.toFixed(2)} · 长 ${s.L.toFixed(1)} mm`, `${s.t.toFixed(2)} thick · ${s.L.toFixed(1)} mm long`), V(WX / 2 - 2, s.L / 2, H + 1.5)))
-      if (s.flexed) n.add(label(t("出模后折过：分子沿弯折方向拉开", "Flexed out of the mould: molecules drawn out across the fold"), V(-WX / 2 + 6, s.L / 2, H + 1.5), "border-success text-success font-sans"))
+      if (s.flexed) n.add(label(t("出模后折过：分子沿弯折方向拉开", "Flexed out of the mould: molecules drawn out across the fold"), V(-WX / 2 + 6, s.L / 2, H + 1.5), GOOD))
+      if (s.flexSkipped) n.add(label(t("没趁热折：取向没定型，寿命短得多", "Not flexed warm: the orientation never set, and it dies far sooner"), V(-WX / 2 + 6, s.L / 2, H + 1.5), WARN))
+    }
+    if (s.step === 5) {
+      const e = strain180(s.t, s.L).toFixed(0)
+      // Seen end-on from close by: the size under the web, what goes wrong over it.
+      const x = WX / 2 + 0.05
+      n.add(label(t(`厚 ${s.t.toFixed(2)} · 长 ${s.L.toFixed(1)} mm`, `${s.t.toFixed(2)} thick · ${s.L.toFixed(1)} mm long`), V(x, s.L / 2, g.zh - 1.3)))
+      const tc = thicknessCheck(s.t)
+      const at = (row: number) => V(x, s.L / 2, g.zh + 1.3 + row * 0.75)
+      if (tc === "bad" && s.t < T_GUIDE[0]) n.add(label(t("太薄：料挤不过去，会缺料、会撕", "Too thin: the melt can't get through; short shots and tearing"), at(0), WARN))
+      if (tc === "bad" && s.t > T_SOFT_MAX) n.add(label(t(`太厚：外侧拉长 ${e}%，取向差，寿命短`, `Too thick: the outside stretches ${e}%, orients badly, dies early`), at(0), WARN))
+      if (tc === "warn") n.add(label(t("偏厚：取向不够，寿命下降", "On the thick side: less orientation, shorter life"), at(0), CAUTION))
+      const row = tc === "good" ? 0 : 1
+      if (s.L < L_GUIDE[0]) n.add(label(t(`太短：弯曲集中，外侧拉长 ${e}%`, `Too short: the bend concentrates, the outside stretches ${e}%`), at(row), CAUTION))
+      if (s.L > L_GUIDE[1]) n.add(label(t("偏长：盖子容易晃、对不齐", "On the long side: the lid wobbles and misaligns"), at(row), CAUTION))
     }
   }
 
-  /** Step 4: the melt front over the open part, seen from above, and what it leaves at the hinge. */
+  /** Step 3: the melt front over the open part, seen from above, and what it leaves at the hinge. */
   private renderFlow(s: HingeState) {
     this.clear(this.flow)
     if (s.step !== 3) return
@@ -394,16 +513,17 @@ export class LivingHingeScene extends LessonScene<HingeState> {
         this.meltTimes.push(time((x0 + x1) / 2, (y0 + y1) / 2))
       }
     }
-    const g = new THREE.BufferGeometry()
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
     // Only the cells the melt has reached are drawn.
     const keep: number[] = []
     for (let c = 0; c < this.meltTimes.length; c++) if (this.meltTimes[c] <= s.fill) keep.push(...pos.slice(c * 18, c * 18 + 18))
-    g.setAttribute("position", new THREE.Float32BufferAttribute(keep, 3))
-    const col = new Float32Array(keep.length)
-    for (let k = 0; k < keep.length / 3; k++) col.set([tk.highlight.r, tk.highlight.g, tk.highlight.b], k * 3)
-    g.setAttribute("color", new THREE.BufferAttribute(col, 3))
-    this.flow.add(new THREE.Mesh(g, this.meltMat))
+    if (keep.length) {
+      const g = new THREE.BufferGeometry()
+      g.setAttribute("position", new THREE.Float32BufferAttribute(keep, 3))
+      const col = new Float32Array(keep.length)
+      for (let k = 0; k < keep.length / 3; k++) col.set([tk.highlight.r, tk.highlight.g, tk.highlight.b], k * 3)
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3))
+      this.flow.add(new THREE.Mesh(g, this.meltMat))
+    }
 
     // Gates.
     const plain = "border-transparent bg-transparent font-sans text-muted-foreground"
@@ -426,16 +546,16 @@ export class LivingHingeScene extends LessonScene<HingeState> {
     const zz = z + 0.3
     if (s.gate === "base") {
       for (let x = -WX / 2 + 3; x <= WX / 2 - 3; x += 4) this.flow.add(line([V(x, -2.2, zz), V(x, s.L + 2.2, zz)], kit.sketchDefined))
-      this.flow.add(label(t("料横穿铰链：取向跨过折痕", "Melt crosses the hinge: orientation runs across the fold"), V(0, s.L + D + 6, z), "border-success text-success font-sans"))
+      this.flow.add(label(t("料横穿铰链：取向跨过折痕", "Melt crosses the hinge: orientation runs across the fold"), V(0, s.L + D / 2, zz), GOOD))
     } else if (s.gate === "side") {
       for (let k = 0; k < 3; k++) this.flow.add(line([V(-WX / 2 + 1, -1.2 + k * (s.L / 2 + 1.2), zz), V(WX / 2 - 1, -1.2 + k * (s.L / 2 + 1.2), zz)], kit.sketchDefined))
-      this.flow.add(label(t("料顺着铰链走：取向和折痕平行，容易沿折痕撕开", "Melt runs along the hinge: orientation parallel to the fold, so it splits along it"), V(0, s.L + D + 6, z), "border-warning text-warning font-sans"))
+      this.flow.add(label(t("料顺着铰链走：取向和折痕平行，容易沿折痕撕开", "Melt runs along the hinge: orientation parallel to the fold, so it splits along it"), V(0, s.L + D / 2, zz), WARN))
     } else {
       // The weld line: a zigzag along the middle of the hinge, where the two fronts met.
       const zig: THREE.Vector3[] = []
       for (let i = 0; i <= 32; i++) zig.push(V(-WX / 2 + (i * WX) / 32, s.L / 2 + (i % 2 ? 1 : -1), zz))
       this.flow.add(line(zig, kit.sketchDefined))
-      this.flow.add(label(t("两股料在铰链上相遇：熔接线，一折就裂", "Two fronts meet on the hinge: a weld line that cracks on the first fold"), V(0, s.L + D + 6, z), "border-destructive text-destructive font-sans"))
+      this.flow.add(label(t("两股料在铰链上相遇：熔接线，一折就裂", "Two fronts meet on the hinge: a weld line that cracks on the first fold"), V(0, s.L + D / 2, zz), WARN))
     }
   }
 
@@ -448,7 +568,6 @@ export class LivingHingeScene extends LessonScene<HingeState> {
       e.stopPropagation()
       el.setPointerCapture(e.pointerId)
       this.v.controls.enabled = false
-      this.v.tweens.cancel("fold")
       const plane = new THREE.Plane(V(1, 0, 0), -W / 2)
       const move = (ev: PointerEvent) => {
         const hit = this.v.rayOnPlane(ev, plane)
@@ -469,5 +588,12 @@ export class LivingHingeScene extends LessonScene<HingeState> {
       el.addEventListener("pointercancel", up)
     })
     return new CSS2DObject(el)
+  }
+
+  dispose() {
+    // Nothing still running may write back once the lesson is gone.
+    this.gen++
+    for (const tag of TAGS) this.v.tweens.cancel(tag)
+    super.dispose()
   }
 }

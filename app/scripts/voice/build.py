@@ -3,11 +3,11 @@
   set -a; source ~/.config/letpot-film/minimax.env; set +a
   python3 scripts/voice/build.py lesson sketch-to-solid
   python3 scripts/voice/build.py teardown mug
-  python3 scripts/voice/build.py --all          every played lesson and every part teardown
+  python3 scripts/voice/build.py --all          every played lesson and every teardown
 
 What is spoken is what the page shows (docs/specs/2026-11-30-lesson-playback.md → 配音):
   lesson    each step's `say` in src/content/lessons/<id>.tsx, the Chinese of its t("…", "…"), in step order
-  teardown  each feature's `why` in public/models/<id>/manifest.json
+  teardown  each feature's `why` in public/models/<id>/manifest.json; an assembly: each part's `note`, in assembly order
 A few symbols are said in words (mm → 毫米, ° → 度, …; SPOKEN below). Chinese only for now.
 
 Writes public/voice/<kind>/<id>/<step>-<hash>.zh.mp3 (trimmed, -16 LUFS, 48 kbps mono) and manifest.zh.json:
@@ -30,6 +30,7 @@ SPOKEN = [
     (r"\bmm\b", "毫米"),
     (r"(\d)\s*°", r"\1度"),
     ("×", "乘"),
+    ("π", "派"),
     ("Ø", "直径"),
     ("≥", "大于等于"),
     ("≤", "小于等于"),
@@ -59,8 +60,8 @@ def lesson_lines(lesson):
 
 def teardown_lines(model):
     m = json.load(open(os.path.join(ROOT, "public", "models", model, "manifest.json"), encoding="utf-8"))
-    if m.get("kind") != "part":
-        sys.exit(f"{model}: only part teardowns are played")
+    if m.get("kind") == "assembly":
+        return [p["note"] for p in sorted(m["parts"], key=lambda p: p["order"])]
     return [f["why"] for f in m["features"]]
 
 
@@ -130,16 +131,16 @@ def played_lessons():
     return sorted(f[:-4] for f in os.listdir(d) if f.endswith(".tsx") and re.search(r"\bsay:\s*t\(", open(os.path.join(d, f), encoding="utf-8").read()))
 
 
-def part_teardowns():
+def teardowns():
     idx = json.load(open(os.path.join(ROOT, "public", "models", "index.json"), encoding="utf-8"))
-    return sorted(k for k, v in idx.items() if v.get("kind") == "part")
+    return sorted(k for k, v in idx.items() if v.get("kind") in ("part", "assembly"))
 
 
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(__file__))
     args = sys.argv[1:]
     if args == ["--all"]:
-        jobs = [("lesson", x) for x in played_lessons()] + [("teardown", x) for x in part_teardowns()]
+        jobs = [("lesson", x) for x in played_lessons()] + [("teardown", x) for x in teardowns()]
     elif len(args) >= 2 and args[0] in ("lesson", "teardown"):
         jobs = [(args[0], x) for x in args[1:]]
     else:

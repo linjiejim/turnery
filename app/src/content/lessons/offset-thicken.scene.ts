@@ -14,6 +14,7 @@ import {
   SHOULDER_MID,
   distToPolyline,
   loops,
+  minRadiusAt,
   minRadiusTowards,
   offsetSection,
   outerSection,
@@ -27,6 +28,12 @@ import {
  * 5.2.4 「偏移与加厚」: the outer surface of a shell (a section of lines and arcs swept along Y, the
  * left shoulder tightening towards the front) offset by a wall thickness. The section at the front
  * shows the offset curve and its swallowtail loops; the surface shows where the offset folds.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * scratch, so the lesson can jump back as well as on. The demos (`thickenTo`, `r0To`, `cutTo`,
+ * `dirTo`, `analysisTo`, `separateTo`) carry the step's `gen` and tick nothing; the learner's own
+ * controls stop a demo still moving the same number and tick the 试一试. Wherever the section's
+ * offset crosses itself, a label says the thicken fails and why.
  */
 export type OffsetState = {
   step: number
@@ -36,6 +43,7 @@ export type OffsetState = {
   cut: number
   separate: boolean
   analysis: boolean
+  // What the learner did themselves (the 试一试 ticks); demos record nothing.
   dragged: boolean
   sawFold: boolean
   foundClean: boolean
@@ -45,10 +53,36 @@ export type OffsetState = {
 
 const NY = 30
 const fmt = (x: number) => (Math.round(x * 10) / 10).toString()
+const FAIL = "border-destructive text-destructive font-sans"
+/** Where 「燕尾」 moves the section to: the shoulder there (R 2.7) is looser than the 2.5 wall. */
+export const CLEAN_CUT = 15
+
+const initial = (): OffsetState => ({
+  step: 0,
+  d: 1,
+  dir: "in",
+  r0: 1.5,
+  cut: -HALF_L,
+  separate: false,
+  analysis: false,
+  dragged: false,
+  sawFold: false,
+  foundClean: false,
+  outFold: false,
+  checked: false,
+})
+
+/** Each step's wall at its start: the first starts thin, and its demo thickens it to 1 mm. */
+const START_D = [0.2, 1, 2.5, 3, 2.5, 2.5]
 
 /** Is the offset folding anywhere on the body? */
 export function folds(s: Pick<OffsetState, "d" | "dir" | "r0">) {
   return s.d > minRadiusTowards(s.r0, s.dir)
+}
+
+/** Does the thicken fail as it stands (an inside built on its own doesn't fold)? */
+export function fails(s: Pick<OffsetState, "d" | "dir" | "r0" | "separate">) {
+  return folds(s) && !(s.separate && s.dir === "in")
 }
 
 /** The wall at the left shoulder (thinnest point between the shoulder arc and the inside), at the section. */
@@ -58,104 +92,190 @@ export function shoulderWall(s: Pick<OffsetState, "d" | "r0" | "cut">) {
   return distToPolyline(outer[SHOULDER_MID].p, inner)
 }
 
+type Num = "d" | "r0" | "cut"
+
 export class OffsetScene extends LessonScene<OffsetState> {
   private body = new THREE.Group()
   private section = new THREE.Group()
   private handle: CSS2DObject
   private outerMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })
-  private innerMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0, side: THREE.DoubleSide })
+  /** Pushed further back than the outer surface while it lies under it: a thin wall mustn't show through. */
+  private innerMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0, side: THREE.DoubleSide, polygonOffset: true })
   private capMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false })
   private loopMat = new LineMaterial({ linewidth: 4, worldUnits: false })
   private innerLineMat = new LineMaterial({ linewidth: 2, worldUnits: false })
+  /** Bumped on every enter(): a demo of the step before must not write into this one. */
+  private gen = 0
 
   constructor(v: Viewer, emit: (s: OffsetState) => void) {
-    super(v, emit, {
-      step: 0,
-      d: 1,
-      dir: "in",
-      r0: 1.5,
-      cut: -HALF_L,
-      separate: false,
-      analysis: false,
-      dragged: false,
-      sawFold: false,
-      foundClean: false,
-      outFold: false,
-      checked: false,
-    })
+    super(v, emit, initial())
     v.setGrid(80, 10)
     this.handle = this.makeHandle()
     this.root.add(this.body, this.section, this.handle)
   }
 
   enter(step: number) {
+    // The step's starting point, rebuilt from scratch (played: it can jump back as well as on).
+    this.gen++
+    for (const k of ["d", "r0", "cut"] as const) this.v.tweens.cancel(k)
     const s = this.state
-    const patch: Partial<OffsetState> = { step, separate: false }
-    if (step !== 2) patch.cut = -HALF_L
-    if (step !== 3) patch.dir = "in"
-    if (step <= 1) Object.assign(patch, { d: 1, r0: 1.5 })
-    if (step === 2) Object.assign(patch, { d: Math.max(2.5, s.dir === "in" ? s.d : 2.5), r0: 1.5 })
-    if (step === 3) Object.assign(patch, { d: 3, dir: "in", r0: 1.5 })
-    if (step === 4) Object.assign(patch, { d: 2.5, r0: 1.5, analysis: false })
-    if (step === 5) Object.assign(patch, { d: 2.5, r0: 1.5, analysis: true })
-    if (step < 4) patch.analysis = false
-    this.set(patch)
+    this.set({
+      ...initial(),
+      step,
+      d: START_D[step] ?? 1,
+      // 「修法」 starts where 「抽壳」 left the check: on.
+      analysis: step === 5,
+      dragged: s.dragged,
+      sawFold: s.sawFold,
+      foundClean: s.foundClean,
+      outFold: s.outFold,
+      checked: s.checked,
+    })
     this.view(step)
   }
 
   private view(step: number) {
-    const v = this.v
-    const fly = (target: THREE.Vector3, dir: THREE.Vector3, dist: number) => v.flyTo(target.clone().addScaledVector(dir.clone().normalize(), dist), target, 850)
-    if (step === 0) fly(new THREE.Vector3(-6, -24, 12), new THREE.Vector3(-0.55, -1, 0.6), 215)
-    else if (step === 1 || step === 3) fly(new THREE.Vector3(0, -HALF_L, 14), new THREE.Vector3(-0.08, -1, 0.12), 200)
-    else if (step === 2) fly(new THREE.Vector3(-40, this.state.cut, 20.5), new THREE.Vector3(-0.1, -1, 0.08), 28)
-    else fly(new THREE.Vector3(-4, -14, 12), new THREE.Vector3(-0.7, -1, 0.75), 215)
+    const y = this.state.cut
+    const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1))
+    // The whole body; the front section with its labels (outward reaches 7 mm above it); the left shoulder close up.
+    if (step === 0) this.frame(box(-44, -HALF_L, -2, 44, HALF_L, 30), new THREE.Vector3(-0.55, -1, 0.6))
+    else if (step === 1) this.frame(box(-48, y, -2, 46, y, 41), new THREE.Vector3(-0.08, -1, 0.12))
+    else if (step === 3) this.frame(box(-50, y, -2, 50, y, 46), new THREE.Vector3(-0.08, -1, 0.12))
+    else if (step === 2) this.frame(box(-48, y, 14, -31, y, 30), new THREE.Vector3(-0.1, -1, 0.08))
+    else this.frame(box(-44, -HALF_L, -2, 44, HALF_L, 30), new THREE.Vector3(-0.7, -1, 0.75))
   }
 
-  // ------------------------------------------------------------ actions
-
-  setD(d: number, fromDrag = false) {
-    const patch: Partial<OffsetState> = { d: Math.round(Math.min(8, Math.max(0.2, d)) * 10) / 10 }
-    if (fromDrag) patch.dragged = true
-    this.update(patch)
+  /**
+   * Look along `dir` with the box in view, fitted to the view's shape (the course list open, a phone), with
+   * the bottom quarter kept clear for the subtitles and the play bar.
+   */
+  private frame(box: THREE.Box3, dir: THREE.Vector3) {
+    const cam = this.v.camera
+    const d = dir.clone().normalize()
+    const right = new THREE.Vector3(0, 0, 1).cross(d).normalize()
+    const up = d.clone().cross(right).normalize()
+    const c = box.getCenter(new THREE.Vector3())
+    let [u0, u1, v0, v1, near] = [Infinity, -Infinity, Infinity, -Infinity, 0]
+    for (const x of [box.min.x, box.max.x])
+      for (const y of [box.min.y, box.max.y])
+        for (const z of [box.min.z, box.max.z]) {
+          const p = new THREE.Vector3(x, y, z).sub(c)
+          u0 = Math.min(u0, p.dot(right))
+          u1 = Math.max(u1, p.dot(right))
+          v0 = Math.min(v0, p.dot(up))
+          v1 = Math.max(v1, p.dot(up))
+          near = Math.max(near, p.dot(d))
+        }
+    const w = u1 - u0
+    const h = v1 - v0
+    // A twentieth of the height free at the top (the chips), a quarter at the bottom.
+    const H = h / 0.7
+    const tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)
+    const tanH = tanV * cam.aspect
+    const dist = Math.max(H / 2 / tanV, (w * 1.08) / 2 / tanH) + near
+    const mid = c.clone().addScaledVector(right, (u0 + u1) / 2).addScaledVector(up, (v0 + v1) / 2)
+    const target = mid.addScaledVector(up, h / 2 + 0.05 * H - H / 2)
+    this.v.flyTo(target.clone().addScaledVector(d, dist), target, 850)
   }
 
-  setDir(dir: Dir) {
-    this.update({ dir, separate: dir === "out" ? false : this.state.separate })
+  // ------------------------------------------------------------ played (demos record nothing)
+
+  /** Played: the wall grows (or thins) to `d`. `learner` for the 先猜再看 reveal, which counts as the learner's. */
+  thickenTo(d: number, ms = 900, learner = false) {
+    this.tweenTo("d", d, ms, learner)
   }
 
-  setR0(r0: number) {
-    this.update({ r0 })
+  /** Played: the outside shoulder radius turns to `r`. */
+  r0To(r: number, ms = 900) {
+    this.tweenTo("r0", r, ms)
   }
 
-  setCut(cut: number) {
+  /** Played: the section slides back along the body (the camera with it). */
+  cutTo(y: number, ms = 1400) {
+    this.tweenTo("cut", y, ms)
+  }
+
+  dirTo(dir: Dir) {
+    this.apply({ dir, separate: dir === "out" ? false : this.state.separate })
+  }
+
+  analysisTo(analysis: boolean) {
+    this.apply({ analysis })
+  }
+
+  separateTo(separate: boolean) {
+    this.apply({ separate })
+  }
+
+  private tweenTo(key: Num, to: number, ms: number, learner = false) {
+    const g = this.gen
+    const from = this.state[key]
+    if (from === to) return
+    this.v.tweens.run(
+      ms,
+      (k) => {
+        if (g !== this.gen) return
+        const patch = this.num(key, from + (to - from) * k)
+        if (learner) this.learn(patch)
+        else this.apply(patch)
+      },
+      { tag: key },
+    )
+  }
+
+  /** A number as the state keeps it (the wall to 0.1 mm); moving the section moves the camera along with it. */
+  private num(key: Num, x: number): Partial<OffsetState> {
+    if (key === "d") return { d: Math.round(Math.min(8, Math.max(0.2, x)) * 10) / 10 }
+    if (key === "r0") return { r0: Math.round(x * 10) / 10 }
     // Keep the section framed: the camera slides along Y with it.
-    const dy = cut - this.state.cut
+    const dy = x - this.state.cut
     this.v.tweens.cancel("camera")
     this.v.camera.position.y += dy
     this.v.controls.target.y += dy
-    this.update({ cut })
+    return { cut: x }
+  }
+
+  // ------------------------------------------------------------ the learner's controls
+
+  setD(d: number, fromDrag = false) {
+    this.v.tweens.cancel("d")
+    this.learn({ ...this.num("d", d), ...(fromDrag ? { dragged: true } : {}) })
+  }
+
+  setDir(dir: Dir) {
+    this.learn({ dir, separate: dir === "out" ? false : this.state.separate })
+  }
+
+  setR0(r0: number) {
+    this.v.tweens.cancel("r0")
+    this.learn({ r0 })
+  }
+
+  setCut(cut: number) {
+    this.v.tweens.cancel("cut")
+    this.learn(this.num("cut", cut))
   }
 
   setSeparate(separate: boolean) {
-    this.update({ separate })
+    this.learn({ separate })
   }
 
   setAnalysis(analysis: boolean) {
-    this.update({ analysis })
+    this.learn({ analysis })
   }
 
-  /** The predict reveal: thicken the wall past the shoulder radius. */
-  thickenTo(to: number) {
-    const from = this.state.d
-    this.v.tweens.run(900, (k) => this.setD(from + (to - from) * k), { tag: "thicken" })
+  /** A demo's change: drawn, nothing ticked. */
+  private apply(patch: Partial<OffsetState>) {
+    this.set(patch)
   }
 
-  private update(patch: Partial<OffsetState>) {
+  /** The learner's change: ticked off where it does what the step's 试一试 asks. */
+  private learn(patch: Partial<OffsetState>) {
     const next = { ...this.state, ...patch }
     const f = folds(next)
     if (f) patch.sawFold = true
-    if (next.step === 2 && f && next.dir === "in" && shoulderR(next.r0, next.cut) > next.d) patch.foundClean = true
+    // 燕尾: a wall of 3 mm or more, and a section back where the shoulder is looser than it.
+    if (next.step === 2 && f && next.dir === "in" && next.d >= 2.95 && shoulderR(next.r0, next.cut) > next.d) patch.foundClean = true
     if (next.step === 3 && next.dir === "out" && f) patch.outFold = true
     if (next.step === 4 && next.analysis && !f && next.d >= minRadiusTowards(next.r0, "in") - 0.6) patch.checked = true
     this.set(patch)
@@ -170,6 +290,7 @@ export class OffsetScene extends LessonScene<OffsetState> {
     this.clear(this.body)
     this.clear(this.section)
     this.capMat.color.copy(tk.cut)
+    this.innerMat.polygonOffsetFactor = this.innerMat.polygonOffsetUnits = s.dir === "in" ? 3 : 0
     this.loopMat.color.copy(tk.bad)
     this.innerLineMat.color.copy(tk.sketch)
     this.loopMat.resolution.set(this.v.size.w, this.v.size.h)
@@ -237,7 +358,22 @@ export class OffsetScene extends LessonScene<OffsetState> {
       this.section.add(new THREE.Mesh(cap, this.capMat))
     }
 
-    // Normals as needles (step 1).
+    // What this section says: the offset crosses itself here (the thicken fails), or, looking for a clean
+    // section in 「燕尾」, that this one is clean.
+    const R = minRadiusAt(s.r0, s.cut, s.dir)
+    if (lp.length) {
+      // Clear of the radius labels: above the left shoulder close up (燕尾), else over the crowns, higher in the views from above.
+      const at = s.step === 2 ? new THREE.Vector3(-36.5, y0 - 0.3, 25.6) : new THREE.Vector3(s.dir === "in" ? -8 : 0, y0 - 0.3, s.step === 1 ? 40 : s.step === 3 ? 43 : 50)
+      this.section.add(
+        label(t(`壁厚 ${fmt(s.d)} > 半径 ${fmt(R)}：偏移自交，加厚失败`, `Wall ${fmt(s.d)} > R ${fmt(R)}: the offset crosses itself, the thicken fails`), at, FAIL),
+      )
+    } else if (s.step === 2 && !sep && folds(s)) {
+      this.section.add(
+        label(t(`这里半径 ${fmt(R)} > 壁厚 ${fmt(s.d)}：不打结`, `Here R ${fmt(R)} > wall ${fmt(s.d)}: no knot`), new THREE.Vector3(-36.5, y0 - 0.3, 25.6), "border-success text-success font-sans"),
+      )
+    }
+
+    // Normals as needles (the first step).
     if (s.step === 0) {
       const sgn = s.dir === "in" ? -1 : 1
       const seg: number[] = []

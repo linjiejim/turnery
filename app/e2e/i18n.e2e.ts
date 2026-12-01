@@ -39,11 +39,13 @@ test.describe("English pages", () => {
 
   test("/en/learn/lesson, card, teardown: the course itself is English", async ({ page }) => {
     await page.goto(`/en/learn/lesson/${LESSONS[0].id}`)
-    // The lesson's own panel (the section's contents are an aside too, now that lessons stay in the section).
-    const next = page.getByRole("button", { name: /^(Next|Skip for now)$/ })
-    await expect(next).toBeVisible({ timeout: 30_000 })
-    const text = page.locator("aside").filter({ has: next })
+    // The lesson's own panel beside the view (a played lesson: the step, its numbers, the knowledge behind it).
+    const text = page.getByRole("complementary", { name: "This step" })
+    await expect(text.getByText(/^Step 1 of \d+$/)).toBeVisible({ timeout: 30_000 })
     expect(await text.innerText(), "the lesson's text has no Chinese left").not.toMatch(CJK)
+    // The subtitles over the bar too (the step's words whole, before playing).
+    await page.getByRole("group", { name: "Playback" }).getByRole("button", { name: "Next step" }).click()
+    await expect(page.locator("[data-caption]")).not.toHaveText(CJK)
     await page.goto("/en/learn/card/0.1.4")
     await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(CJK)
     // Links to the sources keep the title of the page they cite (a Chinese help page stays Chinese).

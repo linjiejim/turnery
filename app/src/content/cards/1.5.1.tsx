@@ -79,6 +79,34 @@ const card: CardDef = {
         </ul>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>
+            外壳、盖子和支架都用电路板宽度 50，就在每个零件里各输入一次，或者只在外壳里输入、其他零件照着对齐。各输入一次，迟早有一个忘了改；照着对齐建立的是隐含的依赖，没人看得见。放进共享的参数表，三个零件都引用它。
+          </li>
+          <li>
+            以为在 SOLIDWORKS 里，两个零件复制粘贴同样的尺寸就算共用了。复制粘贴只是一次性的，之后两边各改各的；把方程式导出成文本文件并链接到外部文件后，它们只能在外部文件里改，改完所有链接它的零件和装配体都会更新。
+          </li>
+          <li>以为写了 A = B + 2、B = A − 2，软件会自动解出唯一的值。这是循环引用，软件会警告或拒绝，参数算不出来；挑一个做输入，另一个由它派生。</li>
+        </ul>,
+        <ul>
+          <li>
+            Typing the board width, 50, into the enclosure, the lid and the bracket separately, or typing it only in the enclosure and lining the other parts up with it. Type it into each part and sooner or later one gets forgotten;
+            lining parts up with another creates a hidden dependency that no one can see. Put it in a shared parameter table and have all three parts reference it.
+          </li>
+          <li>
+            Thinking two SOLIDWORKS parts share dimensions once you copy and paste the same ones into both. Copy and paste is a one-time thing: after that, each side changes on its own. Export the equations to a text file and link to
+            it: from then on they can only be edited in that external file, and after an edit every part and assembly linked to it updates.
+          </li>
+          <li>
+            Thinking that with A = B + 2 and B = A − 2 the software solves for a unique value. It's a circular reference: the software warns or refuses, and the parameters can't be computed. Pick one as the input and derive the other
+            from it.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -135,44 +163,6 @@ const card: CardDef = {
     after: 1,
   },
   terms: { concepts: ["parameter", "design-intent", "external-reference"] },
-  quiz: [
-    {
-      q: t("外壳、盖子和支架都要用到电路板宽度 50。最稳妥的做法是？", "The enclosure, the lid and the bracket all use the board width, 50. What is the safest approach?"),
-      options: byLocale(
-        ["每个零件里各输入一次 50", "放进一个共享的参数表，三个零件都引用它", "只在外壳里输入，其他零件照着对齐"],
-        ["Type 50 into each part separately", "Put it in a shared parameter table and have all three parts reference it", "Type it only in the enclosure and line the other parts up with it"],
-      ),
-      answer: 1,
-      explain: t(
-        "同一个数只存一份，改的时候就不会漏。各输入一次，迟早有一个忘了改；照着对齐建立的是隐含的依赖，没人看得见。",
-        "Store the number once and no part gets missed when it changes. Type it into each part and sooner or later one gets forgotten; lining parts up with another creates a hidden dependency that no one can see.",
-      ),
-    },
-    {
-      q: t("SOLIDWORKS 里，两个零件要共用同一组方程式，可以怎么做？", "In SOLIDWORKS, two parts need to share the same set of equations. How can you do it?"),
-      options: byLocale(
-        ["把方程式导出成文本文件，并链接到外部文件", "在两个零件里复制粘贴同样的尺寸", "把两个零件合并成一个文件"],
-        ["Export the equations to a text file and link to that external file", "Copy and paste the same dimensions into both parts", "Merge the two parts into one file"],
-      ),
-      answer: 0,
-      explain: t(
-        "链接之后，这些方程式只能在外部文件里改，改完所有链接它的零件和装配体都会更新。复制粘贴只是一次性的，之后两边各改各的。",
-        "Once linked, those equations can only be edited in the external file, and after an edit every part and assembly linked to it updates. Copy and paste is a one-time thing: after that, each side changes on its own.",
-      ),
-    },
-    {
-      q: t("参数 A = B + 2，同时 B = A − 2。会怎样？", "Parameter A = B + 2, and at the same time B = A − 2. What happens?"),
-      options: byLocale(
-        ["软件自动解出唯一的值", "这是循环引用，软件会警告或拒绝，参数算不出来", "A 和 B 都变成 0"],
-        ["The software solves for a unique value automatically", "It's a circular reference: the software warns or refuses, and the parameters can't be computed", "A and B both become 0"],
-      ),
-      answer: 1,
-      explain: t(
-        "参数要能从上游一路算下来。出现循环，说明还没想清楚谁决定谁：挑一个做输入，另一个由它派生。",
-        "Parameters have to compute straight down from upstream. A loop means you haven't decided which one drives the other: pick one as the input and derive the other from it.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "多个零件共用的数只存一份，放在全局变量或参数表里，各处引用",

@@ -61,6 +61,32 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>
+            以为内腔宽直接输入 54 也一样。外宽 60、壁厚 3 时确实是 54，可是把壁厚改成 4，写成 <code>Width - 2 * Wall</code> 的内腔宽自己变成 52（60 − 2 × 4），直接输入的 54 不会动，外宽、壁厚和内腔就对不上了。
+          </li>
+          <li>想显示一个由别的几何决定的距离，就加普通尺寸再删掉一个约束，或者在旁边写一行注释。删约束会改变设计意图，注释不会随几何更新；该用从动（参考）尺寸。</li>
+          <li>以为 Onshape 的变量是全局的，哪个特征都能用。「变量」也是特征列表里的一个特征，按顺序计算，只有排在它后面的特征能用；把变量放在列表最上面，后面所有特征都能用它。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking it's the same to type 54 straight in for the cavity width. With Width = 60 and Wall = 3 it is 54, but change Wall to 4 and a cavity width written as <code>Width - 2 * Wall</code> becomes 52 on its own (60 − 2
+            × 4). A typed-in 54 doesn't move, and the outer width, wall and cavity no longer agree.
+          </li>
+          <li>
+            Adding a normal dimension and then deleting a constraint, or writing a note next to it, to show a distance that other geometry determines. Deleting a constraint changes the design intent, and a note doesn't update with
+            the geometry. Use a driven (reference) dimension.
+          </li>
+          <li>
+            Thinking Onshape variables are global, so any feature can use them. Onshape's “Variable” is a feature in the Feature list too, and the list is computed in order, so only features after it can use it. Put the variable at
+            the top of the list and every feature after it can use it.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -137,50 +163,6 @@ const card: CardDef = {
     after: 1,
   },
   terms: { ops: ["sketch"], concepts: ["parameter", "design-intent", "fully-defined"] },
-  quiz: [
-    {
-      q: t(
-        "外宽 Width = 60，壁厚 Wall = 3，内腔宽写成 Width - 2 * Wall。把 Wall 改成 4，内腔宽变成多少？",
-        "The outer width is Width = 60, the wall is Wall = 3, and the cavity width is written as Width - 2 * Wall. You change Wall to 4. What is the cavity width now?",
-      ),
-      options: ["54", "52", "56"],
-      answer: 1,
-      explain: t(
-        "60 − 2 × 4 = 52。内腔宽是派生尺寸，自己跟着变。要是当初直接输入了 54，改壁厚后它不会动，外宽、壁厚和内腔就对不上了。",
-        "60 − 2 × 4 = 52. The cavity width is a derived dimension, so it follows on its own. Had you typed 54 straight in, it wouldn't move when the wall changes, and the outer width, wall and cavity would no longer agree.",
-      ),
-    },
-    {
-      q: t(
-        "想在草图上显示一个由其他几何决定的距离，又不让草图过定义，该怎么做？",
-        "You want to show a distance that other geometry determines on the sketch, without over-defining the sketch. What do you do?",
-      ),
-      options: byLocale(
-        ["加一个从动（参考）尺寸", "加一个普通尺寸，再删掉一个约束", "在旁边写一行注释文字"],
-        ["Add a driven (reference) dimension", "Add a normal dimension, then delete a constraint", "Write a note next to it"],
-      ),
-      answer: 0,
-      explain: t(
-        "从动尺寸只读不驱动，几何变了它跟着更新，不会和驱动尺寸打架。删约束会改变设计意图，注释文字不会随几何更新。",
-        "A driven dimension is read-only and drives nothing. It updates when the geometry changes and never fights the driving dimensions. Deleting a constraint changes the design intent, and a note doesn't update with the geometry.",
-      ),
-    },
-    {
-      q: t(
-        "在 Onshape 里，变量 #width 定义在特征列表的第 5 个位置。第 3 个特征能用它吗？",
-        "In Onshape, the variable #width is defined at position 5 in the Feature list. Can the third feature use it?",
-      ),
-      options: byLocale(
-        ["能，变量是全局的", "不能，变量也是特征，只有排在它后面的特征能用", "能，但要手动刷新"],
-        ["Yes, variables are global", "No: a variable is a feature too, and only features after it can use it", "Yes, but you have to refresh by hand"],
-      ),
-      answer: 1,
-      explain: t(
-        "Onshape 的「变量」是特征列表里的一个特征，按顺序计算。把变量放在列表最上面，后面所有特征都能用它。",
-        "Onshape's “Variable” is a feature in the Feature list, and the list is computed in order. Put the variable at the top of the list and every feature after it can use it.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "给关键尺寸起名字，其他尺寸写成公式：改一处，相关尺寸一起变",

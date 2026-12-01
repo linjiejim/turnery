@@ -88,6 +88,32 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为蓝牙音箱标着 IPX7，防尘等级就是最高的，或者一定也扛得住高压水枪冲。X 表示这一位没测，不是 0，也不是最高；7 是短时浸水试验（1 米、30 分钟），不包含喷水，同时满足喷水要求的产品会标成 IPX5/IPX7 这样。</li>
+          <li>
+            给 2 岁儿童的积木，一块小装饰件在拉力测试后掉了下来、能完全放进小零件试验器，却以为它本来连在大零件上，玩具整体合格，或者包装上印一句「小心误吞」就行。测试中掉下来的零件也算小零件，玩具不合格；给 3 岁以下儿童的玩具，警示语不能让它变成合格。
+          </li>
+          <li>以为卖到欧盟要先找欧盟的某个机构领一张 CE 证书，或者 CE 表示产品在欧洲制造。CE 是制造商对符合欧盟法规的声明，没有统一发证的机构，有些机构卖的「自愿证书」不能代替 CE 的程序；CE 也不表示产地或质量等级。</li>
+        </ul>,
+        <ul>
+          <li>
+            Reading IPX7 on a Bluetooth speaker as top-level dust protection, or as a sign that it's bound to survive a pressure washer too. X means that digit wasn't tested: not 0, and not the top level. 7 is temporary immersion (1 m, 30
+            minutes) and doesn't cover water jets; a product that also meets a jet requirement is marked like IPX5/IPX7.
+          </li>
+          <li>
+            Passing a building set for 2-year-olds when a small decoration comes off in the tension test and fits entirely into the small parts cylinder, because it started out attached to a large part, or because “choking hazard” is
+            printed on the box. Parts that come off during testing count as small parts too, so the toy fails; for a toy meant for children under 3, a warning label doesn't make it pass.
+          </li>
+          <li>
+            Thinking you first collect a CE certificate from an EU body before selling in the EU, or that CE means the product was made in Europe. CE is the manufacturer's statement that the product meets EU law; no central body issues it,
+            and the “voluntary certificates” some organizations sell can't replace the CE procedure. CE doesn't indicate origin or a quality level either.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -233,51 +259,6 @@ const card: CardDef = {
     ),
   },
   terms: {},
-  quiz: [
-    {
-      q: t("一款蓝牙音箱标着 IPX7。下面哪个说法对？", "A Bluetooth speaker is marked IPX7. Which statement is right?"),
-      options: byLocale(
-        ["它的防尘等级最高", "它经过了短时浸水试验（1 米、30 分钟）；防尘没有测，所以写 X", "它一定也扛得住高压水枪冲"],
-        ["Its dust protection is the highest level", "It passed temporary immersion (1 m, 30 minutes); dust wasn't tested, hence the X", "It's bound to survive a pressure washer too"],
-      ),
-      answer: 1,
-      explain: t(
-        "X 表示这一位没测，不是 0，也不是最高。7 是浸水试验，不包含喷水；同时满足喷水要求的产品会标成 IPX5/IPX7 这样。",
-        "X means that digit wasn't tested: not 0, and not the top level. 7 is an immersion test and doesn't cover water jets; a product that also meets a jet requirement is marked like IPX5/IPX7.",
-      ),
-    },
-    {
-      q: t(
-        "给 2 岁儿童的积木，有一块小装饰件在拉力测试后掉了下来，能完全放进小零件试验器。结论是？",
-        "In a building set for 2-year-olds, a small decoration comes off in the tension test and fits entirely into the small parts cylinder. What's the verdict?",
-      ),
-      options: byLocale(
-        ["装饰件本来连在大零件上，玩具整体合格", "不合格：测试中掉下来的零件也算小零件", "包装上印一句「小心误吞」就行"],
-        ["The decoration started out attached to a large part, so the toy passes", "It fails: parts that come off during testing count as small parts too", "Printing “choking hazard” on the box is enough"],
-      ),
-      answer: 1,
-      explain: t(
-        "16 CFR 1501 和 EN 71-1 都要求：模拟使用和滥用的测试之后，把脱落的零件逐个放进试验器检查。给 3 岁以下儿童的玩具，警示语不能让它变成合格。",
-        "Both 16 CFR 1501 and EN 71-1 require each part that comes off in the use-and-abuse tests to be checked in the cylinder. For a toy meant for children under 3, a warning label doesn't make it pass.",
-      ),
-    },
-    {
-      q: t("产品要卖到欧盟，需要加 CE 标志。下面哪个理解对？", "A product sold in the EU needs CE marking. Which understanding is right?"),
-      options: byLocale(
-        ["要先找欧盟的某个机构领一张 CE 证书", "制造商按适用的欧盟法规评估、准备技术文件、签署符合性声明；法规要求时才找公告机构", "CE 表示产品在欧洲制造"],
-        [
-          "You first collect a CE certificate from an EU body",
-          "The manufacturer assesses the product against the applicable EU laws, compiles the technical file and signs the declaration of conformity, involving a notified body only where the law requires",
-          "CE means the product was made in Europe",
-        ],
-      ),
-      answer: 1,
-      explain: t(
-        "CE 是制造商对符合欧盟法规的声明。没有统一发证的机构，有些机构卖的「自愿证书」不能代替 CE 的程序。CE 也不表示产地或质量等级。",
-        "CE is the manufacturer's statement that the product meets EU law. No central body issues it, and the “voluntary certificates” some organizations sell can't replace the CE procedure. CE doesn't indicate origin or a quality level either.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "先确认产品类别和目标市场，再列适用的法规和标准；方法标准管怎么测，产品标准管测到什么程度",

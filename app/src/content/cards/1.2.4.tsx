@@ -68,6 +68,30 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为画圆加拉伸切除做出的孔和孔特征几何上一样，孔特征只是操作快一点。差别不在几何，在制造语义：画圆切出来的孔只是一个圆柱面，出图时要手动补螺纹标注，改规格要一处处改。</li>
+          <li>想让 M6 内六角圆柱头螺钉的头不露出表面，选了锥形沉孔（埋头孔）。圆柱头螺钉配柱形沉孔；锥形沉孔配沉头螺钉，锪平只把表面锪平，藏不住螺钉头。</li>
+          <li>以为孔特征默认用装饰螺纹，是因为真实螺纹在工程图上画不出来。原因是加工和出图要的是规格，不是螺旋面：装饰螺纹让模型轻、算得快，规格照样记在特征里，出图按国标画法表示。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking a hole made from a sketched circle and an extruded cut is the same geometry as a hole feature, which is just a little quicker. The difference isn't in the geometry but in the manufacturing meaning: a hole cut from
+            a sketched circle is just a cylindrical face, so you have to add the thread callout to the drawing by hand, and a spec change means editing one place after another.
+          </li>
+          <li>
+            Choosing a countersink to keep the head of an M6 socket head cap screw from sticking out above the surface. A cap screw's head is a cylinder, so it takes a counterbore. A countersink is for countersunk screws, and a
+            spotface only flattens the surface and can't hide the screw head.
+          </li>
+          <li>
+            Thinking a hole feature uses a cosmetic thread by default because a real thread can't be shown on a drawing. The reason is that machining and drawings need the spec, not a helical surface: a cosmetic thread keeps the model
+            light and fast to compute, the spec is still stored in the feature, and the drawing shows it by the standard convention.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -143,55 +167,6 @@ const card: CardDef = {
     ),
   },
   terms: { ops: ["hole", "thread", "cut"] },
-  quiz: [
-    {
-      q: t(
-        "画圆加拉伸切除，和用孔特征做出的 M6 螺纹孔，几何上可以一模一样。孔特征多了什么？",
-        "An M6 tapped hole made from a sketched circle and an extruded cut can be geometrically identical to one made with a hole feature. What does the hole feature add?",
-      ),
-      options: byLocale(
-        ["什么也没多，只是操作快一点", "孔的规格：出图能自动标注，紧固件库能按它配螺钉，改规格时一起变", "更精确的圆柱面"],
-        [
-          "Nothing; it's just a little quicker to do",
-          "The hole's spec: the drawing can call it out automatically, the fastener library can fit a screw to it, and everything changes together when the spec changes",
-          "A more accurate cylindrical face",
-        ],
-      ),
-      answer: 1,
-      explain: t(
-        "差别不在几何，在制造语义。画圆切出来的孔只是一个圆柱面，出图时要手动补螺纹标注，改规格要一处处改。",
-        "The difference isn't in the geometry but in the manufacturing meaning. A hole cut from a sketched circle is just a cylindrical face: you have to add the thread callout to the drawing by hand, and a spec change means editing one place after another.",
-      ),
-    },
-    {
-      q: t(
-        "用 M6 内六角圆柱头螺钉，想让螺钉头不露出表面。该用哪种孔？",
-        "You're using an M6 socket head cap screw and want the head not to stick out above the surface. Which hole do you use?",
-      ),
-      options: byLocale(["锥形沉孔（埋头孔）", "柱形沉孔", "锪平"], ["Countersink", "Counterbore", "Spotface"]),
-      answer: 1,
-      explain: t(
-        "圆柱头螺钉的头是圆柱，配柱形沉孔（GB/T 152.3 里 M6 对应 Ø11、深 6.8）。锥形沉孔配沉头螺钉；锪平只把表面锪平，藏不住螺钉头。",
-        "A cap screw's head is a cylinder, so it takes a counterbore (Ø11, 6.8 deep for M6 in GB/T 152.3). A countersink is for countersunk screws; a spotface only flattens the surface and can't hide the screw head.",
-      ),
-    },
-    {
-      q: t("孔特征里的螺纹为什么默认用装饰螺纹？", "Why does a hole feature use a cosmetic thread by default?"),
-      options: byLocale(
-        ["真实螺纹在工程图上画不出来", "模型轻、算得快，规格照样记在特征里，出图按国标画法表示", "装饰螺纹的强度更高"],
-        [
-          "A real thread can't be shown on a drawing",
-          "The model stays light and fast to compute, the spec is still stored in the feature, and the drawing shows it by the standard convention",
-          "A cosmetic thread is stronger",
-        ],
-      ),
-      answer: 1,
-      explain: t(
-        "加工和出图要的是规格，不是螺旋面。真实牙型计算慢，只在 3D 打印螺纹或渲染时才值得建。",
-        "Machining and drawings need the spec, not a helical surface. A real thread form is slow to compute and only worth modeling for 3D-printed threads or renders.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "用孔特征，不要画圆再切：规格跟着孔走，出图、配螺钉、改规格都靠它",

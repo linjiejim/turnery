@@ -88,11 +88,11 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
   },
   "print-overhang": {
     title: "3D printing: overhangs and orientation",
-    gist: "Overhang angles and the 45° rule, turning the part to do without supports, why the bond between layers is the weakest, and designing slopes in place of overhanging faces.",
+    gist: "Overhang angles and the 45° rule, bridges held at both ends, turning the part to do without supports, why the bond between layers is the weakest, and designing slopes in place of overhanging faces.",
   },
   "sheet-metal-bend": {
     title: "Sheet metal: bends, K-factor and flat patterns",
-    gist: "The neutral axis and K-factor, bend allowance (BA) and flat length, bend lines on the flat pattern, bend reliefs and minimum flange length.",
+    gist: "The neutral axis and K-factor, the inside bend radius, bend allowance (BA) and flat length, bend lines on the flat pattern, bend reliefs, minimum flange length, and how far a hole must sit from a bend not to be pulled out of shape.",
   },
   "draft-analysis": {
     title: "Injection molding: draft and parting lines",
@@ -104,7 +104,7 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
   },
   "snap-fits": {
     title: "Snap fits: sizing a cantilever and molding it",
-    gist: "Live cantilever strain from ε = 1.5·t·y / L² with a strain-colored beam, the tapered beam, material limits and repeated assembly, lead versus return angle (self-locking), and a window under the hook so it can be molded.",
+    gist: "Live cantilever strain from ε = 1.5·t·y / L² with a strain-colored beam, the root fillet, the tapered beam, material limits and repeated assembly, lead versus return angle (self-locking), and a window under the hook so it can be molded.",
   },
 
   // T5
@@ -228,7 +228,7 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
   },
   "stiffness-ribs": {
     title: "A feel for stiffness: wall thickness and ribs",
-    gist: "A simply supported ABS panel under a center load: double the wall and deflection drops to 1/8 for twice the mass; ribs instead of thickness, running with the bending, height beating thickness; molded ribs 40–60 % of the wall and no taller than about 3 walls, or they sink and won't fill.",
+    gist: "A simply supported ABS panel under a center load: double the wall and deflection drops to 1/8 for twice the mass; ribs instead of thickness, running with the bending, height beating thickness; molded ribs 40–60 % of the wall, drafted, no taller than about 3 walls and at least 2 walls apart, or they sink, won't fill, and leave the mold steel too thin.",
   },
   seals: {
     title: "Seals and O-ring grooves",

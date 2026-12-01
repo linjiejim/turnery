@@ -93,6 +93,30 @@ const card: CardDef = {
         </p>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为俯视图在主视图上方。那是第三角画法；国标优先的第一角画法里，俯视图在主视图下方，左视图在右方。读图前先认投影符号。</li>
+          <li>看到对称的零件，从一个角开始画、两边分别标尺寸，或者建一半、复制过去再手动对齐。这样改一次就可能不再对称；让对称面落在基准面上，用两侧对称拉伸或镜像，改宽度时两边才会一起变。</li>
+          <li>建完只从几个角度截图，看像不像。更快的整体自查是核对尺寸后看体积或质量：它们对几何的任何遗漏都很敏感，认证考试就是这样判分的。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking the top view goes above the front view. That is third-angle projection; in the first-angle projection GB prefers, the top view goes below the front view and the left view to its right. Before you read a drawing,
+            find the projection symbol.
+          </li>
+          <li>
+            Seeing a symmetric part and starting from one corner with the two sides dimensioned separately, or modeling one half, copying it over and lining it up by hand. A single change can then leave the part no longer symmetric.
+            Put the plane of symmetry on a datum plane and use a mid-plane extrude or a mirror, so both sides change together when the width changes.
+          </li>
+          <li>
+            Finishing with a few screenshots from different angles to see whether it looks right. The faster check of the whole part is to check the dimensions, then the volume or mass: they are sensitive to anything missing from the
+            geometry, which is how certification exams grade.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -155,45 +179,6 @@ const card: CardDef = {
     after: 1,
   },
   terms: { ops: ["extrude", "mirror", "hole"], concepts: ["projection", "section", "datum", "design-intent"] },
-  quiz: [
-    {
-      q: t("按国标第一角画法，俯视图放在主视图的哪里？", "In first-angle projection as the GB standard prefers, where does the top view go relative to the front view?"),
-      options: byLocale(["下方", "上方", "右方"], ["Below it", "Above it", "To its right"]),
-      answer: 0,
-      explain: t(
-        "GB/T 14692 规定优先采用第一角画法，俯视图在主视图下方，左视图在右方。第三角画法正好相反，俯视图在上方。读图前先认投影符号。",
-        "GB/T 14692 prefers first-angle projection: the top view goes below the front view and the left view to its right. Third-angle projection is the other way around, with the top view above. Before you read a drawing, find the projection symbol.",
-      ),
-    },
-    {
-      q: t("一条细点画线穿过零件中间，两边尺寸相同。建模时最好怎么做？", "A thin chain line runs through the middle of the part, with the same dimensions on both sides. What is the best way to model it?"),
-      options: byLocale(
-        ["让这条线落在基准面上，用两侧对称拉伸或镜像", "从零件的一个角开始画，两边分别标尺寸", "先建一半，另一半复制过去再手动对齐"],
-        [
-          "Put that line on a datum plane and use a mid-plane extrude or a mirror",
-          "Start drawing from one corner of the part and dimension the two sides separately",
-          "Model one half first, then copy it over for the other half and line it up by hand",
-        ],
-      ),
-      answer: 0,
-      explain: t(
-        "细点画线是对称中心线。对称面落在基准面上，尺寸从它标起，改宽度时两边一起变，和图纸表达的意图一致。分别标尺寸或手动对齐，改一次就可能不再对称。",
-        "A thin chain line is a center line of symmetry. With the plane of symmetry on a datum plane and the dimensions measured from it, both sides change together when the width changes, as the drawing intends. Dimension the sides separately or line them up by hand, and a single change can leave the part no longer symmetric.",
-      ),
-    },
-    {
-      q: t("按图建好零件后，最快的整体自查办法是？", "You have modeled a part from a drawing. What is the fastest way to check the whole thing?"),
-      options: byLocale(
-        ["核对尺寸后，看体积或质量是否和给出的数一致", "从几个角度截图，看看像不像", "把所有尺寸改大一点再看"],
-        ["Check the dimensions, then see whether the volume or mass matches the given value", "Take screenshots from a few angles and see whether it looks right", "Make every dimension a bit larger and look again"],
-      ),
-      answer: 0,
-      explain: t(
-        "体积和质量对几何的任何遗漏都很敏感，认证考试就是这样判分的。差很多说明漏了特征或建反了，差一点多半是某个尺寸或材料设错。",
-        "Volume and mass are sensitive to anything missing from the geometry, which is how certification exams grade. Far off means a missing feature or something modeled flipped; slightly off usually means one dimension or the material is set wrong.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "先看标题栏和投影符号：国标优先第一角画法，英文图纸多用第三角",

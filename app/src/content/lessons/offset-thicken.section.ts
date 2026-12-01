@@ -187,9 +187,14 @@ export function distToPolyline(p: V2, pts: V2[]) {
   return best
 }
 
+/** Smallest radius on the side the offset goes to, in the section at y (inward: the convex arcs; outward: the groove). */
+export function minRadiusAt(r0: number, y: number, dir: Dir) {
+  return dir === "in" ? Math.min(shoulderR(r0, y), FIXED_R[0], FIXED_R[2], FIXED_R[3]) : FIXED_R[1]
+}
+
 /** Smallest radius on the side the offset goes to, over the whole body (the shoulder is tightest at the front). */
 export function minRadiusTowards(r0: number, dir: Dir) {
-  return dir === "in" ? Math.min(r0, 20, 10) : FIXED_R[1]
+  return minRadiusAt(r0, -HALF_L, dir)
 }
 
 /** Index of the left shoulder arc's middle sample, and of the line between shoulder and crown (for the handle). */

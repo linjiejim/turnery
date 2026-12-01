@@ -8,9 +8,9 @@ import type { Playback } from "./use-playback"
 const SPEEDS = [1, 1.5, 2, 0.5]
 
 /**
- * The play bar over the bottom of the view: previous, play / pause, next, one segment per step (the
- * one on screen fills as it plays; click or drag along them to jump), the 思路卡 at the end, the
- * speed. Space plays and pauses, ← → step (handled by the page).
+ * The play bar over the bottom of the view: previous, play / pause, next, one segment per step with
+ * its key term under it (the one on screen fills as it plays; click or drag along them to jump), the
+ * 思路卡 at the end, the speed. Space plays and pauses, ← → step (handled by the page).
  */
 export function Transport({
   pb,
@@ -20,7 +20,8 @@ export function Transport({
   className,
 }: {
   pb: Playback
-  steps: { title: string; failed?: boolean; disabled?: boolean }[]
+  /** `label`: the short term under the segment (the title when there is none). */
+  steps: { title: string; label?: string; failed?: boolean; disabled?: boolean }[]
   end?: string
   /** Narrated: the mute switch. */
   voice?: { muted: boolean; onMuted: (m: boolean) => void }
@@ -30,6 +31,26 @@ export function Transport({
   const fill = React.useRef<HTMLSpanElement>(null)
   const count = steps.length
   const last = end ? count : count - 1
+  // The labels show when every one fits its segment whole (a phone's narrow segments show none, rather than 「自…」).
+  const [labelled, setLabelled] = React.useState(false)
+  const labels = steps.map((s) => s.label ?? s.title).join("\u0000")
+  React.useEffect(() => {
+    const el = track.current
+    const pen = document.createElement("canvas").getContext("2d")
+    if (!el || !pen) return
+    const fit = () => {
+      const seg = el.querySelector<HTMLElement>("[data-seg]")
+      if (!seg) return setLabelled(false)
+      const size = getComputedStyle(document.documentElement).getPropertyValue("--text-caption").trim() || "12px"
+      pen.font = `500 ${size} ${getComputedStyle(el).fontFamily}`
+      const widest = Math.max(...labels.split("\u0000").map((l) => pen.measureText(l).width))
+      setLabelled(widest <= seg.clientWidth - 2)
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [labels])
 
   // The step on screen fills as it plays: straight on the element, every frame.
   React.useEffect(() => {
@@ -97,12 +118,24 @@ export function Transport({
             disabled={s.disabled}
             // The pointer is handled by the track (press and drag); this is the keyboard's way.
             onClick={(e) => e.detail === 0 && pb.goTo(i)}
-            className="group flex h-8 min-w-1 flex-1 items-center disabled:cursor-not-allowed"
+            className="group flex h-8 min-w-1 flex-1 flex-col justify-center gap-1 disabled:cursor-not-allowed"
           >
-            <span className={cn("relative block h-1.5 w-full overflow-hidden rounded-full", s.failed ? "bg-destructive/40" : "bg-input group-hover:bg-faint-foreground/50")}>
+            <span className={cn("relative block h-1.5 w-full shrink-0 overflow-hidden rounded-full", s.failed ? "bg-destructive/40" : "bg-input group-hover:bg-faint-foreground/50")}>
               {i < pb.step && <span className="absolute inset-0 bg-foreground/70" />}
               {i === pb.step && <span ref={fill} className="absolute inset-y-0 left-0 bg-primary" />}
             </span>
+            {labelled && (
+              <span
+                aria-hidden
+                data-seg-label
+                className={cn(
+                  "block w-full truncate text-center text-caption leading-none transition-colors duration-(--duration-fast)",
+                  s.failed ? "text-destructive" : i === pb.step && !pb.atEnd ? "font-medium text-foreground" : i < pb.step ? "text-muted-foreground" : "text-faint-foreground group-hover:text-muted-foreground",
+                )}
+              >
+                {s.label ?? s.title}
+              </span>
+            )}
           </button>
         ))}
         {end && (

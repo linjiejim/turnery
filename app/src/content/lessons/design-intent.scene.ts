@@ -9,10 +9,15 @@ import { DEFAULT_DIMS, HOLE, L0, PITCH0, THICK, WIDTH, X0, fmt, measure, type Bo
 
 /**
  * 1.1.5 「设计意图入门」: one cover plate with two bolt holes, dimensioned
- * three ways. The learner changes the length, mounts the plate on a base
- * (the holes must meet its tapped holes and the plate must sit centered),
- * swaps the base for one with a wider pitch, swaps the bolts for M6, and
- * finally pushes the length to its limits to see where each scheme breaks.
+ * three ways. The length changes, the plate is mounted on a base (the holes
+ * must meet its tapped holes and the plate must sit centered), the base is
+ * swapped for one with a wider pitch, the bolts for M6, and finally the
+ * length is pushed to its limits to see where each scheme breaks.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * scratch, so the lesson can jump back as well as on; the played methods (`showScheme`, `lengthTo`,
+ * `dimTo`, `boltTo`) act a step out without counting as the learner's own tries, and the learner's
+ * methods stop a demo still moving the same number.
  */
 export type IntentState = Dims & {
   step: number
@@ -48,100 +53,167 @@ export const measureOf = (s: IntentState) => measure({ ...s, basePitch: withBase
 const addOnce = <T,>(list: T[], x: T) => (list.includes(x) ? list : [...list, x])
 
 const BAD = "border-destructive text-destructive font-sans"
+/** Not broken, but not what the mounting asks for (the plate off center): the warning tone of the status chip. */
+const OFF = "border-warning text-warning font-sans"
 const FAINT = "border-transparent bg-transparent font-sans text-faint-foreground"
+
+const initial = (): IntentState => ({
+  step: 0,
+  scheme: "ends",
+  length: L0,
+  ...DEFAULT_DIMS,
+  basePitch: PITCH0,
+  bolt: 5,
+  equal: true,
+  dia1: HOLE[5],
+  dia2: HOLE[5],
+  seen: ["ends"],
+  tried: [],
+  edited: [],
+  swapped: false,
+  flexMin: false,
+  flexMax: false,
+})
+
+/** Tween tags: the plate's length, and one of the scheme's other dimensions. */
+const TAGS = ["length", "dim"]
 
 export class DesignIntentScene extends LessonScene<IntentState> {
   private part = new THREE.Group()
   private marks = new THREE.Group()
   private handle: CSS2DObject
+  /** Bumped on every enter(): an animation of the step before must not write into this one. */
+  private gen = 0
 
   constructor(v: Viewer, emit: (s: IntentState) => void) {
-    super(v, emit, {
-      step: 0,
-      scheme: "ends",
-      length: L0,
-      ...DEFAULT_DIMS,
-      basePitch: PITCH0,
-      bolt: 5,
-      equal: true,
-      dia1: HOLE[5],
-      dia2: HOLE[5],
-      seen: ["ends"],
-      tried: [],
-      edited: [],
-      swapped: false,
-      flexMin: false,
-      flexMax: false,
-    })
+    super(v, emit, initial())
     v.setGrid(100, 10)
     this.handle = this.makeHandle()
     this.root.add(this.part, this.marks, this.handle)
   }
 
   enter(step: number) {
-    this.v.tweens.cancel("length")
-    const patch: Partial<IntentState> = { step, ...DEFAULT_DIMS, bolt: 5, dia1: HOLE[5], dia2: HOLE[5], equal: true, basePitch: PITCH0, length: L0 }
-    if (step === 2) Object.assign(patch, { scheme: "ends", length: MOUNTED_LENGTH })
-    if (step === 3) Object.assign(patch, { scheme: "left", length: MOUNTED_LENGTH, basePitch: NEW_PITCH, edited: [] })
-    if (step === 4) Object.assign(patch, { scheme: "sym", length: MOUNTED_LENGTH, basePitch: NEW_PITCH, pitch: NEW_PITCH, equal: false })
-    this.set(patch)
+    // The step's starting point, rebuilt from scratch (the lesson is played: it can jump back as well as on).
+    this.gen++
+    for (const tag of TAGS) this.v.tweens.cancel(tag)
+    const s = this.state
+    const next: IntentState = {
+      ...initial(),
+      step,
+      // What the learner did themselves stays done.
+      seen: s.seen,
+      tried: s.tried,
+      swapped: s.swapped,
+      flexMin: s.flexMin,
+      flexMax: s.flexMax,
+    }
+    if (step === 2) next.length = MOUNTED_LENGTH
+    if (step === 3) Object.assign(next, { scheme: "left", length: MOUNTED_LENGTH, basePitch: NEW_PITCH })
+    if (step === 4) Object.assign(next, { scheme: "sym", length: MOUNTED_LENGTH, basePitch: NEW_PITCH, pitch: NEW_PITCH, equal: false })
+    if (step === 5) next.scheme = "left"
+    this.state = next
+    this.set({})
     // Frame the room the plate can grow into on this step, not just the plate as it is.
     if (withBase(step)) this.v.fit(new THREE.Box3(new THREE.Vector3(-75, -35, 0), new THREE.Vector3(105, 35, BASE_H + 28)), { dir: new THREE.Vector3(0.45, -1, 0.5), padding: 1 })
     else if (step === 5) this.v.fit(new THREE.Box3(new THREE.Vector3(-84, -44, 0), new THREE.Vector3(136, 52, 5)), { view: "top", padding: 1 })
     else this.v.fit(new THREE.Box3(new THREE.Vector3(-74, -44, 0), new THREE.Vector3(104, 52, 5)), { view: "top", padding: 1 })
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (the demo)
+
+  /** Played: switch to a scheme as drawn (not counted as the learner's try), optionally at a length. */
+  showScheme(scheme: Scheme, length?: number) {
+    for (const tag of TAGS) this.v.tweens.cancel(tag)
+    this.set({ scheme, ...DEFAULT_DIMS, edited: [], ...(length == null ? {} : { length }) })
+  }
+
+  /** Played: the length runs from where it is to `to`. */
+  lengthTo(to: number, ms = 1000) {
+    const g = this.gen
+    const from = this.state.length
+    this.v.tweens.run(ms, (k) => g === this.gen && this.applyLength(from + (to - from) * k), { tag: "length" })
+  }
+
+  /** Played: one of the scheme's dimensions runs to `to` (on the base-swap step it counts as an edit, as the learner's would). */
+  dimTo(id: Exclude<DimId, "length">, to: number, ms = 800) {
+    const g = this.gen
+    const from = this.state[id]
+    this.v.tweens.run(ms, (k) => g === this.gen && this.applyDim(id, from + (to - from) * k), { tag: "dim" })
+  }
+
+  /** Played: change the bolts. The edit is made on hole 1 only; hole 2 follows only if it's tied to it. */
+  boltTo(bolt: Bolt) {
+    const s = this.state
+    const dia1 = HOLE[bolt]
+    this.set({ bolt, dia1, dia2: s.equal ? dia1 : s.dia2 })
+  }
+
+  // ------------------------------------------------------------ actions (the learner)
 
   setScheme(scheme: Scheme) {
     const s = this.state
     if (scheme === s.scheme) return
-    this.v.tweens.cancel("length")
+    for (const tag of TAGS) this.v.tweens.cancel(tag)
     // Switching at a changed length shows that scheme's answer at once: it counts as trying it.
     const tried = s.step === 1 && s.length !== L0 ? addOnce(s.tried, scheme) : s.tried
     this.set({ scheme, ...DEFAULT_DIMS, seen: addOnce(s.seen, scheme), tried, edited: [] })
   }
 
+  /** The learner's length (slider, the handle): a demo still moving it stops. */
   setLength(value: number) {
+    this.v.tweens.cancel("length")
     const s = this.state
     const [lo, hi] = lengthRange(s.step)
-    const length = Math.round(Math.max(lo, Math.min(hi, value)))
-    const patch: Partial<IntentState> = { length }
+    const length = this.applyLength(value)
+    const patch: Partial<IntentState> = {}
     if (s.step === 1 && length !== L0) patch.tried = addOnce(s.tried, s.scheme)
-    if (s.step === 3 && length !== MOUNTED_LENGTH) patch.edited = addOnce(s.edited, "length")
     if (s.step === 5) {
       if (length <= lo + 2) patch.flexMin = true
       if (length >= hi - 2) patch.flexMax = true
     }
-    this.set(patch)
+    if (Object.keys(patch).length) this.set(patch)
   }
 
+  /** The learner's dimension: a demo still moving one stops. */
   setDim(id: DimId, value: number) {
     if (id === "length") return this.setLength(value)
-    const s = this.state
-    const v = Math.round(value)
-    const patch: Partial<IntentState> = { [id]: v }
-    if (s.step === 3 && v !== DEFAULT_DIMS[id]) patch.edited = addOnce(s.edited, id)
-    this.set(patch)
+    this.v.tweens.cancel("dim")
+    this.applyDim(id, value)
   }
 
-  /** The reveal of a prediction: switch to the scheme in question, then animate the length. */
-  reveal(scheme: Scheme, to: number) {
+  /** The reveal of a prediction: switch to the scheme in question, then run the length from `from` to `to` there. */
+  reveal(scheme: Scheme, from: number, to: number) {
     this.setScheme(scheme)
-    const from = this.state.length
-    this.v.tweens.run(1000, (k) => this.setLength(from + (to - from) * k), { tag: "length" })
+    this.applyLength(from)
+    this.lengthTo(to)
   }
 
   setEqual(equal: boolean) {
     this.set({ equal, bolt: 5, dia1: HOLE[5], dia2: HOLE[5] })
   }
 
-  /** M5 ⇄ M6: the edit is made on hole 1 only; hole 2 follows only if it's tied to it. */
-  swapBolt() {
+  /** The learner's bolts: switching to M6 with the holes tied together is the step's try. */
+  setBolt(bolt: Bolt) {
+    if (bolt === this.state.bolt) return
+    this.boltTo(bolt)
+    if (bolt === 6 && this.state.equal && !this.state.swapped) this.set({ swapped: true })
+  }
+
+  /** Whole millimetres within the step's range; on the base-swap step a changed number counts as an edit. Only a change is emitted (tweens call this every frame). */
+  private applyLength(value: number) {
     const s = this.state
-    const bolt: Bolt = s.bolt === 5 ? 6 : 5
-    const dia1 = HOLE[bolt]
-    this.set({ bolt, dia1, dia2: s.equal ? dia1 : s.dia2, swapped: s.swapped || (s.equal && bolt === 6) })
+    const [lo, hi] = lengthRange(s.step)
+    const length = Math.round(Math.max(lo, Math.min(hi, value)))
+    const edited = s.step === 3 && length !== MOUNTED_LENGTH ? addOnce(s.edited, "length") : s.edited
+    if (length !== s.length || edited !== s.edited) this.set({ length, edited })
+    return length
+  }
+
+  private applyDim(id: Exclude<DimId, "length">, value: number) {
+    const s = this.state
+    const v = Math.round(value)
+    const edited = s.step === 3 && v !== DEFAULT_DIMS[id] ? addOnce(s.edited, id) : s.edited
+    if (v !== s[id] || edited !== s.edited) this.set({ [id]: v, edited })
   }
 
   // ------------------------------------------------------------ rendering
@@ -256,6 +328,13 @@ export class DesignIntentScene extends LessonScene<IntentState> {
       holes.forEach(([h, d], i) => {
         if (broken[i]) this.marks.add(bad(t("孔破边", "Hole breaks out"), P(h, d / 2 + 3), [0.5, 1]))
       })
+    // Bolted on, holes lined up, but the plate reaches further one way: said over the end that sticks out.
+    if (mounted && cut && m.boltFit[0] && m.boltFit[1] && !m.centered) {
+      const far = m.overR > m.overL ? m.x1 - 10 : m.x0 + 10
+      const o = label(t("偏到一边", "Off to one side"), P(far, 0), OFF)
+      o.center.set(0.5, 1)
+      this.marks.add(o)
+    }
 
     this.handle.visible = s.step === 1 || s.step === 5
     this.handle.position.copy(P(m.x1, 0, THICK + 0.2))

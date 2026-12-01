@@ -12,9 +12,18 @@ import { LessonScene } from "./scene"
  * and drops away downwards. A draft-analysis colouring is computed from the
  * real face normals of the rebuilt geometry, so whatever the slider does to
  * the walls is exactly what the colours report.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * from scratch, so a learner can jump back as well as on; the demo methods (`openTo`, `draftTo`,
+ * `textureTo`, `addSlide`, `bossTo`…) act a step out with tweens that stop writing once another step
+ * has been entered (`gen`), and the learner's own setters cancel the demo of the same quantity. The
+ * failures are drawn: draft the wrong way, a parting line placed too high, an untreated side window,
+ * a boss too thick.
  */
 export type DraftClass = "pos" | "neg" | "low" | "under"
 type Half = "cavity" | "core" | "trapped"
+/** Where the parting line runs round the outer wall: the rim's outer edge (right), half way up, or the top edge. */
+export type Parting = "rim" | "mid" | "top"
 
 export type DraftState = {
   step: number
@@ -23,18 +32,25 @@ export type DraftState = {
   analysis: boolean
   showMould: boolean
   showParting: boolean
+  parting: Parting
   window: boolean
   slider: boolean
   solidBoss: boolean
+  /** Wall of the hollow boss, mm. */
+  bossWall: number
   section: boolean
   /** 0 closed … 1 open. */
   open: number
+  /** The mould was asked to open but can't: an undercut holds it. */
   stuck: boolean
   hasLow: boolean
   hasUnder: boolean
+  // The learner's own tries (kept across steps; the demo doesn't count).
   opened: boolean
   sawInside: boolean
-  openedParting: boolean
+  triedReverse: boolean
+  sawTextureLow: boolean
+  triedParting: boolean
   openedSlider: boolean
   triedSolid: boolean
   triedHollow: boolean
@@ -42,14 +58,21 @@ export type DraftState = {
 
 /** Part dimensions, mm. 25 deep: the 「每 25 mm 深约 1°」 rule of thumb lands on the analysis threshold. */
 export const PART = { w: 80, d: 56, h: 25, t: 2.5 }
-const BOSS = { x: -18, y: 0, zTip: 9, r: 3, hole: 1.5, solidR: 6.5 }
-const RIB = { h: 8.5, root: 1.5 }
+export const BOSS = { x: -18, y: 0, zTip: 9, r: 3, hole: 1.5, solidR: 6.5 }
+export const RIB = { h: 8.5, root: 1.5 }
 const WIN = { y: 8, z0: 8, z1: 16 }
-/** Analysis thresholds, degrees. */
+/** Analysis thresholds, degrees (rules of thumb, see the lesson). */
 export const MIN_SMOOTH = 1
 export const MIN_TEXTURE = 3
+/** Boss and rib walls: at most 60% of the main wall (the top of the 40–60% rule of thumb). */
+export const BOSS_WALL_MAX = Math.round(PART.t * 0.6 * 100) / 100
+export const PARTING_Z: Record<Parting, number> = { rim: 0, mid: PART.h / 2, top: PART.h }
+/** How far a held mould gets before it stops (a fraction of the full opening). */
+const JAM = 0.04
+const TAGS = ["mould", "draft"]
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
 /** Collects flat polygons with their draft class; normals are per face, so the colouring is exact. */
 class Mesher {
@@ -111,7 +134,9 @@ export function classify(n: THREE.Vector3, half: Half, thr: number): DraftClass 
   return "under"
 }
 
-export function buildPart(o: { draft: number; texture: boolean; window: boolean; solidBoss: boolean }) {
+type PartOptions = Pick<DraftState, "draft" | "texture" | "window" | "solidBoss" | "parting" | "bossWall">
+
+export function buildPart(o: PartOptions) {
   const { w, d, h, t } = PART
   const k = Math.tan(THREE.MathUtils.degToRad(o.draft))
   const m = new Mesher((textured) => (textured && o.texture ? MIN_TEXTURE : MIN_SMOOTH))
@@ -142,12 +167,8 @@ export function buildPart(o: { draft: number; texture: boolean; window: boolean;
       { pt: (u, z) => V(u, -fy(z), z), half: fx, out: V(0, -s, 0) },
     ]
   }
-  const wallFace = (wl: Wall, z0: number, z1: number, u0?: number, u1?: number, half: Half = "cavity", textured = false) => {
-    const a0 = u0 ?? -wl.half(z0)
-    const a1 = u0 ?? -wl.half(z1)
-    const b0 = u1 ?? wl.half(z0)
-    const b1 = u1 ?? wl.half(z1)
-    m.poly([wl.pt(a0, z0), wl.pt(b0, z0), wl.pt(b1, z1), wl.pt(a1, z1)], wl.out, half, textured)
+  const wallFace = (wl: Wall, z0: number, z1: number, half: Half, textured: boolean) => {
+    m.poly([wl.pt(-wl.half(z0), z0), wl.pt(wl.half(z0), z0), wl.pt(wl.half(z1), z1), wl.pt(-wl.half(z1), z1)], wl.out, half, textured)
   }
   const wallWithWindow = (wl: Wall, zTop: number, half: Half, textured: boolean) => {
     // A 3 × 3 grid minus the window cell, so neighbouring pieces share exact edges (no T-junctions in the edge lines).
@@ -160,8 +181,14 @@ export function buildPart(o: { draft: number; texture: boolean; window: boolean;
         m.poly([wl.pt(us(za)[i], za), wl.pt(us(za)[i + 1], za), wl.pt(us(zb)[i + 1], zb), wl.pt(us(zb)[i], zb)], wl.out, half, textured)
       }
   }
-  walls(true).forEach((wl, i) => (i === 0 && o.window ? wallWithWindow(wl, h, "cavity", true) : wallFace(wl, 0, h, undefined, undefined, "cavity", true)))
-  walls(false).forEach((wl, i) => (i === 0 && o.window ? wallWithWindow(wl, ceil, "core", false) : wallFace(wl, 0, ceil, undefined, undefined, "core", false)))
+  // The outer wall below the parting line is formed by the core half, which drops away −Z: tapered for the cavity, it hooks.
+  const pz = PARTING_Z[o.parting]
+  walls(true).forEach((wl, i) => {
+    if (i === 0 && o.window) return wallWithWindow(wl, h, "cavity", true)
+    if (pz > 0) wallFace(wl, 0, pz, "core", true)
+    if (pz < h) wallFace(wl, pz, h, "cavity", true)
+  })
+  walls(false).forEach((wl, i) => (i === 0 && o.window ? wallWithWindow(wl, ceil, "core", false) : wallFace(wl, 0, ceil, "core", false)))
 
   // The side window: neither half can pull out the steel that fills it.
   if (o.window) {
@@ -174,8 +201,10 @@ export function buildPart(o: { draft: number; texture: boolean; window: boolean;
   // Screw boss hanging from the ceiling: thicker at the root so the core can let go; the hole opens at the tip.
   const seg = 32
   const zt = BOSS.zTip
-  const rOut = (z: number) => (o.solidBoss ? BOSS.solidR : BOSS.r) + (z - zt) * k
-  const rHole = (z: number) => Math.max(0.2, BOSS.hole - (z - zt) * k)
+  const r0 = o.solidBoss ? BOSS.solidR : BOSS.hole + o.bossWall
+  const rOut = (z: number) => r0 + (z - zt) * k
+  // Drafted the wrong way the hole widens towards the root: keep a sliver of wall rather than turn inside out.
+  const rHole = (z: number) => Math.min(rOut(z) - 0.1, Math.max(0.2, BOSS.hole - (z - zt) * k))
   const ring = (r: number, z: number, i: number) => V(BOSS.x + Math.cos((i / seg) * Math.PI * 2) * r, BOSS.y + Math.sin((i / seg) * Math.PI * 2) * r, z)
   for (let i = 0; i < seg; i++) {
     const mid = ((i + 0.5) / seg) * Math.PI * 2
@@ -199,6 +228,43 @@ export function buildPart(o: { draft: number; texture: boolean; window: boolean;
   return { geo: m.geometry(), cls: m.cls, hasLow: m.cls.includes("low"), hasUnder: m.cls.includes("under") }
 }
 
+/** An undercut holds the mould shut: an untreated side window, or a parting line above the rim. */
+export function held(s: Pick<DraftState, "window" | "slider" | "parting">) {
+  return (s.window && !s.slider) || s.parting !== "rim"
+}
+
+/** A boss thick enough to pull a sink mark into the top face (solid, or a wall over 60% of the main wall). */
+export function sinks(s: Pick<DraftState, "solidBoss" | "bossWall">) {
+  return s.solidBoss || s.bossWall > BOSS_WALL_MAX + 1e-6
+}
+
+const initial = (): DraftState => ({
+  step: 0,
+  draft: 0,
+  texture: false,
+  analysis: false,
+  showMould: true,
+  showParting: false,
+  parting: "rim",
+  window: false,
+  slider: false,
+  solidBoss: false,
+  bossWall: BOSS.r - BOSS.hole,
+  section: false,
+  open: 0,
+  stuck: false,
+  hasLow: true,
+  hasUnder: false,
+  opened: false,
+  sawInside: false,
+  triedReverse: false,
+  sawTextureLow: false,
+  triedParting: false,
+  openedSlider: false,
+  triedSolid: false,
+  triedHollow: false,
+})
+
 export class DraftScene extends LessonScene<DraftState> {
   private part = new THREE.Group()
   private mould = new THREE.Group()
@@ -206,32 +272,25 @@ export class DraftScene extends LessonScene<DraftState> {
   private analysisMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })
   private steelMat = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, transparent: true, opacity: 0.5, depthWrite: false })
   private gridHidden = false
+  /** Bumped on every enter(): an animation of the step before must not write into this one. */
+  private gen = 0
+  /** Bumped on every new opening or closing: only the latest one lands. */
+  private openToken = 0
+  /** The learner is orbiting the view (the demo's camera moves don't count as looking for themselves). */
+  private orbiting = false
 
   constructor(v: Viewer, emit: (s: DraftState) => void) {
-    super(v, emit, {
-      step: 0,
-      draft: 0,
-      texture: false,
-      analysis: false,
-      showMould: true,
-      showParting: false,
-      window: false,
-      slider: false,
-      solidBoss: false,
-      section: false,
-      open: 0,
-      stuck: false,
-      hasLow: true,
-      hasUnder: false,
-      opened: false,
-      sawInside: false,
-      openedParting: false,
-      openedSlider: false,
-      triedSolid: false,
-      triedHollow: false,
-    })
+    super(v, emit, initial())
     v.setGrid(120, 10)
     this.root.add(this.part, this.mould, this.marks)
+    const start = () => (this.orbiting = true)
+    const end = () => (this.orbiting = false)
+    v.controls.addEventListener("start", start)
+    v.controls.addEventListener("end", end)
+    this.own(() => {
+      v.controls.removeEventListener("start", start)
+      v.controls.removeEventListener("end", end)
+    })
     this.own(
       v.onCameraChange(() => {
         const dir = v.camera.position.clone().sub(v.controls.target).normalize()
@@ -241,90 +300,167 @@ export class DraftScene extends LessonScene<DraftState> {
           this.gridHidden = below
           v.showGrid(!below)
         }
-        if (this.state.step === 1 && !this.state.sawInside && dir.z < -0.2) this.set({ sawInside: true })
+        if (this.state.step === 1 && this.orbiting && !this.state.sawInside && dir.z < -0.2) this.set({ sawInside: true })
       }),
     )
   }
 
   enter(step: number) {
+    // The step's starting point, rebuilt from scratch (played lessons jump back as well as on).
+    this.gen++
+    this.openToken++
+    for (const tg of TAGS) this.v.tweens.cancel(tg)
     const s = this.state
-    this.v.tweens.cancel("mould")
-    const patch: Partial<DraftState> = {
+    this.update({
+      ...initial(),
       step,
-      open: 0,
-      stuck: false,
-      analysis: step >= 1 && step <= 5,
+      // Step 2 starts from vertical walls and adds the draft; from then on it's there.
+      draft: step >= 3 ? 2 : 0,
+      // Step 1 switches the analysis on as it's named.
+      analysis: step >= 2 && step <= 5,
       showMould: step === 0 || step === 4 || step === 5,
-      showParting: step >= 4 && step <= 5,
+      // Step 4 draws the parting line as it's named.
+      showParting: step === 5,
       window: step === 5,
       section: step === 6,
-    }
-    if (step <= 1) Object.assign(patch, { draft: 0, texture: false })
-    if (step === 2) patch.texture = false
-    if (step >= 3 && s.draft < 2) patch.draft = 2
-    if (step >= 4 && s.texture && s.draft < MIN_TEXTURE) patch.draft = MIN_TEXTURE
-    if (step !== 5) patch.slider = false
-    if (step !== 6) patch.solidBoss = false
-    this.update(patch)
+      // What the learner did themselves stays done.
+      opened: s.opened,
+      sawInside: s.sawInside,
+      triedReverse: s.triedReverse,
+      sawTextureLow: s.sawTextureLow,
+      triedParting: s.triedParting,
+      openedSlider: s.openedSlider,
+      triedSolid: s.triedSolid,
+      triedHollow: s.triedHollow,
+    })
     const v = this.v
-    const target = V(0, 0, 10)
-    if (step === 1) v.flyTo(V(150, -190, -140), target, 900)
-    else if (step === 4) v.flyTo(V(220, -250, -45), V(0, 0, 6), 900)
-    else if (step === 5) v.flyTo(V(230, -150, 115), V(8, 0, 8), 900)
-    else if (step === 6) v.setView("front", { target: V(0, 0, 12), distance: 165 })
-    else v.flyTo(step === 0 ? V(210, -280, 190) : V(180, -215, 150), target, 900)
+    // A phone's view is narrow, and the labels keep their size in pixels: stand back a little.
+    const back = v.renderer.domElement.clientWidth < 600 ? 1.25 : 1
+    const fly = (pos: THREE.Vector3, target: THREE.Vector3) => v.flyTo(pos.sub(target).multiplyScalar(back).add(target), target, 900)
+    if (step === 0) fly(V(210, -280, 190), V(0, 0, 10))
+    else if (step === 4) fly(V(220, -250, -45), V(0, 0, 6))
+    else if (step === 5) fly(V(230, -150, 121), V(8, 0, 14))
+    else if (step === 6) v.setView("front", { target: V(0, 0, 12), distance: 165 * back })
+    else fly(V(180, -215, 150), V(0, 0, 10))
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (show)
 
+  /** A tween of this step only: once another step is entered it stops writing. */
+  private tween(tag: string, ms: number, fn: (k: number) => void) {
+    const g = this.gen
+    return this.v.tweens.run(ms, (k) => g === this.gen && fn(k), { tag })
+  }
+
+  /** Played: the draft analysis colours the faces. */
+  showAnalysis() {
+    this.set({ analysis: true })
+  }
+
+  /** Played: turn the camera underneath, into the box. */
+  lookBelow() {
+    const back = this.v.renderer.domElement.clientWidth < 600 ? 1.25 : 1
+    const target = V(0, 0, 8)
+    this.v.flyTo(V(140, -180, -150).sub(target).multiplyScalar(back).add(target), target, 1000)
+  }
+
+  /** Played: the draft angle turns from where it is to `deg`. */
+  draftTo(deg: number, ms = 1000) {
+    const from = this.state.draft
+    this.tween("draft", ms, (k) => this.update({ draft: Math.round((from + (deg - from) * k) * 4) / 4 }))
+  }
+
+  /** Played: the cosmetic faces get a texture (or lose it). */
+  textureTo(texture: boolean) {
+    this.update({ texture })
+  }
+
+  /** Played: the parting line is drawn round the part. */
+  showPartingLine() {
+    this.set({ showParting: true })
+  }
+
+  /** Played: open (or close) the mould. Held by an undercut it gets a millimetre or two and stops. */
+  openTo(to: number) {
+    const g = this.gen
+    const token = ++this.openToken
+    const from = this.state.open
+    const stops = to > from && held(this.state)
+    const end = stops ? Math.min(to, JAM) : to
+    this.set({ stuck: false })
+    this.v.tweens
+      .run(stops ? 500 : 1300, (k) => {
+        if (g === this.gen && token === this.openToken) this.set({ open: from + (end - from) * k })
+      }, { tag: "mould" })
+      .then(() => {
+        if (g === this.gen && token === this.openToken) this.set({ open: end, stuck: stops })
+      })
+  }
+
+  /** Played: a slide is added for the window (the mould closes first). */
+  addSlide() {
+    this.stopMould()
+    this.set({ slider: true, open: 0, stuck: false })
+  }
+
+  /** Played: the boss turns solid (or hollow again). */
+  bossTo(solid: boolean) {
+    this.update({ solidBoss: solid })
+  }
+
+  // ------------------------------------------------------------ actions (the learner's)
+
+  /** The learner's draft: a demo still turning it stops. */
   setDraft(draft: number) {
+    this.v.tweens.cancel("draft")
     this.update({ draft })
+    const s = this.state
+    this.set({ triedReverse: s.triedReverse || draft < 0, sawTextureLow: s.sawTextureLow || (s.texture && s.hasLow && draft >= MIN_SMOOTH) })
   }
 
   setTexture(texture: boolean) {
     this.update({ texture })
+    const s = this.state
+    this.set({ sawTextureLow: s.sawTextureLow || (texture && s.hasLow && s.draft >= MIN_SMOOTH) })
   }
 
-  setAnalysis(analysis: boolean) {
-    this.set({ analysis })
+  /** The learner's mould opening, 0–100 %: a demo still opening it stops; an undercut holds it at a crack. */
+  setOpen(pct: number) {
+    this.stopMould()
+    const s = this.state
+    const want = clamp(pct / 100, 0, 1)
+    const open = held(s) ? Math.min(want, JAM) : want
+    this.set({
+      open,
+      stuck: held(s) && want > JAM,
+      opened: s.opened || (s.step === 0 && open > 0.9),
+      openedSlider: s.openedSlider || (s.step === 5 && s.slider && open > 0.9),
+    })
+  }
+
+  /** Move the parting line: the mould closes, and the halves are split there. */
+  setParting(parting: Parting) {
+    this.stopMould()
+    this.update({ parting, open: 0, stuck: false, triedParting: this.state.triedParting || parting !== "rim" })
   }
 
   setSlider(slider: boolean) {
-    this.v.tweens.cancel("mould")
+    this.stopMould()
     this.set({ slider, open: 0, stuck: false })
   }
 
   setSolidBoss(solidBoss: boolean) {
-    this.update({ solidBoss, triedSolid: this.state.triedSolid || solidBoss, triedHollow: this.state.triedHollow || !solidBoss })
-  }
-
-  lookBelow() {
-    this.v.flyTo(V(140, -180, -150), V(0, 0, 8), 900)
-  }
-
-  /** Open (or close) the mould. With an untreated side window the cavity cannot lift: it stops after a millimetre. */
-  toggleMould() {
     const s = this.state
-    const from = s.open
-    const to = from > 0 ? 0 : 1
-    const blocked = to === 1 && s.window && !s.slider
-    this.set({ stuck: false })
-    this.v.tweens
-      .run(blocked ? 500 : 1300, (k) => {
-        this.state.open = from + (to - from) * k * (blocked ? 0.04 : 1)
-        this.render()
-      }, { tag: "mould" })
-      .then(() => {
-        if (this.state.step !== s.step) return
-        const opened = to === 1
-        this.set({
-          open: this.state.open,
-          stuck: blocked,
-          opened: s.opened || opened,
-          openedParting: s.openedParting || (opened && s.step === 4),
-          openedSlider: s.openedSlider || (opened && s.slider && s.step === 5),
-        })
-      })
+    this.update({ solidBoss, triedSolid: s.triedSolid || solidBoss, triedHollow: s.triedHollow || (s.triedSolid && !solidBoss) })
+  }
+
+  setBossWall(bossWall: number) {
+    this.update({ bossWall: clamp(bossWall, 1, 3) })
+  }
+
+  private stopMould() {
+    this.openToken++
+    this.v.tweens.cancel("mould")
   }
 
   private update(patch: Partial<DraftState>) {
@@ -356,7 +492,9 @@ export class DraftScene extends LessonScene<DraftState> {
     this.part.add(mesh)
 
     const { w, d, h } = PART
-    // Mould halves: ghost blocks that split along the pull direction.
+    const k = Math.tan(THREE.MathUtils.degToRad(s.draft))
+    const pz = PARTING_Z[s.parting]
+    // Mould halves: ghost blocks that split at the parting line, along the pull direction.
     if (s.showMould) {
       const lift = s.open * 42
       const drop = s.open * 34
@@ -370,9 +508,9 @@ export class DraftScene extends LessonScene<DraftState> {
         m.add(e)
         return m
       }
-      const cavity = block(0, h + pad)
+      const cavity = block(pz, h + pad)
       cavity.position.z = lift
-      const core = block(-pad, 0)
+      const core = block(-pad, pz)
       // The core's plug: the hollow of the part, tapered by the same draft.
       const plugGeo = draftedPrism(w - 2 * PART.t, d - 2 * PART.t, h - PART.t, s.draft)
       const plug = face(plugGeo, kit, { feature: "mould", role: "ghost", edges: false })
@@ -396,36 +534,61 @@ export class DraftScene extends LessonScene<DraftState> {
         pin.position.set(slide, 0, s.slider ? 0 : lift)
         this.mould.add(pin)
         if (s.slider) this.mould.add(tag(t("滑块 · 沿 +X 抽出", "Slide · pulls out along +X"), V(w / 2 + pad + slide, 0, WIN.z1 + 6)))
-        if (s.stuck) {
-          const msg = t("型腔被窗口上沿勾住，拔不出来", "The cavity catches on the window's top edge and can't pull off")
-          this.mould.add(label(msg, V(w / 2, 0, h + 14), "border-warning text-warning font-sans"))
-        }
       }
       if (s.slider && s.window) {
         // Halves wait until the slider is out.
-        const k = Math.max(0, (s.open - 0.35) / 0.65)
-        cavity.position.z = k * 42
-        core.position.z = -k * 34
+        const kk = Math.max(0, (s.open - 0.35) / 0.65)
+        cavity.position.z = kk * 42
+        core.position.z = -kk * 34
       }
       this.mould.add(...pullArrows(kit, -w / 2 - pad - 14, h))
     }
 
     if (s.showParting) {
-      const pl = [V(-w / 2, -d / 2, 0), V(w / 2, -d / 2, 0), V(w / 2, d / 2, 0), V(-w / 2, d / 2, 0), V(-w / 2, -d / 2, 0)]
+      const ex = w / 2 - pz * k
+      const ey = d / 2 - pz * k
+      const pl = [V(-ex, -ey, pz), V(ex, -ey, pz), V(ex, ey, pz), V(-ex, ey, pz), V(-ex, -ey, pz)]
       this.marks.add(line(pl, kit.sketchDefined))
-      this.marks.add(label(t("分型线", "Parting line"), V(-w / 2, -d / 2, 0), "font-sans"))
+      // Along the front edge: the corner is where the pull arrows' words are.
+      this.marks.add(label(t("分型线", "Parting line"), V(ex * 0.35, -ey, pz), "font-sans"))
     }
-    if (s.step === 6 && s.solidBoss) {
+
+    // What fails, said where it shows.
+    const fail = this.failure()
+    if (fail) this.marks.add(label(fail.text, fail.at, "border-destructive text-destructive font-sans"))
+    if (s.step === 6 && sinks(s)) {
+      const r = (s.solidBoss ? BOSS.solidR : BOSS.hole + s.bossWall) + 0.5
       const ring: THREE.Vector3[] = []
       for (let i = 0; i <= 48; i++) {
         const a = (i / 48) * Math.PI * 2
-        ring.push(V(BOSS.x + Math.cos(a) * 7, BOSS.y + Math.sin(a) * 7, h + 0.1))
+        ring.push(V(BOSS.x + Math.cos(a) * r, BOSS.y + Math.sin(a) * r, h + 0.1))
       }
       this.marks.add(line(ring, kit.construction))
-      const sink = t("缩痕：厚处最后冷却，表面被拉凹", "Sink mark: the thick area cools last and pulls the surface in")
-      this.marks.add(label(sink, V(BOSS.x, 0, h + 8), "border-warning text-warning font-sans"))
     }
     this.v.invalidate()
+  }
+
+  /** The failure on screen, if any, and where its words go. */
+  private failure(): { text: string; at: THREE.Vector3 } | null {
+    const s = this.state
+    const { w, d, h } = PART
+    const above = V(0, -d / 2, h + 16)
+    if (s.stuck && s.window) return { text: t("开不了模：型腔被窗口上沿勾住", "Won't open: the cavity catches on the window's top edge"), at: V(w / 2, 0, h + 14) }
+    if (s.stuck) return { text: t("开不了模：型芯被下段外壁勾住", "Won't open: the core is hooked by the lower strip of outer wall"), at: V(0, -d / 2, -16) }
+    if (s.step === 4 && s.parting !== "rim")
+      return { text: t("分型线放高了：下段外壁归了型芯，成了倒扣", "Parting line too high: the lower strip of outer wall is on the core, an undercut"), at: V(0, -d / 2, -16) }
+    if (s.step === 6 && sinks(s))
+      return {
+        text: s.solidBoss
+          ? t("缩痕：实心柱最后冷却，把顶面拉凹", "Sink mark: the solid boss cools last and pulls the top face in")
+          : t("凸台壁超过主壁的 60%：顶面容易缩痕", "Boss wall over 60% of the main wall: the top face is likely to sink"),
+        at: V(BOSS.x, 0, h + 8),
+      }
+    if (!s.analysis || s.step < 1 || s.step > 3) return null
+    if (s.draft < 0 && s.hasUnder) return { text: t("拔模方向反了：外壁上宽下窄，脱不了模", "Draft the wrong way: the walls widen upward, and the part won't release"), at: above }
+    if (s.hasLow && s.draft < MIN_SMOOTH) return { text: t(`拔模不足：侧壁不到 ${MIN_SMOOTH}°，开模时一路摩擦`, `Too little draft: walls under ${MIN_SMOOTH}° rub all the way out`), at: above }
+    if (s.hasLow && s.texture) return { text: t(`拔模不足：纹理面要 ${MIN_TEXTURE}° 以上`, `Too little draft: a textured face needs ${MIN_TEXTURE}° or more`), at: above }
+    return null
   }
 
   dispose() {

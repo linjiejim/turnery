@@ -86,44 +86,91 @@ function setbacks(t: Treatment) {
   return { top, side, long, short }
 }
 
-export type Failure = { face: string; text: string; at: THREE.Vector3 }
+export type Failure = {
+  face: string
+  text: string
+  at: THREE.Vector3
+  /** Where each selected edge's strip would end on the face that is too narrow: the strips overlap, or run off the face. */
+  lines: [THREE.Vector3, THREE.Vector3][]
+}
+
+/** The block's faces that a treatment can run out of: top, front, back, left, right. */
+type FaceId = 0 | 1 | 2 | 3 | 4
+const FACE_CENTER = [new THREE.Vector3(0, 0, H), new THREE.Vector3(0, -D / 2, H / 2), new THREE.Vector3(0, D / 2, H / 2), new THREE.Vector3(-W / 2, 0, H / 2), new THREE.Vector3(W / 2, 0, H / 2)]
+const FACE_NORMAL = [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(1, 0, 0)]
+
+/** A face, measured across in one direction, and the edges whose treatment each takes a strip of it. */
+type Check = {
+  edges: EdgeId[]
+  setback: (s: ReturnType<typeof setbacks>) => number
+  extent: number
+  face: FaceId
+  /** 0 wide, 1 long, 2 high. */
+  dir: 0 | 1 | 2
+}
+
+const CHECKS: Check[] = [
+  { edges: ["tf", "tb"], setback: (s) => s.top, extent: D, face: 0, dir: 0 },
+  { edges: ["tl", "tr"], setback: (s) => s.top, extent: W, face: 0, dir: 1 },
+  { edges: ["tf"], setback: (s) => s.side, extent: H, face: 1, dir: 2 },
+  { edges: ["tb"], setback: (s) => s.side, extent: H, face: 2, dir: 2 },
+  { edges: ["tl"], setback: (s) => s.side, extent: H, face: 3, dir: 2 },
+  { edges: ["tr"], setback: (s) => s.side, extent: H, face: 4, dir: 2 },
+  { edges: ["vfl", "vfr"], setback: (s) => s.long, extent: W, face: 1, dir: 1 },
+  { edges: ["vbl", "vbr"], setback: (s) => s.long, extent: W, face: 2, dir: 1 },
+  { edges: ["vfl", "vbl"], setback: (s) => s.short, extent: D, face: 3, dir: 0 },
+  { edges: ["vfr", "vbr"], setback: (s) => s.short, extent: D, face: 4, dir: 0 },
+]
+
+/** Where the strip edge `e` takes of `face` would end, `v` in from the edge: a line across the face, lifted off it a little. */
+function stripEnd(e: EdgeId, face: FaceId, v: number): [THREE.Vector3, THREE.Vector3] {
+  const [a, b] = edgeSegment(e)
+  const along = b.clone().sub(a).normalize()
+  const mid = a.clone().add(b).multiplyScalar(0.5)
+  const inward = FACE_CENTER[face].clone().sub(mid)
+  inward.addScaledVector(along, -inward.dot(along)).normalize()
+  const shift = inward.multiplyScalar(v).addScaledVector(FACE_NORMAL[face], 0.2)
+  return [a.clone().add(shift), b.clone().add(shift)]
+}
 
 /** The reason a treatment cannot be built, or null. Each face must be wide enough for what its edges take. */
 export function failure(t: Treatment): Failure | null {
   if (!t.sel.length) return null
-  const has = (e: EdgeId) => t.sel.includes(e)
   const s = setbacks(t)
   const eps = 1e-6
   const what = t.mode === "fillet" ? byLocale("圆角", "fillet") : byLocale("倒角", "chamfer")
   const amount = (n: number, v: number) => (n === 1 ? `${fmt(v)} mm` : `${n} × ${fmt(v)} = ${fmt(n * v)} mm`)
-  const [top, front, back, left, right] = byLocale(["顶面", "前侧面", "后侧面", "左侧面", "右侧面"], ["top face", "front face", "back face", "left face", "right face"])
-  const [wide, long, high] = byLocale(["宽", "长", "高"], ["wide", "long", "high"])
-  const checks: [number, number, number, string, string, THREE.Vector3][] = [
-    // [edge count, setback each, face extent, face name, direction, label position]
-    [Number(has("tf")) + Number(has("tb")), s.top, D, top, wide, new THREE.Vector3(0, 0, H + 2)],
-    [Number(has("tl")) + Number(has("tr")), s.top, W, top, long, new THREE.Vector3(0, 0, H + 2)],
-    [Number(has("tf")), s.side, H, front, high, new THREE.Vector3(0, -D / 2 - 2, H / 2)],
-    [Number(has("tb")), s.side, H, back, high, new THREE.Vector3(0, D / 2 + 2, H / 2)],
-    [Number(has("tl")), s.side, H, left, high, new THREE.Vector3(-W / 2 - 2, 0, H / 2)],
-    [Number(has("tr")), s.side, H, right, high, new THREE.Vector3(W / 2 + 2, 0, H / 2)],
-    [Number(has("vfl")) + Number(has("vfr")), s.long, W, front, long, new THREE.Vector3(0, -D / 2 - 2, H / 2)],
-    [Number(has("vbl")) + Number(has("vbr")), s.long, W, back, long, new THREE.Vector3(0, D / 2 + 2, H / 2)],
-    [Number(has("vfl")) + Number(has("vbl")), s.short, D, left, wide, new THREE.Vector3(-W / 2 - 2, 0, H / 2)],
-    [Number(has("vfr")) + Number(has("vbr")), s.short, D, right, wide, new THREE.Vector3(W / 2 + 2, 0, H / 2)],
-  ]
-  for (const [n, v, extent, face, dir, at] of checks) {
-    if (n > 0 && n * v > extent + eps) {
+  const faces = byLocale(["顶面", "前侧面", "后侧面", "左侧面", "右侧面"], ["top face", "front face", "back face", "left face", "right face"])
+  const dirs = byLocale(["宽", "长", "高"], ["wide", "long", "high"])
+  for (const c of CHECKS) {
+    const on = c.edges.filter((e) => t.sel.includes(e))
+    const n = on.length
+    const v = c.setback(s)
+    if (n > 0 && n * v > c.extent + eps) {
+      const face = faces[c.face]
+      const dir = dirs[c.dir]
       return {
         face,
-        at,
+        at: FACE_CENTER[c.face].clone().addScaledVector(FACE_NORMAL[c.face], 2),
+        lines: on.map((e) => stripEnd(e, c.face, v)),
         text: byLocale(
-          `${face}只有 ${extent} mm ${dir}，${n === 1 ? "这条边" : `${n} 条边`}的${what}要在它上面占掉 ${amount(n, v)}，面不够用了。`,
-          `The ${face} is only ${extent} mm ${dir}, and the ${what} on ${n === 1 ? "this edge" : `these ${n} edges`} would take ${amount(n, v)} of it. It doesn't fit.`,
+          `${face}只有 ${c.extent} mm ${dir}，${n === 1 ? "这条边" : `${n} 条边`}的${what}要在它上面占掉 ${amount(n, v)}，面不够用了。`,
+          `The ${face} is only ${c.extent} mm ${dir}, and the ${what} on ${n === 1 ? "this edge" : `these ${n} edges`} would take ${amount(n, v)} of it. It doesn't fit.`,
         ),
       }
     }
   }
   return null
+}
+
+/** The largest constant radius a set of edges can be filleted with: every face it eats into must hold its strips. */
+export function filletLimit(sel: EdgeId[]): number | null {
+  let limit = Infinity
+  for (const c of CHECKS) {
+    const n = c.edges.filter((e) => sel.includes(e)).length
+    if (n > 0) limit = Math.min(limit, c.extent / n)
+  }
+  return Number.isFinite(limit) ? limit : null
 }
 
 const fmt = (v: number) => String(Math.round(v * 10) / 10)

@@ -477,33 +477,51 @@ export class BakedAssemblyScene {
     return (o?.userData.part as string | undefined) ?? null
   }
 
-  async playSequence(onStep: (id: string | null) => void, isCancelled: () => boolean) {
-    const order = [...this.manifest.parts].sort((a, b) => a.order - b.order)
-    for (const p of order) this.seq.set(p.id, 1)
+  /** The parts in the order they go on (the played teardown's steps). */
+  ordered() {
+    return [...this.manifest.parts].sort((a, b) => a.order - b.order)
+  }
+
+  /**
+   * Played step by step (docs/specs/2026-11-30-lesson-playback.md): the parts before step `i` in place,
+   * step `i`'s part flying in along its way off, the rest still apart where they come off. A step past
+   * the last is the finished thing.
+   */
+  buildTo(i: number, { animate = true } = {}) {
+    const order = this.ordered()
+    this.v.tweens.cancel("seq")
+    this.explode = 0
+    order.forEach((p, k) => this.seq.set(p.id, k < i ? 0 : 1))
+    const p = order[i]
+    this.setSelected(p?.id ?? null)
+    if (!p) return this.assembled()
+    if (!animate) this.seq.set(p.id, 0)
     this.apply()
-    const prev = this.explode
-    this.explode = 1
-    await this.frame(true)
-    this.explode = prev
-    for (const p of order) {
-      if (isCancelled()) break
-      onStep(p.id)
-      this.setSelected(p.id)
-      await this.v.tweens.run(
-        700,
+    if (animate)
+      void this.v.tweens.run(
+        900,
         (k) => {
           this.seq.set(p.id, 1 - k)
           this.apply()
         },
-        { tag: `seq-${p.id}`, ease: ease.inOut },
+        { tag: "seq", ease: ease.inOut },
       )
-      await new Promise((r) => setTimeout(r, 250))
-    }
+  }
+
+  /** Every part in place (or as far apart as the learner's explode says). */
+  assembled() {
+    this.v.tweens.cancel("seq")
     this.seq.clear()
-    this.explode = 0
     this.apply()
-    this.setSelected(null)
-    onStep(null)
+  }
+
+  /** Framed for the parts still apart: the whole kit is in view as it goes together. */
+  frameApart(animate = true) {
+    const prev = this.explode
+    this.explode = 1
+    const done = this.frame(animate)
+    this.explode = prev
+    return done
   }
 
   private apply() {

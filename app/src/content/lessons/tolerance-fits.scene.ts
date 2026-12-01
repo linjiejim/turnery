@@ -16,6 +16,13 @@ import { LessonScene } from "./scene"
  *
  * Deviations from nominal are exaggerated 100× in 3D (1 µm shows as 0.1 mm
  * on the diameter); the numbers in the panel are the real ones.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * scratch, so the lesson can jump back as well as on. The demo methods (`sweepHole`, `showFit`,
+ * `showPair`, `dropIn`, `press(false)`) tween with the step's `gen` and record nothing; the learner's
+ * setters cancel the demo of the same quantity, record what was tried, and (from step 3 on) push the
+ * shaft in at once, so a choice shows its fit. Failures are drawn, not refused: a hole out of its
+ * tolerance zone, a shaft thicker than the hole, a pair that won't go in by hand.
  */
 
 // ------------------------------------------------------------------ ISO 286 values
@@ -127,6 +134,19 @@ const ENTRY = (Z_UP - BLOCK.h) / (Z_UP - Z_IN)
 /** Exaggeration of the deviations in 3D. */
 export const EXAG = 100
 const radius = (um: number) => (NOMINAL + (um * EXAG) / 1000) / 2
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k
+
+/** Each step's starting classes and the pair shown. */
+const PRESETS: [HoleId, ShaftId, Pair][] = [
+  ["H7", "g6", "custom"],
+  ["H7", "g6", "mid"],
+  ["H7", "g6", "mid"],
+  ["H7", "k6", "mid"],
+  ["H7", "g6", "mid"],
+]
+
+/** Steps from here on push the shaft in as soon as a class or a pair is picked. */
+const FIT_STEP = 2
 
 const initial = (): FitState => ({
   step: 0,
@@ -157,6 +177,10 @@ export class ToleranceFitsScene extends LessonScene<FitState> {
   private ramZ: number | null = null
   private builtHole = NaN
   private builtTone = ""
+  /** Bumped on every enter(): a tween of the step before must not write into this one. */
+  private gen = 0
+  /** Bumped whenever the shaft's motion restarts: a push or a press cut short doesn't land. */
+  private motion = 0
   /** Hole wall coloured by the step 1 check: inside the band or not. */
   private okMat: THREE.MeshStandardMaterial
   private badMat: THREE.MeshStandardMaterial
@@ -180,29 +204,127 @@ export class ToleranceFitsScene extends LessonScene<FitState> {
   }
 
   enter(step: number) {
-    this.v.tweens.cancel("press")
-    this.v.tweens.cancel("wobble")
-    this.v.tweens.cancel("insert")
-    this.tilt = 0
-    this.ramZ = null
-    const presets: [HoleId, ShaftId, Pair][] = [
-      ["H7", "g6", "custom"],
-      ["H7", this.state.letters.length ? this.state.shaft : "g6", "mid"],
-      ["H7", "g6", "tight"],
-      ["H7", "k6", "mid"],
-      ["H7", "g6", "tight"],
-    ]
-    const [hole, shaft, pair] = presets[step]
-    const pairs = step === 4 && !this.state.pairs.includes("H7/g6") ? [...this.state.pairs, "H7/g6"] : this.state.pairs
-    this.set({ step, insert: 0, pressed: false, blocked: false, system: "hole", hole, shaft, pairs, ...this.pairPatch(hole, shaft, pair) })
-    // The band diagram covers the left of the viewport: aim left of the part so it sits on the right.
-    const target = new THREE.Vector3(-38, 0, step === 0 ? 30 : 42)
-    this.v.flyTo(target.clone().add(new THREE.Vector3(0.38, -1, 0.3).normalize().multiplyScalar(step === 0 ? 250 : 300)), target, 800)
+    // The step's starting point, rebuilt from scratch (played lessons jump back as well as on).
+    this.gen++
+    this.stopMotion()
+    for (const tg of ["hole", "size"]) this.v.tweens.cancel(tg)
+    const s = this.state
+    const [hole, shaft, pair] = PRESETS[step]
+    this.set({
+      ...initial(),
+      step,
+      hole,
+      shaft,
+      ...this.pairPatch(hole, shaft, pair),
+      // What the learner tried themselves stays.
+      grades: s.grades,
+      sawOut: s.sawOut,
+      letters: s.letters,
+      fits: s.fits,
+      samples: s.samples,
+      pairs: s.pairs,
+    })
+    this.frame(step)
   }
 
-  // ------------------------------------------------------------ actions
+  /**
+   * Frame the part in what the overlays leave free: on a wide screen the band diagram covers the view's
+   * left, and the subtitles and the play bar its bottom edge; the hole's tag needs room on the left and the
+   * failure labels some on the right and above. On a narrow screen the diagram is in the panel below, and
+   * the view cube and the axes take the top right.
+   */
+  private frame(step: number) {
+    const v = this.v
+    const wide = window.matchMedia("(min-width: 1024px)").matches
+    const dir = new THREE.Vector3(0.38, -1, 0.3).normalize()
+    const fwd = dir.clone().negate()
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 0, 1)).normalize()
+    const up = new THREE.Vector3().crossVectors(right, fwd)
+    const box = new THREE.Box3(new THREE.Vector3(-BLOCK.x, -BLOCK.y, 0), new THREE.Vector3(BLOCK.x, BLOCK.y, step === 0 ? BLOCK.h : Z_UP + LEN))
+    const centre = box.getCenter(new THREE.Vector3())
+    let hx = 0
+    let hy = 0
+    for (const x of [box.min.x, box.max.x])
+      for (const y of [box.min.y, box.max.y])
+        for (const z of [box.min.z, box.max.z]) {
+          const p = new THREE.Vector3(x, y, z).sub(centre)
+          hx = Math.max(hx, Math.abs(p.dot(right)))
+          hy = Math.max(hy, Math.abs(p.dot(up)))
+        }
+    // Pixels kept clear: left, right, top, bottom.
+    const [l, r, t, b] = wide ? [312 + 100, 60, 56, 130] : [76, 16, 96, 90]
+    const { w, h } = v.size
+    const tanV = Math.tan(THREE.MathUtils.degToRad(v.camera.fov / 2))
+    const dist = Math.max((hx * h) / (Math.max(80, w - l - r) * tanV), (hy * h) / (Math.max(80, h - t - b) * tanV)) * 1.05
+    const perPx = (2 * dist * tanV) / h
+    const target = centre
+      .clone()
+      .addScaledVector(right, (-(l - r) / 2) * perPx)
+      .addScaledVector(up, (-(b - t) / 2) * perPx)
+    v.flyTo(target.clone().addScaledVector(dir, dist), target, 800)
+  }
+
+  // ------------------------------------------------------------ played (the demo: records nothing)
+
+  /** Played: the hole's actual size moves to `um` (µm off nominal), through its tolerance zone or out of it. */
+  sweepHole(um: number, ms = 650) {
+    const g = this.gen
+    const from = this.state.dHole
+    this.v.tweens.run(ms, (k) => g === this.gen && this.set({ pair: "custom", dHole: Math.round(lerp(from, um, k)) }), { tag: "hole" })
+  }
+
+  /** Played: another hole and shaft class at their band middles; the shaft lifts out and eases to its new size. */
+  showFit(hole: HoleId, shaft: ShaftId, system: System = this.state.system) {
+    this.stopMotion()
+    const g = this.gen
+    const s = this.state
+    const from = { hole: s.dHole, shaft: s.dShaft, insert: s.insert }
+    const [ES, EI] = HOLES[hole]
+    const [es, ei] = SHAFTS[shaft]
+    const to = { hole: (ES + EI) / 2, shaft: (es + ei) / 2 }
+    this.set({ hole, shaft, system, pair: "mid", pressed: false, blocked: false })
+    this.v.tweens.run(
+      550,
+      (k) => g === this.gen && this.set({ dHole: lerp(from.hole, to.hole, k), dShaft: lerp(from.shaft, to.shaft, k), insert: from.insert * (1 - k) }),
+      { tag: "size" },
+    )
+  }
+
+  /** Played: one given pair out of the batch (deviations in µm, inside their bands), pushed in by hand. */
+  showPair(dHole: number, dShaft: number) {
+    this.stopMotion()
+    this.v.tweens.cancel("size")
+    this.set({ pair: "sample", dHole, dShaft, insert: 0, pressed: false, blocked: false })
+    this.push(false)
+  }
+
+  /** Played: the shaft pushed in by hand (not counted as the learner's). */
+  dropIn() {
+    this.push(false)
+  }
+
+  // ------------------------------------------------------------ the learner's (cancel the demo, record)
+
+  /** Step 1: the actual size the hole came out at. */
+  setActualHole(um: number) {
+    this.v.tweens.cancel("hole")
+    this.set({ pair: "custom", dHole: um, insert: 0, pressed: false })
+    this.checkOut()
+  }
+
+  /** Step 4: the actual sizes of one pair, each inside its band; the shaft goes in, or stops at the hole. */
+  setActual(which: "hole" | "shaft", um: number) {
+    this.stopMotion()
+    this.v.tweens.cancel("size")
+    const s = this.state
+    const dHole = which === "hole" ? um : s.dHole
+    const dShaft = which === "shaft" ? um : s.dShaft
+    const free = dHole - dShaft >= 0
+    this.set({ pair: "custom", dHole, dShaft, insert: free ? 1 : ENTRY, pressed: false, blocked: !free })
+  }
 
   setHole(hole: HoleId) {
+    this.quiet()
     const s = this.state
     const grades = s.grades.includes(hole) ? s.grades : [...s.grades, hole]
     const patch: Partial<FitState> = { hole, grades, insert: 0, pressed: false, blocked: false, ...this.pairPatch(hole, s.shaft, s.pair) }
@@ -210,37 +332,40 @@ export class ToleranceFitsScene extends LessonScene<FitState> {
     this.set(patch)
     this.notePair()
     this.checkOut()
+    this.tryFit()
   }
 
   setShaft(shaft: ShaftId) {
+    this.quiet()
     const s = this.state
     const letters = s.letters.includes(shaft) ? s.letters : [...s.letters, shaft]
-    this.set({ shaft, letters, insert: 0, pressed: false, blocked: false, ...this.pairPatch(s.hole, shaft, s.pair === "sample" ? "mid" : s.pair) })
+    const pair = s.pair === "sample" || s.pair === "custom" ? "mid" : s.pair
+    this.set({ shaft, letters, insert: 0, pressed: false, blocked: false, ...this.pairPatch(s.hole, shaft, pair) })
     this.notePair()
+    this.tryFit()
   }
 
   /** 基孔制 keeps the hole at H7 and changes the shaft; 基轴制 keeps the shaft at h6. */
   setSystem(system: System) {
+    this.quiet()
     const s = this.state
     const hole: HoleId = "H7"
     const shaft: ShaftId = system === "hole" ? "g6" : "h6"
     this.set({ system, hole, shaft, insert: 0, pressed: false, blocked: false, ...this.pairPatch(hole, shaft, s.pair) })
     this.notePair()
+    this.tryFit()
   }
 
   setPair(pair: Pair) {
+    this.quiet()
     const s = this.state
     this.set({ insert: 0, pressed: false, blocked: false, ...this.pairPatch(s.hole, s.shaft, pair) })
-  }
-
-  /** Step 1: the actual size the hole came out at. */
-  setActualHole(um: number) {
-    this.set({ pair: "custom", dHole: um, insert: 0, pressed: false })
-    this.checkOut()
+    this.tryFit()
   }
 
   /** A random hole and a random shaft from their tolerance bands. */
   sample() {
+    this.quiet()
     const s = this.state
     const [ES, EI] = HOLES[s.hole]
     const [es, ei] = SHAFTS[s.shaft]
@@ -251,27 +376,26 @@ export class ToleranceFitsScene extends LessonScene<FitState> {
     dShaft = Math.max(ei, Math.min(es, dShaft))
     const samples = [...s.samples, dHole - dShaft].slice(-24)
     this.set({ pair: "sample", dHole, dShaft, samples, insert: 0, pressed: false, blocked: false })
+    this.tryFit()
   }
 
-  /** Drop the shaft in by hand (the Predict reveal and the 「推进去」 button). */
+  /** Drop the shaft in by hand (the Predict reveal, a new choice from step 3 on). */
   pushIn() {
-    const from = this.state.insert
-    const free = this.state.dHole - this.state.dShaft >= 0
-    const to = free ? 1 : ENTRY
-    this.v.tweens.run(free ? 900 : 500, (k) => this.setInsert(from + (to - from) * k), { tag: "insert" }).then(() => {
-      if (!free) this.set({ blocked: true })
-      else this.landed()
-    })
+    this.push(true)
   }
 
   /** Press the shaft in: a ram comes down and pushes it home. */
-  press() {
+  press(own = true) {
     const s = this.state
     if (s.pressed || s.dHole - s.dShaft >= 0) return
+    this.stopMotion()
+    const g = this.gen
+    const m = this.motion
     this.set({ blocked: true, pressed: true })
     const from = Math.max(s.insert, ENTRY)
     this.v.tweens
       .run(1400, (k) => {
+        if (g !== this.gen || m !== this.motion) return
         const ramTop = Z_UP + LEN + 10
         const contact = this.shaftBottom(from) + LEN
         // The ram drops onto the shaft in the first quarter, then pushes it down.
@@ -284,9 +408,49 @@ export class ToleranceFitsScene extends LessonScene<FitState> {
         this.render()
       }, { tag: "press" })
       .then(() => {
+        if (g !== this.gen || m !== this.motion) return
         this.ramZ = null
         this.set({ insert: 1 })
-        this.landed()
+        this.landed(own)
+      })
+  }
+
+  // ------------------------------------------------------------ motion
+
+  /** Stop the push, the press and the rocking where they are (a new step, a new choice, a drag). */
+  private stopMotion() {
+    this.motion++
+    for (const tg of ["insert", "press", "wobble"]) this.v.tweens.cancel(tg)
+    this.tilt = 0
+    this.ramZ = null
+  }
+
+  /** The learner takes over: every demo tween stops. */
+  private quiet() {
+    this.stopMotion()
+    for (const tg of ["hole", "size"]) this.v.tweens.cancel(tg)
+  }
+
+  /** From step 3 on a choice is tried at once: the shaft is pushed in by hand. */
+  private tryFit() {
+    if (this.state.step >= FIT_STEP) this.push(true)
+  }
+
+  private push(own: boolean) {
+    const s = this.state
+    if (s.pressed && s.insert >= 1) return
+    this.stopMotion()
+    const g = this.gen
+    const m = this.motion
+    const from = s.insert
+    const free = s.dHole - s.dShaft >= 0
+    const to = free ? 1 : ENTRY
+    this.v.tweens
+      .run(free ? 900 : 500, (k) => g === this.gen && m === this.motion && this.setInsert(lerp(from, to, k)), { tag: "insert" })
+      .then(() => {
+        if (g !== this.gen || m !== this.motion) return
+        if (!free) this.set({ blocked: true })
+        else this.landed(own)
       })
   }
 
@@ -302,16 +466,19 @@ export class ToleranceFitsScene extends LessonScene<FitState> {
     if (insert !== s.insert || blocked !== s.blocked) this.set({ insert, blocked })
   }
 
-  private landed() {
+  private landed(own: boolean) {
     const s = this.state
     if (s.insert < 0.999) return
     const kind = fitOf(s.hole, s.shaft).kind
-    if (s.step === 2 && !s.fits.includes(kind)) this.set({ fits: [...s.fits, kind] })
+    if (own && s.step === 2 && !s.fits.includes(kind)) this.set({ fits: [...s.fits, kind] })
     const gap = s.dHole - s.dShaft
     if (gap <= 0) return
     // A loose shaft rocks in its hole: the tilt the clearance allows over the engaged length.
     const max = ((gap * EXAG) / 1000 / BLOCK.h) * 0.9
+    const g = this.gen
+    const m = this.motion
     this.v.tweens.run(1600, (k) => {
+      if (g !== this.gen || m !== this.motion) return
       this.tilt = max * Math.sin(k * Math.PI * 4) * (1 - k)
       this.render()
     }, { tag: "wobble", ease: (t) => t })
@@ -355,8 +522,8 @@ export class ToleranceFitsScene extends LessonScene<FitState> {
       e.stopPropagation()
       el.setPointerCapture(e.pointerId)
       this.v.controls.enabled = false
-      this.v.tweens.cancel("wobble")
-      this.tilt = 0
+      this.stopMotion()
+      this.render()
       const cam = this.v.camera.position
       const plane = new THREE.Plane(new THREE.Vector3(cam.x, cam.y, 0).normalize(), 0)
       const move = (ev: PointerEvent) => {
@@ -370,7 +537,7 @@ export class ToleranceFitsScene extends LessonScene<FitState> {
         el.removeEventListener("pointerup", up)
         el.removeEventListener("pointercancel", up)
         this.v.controls.enabled = true
-        this.landed()
+        this.landed(true)
       }
       el.addEventListener("pointermove", move)
       el.addEventListener("pointerup", up)
@@ -385,7 +552,7 @@ export class ToleranceFitsScene extends LessonScene<FitState> {
     const rh = radius(s.dHole)
     const rs = radius(s.dShaft)
 
-    // Step 1 colours the hole wall: inside the tolerance band or out of it.
+    // Step 1 colours the hole wall: inside the tolerance zone or out of it.
     const [ES, EI] = HOLES[s.hole]
     const tone = s.step === 0 ? (s.dHole > ES || s.dHole < EI ? "bad" : "ok") : ""
     this.okMat.color.copy(this.v.tokens.good)
@@ -449,8 +616,24 @@ export class ToleranceFitsScene extends LessonScene<FitState> {
     shaftTag.center.set(1.1, 0.5)
     this.marks.add(holeTag)
     if (s.step > 0) this.marks.add(shaftTag)
+    // The failures, drawn: a hole out of its zone, a shaft class thicker than the hole, a pair that won't go in.
+    const fail = "border-destructive text-destructive font-sans"
+    if (tone === "bad") {
+      const t = label(
+        s.dHole > ES ? tr("超差：孔做大了，不合格", "Out of tolerance: the hole is too big, rejected") : tr("超差：孔做小了，不合格", "Out of tolerance: the hole is too small, rejected"),
+        new THREE.Vector3(0, 0, BLOCK.h + 6),
+        fail,
+      )
+      t.center.set(0.5, 1)
+      this.marks.add(t)
+    }
+    if (s.step === 1 && fitOf(s.hole, s.shaft).kind === "interference") {
+      const t = label(tr(`${s.shaft} 的轴比孔还粗：手推不进去`, `${s.shaft} shaft: thicker than the hole`), new THREE.Vector3(0, 0, Z_UP + LEN + 3), fail)
+      t.center.set(0.5, 1)
+      this.marks.add(t)
+    }
     if (s.blocked && !s.pressed && s.dHole - s.dShaft < 0) {
-      const t = label(tr("推不进去：轴比孔大", "Won't go in: the shaft is bigger than the hole"), new THREE.Vector3(rs + 2, 0, BLOCK.h + 4), "border-warning text-warning font-sans")
+      const t = label(tr("推不进去：轴比孔大", "Won't go in: shaft too big"), new THREE.Vector3(rs + 2, 0, BLOCK.h + 4), fail)
       t.center.set(0, 0.5)
       this.marks.add(t)
     }

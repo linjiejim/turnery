@@ -78,6 +78,30 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>体积比答案大了约 3%，以为是软件的计算误差，或者材料设错了。体积只和几何有关，差几个百分点，通常是漏了一个孔或切除，或者某个尺寸输错了；材料错了影响的是质量，不是体积。</li>
+          <li>和同事建的同一个零件质量一样、质心坐标不一样，就以为有人建错了。质量一样说明几何和材料都对上了；质心是相对原点报的坐标，多半是两个人的原点放在了不同位置。</li>
+          <li>抽壳后想确认最薄处的壁厚，去看质量属性里的体积。体积只能告诉你总量对不对，看不出哪里薄；剖开（截面分析、剖视图）再测量，局部问题一目了然。</li>
+        </ul>,
+        <ul>
+          <li>
+            Putting a volume about 3% over the answer down to a calculation error in the software, or to the wrong material. Volume depends only on the geometry, so a few percent off usually means a missing hole or cut, or a dimension typed
+            in wrong; a wrong material changes the mass, not the volume.
+          </li>
+          <li>
+            Assuming one of you modeled it wrong when your part's mass matches a colleague's but the center of mass coordinates don't. Matching mass means the geometry and the material agree; the center of mass is reported relative to the
+            origin, so most likely you put the origin in different places.
+          </li>
+          <li>
+            Checking the thinnest wall after a shell by looking at the volume in the mass properties. Volume only tells you whether the total is right, not where it's thin; cut it open (section analysis, section view) and measure, and local
+            problems are obvious at a glance.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -136,47 +160,6 @@ const card: CardDef = {
     after: 2,
   },
   terms: { ops: ["shell"], concepts: ["section", "design-intent"] },
-  quiz: [
-    {
-      q: t("按图建了一个零件，体积比答案大了约 3%。最可能是什么原因？", "You modeled a part from a drawing, and its volume is about 3% more than the answer. What is the most likely cause?"),
-      options: byLocale(
-        ["软件的计算误差", "漏了一个孔或切除，或者某个尺寸输错了", "材料设错了"],
-        ["A calculation error in the software", "A missing hole or cut, or a dimension typed in wrong", "The material is set wrong"],
-      ),
-      answer: 1,
-      explain: t(
-        "体积只和几何有关，和材料无关。差几个百分点，通常是少了特征或某个尺寸不对；材料错了影响的是质量，不是体积。",
-        "Volume depends only on the geometry, not on the material. A few percent off usually means a missing feature or a wrong dimension; a wrong material changes the mass, not the volume.",
-      ),
-    },
-    {
-      q: t(
-        "你和同事建了同一个零件，质量一样，质心坐标却不一样。最可能是？",
-        "You and a colleague modeled the same part. The mass matches, but the center of mass coordinates don't. What is most likely?",
-      ),
-      options: byLocale(
-        ["其中一个人建错了", "两个人的原点放在了不同位置", "两个人的材料不同"],
-        ["One of you modeled it wrong", "You put the origin in different places", "You used different materials"],
-      ),
-      answer: 1,
-      explain: t(
-        "质量一样说明几何和材料都对上了。质心是相对原点报的坐标，原点不同，数字就不同。",
-        "Matching mass means the geometry and the material agree. The center of mass is reported as coordinates relative to the origin, so a different origin gives different numbers.",
-      ),
-    },
-    {
-      q: t("抽壳后想确认最薄处的壁厚，最直接的办法是？", "After a shell, you want to check the wall thickness where it is thinnest. What's the most direct way?"),
-      options: byLocale(
-        ["看质量属性里的体积", "剖开（截面分析 / 剖视图）再测量", "看外观颜色"],
-        ["Look at the volume in the mass properties", "Cut it open (section analysis / section view) and measure", "Look at its color"],
-      ),
-      answer: 1,
-      explain: t(
-        "体积只能告诉你总量对不对，看不出哪里薄。剖开后量壁厚，局部问题一目了然。",
-        "Volume only tells you whether the total is right, not where it's thin. Cut it open and measure the wall, and local problems are obvious at a glance.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     ["体积是几何的指纹：先心算一个大概，再和质量属性对照", "质心坐标取决于原点；对称零件的质心应落在对称面上", "关键尺寸用测量核对，内部结构剖开看"],
     [

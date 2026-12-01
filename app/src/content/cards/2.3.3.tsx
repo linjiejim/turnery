@@ -64,6 +64,30 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为孔是画圆再拉伸切除出来的，智能扣件也一样能配准螺钉。普通切除的孔只能按直径猜一个默认类型；用异型孔向导（孔特征）做的孔带着规格，才能配上对应类型和大小的螺钉。</li>
+          <li>以为 Fusion 或 Onshape 的库里没有 GB 件，就只能自己从头画螺钉，或者随便选一个看起来像的。先按对应的 ISO 件选（比如 GB/T 70.1 对应 ISO 4762），正式的图纸和采购清单以国标号为准，并确认标准是否现行。</li>
+          <li>以为孔从 4 个改成 6 个后，手动一个个复制螺钉就能跟上。手动复制的螺钉和孔之间没有关系；用阵列驱动零部件阵列或仿制，螺钉以孔为依据放置，孔的数量和位置变了，螺钉跟着变，BOM 数量也对。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking Smart Fasteners matches screws just as well to holes made by drawing circles and doing an extruded cut. For a hole made by a plain cut, all it can do is guess a default type from the diameter; Hole Wizard holes (hole
+            features) carry their specification, so they get a screw of the matching type and size.
+          </li>
+          <li>
+            Thinking that when the Fusion or Onshape library has no GB parts, you have to draw the screws yourself from scratch, or pick any one that looks similar. Pick the corresponding ISO part for now (GB/T 70.1 corresponds to ISO 4762,
+            for example); on the formal drawing and the purchase list the GB number is what counts, and check that the standard is current.
+          </li>
+          <li>
+            Thinking you can keep up by copying screws by hand, one at a time, when the holes go from 4 to 6. Screws copied by hand have no relationship to the holes; Pattern Driven Component Pattern and Replicate place the screws from the
+            holes, so when the number or position of the holes changes, the screws follow and the BOM quantity is right.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -135,48 +159,6 @@ const card: CardDef = {
     after: 1,
   },
   terms: { ops: ["hole", "pattern", "thread"], concepts: ["mate"] },
-  quiz: [
-    {
-      q: t("用智能扣件给装配自动配螺钉，配得最准的前提是？", "When Smart Fasteners fills an assembly with screws automatically, what makes the match most accurate?"),
-      options: byLocale(
-        ["孔是用异型孔向导（孔特征）做的，带着规格", "孔是画圆再拉伸切除出来的", "螺钉已经提前手动画好"],
-        ["The holes were made with the Hole Wizard (a hole feature) and carry their specification", "The holes were made by drawing circles and doing an extruded cut", "The screws were already drawn by hand beforehand"],
-      ),
-      answer: 0,
-      explain: t(
-        "异型孔向导的孔带着规格，能配上对应类型和大小的螺钉。普通切除的孔只能按直径猜一个默认类型。",
-        "Hole Wizard holes carry their specification, so they get a screw of the matching type and size. For a hole made by a plain cut, all it can do is guess a default type from the diameter.",
-      ),
-    },
-    {
-      q: t("Fusion 或 Onshape 的标准件库里找不到 GB 件，怎么办？", "The Fusion or Onshape standard parts library has no GB parts. What do you do?"),
-      options: byLocale(
-        ["自己从头画所有螺钉", "先按对应的 ISO 件选（比如 GB/T 70.1 对应 ISO 4762），出图和采购时写国标号", "随便选一个看起来像的"],
-        [
-          "Draw all the screws yourself from scratch",
-          "Pick the corresponding ISO part for now (GB/T 70.1 corresponds to ISO 4762, for example), and write the GB number on the drawing and the purchase order",
-          "Pick any one that looks similar",
-        ],
-      ),
-      answer: 1,
-      explain: t(
-        "这几个常用国标都是参照对应 ISO 制定的，建模和装配时用 ISO 件代替很常见。正式的图纸和采购清单以国标号为准，并确认标准是否现行。",
-        "These common GB standards were all drafted with reference to their ISO counterparts, so using ISO parts in their place while modeling and assembling is common. On the formal drawing and the purchase list, the GB number is what counts, and check that the standard is current.",
-      ),
-    },
-    {
-      q: t("孔从 4 个改成 6 个后，螺钉也要变成 6 个。哪种放法能自动跟上？", "The holes go from 4 to 6, and the screws need to go to 6 as well. Which way of placing them keeps up automatically?"),
-      options: byLocale(
-        ["手动一个个复制螺钉", "用阵列驱动零部件阵列或仿制，让螺钉跟着孔走", "在零件里画 6 个螺钉实体"],
-        ["Copy the screws by hand, one at a time", "Use Pattern Driven Component Pattern or Replicate, so the screws follow the holes", "Draw 6 screw bodies in the part"],
-      ),
-      answer: 1,
-      explain: t(
-        "阵列驱动和仿制都以孔为依据放螺钉，孔的数量和位置变了，螺钉跟着变，BOM 数量也对。手动复制的螺钉和孔之间没有关系。",
-        "Pattern-driven patterns and Replicate both place the screws from the holes, so when the number or position of the holes changes, the screws follow and the BOM quantity is right. Screws copied by hand have no relationship to the holes.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "螺钉、螺母、垫圈从标准件库调，不自己画；SOLIDWORKS Toolbox 带 GB，其他库可先按对应 ISO 选",

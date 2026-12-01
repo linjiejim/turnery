@@ -90,6 +90,30 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为第一个菱形结束时要交出一个选定的外观方案。第一个菱形是为了找对问题，收敛成的是一句说清要解决什么问题的定义，比如问题陈述或任务书；外观方案是第二个菱形里的事，工程图纸还要更晚。</li>
+          <li>以为客户要「更好用的电钻」，当天画出 20 个外观方案就对了，方案越多越好。多出方案本身没错，但这跳过了第一个菱形：「更好用」可能是更轻、更安静，也可能是换钻头更快，先观察和访谈用电钻的人，才知道该往哪个方向发散。</li>
+          <li>测试原型时发现用户真正的麻烦不是你定义的那个问题，就以为流程已经走到交付，只能按原计划做完，或者前面的调研全错了，项目该取消。这很正常：回到发现或定义，重新理解问题；越早回头，代价越小。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking the first diamond should end with a chosen appearance concept. The first diamond is about finding the right problem, so it closes on a clear statement of the problem to solve, such as a problem statement or a brief;
+            appearance concepts belong to the second diamond, and engineering drawings come even later.
+          </li>
+          <li>
+            Thinking that when a client asks for “a drill that's easier to use”, sketching 20 appearance concepts that same day is the way to go, the more the better. Generating many concepts is fine in itself, but this skips the first
+            diamond: “easier to use” might mean lighter, quieter or faster bit changes, and only by watching and talking to people who use drills do you learn which direction to diverge in.
+          </li>
+          <li>
+            Concluding, when a prototype test shows that users' real trouble isn't the problem you defined, that the process has reached Deliver and you must finish as planned, or that the earlier research was all wrong and the project
+            should be cancelled. This is normal: go back to Discover or Define and rethink the problem. The earlier you go back, the less it costs.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -156,47 +180,6 @@ const card: CardDef = {
     after: 0,
   },
   terms: {},
-  quiz: [
-    {
-      q: t("第一个菱形结束时，最重要的产出是什么？", "What is the most important output when the first diamond closes?"),
-      options: byLocale(
-        ["一个选定的外观方案", "一句说清要解决什么问题的定义，比如问题陈述或任务书", "一套完整的工程图纸"],
-        ["A chosen appearance concept", "A clear statement of the problem to solve, such as a problem statement or a brief", "A complete set of engineering drawings"],
-      ),
-      answer: 1,
-      explain: t(
-        "第一个菱形是为了找对问题：发现阶段张开，定义阶段收敛成一句清楚的问题。外观方案是第二个菱形里的事；工程图纸还要更晚。",
-        "The first diamond is about finding the right problem: Discover opens it up, Define closes it down to one clear problem. Appearance concepts belong to the second diamond, and engineering drawings come even later.",
-      ),
-    },
-    {
-      q: t(
-        "客户的需求是「做一个更好用的电钻」。设计师当天就画了 20 个外观方案。按双钻的思路，问题在哪？",
-        "The client asks for “a drill that's easier to use”. The designer sketches 20 appearance concepts that same day. By the Double Diamond, what's wrong?",
-      ),
-      options: byLocale(
-        ["没问题，方案越多越好", "跳过了第一个菱形：还没弄清「更好用」指什么，就开始发散解法", "方案太多了，应该只画一个"],
-        ["Nothing, the more concepts the better", "It skips the first diamond: they started generating solutions before finding out what “easier to use” means", "Too many concepts; they should draw just one"],
-      ),
-      answer: 1,
-      explain: t(
-        "多出方案本身没错，那是第二个菱形的发散。但「更好用」可能是更轻、更安静，也可能是换钻头更快。先观察和访谈用电钻的人，才知道该往哪个方向发散。",
-        "Generating many concepts is fine in itself: that is the divergence of the second diamond. But “easier to use” might mean lighter, quieter or faster bit changes. Only by watching and talking to people who use drills do you learn which direction to diverge in.",
-      ),
-    },
-    {
-      q: t("测试原型时发现，用户真正的麻烦不是你定义的那个问题。双钻怎么看这件事？", "Testing a prototype shows that users' real trouble isn't the problem you defined. How does the Double Diamond treat this?"),
-      options: byLocale(
-        ["流程已经走到交付，只能按原计划做完", "这很正常：回到发现或定义，重新理解问题", "说明前面的调研全错了，项目应该取消"],
-        ["The process has reached Deliver, so finish as planned", "This is normal: go back to Discover or Define and rethink the problem", "It proves all the earlier research was wrong, so the project should be cancelled"],
-      ),
-      answer: 1,
-      explain: t(
-        "设计委员会的框架图专门画了往回走的箭头，原则里也写着反复迭代。早期原型本来就是发现问题的手段之一。越早回头，代价越小。",
-        "The Design Council's framework diagram has arrows going back, and its principles include iterating again and again. Early prototypes are one of the ways you discover the problem. The earlier you go back, the less it costs.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "双钻是两次「先发散、再收敛」：第一次找对问题，第二次找对解法",

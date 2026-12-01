@@ -92,46 +92,32 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为 Onshape 自带的拉伸、圆角是用不公开的 C++ 写的。它们和用户的自定义特征一样用 FeatureScript 写，放在一个公开文档的 Feature Studio 里，源码可以直接看。</li>
+          <li>以为代码里用「第 7 条边」选要倒圆角的边没问题，编号是固定的。编号是每次重算时临时给的，上游一改，圆角可能做到别的边上或者报错；按关系查询，模型变了也能选到同一条边。</li>
+          <li>以为所有零件都应该用代码建。规则清楚、规格多的零件，比如齿轮和紧固件，代码一次写好，换参数就出新规格；造型为主、只做一次的外观件，用界面建更直观。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking Onshape's built-in features, like Extrude and Fillet, are closed-source C++ code. They are written in FeatureScript, the same language users write custom features in, in a Feature Studio in a public document, so you can
+            read their source directly.
+          </li>
+          <li>
+            Thinking it's fine to pick the edge to fillet as “edge 7” in code, because the numbers are fixed. The numbers are handed out afresh on every rebuild, so change something upstream and the fillet may land on a different edge or
+            fail; query by relationship, and you still get the same edge when the model changes.
+          </li>
+          <li>
+            Thinking every part should be modeled in code. For parts with clear rules and many sizes, such as gears and fasteners, you write the code once and each new set of parameters gives a new size; for one-off cosmetic parts that are
+            mostly about form, the interface is more intuitive.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   terms: { ops: ["extrude", "hole"], concepts: ["feature-tree", "tnp", "parameter"] },
-  quiz: [
-    {
-      q: t("Onshape 自带的拉伸、圆角这些标准特征，是用什么写的？", "What are Onshape's built-in standard features, like Extrude and Fillet, written in?"),
-      options: byLocale(
-        ["不公开的 C++ 代码", "FeatureScript，和用户写自定义特征用的是同一种语言", "Python"],
-        ["Closed-source C++ code", "FeatureScript, the same language users write custom features in", "Python"],
-      ),
-      answer: 1,
-      explain: t(
-        "Onshape 的标准特征写在一个公开文档的 Feature Studio 里，源码可以直接看。自定义特征和它们站在同一起跑线上。",
-        "Onshape's standard features are written in a Feature Studio in a public document, so you can read their source directly. Custom features start on an equal footing with them.",
-      ),
-    },
-    {
-      q: t("代码里用「第 7 条边」来选要倒圆角的边，有什么问题？", "What's wrong with picking the edge to fillet as “edge 7” in code?"),
-      options: byLocale(
-        ["没问题，编号是固定的", "上游一改，边可能重新编号，圆角会做到别的边上或者报错", "代码会跑得很慢"],
-        ["Nothing, the numbers are fixed", "Change something upstream and the edges may be renumbered, so the fillet lands on a different edge or fails", "The code will run very slowly"],
-      ),
-      answer: 1,
-      explain: t(
-        "编号是每次重算时临时给的。按关系查询（哪个特征生成的、朝哪个方向），模型变了也能选到同一条边。",
-        "The numbers are handed out afresh on every rebuild. Query by relationship (which feature created it, which way it points), and you still get the same edge when the model changes.",
-      ),
-    },
-    {
-      q: t("哪种零件最值得用代码来建？", "Which kind of part is most worth modeling in code?"),
-      options: byLocale(
-        ["规则驱动、要出一个系列的零件，比如齿轮和紧固件", "只做一次的外观件", "所有零件都应该用代码建"],
-        ["Rule-driven parts that come in a series, such as gears and fasteners", "A one-off cosmetic part", "Every part should be modeled in code"],
-      ),
-      answer: 0,
-      explain: t(
-        "规则清楚、规格多的零件，代码一次写好，换参数就出新规格。造型为主、只做一次的零件，用界面建更直观。",
-        "For parts with clear rules and many sizes, you write the code once and each new set of parameters gives a new size. For one-off parts that are mostly about form, building them in the interface is more intuitive.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "特征树就是程序：参数是输入，特征是函数调用，模型是运行结果",

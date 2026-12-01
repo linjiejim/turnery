@@ -66,9 +66,11 @@ export function useMuted(): [boolean, (m: boolean) => void] {
 
 /**
  * Plays the step's clip while the playback plays, from where the step is; pauses with it, follows its
- * speed and jumps, and loads the next step's clip ahead.
+ * speed and jumps, and loads the next step's clip ahead. Returns where in the step's clip the voice is
+ * (seconds; null when it isn't playing it): the subtitles follow the voice itself, which a busy page's
+ * clock can fall behind.
  */
-export function useStepAudio(pb: Playback, clips: (Clip | null)[] | null, muted: boolean) {
+export function useStepAudio(pb: Playback, clips: (Clip | null)[] | null, muted: boolean): () => number | null {
   const audio = React.useRef<HTMLAudioElement | null>(null)
   const ahead = React.useRef<HTMLAudioElement | null>(null)
   const clip = clips && !pb.atEnd ? clips[pb.step] : null
@@ -121,4 +123,11 @@ export function useStepAudio(pb: Playback, clips: (Clip | null)[] | null, muted:
     },
     [],
   )
+
+  return React.useCallback(() => {
+    const a = audio.current
+    if (!a || !clip || a.getAttribute("src") !== clip.url) return null
+    if (a.ended) return clip.duration
+    return a.paused ? null : a.currentTime
+  }, [clip])
 }

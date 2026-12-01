@@ -78,17 +78,17 @@ The interface exists in Chinese and English: the website's English pages are und
 
 - Every string on screen is written as a pair where it's used: `t("回到最新", "Back to latest")`. Keep the Chinese exactly as it is (tests match it) and put the English next to it.
 - Text for the agent or a model (the MCP guide, tool descriptions, tool results, kernel and engine messages, system prompts) is written with `ta("中文", "English")`, which follows the agent's language, not `t()`. Keep output that code parses (✓ ✗ ⚠ prefixes, line layout) the same shape in both.
-- Lessons and cards carry both languages in place (`byLocale(<>中文</>, <>English</>)` for rich text; quiz options in the same order in both). The course catalog and the teardowns' narration are overlays in `app/src/content/en/`; a re-baked model with new text needs its English there too.
+- Lessons and cards carry both languages in place (`byLocale(<>中文</>, <>English</>)` for rich text; 「先猜再看」 options in the same order in both). The course catalog and the teardowns' narration are overlays in `app/src/content/en/`; a re-baked model with new text needs its English there too.
 - English copy: sentence case, short sentences, verbs on buttons, no "Please". Chinese copy: short sentences, 「」 quotes, a space between Chinese and Latin text or numbers, buttons as verb + object in six characters or fewer.
 
 ## Write a lesson
 
 Full guide (Chinese): [`docs/dev/lesson-authoring.md`](docs/dev/lesson-authoring.md). In short:
 
-- A lesson is two files in `app/src/content/lessons/`: `<id>.scene.ts`, the scene controller, and `<id>.tsx`, the steps, text, tasks and quiz.
-- Start from `revolve` (the most standard) or `sketch-to-solid` (the most interactive).
-- 4–7 steps, one concept each: every step turns the camera to what matters, the task happens in 3D, and the easy mistake is guessed before it is shown.
-- Three quiz questions at the end, each with an explanation.
+- A lesson is two files in `app/src/content/lessons/`: `<id>.scene.ts`, the scene controller, and `<id>.tsx`, the steps (label, narration, the change to act out, the parameters to turn), and the idea card.
+- Start from `sketch-to-solid` (the model played lesson) or `revolve` (the simplest scene).
+- Lessons play like a film you can stop: 4–8 steps, one concept each; every step turns the camera to what matters, acts its change out and says why in a sentence or two (Chinese narration, `scripts/voice/build.py`). Paused, the step's parameters can be turned, and turning one too far shows how it fails.
+- An idea card at the end instead of a quiz: the order to build it in, what to ask an agent, what to check in what comes back.
 - In dev mode open `/learn/lesson/<file name>`; register it in `lessons/index.ts` (and its English title in `content/en/lessons.ts`) before it ships.
 
 ## Write a teardown model

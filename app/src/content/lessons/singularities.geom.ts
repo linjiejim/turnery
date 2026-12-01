@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import type { V2 } from "@/three/geom"
 import { bezierPoint } from "./curvature-continuity.bezier"
-import type { Grid, SurfFn } from "./patch-layout.surf"
+import { normalAt, type Grid, type SurfFn } from "./patch-layout.surf"
 
 /**
  * Geometry for 「四边面、奇点与收敛点」.
@@ -91,6 +91,19 @@ export function poleDome(shape: Shape, eps: number): SurfFn {
   return (u, v) => cubic(meridian(shape, u, eps), v)
 }
 
+/** Length of the dome's v = `reach` edge (0 once it has shrunk into the pole). */
+export function topEdgeLength(shape: Shape, eps: number, reach: number, n = 96) {
+  const P = poleDome(shape, eps)
+  let len = 0
+  let prev = P(0, reach)
+  for (let i = 1; i <= n; i++) {
+    const p = P(i / n, reach)
+    len += p.distanceTo(prev)
+    prev = p
+  }
+  return len
+}
+
 /** The side wall: from the ground up to the dome's edge. */
 export function wallGrid(shape: Shape, n = 96): Grid {
   const pos: THREE.Vector3[][] = [[], []]
@@ -158,7 +171,7 @@ export const ellipsoidN = (p: THREE.Vector3) => new THREE.Vector3(p.x / (AX * AX
 
 /**
  * The three-sided patch: meridians from the bottom arc up to the collapsed point. Their third control
- * points (the row next to the point) don't stay in one plane: `sag` lifts the middle of that row, as
+ * points (the row next to the point) don't stay in one plane: `sag` lowers the middle of that row, as
  * happens when the patch is lofted through sections to a point.
  */
 export function triCorner(sag = 1.4): SurfFn {
@@ -268,4 +281,46 @@ export function cornerContext(): { grid: Grid; flat: boolean }[] {
   quad(new THREE.Vector3(0, AY, 0), new THREE.Vector3(-L, 0, 0), new THREE.Vector3(0, 0, -DZ), new THREE.Vector3(0, 1, 0))
   quad(new THREE.Vector3(0, 0, AZ), new THREE.Vector3(-L, 0, 0), new THREE.Vector3(0, -L, 0), new THREE.Vector3(0, 0, 1))
   return out
+}
+
+// ------------------------------------------------------------------ normals at a collapsed point
+
+/**
+ * The normal each meridian carries into the collapsed edge (v = 1), turned towards `out`. At the point
+ * itself ∂P/∂u is zero, so the normal only exists as a limit along each meridian; when those limits
+ * differ, the point has no single tangent plane.
+ */
+export function limitNormals(P: SurfFn, out: THREE.Vector3, n = 24): THREE.Vector3[] {
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const m = normalAt(P, i / n, 1 - 1e-4)
+    return m.dot(out) < 0 ? m.negate() : m
+  })
+}
+
+/** The widest angle between two of the normals, in degrees: 0 when they agree. */
+export function spreadDeg(ns: THREE.Vector3[]) {
+  let m = 0
+  for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) m = Math.max(m, ns[i].angleTo(ns[j]))
+  return THREE.MathUtils.radToDeg(m)
+}
+
+/** How far apart the normals at the pole are, for the dome as it stands. */
+export const poleSpread = (shape: Shape, eps: number) => spreadDeg(limitNormals(poleDome(shape, eps), new THREE.Vector3(0, 0, 1)))
+
+/** The sag of the row next to the three-sided patch's collapsed point (the patch the corner steps use). */
+export const TRI_SAG = 2.4
+const TRI_SPREAD = spreadDeg(limitNormals(triCorner(TRI_SAG), new THREE.Vector3(1, 1, 1)))
+
+/**
+ * Offsetting the three-sided patch by `d` pushes its collapsed point along every one of those normals, so
+ * the point becomes a short curve: its widest chord is 2·d·sin(spread / 2).
+ */
+export const triGap = (d: number) => 2 * d * Math.sin(THREE.MathUtils.degToRad(TRI_SPREAD) / 2)
+
+/** A sampled grid moved `d` against its normals (inward when they point out). */
+export function offsetGrid(g: Grid, d: number): Grid {
+  return {
+    pos: g.pos.map((row, j) => row.map((p, i) => p.clone().addScaledVector(g.nor[j][i], -d))),
+    nor: g.nor.map((row) => row.map((n) => n.clone())),
+  }
 }

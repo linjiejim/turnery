@@ -15,6 +15,13 @@ import { LessonScene } from "./scene"
  * as 5 mm) so the tolerance zones can be seen; the readouts give the real
  * values. The part is rebuilt from height functions on each change, so the
  * warped face, the leaning face and the shifted hole are real geometry.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * from scratch (the default bulge, lean, hole, setup and bend), so the lesson can jump back as well as
+ * on; the `…To` methods and `setupAs` act a step out with tweens that stop writing once another step has
+ * been entered (`gen`), and the learner's own setters cancel the demo of the same quantity. What the
+ * learner did themselves (frames seen, failures found, setups tried) stays done. Out of tolerance, the
+ * judged face turns red and a label in the view says why.
  */
 export type FrameKind = "flat" | "perp" | "pos"
 export type Datum = "A" | "B" | "C"
@@ -99,6 +106,8 @@ export function poseFor(order: Datum[], lean = LEAN_D): Pose {
   }
   return { rotY, yaw, t }
 }
+
+const lerpPose = (a: Pose, b: Pose, k: number): Pose => ({ rotY: a.rotY + (b.rotY - a.rotY) * k, yaw: a.yaw + (b.yaw - a.yaw) * k, t: a.t.clone().lerp(b.t, k) })
 
 function poseMatrix(p: Pose) {
   const m = new THREE.Matrix4().makeRotationZ(p.yaw)
@@ -352,6 +361,15 @@ const initial = (): GdtState => ({
 
 type HandleKind = "bulge" | "lean" | "hole" | "bow"
 
+/** Who changed something: the learner's own changes count for the 「试一试」 tasks, the demo's don't. */
+export type By = "learner" | "demo"
+
+const TAGS = ["bulge", "tilt", "lean", "hole", "bow", "pose"]
+/** A failure, said in the view. */
+const FAIL = "border-destructive text-destructive font-sans"
+/** 0.070 → "0.07". */
+export const num = (n: number) => String(Number(n.toFixed(3)))
+
 export class GdtScene extends LessonScene<GdtState> {
   private part = new THREE.Group()
   private zones = new THREE.Group()
@@ -362,7 +380,10 @@ export class GdtScene extends LessonScene<GdtState> {
   private badMat: THREE.MeshStandardMaterial
   private dotMat = new THREE.MeshBasicMaterial({ depthTest: false, transparent: true })
   private pose: Pose = poseFor([])
-  private seq = 0
+  /** Bumped on every enter(): an animation of the step before must not write into this one. */
+  private gen = 0
+  /** Bumped on every new setup move: only the latest one lands. */
+  private poseToken = 0
   private animating = false
 
   constructor(v: Viewer, emit: (s: GdtState) => void) {
@@ -383,29 +404,91 @@ export class GdtScene extends LessonScene<GdtState> {
   }
 
   enter(step: number) {
-    this.seq++
-    this.v.tweens.cancel("pose")
-    const patch: Partial<GdtState> = { step }
-    if (step === 0) patch.frame = null
+    // The step's starting point, rebuilt from scratch (played lessons jump back as well as on).
+    this.gen++
+    this.poseToken++
+    for (const tg of TAGS) this.v.tweens.cancel(tg)
     this.animating = false
-    if (step === 4) {
-      patch.order = []
-      this.pose = poseFor([])
-    }
-    this.set(patch)
+    this.pose = poseFor([])
+    const s = this.state
+    this.set({
+      ...initial(),
+      step,
+      // What the learner did themselves stays done.
+      seen: s.seen,
+      sawFlatFail: s.sawFlatFail,
+      triedTilt: s.triedTilt,
+      sawPerpFail: s.sawPerpFail,
+      sawPerpPass: s.sawPerpPass,
+      sawPosOut: s.sawPosOut,
+      posBack: s.posBack,
+      doneABC: s.doneABC,
+      triedBFirst: s.triedBFirst,
+      judged: s.judged,
+    })
     const views: [THREE.Vector3, THREE.Vector3, number][] = [
       [v3(-0.75, -1.25, 0.9), v3(38, 22, 10), 330],
       [v3(0.35, -1, 0.42), v3(40, 25, 16), 250],
-      [v3(-0.55, -1, 0.34), v3(26, 25, 12), 270],
-      [v3(0.05, -0.45, 1), v3(42, 24, 12), 200],
-      [v3(-0.55, -1.3, 0.75), v3(44, 30, 14), 380],
+      [v3(-0.55, -1, 0.34), v3(16, 25, 14), 300],
+      [v3(0.05, -0.45, 1), v3(42, 22, 12), 250],
+      [v3(-0.55, -1.3, 0.75), v3(44, 30, 14), 340],
       [v3(0.18, -1, 0.28), v3(40, 25, 14), 260],
     ]
     const [dir, target, dist] = views[step]
-    this.v.flyTo(target.clone().addScaledVector(dir.normalize(), dist), target, 800)
+    // A phone's view is narrow, and the frames and labels keep their size in pixels: stand back a little.
+    const back = this.v.renderer.domElement.clientWidth < 600 ? 1.2 : 1
+    this.v.flyTo(target.clone().addScaledVector(dir.normalize(), dist * back), target, 800)
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (show)
+
+  /** A tween of this step only: once another step is entered it stops writing. */
+  private tween(tag: string, ms: number, fn: (k: number) => void) {
+    const g = this.gen
+    return this.v.tweens.run(ms, (k) => g === this.gen && fn(k), { tag })
+  }
+
+  /** Light up the face a frame controls, as the demo names it (not counted as the learner's click). */
+  pointAt(kind: FrameKind) {
+    this.set({ frame: kind })
+  }
+
+  /** The dome in the top face grows or settles to `b` (real mm). */
+  bulgeTo(b: number, ms = 900) {
+    const from = this.state.bulge
+    this.tween("bulge", ms, (k) => this.set({ bulge: round3(from + (b - from) * k) }))
+  }
+
+  /** The whole top face tilts to `tilt` (real mm across its length). */
+  tiltTo(tilt: number, ms = 900) {
+    const from = this.state.tilt
+    this.tween("tilt", ms, (k) => this.set({ tilt: round3(from + (tilt - from) * k) }))
+  }
+
+  /** Face B leans until its top edge is `lean` out past its bottom edge. */
+  leanTo(lean: number, ms = 1000) {
+    const from = this.state.lean
+    this.tween("lean", ms, (k) => this.set({ lean: round3(from + (lean - from) * k) }))
+  }
+
+  /** The hole's axis moves to (dx, dy) off its true position. */
+  holeTo(dx: number, dy: number, ms = 1000) {
+    const s0 = { dx: this.state.dx, dy: this.state.dy }
+    this.tween("hole", ms, (k) => this.set({ dx: round3(s0.dx + (dx - s0.dx) * k), dy: round3(s0.dy + (dy - s0.dy) * k) }))
+  }
+
+  /** The plate bends to `bow`. */
+  bowTo(bow: number, ms = 1000) {
+    const from = this.state.bow
+    this.tween("bow", ms, (k) => this.set({ bow: round3(from + (bow - from) * k) }))
+  }
+
+  /** Judge the bent plate by one standard, as the demo (not counted as the learner's). */
+  judgeBy(standard: Standard) {
+    this.set({ standard })
+  }
+
+  // ------------------------------------------------------------ actions (the learner's)
 
   showFrame(kind: FrameKind) {
     const s = this.state
@@ -413,17 +496,20 @@ export class GdtScene extends LessonScene<GdtState> {
   }
 
   setBulge(bulge: number) {
+    this.v.tweens.cancel("bulge")
     const b = clamp(round3(bulge), 0, 0.1)
     const s = this.state
     this.set({ bulge: b, sawFlatFail: s.sawFlatFail || b > TOL.flat })
   }
 
   setTilt(tilt: number) {
+    this.v.tweens.cancel("tilt")
     const s = this.state
     this.set({ tilt, triedTilt: s.triedTilt || (Math.abs(tilt) >= 0.05 && s.bulge <= TOL.flat) })
   }
 
   setLean(lean: number) {
+    this.v.tweens.cancel("lean")
     const l = clamp(round3(lean), -0.1, 0.1)
     const s = this.state
     const fail = Math.abs(l) > TOL.perp
@@ -431,6 +517,7 @@ export class GdtScene extends LessonScene<GdtState> {
   }
 
   setHole(dx: number, dy: number) {
+    this.v.tweens.cancel("hole")
     const s = this.state
     const x = clamp(round3(dx), -0.09, 0.09)
     const y = clamp(round3(dy), -0.09, 0.09)
@@ -438,38 +525,49 @@ export class GdtScene extends LessonScene<GdtState> {
     this.set({ dx: x, dy: y, sawPosOut: s.sawPosOut || out, posBack: s.posBack || (s.sawPosOut && !out) })
   }
 
-  /** Seat the next datum feature against its simulator. */
-  seat(d: Datum) {
+  /** Seat the next datum feature against its simulator (the learner clicking a datum symbol, or the demo). */
+  seat(d: Datum, by: By) {
     const s = this.state
     if (s.order.includes(d)) return
     const order = [...s.order, d]
-    const from = this.pose
-    const to = poseFor(order)
-    const done = order.length === 3
-    const abc = done && order.join("") === "ABC"
-    this.set({ order, doneABC: s.doneABC || abc, triedBFirst: s.triedBFirst || (done && bFirst(order)) })
-    const seq = this.seq
     this.animating = true
-    this.v.tweens
-      .run(900, (k) => {
-        if (seq !== this.seq) return
-        this.pose = {
-          rotY: from.rotY + (to.rotY - from.rotY) * k,
-          yaw: from.yaw + (to.yaw - from.yaw) * k,
-          t: from.t.clone().lerp(to.t, k),
-        }
-        this.render()
-      }, { tag: "pose" })
-      .then(() => {
-        if (seq !== this.seq) return
-        this.animating = false
-        this.pose = to
-        this.render()
-      })
+    this.set({ order, ...this.credit(order, by) })
+    this.moveTo(poseFor(order), 900)
+  }
+
+  /** Set the part up again in a whole order at once: it lifts off and settles the new way. */
+  setupAs(order: Datum[], by: By) {
+    if (order.join("") === this.state.order.join("")) return
+    this.animating = true
+    this.set({ order, ...this.credit(order, by) })
+    this.moveTo(poseFor(order), 1200)
+  }
+
+  /** The learner's setups count for the task: A, B, C in order, and once with B first. */
+  private credit(order: Datum[], by: By): Partial<GdtState> {
+    if (by === "demo" || order.length < 3) return {}
+    const s = this.state
+    return { doneABC: s.doneABC || order.join("") === "ABC", triedBFirst: s.triedBFirst || bFirst(order) }
+  }
+
+  private moveTo(to: Pose, ms: number) {
+    const from = this.pose
+    const token = ++this.poseToken
+    const mine = () => token === this.poseToken
+    this.tween("pose", ms, (k) => {
+      if (!mine()) return
+      this.pose = lerpPose(from, to, k)
+      this.render()
+    }).then(() => {
+      if (!mine()) return
+      this.animating = false
+      this.pose = to
+      this.render()
+    })
   }
 
   resetSetup() {
-    this.seq++
+    this.poseToken++
     this.animating = false
     this.v.tweens.cancel("pose")
     this.pose = poseFor([])
@@ -477,6 +575,7 @@ export class GdtScene extends LessonScene<GdtState> {
   }
 
   setBow(bow: number) {
+    this.v.tweens.cancel("bow")
     const b = clamp(Math.round(bow * 200) / 200, 0, 0.2)
     this.set({ bow: b, judged: this.judgedWith(b, this.state.standard) })
   }
@@ -659,7 +758,7 @@ export class GdtScene extends LessonScene<GdtState> {
       if (clickable) {
         el.title = tr(`把基准 ${d} 靠上去`, `Seat datum ${d}`)
         el.addEventListener("pointerdown", (e) => e.stopPropagation())
-        el.addEventListener("click", () => this.seat(d))
+        el.addEventListener("click", () => this.seat(d, "learner"))
       }
       const o = new CSS2DObject(el)
       o.position.copy(p.clone().applyMatrix4(m))
@@ -678,6 +777,14 @@ export class GdtScene extends LessonScene<GdtState> {
     const z = label(tr(`公差带 ${TOL.flat}`, `Tolerance zone ${TOL.flat}`), v3(l + 4, -4, base(l + 4) + MAG * TOL.flat), "border-transparent bg-transparent font-sans text-muted-foreground")
     z.center.set(0, 0.5)
     this.notes.add(z)
+    if (flatError(s) > TOL.flat + 1e-9)
+      this.notes.add(
+        label(
+          tr(`起伏 ${num(s.bulge)}，夹不进 0.05 的公差带：超差`, `Bulge ${num(s.bulge)}: won't fit the 0.05 zone, out of tolerance`),
+          v3(l / 2, w / 2, t + MAG * s.bulge + 14),
+          FAIL,
+        ),
+      )
   }
 
   /** Step 3: two parallel planes 0.05 apart, perpendicular to datum A, floating to hold face B. */
@@ -691,6 +798,14 @@ export class GdtScene extends LessonScene<GdtState> {
     }
     this.frameAt("perp", v3(-40, w * 0.3, t + 22), v3(-MAG * s.lean * 0.6, w * 0.3, t * 0.6), perpError(s) <= TOL.perp)
     this.datumSymbols(false)
+    if (perpError(s) > TOL.perp + 1e-9)
+      this.notes.add(
+        label(
+          tr(`B 面歪了 ${num(Math.abs(s.lean))}，夹不进 0.05 的公差带：超差`, `Face B leans ${num(Math.abs(s.lean))}: won't fit the 0.05 zone, out of tolerance`),
+          v3(22, w * 0.5, t + 30),
+          FAIL,
+        ),
+      )
   }
 
   /** Step 4: a cylinder Ø0.1 about the true position, set by theoretically exact dimensions from B and C. */
@@ -727,6 +842,14 @@ export class GdtScene extends LessonScene<GdtState> {
     ted("25", v3(PART.l + 8, 0, t), v3(PART.l + 8, HOLE.y, t), v3(PART.l + 8, HOLE.y / 2, t))
     this.notes.add(line([v3(HOLE.x + HOLE.r + 1, HOLE.y, t), v3(PART.l + 10, HOLE.y, t)], kit.dimension), line([v3(PART.l, 0, t), v3(PART.l + 10, 0, t)], kit.dimension))
     this.frameAt("pos", v3(HOLE.x + 18, -12, t + 2), v3(HOLE.x + HOLE.r * 0.7, HOLE.y - HOLE.r * 0.7, t), posError(s) <= TOL.pos)
+    if (posError(s) > TOL.pos + 1e-9)
+      this.notes.add(
+        label(
+          tr(`轴线偏了 ${num(Math.hypot(s.dx, s.dy))}，出了 Ø0.1 的圆柱：超差`, `The axis is off by ${num(Math.hypot(s.dx, s.dy))}, outside the Ø0.1 cylinder: out of tolerance`),
+          v3(hx, hy + HOLE.r + 8, t + 16),
+          FAIL,
+        ),
+      )
   }
 
   /** Step 5: datum simulators (table, wall, fence), contact points, and the position zone once the frame is complete. */
@@ -765,7 +888,13 @@ export class GdtScene extends LessonScene<GdtState> {
       const a = v3(HOLE.x + MAG * SETUP.ex, HOLE.y + MAG * SETUP.ey, -4).applyMatrix4(m)
       const b = v3(HOLE.x + MAG * SETUP.ex, HOLE.y + MAG * SETUP.ey, t + 4).applyMatrix4(m)
       this.zones.add(line([a, b], kit.sketch))
-      const tag = label(tr(`位置度误差 Ø${setupError(s.order).toFixed(2)} · ${ok ? "合格" : "超差"}`, `Position error Ø${setupError(s.order).toFixed(2)} · ${ok ? "in tolerance" : "out of tolerance"}`), v3(HOLE.x, HOLE.y, t + 26), ok ? "border-transparent bg-success-subtle text-success font-sans" : "border-destructive text-destructive font-sans")
+      const err = setupError(s.order).toFixed(2)
+      const text = ok
+        ? tr(`位置度误差 Ø${err} · 合格`, `Position error Ø${err} · in tolerance`)
+        : first
+          ? tr(`先靠 B，零件被带歪：位置度 Ø${err} · 超差`, `B first tilts the part: position Ø${err} · out of tolerance`)
+          : tr(`位置度误差 Ø${err} · 超差`, `Position error Ø${err} · out of tolerance`)
+      const tag = label(text, v3(HOLE.x, HOLE.y, t + 26), ok ? "border-transparent bg-success-subtle text-success font-sans" : FAIL)
       this.zones.add(tag)
     }
     this.datumSymbols(true)
@@ -783,6 +912,14 @@ export class GdtScene extends LessonScene<GdtState> {
       const n = label(tr(`最大实体边界 ${(t + SIZE_TOL).toFixed(1)}`, `Maximum material boundary ${(t + SIZE_TOL).toFixed(1)}`), v3(l + 4, -4, top), "border-transparent bg-transparent font-sans text-muted-foreground")
       n.center.set(0, 0.5)
       this.notes.add(n)
+      if (s.bow > SIZE_TOL + 1e-9)
+        this.notes.add(
+          label(
+            tr(`弯了 ${num(s.bow)}，放不进 20.1 的边界：按 ASME 超差`, `Bent ${num(s.bow)}, it won't fit the 20.1 boundary: out of tolerance under ASME`),
+            v3(l / 2, w / 2, t + MAG * s.bow + 14),
+            FAIL,
+          ),
+        )
     } else {
       for (const x of [12, l / 2, l - 12]) {
         const a = v3(x, -1, sh.bottom(x, 0))

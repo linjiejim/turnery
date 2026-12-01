@@ -7,11 +7,11 @@ Turnery 的每节互动课由两个文件组成，放在 `app/src/content/lesson
 | `<id>.scene.ts` | 场景控制器：继承 `LessonScene<S>`（`scene.ts`），拥有 3D 场景和课程状态 |
 | `<id>.tsx` | 课程定义 `LessonDef<S, C>`（`types.ts`）：步骤、解读、演示、参数、试一试、思路卡 |
 
-互动课正在改成**播放式**（`docs/specs/2026-11-30-lesson-playback.md`）：3D 视图加一条播放条，一步步自动转视角、演出变化、配一两句解读；暂停就能调这一步的参数；最后是思路卡（怎么建、怎么对 agent 说、怎么验收）。有 `say` 和 `idea` 的课用新播放器，还没改的课照旧一步步点「下一步」。都没有小测了。
+互动课是**播放式**的（`docs/specs/2026-11-30-lesson-playback.md`）：3D 视图加一条播放条，一步步自动转视角、演出变化、配一两句解读（中文配音，字幕在播放条上方）；暂停就能调这一步的参数；最后是思路卡（怎么建、怎么对 agent 说、怎么验收）。没有小测。
 
-参考实现：`sketch-to-solid.scene.ts` + `sketch-to-solid.tsx`（播放式的样板），`revolve.scene.ts` + `revolve.tsx`（场景写法最标准，还没改成播放式）。
+参考实现：`sketch-to-solid.scene.ts` + `sketch-to-solid.tsx`（播放式的样板），`revolve.scene.ts` + `revolve.tsx`（场景和拖拽写法最简洁）。
 
-写好后在开发服务器里打开 `/learn/lesson/<id>` 就能试（开发模式下未注册的课按文件名打开）。上线要在 `lessons/index.ts` 里注册。
+写好后在开发服务器里打开 `/learn/lesson/<id>` 就能试（开发模式下未注册的课按文件名打开）。上线要在 `lessons/index.ts` 里注册；那里的 `minutes`（目录里的「约 N 分钟」）按「配音总长 + 每步半分钟调参 + 1 分钟思路卡」取整，`src/tests/unit/voice.test.ts` 会核对，差 1 分钟以内。`node scripts/lesson-sheet.mjs <id>`（加 `--en`、`--mobile`）把每一步拍成一张联系表，放在 `app/.cache/lessons/`。
 
 ## 控制器
 
@@ -39,7 +39,7 @@ const lesson: LessonDef<MyState, MyScene> = {
   codes: ["1.2.6"],          // 覆盖的课程编号（见 curriculum.json）
   title: "圆角与倒角",
   create: (v, emit) => new MyScene(v, emit),
-  steps: [ { title, say, show?, seconds?, params?, task?, extra?, body?, note?, terms? }, ... ],   // 4–8 步
+  steps: [ { title, label, say, show?, seconds?, params?, task?, extra?, body?, note?, terms? }, ... ],   // 4–8 步
   takeaways: ["…", "…", "…"],
   idea: { order: ["…"], prompt: "…", check: ["…"] },   // 思路卡
   next: { to, label, text },  // 可选：下一步去哪
@@ -48,14 +48,13 @@ const lesson: LessonDef<MyState, MyScene> = {
 export default lesson
 ```
 
-- `say`：播放时的解读，一两句：这一步做什么、为什么这样做、什么时候会失败。不讲「点哪个按钮」。它也是配音稿：写成念得顺的句子，`say: t("中文", "English")` 必须是字面量（配音脚本按这个格式取中文）。每步停留的时间按配音长度（没有配音时按文字长短，5–10 秒），`seconds` 是下限。
+- `label`：播放条上这一段下面的短标签，中文 2–4 个字、英文一两个词，是这一步讲的建模名词或操作名（「基准面」「约束」「拉伸」「拔模」），不是句子。整节课的标签连起来读，应该就是这节课的脉络。
+- `say`：播放时的解读，一两句：这一步做什么、为什么这样做、什么时候会失败。不讲「点哪个按钮」。它是配音稿，也是字幕：显示在播放条上方，播放时按句号（长句再按逗号）一句一句跟着配音走，暂停时显示整段；右栏不再显示它。所以写成念得顺、也好读的短句，一句最好不超过 30 字，长句用逗号断开（`src/tests/unit/cues.test.ts` 要求断出来的每行不超过 40 字）。`say: t("中文", "English")` 必须是字面量（配音脚本按这个格式取中文）。每步停留的时间按配音长度（没有配音时按文字长短，5–10 秒），`seconds` 是下限。
 - `show({ s, c, at, after })`：`enter(step)` 之后把这一步演到结果，用控制器的动作方法；分几拍的用 `at(0.4, fn)`（这一步播到 40% 时，大致落在念到它的那个词上）或 `after(ms, fn)`，换步或学员动手时自动取消，按播放速度缩放。
 - `params({ s, c })`：「调一调」，这一步的 1–2 个关键参数（`ParamSlider`、`Segmented`），一直显示，一碰就暂停。找一个「调过头会坏」的值，在场景里画出失败并写明为什么（样板：拔模角太大，侧壁在顶面之前合拢）。
-- `task`、`extra`：暂停时的「试一试」，不做也能接着播。`Predict`（先猜再看）放在 `extra` 里。
-- `body`：长一点的讲解，收在「多说两句」里，可以不写。
+- `task`、`extra`：暂停时的「试一试」，不做也能接着播；`task.done(state)` 只在学员自己做到时打勾（演示不替学员打勾）。`Predict`（先猜再看）和别的额外控件放在 `extra` 里。
+- `body`：这一步的核心知识点展开，直接显示在右栏的「多说两句」里（不折叠）：原理、为什么、常见误区。别重复 `say` 已经说过的话；没有要补充的可以不写。
 - `idea`：思路卡。`order` 一步一句的建模顺序；`prompt` 一段能直接发给 agent 的需求，尺寸、约束、顺序都写进去；`check` 拿到结果要验收什么、容易错在哪。
-- 还没改成播放式的课：`body` 是步骤正文，`task.done(state)` 决定这一步算不算完成，没完成时按钮显示「先跳过」，不强制。
-- `extra` 放这一步的控件：`ParamSlider`、`Segmented`、`Button`、`Predict`（先猜再看）、`Hint`。
 - `terms` 用 `content/ops.ts` 里的命令 id，显示各软件叫法。
 
 ## 教学原则（来自调研，见 docs/research/report.md）
@@ -65,7 +64,7 @@ export default lesson
 3. 变化在 3D 里演出来；能动手的（拖、点、拉、调参）放在暂停时，不挡着往下走。
 4. 结果值得预测的地方先用 `Predict` 问，再在 3D 里揭示（`onReveal` 里执行那个操作）。
 5. 动画只用在「变化本身就是知识」的地方；播放时文字少。
-6. 不出题、不打分。真实的误解写进解读或思路卡的「验收」：agent 最容易在哪里做错。
+6. 不出题、不打分。真实的误解写进解读或思路卡的「验收」，写成要检查的事（「孔距是不是直接标的」），不写「agent 常常……」这种没有根据的频率判断。
 7. 明确讲策略和设计意图（为什么这样做、什么时候会失败），不只讲点哪里。
 8. 不承诺「学会就会用任何软件」；用术语卡对照各软件叫法。
 
@@ -86,18 +85,17 @@ npx vitest run src/tests/design   # 设计守卫：不许写颜色值等
 npx playwright test -g <id>       # 这节课的冒烟测试
 ```
 
-注册到 `lessons/index.ts` 的课会自动进冒烟测试（`app/e2e/lessons.e2e.ts`），不通过就不能合并、不能部署。播放式的课用播放条上的「下一步」走到思路卡，没改的课用页脚的「下一步 / 先跳过」走到「本课要点」，最后点「完成，下一节」。所以：
+注册到 `lessons/index.ts` 的课会自动进冒烟测试（`app/e2e/lessons.e2e.ts`），不通过就不能合并、不能部署。它用播放条上的「下一步」走到思路卡，再点「完成，下一节」。所以：
 
-- 每一步不做任务也要能走下去：点「先跳过」后，下一步的 `enter(step)` 照常进入。
+- 每一步不做试一试也要能往下播：下一步的 `enter(step)` 照常进入。
 - 视口每一步都要画出东西（不能整块空白），整个过程不能有未捕获的异常或 `console.error`。
-- 不要再写 `quiz`（已废弃，不显示）。
 - 播放式的课要有配音：`set -a; source ~/.config/letpot-film/minimax.env; set +a` 之后 `python3 scripts/voice/build.py lesson <id>`（在 `app/` 里跑），文件进 `public/voice/lesson/<id>/`。改了 `say` 要重跑，`src/tests/unit/voice.test.ts` 会检查每段对得上。生成完听一遍：数字、单位、英文词念得对不对；念错的符号加到脚本的 `SPOKEN` 表里。
 
 怎么跑见根目录 `README.zh-CN.md` 的「开发」一节。
 
 # 写一张图文卡
 
-交互必要性为 0–1 的课（见 `curriculum.json` 的 `interactive`）做成图文卡：几段短文、一张示意图或一张表、要点。学习路径上显示「图文」标签，点底部的「读完了」就算完成。卡片文件里的 `quiz` 已经不显示（2026-11-30 去掉了小测），推广时改写进正文后删掉。
+交互必要性为 0–1 的课（见 `curriculum.json` 的 `interactive`）做成图文卡：几段短文、一张示意图或一张表、要点。学习路径上显示「图文」标签，点底部的「读完了」就算完成。没有小测：常见误解写进最后一段「容易弄错的地方」。
 
 ## 文件
 
@@ -118,11 +116,10 @@ const card: CardDef = {
   code: "0.3.2",                 // 和文件名一致，必须在 curriculum.json 里
   title: "文件格式：导出时带走了什么",
   minutes: 4,                    // 3–5 分钟读完
-  sections: [ { heading, body }, ... ],          // 2–4 段，body 写 <p>、<ul>、<ol>、<code>
+  sections: [ { heading, body }, ... ],          // 3–5 段，最后一段是「容易弄错的地方」；body 写 <p>、<ul>、<ol>、<code>
   figure: { Figure: () => <Svg …>…</Svg>, caption, after: 0 },   // 可选：画在第几段后面
   table: { caption, head, rows, after, nowrap, note },           // 可选
   terms: { ops: ["hole"], concepts: ["tnp"] },   // ops.ts 的命令 id、terms.ts 的概念 id
-  quiz: [ { q, options, answer, explain }, ... ], // 2–3 题，每题都有解释
   takeaways: ["…", "…", "…"],
   sources: [ { title, publisher, url }, ... ],   // 至少一条，http(s) 链接
   related: { lessons: ["feature-tree"], teardowns: ["mug"], cards: ["1.3.6"] },
@@ -140,9 +137,9 @@ export default card
 - 每个事实都要有出处，写进 `sources`：优先各软件官方帮助（中文版）、标准原文或国家标准平台的记录、厂商技术文档；其次是权威参考。不复制原文，用自己的话说，一张卡最多引一句短句。
 - 命令名用各软件官方中文界面的叫法，和 `ops.ts`、`terms.ts` 已有的说法保持一致；各软件叫法不同时用一张对照表。
 - 工程约定以国标为准，写明标准号；标准会修订，写之前确认是否现行。
-- 真实的误解写进正文（「常见的误解是……，其实……」），不再出题。
+- 真实的误解写进最后一段「容易弄错的地方」（「容易以为……，其实……」），不出题。
 - 不确定的说法宁可不写，或者写「以帮助为准」「因版本而异」。
 
 ## 检查
 
-`npm run check` 里的 `src/tests/unit/cards.test.ts` 会检查：每张卡都已注册且按课程顺序、编号在大纲里、2–4 段、至少一条 http(s) 来源、2–3 道带解释的小测（推广期间还检查，改完删掉这一条）、引用的命令 / 概念 / 课 / 拆解 / 卡都存在。
+`npm run check` 里的 `src/tests/unit/cards.test.ts` 会检查：每张卡都已注册且按课程顺序、编号在大纲里、3–5 段且最后一段是「容易弄错的地方」、没有 `quiz`、至少一条 http(s) 来源、引用的命令 / 概念 / 课 / 拆解 / 卡都存在。

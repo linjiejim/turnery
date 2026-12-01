@@ -75,6 +75,36 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>
+            以为发问卷请买家给组装难度打分，或者访谈老用户请他们回忆，就能知道第一次组装书架时卡在哪一步。问卷只给一个分数；回忆会漏掉细节，人也常把自己的失误说得轻一些。请 5 个没装过的人照说明书组装，在旁边观察记录，才能看到卡住的地方和原因。
+          </li>
+          <li>
+            访谈中八成的人说会经常用新功能，上线后却很少有人用，就以为是访谈人数太少，换成问卷问 500 人就准了，或者用户故意说了谎。问 500 人得到的仍然是「说」，人对自己将来会做什么的预测本来就不可靠，并不是故意说谎；要验证，就做个原型让人真的用。
+          </li>
+          <li>
+            以为第一轮可用性测试只有 5 个人「没有统计意义」，至少要 100 人。这轮是找问题，不是估比例，第四、第五个人遇到的多半是前面见过的问题；只有估「多少人完不成」这类比例，才需要几十人的定量研究。但只测 1 个人又太少，会漏掉很多问题。
+          </li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking a survey asking buyers to rate how hard assembly was, or interviews where existing customers recall assembling it, will tell you which step trips people up the first time they build your bookshelf. A survey gives only a
+            score; recollection drops details, and people tend to play down their own mistakes. Have 5 people who've never built it assemble it from the instructions while you watch and take notes, and you see the sticking points and why.
+          </li>
+          <li>
+            Thinking that when 80% of interviewees say they'd use a new feature often and hardly anyone does after launch, there were too few interviews and a 500-person survey would have been accurate, or that users lied on purpose. Asking
+            500 people still collects what they say, and people's predictions of their own future behavior are unreliable without anyone meaning to lie; to check, build a prototype and let people really use it.
+          </li>
+          <li>
+            Thinking a first round of usability testing with 5 people “isn't statistically significant” and needs at least 100. This round is for finding problems, not estimating proportions, and the fourth and fifth people mostly hit
+            problems you've already seen; only estimating a proportion, like how many people fail, needs a quantitative study with dozens of people. One person, though, is too few and misses many problems.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -141,50 +171,6 @@ const card: CardDef = {
     ),
   },
   terms: {},
-  quiz: [
-    {
-      q: t("你想知道用户第一次组装你们的书架时卡在哪一步。最合适的方法是？", "You want to know which step trips people up the first time they assemble your bookshelf. What's the best method?"),
-      options: byLocale(
-        ["发问卷，请买家给组装难度打分", "请 5 个没装过的人照说明书组装，在旁边观察记录", "访谈老用户，请他们回忆组装过程"],
-        ["Send a survey asking buyers to rate how hard assembly was", "Have 5 people who've never built it assemble it from the instructions while you watch and take notes", "Interview existing customers and ask them to recall assembling it"],
-      ),
-      answer: 1,
-      explain: t(
-        "要知道卡在哪，就要看人做。可用性测试能直接看到卡住的地方和原因。问卷只给一个分数；回忆会漏掉细节，人也常把自己的失误说得轻一些。",
-        "To find where people get stuck, watch them. A usability test shows the sticking points and why. A survey gives only a score; recollection drops details, and people tend to play down their own mistakes.",
-      ),
-    },
-    {
-      q: t(
-        "访谈中八成的人说会经常用这个新功能，上线后却很少有人用。最可能的原因是？",
-        "In interviews, 80% of people said they'd use a new feature often. After launch, hardly anyone uses it. What's the most likely reason?",
-      ),
-      options: byLocale(
-        ["访谈人数太少，换成问卷问 500 人就准了", "人对自己将来会做什么的预测不可靠，说的和做的常常不一样", "用户故意说了谎"],
-        ["Too few interviews; a 500-person survey would have been accurate", "People's predictions of their own future behavior are unreliable: what they say often differs from what they do", "Users lied on purpose"],
-      ),
-      answer: 1,
-      explain: t(
-        "问 500 人得到的仍然是「说」，只是把一个不可靠的东西测得更精确。人会顺着提问者的期待回答，也高估自己会做的事，这不是故意说谎。要验证，就做个原型让人真的用。",
-        "Asking 500 people still collects what they say; it just measures something unreliable more precisely. People answer toward what they think the asker wants and overestimate what they'll do, without meaning to lie. To check, build a prototype and let people really use it.",
-      ),
-    },
-    {
-      q: t(
-        "第一轮可用性测试请了 5 个人。同事说「5 个人没有统计意义」。怎么回应？",
-        "Your first round of usability testing had 5 people. A colleague says “5 people isn't statistically significant”. How do you respond?",
-      ),
-      options: byLocale(
-        ["同意，至少要 100 人", "这轮测试是找问题，不是估比例；5 人通常能暴露大部分问题，改完再测一轮", "人数无所谓，1 个人也够"],
-        ["Agree: you need at least 100", "This round is for finding problems, not estimating proportions; 5 people usually reveal most of them, then you fix and test again", "Numbers don't matter; even 1 person is enough"],
-      ),
-      answer: 1,
-      explain: t(
-        "定性测试找的是问题和原因，第四、第五个人遇到的多半是前面见过的问题。要估「多少人完不成」这类比例，才需要几十人的定量研究。只测 1 个人又太少，会漏掉很多问题。",
-        "Qualitative testing looks for problems and causes, and the fourth and fifth people mostly hit problems you've already seen. Only estimating a proportion, like how many people fail, needs a quantitative study with dozens of people. One person, though, is too few and misses many problems.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "先写下要回答的问题，再选方法：听人说还是看人做，问为什么还是数有多少",

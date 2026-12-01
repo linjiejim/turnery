@@ -18,7 +18,7 @@
 | 已完成 | success |
 | 规划中 | neutral / outline |
 | 重建提示（参数被限制、几何退化） | warning |
-| 小测答错 | danger |
+| 先猜再看答错、调过头的失败 | danger |
 
 ## 例外
 

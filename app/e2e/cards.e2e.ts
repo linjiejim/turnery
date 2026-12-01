@@ -9,7 +9,6 @@ test.describe("图文卡", () => {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
       await expect(page.getByRole("heading", { name: "参考来源" })).toBeVisible()
       await expect(page.getByRole("heading", { name: "要点", exact: true })).toBeVisible()
-      await expect(page.getByTestId("quiz")).toHaveCount(0)
       await expect(page.getByRole("button", { name: /^读完了(，下一节)?$/ })).toBeEnabled()
     })
   }

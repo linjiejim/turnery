@@ -61,6 +61,8 @@ export function usePlayback({
   const [epoch, setEpoch] = React.useState(0)
   // Opening on a later step: it has been seen, so playing from there moves straight on.
   const elapsed = React.useRef(initial > 0 ? Infinity : 0)
+  /** The step as of the last jump, for a play that follows a goTo in the same event (the state isn't there yet). */
+  const at = React.useRef(initial)
   const last = hasEnd ? count : count - 1
   const fns = React.useRef({ seconds, onStep })
   React.useLayoutEffect(() => {
@@ -73,6 +75,7 @@ export function usePlayback({
       const dur = n < count ? fns.current.seconds(n) : 1
       elapsed.current = frac * dur
       // Always (re)enters the step: picking the step on screen plays its change again.
+      at.current = n
       setStep(n)
       setEpoch((e) => e + 1)
       fns.current.onStep(n)
@@ -103,14 +106,14 @@ export function usePlayback({
 
   const play = React.useCallback(() => {
     if (still) return
-    // From the end card, or a finished step: start that step again (from the top after the end).
-    if (step >= count) goTo(0)
-    else if (elapsed.current >= fns.current.seconds(step)) {
-      elapsed.current = 0
-      setEpoch((e) => e + 1)
-    }
+    // From the end card: from the top. At a step's start (just entered, or finished): enter it again, so
+    // its change plays with the voice (entering it while paused acted it out already, without a word).
+    // Paused partway through a step: on from there.
+    const n = at.current
+    if (n >= count) goTo(0)
+    else if (elapsed.current >= fns.current.seconds(n) || elapsed.current < 0.05) goTo(n)
     setPlaying(true)
-  }, [still, step, count, goTo])
+  }, [still, count, goTo])
   const pause = React.useCallback(() => setPlaying(false), [])
   const toggle = React.useCallback(() => (playing ? pause() : play()), [playing, pause, play])
 

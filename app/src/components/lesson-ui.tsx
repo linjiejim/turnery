@@ -1,11 +1,11 @@
 import * as React from "react"
 import { CircleCheck, CircleDashed, CircleX } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { byLocale, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 
 /**
- * Building blocks of a lesson step: task card, hints, software notes,
- * predict-then-reveal, and the end-of-lesson quiz with explanatory feedback.
+ * Building blocks of a lesson step: task card, hints, software notes, readouts,
+ * predict-then-reveal, and chips over the viewport.
  */
 export function TaskCard({ done, children }: { done: boolean; children: React.ReactNode }) {
   return (
@@ -130,80 +130,6 @@ export function Predict({
           {explain}
         </p>
       )}
-    </div>
-  )
-}
-
-export type QuizItem = { q: string; options: string[]; answer: number; explain: string }
-
-export function Quiz({ items, onDone }: { items: QuizItem[]; onDone: (score: number) => void }) {
-  const [answers, setAnswers] = React.useState<(number | null)[]>(items.map(() => null))
-  const done = answers.every((a) => a !== null)
-  const score = answers.filter((a, i) => a === items[i].answer).length
-  const reported = React.useRef(false)
-  React.useEffect(() => {
-    if (done && !reported.current) {
-      reported.current = true
-      onDone(score)
-    }
-  }, [done, score, onDone])
-  return (
-    <div className="mt-4 space-y-4" data-testid="quiz">
-      {items.map((item, qi) => (
-        <div key={item.q} className="rounded-lg border p-3">
-          <div className="text-body font-medium">
-            {qi + 1}. {item.q}
-          </div>
-          <Choices
-            letters={false}
-            options={item.options}
-            answer={item.answer}
-            picked={answers[qi]}
-            onPick={(i) => setAnswers((a) => a.map((x, j) => (j === qi ? i : x)))}
-          />
-          {answers[qi] !== null && <p className="mt-2 text-small text-muted-foreground">{item.explain}</p>}
-        </div>
-      ))}
-      {done && (
-        <p className="text-small text-muted-foreground">
-          {byLocale(
-            <>
-              答对 <span className="font-medium tabular text-foreground">{score}</span> / {items.length}。
-              {score < items.length ? "答错的题会在复习里再出现。" : ""}
-            </>,
-            <>
-              <span className="font-medium tabular text-foreground">{score}</span> / {items.length} correct.
-              {score < items.length ? " The ones you missed come back in review." : ""}
-            </>,
-          )}
-        </p>
-      )}
-    </div>
-  )
-}
-
-export function StepBar({ titles, current, onJump, className }: { titles: string[]; current: number; onJump: (i: number) => void; className?: string }) {
-  return (
-    <div className={cn("flex items-center gap-1", className)} role="tablist" aria-label={t("课程步骤", "Lesson steps")}>
-      {titles.map((title, i) => (
-        <button
-          key={i}
-          type="button"
-          role="tab"
-          aria-selected={i === current}
-          aria-label={t(`第 ${i + 1} 步：${title}`, `Step ${i + 1}: ${title}`)}
-          title={title}
-          onClick={() => onJump(i)}
-          className="group flex h-6 items-center px-0.5"
-        >
-          <span
-            className={cn(
-              "block h-1 w-6 rounded-full transition-colors duration-(--duration-fast)",
-              i < current ? "bg-foreground" : i === current ? "bg-primary" : "bg-muted group-hover:bg-input",
-            )}
-          />
-        </button>
-      ))}
     </div>
   )
 }

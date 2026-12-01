@@ -106,7 +106,9 @@ export class Viewer {
 
     this.labels = new CSS2DRenderer()
     this.labels.domElement.className = "scene-labels"
-    Object.assign(this.labels.domElement.style, { position: "absolute", inset: "0", overflow: "hidden" })
+    // Its own stacking layer: the depth order three.js gives each label (z-index) stays inside the view,
+    // under the page's overlays (subtitles, the play bar, toolbars).
+    Object.assign(this.labels.domElement.style, { position: "absolute", inset: "0", overflow: "hidden", zIndex: "0" })
     container.appendChild(this.labels.domElement)
 
     this.scene.background = this.tokens.bg.clone()

@@ -13,6 +13,12 @@ import { CMF, SOFTBOXES, Studio, contactShadow, grainTexture, greyTexture, hash2
  * 2–3 times that where the plastic shrinks onto steel). A magnified section shows the micro
  * undercuts with the texture simplified to a sine; opening the mould with too little draft drags
  * the steel over the grain and polishes shiny streaks into it.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): each step enters at its own starting point, rebuilt
+ * from the initial cover, and the demo methods (`showTexture`, `pullSteel`, `draftTo`, `eject`…) act it
+ * out without counting as what the learner tried. The learner's own numbers land at once: the section
+ * is shown pulled, the mould shown opened. What goes wrong is drawn: a call-out when the draft is short
+ * of the guideline, the grain the steel ploughs through in red, drag marks on the walls.
  */
 export type Status = "good" | "warn" | "bad"
 
@@ -26,16 +32,21 @@ export type TexState = {
   /** The texture sits on the inner (core) walls instead of the outer ones. */
   inside: boolean
   analysis: boolean
+  /** First step: the call-out on the front wall says whether the draft is enough for the texture. */
+  callout: boolean
   /** Mould opening, 0 … 1. */
   lift: number
   /** How scuffed the textured walls are, 0 … 1. */
   scuff: number
-  /** Magnified section: how far the steel has moved, 0 … 1, and whether it rubbed. */
+  /** Magnified section: how far the steel has moved, 0 … 1. */
   pull: number
-  rubbed: boolean
+  // What the learner did themselves (kept across steps; the played demos don't count):
+  /** Switched the walls to the texture. */
   toggled: boolean
+  /** Pulled the section with too little draft, and with enough. */
   sawRub: boolean
   cleanPull: boolean
+  /** Opened the mould with too little draft, then with enough. */
   ejectedBad: boolean
   ejectedClean: boolean
 }
@@ -71,10 +82,59 @@ export function sineRelease(depth: number) {
   return THREE.MathUtils.radToDeg(Math.atan((Math.PI * depth) / 1000 / LAMBDA))
 }
 
+/** The magnified section: the draft is less than the steepest flank, so the steel ploughs over the bumps. */
+export const ploughs = (s: Pick<TexState, "draft" | "depth">) => s.draft < sineRelease(s.depth) - 1e-6
+
+/** How scuffed the textured walls come out of the mould: badly below the guideline, a little inside it. */
+const scuffOf = (s: Pick<TexState, "draft" | "depth" | "inside" | "textured">) => {
+  const w = verdict(s).worst
+  return w === "bad" ? 1 : w === "warn" ? 0.45 : 0
+}
+
 const PART = { w: 72, d: 46, h: 26, t: 2.2 }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 /** Where the magnified section is drawn, in the XZ plane. */
 const MICRO = V(170, 0, 0)
+/** The cover seen from above (the outer walls) and from below (the inner ones). */
+const ABOVE = [V(165, -215, 150), V(0, 0, 11)] as const
+const BELOW = [V(150, -170, -120), V(0, 0, 10)] as const
+/** The demos' tweens: entering a step or the learner reaching in stops them. */
+const DEMO = ["pull", "eject", "draft", "depth", "close"]
+
+const initial = (): TexState => ({
+  step: 0,
+  textured: false,
+  depth: 50,
+  draft: 1,
+  inside: false,
+  analysis: false,
+  callout: false,
+  lift: 0,
+  scuff: 0,
+  pull: 0,
+  toggled: false,
+  sawRub: false,
+  cleanPull: false,
+  ejectedBad: false,
+  ejectedClean: false,
+})
+
+/**
+ * Each step's starting point, from the initial cover (smooth, 50 µm, 1°): the texture comes on as it is
+ * named; the section starts at 1.5°, too little for 50 µm; the draft check too; the drag marks at 75 µm
+ * and 2°; the core side at 4°, enough on the outside.
+ */
+const START: Partial<TexState>[] = [
+  {},
+  { textured: true, draft: 1.5 },
+  { textured: true, draft: 1.5, analysis: true },
+  { textured: true, depth: 75, draft: 2 },
+  { textured: true, draft: 4, analysis: true },
+]
+
+/** Draft on the slider's quarter-degree steps, depth on its 5 µm steps (so the chips read clean numbers while a demo turns them). */
+const quarter = (x: number) => Math.round(x * 4) / 4
+const five = (x: number) => Math.round(x / 5) * 5
 
 function quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, uv: [number, number][]) {
   const g = new THREE.BufferGeometry()
@@ -169,23 +229,7 @@ export class TextureDraftScene extends LessonScene<TexState> {
   private shadow: ReturnType<typeof contactShadow>
 
   constructor(v: Viewer, emit: (s: TexState) => void) {
-    super(v, emit, {
-      step: 0,
-      textured: false,
-      depth: 50,
-      draft: 1,
-      inside: false,
-      analysis: false,
-      lift: 0,
-      scuff: 0,
-      pull: 0,
-      rubbed: false,
-      toggled: false,
-      sawRub: false,
-      cleanPull: false,
-      ejectedBad: false,
-      ejectedClean: false,
-    })
+    super(v, emit, initial())
     v.setGrid(120, 10)
     v.showGrid(false)
     this.studio = new Studio(v, SOFTBOXES, { intensity: 0.9, headlights: 0.9, room: [0.22, 0.2, 0.26] })
@@ -210,91 +254,170 @@ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.4 ), scuff * 0.5 );`,
     this.skin.customProgramCacheKey = () => "texture-scuff"
   }
 
+  /** Bumped on every enter() and whenever the learner reaches in: a demo started before must not write any more. */
+  private gen = 0
+
   enter(step: number) {
+    // The step's starting point, rebuilt from the initial cover (the lesson is played: it can jump back as well as on).
+    this.stop()
     const s = this.state
-    this.v.tweens.cancel("eject")
-    this.v.tweens.cancel("pull")
-    const patch: Partial<TexState> = { step, lift: 0, scuff: 0, pull: 0, rubbed: false, inside: false, analysis: step === 2 || step === 4 }
-    patch.textured = step === 0 ? s.textured : true
-    if (step === 1) Object.assign(patch, { draft: 1.5, depth: 50 })
-    if (step === 2) Object.assign(patch, { draft: 1.5, depth: Math.max(s.depth, 50) })
-    if (step === 3) Object.assign(patch, { draft: 2, depth: 75 })
-    if (step === 4) Object.assign(patch, { depth: 50, draft: Math.max(4, s.draft) })
-    this.set(patch)
-    if (step === 1) this.v.setView("front", { target: MICRO.clone().add(V(0, 0, 30)), distance: 175 })
-    else if (step === 4) this.v.flyTo(V(150, -170, -120), V(0, 0, 10), 900)
-    else this.v.flyTo(V(165, -215, 150), V(0, 0, 11), 900)
+    this.state = {
+      ...initial(),
+      ...START[step],
+      step,
+      // What the learner did themselves stays done.
+      toggled: s.toggled,
+      sawRub: s.sawRub,
+      cleanPull: s.cleanPull,
+      ejectedBad: s.ejectedBad,
+      ejectedClean: s.ejectedClean,
+    }
+    this.set({})
+    // The section from the front; a narrow view backs off so its labels clear the chips.
+    if (step === 1) this.v.setView("front", { target: MICRO.clone().add(V(0, 0, 30)), distance: window.matchMedia("(min-width: 1024px)").matches ? 175 : 230 })
+    else this.look(false)
   }
 
-  // ------------------------------------------------------------ actions
+  private look(below: boolean, ms = 900) {
+    const [pos, target] = below ? BELOW : ABOVE
+    this.v.flyTo(pos.clone(), target.clone(), ms)
+  }
+
+  /** Stop every demo where it is. */
+  private stop() {
+    this.gen++
+    for (const tag of DEMO) this.v.tweens.cancel(tag)
+  }
+
+  /** A demo tween that stops writing once the step changes or the learner takes over; resolves true if it ran to the end. */
+  private run(ms: number, tag: string, fn: (k: number) => void) {
+    const g = this.gen
+    let end = false
+    return this.v.tweens
+      .run(ms, (k) => {
+        if (g !== this.gen) return
+        fn(k)
+        if (k >= 1) end = true
+      }, { tag })
+      .then(() => end && g === this.gen)
+  }
+
+  // ------------------------------------------------------------ played (not counted as the learner's)
+
+  /** Played: the outer walls get their texture. */
+  showTexture() {
+    this.set({ textured: true })
+  }
+
+  /** Played: the call-out says whether the draft is enough for it. */
+  showCallout() {
+    this.set({ callout: true })
+  }
+
+  /** Played: the draft turns from where it is to `deg`. */
+  async draftTo(deg: number, ms = 900) {
+    const from = this.state.draft
+    const ok = await this.run(ms, "draft", (k) => this.set({ draft: quarter(from + (deg - from) * k) }))
+    if (ok) this.set({ draft: deg })
+    return ok
+  }
+
+  /** Played: the texture deepens from where it is to `depth` µm. */
+  async depthTo(depth: number, ms = 900) {
+    const from = this.state.depth
+    const ok = await this.run(ms, "depth", (k) => this.set({ depth: five(from + (depth - from) * k) }))
+    if (ok) this.set({ depth })
+    return ok
+  }
+
+  /** Played, magnified section: pull the steel off along the mould's opening direction. */
+  async pullSteel(ms = 1400) {
+    this.set({ pull: 0 })
+    const ok = await this.run(ms, "pull", (k) => {
+      this.state.pull = k
+      this.render()
+    })
+    if (ok) this.set({ pull: 1 })
+    return ok
+  }
+
+  /** Played, magnified section: the steel back in, the draft turned to `deg`, and pulled again. */
+  async repull(deg: number) {
+    this.set({ pull: 0 })
+    if (await this.draftTo(deg, 600)) await this.pullSteel()
+  }
+
+  /** Played: open the mould and eject; with too little draft the steel drags over the grain. */
+  async eject(ms = 1600) {
+    const target = scuffOf(this.state)
+    this.set({ lift: 0, scuff: 0, analysis: false })
+    const ok = await this.run(ms, "eject", (k) => {
+      this.state.lift = k
+      this.state.scuff = target * THREE.MathUtils.smoothstep(k, 0, 0.35)
+      this.render()
+    })
+    if (ok) this.set({ lift: 1, scuff: target })
+    return ok
+  }
+
+  /** Played: close the mould on a new shot, turn the draft to `deg`, and open it again. */
+  async reshoot(deg: number) {
+    const from = this.state.lift
+    this.set({ scuff: 0 })
+    const closed = await this.run(400, "close", (k) => {
+      this.state.lift = from * (1 - k)
+      this.render()
+    })
+    if (!closed) return
+    this.set({ lift: 0 })
+    if (await this.draftTo(deg, 700)) await this.eject()
+  }
+
+  /** Played: the texture moves to the inner walls (or back), seen from that side. */
+  showInside(inside: boolean) {
+    this.set({ inside })
+    this.look(inside)
+  }
+
+  // ------------------------------------------------------------ the learner's (panel controls)
 
   setTextured(textured: boolean) {
-    this.set({ textured, toggled: this.state.toggled || textured })
+    this.stop()
+    this.set({ textured, callout: true, toggled: this.state.toggled || textured })
   }
 
   setDepth(depth: number) {
-    this.set({ depth, pull: 0, rubbed: false, scuff: 0, lift: 0 })
+    this.stop()
+    this.set(this.outcome({ ...this.state, depth }))
   }
 
   setDraft(draft: number) {
-    this.set({ draft, pull: 0, rubbed: false, scuff: 0, lift: 0 })
+    this.stop()
+    this.set(this.outcome({ ...this.state, draft }))
   }
 
   setInside(inside: boolean) {
+    this.stop()
     this.set({ inside })
+    this.look(inside, 800)
   }
 
-  setAnalysis(analysis: boolean) {
-    this.set({ analysis })
-  }
-
-  lookInside() {
-    this.v.flyTo(V(150, -170, -120), V(0, 0, 10), 800)
-  }
-
-  lookOutside() {
-    this.v.flyTo(V(165, -215, 150), V(0, 0, 11), 800)
-  }
-
-  /** Magnified section: pull the steel off along the mould's opening direction. */
-  pullSteel() {
-    const s = this.state
-    const rubs = s.draft < sineRelease(s.depth) - 1e-6
-    this.v.tweens.cancel("pull")
-    this.set({ pull: 0, rubbed: false })
-    this.v.tweens
-      .run(1400, (k) => {
-        this.state.pull = k
-        this.render()
-      }, { tag: "pull" })
-      .then(() => {
-        if (this.state.step !== 1) return
-        this.set({ pull: 1, rubbed: rubs, sawRub: this.state.sawRub || rubs, cleanPull: this.state.cleanPull || (!rubs && s.depth >= 30) })
-      })
-  }
-
-  /** Open the mould and eject: with too little draft the steel drags over the grain. */
-  eject() {
-    const s = this.state
-    const v = verdict(s)
-    const target = v.worst === "bad" ? 1 : v.worst === "warn" ? 0.45 : 0
-    this.v.tweens.cancel("eject")
-    this.set({ lift: 0, scuff: 0, analysis: false })
-    this.v.tweens
-      .run(1600, (k) => {
-        this.state.lift = k
-        this.state.scuff = target * THREE.MathUtils.smoothstep(k, 0, 0.35)
-        this.render()
-      }, { tag: "eject" })
-      .then(() => {
-        if (this.state.step !== s.step) return
-        this.set({
-          lift: 1,
-          scuff: target,
-          ejectedBad: this.state.ejectedBad || target > 0,
-          ejectedClean: this.state.ejectedClean || (target === 0 && this.state.ejectedBad),
-        })
-      })
+  /**
+   * The learner's numbers land at once, with what they lead to: on the cover the call-out, in the section
+   * the steel pulled off, in the mould the part ejected (what they have seen so far is noted).
+   */
+  private outcome(s: TexState): Partial<TexState> {
+    const p: Partial<TexState> = { depth: s.depth, draft: s.draft }
+    if (s.step === 0) p.callout = true
+    if (s.step === 1) {
+      const rubs = ploughs(s)
+      Object.assign(p, { pull: 1, sawRub: s.sawRub || rubs, cleanPull: s.cleanPull || (!rubs && s.depth >= 30) })
+    }
+    if (s.step === 3) {
+      const target = scuffOf(s)
+      Object.assign(p, { lift: 1, scuff: target, ejectedBad: s.ejectedBad || target > 0, ejectedClean: s.ejectedClean || (target === 0 && s.ejectedBad) })
+    }
+    return p
   }
 
   // ------------------------------------------------------------ rendering
@@ -364,8 +487,8 @@ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.4 ), scuff * 0.5 );`,
     edge.traverse((o) => (o.raycast = () => {}))
     this.part.add(edge)
 
-    // Draft call-out on the front wall.
-    if (s.analysis) {
+    // Draft call-out on the front wall: with the draft check on, and on the first step once the texture is.
+    if (s.analysis || (s.step === 0 && s.callout && s.textured)) {
       const n = needed(s.textured ? s.depth : 0, s.inside)
       const st = s.inside ? v.inner : v.outer
       const msg =
@@ -387,8 +510,16 @@ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.4 ), scuff * 0.5 );`,
       const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), kit.edgeGhost)
       e.raycast = () => {}
       this.mould.add(box, e, tag(t("型腔 · 带纹理的钢", "Cavity · textured steel"), V(0, -d / 2 - pad, h + pad + lift)))
-      if (s.scuff > 0.3 && s.lift > 0.5) {
-        this.mould.add(label(t("拖花：纹理被刮亮了", "Drag marks: the grain got rubbed shiny"), V(w / 4, -d / 2 - 2, h * 0.35), "border-warning text-warning font-sans"))
+      // What came out of the mould (the same verdict the scuff was set from).
+      if (s.lift > 0.5 && s.textured) {
+        const st = v.outer
+        const [msg, tone] =
+          st === "bad"
+            ? [t("拖花：纹理被刮亮了", "Drag marks: the grain got rubbed shiny"), "border-destructive text-destructive"]
+            : st === "warn"
+              ? [t("勉强：可能有轻微的拖花", "Marginal: maybe light drag marks"), "border-warning text-warning"]
+              : [t("拔模够了：纹理完好", "Enough draft: the grain is intact"), "border-success text-success"]
+        this.mould.add(label(msg, V(w / 4, -d / 2 - 2, h * 0.35), `${tone} font-sans`))
       }
     }
   }
@@ -437,14 +568,24 @@ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.4 ), scuff * 0.5 );`,
     }
     const W = 30
     const partL = wallX.map(() => -W)
-    const steelR = steelX.map(() => W)
+    // The steel moves as one block: its back face goes with it.
+    const steelR = steelX.map(() => W + dist * Math.sin(a) * 1000 * SH)
     this.micro.add(strip(partL, wallX, this.flat.part))
     const steel = strip(steelX, steelR, this.flat.steel)
     steel.position.y = -0.1
     this.micro.add(steel)
-    // Where steel and plastic overlap, the steel would have to plough through the grain.
-    const rubL = wallX.map((wx, i) => Math.min(wx, steelX[i]))
-    const overlap = wallX.some((wx, i) => steelX[i] < wx - 0.05)
+    // The plastic the steel passes through on its way out, all along the path so far: the grain it ploughs off.
+    const rubL = wallX.map((wx, i) => {
+      const u = (H * i) / n
+      let lo = wx
+      for (let j = 1; j <= 40; j++) {
+        const dj = (dist * j) / 40
+        lo = Math.min(lo, (f(u - dj * Math.cos(a)) + dj * Math.sin(a) * 1000) * SH)
+      }
+      return lo
+    })
+    const overlap = rubL.some((x, i) => x < wallX[i] - 0.05)
+    const rubs = ploughs(s)
     if (overlap) {
       const r = strip(rubL, wallX, this.flat.rub)
       r.position.y = -0.2
@@ -452,25 +593,25 @@ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.4 ), scuff * 0.5 );`,
     }
     const pts = (xs: number[], y: number) => xs.map((x, i) => V(X0 + x, y, zs[i]))
     this.micro.add(line(pts(wallX, -0.3), kit.sketchDefined), line(pts(steelX, -0.3), kit.dimension))
-    // Pull direction, drawn with the same exaggeration as the section.
+    // Pull direction, drawn with the same exaggeration as the section, on the steel (beside it, a narrow view cuts it off).
     const dir = new THREE.Vector2(Math.sin(a) * 1000 * SH, Math.cos(a) * SV).normalize()
-    const base = V(X0 + W + 8, -0.3, 18)
-    const tip = base.clone().add(V(dir.x * 22, 0, dir.y * 22))
+    const base = V(X0 + 13, -0.3, 8)
+    const tip = base.clone().add(V(dir.x * 18, 0, dir.y * 18))
     const side = V(-dir.y, 0, dir.x)
     const back = tip.clone().add(V(-dir.x * 4, 0, -dir.y * 4))
     this.micro.add(line([base, tip], kit.sketch), line([back.clone().addScaledVector(side, 2), tip, back.clone().addScaledVector(side, -2)], kit.sketch))
-    this.micro.add(label(t("开模方向", "Pull direction"), tip.clone().add(V(0, 0, 4)), "border-transparent bg-transparent font-sans text-muted-foreground"))
+    this.micro.add(label(t("开模方向", "Pull direction"), tip.clone().add(V(0, 0, 4)), "border-transparent font-sans text-muted-foreground"))
+    // What is magnified, and how, is in the overlay chip (the bottom of the view is under the subtitles).
     const plain = "border-transparent bg-transparent font-sans text-muted-foreground"
     this.micro.add(label(t("塑料件", "Plastic part"), V(X0 - W / 2, -0.3, H * SV + 5), plain))
     this.micro.add(label(t("型腔钢", "Cavity steel"), V(X0 + W / 2, -0.3, H * SV + 5), plain))
-    this.micro.add(label(t("横向放大 10 倍 · 纹理简化成正弦", "Across 10× · texture simplified to a sine"), V(X0, -0.3, -6), plain))
-    if (overlap && s.pull > 0) this.micro.add(label(t("钢要犁过纹理：刮擦", "The steel ploughs through the grain: scuffing"), V(X0 - 6, -0.3, 30), "border-destructive text-destructive font-sans"))
-    else if (s.pull >= 1) this.micro.add(label(t("一动就离开，干净脱模", "Clear from the first move: a clean release"), V(X0, -0.3, 30), "border-success text-success font-sans"))
+    // Judged from the steepest flank (what the readout says), not from how much red happens to show.
+    if (rubs && s.pull > 0) this.micro.add(label(t("钢要犁过凸起：纹理被刮掉", "The steel ploughs over the bumps: the grain is scraped off"), V(X0 - 6, -0.3, 30), "border-destructive text-destructive font-sans"))
+    else if (s.pull >= 1) this.micro.add(label(t("一动就离开，干净脱模", "Clear from the first move: a clean release"), V(X0 - 6, -0.3, 30), "border-success text-success font-sans"))
   }
 
   dispose() {
-    this.v.tweens.cancel("eject")
-    this.v.tweens.cancel("pull")
+    this.stop()
     this.v.showGrid(true)
     this.studio.dispose()
     super.dispose()

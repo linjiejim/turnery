@@ -65,6 +65,32 @@ const card: CardDef = {
         </>,
       ),
     },
+    {
+      heading: t("容易弄错的地方", "Easy to get wrong"),
+      body: byLocale(
+        <ul>
+          <li>以为把盒子和盖子放在一起画，图的是少一个文件。同场设计的价值是共享参考：配合尺寸只定义一次，两个零件自动对上；文件少只是附带的。</li>
+          <li>
+            在 Fusion 里想让同一个零部件下的两个实体相对转动，直接给两个实体加旋转联接。联接加在零部件之间，实体只是几何：要把它们分别做成零部件，再加联接。可以用「从实体创建零部件」转换，但官方更推荐一开始就先建零部件。
+          </li>
+          <li>4 个一样的支脚，在零件里阵列出 4 个实体。这是 4 个独立的几何，BOM 数量对不上；做一个支脚零件，在装配里阵列 4 个，BOM 数量就是 4，改支脚只改一处。</li>
+        </ul>,
+        <ul>
+          <li>
+            Thinking the point of drawing a box and its lid together is having one file fewer. The value of designing them together is shared references: the mating dimensions are defined once and the two parts line up
+            automatically. Fewer files is just a side effect.
+          </li>
+          <li>
+            In Fusion, adding a revolute joint directly between two bodies in the same component so one can rotate relative to the other. Joints go between components, and bodies are just geometry: make each of them a component, then
+            add the joint. You can convert them with “Create Components from Bodies”, but Autodesk recommends creating the components first from the start.
+          </li>
+          <li>
+            Patterning four bodies in the part for four identical feet. Those are four separate pieces of geometry, and the BOM quantity won't come out right. Make one foot part and pattern four of it in the assembly: the BOM quantity
+            is 4, and you change the foot in one place.
+          </li>
+        </ul>,
+      ),
+    },
   ],
   figure: {
     Figure: () => (
@@ -95,47 +121,6 @@ const card: CardDef = {
     after: 0,
   },
   terms: { ops: ["boolean"], concepts: ["external-reference", "parent-child", "mate"] },
-  quiz: [
-    {
-      q: t(
-        "盒子和盖子在同一个 Part Studio（或同一个多实体零件）里设计，最大的好处是？",
-        "What is the biggest benefit of designing a box and its lid in the same Part Studio (or the same multibody part)?",
-      ),
-      options: byLocale(
-        ["文件少一个", "盖子可以直接引用盒子的几何，改一处两个零件一起变", "渲染更快"],
-        ["One file fewer", "The lid can reference the box's geometry directly, so one change updates both parts", "Faster rendering"],
-      ),
-      answer: 1,
-      explain: t(
-        "同场设计的价值是共享参考：配合尺寸只定义一次，两个零件自动对上。文件数量只是附带的。",
-        "The value of designing them together is shared references: the mating dimensions are defined once and the two parts line up automatically. Having fewer files is just a side effect.",
-      ),
-    },
-    {
-      q: t("Fusion 里，同一个零部件下有两个实体。想让它们之间能转动，应该怎么做？", "In Fusion, two bodies sit in the same component. You want one to rotate relative to the other. What should you do?"),
-      options: byLocale(
-        ["直接给两个实体加旋转联接", "把它们分别做成零部件，再加联接", "把两个实体合并成一个"],
-        ["Add a revolute joint between the two bodies directly", "Make each of them a component, then add a joint", "Combine the two bodies into one"],
-      ),
-      answer: 1,
-      explain: t(
-        "联接加在零部件之间。实体只是几何，同一个零部件里的实体之间不能有联接，也不会分别进 BOM 表。可以用「从实体创建零部件」转换，但官方更推荐一开始就先建零部件。",
-        "Joints go between components. Bodies are just geometry: bodies in the same component can't have joints between them, and they don't go into the BOM separately. You can convert them with “Create Components from Bodies”, but Autodesk recommends creating the components first from the start.",
-      ),
-    },
-    {
-      q: t("一个产品要 4 个一样的支脚。在哪里复制最合适？", "A product needs four identical feet. Where is the best place to make the copies?"),
-      options: byLocale(
-        ["在零件里阵列出 4 个实体", "做一个支脚零件，在装配里阵列 4 个", "画 4 个不同的零件"],
-        ["Pattern four bodies in the part", "Make one foot part and pattern four of it in the assembly", "Draw four different parts"],
-      ),
-      answer: 1,
-      explain: t(
-        "装配里的 4 个实例引用同一个零件，BOM 数量就是 4，改支脚只改一处。在零件里复制出来的是 4 个独立的几何，BOM 数量对不上。",
-        "Four instances in the assembly reference the same part, so the BOM quantity is 4 and you change the foot in one place. Copies made in the part are four separate pieces of geometry, and the BOM quantity won't come out right.",
-      ),
-    },
-  ],
   takeaways: byLocale(
     [
       "形状互相依赖、总是一起改的零件，放在一起画，直接引用彼此的几何",
