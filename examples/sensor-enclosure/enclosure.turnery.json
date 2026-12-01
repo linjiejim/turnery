@@ -10,7 +10,30 @@
     "inset": 5,
     "usb_w": 9.5,
     "usb_h": 3.6,
-    "usb_z": 8
+    "usb_z": 8,
+    "lip_w": 0.85,
+    "lip_h": 1.5,
+    "fit": 0.15,
+    "relief": 0.3,
+    "shadow": 0.3
+  },
+  "paramNotes": {
+    "L": "总长,沿 X",
+    "W": "总宽,沿 Y",
+    "H": "总高,沿 Z(底壳 + 上盖)",
+    "t": "壁厚",
+    "r": "外形四角圆角半径",
+    "zs": "分型面高度:底壳和上盖在这里分开",
+    "post_d": "螺丝柱直径",
+    "inset": "螺丝柱中心到外壁的距离",
+    "usb_w": "USB-C 开口宽",
+    "usb_h": "USB-C 开口高",
+    "usb_z": "USB-C 开口中心离底面的高度",
+    "lip_w": "止口宽:壁厚 t 里止口和上盖的裙边各占一份,中间两侧各留 fit",
+    "lip_h": "止口高,沿 Z",
+    "fit": "止口侧面单边间隙(FDM 0.15–0.25)",
+    "relief": "止口顶部避空:止口顶不碰上盖,靠外口沿贴合",
+    "shadow": "接缝外缘两边各倒的角,合起来是一道阴影线"
   },
   "features": [
     {
@@ -298,6 +321,121 @@
       "spacing": "5"
     },
     {
+      "id": "sk_lip",
+      "name": "止口草图",
+      "intent": "底壳口沿上的一圈:内圈比内腔每边让出 fit,宽 lip_w,画在分型面上",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zs"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L-2*(t-fit-lip_w)",
+          "h": "W-2*(t-fit-lip_w)",
+          "r": "r-t+fit+lip_w"
+        },
+        {
+          "type": "rect",
+          "w": "L-2*(t-fit)",
+          "h": "W-2*(t-fit)",
+          "r": "r-t+fit",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "lip",
+      "name": "止口",
+      "intent": "底壳内沿凸起 lip_h,插进上盖的槽里:两件不会错位,接缝也不再一眼看穿",
+      "part": "底壳",
+      "op": "extrude",
+      "sketch": "sk_lip",
+      "distance": "lip_h"
+    },
+    {
+      "id": "sk_groove",
+      "name": "止口槽草图",
+      "intent": "上盖内沿要让出的一圈:外圈比止口宽出 fit,内圈就是内腔轮廓,四角穿过螺丝柱",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zs"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L-2*(t-lip_w-2*fit)",
+          "h": "W-2*(t-lip_w-2*fit)",
+          "r": "r-t+lip_w+2*fit"
+        },
+        {
+          "type": "rect",
+          "w": "L-2*t",
+          "h": "W-2*t",
+          "r": "r-t",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "groove",
+      "name": "止口槽",
+      "intent": "上盖从分型面往上挖 lip_h+relief:侧面留 fit,顶部留 relief,止口顶不碰,靠外口沿贴合",
+      "part": "上盖",
+      "op": "extrude",
+      "sketch": "sk_groove",
+      "distance": "lip_h+relief",
+      "mode": "cut"
+    },
+    {
+      "id": "shadow_bottom",
+      "name": "底壳阴影线",
+      "intent": "底壳口沿外缘倒 shadow,和上盖那边合成一道 V 形阴影线,两件差一点也看不出段差",
+      "part": "底壳",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "zs"
+          },
+          "near": [
+            "L/2",
+            0,
+            "zs"
+          ]
+        },
+        "outer": true
+      },
+      "d": "shadow"
+    },
+    {
+      "id": "shadow_top",
+      "name": "上盖阴影线",
+      "intent": "上盖口沿外缘倒 shadow,和底壳那边合成阴影线",
+      "part": "上盖",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "zs"
+          },
+          "near": [
+            "L/2",
+            0,
+            "zs"
+          ]
+        },
+        "outer": true
+      },
+      "d": "shadow"
+    },
+    {
       "id": "sk_label",
       "name": "刻字草图",
       "intent": "顶面左半边刻型号",
@@ -333,19 +471,6 @@
       "direction": "reverse"
     }
   ],
-  "paramNotes": {
-    "L": "总长,沿 X",
-    "W": "总宽,沿 Y",
-    "H": "总高,沿 Z(底壳 + 上盖)",
-    "t": "壁厚",
-    "r": "外形四角圆角半径",
-    "zs": "分型面高度:底壳和上盖在这里分开",
-    "post_d": "螺丝柱直径",
-    "inset": "螺丝柱中心到外壁的距离",
-    "usb_w": "USB-C 开口宽",
-    "usb_h": "USB-C 开口高",
-    "usb_z": "USB-C 开口中心离底面的高度"
-  },
   "checks": [
     {
       "id": "size",
@@ -356,16 +481,6 @@
         50,
         28
       ]
-    },
-    {
-      "id": "wall",
-      "said": "壁厚 2",
-      "kind": "thickness",
-      "faces": {
-        "normal": "+X",
-        "extreme": "+X"
-      },
-      "expect": 2
     },
     {
       "id": "inserts",
@@ -400,6 +515,31 @@
         "part": "上盖"
       },
       "max": 0
+    },
+    {
+      "id": "wall",
+      "said": "壁厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+X",
+        "extreme": "+X",
+        "near": [
+          "L/2",
+          0,
+          "zs/2"
+        ]
+      },
+      "expect": 2
+    },
+    {
+      "id": "lip",
+      "said": "接缝做成止口,不要平口对接",
+      "kind": "seam",
+      "parts": [
+        "底壳",
+        "上盖"
+      ],
+      "min_clearance": 0.15
     }
   ]
 }

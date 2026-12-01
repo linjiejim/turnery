@@ -122,17 +122,22 @@ describe("turnery: assembly & multi-part seam review", () => {
     }
   }, 60_000)
 
-  it("diagnoses the real sensor-enclosure example as a butt joint with 4 aligned M3 holes", async () => {
+  it("reads the shipped sensor-enclosure example as a lip-and-groove seam with shadow lines", async () => {
     const raw = readFileSync(resolve(__dirname, "../../../../examples/sensor-enclosure/enclosure.turnery.json"), "utf8")
     const tree = JSON.parse(raw) as Tree
     const k = new Kernel()
     try {
       const rep = k.rebuild(tree)
       expect(rep.features.every((f) => f.state === "ok")).toBe(true)
+      // The first thing a new user opens follows the guide: no step warnings, every check met.
+      expect(rep.features.flatMap((f) => f.warnings ?? [])).toEqual([])
+      expect(rep.checks?.every((c) => c.pass)).toBe(true)
       const text = k.inspect("seams")
-      expect(text).toMatch(/⚠ 底壳 ↔ 上盖：平口对接/)
-      expect(text).toMatch(/4 处对准孔/)
-      expect(text).toMatch(/齐平锐边/)
+      expect(text).toMatch(/✓ 底壳 ↔ 上盖：止口\/阶梯定位/)
+      expect(text).toMatch(/全向侧向限位/)
+      expect(text).toMatch(/侧面间隙 0\.15 mm/)
+      expect(text).toMatch(/顶部避空 0\.3 mm/)
+      expect(text).toMatch(/倒角阴影线/)
     } finally {
       k.dispose()
     }
