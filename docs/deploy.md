@@ -17,9 +17,19 @@ npm run build     # 产出 app/dist，最后一步生成每个页面的 HTML、s
 
 站点在 <https://turnery.linjiejim.com>，托管在 GitHub Pages（2026-12-01 从 jim-server 搬过来，和 design.linjiejim.com 一样）。DNS 在腾讯云 DNSPod：`turnery` 是 `CNAME → linjiejim.github.io.`；自定义域名、HTTPS 在仓库 Settings → Pages 里。
 
-- push 到 `main`（改了 `app/**` 或工作流本身）时，`.github/workflows/deploy.yml` 在 GitHub Actions 里跑 `npm ci` → `npm run check` → `npm run build` → 冒烟测试（`npm run e2e`），全部通过才上线。
+- push 到 `main`（改了 `app/**` 或工作流本身）时，`.github/workflows/deploy.yml` 跑 `npm ci` → `npm run build`，不再重复测试：检查和测试在 PR 上已经跑过。
 - 整理成 Pages 的产物（见下面的「GitHub Pages」），上传并发布。
 - 最后检查首页、一个深层路由、英文页和模型索引都返回 200，深层路由拿到的是它自己的 canonical。
+
+测试分三档：
+
+| 什么时候 | 跑什么 | 工作流 |
+| --- | --- | --- |
+| 每个 PR（只改 `docs/`、`*.md` 的除外） | 类型、lint、设计守卫、单测、构建、桌面版检查，加冒烟 e2e（`npm run e2e:smoke`：所有页面和功能测试，每个方向的第一节课，第一个零件和第一个装配体拆解） | `ci.yml` |
+| PR 改了课程、拆解、播放或渲染它们的代码、e2e 本身或依赖 | 完整 e2e：每节课逐步走完、每个拆解，分两半并行 | `ci.yml` |
+| 每晚 02:00（北京时间）在 `main` 上；发桌面版（`turnery-v*` 标签）之前；手动 | 完整 e2e。发桌面版时它不过就不出草稿 | `e2e-full.yml` |
+
+夜里的完整 e2e 失败，说明 `main` 上有改动弄坏了某节课：修好，或者按下面回滚。
 
 回滚：在 Actions → Deploy 对旧提交 Run workflow，或者在 `main` 上 revert。
 

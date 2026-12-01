@@ -20,7 +20,15 @@ permissions:
   contents: write
 
 jobs:
+  # The full end-to-end run on the tagged tree first (every lesson and teardown, e2e-full.yml): the desktop
+  # app ships the same pages, and pull requests only run the smoke set. No draft release for a tree that fails.
+  e2e:
+    uses: ./.github/workflows/e2e-full.yml
+    permissions:
+      contents: read
+
   release:
+    needs: e2e
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
