@@ -156,6 +156,43 @@ describe("standard parts and mates in an assembly", () => {
     expect(md).toMatch(/共 6 件/)
   }, 120_000)
 
+  it("lines flat head screws up by their cones, and selects a countersink by its radius", async () => {
+    const { run } = await enclosure()
+    const lid = await run("component", {
+      id: "lid",
+      name: "盖子",
+      file: "parts/lid.turnery.json",
+      mates: [
+        { type: "contact", face: { normal: "-Z" }, to: { part: "盒体", face: { normal: "+Z", extreme: "+Z" } } },
+        { type: "flush", face: { normal: "-X" }, to: { part: "盒体", face: { normal: "-X", extreme: "-X" } } },
+        { type: "flush", face: { normal: "-Y" }, to: { part: "盒体", face: { normal: "-Y", extreme: "-Y" } } },
+      ],
+    })
+    expect(lid.ok, lid.text).toBe(true)
+    // The head's cone onto the countersink's (replicad has no gp_Cone: reading a cone's axis used to throw,
+    // so this mate found no axis at all). The ISO M3 countersink is ⌀6.9 at its mouth.
+    const screws = await run("component", {
+      id: "screws",
+      name: "螺钉",
+      standard: { type: "screw", size: "M3", head: "flat", length: 10 },
+      mates: [
+        { type: "coaxial", face: { kind: "cone" }, to: { part: "盖子", face: { kind: "cone", radius: 3.45 } } },
+        { type: "flush", face: { normal: "+Z", extreme: "+Z" }, to: { part: "盖子", face: { normal: "+Z", extreme: "+Z" } } },
+      ],
+    })
+    expect(screws.ok, screws.text).toBe(true)
+    expect(screws.text).toMatch(/× 4 · 贴合 2 条/)
+    expect(screws.text).not.toMatch(/没有完全做到/)
+    const pos = await run("check", {
+      items: [
+        { id: "seat", said: "螺钉头落在锥孔里", kind: "gap", a: { part: "螺钉#2" }, b: { part: "盖子" }, min: 0.01, max: 0.1 },
+        { id: "size", said: "整体 80×50×33", kind: "size", expect: [80, 50, 33] },
+      ],
+    })
+    expect(pos.text).toMatch(/✓ seat/)
+    expect(pos.text).toMatch(/✓ size/)
+  }, 120_000)
+
   it("shows the screws placed by mates around the lid when the lid is edited in place", async () => {
     const { run } = await enclosure()
     await run("component", { id: "lid", name: "盖子", file: "parts/lid.turnery.json", at: [0, 0, 30] })

@@ -38,7 +38,7 @@ const faceFields = {
   kind: SurfaceKind.optional(),
   extreme: Dir.optional().describe(ta('沿这个方向最靠外的面，例如 "+Z" = 最上面的面', 'The faces farthest out along this direction, e.g. "+Z" = the topmost faces')),
   at: AtCoord.optional(),
-  radius: Num.optional().describe(ta("圆柱面、圆锥面或球面的半径", "Radius of a cylindrical, conical or spherical face")),
+  radius: Num.optional().describe(ta("圆柱面、圆锥面（取大端）或球面的半径", "Radius of a cylindrical, conical (wide end) or spherical face")),
   near: Vec3.optional().describe(ta("只保留离这个点最近的一个", "Keep only the one closest to this point")),
 }
 const FaceBase = z.object(faceFields)

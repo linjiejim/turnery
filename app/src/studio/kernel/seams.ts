@@ -9,6 +9,7 @@ import type { Check } from "../dsl"
 import { overlapVolume, Pieces, TooComplex } from "./pieces"
 import { closest, TOUCH } from "./proximity"
 import { disposeInfos, faceInfos, type FaceInfo } from "./select"
+import { coneOf } from "./cone"
 import { countOf, faceProps } from "./topo"
 
 type V3 = [number, number, number]
@@ -204,66 +205,22 @@ function readCylinder(f: FaceInfo, box: Box): CylGeo | null {
   }
 }
 
-/** The centre of the circle through three points (null: they're in a line). */
-function circleCenter(p1: V3, p2: V3, p3: V3): V3 | null {
-  const a = sub(p1, p3)
-  const b = sub(p2, p3)
-  const axb = cross(a, b)
-  const l2 = dot(axb, axb)
-  if (l2 < 1e-18) return null
-  const k = sub(mul(b, dot(a, a)), mul(a, dot(b, b)))
-  const c = cross(k, axb)
-  return [p3[0] + c[0] / (2 * l2), p3[1] + c[1] / (2 * l2), p3[2] + c[2] / (2 * l2)]
-}
-
-/**
- * A cone's axis, half-angle, and convexity. replicad's OpenCascade has no gp_Cone binding (`Cone()`
- * throws), so the axis is read off the surface instead: the centres of two of its circles.
- */
+/** A cone's axis, half-angle (cone.ts), and convexity: male (a taper pin) or female (its socket). */
 function readCone(f: FaceInfo): ConeGeo | null {
   if (f.kind !== "cone") return null
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const ad: any = (f.face as any)._geomAdaptor()
+  const c = coneOf(f.face)
+  if (!c) return null
   try {
-    // The face's own range: the adaptor's is the whole (endless) surface's.
-    const { uMin: u0, uMax: u1, vMin: v0, vMax: v1 } = f.face.UVBounds
-    if (![u0, u1, v0, v1].every((x) => Number.isFinite(x) && Math.abs(x) < 1e6)) return null
-    const at = (u: number, v: number): V3 => {
-      const pt = ad.Value(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v)
-      try {
-        return [pt.X(), pt.Y(), pt.Z()]
-      } finally {
-        pt.delete?.()
-      }
-    }
-    const ring = (v: number) => {
-      const pts = [0.1, 0.5, 0.9].map((u) => at(u, v))
-      const c = circleCenter(pts[0], pts[1], pts[2])
-      return c ? { c, r: len(sub(pts[1], c)) } : null
-    }
-    const lo = ring(0.2)
-    const hi = ring(0.8)
-    if (!lo || !hi) return null
-    const along = sub(hi.c, lo.c)
-    const h = len(along)
-    if (h < 1e-6) return null
-    const d = unit(along)
-    const a = lo.c
-    const semiAngle = Math.atan(Math.abs(hi.r - lo.r) / h)
-    const p = at(0.5, 0.5)
-    const nObj = f.face.normalAt(p)
+    const nObj = f.face.normalAt(c.mid)
     try {
-      const n: V3 = [nObj.x, nObj.y, nObj.z]
-      const diff = sub(p, a)
-      const rad = sub(diff, mul(d, dot(diff, d)))
-      return { a, d, semiAngle, convex: dot(n, rad) > 0 }
+      const diff = sub(c.mid, c.a)
+      const rad = sub(diff, mul(c.d, dot(diff, c.d)))
+      return { a: c.a, d: c.d, semiAngle: c.semiAngle, convex: dot([nObj.x, nObj.y, nObj.z], rad) > 0 }
     } finally {
       nObj.delete?.()
     }
   } catch {
     return null
-  } finally {
-    ad.delete?.()
   }
 }
 

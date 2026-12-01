@@ -46,6 +46,7 @@ import { overlapVolume, Pieces, relation, TooComplex } from "./pieces"
 import { bounded, compoundOf, countOf, edgesOf, facesOf, solidsOf } from "./topo"
 import { dimensionsOf, type Dim, type Frame, type StepGeom } from "./dims"
 import { cylinderAxis, runChecks, type CheckBodies, type CheckResult } from "./check"
+import { coneOf } from "./cone"
 import { analyzeSeams, formatSeamsReport, type SeamPart } from "./seams"
 import { pathPoints, planeFace, ribTool, splineBeziers, tapered, thinProfile, untilNext } from "./features2"
 import { axisSide, polesAtCurveEnds, reach } from "./revolve-profile"
@@ -3083,18 +3084,8 @@ const dist = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 /** A cone's axis (a countersink, a flat head). */
 function coneAxis(f: FaceInfo): { p: V3; d: V3 } | null {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const ad: any = (f.face as any)._geomAdaptor()
-  try {
-    const ax = ad.Cone().Axis()
-    const loc = ax.Location()
-    const dir = ax.Direction()
-    return { p: [loc.X(), loc.Y(), loc.Z()], d: [dir.X(), dir.Y(), dir.Z()] }
-  } catch {
-    return null
-  } finally {
-    ad.delete?.()
-  }
+  const c = coneOf(f.face)
+  return c && { p: c.a, d: c.d }
 }
 
 /** A standard part's shape (fastener-shapes.ts), built once per size. */

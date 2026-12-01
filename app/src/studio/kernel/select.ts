@@ -7,6 +7,7 @@ import type { EdgeSelector, FaceSelector } from "../dsl"
 import { num, type Scope } from "../expr"
 import { InputError } from "./errors"
 import { agentLang, byAgentLang, ta } from "../../lib/agent-lang"
+import { coneOf } from "./cone"
 import { edgesOf, faceProps, facesOf } from "./topo"
 
 type V3 = [number, number, number]
@@ -65,7 +66,11 @@ export function faceInfos(shape: Shape3D, origins: string[]): FaceInfo[] {
       const adaptor: any = (face as any)._geomAdaptor()
       if (kind === "cylinder") info.radius = adaptor.Cylinder().Radius()
       else if (kind === "sphere") info.radius = adaptor.Sphere().Radius()
-      else if (kind === "cone") info.radius = adaptor.Cone().RefRadius()
+      else if (kind === "cone") {
+        // The wide end (a countersink's mouth, a chamfer's outer edge); cone.ts says why not Cone().
+        const c = coneOf(face)
+        if (c) info.radius = Math.max(c.r0, c.r1)
+      }
       else if (kind === "torus") info.radius = adaptor.Torus().MinorRadius()
       adaptor.delete?.()
     } catch {
