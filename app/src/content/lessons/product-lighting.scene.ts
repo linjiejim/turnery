@@ -14,10 +14,20 @@ import { CMF, Studio, type Softbox } from "./materials-finishes.studio"
  * the reflections in the glossy cap and the metal ring. The camera is a real lens: changing the
  * focal length moves the camera too (a dolly zoom), so the product stays the same size and only
  * the perspective changes.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * scratch, the demo moves (`lampTo`, `envTo`, `focalTo`) are tweens tagged by what they turn, and one
+ * from an earlier step (an older `gen`) never writes into this one; the learner's own setters and
+ * drags stop the demo of the same quantity. Turned too far, the scene says so: a key beside the
+ * camera (flat), a fill as bright as the key (flat again), a dark product on a dark background with
+ * no rim (a weak outline), a rim so strong the edge blows out, the studio turned until the cap
+ * reflects no softbox, a wide lens close up (the proportions distort).
  */
 export type LightName = "key" | "fill" | "rim"
 /** Azimuth (world, degrees from +X), elevation (degrees) and intensity (0 … 100). */
 export type Lamp = { az: number; el: number; i: number }
+/** The paper sweep behind the product. */
+export type Backdrop = "dark" | "light"
 
 export type LightingState = {
   step: number
@@ -26,6 +36,7 @@ export type LightingState = {
   rim: Lamp
   /** Studio environment rotation, degrees. */
   envRot: number
+  /** How far the learner has turned the studio themselves, degrees. */
   envTurned: number
   /** Full-frame equivalent focal length, mm. */
   focal: number
@@ -34,28 +45,42 @@ export type LightingState = {
   dragged: LightName | null
   /** Frame height at the product, mm: taller in a narrow view so the lights stay in it. */
   frame: number
+  bg: Backdrop
+  /** The lights the learner has moved or turned themselves (a demo doesn't count). */
+  own: Record<LightName, boolean>
+  /** Last step: the learner put the lights back to the start to light it themselves. */
+  restarted: boolean
 }
 
 /** Where the camera stands: in front (−Y), a little above. */
 export const CAM_AZ = -90
 const CAM_EL = 13
+/** Step 4 looks down at the cap from higher up, to see what it reflects. */
+const CAP_EL = 30
 const C = new THREE.Vector3(0, 0, 46)
 const R_LAMP = 110
 /** Height of the frame at the product, mm: the product (92 mm) fills under half of it, leaving the lights in view. */
 const FRAME = 230
 /** Where the camera looks: a little above the product's middle, for headroom. */
 const LOOK = C.clone().add(new THREE.Vector3(0, 0, 14))
-const MAX_INTENSITY = 11
+/** Each lamp at 100 %. The rim is a stronger head that rises steeply at the top of its range, so turned all the way up its edge blows out. */
+const MAX_INTENSITY: Record<LightName, number> = { key: 11, fill: 11, rim: 100 }
+const power = (name: LightName, i: number) => (name === "rim" ? (i / 100) ** 2 : i / 100) * MAX_INTENSITY[name]
 /** The studio around the set, seen only in reflections: a wide box behind (it shows in the cap from the camera), two strips. */
 const BOXES: Softbox[] = [
   { az: 90, el: 30, w: 6, h: 2.4, i: 6 },
   { az: 205, el: 18, w: 1.2, h: 7, i: 4 },
   { az: 335, el: 24, w: 1.2, h: 7, i: 3 },
 ]
+/** Paper greys: the dark sweep of the lesson, and a light one. */
+const PAPER: Record<Backdrop, number> = { dark: 0.07, light: 0.55 }
 
 const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k
 /** Azimuth seen from the camera: 0 is the camera's side, ±180 behind the product; positive is to the camera's right. */
 export const rel = (l: Lamp) => wrap(l.az - CAM_AZ)
+/** A world azimuth from one seen from the camera. */
+export const fromRel = (r: number) => wrap(r + CAM_AZ)
 
 export function keyOk(s: LightingState) {
   const r = Math.abs(rel(s.key))
@@ -70,13 +95,67 @@ export function fillOk(s: LightingState) {
   const ratio = fillRatio(s)
   return Math.sign(r) !== Math.sign(k) && Math.abs(r) >= 10 && Math.abs(r) <= 100 && s.fill.el <= 50 && ratio >= 2 && ratio <= 4.01
 }
-export function rimOk(s: LightingState) {
-  return Math.abs(rel(s.rim)) >= 120 && s.rim.el >= 10 && s.rim.el <= 65 && s.rim.i >= 50
+/** The fill is on the key's side: it brightens the lit side, and the shadow side stays dark. */
+export function fillSameSide(s: LightingState) {
+  return s.fill.i > 0 && Math.sign(rel(s.fill)) === Math.sign(rel(s.key)) && Math.abs(rel(s.fill)) >= 10
 }
-/** The key light comes from (nearly) where the camera is: no shadow side, no form. */
+/** The rim is behind the product and high enough to catch the edge, not the front. */
+export function rimBehind(s: LightingState) {
+  return Math.abs(rel(s.rim)) >= 120 && s.rim.el >= 10 && s.rim.el <= 65
+}
+/** At this much or more, the rim blows the edge out to white. */
+export const RIM_HOT = 75
+/** Bright enough to draw a line round the edge (the rim rises steeply: under this it barely shows). */
+export const RIM_MIN = 30
+/** Behind the product and bright enough: the edge has its line of light. */
+export function rimLit(s: LightingState) {
+  return rimBehind(s) && s.rim.i >= RIM_MIN
+}
+export function rimOk(s: LightingState) {
+  return rimLit(s) && s.rim.i < RIM_HOT
+}
+
+// ------------------------------------------------------------ turned too far
+
+/**
+ * The key comes from (nearly) the camera's side, at any height short of overhead: both sides of the
+ * cylinder are lit alike, so there is no shadow side and no form.
+ */
+export function frontal(s: LightingState) {
+  return s.key.i > 0 && Math.abs(rel(s.key)) < 20 && s.key.el < 65
+}
+/** The fill about as bright as the key: both sides lit alike, flat again. */
+export function fillTooStrong(s: LightingState) {
+  return s.fill.i > 0 && s.fill.i >= 0.8 * s.key.i && Math.sign(rel(s.fill)) !== Math.sign(rel(s.key))
+}
+/** Either way the picture is flat. */
 export function flat(s: LightingState) {
-  const a = dirOf(s.key).angleTo(dirOf({ az: CAM_AZ, el: CAM_EL, i: 0 }))
-  return THREE.MathUtils.radToDeg(a) < 22 || (s.fill.i >= 0.8 * s.key.i && s.fill.i > 0)
+  return frontal(s) || fillTooStrong(s)
+}
+/** A dark product on a dark sweep with no rim behind it: the shadow-side edge is barely set apart from the background. */
+export function outlineLost(s: LightingState) {
+  return s.bg === "dark" && !rimLit(s)
+}
+/** The rim so strong the edge burns out to white. */
+export function rimHot(s: LightingState) {
+  return rimBehind(s) && s.rim.i >= RIM_HOT
+}
+/**
+ * No softbox reflected in the middle of the glossy cap (seen from the step 4 view, 30° up): the cap
+ * mirrors what is behind and above it at the camera's angle, and the studio has been turned until
+ * nothing bright is there. The cap's slight dome spreads what it mirrors over about ±14°.
+ */
+export function capDark(s: LightingState) {
+  return !BOXES.some((b) => {
+    const halfW = THREE.MathUtils.radToDeg(Math.atan(b.w / 2 / 11)) / Math.cos(THREE.MathUtils.degToRad(b.el))
+    const halfH = THREE.MathUtils.radToDeg(Math.atan(b.h / 2 / 11))
+    return Math.abs(wrap(b.az + s.envRot - 90)) <= halfW + 12 && Math.abs(b.el - CAP_EL) <= halfH + 12
+  })
+}
+/** A wide lens has to come this close: near parts swell, the top opens up. */
+export const WIDE = 28
+export function tooWide(s: LightingState) {
+  return s.focal <= WIDE
 }
 
 function dirOf(l: Lamp) {
@@ -98,10 +177,28 @@ export function shotDistance(focal: number, frame = FRAME) {
 export const START: Pick<LightingState, LightName> = {
   key: { az: CAM_AZ + 4, el: 7, i: 70 },
   fill: { az: CAM_AZ - 50, el: 12, i: 0 },
-  rim: { az: CAM_AZ + 160, el: 35, i: 0 },
+  rim: { az: CAM_AZ - 140, el: 30, i: 0 },
 }
-const GOOD_KEY: Lamp = { az: CAM_AZ + 50, el: 38, i: 80 }
-const GOOD_FILL: Lamp = { az: CAM_AZ - 50, el: 15, i: 27 }
+export const GOOD_KEY: Lamp = { az: CAM_AZ + 50, el: 38, i: 80 }
+/** About a third of the key: a 3:1 ratio. */
+export const GOOD_FILL: Lamp = { az: CAM_AZ - 50, el: 15, i: 27 }
+export const GOOD_RIM: Lamp = { az: CAM_AZ - 125, el: 20, i: 45 }
+export const LONG = 85
+
+const initial = (): LightingState => ({
+  step: 0,
+  ...structuredClone(START),
+  envRot: 0,
+  envTurned: 0,
+  focal: 50,
+  triedWide: false,
+  triedLong: false,
+  dragged: null,
+  frame: FRAME,
+  bg: "dark",
+  own: { key: false, fill: false, rim: false },
+  restarted: false,
+})
 
 /** The speaker: a rounded body, a thin metal ring and a glossy cap, revolved about Z. */
 function speakerProfiles() {
@@ -154,6 +251,8 @@ const NAMES: Record<LightName, () => string> = {
   rim: () => t("轮廓光", "Rim"),
 }
 
+const TWEENS = ["key", "fill", "rim", "env", "focal"]
+
 export class LightingScene extends LessonScene<LightingState> {
   private studio: Studio
   private stage = new THREE.Group()
@@ -168,19 +267,11 @@ export class LightingScene extends LessonScene<LightingState> {
     paper: new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 }),
   }
   private saved: { fov: number; shadows: boolean; type: THREE.ShadowMapType }
+  /** Bumped on every enter(): a tween of the step before must not write into this one. */
+  private gen = 0
 
   constructor(v: Viewer, emit: (s: LightingState) => void) {
-    super(v, emit, {
-      step: 0,
-      ...structuredClone(START),
-      envRot: 0,
-      envTurned: 0,
-      focal: 50,
-      triedWide: false,
-      triedLong: false,
-      dragged: null,
-      frame: FRAME,
-    })
+    super(v, emit, initial())
     v.setGrid(120, 10)
     v.showGrid(false)
     this.saved = { fov: v.camera.fov, shadows: v.renderer.shadowMap.enabled, type: v.renderer.shadowMap.type }
@@ -192,7 +283,7 @@ export class LightingScene extends LessonScene<LightingState> {
     this.mats.body.sheenColor.copy(CMF.graphite).multiplyScalar(1.6)
     this.mats.cap.color.copy(CMF.plastic)
     this.mats.ring.color.copy(CMF.alu)
-    this.mats.paper.color.setScalar(0.07)
+    this.mats.paper.color.setScalar(PAPER.dark)
     const { body, ring, cap } = speakerProfiles()
     for (const [prof, mat] of [
       [body, this.mats.body],
@@ -226,60 +317,122 @@ export class LightingScene extends LessonScene<LightingState> {
     // The fill's shadow would fall where the key's light is; a real fill is soft enough not to show one.
     this.lamps.fill.castShadow = false
     // The rim is flagged off the floor in front, as on a real set: its light fades out past the product.
-    this.lamps.rim.distance = R_LAMP + 110
+    // Nor does it cast a shadow: the edge it lights sits close to where its rays graze the body, and a
+    // shadow map there darkens the very line the rim is for.
+    this.lamps.rim.distance = R_LAMP + 30
+    this.lamps.rim.castShadow = false
     this.handles = { key: this.handle("key"), fill: this.handle("fill"), rim: this.handle("rim") }
     this.root.add(this.stage, this.guides, ...Object.values(this.handles))
   }
 
   enter(step: number) {
+    // The step's starting point, rebuilt from scratch (the lesson is played: it can jump back as well as on).
+    this.gen++
+    for (const tag of TWEENS) this.v.tweens.cancel(tag)
     const s = this.state
-    this.v.tweens.cancel("focal")
-    const patch: Partial<LightingState> = { step }
-    if (step === 0 || step === 5) Object.assign(patch, structuredClone(START), { envRot: 0, focal: 50 })
-    if (step >= 1 && step <= 4) {
-      if (!keyOk(s)) patch.key = { ...GOOD_KEY }
-      if (step === 1) patch.fill = { ...START.fill, az: rel(patch.key ?? s.key) > 0 ? CAM_AZ - 50 : CAM_AZ + 50 }
-      else if (!fillOk({ ...s, ...patch })) patch.fill = { ...GOOD_FILL, az: rel(patch.key ?? s.key) > 0 ? CAM_AZ - 50 : CAM_AZ + 50 }
-      if (step === 2) patch.rim = { ...START.rim }
-      if (step >= 3 && !rimOk(s)) patch.rim = { az: CAM_AZ + 150, el: 25, i: 90 }
-      if (step !== 4) patch.focal = 50
+    const next: LightingState = {
+      ...initial(),
+      step,
+      frame: s.frame,
+      // What the learner did themselves stays done.
+      envTurned: s.envTurned,
+      triedWide: s.triedWide,
+      triedLong: s.triedLong,
+      own: { ...s.own },
     }
-    this.set(patch)
+    // Steps 2–5 build on the key placed in step 1; the fill joins from step 3, the rim from step 4. The last step starts over.
+    if (step >= 1 && step <= 4) next.key = { ...GOOD_KEY }
+    if (step >= 2 && step <= 4) next.fill = { ...GOOD_FILL }
+    if (step >= 3 && step <= 4) next.rim = { ...GOOD_RIM }
+    this.set(next)
     this.shot(true)
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (the step's demo)
+
+  /** A demo tween: tagged by what it turns, and silent once the step has changed. */
+  private tween(tag: string, ms: number, fn: (k: number) => void) {
+    const g = this.gen
+    return this.v.tweens.run(ms, (k) => g === this.gen && fn(k), { tag })
+  }
+
+  /** Played: a light slides over its sphere (the short way round) and fades to `to`. */
+  lampTo(name: LightName, to: Lamp, ms = 1300) {
+    const from = { ...this.state[name] }
+    const daz = wrap(to.az - from.az)
+    this.tween(name, ms, (k) =>
+      this.set({
+        [name]: k >= 1 ? { ...to } : { az: Math.round(from.az + daz * k), el: Math.round(lerp(from.el, to.el, k)), i: Math.round(lerp(from.i, to.i, k)) },
+      } as Partial<LightingState>),
+    )
+  }
+
+  /** Played: the studio turns to `deg`. */
+  envTo(deg: number, ms = 1600) {
+    const from = this.state.envRot
+    this.tween("env", ms, (k) => this.set({ envRot: Math.round(lerp(from, deg, k)) }))
+  }
+
+  /** Played: the focal length changes and the camera moves with it (a dolly zoom), the product staying the same size. */
+  focalTo(to: number, ms = 1600) {
+    const from = this.state.focal
+    this.tween("focal", ms, (k) => {
+      this.set({ focal: Math.round(from * Math.pow(to / from, k)) })
+      this.shot(false)
+    })
+  }
+
+  // ------------------------------------------------------------ actions (the learner's)
 
   setIntensity(name: LightName, i: number) {
-    this.set({ [name]: { ...this.state[name], i } } as Partial<LightingState>)
+    this.v.tweens.cancel(name)
+    this.set({ [name]: { ...this.state[name], i }, own: { ...this.state.own, [name]: true } } as Partial<LightingState>)
+  }
+
+  /** A light's direction from the panel: azimuth seen from the camera, and elevation. */
+  setDirection(name: LightName, d: { rel?: number; el?: number }) {
+    this.v.tweens.cancel(name)
+    const l = this.state[name]
+    const next = { ...l, az: d.rel === undefined ? l.az : fromRel(d.rel), el: d.el ?? l.el }
+    this.set({ [name]: next, own: { ...this.state.own, [name]: true } } as Partial<LightingState>)
   }
 
   setEnvRot(envRot: number) {
+    this.v.tweens.cancel("env")
     this.set({ envRot, envTurned: Math.max(this.state.envTurned, Math.abs(wrap(envRot))) })
   }
 
   setFocal(focal: number) {
-    this.set({ focal, triedWide: this.state.triedWide || focal <= 28, triedLong: this.state.triedLong || focal >= 85 })
+    this.v.tweens.cancel("focal")
+    this.set({ focal, triedWide: this.state.triedWide || focal <= WIDE, triedLong: this.state.triedLong || focal >= LONG })
     this.shot(false)
+  }
+
+  setBackdrop(bg: Backdrop) {
+    this.set({ bg })
   }
 
   /** Predict-then-reveal: from a wide lens to a long one, keeping the product the same size. */
   dollyZoom(from = 24, to = 135) {
     // Shown, not done: the task still asks the learner to try both ends themselves.
-    this.v.tweens.run(
-      1600,
-      (k) => {
-        this.set({ focal: Math.round(from * Math.pow(to / from, k)) })
-        this.shot(false)
-      },
-      { tag: "focal" },
-    )
+    this.v.tweens.cancel("focal")
+    this.set({ focal: from })
+    this.shot(false)
+    this.focalTo(to)
   }
 
   /** Make the fill as bright as the key, on the other side (the flat look, on purpose). */
   matchFill() {
+    this.v.tweens.cancel("fill")
     const s = this.state
     this.set({ fill: { ...s.fill, i: s.key.i } })
+  }
+
+  /** Last step's 试一试: the lights back where the lesson started, to light it in order yourself. */
+  restart() {
+    for (const tag of TWEENS) this.v.tweens.cancel(tag)
+    this.set({ ...structuredClone(START), focal: 50, envRot: 0, bg: "dark", restarted: true, own: { key: false, fill: false, rim: false } })
+    this.shot(false)
   }
 
   /** Back to the camera position (the controls may have moved it). */
@@ -290,7 +443,7 @@ export class LightingScene extends LessonScene<LightingState> {
     const frame = Math.round(Math.max(FRAME, (2 * (R_LAMP + 25)) / Math.max(0.3, v.camera.aspect)))
     if (frame !== this.state.frame) this.set({ frame })
     const az = THREE.MathUtils.degToRad(CAM_AZ)
-    const el = THREE.MathUtils.degToRad(this.state.step === 3 ? 30 : CAM_EL)
+    const el = THREE.MathUtils.degToRad(this.state.step === 3 ? CAP_EL : CAM_EL)
     const pos = new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)).multiplyScalar(shotDistance(this.state.focal, frame)).add(LOOK)
     if (animate) {
       v.flyTo(pos, LOOK.clone(), 800)
@@ -310,12 +463,13 @@ export class LightingScene extends LessonScene<LightingState> {
     const kit = this.v.kit
     this.clear(this.guides)
     this.studio.setRotation(THREE.MathUtils.degToRad(s.envRot))
+    this.mats.paper.color.setScalar(PAPER[s.bg])
     for (const name of ["key", "fill", "rim"] as LightName[]) {
       const l = s[name]
       const p = dirOf(l).multiplyScalar(R_LAMP).add(C)
       const lamp = this.lamps[name]
       lamp.position.copy(p)
-      lamp.intensity = (l.i / 100) * MAX_INTENSITY
+      lamp.intensity = power(name, l.i)
       lamp.visible = l.i > 0
       const h = this.handles[name]
       h.position.copy(p)
@@ -335,7 +489,22 @@ export class LightingScene extends LessonScene<LightingState> {
       this.zone(side > 0 ? 10 : -100, side > 0 ? 100 : -10, 0, 50, t("辅光区", "Fill zone"))
     }
     if (showRim) this.zone(120, 240, 10, 65, t("轮廓光区", "Rim zone"))
+    this.failures()
     this.v.invalidate()
+  }
+
+  /** What is turned too far in this step, said above the product (stacked when there are several). */
+  private failures() {
+    const s = this.state
+    const says: string[] = []
+    if (frontal(s)) says.push(t("平光：灯在相机旁边，明暗没了，看不出它是圆的", "Flat: the light is by the camera, no light and shade, no roundness"))
+    if (s.step >= 1 && fillTooStrong(s)) says.push(t("辅光和主光差不多亮：明暗差没了，又变平", "Fill as bright as the key: no difference left, flat again"))
+    if (s.step === 2 && outlineLost(s)) says.push(t("暗面边缘和深色背景对比太弱：轮廓不清楚", "Shadow-side edge barely darker than the background: a weak outline"))
+    if (s.step >= 2 && rimHot(s)) says.push(t("轮廓光太强：边缘过曝成一片白", "Rim too strong: the edge blows out to white"))
+    if (s.step === 3 && capDark(s)) says.push(t("顶盖上没映到灯箱：亮面只剩一片黑", "No softbox in the cap: the glossy top is just black"))
+    if (s.step >= 4 && tooWide(s)) says.push(t("广角贴得太近：近处被放大，比例失真", "Wide and close: the near parts swell, the proportions distort"))
+    // A little left of centre: clear of the triad beside the view cube on a phone.
+    says.forEach((text, i) => this.guides.add(label(text, new THREE.Vector3(-35, 0, 160 - 17 * i), "border-destructive text-destructive font-sans")))
   }
 
   /** A patch of the light sphere between two camera-relative azimuths and two elevations, outlined. */
@@ -367,6 +536,8 @@ export class LightingScene extends LessonScene<LightingState> {
       e.preventDefault()
       e.stopPropagation()
       el.setPointerCapture(e.pointerId)
+      // The learner takes this light over: a demo still moving it stops.
+      this.v.tweens.cancel(name)
       this.v.controls.enabled = false
       this.set({ dragged: name })
       const move = (ev: PointerEvent) => {
@@ -374,7 +545,7 @@ export class LightingScene extends LessonScene<LightingState> {
         const d = p.sub(C).normalize()
         const az = THREE.MathUtils.radToDeg(Math.atan2(d.y, d.x))
         const elv = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(d.z, -1, 1))), -4, 85)
-        this.set({ [name]: { ...this.state[name], az: Math.round(az), el: Math.round(elv) } } as Partial<LightingState>)
+        this.set({ [name]: { ...this.state[name], az: Math.round(az), el: Math.round(elv) }, own: { ...this.state.own, [name]: true } } as Partial<LightingState>)
       }
       const up = () => {
         el.removeEventListener("pointermove", move)
@@ -410,7 +581,8 @@ export class LightingScene extends LessonScene<LightingState> {
 
   dispose() {
     const v = this.v
-    v.tweens.cancel("focal")
+    this.gen++
+    for (const tag of TWEENS) v.tweens.cancel(tag)
     v.camera.fov = this.saved.fov
     v.camera.updateProjectionMatrix()
     v.renderer.shadowMap.enabled = this.saved.shadows
