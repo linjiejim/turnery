@@ -1,6 +1,6 @@
 /**
  * Content guards for 图文卡: every card is reachable, sourced, and has a
- * proper quiz. Run with the rest of `npm run check`.
+ * closing 「容易弄错的地方」. Run with the rest of `npm run check`.
  */
 import { describe, expect, it } from "vitest"
 import fs from "node:fs"
@@ -80,7 +80,7 @@ describe.each(defs.map((d) => [d.code, d] as const))("图文卡 %s", (code, def)
   })
 
   it("ends with what's easy to get wrong (the quiz it used to have, rewritten into the text)", () => {
-    expect(def.quiz, `${def.code}: no quiz any more`).toBeUndefined()
+    expect("quiz" in def, `${def.code}: no quiz any more`).toBe(false)
     expect(["容易弄错的地方", "Easy to get wrong"]).toContain(def.sections.at(-1)?.heading)
   })
 

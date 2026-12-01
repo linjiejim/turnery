@@ -1,5 +1,4 @@
 import type * as React from "react"
-import type { QuizItem } from "@/components/lesson-ui"
 import type { OpId } from "@/content/ops"
 
 /**
@@ -48,8 +47,6 @@ export type CardDef = {
   table?: CardTable
   /** Glossary links: commands (ops.ts, shown with every package's name) and concepts (terms.ts). */
   terms: { ops?: OpId[]; concepts?: string[] }
-  /** @deprecated No longer shown (quizzes were taken out): being rewritten into the last section, 「容易弄错的地方」. */
-  quiz?: QuizItem[]
   takeaways: string[]
   sources: CardSource[]
   /** Where to go next: interactive lessons (lesson id), teardowns (model id), other cards (code). */
