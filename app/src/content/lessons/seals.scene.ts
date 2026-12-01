@@ -15,6 +15,13 @@ import { LessonScene } from "./scene"
  *
  * Numbers: Parker O-Ring Handbook ORD 5700, Design Chart 4-3 (face seal
  * glands, liquids), squeeze section 3.6 and gland fill section 3.7.
+ *
+ * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * from scratch, the demo moves (closeLid, depthTo, widthTo, swellTo, screwsTo, showIp) are tweens that
+ * check `gen` so a step left behind never writes into this one, and the learner's setters cancel the
+ * demo of the same value. Turned too far the scene shows what goes wrong: a squeeze under 0.2 mm leaks,
+ * one over 30 % is too heavy, a groove the ring doesn't fit holds the lid up, under 10 % void leaves no
+ * room to swell, and a lid with too few screws or too thin is barely squeezed between them.
  */
 
 /** AS568 cross-sections (mm): -0xx, -1xx, -2xx, -3xx. */
@@ -58,6 +65,19 @@ export function fillTone(f: number): Tone {
   return p >= 60 && p <= 85 ? "good" : "warn"
 }
 
+/** The ring doesn't fit the groove even as a rectangle: the lid can't come down onto the flange. */
+export const stuckOf = (s: Pick<SealState, "cord" | "depth" | "width" | "swell">) => area(s.cord, s.swell) > s.width * s.depth + 1e-9
+/** Lid down, ring fits, squeezed by under about 0.2 mm: it takes a set and leaks. */
+export const leaksOf = (s: SealState) => !stuckOf(s) && s.cord - s.depth < MIN_DEFLECTION - 1e-9
+/** Over the 20–30 % band (and still fitting): highly stressed, ages faster, hard to close. */
+export const overSqueezed = (s: SealState) => !stuckOf(s) && pct(squeezeOf(s.cord, s.depth)) > 30
+/** Fits, but with under 10 % void (heat and swell included): no room left. */
+export const tooFull = (s: SealState) => !stuckOf(s) && pct(fillOf(s.cord, s.depth, s.width, s.swell)) > 90
+/** Squeezed by under 0.2 mm midway between two screws, where the lid bows most. */
+export const flexLeaks = (s: SealState) => s.cord - s.depth - lidBow(s.screws, s.lidT) < MIN_DEFLECTION
+/** How high the lid is lifted off the flange (the learner's slider in step 1), mm. */
+export const liftOf = (s: Pick<SealState, "close">) => Math.round((1 - s.close) * LIFT * 10) / 10
+
 // ------------------------------------------------------------------ the plastic lid between screws
 
 export const SCREW_R = 31
@@ -89,12 +109,13 @@ export type SealState = {
   screws: number
   lidT: number
   ip: IpId
-  closedOnce: boolean
-  tunedSqueeze: boolean
+  // What the learner did themselves (the optional 「试一试」); the played demo doesn't set these.
+  movedLid: boolean
   sawLeak: boolean
-  tunedFill: boolean
+  tunedSqueeze: boolean
   sawStuck: boolean
-  swellOk: boolean
+  tunedFill: boolean
+  triedSwell: boolean
   flexOk: boolean
   ipSeen: IpId[]
 }
@@ -169,15 +190,22 @@ const initial = (): SealState => ({
   screws: 4,
   lidT: 2.5,
   ip: "IPX7",
-  closedOnce: false,
-  tunedSqueeze: false,
+  movedLid: false,
   sawLeak: false,
-  tunedFill: false,
+  tunedSqueeze: false,
   sawStuck: false,
-  swellOk: false,
+  tunedFill: false,
+  triedSwell: false,
   flexOk: false,
   ipSeen: [],
 })
+
+/** The demo tweens; entering a step or the learner's own change cancels them. */
+const TAGS = ["lid", "depth", "width", "swell", "flex"]
+const WARN = "border-warning text-warning font-sans"
+const BAD = "border-destructive text-destructive font-sans"
+/** Notes near the right edge wrap on a phone instead of running off it. */
+const NARROW = "max-lg:w-max max-lg:max-w-20 max-lg:whitespace-normal"
 
 export class SealsScene extends LessonScene<SealState> {
   private body = new THREE.Group()
@@ -211,17 +239,32 @@ export class SealsScene extends LessonScene<SealState> {
     )
   }
 
+  /** Bumped on every enter(): a tween of the step before must not write into this one. */
+  private gen = 0
+
   enter(step: number) {
-    this.v.tweens.cancel("lid")
-    this.v.tweens.cancel("swell")
-    const d: Cord = 3.53
-    const base: Partial<SealState> = { step, cord: d, depth: DEFAULTS[d].depth, width: DEFAULTS[d].width, close: 1, swell: 0 }
-    if (step === 0) Object.assign(base, { close: 0 })
-    if (step === 1) Object.assign(base, { depth: 3.1 })
-    if (step === 2) Object.assign(base, { width: 6.4 })
-    if (step === 3) Object.assign(base, { width: 3.9 })
-    if (step === 4) Object.assign(base, { screws: 4, lidT: 2.5 })
-    this.set(base)
+    // The step's starting point, rebuilt from scratch (the lesson is played: it can jump back as well as on).
+    this.gen++
+    for (const tag of TAGS) this.v.tweens.cancel(tag)
+    const s = this.state
+    const next: SealState = {
+      ...initial(),
+      step,
+      // What the learner tried themselves stays tried.
+      movedLid: s.movedLid,
+      sawLeak: s.sawLeak,
+      tunedSqueeze: s.tunedSqueeze,
+      sawStuck: s.sawStuck,
+      tunedFill: s.tunedFill,
+      triedSwell: s.triedSwell,
+      flexOk: s.flexOk,
+      ipSeen: s.ipSeen,
+    }
+    // Step 0 starts with the lid lifted and closes it; every later step starts closed on the worked
+    // example (3.53 cord, 2.65 deep, 4.7 wide). Step 3 starts on a groove 95 % full, ready to swell.
+    if (step >= 1) next.close = 1
+    if (step === 3) next.width = 3.9
+    this.set(next)
     const v = this.v
     if (step === 0) v.flyTo(V(46, -128, 72), V(2, 6, 15), 900)
     else if (step <= 3) v.setView("front", { target: V(24, 0, 14), distance: 66 })
@@ -229,71 +272,108 @@ export class SealsScene extends LessonScene<SealState> {
     else v.flyTo(V(150, -285, 170), V(-22, 0, 24), 900)
   }
 
-  // ------------------------------------------------------------ actions
+  // ------------------------------------------------------------ played (the step's demo)
 
-  toggleLid() {
-    const from = this.state.close
-    const to = from > 0.5 ? 0 : 1
-    this.v.tweens.run(1100, (k) => this.set({ close: from + (to - from) * k }), { tag: "lid" }).then(() => {
-      if (to === 1 && this.state.close === 1) this.set({ closedOnce: true, sawStuck: this.state.sawStuck || this.stuck() })
-    })
+  /** Tween one number of the state from where it is to `to`; a step left behind stops writing. */
+  private demo(tag: string, ms: number, from: number, to: number, apply: (x: number) => void) {
+    const g = this.gen
+    this.v.tweens.run(ms, (k) => g === this.gen && apply(from + (to - from) * k), { tag })
+  }
+
+  /** The lid comes down and squashes the ring. */
+  closeLid(ms = 1100) {
+    this.demo("lid", ms, this.state.close, 1, (close) => this.set({ close }))
+  }
+
+  depthTo(depth: number, ms = 900) {
+    this.demo("depth", ms, this.state.depth, depth, (x) => this.set({ depth: Math.round(x * 100) / 100 }))
+  }
+
+  widthTo(width: number, ms = 900) {
+    this.demo("width", ms, this.state.width, width, (x) => this.set({ width: Math.round(x * 100) / 100 }))
+  }
+
+  swellTo(swell: number, ms = 1200) {
+    this.demo("swell", ms, this.state.swell, swell, (x) => this.set({ swell: Math.round(x * 10) / 10 }))
+  }
+
+  /** Screws added one at a time. */
+  screwsTo(screws: number, ms = 900) {
+    this.demo("flex", ms, this.state.screws, screws, (x) => this.set({ screws: Math.round(x) }))
+  }
+
+  /** Show a rating without counting it as one the learner looked at. */
+  showIp(ip: IpId) {
+    this.set({ ip })
+  }
+
+  // ------------------------------------------------------------ the learner's actions
+
+  /** How high the lid sits above the flange, mm (0 = down). */
+  setLift(mm: number) {
+    this.v.tweens.cancel("lid")
+    this.set({ close: 1 - Math.max(0, Math.min(LIFT, mm)) / LIFT, movedLid: true })
   }
 
   /** Close the lid again from open (the Predict reveals). */
   replayClose(patch: Partial<SealState>) {
+    for (const tag of TAGS) this.v.tweens.cancel(tag)
+    const g = this.gen
     this.set({ ...patch, close: 0 })
-    this.v.tweens.run(1100, (k) => this.set({ close: k }), { tag: "lid" }).then(() => {
-      if (this.state.close === 1) this.set({ closedOnce: true, sawStuck: this.state.sawStuck || this.stuck() })
-    })
+    this.v.tweens.run(1100, (k) => g === this.gen && this.set({ close: k }), { tag: "lid" })
   }
 
   setCord(cord: Cord) {
+    this.v.tweens.cancel("depth")
+    this.v.tweens.cancel("width")
     this.set({ cord, depth: DEFAULTS[cord].depth, width: DEFAULTS[cord].width })
   }
 
   setDepth(depth: number) {
+    this.v.tweens.cancel("depth")
+    this.set({ depth })
     const s = this.state
-    this.set({ depth, tunedSqueeze: s.tunedSqueeze || (s.step === 1 && squeezeTone(s.cord, depth) === "good") })
+    if (s.step !== 1 || s.close < 1) return
+    if (leaksOf(s)) this.set({ sawLeak: true })
+    else if (s.sawLeak && squeezeTone(s.cord, s.depth) === "good") this.set({ tunedSqueeze: true })
   }
 
   setWidth(width: number) {
+    this.v.tweens.cancel("width")
+    this.set({ width })
     const s = this.state
-    const patch: Partial<SealState> = { width }
-    if (s.step === 2 && fillTone(fillOf(s.cord, s.depth, width)) === "good") patch.tunedFill = true
-    this.set(patch)
-    this.checkSwell()
-    if (this.stuck() && s.close === 1) this.set({ sawStuck: true })
+    if (s.step !== 2 || s.close < 1) return
+    if (stuckOf(s)) this.set({ sawStuck: true })
+    else if (s.sawStuck && fillTone(fillOf(s.cord, s.depth, s.width)) === "good") this.set({ tunedFill: true })
   }
 
   setSwell(swell: number) {
-    this.set({ swell })
-    this.checkSwell()
+    this.v.tweens.cancel("swell")
+    this.set({ swell, triedSwell: true })
   }
 
-  playSwell(to = 10) {
-    const from = this.state.swell
-    this.v.tweens.run(1200, (k) => this.setSwell(Math.round((from + (to - from) * k) * 10) / 10), { tag: "swell" })
+  /** The Predict's reveal: back to the groove 95 % full, then heat it up by 10 %. */
+  replaySwell() {
+    for (const tag of TAGS) this.v.tweens.cancel(tag)
+    this.set({ width: 3.9, swell: 0, close: 1 })
+    this.swellTo(10)
   }
 
   setFlex(patch: { screws?: number; lidT?: number }) {
-    const s = { ...this.state, ...patch }
-    this.set({ ...patch, flexOk: this.state.flexOk || pct(minSqueeze(s.cord, s.depth, s.screws, s.lidT)) >= 20 })
+    this.v.tweens.cancel("flex")
+    this.set(patch)
+    const s = this.state
+    // The 「试一试」: four screws, made to hold by a thicker lid alone.
+    if (s.screws === 4 && s.lidT > 2.5 && pct(minSqueeze(s.cord, s.depth, s.screws, s.lidT)) >= 20) this.set({ flexOk: true })
   }
 
   setIp(ip: IpId) {
     this.set({ ip, ipSeen: this.state.ipSeen.includes(ip) ? this.state.ipSeen : [...this.state.ipSeen, ip] })
   }
 
-  private checkSwell() {
-    const s = this.state
-    if (s.step !== 3 || s.swellOk) return
-    if (s.swell >= 10 && fillOf(s.cord, s.depth, s.width, s.swell) <= 1 && fillTone(fillOf(s.cord, s.depth, s.width)) === "good") this.set({ swellOk: true })
-  }
-
   /** The ring doesn't fit even as a rectangle: the lid can't reach the flange. */
   stuck() {
-    const s = this.state
-    return area(s.cord, s.swell) > s.width * s.depth + 1e-9
+    return stuckOf(this.state)
   }
 
   // ------------------------------------------------------------ rendering
@@ -379,7 +459,10 @@ export class SealsScene extends LessonScene<SealState> {
     } else this.ringG.add(new THREE.Mesh(ringGeo, this.rubber))
     if (cut) {
       const sq = squeezeTone(s.cord, Math.min(gap, s.cord))
-      const tone: Tone = s.close < 1 && gap >= s.cord ? "good" : this.stuck() ? "bad" : s.step === 2 || s.step === 3 ? fillTone(A / (G * L)) : sq
+      // Step 3: swollen but still with 10 % void left, it reads by the design fill (that's the fix).
+      const swollen = fillTone(A / (G * L))
+      const tone: Tone =
+        s.close < 1 && gap >= s.cord ? "good" : this.stuck() ? "bad" : s.step === 2 ? swollen : s.step === 3 ? (swollen === "bad" ? "bad" : fillTone(fillOf(s.cord, L, G))) : sq
       this.toneMat.color.copy(tone === "good" ? tk.good : tone === "warn" ? tk.warn : tk.bad)
       for (const side of [1, -1]) {
         const shape = new THREE.Shape(loop.map(([r, z]) => new THREE.Vector2(side * r, z)))
@@ -462,7 +545,6 @@ export class SealsScene extends LessonScene<SealState> {
     const leaking = g.cut && s.close >= 1 && !this.stuck() && s.cord - g.gap < MIN_DEFLECTION
     this.drops.visible = leaking
     this.buildDrops(leaking, g.zb)
-    if (leaking && !this.state.sawLeak && s.step === 1) queueMicrotask(() => this.set({ sawLeak: true }))
 
     if (g.cut) {
       const y = -0.15
@@ -473,7 +555,7 @@ export class SealsScene extends LessonScene<SealState> {
         const x1 = GO - g.sec.rc
         n.add(line([V(x0, y, g.zb + g.sec.h), V(x1, y, g.zb + g.sec.h)], kit.sketch))
         n.add(line([V(x0, y, g.zb), V(x1, y, g.zb)], kit.sketch))
-        if (s.step === 0) n.add(label(t("密封线：圈顶住盖子和槽底", "Seal lines: the ring pushes on the lid and the groove bottom"), V(GO + 1.5, y, g.zb + g.sec.h + 5.2), "font-sans"))
+        if (s.step === 0) n.add(label(t("密封线：圈顶住盖子和槽底", "Seal lines: the ring pushes on the lid and the groove bottom"), V(GO + 1.5, y, g.zb + g.sec.h + 5.2), `font-sans ${NARROW}`))
       }
       if (s.step >= 1 && s.step <= 3) {
         n.add(linearDim(kit, V(GO, y, g.zb), V(GO, y, H), V(1, 0, 0), 3, t(`槽深 ${s.depth.toFixed(2)}`, `Depth ${s.depth.toFixed(2)}`)))
@@ -489,8 +571,8 @@ export class SealsScene extends LessonScene<SealState> {
           s.step === 3
             ? t("圈涨大后没地方去：顶开盖子，挤进缝里", "The swollen ring has nowhere to go: it pushes the lid open and squeezes into the gap")
             : t("圈没地方去，盖子压不下来", "Nowhere for the rubber to go: the lid won't come down")
-        n.add(label(msg, V(GO - 2, y, H + g.lift + 4.6), "border-destructive text-destructive font-sans"))
-        n.add(label(t(`缝隙放大 ${STUCK_EXAG} 倍显示`, `Gap drawn ${STUCK_EXAG}× larger`), V(RO + 3, y, H + g.lift + 1.5), "border-transparent bg-transparent font-sans text-muted-foreground"))
+        n.add(label(msg, V(GO - 2, y, H + g.lift + 4.6), BAD))
+        n.add(label(t(`缝隙放大 ${STUCK_EXAG} 倍显示`, `Gap drawn ${STUCK_EXAG}× larger`), V(RO + 3, y, H + g.lift + 1.5), `${plain} ${NARROW}`))
         if (s.step === 3) {
           // Rubber squeezed into the gap the lid was pushed open by.
           const tongue = new THREE.Shape([new THREE.Vector2(GO - s.width - 0.9, H), new THREE.Vector2(GO - s.width, H), new THREE.Vector2(GO - s.width, H + g.lift), new THREE.Vector2(GO - s.width - 0.9, H + g.lift)])
@@ -500,17 +582,26 @@ export class SealsScene extends LessonScene<SealState> {
           this.ringG.add(new THREE.Mesh(tg, this.toneMat))
         }
       }
-      if (leaking) n.add(label(t("压得太轻：圈很快失去回弹，液体从这里漏出", "Too light a squeeze: the ring soon loses its spring, and fluid gets past"), V(GO - 2, y, H + 4.6), "border-destructive text-destructive font-sans"))
+      if (leaking) n.add(label(t("压得太轻：圈很快失去回弹，液体从这里漏出", "Too light a squeeze: the ring soon loses its spring, and fluid gets past"), V(GO - 2, y, H + 4.6), BAD))
+      // Turned too far the other way: still closes, but past the rules of thumb.
+      if (s.close >= 1 && s.step === 1 && overSqueezed(s))
+        n.add(label(t("压得太重：应力大、老化快，合盖也费力", "Squeezed too hard: highly stressed, ages faster, hard to close"), V(GO - 2, y, H + 4.6), WARN))
+      if (s.close >= 1 && (s.step === 2 || s.step === 3) && tooFull(s))
+        n.add(label(t("空隙不到 10%：受热、溶胀后就没地方去", "Under 10% void: no room once it heats up or swells"), V(GO - 2, y, H + 4.6), WARN))
     }
 
     if (s.step === 4) {
       const ms = minSqueeze(s.cord, s.depth, s.screws, s.lidT)
-      const ok = pct(ms) >= 20
+      const leaks = flexLeaks(s)
       n.add(
         label(
-          t(`螺钉之间：压缩率 ${pct(ms).toFixed(1)}%`, `Between screws: squeeze ${pct(ms).toFixed(1)}%`),
+          ms <= 0
+            ? t("螺钉之间：盖子拱离了胶圈，这里会漏", "Between screws: the lid bows clear of the ring, so it leaks here")
+            : leaks
+            ? t(`螺钉之间：压缩率 ${pct(ms).toFixed(1)}%，压不住，这里会漏`, `Between screws: squeeze ${pct(ms).toFixed(1)}%, not held: it leaks here`)
+            : t(`螺钉之间：压缩率 ${pct(ms).toFixed(1)}%`, `Between screws: squeeze ${pct(ms).toFixed(1)}%`),
           V(0, -GO - 4, H + 9),
-          ok ? "border-success text-success font-sans" : "border-destructive text-destructive font-sans",
+          leaks ? BAD : pct(ms) >= 20 ? "border-success text-success font-sans" : WARN,
         ),
       )
       n.add(label(t(`拱起量放大 ${BOW_EXAG} 倍显示`, `Bow shown ${BOW_EXAG}× larger`), V(RO + 2, -RO, H + 12), plain))
