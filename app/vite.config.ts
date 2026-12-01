@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { execFileSync } from 'node:child_process'
-import { statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
@@ -32,8 +33,23 @@ function commit() {
 }
 const COMMIT = commit()
 
+const resolve = createRequire(import.meta.url).resolve
+const KERNEL_WASM_FILE = resolve('replicad-opencascadejs/wasm')
 /** The kernel's wasm, uncompressed: the workbench counts its download against this (studio-viewport.tsx). */
-const KERNEL_WASM_BYTES = statSync(createRequire(import.meta.url).resolve('replicad-opencascadejs/wasm')).size
+const KERNEL_WASM_BYTES = statSync(KERNEL_WASM_FILE).size
+
+/**
+ * The same kernel on npmmirror, for visitors in Greater China time zones (src/studio/kernel-wasm.ts): the installed package's
+ * npm tarball, the wasm's path inside it, and the bundled wasm's size and SHA-256 that the download must match.
+ */
+const KERNEL_PACKAGE_JSON = resolve('replicad-opencascadejs/package.json')
+const KERNEL_PACKAGE = JSON.parse(readFileSync(KERNEL_PACKAGE_JSON, 'utf8')) as { name: string; version: string }
+const KERNEL_MIRROR = {
+  url: `https://registry.npmmirror.com/${KERNEL_PACKAGE.name}/-/${KERNEL_PACKAGE.name}-${KERNEL_PACKAGE.version}.tgz`,
+  path: `package/${path.relative(path.dirname(KERNEL_PACKAGE_JSON), KERNEL_WASM_FILE).split(path.sep).join('/')}`,
+  sha256: createHash('sha256').update(readFileSync(KERNEL_WASM_FILE)).digest('hex'),
+  bytes: KERNEL_WASM_BYTES,
+}
 
 /**
  * /version.json names the live build. A tab open on an older one compares it with the commit in its bundle
@@ -49,7 +65,11 @@ const versionFile: Plugin = {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), desktopPage, versionFile],
-  define: { __TURNERY_COMMIT__: JSON.stringify(COMMIT), __KERNEL_WASM_BYTES__: JSON.stringify(KERNEL_WASM_BYTES) },
+  define: {
+    __TURNERY_COMMIT__: JSON.stringify(COMMIT),
+    __KERNEL_WASM_BYTES__: JSON.stringify(KERNEL_WASM_BYTES),
+    __KERNEL_MIRROR__: JSON.stringify(KERNEL_MIRROR),
+  },
   // Kernel tests (OpenCascade in wasm) run side by side: a busy machine can take seconds per build.
   test: { testTimeout: 30_000 },
   resolve: {

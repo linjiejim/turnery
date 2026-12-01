@@ -7,6 +7,7 @@ import type { Tree } from "./dsl"
 import { Kernel, type BuildReport, type ComponentSource, type ContextSource } from "./kernel/build"
 import { ensureFonts } from "./kernel/fonts"
 import type { MeasureSpec } from "./kernel/measure"
+import { loadKernelWasm, preferMirror } from "./kernel-wasm"
 
 export type WorkerRequest =
   | { id: number; type: "init" }
@@ -50,30 +51,19 @@ let kernel: Kernel | null = null
 let oc: any = null
 
 const ready = (async () => {
-  // Stream the 23 MB wasm ourselves so the page can show progress.
-  const res = await fetch(wasmUrl)
-  if (!res.ok || !res.body) throw new Error(`下载建模内核失败（HTTP ${res.status}）`)
-  const reader = res.body.getReader()
-  const chunks: Uint8Array[] = []
-  let loaded = 0
+  // Download the 23 MB wasm ourselves so the page can show progress; Greater China gets it from npmmirror (kernel-wasm.ts).
   let lastPost = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    chunks.push(value)
-    loaded += value.byteLength
-    if (loaded - lastPost > 512 * 1024) {
+  const bytes = await loadKernelWasm({
+    bundledUrl: wasmUrl,
+    mirror: __KERNEL_MIRROR__,
+    mirrorFirst: preferMirror(Intl.DateTimeFormat().resolvedOptions().timeZone, self.location),
+    onProgress: (loaded) => {
+      if (loaded !== 0 && loaded - lastPost <= 512 * 1024) return
       lastPost = loaded
       post({ type: "progress", loadedMB: loaded / 1048576 })
-    }
-  }
-  const bytes = new Uint8Array(loaded)
-  let off = 0
-  for (const c of chunks) {
-    bytes.set(c, off)
-    off += c.byteLength
-  }
-  const module = await WebAssembly.compile(bytes)
+    },
+  })
+  const module = await WebAssembly.compile(bytes as Uint8Array<ArrayBuffer>)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   oc = await (opencascade as any)({
     instantiateWasm(imports: WebAssembly.Imports, receive: (i: WebAssembly.Instance, m: WebAssembly.Module) => void) {
