@@ -4,6 +4,25 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.15.0 · 2026-12-01
+
+### New
+
+- **Signed and notarized.** Turnery now carries a Developer ID signature and Apple’s notarization: a downloaded copy opens after macOS’s usual “downloaded from the internet” prompt, with no trip to System Settings and no `xattr`.
+- **Smaller updates.** From this version on, an update downloads only what changed when it can (usually a few MB instead of about 125 MB), picks up an interrupted download where it stopped, and installs only an app signed the same way. This update itself still downloads in full.
+- **Learn modeling online.** Help → Learn modeling online opens the course on the website, in the window’s language.
+- Website: the course is now a Learn section, with a table of contents on the left, search (⌘K), one main path and two electives. Old links redirect.
+- Website: all 57 interactive lessons and 12 teardowns play step by step, with Chinese voice-over and subtitles. Pause to change a step’s parameters and see how it breaks; each one ends with an idea card instead of a quiz. New lesson 1.1.5, “Design intent”.
+- Website: optional sign-in keeps your learning progress in sync across devices.
+
+### Improved
+
+- Website: moved to GitHub Pages. In mainland China, Hong Kong, Macau and Taiwan the workbench downloads the modeling kernel from a nearby mirror, checked against the bundled copy, so it loads in seconds.
+
+### Fixed
+
+- The menus switch language together with the window.
+
 ## 0.14.1 · 2026-11-25
 
 ### Fixed
