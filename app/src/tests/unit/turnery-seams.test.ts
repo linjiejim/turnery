@@ -9,7 +9,7 @@ import { Engine } from "@/desktop/core/engine"
 import type { CallContext } from "@/desktop/core/protocol"
 import { setAgentLang } from "@/lib/agent-lang"
 import type { Tree } from "@/studio/dsl"
-import { Kernel } from "@/studio/kernel/build"
+import { compileComponent, Kernel } from "@/studio/kernel/build"
 import { initNodeKernel } from "@/studio/kernel/node"
 import { analyzeSeams } from "@/studio/kernel/seams"
 import { memFiles } from "./mem-files"
@@ -305,6 +305,170 @@ describe("turnery: assembly & multi-part seam review", () => {
       const ctxIns = await run("inspect", { what: "seams" })
       expect(ctxIns.ok, ctxIns.text).toBe(true)
       expect(ctxIns.text).toMatch(/⚠ 盖板 ↔ 底座：平口对接/)
+    } finally {
+      engine.dispose()
+      kernel.dispose()
+    }
+  }, 60_000)
+
+  it("keeps screws standard hardware inside a sub-assembly, built or compiled by a worker", async () => {
+    const plate = (h: number, fit: "tap" | "clearance"): Tree => ({
+      params: {},
+      features: [
+        { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 40, h: 20 }] },
+        { id: "e", op: "extrude", sketch: "s", distance: h },
+        { id: "h", op: "hole", on: { plane: "XY", offset: h }, at: [[-12, 0], [12, 0]], standard: { size: "M3", fit }, ...(fit === "tap" ? { depth: 8 } : {}) },
+      ],
+    })
+    const box: Tree = {
+      params: {},
+      features: [
+        { id: "c_base", op: "component", name: "底座", file: "base.turnery.json" },
+        { id: "c_lid", op: "component", name: "盖板", file: "lid.turnery.json", at: [0, 0, 10] },
+        {
+          id: "c_screw",
+          op: "component",
+          name: "螺钉",
+          standard: { type: "screw", size: "M3", head: "socket", length: 10 },
+          mates: [
+            { type: "coaxial", face: { kind: "cylinder" }, to: { part: "盖板", face: { kind: "cylinder" } } },
+            { type: "contact", face: { normal: "-Z", extreme: "+Z" }, to: { part: "盖板", face: { normal: "+Z", extreme: "+Z" } } },
+          ],
+        },
+      ],
+    }
+    const sub = { file: "box.turnery-asm.json", tree: box, components: [{ file: "base.turnery.json", tree: plate(10, "tap") }, { file: "lid.turnery.json", tree: plate(4, "clearance") }] }
+    const top: Tree = { params: {}, features: [{ id: "c_box", op: "component", name: "盒子", file: "box.turnery-asm.json" }] }
+    // The desktop app's part workers hand sub-assemblies over compiled: the flags must survive that too.
+    const compiled = compileComponent(sub)
+    expect(compiled.parts.filter((p) => p.standard && p.bites).map((p) => p.name)).toEqual(["螺钉#1", "螺钉#2"])
+    for (const source of [sub, { ...sub, compiled }]) {
+      const k = new Kernel()
+      try {
+        k.setComponents([source])
+        expect(k.rebuild(top).features.every((f) => f.state === "ok")).toBe(true)
+        const text = k.inspect("seams")
+        expect(text).toMatch(/✓ 盒子\/底座 ↔ 盒子\/螺钉#1［标准件］/)
+        expect(text).not.toMatch(/干涉/)
+      } finally {
+        k.dispose()
+      }
+    }
+  }, 60_000)
+
+  it("reads a taper pin seated in its taper socket as a cone fit, not a plain butt joint", () => {
+    const k = new Kernel()
+    try {
+      // A frustum (⌀10 → ⌀8 over 10 mm) revolved into a block and cut out of it: the two cones coincide.
+      const frustum = { type: "polyline" as const, points: [[0, 0], [5, 0], [4, 10], [0, 10]] as [number, number][] }
+      const rep = k.rebuild({
+        params: {},
+        features: [
+          { id: "sb", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 30, h: 30 }] },
+          { id: "block", op: "extrude", sketch: "sb", distance: 10, part: "底座" },
+          { id: "sc", op: "sketch", on: { plane: "XZ" }, shapes: [frustum] },
+          { id: "socket", op: "revolve", sketch: "sc", axis: "Z", mode: "cut", part: "底座" },
+          { id: "sp", op: "sketch", on: { plane: "XZ" }, shapes: [frustum] },
+          { id: "pin", op: "revolve", sketch: "sp", axis: "Z", part: "锥销" },
+        ],
+      })
+      expect(rep.features.every((f) => f.state === "ok")).toBe(true)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const [r] = analyzeSeams((k as any).lastBuilt(Infinity).parts)
+      expect(r.kind).toBe("interlock")
+      expect(r.angledCount).toBe(1)
+      expect(r.issues).toEqual([])
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("leaves a part with too many faces out, names it, and doesn't guess its joint", () => {
+    const k = new Kernel()
+    try {
+      // A perforated plate (21 × 20 holes: over 400 faces) under a plain one.
+      const at: [number, number][] = []
+      for (let i = 0; i < 21; i++) for (let j = 0; j < 20; j++) at.push([-50 + i * 5, -47.5 + j * 5])
+      const rep = k.rebuild({
+        params: {},
+        features: [
+          { id: "s1", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 110, h: 105 }] },
+          { id: "plate", op: "extrude", sketch: "s1", distance: 3, part: "孔板" },
+          { id: "h", op: "hole", on: { plane: "XY", offset: 3 }, at, d: 2, part: "孔板" },
+          { id: "s2", op: "sketch", on: { plane: "XY", offset: 3 }, shapes: [{ type: "rect", w: 110, h: 105 }] },
+          { id: "lid", op: "extrude", sketch: "s2", distance: 3, part: "盖板" },
+        ],
+        checks: [{ id: "seam", said: "接缝", kind: "seam" }],
+      })
+      expect(rep.features.every((f) => f.state === "ok")).toBe(true)
+      const text = k.inspect("seams")
+      expect(text).toMatch(/没有相距 ≤ 0\.6 mm 的相邻接缝/)
+      expect(text).toMatch(/没有逐面分析的零件：孔板/)
+      expect(text).not.toMatch(/平口对接/)
+      expect(rep.checks?.[0]).toMatchObject({ pass: false, invalid: true, tooComplex: true })
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("in an assembly's context, checks only the seams of the part being edited", async () => {
+    const mem = memFiles()
+    const kernel = new DirectKernel()
+    const engine = new Engine({ kernel, files: mem.files })
+    const run = (name: string, input: unknown) => engine.run(name, input, AGENT)
+    const holes: [number, number][] = [[-20, -12], [20, -12], [20, 12], [-20, 12]]
+    try {
+      // A tray with four bosses, a board screwed flat onto them, and a lid with a lip (0.15 mm a side).
+      const tray: Tree = {
+        params: {},
+        features: [
+          { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 60, h: 40 }] },
+          { id: "e", op: "extrude", sketch: "s", distance: 20 },
+          { id: "sc", op: "sketch", on: { plane: "XY", offset: 2 }, shapes: [{ type: "rect", w: 56, h: 36 }] },
+          { id: "c", op: "extrude", sketch: "sc", distance: 18, mode: "cut" },
+          { id: "sb", op: "sketch", on: { plane: "XY", offset: 2 }, shapes: holes.map((center) => ({ type: "circle" as const, d: 6, center })) },
+          { id: "boss", op: "extrude", sketch: "sb", distance: 4 },
+          { id: "h", op: "hole", on: { plane: "XY", offset: 6 }, at: holes, d: 2.5, depth: 4 },
+        ],
+      }
+      const board: Tree = {
+        params: {},
+        features: [
+          { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 50, h: 30 }] },
+          { id: "e", op: "extrude", sketch: "s", distance: 1.6 },
+          { id: "h", op: "hole", on: { plane: "XY", offset: 1.6 }, at: holes, d: 3.2 },
+        ],
+      }
+      const lid: Tree = {
+        params: {},
+        features: [
+          { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 60, h: 40 }] },
+          { id: "e", op: "extrude", sketch: "s", distance: 2 },
+          { id: "sl", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 55.7, h: 35.7 }, { type: "rect", w: 52, h: 32, cut: true }] },
+          { id: "lip", op: "extrude", sketch: "sl", distance: 1.5, direction: "reverse" },
+        ],
+      }
+      await mem.files.write("/work/tray.turnery.json", JSON.stringify(tray))
+      await mem.files.write("/work/board.turnery.json", JSON.stringify(board))
+      await mem.files.write("/work/lid.turnery.json", JSON.stringify(lid))
+      await run("open_part", { path: "box.turnery-asm.json", create: true })
+      await run("component", { id: "c_tray", name: "底盒", file: "tray.turnery.json" })
+      await run("component", { id: "c_board", name: "电路板", file: "board.turnery.json", at: [0, 0, 6] })
+      await run("component", { id: "c_lid", name: "盖子", file: "lid.turnery.json", at: [0, 0, 20] })
+      // The whole assembly: the board sits flat on its bosses, which a check over every pair fails.
+      const all = await run("check", { items: [{ id: "seam", said: "接缝", kind: "seam", min_clearance: 0.1 }] })
+      expect(all.text).toMatch(/✗ seam[^\n]*底盒 ↔ 电路板/)
+
+      const ctx = await run("open_part", { path: "lid.turnery.json", context: "box.turnery-asm.json" })
+      expect(ctx.ok, ctx.text).toBe(true)
+      const ins = await run("inspect", { what: "seams" })
+      expect(ins.text).toMatch(/✓ 盖子 ↔ 底盒：止口\/阶梯定位/)
+      expect(ins.text).not.toMatch(/电路板/)
+      const chk = await run("check", { items: [{ id: "seam", said: "盖子的止口", kind: "seam", min_clearance: 0.1 }] })
+      expect(chk.text).toMatch(/✓ seam/)
+      // Naming two neighbours still checks exactly that pair.
+      const named = await run("check", { items: [{ id: "seam", said: "板子", kind: "seam", parts: ["底盒", "电路板"] }] })
+      expect(named.text).toMatch(/✗ seam[^\n]*平口对接/)
     } finally {
       engine.dispose()
       kernel.dispose()

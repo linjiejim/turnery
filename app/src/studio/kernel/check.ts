@@ -120,16 +120,7 @@ export function runChecks(body: Shape3D, origins: string[], checks: Check[], sco
                 : c.kind === "overhang" || c.kind === "bed" || c.kind === "min_wall"
                   ? printable(c, body, bodies)
                   : c.kind === "seam"
-                    ? evaluateSeamCheck(
-                        c,
-                        bodies.parts.length
-                          ? [...bodies.parts, ...(bodies.contextParts ?? [])]
-                          : bodies.contextParts?.length
-                            ? [{ name: bodies.selfName ?? ta("当前零件", "Current part"), body }, ...bodies.contextParts]
-                            : [{ name: bodies.selfName ?? ta("主体", "Body"), body }],
-                        bodies.refs,
-                        PIECES ?? undefined,
-                      )
+                    ? seam(c, body, bodies)
                     : c.kind === "size"
                       ? size(c, bodies.bounds ?? (body.boundingBox.bounds as [V3, V3]))
                       : one(c, body, origins, topo().faces, topo().edges, scope)),
@@ -448,6 +439,13 @@ function size(c: Extract<Check, { kind: "size" }>, [a, b]: [V3, V3]): Omit<Check
   const want = c.axes === "any" ? [...c.expect].sort((x, y) => x - y) : c.expect
   const got = c.axes === "any" ? [...size].sort((x, y) => x - y) : size
   return { pass: want.every((w, i) => Math.abs(w - got[i]) <= tol), expected: expectedOf(c), actual: size.map(fmt).join(" × "), faces: [], edges: [] }
+}
+
+/** A seam check: this model's parts, and in an assembly's context its neighbours, only paired with this part. */
+function seam(c: Extract<Check, { kind: "seam" }>, body: Shape3D, bodies: CheckBodies): Omit<CheckResult, "id" | "said"> {
+  const near = bodies.contextParts ?? []
+  const own = bodies.parts.length ? bodies.parts : [{ name: bodies.selfName ?? (near.length ? ta("当前零件", "Current part") : ta("主体", "Body")), body }]
+  return evaluateSeamCheck(c, [...own, ...near], bodies.refs, PIECES ?? undefined, near.length ? own.map((p) => p.name) : undefined)
 }
 
 function one(c: Exclude<Check, FitCheck | PrintCheck | { kind: "gap" | "position" | "size" | "seam" }>, body: Shape3D, origins: string[], faces: FaceInfo[], edges: ReturnType<typeof edgeInfos>, scope: Scope): Omit<CheckResult, "id" | "said"> {

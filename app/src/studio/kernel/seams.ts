@@ -6,10 +6,10 @@
 import { getOC, type AnyShape, type Face, type Shape3D } from "replicad"
 import { agentLang, ta } from "../../lib/agent-lang"
 import type { Check } from "../dsl"
-import { Pieces, relation, TooComplex } from "./pieces"
+import { overlapVolume, Pieces, TooComplex } from "./pieces"
 import { closest, TOUCH } from "./proximity"
 import { disposeInfos, faceInfos, type FaceInfo } from "./select"
-import { faceProps } from "./topo"
+import { countOf, faceProps } from "./topo"
 
 type V3 = [number, number, number]
 type Box = [V3, V3]
@@ -204,43 +204,62 @@ function readCylinder(f: FaceInfo, box: Box): CylGeo | null {
   }
 }
 
-/** Extract analytic cone axis, semi-angle, and convexity. */
+/** The centre of the circle through three points (null: they're in a line). */
+function circleCenter(p1: V3, p2: V3, p3: V3): V3 | null {
+  const a = sub(p1, p3)
+  const b = sub(p2, p3)
+  const axb = cross(a, b)
+  const l2 = dot(axb, axb)
+  if (l2 < 1e-18) return null
+  const k = sub(mul(b, dot(a, a)), mul(a, dot(b, b)))
+  const c = cross(k, axb)
+  return [p3[0] + c[0] / (2 * l2), p3[1] + c[1] / (2 * l2), p3[2] + c[2] / (2 * l2)]
+}
+
+/**
+ * A cone's axis, half-angle, and convexity. replicad's OpenCascade has no gp_Cone binding (`Cone()`
+ * throws), so the axis is read off the surface instead: the centres of two of its circles.
+ */
 function readCone(f: FaceInfo): ConeGeo | null {
   if (f.kind !== "cone") return null
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ad: any = (f.face as any)._geomAdaptor()
   try {
-    const c = ad.Cone()
-    const ax = c.Axis()
-    const loc = ax.Location()
-    const dir = ax.Direction()
-    const a: V3 = [loc.X(), loc.Y(), loc.Z()]
-    const d = unit([dir.X(), dir.Y(), dir.Z()])
-    const semiAngle = Math.abs(c.SemiAngle() as number)
-    const u0: number = ad.FirstUParameter()
-    const u1: number = ad.LastUParameter()
-    const v0: number = ad.FirstVParameter()
-    const v1: number = ad.LastVParameter()
-    const bounded = (x: number) => Number.isFinite(x) && Math.abs(x) < 1e6
-    const uMid = bounded(u0) && bounded(u1) ? (u0 + u1) / 2 : 0
-    const vMid = bounded(v0) && bounded(v1) ? (v0 + v1) / 2 : 0
-    let convex = true
-    const pt = ad.Value(uMid, vMid)
-    try {
-      const p: V3 = [pt.X(), pt.Y(), pt.Z()]
-      const nObj = f.face.normalAt(p)
+    // The face's own range: the adaptor's is the whole (endless) surface's.
+    const { uMin: u0, uMax: u1, vMin: v0, vMax: v1 } = f.face.UVBounds
+    if (![u0, u1, v0, v1].every((x) => Number.isFinite(x) && Math.abs(x) < 1e6)) return null
+    const at = (u: number, v: number): V3 => {
+      const pt = ad.Value(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v)
       try {
-        const n: V3 = [nObj.x, nObj.y, nObj.z]
-        const diff = sub(p, a)
-        const rad = sub(diff, mul(d, dot(diff, d)))
-        convex = dot(n, rad) > 0
+        return [pt.X(), pt.Y(), pt.Z()]
       } finally {
-        nObj.delete?.()
+        pt.delete?.()
       }
-    } finally {
-      pt.delete?.()
     }
-    return { a, d, semiAngle, convex }
+    const ring = (v: number) => {
+      const pts = [0.1, 0.5, 0.9].map((u) => at(u, v))
+      const c = circleCenter(pts[0], pts[1], pts[2])
+      return c ? { c, r: len(sub(pts[1], c)) } : null
+    }
+    const lo = ring(0.2)
+    const hi = ring(0.8)
+    if (!lo || !hi) return null
+    const along = sub(hi.c, lo.c)
+    const h = len(along)
+    if (h < 1e-6) return null
+    const d = unit(along)
+    const a = lo.c
+    const semiAngle = Math.atan(Math.abs(hi.r - lo.r) / h)
+    const p = at(0.5, 0.5)
+    const nObj = f.face.normalAt(p)
+    try {
+      const n: V3 = [nObj.x, nObj.y, nObj.z]
+      const diff = sub(p, a)
+      const rad = sub(diff, mul(d, dot(diff, d)))
+      return { a, d, semiAngle, convex: dot(n, rad) > 0 }
+    } finally {
+      nObj.delete?.()
+    }
   } catch {
     return null
   } finally {
@@ -250,11 +269,9 @@ function readCone(f: FaceInfo): ConeGeo | null {
 
 function indexPart(part: SeamPart): PartIndex {
   const box = part.body.boundingBox.bounds as Box
+  // Counted before listed: a vendor's board model has thousands of faces, each a surface integral to list.
+  if (countOf(part.body, "face") > MAX_PART_FACES) return { part, box, faces: [], tooComplex: true }
   const raw = faceInfos(part.body, [])
-  if (raw.length > MAX_PART_FACES) {
-    disposeInfos(raw)
-    return { part, box, faces: [], tooComplex: true }
-  }
   const faces: IndexedFace[] = raw.map((info) => {
     const fbox = info.face.boundingBox.bounds as Box
     return {
@@ -531,10 +548,25 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
     faces: [],
   })
 
-  // 1. Whole-pair distance and overlap check.
-  let rel: { d: number; overlap: number }
+  // A part too complex to read face by face isn't measured either: the exact distance to it took 98 of 112 s
+  // over an assembly with a few vendor models (analyzeSeams lists these parts instead).
+  if (A.tooComplex || B.tooComplex) {
+    const r = base()
+    r.tooComplex = true
+    r.issues.push({
+      kind: "too_complex",
+      severity: "info",
+      message: ta(`面数超过 ${MAX_PART_FACES}，没有逐面分析`, `Over ${MAX_PART_FACES} faces; not analyzed face by face`),
+    })
+    return r
+  }
+
+  // 1. Interference: only the intersection volume. The exact distance between two whole parts costs far more
+  // (65 of 70 s over a 46-part assembly), and the faces below tell what it would (whether they touch, how far
+  // apart the facing ones are).
+  let overlap: number
   try {
-    rel = relation(A.part.body, B.part.body, true, pieces)
+    overlap = overlapVolume(A.part.body, B.part.body, pieces)
   } catch (e) {
     if (e instanceof TooComplex) {
       const r = base()
@@ -549,13 +581,10 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
     throw e
   }
 
-  if (rel.overlap <= 1e-6 && rel.d > reach) return null
-
   const rep = base()
-  rep.gap = rel.overlap > 1e-6 ? 0 : rel.d
-  rep.overlap = rel.overlap
+  rep.overlap = overlap
 
-  if (rel.overlap > 1e-6) {
+  if (overlap > 1e-6) {
     if (A.part.bites || B.part.bites) {
       // Screws / heat-set inserts intentionally bite into tap / insert holes (same rule as build.ts).
       rep.kind = "coaxial"
@@ -565,22 +594,8 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
     rep.issues.push({
       kind: "overlap",
       severity: "error",
-      message: ta(`零件相交 ${fmt(rel.overlap)} mm³（干涉）`, `Parts intersect by ${fmt(rel.overlap)} mm³ (interference)`),
+      message: ta(`零件相交 ${fmt(overlap)} mm³（干涉）`, `Parts intersect by ${fmt(overlap)} mm³ (interference)`),
       suggestion: ta("先消除干涉并留出装配间隙（注塑 0.05–0.1 mm，FDM 0.15–0.25 mm）。", "Resolve the interference and leave assembly clearance (0.05–0.1 mm molded, 0.15–0.25 mm FDM)."),
-    })
-    return rep
-  }
-
-  if (A.tooComplex || B.tooComplex) {
-    rep.tooComplex = true
-    rep.kind = rel.d <= TOUCH ? "butt" : "floating"
-    rep.issues.push({
-      kind: "too_complex",
-      severity: "info",
-      message: ta(
-        `面数超过 ${MAX_PART_FACES}，跳过细粒度接缝分析（当前最小距离 ${rel.d <= TOUCH ? "0 mm（接触）" : `${fmt(rel.d)} mm`}）`,
-        `Over ${MAX_PART_FACES} faces; skipped detailed seam analysis (minimum distance ${rel.d <= TOUCH ? "0 mm (touching)" : `${fmt(rel.d)} mm`})`,
-      ),
     })
     return rep
   }
@@ -717,6 +732,12 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
     g.rB = Math.min(g.rB, x.rB)
     g.faces = [...new Set([...g.faces, ...x.faces])]
   })
+  // Nothing facing within reach (boxes that overlap, parts that don't meet; or contact this can't read,
+  // such as a ball on a plate): not a seam. Holes on one axis alone aren't (a hose's bore ending at a
+  // fitting's hole, the hose itself well clear of it).
+  const gaps = [...planarMates.map((m) => m.gap), ...cyls.map((c) => c.clearance)]
+  rep.gap = gaps.length ? Math.min(...gaps) : 0
+  if (!coneEngagements && !gaps.length) return null
   const bridges = findBridges(A, B, all, reach)
 
   rep.cylinders = cyls.length
@@ -819,7 +840,7 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
   }
 
   // 7. Classify the seam kind.
-  const hasAnyContact = rel.d <= TOUCH || contacts.length > 0
+  const hasAnyContact = contacts.length > 0 || cyls.some((c) => c.clearance <= TOUCH)
   const hasInterlock = rep.angledCount > 0
   const hasStepped = lateralPairs.length > 0
   const hasCoaxial = cyls.length > 0
@@ -959,8 +980,15 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
 /**
  * Analyze all adjacent part-to-part seams (or one named pair).
  * `reach`: max face-to-face clearance (mm) considered part of a seam (default 0.6 mm).
+ * `focus`: only pairs with at least one of these parts (editing a part in its assembly: the neighbours'
+ * own seams aren't this part's business). Every part still counts as a fastener bridging a pair.
+ * `skipped`: filled with the parts too complex to read face by face that sit next to another (without
+ * `pair`, their seams are left out; a named pair with one reports it as too complex).
  */
-export function analyzeSeams(parts: SeamPart[], options: { reach?: number; pair?: [string, string]; pieces?: Pieces } = {}): SeamReport[] {
+export function analyzeSeams(
+  parts: SeamPart[],
+  options: { reach?: number; pair?: [string, string]; pieces?: Pieces; focus?: string[]; skipped?: string[] } = {},
+): SeamReport[] {
   if (parts.length < 2) return []
   const reach = options.reach ?? DEFAULT_SEAM_REACH
   const ownPieces = !options.pieces
@@ -975,6 +1003,12 @@ export function analyzeSeams(parts: SeamPart[], options: { reach?: number; pair?
         if (options.pair) {
           const [p1, p2] = options.pair
           if (!((a.part.name === p1 && b.part.name === p2) || (a.part.name === p2 && b.part.name === p1))) continue
+        } else {
+          if (options.focus && !options.focus.includes(a.part.name) && !options.focus.includes(b.part.name)) continue
+          if (a.tooComplex || b.tooComplex) {
+            if (boxGap(a.box, b.box) <= reach) for (const x of [a, b]) if (x.tooComplex && !options.skipped?.includes(x.part.name)) options.skipped?.push(x.part.name)
+            continue
+          }
         }
         const r = analyzePair(a, b, indexed, reach, pieces)
         if (r) out.push(r)
@@ -1052,8 +1086,15 @@ function seamDetails(r: SeamReport): string {
   return bits.join(ta("，", ", "))
 }
 
+/** Parts left out for having too many faces, and what to check them with instead. */
+const skippedLine = (skipped: string[]) =>
+  ta(
+    `面数超过 ${MAX_PART_FACES}、没有逐面分析的零件：${skipped.join("、")}。它们和旁边零件的贴合用 check 的 gap、interference 核对。`,
+    `Over ${MAX_PART_FACES} faces, not analyzed face by face: ${skipped.join(", ")}. Check how they meet their neighbours with check's gap and interference.`,
+  )
+
 /** Human/agent-readable seam review report for `inspect({ what: "seams" })`. */
-export function formatSeamsReport(reports: SeamReport[], partCount: number): string {
+export function formatSeamsReport(reports: SeamReport[], partCount: number, skipped: string[] = []): string {
   if (partCount < 2) {
     return ta(
       "只有 1 个零件，没有零件间的接缝。拆件（split）或放进装配后可用 inspect seams 审查接缝结构。",
@@ -1061,10 +1102,8 @@ export function formatSeamsReport(reports: SeamReport[], partCount: number): str
     )
   }
   if (!reports.length) {
-    return ta(
-      `共 ${partCount} 个零件，没有相距 ≤ ${DEFAULT_SEAM_REACH} mm 的相邻接缝。`,
-      `${partCount} parts, no adjacent seams within ${DEFAULT_SEAM_REACH} mm.`,
-    )
+    const none = ta(`共 ${partCount} 个零件，没有相距 ≤ ${DEFAULT_SEAM_REACH} mm 的相邻接缝。`, `${partCount} parts, no adjacent seams within ${DEFAULT_SEAM_REACH} mm.`)
+    return skipped.length ? `${none}\n${skippedLine(skipped)}` : none
   }
   const en = agentLang() === "en"
   const structural = reports.filter((r) => !r.hardware)
@@ -1081,8 +1120,9 @@ export function formatSeamsReport(reports: SeamReport[], partCount: number): str
     const hasErr = r.issues.some((i) => i.severity === "error")
     const hasWarn = r.issues.some((i) => i.severity === "warning")
     const mark = hasErr ? "✗" : hasWarn ? "⚠" : "✓"
-    const kind = en ? KIND_EN[r.kind] : KIND_ZH[r.kind]
-    const details = seamDetails(r)
+    // A part with too many faces wasn't read face by face: don't name a joint nobody looked at.
+    const kind = r.tooComplex ? ta("未逐面分析", "Not analyzed face by face") : en ? KIND_EN[r.kind] : KIND_ZH[r.kind]
+    const details = r.tooComplex ? "" : seamDetails(r)
     const hwTag = r.hardware ? ta("［标准件］", " [hardware]") : ""
     const sep = en ? ": " : "："
     lines.push(`${mark} ${r.a} ↔ ${r.b}${hwTag}${sep}${kind}${details ? (en ? ` (${details})` : `（${details}）`) : ""}`)
@@ -1096,6 +1136,7 @@ export function formatSeamsReport(reports: SeamReport[], partCount: number): str
   structural.forEach(formatOne)
   hardware.forEach(formatOne)
 
+  if (skipped.length) lines.push(skippedLine(skipped))
   const badCount = reports.filter((r) => r.issues.some((i) => i.severity === "error" || i.severity === "warning")).length
   if (badCount === 0) {
     lines.push(ta("所有相邻接缝均具备定位结构且无干涉/零间隙问题。", "All adjacent seams have locating structure with no interference or zero-clearance issues."))
@@ -1126,12 +1167,16 @@ export function seamExpected(c: SeamCheckSpec): string {
   return ta(`${scope}：${rules.join("、")}`, `${scope}: ${rules.join(", ")}`)
 }
 
-/** Evaluate a `seam` check against the model's parts (and assembly context refs when named in `parts`). */
+/**
+ * Evaluate a `seam` check against the model's parts (and assembly context refs when named in `parts`).
+ * `focus`: without `parts`, only the seams these parts are in (see analyzeSeams).
+ */
 export function evaluateSeamCheck(
   c: SeamCheckSpec,
   parts: SeamPart[],
   refs: Map<string, AnyShape>,
   pieces?: Pieces,
+  focus?: string[],
 ): { pass: boolean; expected: string; actual: string; faces: number[]; edges: number[]; invalid?: boolean; tooComplex?: boolean } {
   const expected = seamExpected(c)
   const tol = c.tol ?? 0.01
@@ -1167,8 +1212,20 @@ export function evaluateSeamCheck(
   }
 
   const reach = Math.max(DEFAULT_SEAM_REACH, (minClear ?? ZERO_CLEARANCE) + 0.3)
-  const reports = analyzeSeams(pool, { reach, pair: c.parts as [string, string] | undefined, pieces })
+  const skipped: string[] = []
+  const reports = analyzeSeams(pool, { reach, pair: c.parts as [string, string] | undefined, pieces, focus, skipped })
 
+  if (!reports.length && skipped.length) {
+    return {
+      pass: false,
+      invalid: true,
+      tooComplex: true,
+      expected,
+      actual: ta(`${skipped.join("、")} 面数超过 ${MAX_PART_FACES}，没有核对接缝`, `${skipped.join(", ")}: over ${MAX_PART_FACES} faces; seams not checked`),
+      faces: [],
+      edges: [],
+    }
+  }
   if (!reports.length) {
     if (c.parts) {
       return {

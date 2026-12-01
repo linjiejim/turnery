@@ -445,7 +445,11 @@ export type ComponentSource = {
   compiled?: CompiledComponent
 }
 
-export type CompiledComponent = { parts: { name: string | null; brep: string; display?: ComponentDisplay; bounds?: [V3, V3]; volume?: number; mass?: Mass; trail?: Trail; faceColors?: FaceColors }[]; failed: number }
+export type CompiledComponent = { parts: ({ name: string | null; brep: string; display?: ComponentDisplay; bounds?: [V3, V3]; volume?: number; mass?: Mass; trail?: Trail; faceColors?: FaceColors } & Hardware)[]; failed: number }
+
+/** A standard part's flags (see Part), kept through sub-assemblies: a screw two levels down is still a screw. */
+type Hardware = { standard?: boolean; bites?: boolean }
+const hardwareOf = (p: Hardware): Hardware => (p.standard ? { standard: true, ...(p.bites ? { bites: true } : {}) } : {})
 
 /** A STEP file's colours, one per face in facesOf order (null: none set there). */
 export type FaceColors = (string | null)[]
@@ -458,7 +462,7 @@ export type FaceColors = (string | null)[]
 export type Trail = { component: string; sub: string | null }[]
 
 /** A built component: its parts' final shapes (unnamed: a single-body part), and how many features failed. */
-type Built = { parts: { name: string | null; shape: Shape3D; trail?: Trail; faceColors?: FaceColors }[]; failed: number }
+type Built = { parts: ({ name: string | null; shape: Shape3D; trail?: Trail; faceColors?: FaceColors } & Hardware)[]; failed: number }
 
 /** Built components by content, shared by every kernel in the thread (switching parts doesn't rebuild them). */
 const BUILT = new Map<string, Built>()
@@ -1008,14 +1012,19 @@ export class Kernel {
     const step = this.lastBuilt(index === undefined ? this.steps.length : index + 1)
     if (what === "seams") {
       if (!step?.body) return ta("还没有实体。", "No solid yet.")
-      const seamParts: SeamPart[] = step.parts?.length
+      const own: SeamPart[] = step.parts?.length
         ? step.parts.map((p) => ({ name: p.name, body: p.body, standard: p.standard, bites: p.bites }))
         : [{ name: this.contextSelfName ?? step.mainName ?? ta("当前零件", "Current part"), body: step.body }]
+      const seamParts = [...own]
       for (const r of this.context) {
         if (!seamParts.some((p) => p.name === r.name)) seamParts.push({ name: r.name, body: r.shape as Shape3D, standard: r.standard, bites: r.bites })
       }
       if (seamParts.length < 2) return formatSeamsReport([], seamParts.length)
-      return formatSeamsReport(analyzeSeams(seamParts), seamParts.length)
+      // In an assembly's context: this part's seams, not the ones its neighbours make with each other.
+      const focus = this.context.length ? own.map((p) => p.name) : undefined
+      const skipped: string[] = []
+      const reports = analyzeSeams(seamParts, { focus, skipped })
+      return formatSeamsReport(reports, seamParts.length, skipped)
     }
     // Reference bodies (`import`): where they are, and — with `of` naming one — their own faces and edges.
     const refs = step?.refs ?? []
@@ -2579,7 +2588,7 @@ export class Kernel {
         placement: pl,
         trail: [{ component: f.id, sub: p.name }, ...(p.trail ?? [])],
         faceColors: p.faceColors,
-        ...(fastener ? { standard: true, ...(bites ? { bites: true } : {}) } : {}),
+        ...hardwareOf({ standard: !!fastener || p.standard, bites: bites || p.bites }),
       })),
     )
     const boxes = before.map((p) => boundsOf(p.body))
@@ -2952,7 +2961,7 @@ function buildComponent(src: ComponentSource): Built {
     try {
       for (const p of src.compiled.parts) {
         const shape = deserializeShape(p.brep) as Shape3D
-        parts.push({ name: p.name, shape, trail: p.trail, faceColors: p.faceColors })
+        parts.push({ name: p.name, shape, trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })
         if (p.display) restoreDisplay(shape, p.display)
         if (p.bounds) BOUNDS.set(shape, p.bounds)
         if (p.volume !== undefined) VOLUMES.set(shape, p.volume)
@@ -2988,7 +2997,7 @@ function buildComponent(src: ComponentSource): Built {
         throw new InputError(ta(`「${src.file}」一步都没有建成${err ? `：${err}` : ""}`, `Not a single step of “${src.file}” built${err ? `: ${err}` : ""}`))
       }
       const failed = rep.features.filter((x) => x.state === "error").length
-      const parts = last.parts && last.parts.length > 1 ? last.parts.map((p) => ({ name: p.name, shape: p.body.clone(), trail: p.trail, faceColors: p.faceColors })) : [{ name: null, shape: last.body.clone(), trail: last.parts?.[0]?.trail, faceColors: last.parts?.[0]?.faceColors }]
+      const parts = last.parts && last.parts.length > 1 ? last.parts.map((p) => ({ name: p.name, shape: p.body.clone(), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })) : [{ name: null, shape: last.body.clone(), trail: last.parts?.[0]?.trail, faceColors: last.parts?.[0]?.faceColors, ...hardwareOf(last.parts?.[0] ?? {}) }]
       built = { parts, failed }
     } finally {
       sub.dispose()
@@ -3006,7 +3015,7 @@ function buildComponent(src: ComponentSource): Built {
 /** Portable OCCT geometry for a component worker/cache; no session-specific face hashes. */
 export function compileComponent(source: ComponentSource): CompiledComponent {
   const built = buildComponent(source)
-  return { parts: built.parts.map((p) => ({ name: p.name, brep: p.shape.serialize(), display: packDisplay(p.shape), bounds: boundsOf(p.shape), volume: volumeOf(p.shape), mass: massOf(p.shape), trail: p.trail, faceColors: p.faceColors })), failed: built.failed }
+  return { parts: built.parts.map((p) => ({ name: p.name, brep: p.shape.serialize(), display: packDisplay(p.shape), bounds: boundsOf(p.shape), volume: volumeOf(p.shape), mass: massOf(p.shape), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })), failed: built.failed }
 }
 
 /** Rotate (in order, about the origin) then move: a component's place in its assembly. */

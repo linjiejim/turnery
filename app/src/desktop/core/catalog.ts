@@ -688,7 +688,7 @@ const GUIDE_ZH = `# Turnery：用工具建参数化零件
    - 用 look 看外形和方向。结果里写着每张图 1 px 多少 mm：小于几个像素的细节看不清，用 focus（特征 id、{ part }、{ faces }）放大，用 section 剖开看里面（间隙、壁厚、内腔），用 hide 藏起挡住的零件。最后一步改动很小时会自动加一张特写，看它。不要说「请到窗口里放大看」就收尾。
    - 要 3D 打印的零件，建完再加三项：overhang（不加支撑能不能打；up 写打印时朝上的方向，上盖翻过来打就写 "-Z"）、min_wall（最薄的壁，0.4 喷嘴写 0.8）、bed（贴在打印平台上的面积）。有多个零件时用 part 分开核对。悬垂不过，先想换个方向打或者把朝下的面改成 45° 的倒角，不要直接说「需要支撑」。
    - 应该贴在一起的地方（笔尖压在笔舌上、盖子落在止口上），加一条 gap（a、b 写 face / edge / feature / part，max: 0 = 必须贴上；min = 至少隔多远）。
-   - 多零件或装配建好后，用 inspect（what: "seams"）审查所有接缝结构（查平口对接、止口/销孔定位、配合间隙、顶部避空和外观边），再加一条 check（kind: "seam"，按工艺写 min_clearance）把接缝要求存进模型。
+   - 多零件或装配建好后，用 inspect（what: "seams"）审查所有接缝结构（查平口对接、止口/销孔定位、配合间隙、顶部避空和外观边），再给设计好的每处接缝加一条 check（kind: "seam"，parts 写这两件，按工艺写 min_clearance）把要求存进模型。
    - 两处之间的距离、某个面或孔在哪，用 measure（也能量两个特征或两个零件之间），不要自己算。
    - 每步结果里的 ⚠（没接上、只碰到边、极小碎面、窄缝、薄壁、零件重叠）要处理或说明。窄缝多半是该贴上的没贴上（凸台差一点碰到墙）；薄壁是孔、槽离边太近。
    - of 选不到时，报错会说满足其余条件的面记在哪个特征名下：共面的面合并后记在先生成它的特征名下，去掉 of 改用 normal、extreme、near。
@@ -722,7 +722,7 @@ ${promptSections("zh")}
 | 免螺丝扣合 | 悬臂卡扣（snap-fit）+ 独立定位筋/止口 | 导向角 30°–45°，脱扣角 30°–60°（可拆）或 90°（不可拆），根部倒圆；卡扣只负责锁紧，不承担侧向剪切定位 |
 | 外观接缝（Gap & Flush） | 阴影线（shadow line）或单向设计台阶 | 避免 0 段差齐平锐边：两外缘各倒 0.3–0.5 倒角成阴影线，或故意留 0.15–0.3 单向台阶盖过公差波动 |
 
-- 做完拼接后必须调用 inspect（what: "seams"）审查，并用 look（section）剖开接缝核对侧面间隙和顶部避空；把要求写进 check（kind: "seam"），确保平口、零间隙卡死和顶部过定位都被拦住。
+- 做完拼接后必须调用 inspect（what: "seams"）审查，并用 look（section）剖开接缝核对侧面间隙和顶部避空；每处设计好的接缝写一条 check（kind: "seam"，parts 写这两件），拦住平口、零间隙卡死和顶部过定位。不写 parts 会查所有相邻零件，板子落在螺柱上这类本来就该平贴的地方也会不通过：只在审查时用，或者写 allow_butt。
 
 ## 颜色和质感
 - 用户说了颜色（「上盖做成橙色」「螺丝用黑色」），或者要看最终效果、区分几类零件时，用 set_appearance 设：color 写色板名（white、silver、gray、black、red、orange、yellow、green、teal、blue、purple、pink），要还原具体的耗材、喷漆颜色时写 #RRGGBB；finish 写 matte 哑光（缺省）、metal 金属、clear 透明（例如透明外壳，能看到里面的板子）。
@@ -778,7 +778,7 @@ This guide is long. If what you see is cut off, first call guide to read all of 
    - Use look to check the shape and orientation. The result says how many mm 1 px is in each image: details smaller than a few pixels can't be seen; zoom in with focus (a feature id, { part }, { faces }), cut it open with section to see inside (gaps, wall thickness, cavities), and hide the parts in the way with hide. When the last change is small, a close-up is added automatically: look at it. Don't finish by saying "zoom in in the window to see".
    - For a part to be 3D printed, add three more items after building: overhang (whether it prints without supports; up is the direction that faces up when printing: for a lid printed upside down write "-Z"), min_wall (the thinnest wall; for a 0.4 nozzle write 0.8), bed (the area that sits on the print bed). With several parts, check each one separately with part. If overhang fails, first think of printing in another orientation or turning the downward-facing faces into 45° chamfers; don't just say "it needs supports".
    - Where things should sit against each other (a nib pressed onto the feed, a lid resting on its lip), add a gap item (a, b: face / edge / feature / part; max: 0 = must touch; min = at least this far apart).
-   - For multi-part models and assemblies, call inspect (what: "seams") to audit every mating seam (plain butt joints, lip/pin registration, fit clearances, axial relief and outer seam edges), and save a check (kind: "seam", setting min_clearance for the manufacturing process).
+   - For multi-part models and assemblies, call inspect (what: "seams") to audit every mating seam (plain butt joints, lip/pin registration, fit clearances, axial relief and outer seam edges), and save a check (kind: "seam", parts naming the two halves, min_clearance for the manufacturing process) for each designed seam.
    - For the distance between two places, or where a face or hole is, use measure (it also measures between two features or two parts). Don't compute it yourself.
    - Deal with or explain every ⚠ in a step's result (not connected, touching only at an edge, tiny sliver faces, narrow gap, thin wall, parts overlapping). A narrow gap usually means something that should touch doesn't (a boss falls just short of the wall); a thin wall means a hole or slot is too close to an edge.
    - When of selects nothing, the error says which feature name the faces meeting the other conditions are recorded under: coplanar faces, once merged, are recorded under the feature that made them first. Drop of and use normal, extreme, near instead.
@@ -812,7 +812,7 @@ Never join two parts with an unstructured plain butt joint (flat-on-flat single-
 | Tool-less latching | Cantilever snap-fit + separate locating ribs/lip | Lead angle 30°–45°, return angle 30°–60° (separable) or 90° (permanent), generous root fillet; snap hooks retain only, locating ribs take shear |
 | Cosmetic seam (Gap & Flush) | Shadow-line chamfer/groove or one-way designed step | Avoid sharp 0-step flush edges: chamfer both outer seam edges 0.3–0.5 mm into a shadow line, or design a 0.15–0.3 mm one-way step larger than flush tolerance |
 
-- Always run inspect (what: "seams") after splitting or assembling parts, cut through the seam with look (section) to verify clearances and top relief, and save check (kind: "seam") so plain butt joints, zero-clearance fits, and double-seated lips are caught automatically.
+- Always run inspect (what: "seams") after splitting or assembling parts, cut through the seam with look (section) to verify clearances and top relief, and save one check (kind: "seam", parts naming the two halves) per designed seam so plain butt joints, zero-clearance fits, and double-seated lips are caught automatically. Without parts it checks every pair of touching parts, and contacts that are meant to be flat (a board on its standoffs) fail too: keep that for the audit, or write allow_butt.
 
 ## Color and finish
 - When the user names a color ("make the lid orange", "black screws"), or wants to see the final look or tell groups of parts apart, set it with set_appearance: color is a palette name (white, silver, gray, black, red, orange, yellow, green, teal, blue, purple, pink), or #RRGGBB to match a specific filament or paint color; finish is matte (default), metal, or clear (transparent, e.g. a clear case that shows the board inside).
