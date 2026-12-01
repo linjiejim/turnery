@@ -31,6 +31,10 @@ describe("配音", () => {
       expect(m, `${def.id}: no narration. ${rebuild("lesson", def.id)}`).toBeTruthy()
       expect(m!.clips.map((c) => c.text), `${def.id}: narration out of date. ${rebuild("lesson", def.id)}`).toEqual(says)
       for (const c of m!.clips) expect(fs.existsSync(path.join(pub, "voice", "lesson", def.id, c.file)), c.file).toBe(true)
+      // 「约 N 分钟」: one play through, half a minute per step to stop and tune, a minute for the idea card.
+      const meta = LESSONS.find((l) => l.id === def.id)!
+      const minutes = m!.clips.reduce((a, c) => a + c.duration, 0) / 60 + def.steps.length * 0.5 + 1
+      expect(Math.abs(meta.minutes - minutes), `${def.id}: minutes ${meta.minutes}, about ${Math.round(minutes)} by its narration and steps`).toBeLessThanOrEqual(1)
     })
 
   const index = JSON.parse(fs.readFileSync(path.join(pub, "models", "index.json"), "utf8")) as Record<string, { kind: string }>
