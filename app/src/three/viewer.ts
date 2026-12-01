@@ -145,6 +145,11 @@ export class Viewer {
     this.controls.maxDistance = 6000
     this.controls.enabled = opts.interactive !== false
     this.controls.addEventListener("change", () => this.invalidate())
+    // The person turning, panning or zooming: between start and end, a change is theirs.
+    let gesture = false
+    this.controls.addEventListener("start", () => (gesture = true))
+    this.controls.addEventListener("end", () => (gesture = false))
+    this.controls.addEventListener("change", () => gesture && this.hold())
 
     if (opts.grid !== false) this.setGrid(opts.gridSize ?? 200, opts.gridStep ?? 10)
 
@@ -338,6 +343,58 @@ export class Viewer {
     this.invalidate()
   }
 
+  // ---------------------------------------------------------------- whose camera
+
+  /**
+   * Pages that frame each step on their own (lessons, teardowns) set this: once the person turns, pans or zooms the
+   * view, or uses the view cube, the camera is theirs (`held`). The page's own moves then only note where they would
+   * have gone, until `release()` flies there and hands the camera back. Off, every move goes through as before.
+   */
+  yieldsToUser = false
+  /** The person has the camera (only while `yieldsToUser`). */
+  held = false
+  private userDepth = 0
+  private wanted: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null
+  private holdListeners = new Set<(held: boolean) => void>()
+
+  /** From now on the person can take the camera (a page that frames each step calls this). */
+  yieldToUser() {
+    this.yieldsToUser = true
+  }
+
+  /** A camera move the person asked for (the view cube, the home button): it goes through, and the camera is theirs. */
+  byUser<T>(move: () => T): T {
+    this.userDepth++
+    try {
+      return move()
+    } finally {
+      this.userDepth--
+      this.hold()
+    }
+  }
+
+  /** The person took the camera. */
+  hold() {
+    if (!this.yieldsToUser || this.held) return
+    this.held = true
+    // A framing still under way would fight the person's hand.
+    if (this.userDepth === 0) this.tweens.cancel("camera")
+    for (const cb of this.holdListeners) cb(true)
+  }
+
+  /** Hand the camera back: fly to where the page last wanted it. */
+  release() {
+    if (!this.held) return Promise.resolve()
+    this.held = false
+    for (const cb of this.holdListeners) cb(false)
+    return this.wanted ? this.flyTo(this.wanted.pos, this.wanted.target) : Promise.resolve()
+  }
+
+  onHold(cb: (held: boolean) => void): () => void {
+    this.holdListeners.add(cb)
+    return () => this.holdListeners.delete(cb)
+  }
+
   // ---------------------------------------------------------------- camera
 
   /** Fly the camera to a standard view, keeping the current target and distance unless given. */
@@ -376,6 +433,11 @@ export class Viewer {
 
   /** Arc the camera around its target (slerped direction, lerped distance) so orientation changes read clearly. */
   flyTo(pos: THREE.Vector3, target: THREE.Vector3, duration = 750) {
+    // The page's own move: remember it; while the person has the camera, that is all it does.
+    if (this.yieldsToUser && this.userDepth === 0) {
+      this.wanted = { pos: pos.clone(), target: target.clone() }
+      if (this.held) return Promise.resolve()
+    }
     const fromT = this.controls.target.clone()
     const fromOff = this.camera.position.clone().sub(fromT)
     const fromDist = fromOff.length()
