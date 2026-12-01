@@ -1,28 +1,46 @@
 // Release files from the .app bundles electron-builder left in release/ (run after
 // `electron-builder --mac dir`), into release/upload/:
-//   Turnery-<version>-<arch>.dmg        to download and drag into Applications
-//   Turnery-<version>-mac-<arch>.zip    what installed copies download to update themselves
-//   turnery-update.json                 the update manifest, signed (only with a key, see below)
+//   Turnery-<version>-<arch>.dmg                   to download and drag into Applications
+//   Turnery-<version>-mac-<arch>.zip               what installed copies download to update themselves
+//   turnery-update.json                            the update manifest for ad hoc builds, signed (only with a key, see below)
+//   turnery-feed-darwin-<arch>.json                the feed Electron's updater reads in team-signed builds (feed.ts);
+//                                                  only for team-signed bundles: such a copy rejects any other, so a
+//                                                  feed for an ad hoc zip would only make it download and refuse it
+//   Turnery-<version>-from-<prev>-mac-<arch>.delta a delta from the previous release (only with --delta-from)
 // Each bundle is signed ad hoc first (no Apple certificate): a consistent signature means a
 // browser-downloaded copy is "from an unidentified developer" rather than "damaged".
 //
 // The update key: env TURNERY_UPDATE_KEY (the PEM itself, as in CI) or --key <file>. Without one
-// only the dmg and zip are made. The manifest is checked against the public key built into the
+// the manifest isn't written. The manifest is checked against the public key built into the
 // app before it's written, so a wrong key fails here and not on every installed copy.
 //
 // --notes <file>: this version's release notes (scripts/release-notes.mjs notes, as in CI), put in the
-// manifest's `notes`. The signatures don't cover them (manifest.ts `statement`), so they change nothing
-// an installed copy checks.
+// manifest's and the feeds' `notes`. The signatures don't cover them (manifest.ts `statement`), so they
+// change nothing an installed copy checks.
+//
+// --keep-signature: the bundles already carry a team signature (made after electron-builder): keep it
+// instead of signing ad hoc, and stop if one doesn't. Needs the update key: the zips change, so
+// turnery-update.json (which ad hoc copies update from) has to be signed again for them.
+//
+// --delta-from <dir>: the previous release's bundles, laid out like release/ (mac-arm64/Turnery.app,
+// mac/Turnery.app). For each architecture found there, a Sparkle delta from that bundle to this one goes
+// into the feed (scripts/binary-delta.mjs), unless it comes out larger than half the zip. Both bundles
+// must be the ones that ship, so this goes with --keep-signature. A new bundle the previous one's
+// designated requirement rejects stops the release (installed copies would refuse the zip too); a delta
+// that can't be made or doesn't check out is only left out (the feed offers the zip alone), with the reason.
 //
 //   node scripts/release.mjs [--key ~/.arbor-release/update-key.pem] [--base-url <url>] [--notes notes.md]
-import { execFileSync } from "node:child_process"
+//                            [--keep-signature] [--delta-from <dir>]
+import { execFileSync, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { buildFeed, feedName, teamSigned, worthDelta } from "../src/update/feed.ts"
 import { assetFor, parseManifest, signAsset } from "../src/update/manifest.ts"
 import { UPDATE_PUBLIC_KEY } from "../src/update/public-key.ts"
+import { checkPair, createDelta } from "./binary-delta.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"))
@@ -36,12 +54,21 @@ const key = process.env.TURNERY_UPDATE_KEY || (keyFile ? readFileSync(keyFile.re
 const baseUrl = arg("--base-url") ?? `https://github.com/linjiejim/turnery/releases/download/turnery-v${version}`
 const notesFile = arg("--notes")
 const notes = notesFile ? readFileSync(notesFile, "utf8").trim() : ""
+const keepSignature = process.argv.includes("--keep-signature")
+const deltaFrom = arg("--delta-from")
+if (deltaFrom && !keepSignature) throw new Error("--delta-from 要和 --keep-signature 一起用：增量包必须从发布出去的那两个签过名的包生成")
+if (keepSignature && !key) throw new Error("--keep-signature 要带更新密钥（--key 或 TURNERY_UPDATE_KEY）：zip 换了，turnery-update.json 也得重新签，不然 ad hoc 的老版本更新时对不上")
+const pubDate = new Date().toISOString()
 
 const out = path.join(root, "release/upload")
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: ["ignore", "inherit", "inherit"], ...opts })
+const plist = (app, field) => execFileSync("/usr/bin/plutil", ["-extract", field, "raw", "-o", "-", path.join(app, "Contents/Info.plist")]).toString().trim()
+// codesign -dv writes to stderr (and exits non-zero for unsigned code, which teamSigned reads as unsigned).
+const codesignInfo = (app) => spawnSync("/usr/bin/codesign", ["-dv", app], { encoding: "utf8" }).stderr ?? ""
+const sha256 = (file) => createHash("sha256").update(readFileSync(file)).digest("hex")
 
 // electron-builder's folders: mac-arm64/ for Apple silicon, mac/ for Intel.
 const builds = [
@@ -53,10 +80,12 @@ if (!builds.length) throw new Error("release/ 里没有 Turnery.app：先运行 
 const platforms = {}
 for (const { arch, dir } of builds) {
   const app = path.join(root, "release", dir, "Turnery.app")
-  const plistVersion = execFileSync("/usr/bin/plutil", ["-extract", "CFBundleShortVersionString", "raw", "-o", "-", path.join(app, "Contents/Info.plist")]).toString().trim()
+  const plistVersion = plist(app, "CFBundleShortVersionString")
   if (plistVersion !== version) throw new Error(`${dir}/Turnery.app 是 ${plistVersion}，package.json 是 ${version}：重新打包`)
 
-  sh("/usr/bin/codesign", ["--force", "--deep", "--sign", "-", app])
+  if (keepSignature) {
+    if (!teamSigned(codesignInfo(app))) throw new Error(`${dir}/Turnery.app 没有团队签名，不能 --keep-signature`)
+  } else sh("/usr/bin/codesign", ["--force", "--deep", "--sign", "-", app])
   sh("/usr/bin/codesign", ["--verify", "--deep", "--strict", app])
 
   const zip = path.join(out, `Turnery-${version}-mac-${arch}.zip`)
@@ -68,20 +97,44 @@ for (const { arch, dir } of builds) {
   sh("/usr/bin/hdiutil", ["create", "-volname", `Turnery ${version}`, "-srcfolder", stage, "-ov", "-format", "UDZO", path.join(out, `Turnery-${version}-${arch}.dmg`)])
   rmSync(stage, { recursive: true, force: true })
 
-  if (key) {
-    const bytes = readFileSync(zip)
-    const asset = { sha256: createHash("sha256").update(bytes).digest("hex"), size: statSync(zip).size }
-    const platform = `darwin-${arch}`
-    platforms[platform] = { url: `${baseUrl}/${path.basename(zip)}`, ...asset, signature: signAsset(version, platform, asset, key) }
+  const platform = `darwin-${arch}`
+  const asset = { sha256: sha256(zip), size: statSync(zip).size }
+  const url = `${baseUrl}/${path.basename(zip)}`
+  if (key) platforms[platform] = { url, ...asset, signature: signAsset(version, platform, asset, key) }
+
+  // A feed only for a bundle Electron's updater would accept (see the header).
+  if (!keepSignature) continue
+
+  let delta
+  const previous = deltaFrom && path.join(deltaFrom, dir, "Turnery.app")
+  if (previous && existsSync(previous)) {
+    // Installed copies of the previous release must accept this one at all (zip or delta): if not, stop.
+    await checkPair(previous, app)
+    const from = plist(previous, "CFBundleVersion")
+    const file = path.join(out, `Turnery-${version}-from-${from}-mac-${arch}.delta`)
+    try {
+      const size = await createDelta(previous, app, file)
+      if (worthDelta(size, asset.size)) delta = { from_version: from, url: `${baseUrl}/${path.basename(file)}`, sha256: sha256(file), size }
+      else {
+        console.log(`${path.basename(file)}: ${size} bytes, more than half the zip (${asset.size}): not offered`)
+        rmSync(file)
+      }
+    } catch (e) {
+      console.warn(`${path.basename(file)}: not offered, ${e instanceof Error ? e.message : e}`)
+      rmSync(file, { force: true })
+    }
   }
+  const feed = buildFeed({ version, name: `Turnery ${version}`, ...(notes ? { notes } : {}), pub_date: pubDate, url, ...asset, ...(delta ? { delta } : {}) })
+  writeFileSync(path.join(out, feedName(platform)), `${JSON.stringify(feed, null, 2)}\n`)
+  console.log(`${feedName(platform)}: ${version}${delta ? `, delta from ${delta.from_version} (${delta.size} bytes)` : ", full zip only"}`)
 }
 
 if (key) {
-  const manifest = parseManifest({ version, pub_date: new Date().toISOString(), ...(notes ? { notes } : {}), platforms })
+  const manifest = parseManifest({ version, pub_date: pubDate, ...(notes ? { notes } : {}), platforms })
   for (const platform of Object.keys(platforms)) assetFor(manifest, platform, UPDATE_PUBLIC_KEY)
   writeFileSync(path.join(out, "turnery-update.json"), `${JSON.stringify(manifest, null, 2)}\n`)
   console.log(`turnery-update.json: ${version} for ${Object.keys(platforms).join(", ")}${notes ? ", with notes" : ""}, signed and checked against the built-in key`)
 } else {
-  console.log("no update key: made the dmg and zip only, no turnery-update.json")
+  console.log("no update key: no turnery-update.json")
 }
 sh("/bin/ls", ["-la", out])

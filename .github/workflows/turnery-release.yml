@@ -1,6 +1,7 @@
 # Turnery (desktop/) releases. Push a tag like turnery-v0.2.0: this builds Turnery.app for Apple silicon
 # and Intel, signs it ad hoc, and opens a draft release with the two dmgs, the two update zips and
-# turnery-update.json (signed with the update key, secret TURNERY_UPDATE_KEY; the old name ARBOR_UPDATE_KEY is still read). Publish the draft by
+# turnery-update.json (signed with the update key, secret TURNERY_UPDATE_KEY; the old name ARBOR_UPDATE_KEY is still read).
+# No turnery-feed-darwin-*.json: team-signed builds only take team-signed bundles (desktop/README.md, "Releasing"). Publish the draft by
 # hand: installed copies read turnery-update.json from this repository's latest published release,
 # so publishing is what ships the update. Keep "latest" for Turnery (the site has no releases).
 # The release notes are the version's section of desktop/CHANGELOG.md and CHANGELOG.zh-CN.md

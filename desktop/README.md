@@ -38,14 +38,17 @@ npm start          # opens Turnery
 
 Download `Turnery-<version>-arm64.dmg` from [GitHub Releases](https://github.com/linjiejim/turnery/releases/latest) (`x64` for an Intel Mac) and drag Turnery to Applications. Turnery is not signed by Apple, so macOS blocks it the first time you open it: go to System Settings → Privacy & Security and click “Open Anyway”. Or run `xattr -dr com.apple.quarantine /Applications/Turnery.app` in a terminal.
 
-Once installed, Turnery updates itself: it checks 15 seconds after launch and then every 6 hours. It reads `turnery-update.json` from the latest release, downloads the zip for this machine in the background, verifies its size, SHA-256 and signature (the public key is built into the app, `desktop/src/update/public-key.ts`), and unpacks it into a hidden folder `.turnery-update/` next to the app. When the download is ready, the title bar shows “Restart to update to x.y.z” (重启以更新到 x.y.z). You don't have to click it: the new version goes in the next time you quit Turnery.
+Once installed, Turnery updates itself: it checks 15 seconds after launch and then every 6 hours. When the download is ready, the title bar shows “Restart to update to x.y.z” (重启以更新到 x.y.z). You don't have to click it: the new version goes in the next time you quit Turnery. How it downloads depends on the copy's code signature (read at the first check, [spec](../docs/specs/2026-11-30-squirrel-delta-updates.md)):
+
+- A copy signed by a team uses Electron's own updater (Squirrel.Mac). It reads `turnery-feed-darwin-<arch>.json` from the latest release; when the feed offers a delta from the running version it downloads only that (the changes, usually a few MB), and otherwise, or when anything about the delta fails, the full zip. An interrupted download resumes at the next check. It installs the new app only if its code signature satisfies the running one's; such a copy never falls back to the second way.
+- Any other copy (ad hoc, like the 0.14.x builds) reads `turnery-update.json`, downloads the zip for this machine, verifies its size, SHA-256 and signature (the public key is built into the app, `desktop/src/update/public-key.ts`), and unpacks it into a hidden folder `.turnery-update/` next to the app.
 
 - Menu Turnery → “Check for updates…” (检查更新…): checks now and tells you the result (up to date, downloading, or why it failed).
 - The first launch after an update says “Updated to x.y.z · See what’s new” (已更新到 x.y.z · 查看更新内容) for a few seconds; “See what’s new” lists what changed in every version since the one you had. Menu Turnery → “What’s new…” (查看更新内容…) shows all of it. The notes are built into the app (`desktop/CHANGELOG.md`, in the window's language); a first install says nothing.
 - Menu Turnery → “Check for updates automatically” (自动检查更新): untick it to stop the automatic checks. The setting is stored in `~/.turnery/settings.json`.
 - Only a Turnery.app in a writable location can update itself: not when it runs straight from the dmg, and not when macOS runs it in isolation (App Translocation). Checking for updates tells you why.
-- Downloads go through Chromium's network stack and follow the system proxy.
-- For testing, the environment variable `TURNERY_UPDATE_URL` points to another manifest; the signature is still verified.
+- Downloads follow the system proxy (Chromium's network stack for the manifest and the feed, macOS's for Squirrel's downloads). Squirrel doesn't report progress, so its download shows no percentage.
+- For testing, the environment variable `TURNERY_UPDATE_URL` points to another manifest and `TURNERY_FEED_URL` to another feed; signatures are still verified.
 
 ### Releasing
 
@@ -61,6 +64,16 @@ What changed is written once, in [`CHANGELOG.md`](CHANGELOG.md) and its Chinese 
 3. Change `version` in `desktop/package.json` (and the version at the top of `package-lock.json`) to the one drafted, commit it with the notes as `chore(turnery): <version>`, and merge into main. CI fails when the version in `package.json` has no section in either file.
 4. Push the tag `turnery-v<version>`. The workflow `.github/workflows/turnery-release.yml` checks that the tag matches the version, then builds the arm64 and x64 packages on macOS, signs and packages them, creates a draft release and uploads the dmgs, the zips and `turnery-update.json`. The draft's notes are the version's section, English then Chinese, then the download line; `turnery-update.json` carries the same notes (the signatures don't cover them). A version without a section is drafted from the commits, with a warning on the run: fix it before publishing. A release that already exists keeps its notes.
 5. Check the draft, then publish it and mark it latest: `gh release edit turnery-v<version> --draft=false --latest`. Installed apps read only the latest published release, so the update goes out at this step. The latest release of this repository is reserved for Turnery.
+
+The workflow's bundles are signed ad hoc, so its draft has no `turnery-feed-darwin-*.json`: a team-signed copy refuses an ad hoc zip, and a feed for one would only make it download and refuse it at every check (without a feed it reports “up to date”). The feeds, and the deltas in them, are made where the bundles that ship carry their team signature:
+
+```bash
+node scripts/release.mjs --keep-signature --key ~/.arbor-release/update-key.pem --notes notes.md --delta-from <dir>
+```
+
+`--keep-signature` keeps the bundles' team signature (and stops if one has none), and re-signs `turnery-update.json` for the new zips, which is why it needs the key. `--delta-from <dir>` takes the previous release's `mac-arm64/Turnery.app` and `mac/Turnery.app`, exactly as they shipped: per architecture it checks that both are intact and that the new one satisfies the old one's designated requirement (what installed copies check), makes a delta with Sparkle's `BinaryDelta` (pinned in `scripts/binary-delta.mjs`), applies it once to check it gives back the new bundle file for file, and offers it in the feed unless it is over half the zip. A new bundle that fails the old one's requirement stops the release (installed copies would refuse the zip as well); a delta that can't be made or doesn't check out is only left out, with the reason printed. Only the previous version gets a delta; older copies download the zip.
+
+Give only Mach-O files a signature of their own. A data file signed on its own (`.pak`, `.nib`, `.dat`; `@electron/osx-sign` does this by default) carries its signature in extended attributes, and `BinaryDelta` refuses to diff those (“Diffing code signed extended attributes are not supported”); the framework's `CodeResources` seals such files anyway.
 
 Correct the notes in the changelog before tagging, not in the draft: the app shows what it was built with. A published section doesn't change afterwards; say what was wrong in the next version's notes.
 
