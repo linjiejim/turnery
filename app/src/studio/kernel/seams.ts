@@ -76,7 +76,7 @@ function axisLabel(n: V3): string {
 
 /** The seating plane `dot(p, n) = pos` as a coordinate where n is along an axis (n = -Z at pos -10 is Z=10). */
 function planeLabel(n: V3, pos: number): string {
-  const k = [0, 1, 2].find((i) => Math.abs(n[i]) > 0.985)
+  const k = [0, 1, 2].find((i) => Math.abs(n[i]) > 1 - 1e-6)
   return k === undefined ? `(${n.map(fmt).join(", ")})=${fmt(pos)}` : `${"XYZ"[k]}=${fmt(pos * Math.sign(n[k]))}`
 }
 
@@ -342,6 +342,17 @@ function parallelAxisGap(a1: V3, a2: V3, d: V3): number {
   return len(cross(sub(a2, a1), d))
 }
 
+/**
+ * Where cylinder `c` starts and ends along direction `d`: its axis' two end points projected on d. (Its own
+ * tMin/tMax run along its own axis; for a slightly tilted one they drift with the distance from the origin.)
+ */
+function spanOn(c: CylGeo, d: V3): [number, number] {
+  const base = dot(c.a, c.d)
+  const p0 = dot(add(c.a, mul(c.d, c.tMin - base)), d)
+  const p1 = dot(add(c.a, mul(c.d, c.tMax - base)), d)
+  return p0 <= p1 ? [p0, p1] : [p1, p0]
+}
+
 /** How far cylinder b's axis is from cylinder a's at axial place `t` along a's axis. */
 function axisDistanceAt(a: CylGeo, b: CylGeo, t: number): number {
   const p = add(a.a, mul(a.d, t - dot(a.a, a.d)))
@@ -362,10 +373,13 @@ function coneGap(a: ConeGeo, b: ConeGeo, reach: number): number | null {
   const hi = Math.min(own[1].t, ends[1].t)
   if (hi - lo < MIN_CYL_ENGAGE) return null
   const at = (e: { t: number; r: number }[], t: number) => e[0].r + ((e[1].r - e[0].r) * (t - e[0].t)) / (e[1].t - e[0].t || 1)
-  const t = (lo + hi) / 2
-  const [male, female] = a.convex ? [at(own, t), at(ends, t)] : [at(ends, t), at(own, t)]
-  // Radial difference across the slant: the distance between the two surfaces.
-  const gap = (female - male) * Math.cos(a.semiAngle) - parallelAxisGap(a.a, b.a, a.d)
+  // Radial difference across the slant: the distance between the surfaces. It changes linearly when the two
+  // angles differ a little, so the tightest place is one end of the engagement.
+  const across = (t: number) => {
+    const [male, female] = a.convex ? [at(own, t), at(ends, t)] : [at(ends, t), at(own, t)]
+    return (female - male) * Math.cos(a.semiAngle)
+  }
+  const gap = Math.min(across(lo), across(hi)) - parallelAxisGap(a.a, b.a, a.d)
   return gap >= -0.02 && gap <= reach ? Math.max(0, gap) : null
 }
 
@@ -487,16 +501,16 @@ function detectEdgeTreatment(A: PartIndex, B: PartIndex, n0: V3, h0: number, mat
   return "unknown"
 }
 
-/** Whether a fastener's shank stands in a hole of the host: coaxial, overlapping along the axis, the hole no wider than the shank (+ reach). */
+/** Whether a fastener's shank stands in a hole of the host: coaxial, reaching into it along the axis, the hole no wider than the shank (+ reach). */
 function inHole(fastener: PartIndex, host: PartIndex, reach: number): boolean {
   return fastener.faces.some((m) => {
     const c = m.cyl
     if (!c?.convex) return false
     return host.faces.some((h) => {
       if (!h.cyl || h.cyl.convex || Math.abs(dot(c.d, h.cyl.d)) < 0.995 || parallelAxisGap(c.a, h.cyl.a, c.d) > 0.3 || h.cyl.r > c.r + reach) return false
-      const s = dot(c.d, h.cyl.d) >= 0
-      const [lo, hi] = s ? [h.cyl.tMin, h.cyl.tMax] : [-h.cyl.tMax, -h.cyl.tMin]
-      return Math.min(c.tMax, hi) - Math.max(c.tMin, lo) > MIN_CYL_ENGAGE
+      // Any way into the hole is a bite (a screw just started counts); MIN_CYL_ENGAGE is for locating.
+      const [lo, hi] = spanOn(h.cyl, c.d)
+      return Math.min(c.tMax, hi) - Math.max(c.tMin, lo) > 1e-3
     })
   })
 }
@@ -517,9 +531,7 @@ function findBridges(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
           if (parallelAxisGap(mc.cyl!.a, tf.cyl.a, mc.cyl!.d) > reach + 0.3) return false
           const dr = tf.cyl.r - mc.cyl!.r
           if (dr < -0.5 || dr > reach + 0.6) return false
-          const sameDir = dot(mc.cyl!.d, tf.cyl.d) >= 0
-          const tMin = sameDir ? tf.cyl.tMin : -tf.cyl.tMax
-          const tMax = sameDir ? tf.cyl.tMax : -tf.cyl.tMin
+          const [tMin, tMax] = spanOn(tf.cyl, mc.cyl!.d)
           const overlap = Math.min(mc.cyl!.tMax, tMax) - Math.max(mc.cyl!.tMin, tMin)
           return overlap > MIN_CYL_ENGAGE
         }),
@@ -600,8 +612,8 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
   if (overlap > 1e-6) {
     // A screw or heat-set insert bites into its tap or insert hole on purpose (build.ts doesn't report it
     // either), but only into a hole on its own axis: driven through solid wall, it's interference.
-    const [fastener, host] = A.part.bites ? [A, B] : [B, A]
-    if (fastener.part.bites && inHole(fastener, host, reach)) {
+    // A screw in a heat-set insert: both bite, either may be first.
+    if ((A.part.bites && inHole(A, B, reach)) || (B.part.bites && inHole(B, A, reach))) {
       rep.kind = "coaxial"
       return rep
     }
@@ -640,16 +652,20 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
           if (ca.convex !== cb.convex) {
             const rMale = ca.convex ? ca.r : cb.r
             const rFemale = ca.convex ? cb.r : ca.r
-            // Project both cylinders onto the same unit axis orientation `ca.d`.
-            const sameDir = dot(ca.d, cb.d) >= 0
-            const bMin = sameDir ? cb.tMin : -cb.tMax
-            const bMax = sameDir ? cb.tMax : -cb.tMin
+            // Both cylinders on one axis, `ca.d`.
+            const [bMin, bMax] = spanOn(cb, ca.d)
             const lo = Math.max(ca.tMin, bMin)
             const hi = Math.min(ca.tMax, bMax)
             const eng = hi - lo
-            // A pin off its bore's axis is that much tighter on one side (axes nearly parallel: at both ends).
-            const off = Math.max(axisDistanceAt(ca, cb, lo), axisDistanceAt(ca, cb, hi))
-            const clear = rFemale - rMale - off
+            // A pin off its bore's axis is tighter on one side; whether the bore's wall is there (a half-open
+            // cradle), and how far apart two arcs that aren't concentric are (a pocket's outline offset 0.2 from
+            // its insert's: equal radii, centres 0.28 apart), only the faces themselves tell, so measure them.
+            const off = eng > 0 ? Math.max(axisDistanceAt(ca, cb, lo), axisDistanceAt(ca, cb, hi)) : axGap
+            let clear = rFemale - rMale - off
+            if (off > 1e-3 && axGap <= reach + 0.2 && eng >= MIN_CYL_ENGAGE) {
+              const c = closest(fa.info.face as unknown as AnyShape, fb.info.face as unknown as AnyShape)
+              if (c) clear = c.d
+            }
             if (axGap <= reach + 0.2 && clear >= -0.02 && clear <= reach) {
               if (eng >= MIN_CYL_ENGAGE) {
                 rawCyls.push({
@@ -666,9 +682,7 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
           } else if (!ca.convex && !cb.convex) {
             // Both concave (female holes) on the same axis meeting across the seam.
             if (axGap <= 0.15) {
-              const sameDir = dot(ca.d, cb.d) >= 0
-              const bMin = sameDir ? cb.tMin : -cb.tMax
-              const bMax = sameDir ? cb.tMax : -cb.tMin
+              const [bMin, bMax] = spanOn(cb, ca.d)
               const axialGap = Math.max(ca.tMin - bMax, bMin - ca.tMax, 0)
               if (axialGap <= reach + 1.0) {
                 rawHoles.push({

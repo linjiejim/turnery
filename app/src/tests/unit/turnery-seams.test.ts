@@ -827,6 +827,142 @@ describe("turnery: seam review measures what it claims", () => {
     }
   }, 60_000)
 
+  it("lets a screw bite into a heat-set insert or a tap hole whichever comes first, however shallow", () => {
+    const k = new Kernel()
+    try {
+      const plate = (std: { size: "M3"; fit: "insert" | "tap" }): Tree => ({
+        params: {},
+        features: [
+          { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 20, h: 20 }] },
+          { id: "e", op: "extrude", sketch: "s", distance: 10 },
+          { id: "h", op: "hole", on: { plane: "XY", offset: 10 }, at: [[0, 0]], standard: std, depth: 8 },
+        ],
+      })
+      k.setComponents([
+        { file: "insert-plate.turnery.json", tree: plate({ size: "M3", fit: "insert" }) },
+        { file: "tap-plate.turnery.json", tree: plate({ size: "M3", fit: "tap" }) },
+      ])
+      // The insert placed before the screw that goes into it.
+      k.rebuild({
+        params: {},
+        features: [
+          { id: "p", op: "component", name: "板", file: "insert-plate.turnery.json" },
+          { id: "i", op: "component", name: "热熔螺母", standard: { type: "insert", size: "M3" }, at: [0, 0, 10] },
+          { id: "sc", op: "component", name: "螺钉", standard: { type: "screw", size: "M3", head: "socket", length: 6 }, at: [0, 0, 10] },
+        ],
+      })
+      expect(k.inspect("seams")).not.toMatch(/干涉相交/)
+      // A screw just started, 0.2 mm into its tap hole.
+      k.rebuild({
+        params: {},
+        features: [
+          { id: "p", op: "component", name: "板", file: "tap-plate.turnery.json" },
+          { id: "sc", op: "component", name: "螺钉", standard: { type: "screw", size: "M3", head: "socket", length: 10 }, at: [0, 0, 19.8] },
+        ],
+      })
+      expect(k.inspect("seams")).not.toMatch(/干涉相交/)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("takes a taper's tightest place, not its middle", () => {
+    const k = new Kernel()
+    try {
+      // Pin ⌀10 → ⌀8 in a seat ⌀10.08 → ⌀8.88: 0.04 at the wide end, 0.44 at the narrow one.
+      const r = k.rebuild({
+        params: {},
+        features: [
+          ...plate("block", 0, 10, "底座", 30),
+          { id: "sc", op: "sketch", on: { plane: "XZ" }, shapes: [{ type: "polyline", points: [[0, 0], [5.04, 0], [4.44, 10], [0, 10]] }] },
+          { id: "socket", op: "revolve", sketch: "sc", axis: "Z", mode: "cut", part: "底座" },
+          { id: "sp", op: "sketch", on: { plane: "XZ" }, shapes: [{ type: "polyline", points: [[0, 0], [5, 0], [4, 10], [0, 10]] }] },
+          { id: "pin", op: "revolve", sketch: "sp", axis: "Z", part: "锥销" },
+        ],
+        checks: [{ id: "t", said: "锥销留 0.15", kind: "seam", min_clearance: 0.15 }],
+      })
+      expect(r.checks?.[0].pass).toBe(false)
+      expect(r.checks?.[0].actual).toMatch(/锥面间隙 0\.04 mm/)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("measures a slightly tilted pin the same wherever the assembly sits", () => {
+    const k = new Kernel()
+    try {
+      k.setComponents([
+        {
+          file: "seat.turnery.json",
+          tree: { params: {}, features: [...plate("b", 0, 10, "座").map(({ part: _, ...f }) => f), { id: "h", op: "hole", on: { plane: "XY", offset: 10 }, at: [[0, 0]], d: 10.4, depth: 10 }] } as Tree,
+        },
+        { file: "pin.turnery.json", tree: { params: {}, features: [{ id: "s", op: "sketch", on: { plane: "XY", offset: 2 }, shapes: [{ type: "circle", d: 10 }] }, { id: "e", op: "extrude", sketch: "s", distance: 10 }] } },
+      ])
+      const clearance = (at: [number, number, number]) => {
+        k.rebuild({
+          params: {},
+          features: [
+            { id: "s", op: "component", name: "座", file: "seat.turnery.json", at },
+            { id: "p", op: "component", name: "销", file: "pin.turnery.json", rotate: [{ axis: "X", angle: 1 }], at },
+          ],
+        })
+        return analyzeSeams(parts(k))[0]?.radialClearance
+      }
+      const here = clearance([0, 0, 0])
+      expect(here).toBeLessThan(0.1)
+      expect(clearance([0, 260, 0])).toBeCloseTo(here!, 2)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("measures a shaft off-centre in an open cradle by the faces, not the full axis offset", () => {
+    const k = new Kernel()
+    try {
+      // A ⌀10 shaft 0.19 above the axis of a ⌀10.4 half-round cradle: at least 0.2 from its wall everywhere.
+      const r = k.rebuild({
+        params: {},
+        features: [
+          ...plate("block", 0, 10, "托", 20),
+          { id: "sc", op: "sketch", on: { plane: "YZ" }, shapes: [{ type: "circle", d: 10.4, center: [0, 10] }] },
+          { id: "cradle", op: "extrude", sketch: "sc", distance: 15, direction: "both", mode: "cut", part: "托" },
+          { id: "ss", op: "sketch", on: { plane: "YZ" }, shapes: [{ type: "circle", d: 10, center: [0, 10.19] }] },
+          { id: "shaft", op: "extrude", sketch: "ss", distance: 12, direction: "both", part: "轴" },
+        ],
+        checks: [{ id: "c", said: "轴在托里留 0.15", kind: "seam", parts: ["托", "轴"], min_clearance: 0.15 }],
+      })
+      expect(r.features.every((f) => f.state === "ok")).toBe(true)
+      expect(analyzeSeams(parts(k))[0].radialClearance).toBeCloseTo(0.2, 1)
+      expect(r.checks?.[0].pass).toBe(true)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("names a tilted seating plane by its normal, not as an axis coordinate", () => {
+    const k = new Kernel()
+    try {
+      const block = (z: number): Tree => ({ params: {}, features: [{ id: "s", op: "sketch", on: { plane: "XY", offset: z }, shapes: [{ type: "rect", w: 20, h: 20 }] }, { id: "e", op: "extrude", sketch: "s", distance: 10 }] })
+      k.setComponents([
+        { file: "up.turnery.json", tree: block(10) },
+        { file: "down.turnery.json", tree: block(0) },
+      ])
+      const tilt = [{ axis: "X" as const, angle: 5 }]
+      k.rebuild({
+        params: {},
+        features: [
+          { id: "u", op: "component", name: "上块", file: "up.turnery.json", rotate: tilt },
+          { id: "d", op: "component", name: "下块", file: "down.turnery.json", rotate: tilt },
+        ],
+      })
+      const text = k.inspect("seams")
+      expect(text).toMatch(/贴合面 \(/)
+      expect(text).not.toMatch(/贴合面 Z=/)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
   it("renames the parts a seam check names along with their component", () => {
     const tree: Tree = {
       params: {},
