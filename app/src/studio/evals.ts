@@ -11,7 +11,7 @@ type V3 = [number, number, number]
 export type EvalNote = { kind: "face" | "edge"; match: (p: PickInfo) => boolean; point?: V3; note: string }
 
 /** Read access to the finished model, for checks the generic ones can't express. */
-export type EvalQuery = { inspect: (what: "body" | "faces" | "edges", selector: unknown) => string }
+export type EvalQuery = { inspect: (what: "body" | "faces" | "edges" | "seams", selector: unknown) => string }
 
 export type EvalCase = {
   id: string

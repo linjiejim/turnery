@@ -46,6 +46,7 @@ import { overlapVolume, Pieces, relation, TooComplex } from "./pieces"
 import { bounded, compoundOf, countOf, edgesOf, facesOf, solidsOf } from "./topo"
 import { dimensionsOf, type Dim, type Frame, type StepGeom } from "./dims"
 import { cylinderAxis, runChecks, type CheckBodies, type CheckResult } from "./check"
+import { analyzeSeams, formatSeamsReport, type SeamPart } from "./seams"
 import { pathPoints, planeFace, ribTool, splineBeziers, tapered, thinProfile, untilNext } from "./features2"
 import { axisSide, polesAtCurveEnds, reach } from "./revolve-profile"
 import { stepAscii, zipStore } from "../zip"
@@ -427,7 +428,7 @@ type Step = {
 }
 
 /** A reference body: shown and measured against, not part of the model. `owned`: made by this step. */
-type Ref = { id: string; name: string; shape: AnyShape; mesh: Mesh; edges: EdgeMesh; owned: boolean }
+type Ref = { id: string; name: string; shape: AnyShape; mesh: Mesh; edges: EdgeMesh; owned: boolean; standard?: boolean; bites?: boolean }
 
 /**
  * A component of an assembly as the host read it: a STEP file's bytes, or a part (or sub-assembly) file's
@@ -500,6 +501,10 @@ type Part = {
   trail?: Trail
   /** A STEP file's own colours, per face (placing a shape keeps its faces' order). */
   faceColors?: FaceColors
+  /** Standard hardware (screw, nut, washer, heat-set insert). */
+  standard?: boolean
+  /** Screw or heat-set insert whose overlap with its host hole is intentional. */
+  bites?: boolean
 }
 
 /** New faces smaller than this (mm²) are reported as slivers. */
@@ -529,6 +534,7 @@ export class Kernel {
   private parsed = new Map<string, AnyShape>()
   /** Editing a part inside an assembly: the other parts, placed in this part's frame, drawn see-through (read-only). */
   private context: Ref[] = []
+  private contextSelfName: string | null = null
   private contextKey = ""
   /** The context the last rebuild measured its checks against (a restyle must not keep checks of an old one). */
   private builtContextKey = ""
@@ -556,6 +562,7 @@ export class Kernel {
     if (key === this.contextKey) return
     this.context.forEach((r) => r.shape.delete())
     this.context = []
+    this.contextSelfName = null
     this.contextKey = key
     if (!ctx) return
     // Where everything sits, mates included: the assembly built in a kernel of its own (components cached).
@@ -581,10 +588,11 @@ export class Kernel {
         }
         selfId = f.id
       }
+      this.contextSelfName = self?.name ?? (selfId ? componentName(comp(selfId) as Extract<Feature, { op: "component" }>) : null)
       for (const p of parts) {
         if (p.hidden || (p.component === selfId && (!self || p.name.split("/")[0] === self.name.split("/")[0]))) continue
         const shape = unplace(p.body.clone(), where)
-        this.context.push({ id: p.name, name: p.name, shape, ...meshBody(shape), owned: true })
+        this.context.push({ id: p.name, name: p.name, shape, ...meshBody(shape), owned: true, standard: p.standard, bites: p.bites })
       }
     } finally {
       sub.dispose()
@@ -839,7 +847,13 @@ export class Kernel {
       refs.set(r.id, r.shape)
       refs.set(r.name, r.shape)
     }
-    return { refs, parts: step.parts ?? [], ...(step.body ? { bounds: boundsOf(step.body) } : {}) }
+    const contextParts = this.context.map((r) => ({ name: r.name, body: r.shape as Shape3D, standard: r.standard, bites: r.bites }))
+    return {
+      refs,
+      parts: step.parts ?? [],
+      ...(contextParts.length ? { contextParts, selfName: this.contextSelfName ?? step.mainName } : {}),
+      ...(step.body ? { bounds: boundsOf(step.body) } : {}),
+    }
   }
 
   /** Mesh + per-face status of one step (default: the last that built). */
@@ -989,9 +1003,20 @@ export class Kernel {
     return out
   }
 
-  /** Text the model (or a curious learner) can read: faces, edges, or the body. */
-  inspect(what: "body" | "faces" | "edges", index?: number, selector?: unknown): string {
+  /** Text the model (or a curious learner) can read: faces, edges, seams, or the body. */
+  inspect(what: "body" | "faces" | "edges" | "seams", index?: number, selector?: unknown): string {
     const step = this.lastBuilt(index === undefined ? this.steps.length : index + 1)
+    if (what === "seams") {
+      if (!step?.body) return ta("还没有实体。", "No solid yet.")
+      const seamParts: SeamPart[] = step.parts?.length
+        ? step.parts.map((p) => ({ name: p.name, body: p.body, standard: p.standard, bites: p.bites }))
+        : [{ name: this.contextSelfName ?? step.mainName ?? ta("当前零件", "Current part"), body: step.body }]
+      for (const r of this.context) {
+        if (!seamParts.some((p) => p.name === r.name)) seamParts.push({ name: r.name, body: r.shape as Shape3D, standard: r.standard, bites: r.bites })
+      }
+      if (seamParts.length < 2) return formatSeamsReport([], seamParts.length)
+      return formatSeamsReport(analyzeSeams(seamParts), seamParts.length)
+    }
     // Reference bodies (`import`): where they are, and — with `of` naming one — their own faces and edges.
     const refs = step?.refs ?? []
     const ref = refs.find((r) => r.id === (selector as { of?: unknown } | undefined)?.of)
@@ -2540,6 +2565,8 @@ export class Kernel {
     const start: Placement = { rotate: (f.rotate ?? []).map((r) => ({ axis: r.axis, angle: n(r.angle) })), at: (f.at ?? [0, 0, 0]).map(n) as V3 }
     const placements = f.mates?.length ? this.mate(f, built, start, before, warnings) : [start]
     if (placements.length > MAX_COUNT) throw new InputError(ta(`贴合一次最多放 ${MAX_COUNT} 个，选中了 ${placements.length} 个面`, `One mate places at most ${MAX_COUNT} copies; ${placements.length} faces are selected`))
+    // A screw or an insert bites into the material it goes in: overlap is the point, not news.
+    const bites = fastener?.type === "screw" || fastener?.type === "insert"
     const added: Part[] = placements.flatMap((pl, i) =>
       built.parts.map((p) => ({
         name: `${placements.length > 1 ? `${base}#${i + 1}` : base}${p.name && built.parts.length > 1 ? `/${p.name}` : ""}`,
@@ -2552,10 +2579,9 @@ export class Kernel {
         placement: pl,
         trail: [{ component: f.id, sub: p.name }, ...(p.trail ?? [])],
         faceColors: p.faceColors,
+        ...(fastener ? { standard: true, ...(bites ? { bites: true } : {}) } : {}),
       })),
     )
-    // A screw or an insert bites into the material it goes in: overlap is the point, not news.
-    const bites = fastener?.type === "screw" || fastener?.type === "insert"
     const boxes = before.map((p) => boundsOf(p.body))
     for (const a of added) {
       if (before.some((p) => p.name === a.name)) {

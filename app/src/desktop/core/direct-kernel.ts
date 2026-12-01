@@ -64,7 +64,7 @@ export class DirectKernel implements KernelHost {
   async looks() {
     return this.k.looks()
   }
-  async inspect(what: "body" | "faces" | "edges", selector?: unknown) {
+  async inspect(what: "body" | "faces" | "edges" | "seams", selector?: unknown) {
     return this.k.inspect(what, undefined, selector)
   }
   async display(index?: number) {

@@ -11,7 +11,7 @@ import type { ToolOutput } from "./tools"
 
 export type KernelPort = {
   rebuild(tree: Tree): Promise<BuildReport>
-  inspect(what: "body" | "faces" | "edges", selector?: unknown): Promise<string>
+  inspect(what: "body" | "faces" | "edges" | "seams", selector?: unknown): Promise<string>
 }
 
 export type LookFn = (views: string[], highlight?: string) => Promise<string[]>
@@ -216,7 +216,7 @@ const issuesText = (issues: { path: PropertyKey[]; message: string }[], sep: str
 export async function executeTool(port: KernelPort, tree: Tree, name: string, input: Record<string, unknown>, look?: LookFn): Promise<ToolRun> {
   try {
     if (name === "inspect") {
-      const what = input.what as "tree" | "body" | "faces" | "edges"
+      const what = input.what as "tree" | "body" | "faces" | "edges" | "seams"
       if (what === "tree") {
         const report = await port.rebuild(tree)
         return { tree, output: { ok: true, text: treeText(tree, report) }, report }

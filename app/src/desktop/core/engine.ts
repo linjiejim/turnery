@@ -95,7 +95,7 @@ export interface KernelHost {
   restyle?(tree: Tree): Promise<boolean>
   /** Each part of the last body that built and how it looks (one entry for an unsplit body). */
   looks?(): Promise<{ name: string; look: Look; here?: Appearance }[]>
-  inspect(what: "body" | "faces" | "edges", selector?: unknown): Promise<string>
+  inspect(what: "body" | "faces" | "edges" | "seams", selector?: unknown): Promise<string>
   display(index?: number): Promise<DisplayData>
   pick(kind: "face" | "edge", hash: number, point: V3): Promise<PickInfo | null>
   /** `before`: on the body a step starts from (re-picking a feature's faces or edges). */

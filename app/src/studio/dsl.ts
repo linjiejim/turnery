@@ -706,10 +706,19 @@ export const Check = z.discriminatedUnion("kind", [
     min: z.number().optional().describe(ta("贴在打印平台上的面积至少多少 mm²；不写就只报告", "Minimum area on the print bed, mm²; without it, only reported")),
     part: PrintPart,
   }),
+  // Assembly / multi-part seams: reject unstructured plain butt joints, zero-clearance fits, and double-seated lips.
+  z.object({
+    ...CheckBase,
+    kind: z.literal("seam"),
+    parts: z.array(z.string()).length(2).optional().describe(ta("只查这两件", "Only these two")),
+    min_clearance: z.number().nonnegative().optional().describe(ta("最小间隙 mm；0 允许零间隙", "Min clearance mm; 0 allows zero")),
+    require_relief: z.boolean().optional().describe(ta("顶部避空，缺省 true", "Tip relief; default true")),
+    allow_butt: z.boolean().optional().describe(ta("允许平口", "Allow butt")),
+  }),
 ])
 
 /** Check kinds only the desktop app's agents get (the site's assistant keeps its tested set). */
-export const DESKTOP_CHECKS = new Set(["position", "gap", "overhang", "min_wall", "bed"])
+export const DESKTOP_CHECKS = new Set(["position", "gap", "overhang", "min_wall", "bed", "seam"])
 export type Check = z.infer<typeof Check>
 
 export const Tree = z.object({

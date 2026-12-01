@@ -96,7 +96,7 @@ export class KernelClient implements KernelPort {
     return this.call("display", { type: "display", index })
   }
 
-  inspect(what: "body" | "faces" | "edges", selector?: unknown): Promise<string> {
+  inspect(what: "body" | "faces" | "edges" | "seams", selector?: unknown): Promise<string> {
     return this.call("inspect", { type: "inspect", what, selector })
   }
 
