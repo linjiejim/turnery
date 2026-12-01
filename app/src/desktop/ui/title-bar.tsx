@@ -1,16 +1,14 @@
 import * as React from "react"
-import { Download, MessageSquare, PanelLeft, Plug, Redo2, RotateCw, Undo2 } from "lucide-react"
+import { Download, PanelLeft, Plug, Redo2, RotateCw, Undo2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button, IconButton } from "@/components/ui/button"
 import { StatusDot } from "@/components/ui/badge"
-import { Spinner } from "@/components/ui/spinner"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { LanguageMenu } from "@/components/language-menu"
 import { t } from "@/lib/i18n"
 import { turnery } from "../bridge"
 import type { DocState, PickRequest, Snapshot, UpdateStatus } from "../core/protocol"
 import { TurneryWordmark } from "@/components/turnery-mark"
-import { useAssistant } from "../use-assistant"
 import { ago, commandLabel, useNow } from "./words"
 
 /**
@@ -24,7 +22,6 @@ export function TitleBar({
   doc,
   onSetup,
   setup,
-  chat,
   sidebar,
   onSidebar,
 }: {
@@ -34,12 +31,10 @@ export function TitleBar({
   /** 「接入 Agent」 in the bar: until an agent has worked here (the menu and the status bar keep it after). */
   setup: boolean
   /** The conversation's button (its tab in the right panel): shows or puts it away; spins while a turn runs. None on the start page. */
-  chat: { open: boolean; onToggle: () => void } | null
   /** The left panel: open (it holds the brand and the traffic lights), closed, or none at all (the start page). */
   sidebar: boolean | null
   onSidebar: () => void
 }) {
-  const busy = useAssistant().busy
   const mac = turnery.platform === "darwin"
   const call = (name: string) => void turnery.call(name, {}, doc?.path)
   const project = snapshot?.project
@@ -110,11 +105,6 @@ export function TitleBar({
           </>
         )}
         <LanguageMenu size="icon-sm" />
-        {chat && (
-          <IconButton label={chat.open ? t("收起对话", "Hide chat") : t("对话", "Chat")} size="icon-sm" aria-pressed={chat.open} className={cn(chat.open && "bg-selected text-primary")} onClick={chat.onToggle}>
-            {busy ? <Spinner /> : <MessageSquare />}
-          </IconButton>
-        )}
         {setup && (
           <Button size="sm" variant="secondary" className="ml-1" onClick={onSetup}>
             <Plug />
