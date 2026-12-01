@@ -5,7 +5,7 @@ import { Button, IconButton } from "@/components/ui/button"
 import { Viewport } from "@/components/viewport"
 import { OpTerm } from "@/components/op-term"
 import { Note, TaskCard } from "@/components/lesson-ui"
-import { ContentsToggle } from "@/components/learn/learn-layout"
+import { SidebarToggle } from "jim-learn/kit/shell"
 import { lessonMeta } from "@/content/lessons"
 import { practiceFor } from "@/content/practice"
 import { chapterOfItem, neighbours } from "@/content/toc"
@@ -195,9 +195,9 @@ export function PlayLesson({ def }: { def: AnyDef }) {
   const ctx: AnyCtx | null = state && controller ? { s: state, c: controller } : null
 
   return (
-    <div className="flex h-[calc(100dvh-3rem)] flex-col bg-background">
+    <div className="flex h-full flex-col bg-background">
       <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
-        <ContentsToggle />
+        <SidebarToggle />
         <IconButton label={chapter ? t(`返回「${chapter.title}」`, `Back to ${chapter.title}`) : t("返回学习", "Back to Learn")} onClick={() => navigate(chapter?.to ?? learnPath.home)}>
           <ArrowLeft />
         </IconButton>

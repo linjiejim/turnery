@@ -5,20 +5,55 @@ import { CARDS } from "../src/content/cards/index"
 import { expect, MODELS, test } from "./fixtures"
 
 /**
- * The learning section (docs/specs/2026-11-30-learn-section.md): the contents on the left, chapters,
- * the full-screen lesson's drawer, ⌘K, the phone drawer, and every address from before it moving on.
+ * The learning section (docs/specs/2026-11-30-learn-section.md) in jim-learn/kit's shell
+ * (docs/specs/2026-12-01-learn-kit-shell.md): the sidebar with its pages and the contents, chapters,
+ * the lesson's foldable sidebar, ⌘K, the phone drawer, and every address from before it moving on.
  */
-const contents = (page: import("@playwright/test").Page) => page.getByRole("complementary").getByRole("navigation", { name: "目录" })
+type Page = import("@playwright/test").Page
+const sidebar = (page: Page) => page.getByRole("complementary").filter({ has: page.getByRole("navigation", { name: "目录" }) })
+const contents = (page: Page) => page.getByRole("complementary").getByRole("navigation", { name: "目录" })
 // (The contents' own module can't be imported here: Node wants import attributes on its JSON. Unit tests check its order.)
 const STAGE_TITLES = ["空间与读图", "参数化零件", "装配与图纸", "为制造而设计", "曲线曲面与造型", "产品设计"]
 
 test.describe("学习栏目", () => {
-  test("顶栏只剩学习、工作台、桌面版；学习栏目里「学习」是当前项", async ({ page }) => {
+  test("没有顶栏：侧栏最上面是继续学习，然后是栏目的页面、工作台、桌面版，再是目录", async ({ page }) => {
     await page.goto("/learn/1.2")
-    const nav = page.getByRole("banner").getByRole("link")
-    await expect(nav.filter({ hasText: /^(学习|工作台|桌面版)$/ })).toHaveCount(3)
-    await expect(page.getByRole("banner").getByRole("link", { name: "学习", exact: true })).toHaveAttribute("aria-current", "page")
-    for (const gone of ["学习路径", "案例拆解", "工具图鉴", "术语表"]) await expect(page.getByRole("banner").getByRole("link", { name: gone })).toHaveCount(0)
+    await expect(page.getByRole("heading", { name: "基础特征", exact: true })).toBeVisible()
+    await expect(page.getByRole("banner")).toHaveCount(0)
+    const side = sidebar(page)
+    const links = side.getByRole("link")
+    // Before the contents: 开始第一课 (继续学习 once something is done) first, then the section's pages, 工作台 and 桌面版.
+    const top = await links.evaluateAll((as) => as.slice(0, 7).map((a) => [a.textContent?.trim(), a.getAttribute("href")]))
+    expect(top).toEqual([
+      ["开始第一课", "/learn/lesson/coordinates"],
+      ["从这里开始", "/learn"],
+      ["案例拆解", "/learn/teardown"],
+      ["工具图鉴", "/learn/atlas"],
+      ["术语表", "/learn/glossary"],
+      ["工作台", "/studio"],
+      ["桌面版", "/desktop"],
+    ])
+    // A chapter page is in the contents, not under 从这里开始.
+    await expect(side.getByRole("link", { name: "从这里开始" })).not.toHaveAttribute("aria-current", "page")
+    await expect(contents(page).locator('a[href="/learn/1.2"]')).toHaveAttribute("aria-current", "page")
+    await side.getByRole("link", { name: "桌面版" }).click()
+    await expect(page.getByRole("heading", { name: "Turnery 桌面版" })).toBeVisible()
+    await expect(sidebar(page).getByRole("link", { name: "桌面版" })).toHaveAttribute("aria-current", "page")
+    // The brand goes back to the home page, which has a top bar of its own.
+    await sidebar(page).getByRole("button", { name: /Turnery/ }).click()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole("banner").getByRole("link", { name: "学习", exact: true })).toHaveAttribute("href", "/learn")
+  })
+
+  test("学完一节后，侧栏第一项和首页的主按钮都变成「继续学习」，指向下一节", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("arbor:progress", JSON.stringify({ done: ["0.1.1", "0.1.2"] })))
+    await page.goto("/learn")
+    const next = sidebar(page).getByRole("link").first()
+    await expect(next).toHaveText("继续学习")
+    const to = await next.getAttribute("href")
+    expect(to).not.toBe("/learn/lesson/coordinates")
+    await page.goto("/")
+    await expect(page.getByRole("main").getByRole("link", { name: "继续学习" })).toHaveAttribute("href", to!)
   })
 
   test("/learn：从这里开始、四类人群、主线四阶段和两个选修方向；目录列出每个阶段和章", async ({ page }) => {
@@ -80,17 +115,18 @@ test.describe("学习栏目", () => {
     await expect(page.locator('[id="4.2.2"]')).toBeVisible()
   })
 
-  test("互动课留在学习栏目里：目录在旁边、可收起且记住；「返回」回到所在章", async ({ page }) => {
+  test("互动课留在学习栏目里：侧栏在旁边、可收起且记住；「返回」回到所在章", async ({ page }) => {
     await page.goto("/learn/lesson/revolve")
-    // 1440 wide: the contents start open beside the lesson, the lesson marked.
+    // 1440 wide: the sidebar starts open beside the lesson, the lesson marked; one button folds it, at its top.
     await expect(contents(page).locator('a[href="/learn/lesson/revolve"]')).toHaveAttribute("aria-current", "page")
-    await page.getByRole("button", { name: "收起目录" }).click()
+    await expect(page.getByRole("button", { name: "展开侧边栏" })).toHaveCount(0)
+    await page.getByRole("button", { name: "收起侧边栏" }).click()
     await expect(contents(page)).toHaveCount(0)
     // Remembered on the next lesson, and after a reload.
     await page.goto("/learn/teardown/mug")
-    await expect(page.getByRole("button", { name: "展开目录" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "展开侧边栏" })).toBeVisible()
     await expect(contents(page)).toHaveCount(0)
-    await page.getByRole("button", { name: "展开目录" }).click()
+    await page.getByRole("button", { name: "展开侧边栏" }).click()
     await expect(contents(page).locator('a[href="/learn/teardown/mug"]')).toHaveAttribute("aria-current", "page")
     // A lesson picked in the contents opens in place.
     await contents(page).locator('a[href="/learn/lesson/revolve"]').click()
@@ -98,6 +134,31 @@ test.describe("学习栏目", () => {
     await expect(contents(page)).toBeVisible()
     await page.getByRole("button", { name: "返回「基础特征」" }).click()
     await expect(page).toHaveURL(/\/learn\/1\.2$/)
+  })
+
+  test("换外壳以前收起的目录，换了以后还是收起的", async ({ page }) => {
+    // The choice from before the kit shell (turnery:lesson-contents), set from a plain file so no app code moves it first.
+    await page.goto("/favicon.svg")
+    await page.evaluate(() => localStorage.setItem("turnery:lesson-contents", "closed"))
+    await page.goto("/learn/lesson/revolve")
+    await expect(page.getByRole("button", { name: "展开侧边栏" })).toBeVisible({ timeout: 30_000 })
+    await expect(contents(page)).toHaveCount(0)
+    expect(await page.evaluate(() => [localStorage.getItem("turnery:lesson-contents"), localStorage.getItem("turnery:wide-sidebar")])).toEqual([null, "closed"])
+  })
+
+  test("后退回到离开时的位置", async ({ page }) => {
+    await page.goto("/learn")
+    await expect(page.getByRole("heading", { name: "学习", exact: true })).toBeVisible()
+    const chapter = page.getByRole("main").locator('a[href="/learn/3.1"]').first()
+    await chapter.scrollIntoViewIfNeeded()
+    const at = await page.evaluate(() => window.scrollY)
+    expect(at).toBeGreaterThan(300)
+    await chapter.click()
+    await expect(page).toHaveURL(/\/learn\/3\.1$/)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+    await page.goBack()
+    await expect(page).toHaveURL(/\/learn$/)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(at)
   })
 
   test("图文卡在目录里，面包屑到章，上一节、下一节按目录顺序", async ({ page }) => {
@@ -124,7 +185,7 @@ test.describe("学习栏目", () => {
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL(/\/learn\/teardown\/mug$/)
     // From a teardown too, once it has rendered.
-    await expect(page.getByRole("button", { name: /^(收起|展开)目录$/ })).toBeVisible()
+    await expect(page.getByRole("button", { name: /^(收起|展开)侧边栏$/ })).toBeVisible()
     await page.keyboard.press("ControlOrMeta+k")
     await expect(page.getByRole("dialog", { name: "搜索" })).toBeVisible()
     await page.getByRole("dialog", { name: "搜索" }).getByRole("combobox").fill("术语表")
@@ -132,15 +193,29 @@ test.describe("学习栏目", () => {
     await expect(page).toHaveURL(/\/learn\/glossary$/)
   })
 
-  test("手机上目录收进抽屉，点一项后关上", async ({ page }) => {
+  test("手机上侧栏收进抽屉，点一项后关上；互动课从自己的栏打开它", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto("/learn/1.1")
     await expect(page.getByRole("complementary")).toBeHidden()
-    await page.getByRole("button", { name: "目录" }).click()
-    const drawer = page.getByRole("dialog", { name: "目录" })
-    await drawer.locator('a[href="/learn/lesson/constraints-dof"]').click()
+    await page.getByRole("button", { name: "打开菜单" }).click()
+    const drawer = page.getByRole("dialog", { name: "打开菜单" })
+    // A row closes it at once, before the next page has loaded: even the row of the page already open.
+    await drawer.getByRole("navigation", { name: "目录" }).locator('a[href="/learn/1.1"]').click()
+    await expect(drawer).toBeHidden()
+    await page.getByRole("button", { name: "打开菜单" }).click()
+    await drawer.getByRole("navigation", { name: "目录" }).locator('a[href="/learn/lesson/constraints-dof"]').click()
     await expect(page).toHaveURL(/\/learn\/lesson\/constraints-dof$/)
     await expect(drawer).toBeHidden()
+    // The lesson has no shell bar on a phone: its own bar opens the same drawer.
+    await page.getByRole("button", { name: "打开菜单" }).click()
+    await expect(drawer.getByRole("link", { name: "工作台" })).toBeVisible()
+  })
+
+  test("768 宽起就有侧栏（和 Ohmwork 一样），不再到 1024 才有", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 })
+    await page.goto("/learn/1.2")
+    await expect(contents(page).locator('a[href="/learn/1.2"]')).toBeVisible()
+    await expect(page.getByRole("button", { name: "打开菜单" })).toBeHidden()
   })
 })
 

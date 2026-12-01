@@ -114,6 +114,13 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* layers, from the newer jim-uiux the kit shell (jim-learn/kit) is built on: sticky bars, floating
+     panels, modal overlays and drawers, toasts. This copy's own components still say z-50 for overlays. */
+  --z-sticky: 10;
+  --z-float: 40;
+  --z-overlay: 50;
+  --z-toast: 60;
 }
 
 /* ---------- values: dark ---------- */
