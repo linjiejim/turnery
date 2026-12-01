@@ -353,6 +353,19 @@ function spanOn(c: CylGeo, d: V3): [number, number] {
   return p0 <= p1 ? [p0, p1] : [p1, p0]
 }
 
+/** Whether two faces' closest points look at each other across free space (each normal toward the other). */
+function facesAcross(a: Face, b: Face, [pa, pb]: [V3, V3]): boolean {
+  const u = unit(sub(pb, pa))
+  const na = a.normalAt(pa)
+  const nb = b.normalAt(pb)
+  try {
+    return dot([na.x, na.y, na.z], u) > 0.5 && dot([nb.x, nb.y, nb.z], u) < -0.5
+  } finally {
+    na.delete?.()
+    nb.delete?.()
+  }
+}
+
 /** How far cylinder b's axis is from cylinder a's at axial place `t` along a's axis. */
 function axisDistanceAt(a: CylGeo, b: CylGeo, t: number): number {
   const p = add(a.a, mul(a.d, t - dot(a.a, a.d)))
@@ -375,11 +388,13 @@ function coneGap(a: ConeGeo, b: ConeGeo, reach: number): number | null {
   const at = (e: { t: number; r: number }[], t: number) => e[0].r + ((e[1].r - e[0].r) * (t - e[0].t)) / (e[1].t - e[0].t || 1)
   // Radial difference across the slant: the distance between the surfaces. It changes linearly when the two
   // angles differ a little, so the tightest place is one end of the engagement.
+  // The two axes' distance at the same place (a tilted pin is off its seat's axis more at one end).
   const across = (t: number) => {
     const [male, female] = a.convex ? [at(own, t), at(ends, t)] : [at(ends, t), at(own, t)]
-    return (female - male) * Math.cos(a.semiAngle)
+    const p = add(a.a, mul(a.d, t - dot(a.a, a.d)))
+    return (female - male) * Math.cos(a.semiAngle) - len(cross(sub(p, b.a), b.d))
   }
-  const gap = Math.min(across(lo), across(hi)) - parallelAxisGap(a.a, b.a, a.d)
+  const gap = Math.min(across(lo), across(hi))
   return gap >= -0.02 && gap <= reach ? Math.max(0, gap) : null
 }
 
@@ -501,13 +516,14 @@ function detectEdgeTreatment(A: PartIndex, B: PartIndex, n0: V3, h0: number, mat
   return "unknown"
 }
 
-/** Whether a fastener's shank stands in a hole of the host: coaxial, reaching into it along the axis, the hole no wider than the shank (+ reach). */
+/** Whether a fastener's shank stands in a hole of the host: coaxial, reaching into it along the axis, about as wide (± reach). */
 function inHole(fastener: PartIndex, host: PartIndex, reach: number): boolean {
   return fastener.faces.some((m) => {
     const c = m.cyl
     if (!c?.convex) return false
     return host.faces.some((h) => {
-      if (!h.cyl || h.cyl.convex || Math.abs(dot(c.d, h.cyl.d)) < 0.995 || parallelAxisGap(c.a, h.cyl.a, c.d) > 0.3 || h.cyl.r > c.r + reach) return false
+      // The shank in a tap hole, an insert's wall in its hole: about as wide (a screw's head over a hole isn't).
+      if (!h.cyl || h.cyl.convex || Math.abs(dot(c.d, h.cyl.d)) < 0.995 || parallelAxisGap(c.a, h.cyl.a, c.d) > 0.3 || Math.abs(h.cyl.r - c.r) > reach) return false
       // Any way into the hole is a bite (a screw just started counts); MIN_CYL_ENGAGE is for locating.
       const [lo, hi] = spanOn(h.cyl, c.d)
       return Math.min(c.tMax, hi) - Math.max(c.tMin, lo) > 1e-3
@@ -662,9 +678,15 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
             // its insert's: equal radii, centres 0.28 apart), only the faces themselves tell, so measure them.
             const off = eng > 0 ? Math.max(axisDistanceAt(ca, cb, lo), axisDistanceAt(ca, cb, hi)) : axGap
             let clear = rFemale - rMale - off
-            if (off > 1e-3 && axGap <= reach + 0.2 && eng >= MIN_CYL_ENGAGE) {
-              const c = closest(fa.info.face as unknown as AnyShape, fb.info.face as unknown as AnyShape)
-              if (c) clear = c.d
+            // Farther than reach even on the far side: no need to measure.
+            if (off > 1e-3 && axGap <= reach + 0.2 && eng >= MIN_CYL_ENGAGE && rFemale - rMale - off <= reach) {
+              if (++closestCalls > MAX_CLOSEST_PAIRS) capped = true
+              else {
+                const [male, female] = ca.convex ? [fa, fb] : [fb, fa]
+                const c = closest(male.info.face as unknown as AnyShape, female.info.face as unknown as AnyShape)
+                // Only a gap across free space is a clearance (not the distance through a thin wall to its inside).
+                if (c) clear = c.d <= TOUCH || facesAcross(male.info.face, female.info.face, c.segment) ? c.d : Infinity
+              }
             }
             if (axGap <= reach + 0.2 && clear >= -0.02 && clear <= reach) {
               if (eng >= MIN_CYL_ENGAGE) {
