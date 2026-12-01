@@ -7,12 +7,17 @@ import { LessonScene } from "./scene"
 
 /**
  * 6.5.6 「可拆解与回收」: a small speaker (120 × 50 × 64 mm), front at −Y.
- * The learner clicks parts off in an order the joints allow; a tally counts
- * removal steps, tools, fastener kinds, glued joints and inseparable mixes.
- * Redesign switches (one screw type, snaps and connectors instead of glue
- * and solder, a single-polymer housing, ISO 11469 material marks) rebuild
- * the part list, and a replay shows the new tally; at the end the parts are
+ * Parts come off in an order the joints allow (played, the demo strips it one
+ * part at a time; paused, the learner clicks); a tally counts removal steps,
+ * tools, fastener kinds, glued joints and inseparable mixes. Four redesign
+ * switches, one per step (one screw type, snaps and connectors instead of glue
+ * and solder, a single-polymer housing, ISO 11469 material marks), rebuild the
+ * part list shown taken apart, so the tally changes at once; notes beside the
+ * parts say in red what each switch left off costs. At the end the parts are
  * sorted into recycling streams.
+ *
+ * `enter(step)` rebuilds the step's start from scratch (each step's design is
+ * fixed), so the lesson can be jumped through either way.
  */
 
 export type PartId = "label" | "screws" | "rear" | "battery" | "pcb" | "driver" | "grille" | "front"
@@ -151,7 +156,11 @@ export type DisState = {
   removed: PartId[]
   blocked: { part: PartId; needs: PartId[] } | null
   inspected: PartId | null
+  /** Step 2: what is marked red so far (the demo points at the glue first, then the fused front). */
+  flags: "none" | "glue" | "all"
   triedFront: boolean
+  /** The learner took the last part off by hand (the demo doesn't count). */
+  handStripped: boolean
   replays: string[]
   sortedDesign: "none" | "original" | "improved"
   sortedSeen: ("original" | "improved")[]
@@ -159,6 +168,37 @@ export type DisState = {
 }
 
 export const designKey = (d: Design) => `${+d.oneScrew}${+d.snaps}${+d.mono}${+d.marks}`
+
+/** The steps by index: strip, where it hurts, four redesigns (one change each), sort. */
+export const STEP = { strip: 0, hotspots: 1, screws: 2, snaps: 3, mono: 4, marks: 5, sort: 6 } as const
+
+/** The design each step starts from: a redesign step starts where the one before ended. */
+const STEP_DESIGN: Design[] = [
+  ORIGINAL,
+  ORIGINAL,
+  ORIGINAL,
+  { ...ORIGINAL, oneScrew: true },
+  { ...ORIGINAL, oneScrew: true, snaps: true },
+  { ...IMPROVED, marks: false },
+  IMPROVED,
+]
+
+const SCREW_TOOLS: Tool[] = ["t6", "ph00", "ph1"]
+/** The screwdrivers a design needs (each screw type, one more). */
+export const screwdrivers = (d: Design) => fullTally(d).tools.filter((x) => SCREW_TOOLS.includes(x))
+/** The parts that end up as mixed plastic. */
+export const mixedBin = (d: Design) => partsFor(d).filter((p) => p.bin === "mixed")
+/** How many kinds of plastic the housings are. */
+export const housingPlastics = (d: Design) => (d.mono ? 1 : 3)
+
+/** What a redesign changed, part by part (a part that's gone counts as changed). */
+function changedParts(a: Design, b: Design) {
+  const sig = (p: PartSpec) => JSON.stringify([p.material, p.how, p.tools, p.fasteners, p.glued, p.bin])
+  const before = new Map(partsFor(a).map((p) => [p.id, sig(p)]))
+  const out = new Set<PartId>()
+  for (const p of partsFor(b)) if (before.get(p.id) !== sig(p)) out.add(p.id)
+  return out
+}
 
 // ------------------------------------------------------------------ geometry (mm)
 
@@ -205,6 +245,50 @@ export const BIN_NAME: Record<Bin, string> = {
 }
 const ZONE = 70
 const binPos = (b: Bin) => V(-156 + BINS.indexOf(b) * 78, 150, 0)
+/** What the camera frames (world mm): the exploded stack with its notes, and the row of streams. */
+const STACK_BOX = new THREE.Box3(V(-150, -35, -55), V(125, 35, 212))
+const SORT_BOX = new THREE.Box3(V(-195, 40, 0), V(195, 200, 60))
+
+/** Which side of the exploded stack a part's note goes on (+1 right, −1 left): the battery and the board share a height. */
+const NOTE_SIDE: Record<PartId, 1 | -1> = { label: 1, screws: 1, rear: 1, battery: -1, pcb: 1, driver: -1, grille: 1, front: 1 }
+const WARN = "border-destructive text-destructive font-sans"
+const PLAIN = "font-sans"
+
+/**
+ * The note beside a part on this step: what it costs (red) or, once redesigned, what it is now. A part that
+ * won't come off yet says what has to come off first.
+ */
+function noteOf(s: DisState, p: PartSpec): { text: string; warn: boolean } | null {
+  const d = s.design
+  if (s.blocked?.part === p.id) {
+    const names = s.blocked.needs.map((n) => partsFor(d).find((x) => x.id === n)?.name ?? n).join(t("、", ", "))
+    return { text: t(`拆不下来：先拆${names}`, `Stuck: ${names} first`), warn: true }
+  }
+  switch (s.step) {
+    case STEP.hotspots:
+      if (p.glued && s.flags !== "none") return { text: t("胶接", "Glued"), warn: true }
+      if (p.id === "front" && s.flags === "all" && !d.mono) return { text: t("混合材料：PC + TPE", "Mixed: PC + TPE"), warn: true }
+      return null
+    case STEP.screws: {
+      // Each kind of screw head is one more screwdriver.
+      const tool = p.tools.find((x) => SCREW_TOOLS.includes(x))
+      return tool ? { text: TOOL_NAME[tool], warn: !d.oneScrew } : null
+    }
+    case STEP.snaps:
+      if (p.id === "label") return { text: t("胶粘，盖住螺钉", "Glued over the screws"), warn: true }
+      if (p.id === "battery") return d.snaps ? { text: t("卡扣支架、插头", "Snap bracket, plug"), warn: false } : { text: t("胶粘死：加热再撬", "Glued: heat, then pry"), warn: true }
+      if (p.id === "pcb") return d.snaps ? { text: t("喇叭线插头", "Speaker plug"), warn: false } : { text: t("喇叭线焊死：要烙铁", "Wires soldered: iron"), warn: true }
+      if (p.id === "grille") return d.snaps ? { text: t("卡扣", "Snaps"), warn: false } : { text: t("胶粘：只能撬", "Glued: pry it off"), warn: true }
+      return null
+    case STEP.mono:
+      if (p.id === "rear") return { text: d.mono ? "PP" : "ABS", warn: false }
+      if (p.id === "front") return d.mono ? { text: "PP", warn: false } : { text: t("PC + TPE：熔在一起，分不开", "PC + TPE: fused, inseparable"), warn: true }
+      return null
+    case STEP.marks:
+      return p.plastic && !d.marks ? { text: t("没有记号：认不出", "Unmarked: can't tell"), warn: true } : null
+  }
+  return null
+}
 
 const initial = (): DisState => ({
   step: 0,
@@ -212,7 +296,9 @@ const initial = (): DisState => ({
   removed: [],
   blocked: null,
   inspected: null,
+  flags: "none",
   triedFront: false,
+  handStripped: false,
   replays: [],
   sortedDesign: "none",
   sortedSeen: [],
@@ -233,7 +319,10 @@ export class DisassemblyScene extends LessonScene<DisState> {
   private labelMat = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 })
   private flagMat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0, emissiveIntensity: 0.25 })
   private binMat = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })
-  private run = 0
+  /** Bumped on every enter() and redesign: an animation started before must not write into what follows. */
+  private gen = 0
+  /** The design this step started from: what its redesign changed is highlighted. */
+  private from: Design = { ...ORIGINAL }
   /** Parts shrink to half size as they're sorted, so the streams read. */
   private scale = 1
 
@@ -273,21 +362,23 @@ export class DisassemblyScene extends LessonScene<DisState> {
   }
 
   enter(step: number) {
-    this.run++
+    // The step's starting point, rebuilt from scratch (played: it can jump back as well as on).
+    this.gen++
     this.v.tweens.cancel("part")
-    const patch: Partial<DisState> = { step, removed: [], blocked: null, inspected: null, playing: false }
-    if (step <= 1) patch.design = { ...ORIGINAL }
-    if (step === 1) patch.removed = removable(ORIGINAL)
-    if (step === 2) patch.design = { ...ORIGINAL }
-    if (step === 3) patch.design = { ...this.state.design, oneScrew: true, snaps: true }
-    if (step === 4) Object.assign(patch, { design: { ...IMPROVED }, sortedDesign: "none" })
+    const design = { ...STEP_DESIGN[step] }
+    this.from = design
+    // Strip and sort start assembled; the others start where the step before ended, taken apart.
+    const removed = step === STEP.strip || step === STEP.sort ? [] : removable(design)
     this.offset.clear()
     this.scale = 1
-    for (const id of patch.removed ?? []) this.offset.set(id, OUTWARD[id].clone())
-    this.set(patch)
-    const v = this.v
-    if (step === 4) v.flyTo(V(-5, -290, 560), V(-5, 105, 0), 900)
-    else v.flyTo(V(320, -390, 290), V(-30, 0, 92), 900)
+    for (const id of removed) this.offset.set(id, OUTWARD[id].clone())
+    const s = this.state
+    // What the learner did themselves stays done.
+    this.set({ ...initial(), step, design, removed, triedFront: s.triedFront, handStripped: s.handStripped, replays: s.replays, sortedSeen: s.sortedSeen })
+    // Framed for the viewport it has (a phone's is short): room below for the subtitles and the bar, and
+    // beside the stack for the notes; the tally sits top left, so the stack leans right.
+    if (step === STEP.sort) this.v.fit(SORT_BOX, { dir: V(0, -395, 560), padding: 1 })
+    else this.v.fit(STACK_BOX, { dir: V(350, -390, 198), padding: 1 })
   }
 
   // ------------------------------------------------------------ actions
@@ -295,16 +386,29 @@ export class DisassemblyScene extends LessonScene<DisState> {
   private clickAt(e: PointerEvent) {
     const id = this.pickPart(e)
     if (!id) return
+    // Reaching in while a strip replays: it stops where it is, and the learner carries on.
+    if (this.state.playing && this.state.step !== STEP.sort) this.halt()
     this.tryRemove(id)
   }
 
-  tryRemove(id: PartId) {
+  private halt() {
+    this.gen++
+    for (const id of this.state.removed) this.offset.set(id, OUTWARD[id].clone())
+    this.set({ playing: false })
+  }
+
+  /** Take a part off if what's in front of it is off (a part already off is just looked at). */
+  tryRemove(id: PartId, hand = true) {
     const s = this.state
-    if (s.playing || s.step === 4) return
+    if (s.playing || s.step === STEP.sort) return
     const spec = partsFor(s.design).find((p) => p.id === id)
-    if (!spec || s.removed.includes(id)) return
+    if (!spec) return
+    if (s.removed.includes(id)) {
+      this.set({ inspected: id, blocked: null })
+      return
+    }
     if (id === "front") {
-      this.set({ inspected: "front", blocked: null, triedFront: true })
+      this.set({ inspected: "front", blocked: null, triedFront: s.triedFront || hand })
       return
     }
     const missing = spec.needs.filter((n) => !s.removed.includes(n))
@@ -312,20 +416,39 @@ export class DisassemblyScene extends LessonScene<DisState> {
       this.set({ blocked: { part: id, needs: missing }, inspected: id })
       return
     }
-    this.set({ removed: [...s.removed, id], blocked: null, inspected: id })
+    const removed = [...s.removed, id]
+    const all = removable(s.design).every((x) => removed.includes(x))
+    this.set({ removed, blocked: null, inspected: id, handStripped: s.handStripped || (hand && all) })
     this.animateOut(id)
   }
 
-  setDesign(patch: Partial<Design>) {
-    this.run++
+  /** Played: the demo takes a part off (or tries to). */
+  takeOff(id: PartId) {
+    this.tryRemove(id, false)
+  }
+
+  /** Played: mark the glued joints, then the fused front too. */
+  reveal(flags: DisState["flags"]) {
+    this.set({ flags })
+  }
+
+  /**
+   * A redesign switch, for the demo and the learner alike: the speaker is rebuilt to the new design and
+   * shown taken apart at once, so the tally says what stripping it costs now. Whatever was animating stops.
+   */
+  choose(patch: Partial<Design>) {
+    this.gen++
     this.v.tweens.cancel("part")
+    const design = { ...this.state.design, ...patch }
+    const removed = removable(design)
     this.offset.clear()
     this.scale = 1
-    this.set({ design: { ...this.state.design, ...patch }, removed: [], blocked: null, inspected: null, playing: false, sortedDesign: "none" })
+    for (const id of removed) this.offset.set(id, OUTWARD[id].clone())
+    this.set({ design, removed, blocked: null, inspected: null, playing: false, sortedDesign: "none" })
   }
 
   reassemble() {
-    this.run++
+    this.gen++
     this.v.tweens.cancel("part")
     this.offset.clear()
     this.scale = 1
@@ -334,23 +457,23 @@ export class DisassemblyScene extends LessonScene<DisState> {
 
   /** Take the whole thing apart in order, one part every half second. */
   async replay() {
-    const run = ++this.run
+    const gen = ++this.gen
     this.offset.clear()
     this.scale = 1
     this.set({ removed: [], blocked: null, inspected: null, playing: true })
     for (const id of removable(this.state.design)) {
-      if (run !== this.run) return
+      if (gen !== this.gen) return
       this.set({ removed: [...this.state.removed, id], inspected: id })
       await this.animateOut(id, 420)
     }
-    if (run !== this.run) return
+    if (gen !== this.gen) return
     const key = designKey(this.state.design)
     this.set({ playing: false, replays: this.state.replays.includes(key) ? this.state.replays : [...this.state.replays, key] })
   }
 
-  /** Step 5: take apart (instantly) and send every part, at half size, to its stream. */
+  /** The sorting step: take apart (instantly) and send every part, at half size, to its stream. */
   async sort(which: "original" | "improved") {
-    const run = ++this.run
+    const gen = ++this.gen
     const design = which === "original" ? { ...ORIGINAL } : { ...IMPROVED }
     this.offset.clear()
     this.scale = 1
@@ -369,24 +492,24 @@ export class DisassemblyScene extends LessonScene<DisState> {
     await this.v.tweens.run(
       1400,
       (k) => {
-        if (run !== this.run) return
-        this.scale = 1 - 0.6 * k
+        if (gen !== this.gen) return
+        this.scale = 1 - 0.5 * k
         for (const p of specs) this.offset.set(p.id, to.get(p.id)!.clone().multiplyScalar(k).add(V(0, Math.sin(k * Math.PI) * 50, 0)))
         this.place()
       },
       { tag: "part" },
     )
-    if (run !== this.run) return
+    if (gen !== this.gen) return
     this.set({ sortedDesign: which, playing: false, sortedSeen: this.state.sortedSeen.includes(which) ? this.state.sortedSeen : [...this.state.sortedSeen, which] })
   }
 
   private animateOut(id: PartId, ms = 600) {
     const to = OUTWARD[id]
-    const run = this.run
+    const gen = this.gen
     return this.v.tweens.run(
       ms,
       (k) => {
-        if (run !== this.run) return
+        if (gen !== this.gen) return
         this.offset.set(id, to.clone().multiplyScalar(k))
         this.place()
       },
@@ -454,18 +577,26 @@ export class DisassemblyScene extends LessonScene<DisState> {
     this.v.invalidate()
   }
 
-  /** Hover, glued joints and inseparable mixes. */
+  /** Hover; the glued joints and the fused front (step 2); what this step's redesign changed (steps 3–6). */
   private paint() {
     const s = this.state
+    const kit = this.v.kit
     const flagged = new Set<PartId>()
-    if (s.step === 1) {
-      for (const p of partsFor(s.design)) if (p.glued || p.id === "front") flagged.add(p.id)
-    }
+    if (s.step === STEP.hotspots)
+      for (const p of partsFor(s.design)) if ((p.glued && s.flags !== "none") || (p.id === "front" && s.flags === "all" && !s.design.mono)) flagged.add(p.id)
+    const changed = s.step >= STEP.screws && s.step <= STEP.marks ? changedParts(this.from, s.design) : new Set<PartId>()
     for (const [id, g] of this.groups) {
       g.traverse((o) => {
         const m = o as THREE.Mesh
         if (!m.isMesh || !m.userData.base) return
-        m.material = this.hover === id && s.step !== 4 ? this.v.kit.hovered : flagged.has(id) && m.userData.flag !== false ? this.flagMat : (m.userData.base as THREE.Material)
+        m.material =
+          this.hover === id && s.step !== STEP.sort
+            ? kit.hovered
+            : flagged.has(id) && m.userData.flag !== false
+              ? this.flagMat
+              : changed.has(id)
+                ? kit.highlight
+                : (m.userData.base as THREE.Material)
       })
     }
     this.v.invalidate()
@@ -474,24 +605,30 @@ export class DisassemblyScene extends LessonScene<DisState> {
   private renderMarks() {
     const s = this.state
     this.clear(this.marks)
-    const plain = "border-transparent bg-transparent font-sans text-muted-foreground"
     for (const p of partsFor(s.design)) {
       const g = this.groups.get(p.id)
       if (!g) continue
-      const c = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3())
+      const box = new THREE.Box3().setFromObject(g)
+      const c = box.getCenter(new THREE.Vector3())
       if (s.design.marks && p.plastic) {
         const text = p.id === "front" && !s.design.mono ? ">PC< >TPE<" : `>${p.material}<`
         this.marks.add(tag(text, c.clone().add(V(-48 * this.scale, -26 * this.scale, 0))))
       }
-      if (s.step === 1 && (p.glued || p.id === "front") && (p.id !== "front" || !s.design.mono))
-        this.marks.add(label(p.id === "front" ? t("混合材料：PC + TPE", "Mixed: PC + TPE") : t("胶接", "Glued"), c.clone().add(V(0, -40, 6)), "border-destructive text-destructive font-sans"))
+      const note = noteOf(s, p)
+      if (note) {
+        // Beside the part, clear of the stack: a note on the right starts at its edge, one on the left ends there.
+        const side = NOTE_SIDE[p.id]
+        const at = V(side > 0 ? box.max.x + 6 : box.min.x - 6, c.y, c.z)
+        this.marks.add(label(note.text, at, `${note.warn ? WARN : PLAIN} ${side > 0 ? "translate-x-1/2" : "-translate-x-1/2"}`))
+      }
     }
-    if (s.step === 0 && s.removed.length === 0) this.marks.add(label(t("点零件把它拆下来", "Click a part to take it off"), V(0, 0, 95), plain))
+    if (s.step === STEP.strip && s.removed.length === 0 && !s.blocked)
+      this.marks.add(label(t("点零件把它拆下来", "Click a part to take it off"), V(0, 0, 95), "border-transparent bg-transparent font-sans text-muted-foreground"))
   }
 
   private renderBins(s: DisState) {
     this.clear(this.bins)
-    if (s.step !== 4) return
+    if (s.step !== STEP.sort) return
     const kit = this.v.kit
     for (const b of BINS) {
       const p = binPos(b)
