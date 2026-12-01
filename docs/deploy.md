@@ -31,6 +31,7 @@ Pages 不能配响应头，所以原来在服务器上做的事要么交给 Page
 - **缓存**：Pages 对所有文件都是 `Cache-Control: max-age=600`。带哈希的资源不再是长期缓存；`/version.json` 最多晚 10 分钟看到新版本，「新版本已发布」的提示随之最多晚 10 分钟。
 - **不带斜杠的页面地址**：预渲染的页面是 `<页面>/index.html`，Pages 对 `/learn/lesson/revolve` 会先 301 到带斜杠的地址，而 canonical 不带斜杠。所以每个 `<页面>/index.html` 旁边再放一份 `<页面>.html`，Pages 直接用它回答 canonical 地址。
 - **未知路由**：`404.html` 是首页那份，单页应用接手路由（状态码是 404，内容照常）。
+- **建模内核的国内镜像**：国内访问 Pages 走东京节点，实测约 50 KB/s，工作台第一次打开要等两分多钟。所以时区在大中华区（上海、香港、澳门、台北；机器的时区不一定照实设，深圳的 Mac 也可能是台北）的访客先从 npmmirror 下载 `replicad-opencascadejs` 的 npm 包（15 MB，国内实测 11 MB/s），在浏览器里解出 wasm，和网站自带那份的大小、SHA-256 都对上才用；8 秒没有响应、中途卡住 15 秒、校验不过、浏览器不支持解压，就退回 Pages 上自带的那份。其他地区先用自带的，失败再试镜像。桌面版（`turnery://`）和本机开发（http）只用自带的。npmmirror 的单文件接口只给白名单里的包用，所以取整个包。升级 `replicad-opencascadejs` 不用改别处：镜像地址、包内路径、大小和哈希都在构建时从装好的包算出来（`vite.config.ts` 的 `KERNEL_MIRROR`，`src/studio/kernel-wasm.ts`）。
 
 ### 每个页面一份 HTML
 
