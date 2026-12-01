@@ -1,7 +1,9 @@
 # Turnery site → https://turnery.linjiejim.com, hosted on GitHub Pages (moved off jim-server 2026-12-01).
-# Static site: built and smoke-tested here, then published as the Pages artifact. No backend: the
-# studio API (chat, shared links) was removed on 2026-11-22. Rollback: re-run this workflow on an
-# older commit (Actions → Deploy → Run workflow, or revert on main). See docs/deploy.md.
+# Static site: built here and published as the Pages artifact, then checked live. The checks and the
+# tests ran on the pull request (ci.yml) and the full end-to-end run goes nightly (e2e-full.yml), so a
+# merge ships in minutes instead of re-testing for half an hour. No backend: the studio API (chat,
+# shared links) was removed on 2026-11-22. Rollback: re-run this workflow on an older commit
+# (Actions → Deploy → Run workflow, or revert on main). See docs/deploy.md.
 name: Deploy
 
 on:
@@ -37,23 +39,11 @@ jobs:
           key: precompress-${{ hashFiles('app/package-lock.json', 'app/public/models/**/*.glb') }}
           restore-keys: precompress-
       - run: npm ci
-      - run: npm run check
       - run: npm run build
         env:
           # Optional sign-in and progress sync (app/src/auth/): set the repository variable to the account
           # center once it has Turnery registered; unset, the site stays local-only (docs/deploy.md).
           VITE_ACCOUNT_BASE: ${{ vars.VITE_ACCOUNT_BASE }}
-      # Smoke tests gate the deploy: a failing lesson or teardown never ships.
-      - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-report
-          path: |
-            app/playwright-report/
-            app/test-results/
-          retention-days: 14
 
       # Shape dist/ for GitHub Pages (docs/deploy.md → "GitHub Pages"):
       # - Pages compresses on its own and never serves the precompressed copies, so drop them.

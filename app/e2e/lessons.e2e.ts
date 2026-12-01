@@ -6,7 +6,13 @@ import { expect, expectRendered, test } from "./fixtures"
  * Every registered lesson (src/content/lessons/index.ts): open it, step through it with the play bar to
  * the idea card (docs/specs/2026-11-30-lesson-playback.md), finish. A new lesson is covered as soon as it
  * is registered.
+ *
+ * A pull request's smoke run walks the first lesson of each track; the rest are tagged @full and walked by
+ * the full run: nightly, before a desktop release, and on a pull request that touches the lessons or what
+ * plays them (.github/workflows/ci.yml).
  */
+const SMOKE = new Set([...new Set(LESSONS.map((l) => l.track))].map((track) => LESSONS.find((l) => l.track === track)!.id))
+
 test.describe("互动课", () => {
   // Every step waits for a rendered frame, and on CI's software WebGL a heavy scene takes seconds per
   // frame: the gap-and-flush lesson (clipped parts rebuilt on every change) took 2.3 min there,
@@ -14,7 +20,7 @@ test.describe("互动课", () => {
   test.describe.configure({ timeout: 300_000 })
   LESSONS.forEach((lesson) => {
     const url = `/learn/lesson/${lesson.id}`
-    test(`${url} ${lesson.title}`, async ({ page }) => {
+    test(`${url} ${lesson.title}`, { tag: SMOKE.has(lesson.id) ? [] : ["@full"] }, async ({ page }) => {
       await page.goto(url)
       // The lessons with a studio environment build it before the steps show: twice as long as the
       // others, past 10 s on a busy CI runner.

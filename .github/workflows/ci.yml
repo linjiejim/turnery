@@ -1,15 +1,20 @@
-# PR checks: type check, lint, design guards, unit tests, build, and the
-# Playwright smoke tests (every lesson, every teardown, the other pages).
-# deploy.yml runs the same gate on main before shipping.
+# PR checks, once per pull request: type check, lint, design guards, unit tests, build, the desktop checks,
+# and the Playwright smoke run (npm run e2e:smoke: every page and feature test, the first lesson of each
+# track, the first part and the first assembly teardown).
+#
+# A pull request that touches the lessons, the teardowns or what plays them walks every lesson and teardown
+# instead (the full run, in two halves side by side: about 25 minutes in one job on software WebGL). The
+# full run also goes nightly on main and before a desktop release (e2e-full.yml). deploy.yml doesn't test
+# again: it builds and ships what was checked here.
 name: CI
 
 on:
   pull_request:
     branches: [main]
-  push:
-    # pr-assets-inbox/* only carries PR screenshots: its tip has main's tree, and pr-assets-inbox.yml moves
-    # the screenshots to refs/pr-assets and deletes the branch (.github/scripts/pr-assets.mjs).
-    branches-ignore: [main, "pr-assets-inbox/**"]
+    # Docs alone change nothing these checks look at.
+    paths-ignore: ["docs/**", "*.md", "**/README*.md"]
+  # By hand: the full run on any branch.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -19,15 +24,50 @@ permissions:
   contents: read
 
 jobs:
-  # The smoke tests run in two halves side by side: with every lesson walked step by step on software
-  # WebGL they take about 25 minutes in one job. The first half also runs the check.
-  check:
+  # Smoke or full: full when the pull request changes a lesson, a teardown, what plays or renders them,
+  # the end-to-end tests themselves, or the dependencies. By hand: full.
+  scope:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
+      shards: ${{ steps.scope.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          FULL_PATHS: '^app/(src/(content|three|studio|components/play)/|src/components/(viewport|lesson-ui)\.tsx|src/components/viewer-context\.ts|src/routes/(lesson|teardown)\.tsx|public/models/|e2e/|playwright\.config\.ts|package(-lock)?\.json)'
+        run: |
+          set -euo pipefail
+          if [ -z "${BASE:-}" ]; then
+            full=true
+          else
+            changed=$(git diff --name-only "$BASE"...HEAD)
+            matched=$(printf '%s\n' "$changed" | grep -E "$FULL_PATHS" || true)
+            if [ -n "$matched" ]; then
+              full=true
+              echo "Full run, for:"
+              printf '%s\n' "$matched"
+            else
+              full=false
+              echo "Smoke run: nothing here changes the lessons, the teardowns or what plays them."
+            fi
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          if [ "$full" = true ]; then echo 'shards=[1,2]' >> "$GITHUB_OUTPUT"; else echo 'shards=[1]' >> "$GITHUB_OUTPUT"; fi
+
+  check:
+    needs: scope
+    runs-on: ubuntu-latest
+    # A full half took 13–21 minutes, past 25 on a busy runner.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: ${{ fromJSON(needs.scope.outputs.shards) }}
     defaults:
       run:
         working-directory: app
@@ -49,7 +89,12 @@ jobs:
       - run: npx playwright install-deps chromium
         timeout-minutes: 3
         continue-on-error: true
-      - run: npm run e2e -- --shard=${{ matrix.shard }}/2
+      - name: Smoke tests
+        if: needs.scope.outputs.full != 'true'
+        run: npm run e2e:smoke
+      - name: Every lesson and teardown (half ${{ matrix.shard }} of 2)
+        if: needs.scope.outputs.full == 'true'
+        run: npm run e2e -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
