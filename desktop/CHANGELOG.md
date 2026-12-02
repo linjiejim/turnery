@@ -4,6 +4,20 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.17.0 · 2026-12-02
+
+### New
+
+- **Open in your slicer.** File → “Open 3MF in …” (also at the bottom of the export menu in the title bar) exports the part as 3MF and opens it in the slicer you have: Bambu Studio, OrcaSlicer, PrusaSlicer, UltiMaker Cura, Creality Print, Anycubic Slicer Next, QIDI Studio or ElegooSlicer. With more than one installed, pick the default under File → Default slicer. An agent does the same when you ask it to print, and so does `turnery export --open`.
+
+### Improved
+
+- Exports go into an `exports/` folder in the project (next to the part when it isn't in a project), so they no longer mix with your part files, and the parts list leaves that folder out. The export dialog starts there.
+
+### Fixed
+
+- Exporting STL from a part with several bodies shows the .zip it actually wrote in Finder, not a .stl that isn't there.
+
 ## 0.16.0 · 2026-12-02
 
 ### New

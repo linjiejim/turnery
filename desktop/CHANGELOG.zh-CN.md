@@ -4,6 +4,20 @@
 
 Turnery 桌面版每一版改了什么。更新以后第一次打开，App 里的「查看更新内容」显示的也是这里。
 
+## 0.17.0 · 2026-12-02
+
+### 新增
+
+- **在切片软件里打开。** 文件 →「在 … 中打开 3MF」（标题栏导出菜单的最后一项也有）把零件导出成 3MF，直接在你装的切片软件里打开：Bambu Studio、OrcaSlicer、PrusaSlicer、UltiMaker Cura、Creality Print、Anycubic Slicer Next、QIDI Studio 或 ElegooSlicer。装了不止一个时，在文件 →「默认切片软件」里选。让 agent 帮你打印时它也会这样做，`turnery export --open` 也一样。
+
+### 改进
+
+- 导出的文件放进项目里的 `exports/` 文件夹（不在项目里时放在零件旁边），不再和零件文件混在一起，左栏的零件列表也不显示这个文件夹。导出对话框默认打开这里。
+
+### 修复
+
+- 多个实体的零件导出 STL 时，Finder 里显示的是实际写出的 .zip，不再指向一个不存在的 .stl。
+
 ## 0.16.0 · 2026-12-02
 
 ### 新增
