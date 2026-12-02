@@ -4,6 +4,24 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.16.0 · 2026-12-02
+
+### New
+
+- **Seam review.** For split parts and assemblies, an agent can now see how two parts meet: a flat joint, a lip, a pin in a hole, a spigot or a slope. It measures the clearances and the room above a lip, and reports interference and zero-clearance fits that would print but not go together. A `seam` check keeps those requirements in the part and measures them again on every rebuild. The guide for agents puts 3D printing first: a flat joint with screws or glue is fine, and fits get 0.15–0.25 mm a side.
+- **An inner lip in one step.** Splitting a box or an enclosure can give the lid an inner lip: a continuous ring that drops inside the base's opening, round the corner screw posts, with a lead-in at its end. A 40° slope joins it to the lid's wall, so the lid stays one piece and prints upside down without supports. Screw holes are left open, every compartment gets its own ring, and the lip exports to build123d as well.
+
+### Improved
+
+- Website: in lessons and teardowns the right-hand panel runs the full height of the page, and turning the view no longer pauses playback; changing a parameter still does. The Learn section drops its top bar; the workbench and the desktop app's page are in its sidebar.
+- Drawers and dialogs slide and fade more smoothly (they fade when the system asks for reduced motion), and closing one returns the focus to where it was.
+
+### Fixed
+
+- The overhang check no longer says a 90° countersink, or a 45° chamfer at a rounded corner, needs support: it measures the surface itself, not the flat triangles drawn across a cone.
+- A mate onto a cone (a countersunk screw head into its countersink) works; it used to say a cone face was neither flat, cylindrical nor conical. Selecting faces by `radius` finds cones too (by their wide end).
+- The home button puts the centre of rotation back in the middle of the model and fits it to the view.
+
 ## 0.15.0 · 2026-12-01
 
 ### New
