@@ -258,6 +258,57 @@ describe("turnery: a lid's inner lip from split", () => {
     }
   }, 60_000)
 
+  it("leaves a bore that runs out of the part alone, however big", () => {
+    const k = new Kernel()
+    try {
+      // An M8 clearance hole (⌀9) through the top next to a 24 × 24 cavity: 11 % of it, round, but a bore.
+      const rep = k.rebuild({
+        params: {},
+        features: [
+          { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 40, h: 30 }] },
+          { id: "body", op: "extrude", sketch: "s", distance: 20 },
+          { id: "sc", op: "sketch", on: { plane: "XY", offset: 2 }, shapes: [{ type: "rect", w: 24, h: 24, center: [-5, 0] }] },
+          { id: "cav", op: "extrude", sketch: "sc", distance: 16, mode: "cut" },
+          { id: "bore", op: "hole", on: { plane: "XY", face: { normal: "+Z", extreme: "+Z" } }, at: [[13.5, 0]], d: 9, depth: 30 },
+          { id: "parting", op: "split", by: { plane: "XY", offset: 12 }, parts: ["底盒", "盖子"], lip: {} },
+        ],
+      })
+      const split = rep.features.at(-1)!
+      expect(split.state, split.message).toBe("ok")
+      expect(split.summary).not.toMatch(/个开口/)
+      const probe = makeCylinder(3.5, 2, [13.5, 0, 9], [0, 0, 1])
+      expect(overlapVolume(parts(k)[1].body, probe)).toBeLessThan(1e-6)
+      probe.delete()
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("says so when the band closes off a side vent just above the cut, and not for walled-in room", () => {
+    const k = new Kernel()
+    try {
+      const tree = box({})
+      const before = tree.features.slice(0, -1)
+      const split = tree.features.at(-1)!
+      // A 1.2 high slot through the lid's side wall, 0.15 above the cut: the band runs right behind it.
+      const slot: Tree["features"] = [
+        { id: "sv", op: "sketch", on: { plane: "XZ" }, shapes: [{ type: "rect", w: 10, h: 1.2, center: [0, 16.75] }] },
+        { id: "vent", op: "extrude", sketch: "sv", distance: 30, mode: "cut" },
+      ]
+      const vented = k.rebuild({ ...tree, features: [...before, ...slot, split] }).features.at(-1)!
+      expect(vented.state, vented.message).toBe("ok")
+      expect((vented.warnings ?? []).join("\n")).toMatch(/挡住了盖子侧壁上的开口：把开口挪到离切面 1\.7 以上/)
+      // Posts only in the base: the band runs round where they'd be, in room the lid's wall closes in. No note.
+      const short = before.map((f) => (f.id === "posts" ? { id: "posts", op: "extrude", sketch: "sp", distance: "zs-t" } : f)) as Tree["features"]
+      const walled = k.rebuild({ ...tree, features: [...short, split] }).features.at(-1)!
+      expect(walled.state, walled.message).toBe("ok")
+      expect(walled.warnings ?? []).toEqual([])
+      expect(solidsOf(parts(k)[1].body).length).toBe(1)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
   it("exports the lip to build123d, not a flat joint", () => {
     // Run against build123d 0.13 by hand: the exported lid and base come out at the kernel's volumes, one solid each.
     const code = toBuild123d(box({ fit: "fit" }))
@@ -270,6 +321,8 @@ describe("turnery: a lid's inner lip from split", () => {
     const named = toBuild123d({ ...box({}), params: { ...box({}).params, inner_lip: 2 } })
     expect(named).not.toMatch(/^inner_lip = /m)
     expect(named).toMatch(/inner_lip.*不能用作 Python 变量名|inner_lip.*can't be a Python variable name/)
+    // Without a lip the name is free.
+    expect(toBuild123d({ ...box(undefined), params: { ...box(undefined).params, inner_lip: 2 } })).toMatch(/^inner_lip = 2/m)
   })
 
   it("says why when there's no opening, or the lead-in can't fit", () => {

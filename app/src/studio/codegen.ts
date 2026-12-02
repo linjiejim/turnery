@@ -120,7 +120,7 @@ const ref = (prefix: string, id: string) =>
 const RESERVED = new Set([
   ...FUNC_NAMES,
   ...CONST_NAMES,
-  ..."math part parts joined split_plane rib on_face on_feature round_corners onto_band inner_lip show_object".split(" "),
+  ..."math part parts joined split_plane rib on_face on_feature round_corners onto_band show_object".split(" "),
   ..."False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(
     " ",
   ),
@@ -501,7 +501,10 @@ export function buildCode(raw: Tree, opts: { title?: string; body?: boolean } = 
   if (!parsed.success) return { code: ta("# 特征树格式不对，没有生成代码", "# The feature tree is malformed; no code was generated"), problems: [ta("特征树格式不对", "The feature tree is malformed")] }
   const tree = parsed.data
   const names = Object.keys(tree.params)
-  ctx = { problems: [], params: new Set(names.filter(safeName)), badParams: new Set(names.filter((k) => !safeName(k))), where: "", feature: null }
+  // The lip helper's name is taken only where a split calls it.
+  const lip = tree.features.some((f) => f.op === "split" && !!f.lip)
+  const usable = (k: string) => safeName(k) && !(lip && k === "inner_lip")
+  ctx = { problems: [], params: new Set(names.filter(usable)), badParams: new Set(names.filter((k) => !usable(k))), where: "", feature: null }
   const head = params(tree)
   const body: string[] = []
   // After a split, body features act on the parts dict (see onParts).
@@ -698,7 +701,11 @@ Z up, millimeters. Selectors become build123d filters by meaning; “made by a f
     "    big = max(a for _, a in holes)",
     "    def screw_hole(wire, area):  # a round hole no wider than 8: a screw's or a pin's",
     "        return area <= math.pi * 4 ** 2 and all(e.geom_type == GeomType.CIRCLE for e in wire.edges()) and abs(wire.length ** 2 / (4 * math.pi) - area) < 0.01 * area",
-    "    openings = [wire for wire, a in holes if a == big or (a >= 0.1 * big and not screw_hole(wire, a))]",
+    "    box = whole.bounding_box()",
+    "    reach = box.diagonal + (box.center() - origin).length",
+    "    def through(wire):  # runs straight out of the part one way or the other: a bore, not a compartment",
+    "        return any((whole & extrude(Face(wire), amount=reach, dir=d)).volume < 1e-3 for d in (into, -into))",
+    "    openings = [wire for wire, a in holes if a == big or (a >= 0.1 * big and not screw_hole(wire, a) and not through(wire))]",
     "    def moved(wire, d, smaller):",
     "        if smaller and d <= 1e-9:",
     "            return Face(wire)",
