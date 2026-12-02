@@ -59,7 +59,7 @@ export class WorkerKernelHost implements KernelHost {
   async looks() {
     return (await this.ready()).looks()
   }
-  async inspect(what: "body" | "faces" | "edges", selector?: unknown) {
+  async inspect(what: "body" | "faces" | "edges" | "seams", selector?: unknown) {
     return (await this.ready()).inspect(what, selector)
   }
   async display(index?: number) {

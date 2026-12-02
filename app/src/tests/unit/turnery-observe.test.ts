@@ -278,6 +278,38 @@ describe("turnery: what tripped an agent up while building a box", () => {
     expect(f.text).toMatch(/R1 · 8 条边/)
   })
 
+  it("doesn't call a lid's inner lip, 0.15 inside the wall above it and running into the corner posts, a slit", async () => {
+    const { run } = await engineWithScreen()
+    await run("set_params", { set: { L: 60, W: 40, H: 24, t: 2, r: 4, zs: 16, fit: 0.15, lip_w: 1.2 } })
+    await run("sketch", { id: "sb", on: { plane: "XY" }, shapes: [{ type: "rect", w: "L", h: "W", r: "r" }] })
+    await run("extrude", { id: "body", sketch: "sb", distance: "H" })
+    await run("sketch", { id: "sc", on: { plane: "XY", offset: "t" }, shapes: [{ type: "rect", w: "L-2*t", h: "W-2*t", r: "r-t" }] })
+    await run("extrude", { id: "cav", sketch: "sc", distance: "H-2*t", mode: "cut" })
+    const corners = [[25, 15], [-25, 15], [25, -15], [-25, -15]]
+    await run("sketch", { id: "sp", on: { plane: "XY", offset: "t" }, shapes: corners.map((c) => ({ type: "circle", d: 8, center: c })) })
+    await run("extrude", { id: "posts", sketch: "sp", until: "next" })
+    await run("split", { id: "parting", by: { plane: "XY", offset: "zs" }, parts: ["底盒", "盖子"] })
+    await run("sketch", {
+      id: "sl",
+      on: { plane: "XY", offset: "zs" },
+      shapes: [
+        { type: "rect", w: "L-2*(t+fit)", h: "W-2*(t+fit)", r: "r-t-fit" },
+        { type: "rect", w: "L-2*(t+fit+lip_w)", h: "W-2*(t+fit+lip_w)", r: "r-t-fit-lip_w", cut: true },
+      ],
+    })
+    const lip = await run("extrude", { id: "lip", sketch: "sl", distance: 3, direction: "reverse", part: "盖子" })
+    expect(lip.ok, lip.text).toBe(true)
+    expect(lip.text).not.toMatch(/窄缝|薄壁/)
+  })
+
+  it("takes a wall of exactly two 0.4 lines (0.8) as thick enough", async () => {
+    const { run } = await engineWithScreen()
+    await block(run)
+    const h = await run("hole", { id: "h", on: { plane: "XY", face: { normal: "+Z", extreme: "+Z" } }, at: [[37.5, 0]], d: 3.4, depth: 10 })
+    expect(h.ok, h.text).toBe(true)
+    expect(h.text).not.toMatch(/薄壁/)
+  })
+
   it("warns about a hole that leaves a wall thinner than a printer can make", async () => {
     const { run } = await engineWithScreen()
     await block(run)

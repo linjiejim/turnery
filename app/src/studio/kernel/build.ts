@@ -46,6 +46,8 @@ import { overlapVolume, Pieces, relation, TooComplex } from "./pieces"
 import { bounded, compoundOf, countOf, edgesOf, facesOf, solidsOf } from "./topo"
 import { dimensionsOf, type Dim, type Frame, type StepGeom } from "./dims"
 import { cylinderAxis, runChecks, type CheckBodies, type CheckResult } from "./check"
+import { coneOf } from "./cone"
+import { analyzeSeams, formatSeamsReport, type SeamPart } from "./seams"
 import { pathPoints, planeFace, ribTool, splineBeziers, tapered, thinProfile, untilNext } from "./features2"
 import { axisSide, polesAtCurveEnds, reach } from "./revolve-profile"
 import { stepAscii, zipStore } from "../zip"
@@ -427,7 +429,7 @@ type Step = {
 }
 
 /** A reference body: shown and measured against, not part of the model. `owned`: made by this step. */
-type Ref = { id: string; name: string; shape: AnyShape; mesh: Mesh; edges: EdgeMesh; owned: boolean }
+type Ref = { id: string; name: string; shape: AnyShape; mesh: Mesh; edges: EdgeMesh; owned: boolean; standard?: boolean; bites?: boolean }
 
 /**
  * A component of an assembly as the host read it: a STEP file's bytes, or a part (or sub-assembly) file's
@@ -444,7 +446,11 @@ export type ComponentSource = {
   compiled?: CompiledComponent
 }
 
-export type CompiledComponent = { parts: { name: string | null; brep: string; display?: ComponentDisplay; bounds?: [V3, V3]; volume?: number; mass?: Mass; trail?: Trail; faceColors?: FaceColors }[]; failed: number }
+export type CompiledComponent = { parts: ({ name: string | null; brep: string; display?: ComponentDisplay; bounds?: [V3, V3]; volume?: number; mass?: Mass; trail?: Trail; faceColors?: FaceColors } & Hardware)[]; failed: number }
+
+/** A standard part's flags (see Part), kept through sub-assemblies: a screw two levels down is still a screw. */
+type Hardware = { standard?: boolean; bites?: boolean }
+const hardwareOf = (p: Hardware): Hardware => (p.standard ? { standard: true, ...(p.bites ? { bites: true } : {}) } : {})
 
 /** A STEP file's colours, one per face in facesOf order (null: none set there). */
 export type FaceColors = (string | null)[]
@@ -457,7 +463,7 @@ export type FaceColors = (string | null)[]
 export type Trail = { component: string; sub: string | null }[]
 
 /** A built component: its parts' final shapes (unnamed: a single-body part), and how many features failed. */
-type Built = { parts: { name: string | null; shape: Shape3D; trail?: Trail; faceColors?: FaceColors }[]; failed: number }
+type Built = { parts: ({ name: string | null; shape: Shape3D; trail?: Trail; faceColors?: FaceColors } & Hardware)[]; failed: number }
 
 /** Built components by content, shared by every kernel in the thread (switching parts doesn't rebuild them). */
 const BUILT = new Map<string, Built>()
@@ -500,6 +506,10 @@ type Part = {
   trail?: Trail
   /** A STEP file's own colours, per face (placing a shape keeps its faces' order). */
   faceColors?: FaceColors
+  /** Standard hardware (screw, nut, washer, heat-set insert). */
+  standard?: boolean
+  /** Screw or heat-set insert whose overlap with its host hole is intentional. */
+  bites?: boolean
 }
 
 /** New faces smaller than this (mm²) are reported as slivers. */
@@ -529,6 +539,7 @@ export class Kernel {
   private parsed = new Map<string, AnyShape>()
   /** Editing a part inside an assembly: the other parts, placed in this part's frame, drawn see-through (read-only). */
   private context: Ref[] = []
+  private contextSelfName: string | null = null
   private contextKey = ""
   /** The context the last rebuild measured its checks against (a restyle must not keep checks of an old one). */
   private builtContextKey = ""
@@ -556,6 +567,7 @@ export class Kernel {
     if (key === this.contextKey) return
     this.context.forEach((r) => r.shape.delete())
     this.context = []
+    this.contextSelfName = null
     this.contextKey = key
     if (!ctx) return
     // Where everything sits, mates included: the assembly built in a kernel of its own (components cached).
@@ -581,10 +593,11 @@ export class Kernel {
         }
         selfId = f.id
       }
+      this.contextSelfName = self?.name ?? (selfId ? componentName(comp(selfId) as Extract<Feature, { op: "component" }>) : null)
       for (const p of parts) {
         if (p.hidden || (p.component === selfId && (!self || p.name.split("/")[0] === self.name.split("/")[0]))) continue
         const shape = unplace(p.body.clone(), where)
-        this.context.push({ id: p.name, name: p.name, shape, ...meshBody(shape), owned: true })
+        this.context.push({ id: p.name, name: p.name, shape, ...meshBody(shape), owned: true, standard: p.standard, bites: p.bites })
       }
     } finally {
       sub.dispose()
@@ -839,7 +852,13 @@ export class Kernel {
       refs.set(r.id, r.shape)
       refs.set(r.name, r.shape)
     }
-    return { refs, parts: step.parts ?? [], ...(step.body ? { bounds: boundsOf(step.body) } : {}) }
+    const contextParts = this.context.map((r) => ({ name: r.name, body: r.shape as Shape3D, standard: r.standard, bites: r.bites }))
+    return {
+      refs,
+      parts: step.parts ?? [],
+      ...(contextParts.length ? { contextParts, selfName: this.contextSelfName ?? step.mainName } : {}),
+      ...(step.body ? { bounds: boundsOf(step.body) } : {}),
+    }
   }
 
   /** Mesh + per-face status of one step (default: the last that built). */
@@ -989,9 +1008,25 @@ export class Kernel {
     return out
   }
 
-  /** Text the model (or a curious learner) can read: faces, edges, or the body. */
-  inspect(what: "body" | "faces" | "edges", index?: number, selector?: unknown): string {
+  /** Text the model (or a curious learner) can read: faces, edges, seams, or the body. */
+  inspect(what: "body" | "faces" | "edges" | "seams", index?: number, selector?: unknown): string {
     const step = this.lastBuilt(index === undefined ? this.steps.length : index + 1)
+    if (what === "seams") {
+      if (!step?.body) return ta("还没有实体。", "No solid yet.")
+      const own: SeamPart[] = step.parts?.length
+        ? step.parts.map((p) => ({ name: p.name, body: p.body, standard: p.standard, bites: p.bites }))
+        : [{ name: this.contextSelfName ?? step.mainName ?? ta("当前零件", "Current part"), body: step.body }]
+      const seamParts = [...own]
+      for (const r of this.context) {
+        if (!seamParts.some((p) => p.name === r.name)) seamParts.push({ name: r.name, body: r.shape as Shape3D, standard: r.standard, bites: r.bites })
+      }
+      if (seamParts.length < 2) return formatSeamsReport([], seamParts.length)
+      // In an assembly's context: this part's seams, not the ones its neighbours make with each other.
+      const focus = this.context.length ? own.map((p) => p.name) : undefined
+      const skipped: string[] = []
+      const reports = analyzeSeams(seamParts, { focus, skipped })
+      return formatSeamsReport(reports, seamParts.length, skipped)
+    }
     // Reference bodies (`import`): where they are, and — with `of` naming one — their own faces and edges.
     const refs = step?.refs ?? []
     const ref = refs.find((r) => r.id === (selector as { of?: unknown } | undefined)?.of)
@@ -2540,6 +2575,8 @@ export class Kernel {
     const start: Placement = { rotate: (f.rotate ?? []).map((r) => ({ axis: r.axis, angle: n(r.angle) })), at: (f.at ?? [0, 0, 0]).map(n) as V3 }
     const placements = f.mates?.length ? this.mate(f, built, start, before, warnings) : [start]
     if (placements.length > MAX_COUNT) throw new InputError(ta(`贴合一次最多放 ${MAX_COUNT} 个，选中了 ${placements.length} 个面`, `One mate places at most ${MAX_COUNT} copies; ${placements.length} faces are selected`))
+    // A screw or an insert bites into the material it goes in: overlap is the point, not news.
+    const bites = fastener?.type === "screw" || fastener?.type === "insert"
     const added: Part[] = placements.flatMap((pl, i) =>
       built.parts.map((p) => ({
         name: `${placements.length > 1 ? `${base}#${i + 1}` : base}${p.name && built.parts.length > 1 ? `/${p.name}` : ""}`,
@@ -2552,10 +2589,9 @@ export class Kernel {
         placement: pl,
         trail: [{ component: f.id, sub: p.name }, ...(p.trail ?? [])],
         faceColors: p.faceColors,
+        ...hardwareOf({ standard: !!fastener || p.standard, bites: bites || p.bites }),
       })),
     )
-    // A screw or an insert bites into the material it goes in: overlap is the point, not news.
-    const bites = fastener?.type === "screw" || fastener?.type === "insert"
     const boxes = before.map((p) => boundsOf(p.body))
     for (const a of added) {
       if (before.some((p) => p.name === a.name)) {
@@ -2926,7 +2962,7 @@ function buildComponent(src: ComponentSource): Built {
     try {
       for (const p of src.compiled.parts) {
         const shape = deserializeShape(p.brep) as Shape3D
-        parts.push({ name: p.name, shape, trail: p.trail, faceColors: p.faceColors })
+        parts.push({ name: p.name, shape, trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })
         if (p.display) restoreDisplay(shape, p.display)
         if (p.bounds) BOUNDS.set(shape, p.bounds)
         if (p.volume !== undefined) VOLUMES.set(shape, p.volume)
@@ -2962,7 +2998,7 @@ function buildComponent(src: ComponentSource): Built {
         throw new InputError(ta(`「${src.file}」一步都没有建成${err ? `：${err}` : ""}`, `Not a single step of “${src.file}” built${err ? `: ${err}` : ""}`))
       }
       const failed = rep.features.filter((x) => x.state === "error").length
-      const parts = last.parts && last.parts.length > 1 ? last.parts.map((p) => ({ name: p.name, shape: p.body.clone(), trail: p.trail, faceColors: p.faceColors })) : [{ name: null, shape: last.body.clone(), trail: last.parts?.[0]?.trail, faceColors: last.parts?.[0]?.faceColors }]
+      const parts = last.parts && last.parts.length > 1 ? last.parts.map((p) => ({ name: p.name, shape: p.body.clone(), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })) : [{ name: null, shape: last.body.clone(), trail: last.parts?.[0]?.trail, faceColors: last.parts?.[0]?.faceColors, ...hardwareOf(last.parts?.[0] ?? {}) }]
       built = { parts, failed }
     } finally {
       sub.dispose()
@@ -2980,7 +3016,7 @@ function buildComponent(src: ComponentSource): Built {
 /** Portable OCCT geometry for a component worker/cache; no session-specific face hashes. */
 export function compileComponent(source: ComponentSource): CompiledComponent {
   const built = buildComponent(source)
-  return { parts: built.parts.map((p) => ({ name: p.name, brep: p.shape.serialize(), display: packDisplay(p.shape), bounds: boundsOf(p.shape), volume: volumeOf(p.shape), mass: massOf(p.shape), trail: p.trail, faceColors: p.faceColors })), failed: built.failed }
+  return { parts: built.parts.map((p) => ({ name: p.name, brep: p.shape.serialize(), display: packDisplay(p.shape), bounds: boundsOf(p.shape), volume: volumeOf(p.shape), mass: massOf(p.shape), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })), failed: built.failed }
 }
 
 /** Rotate (in order, about the origin) then move: a component's place in its assembly. */
@@ -3048,18 +3084,8 @@ const dist = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 /** A cone's axis (a countersink, a flat head). */
 function coneAxis(f: FaceInfo): { p: V3; d: V3 } | null {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const ad: any = (f.face as any)._geomAdaptor()
-  try {
-    const ax = ad.Cone().Axis()
-    const loc = ax.Location()
-    const dir = ax.Direction()
-    return { p: [loc.X(), loc.Y(), loc.Z()], d: [dir.X(), dir.Y(), dir.Z()] }
-  } catch {
-    return null
-  } finally {
-    ad.delete?.()
-  }
+  const c = coneOf(f.face)
+  return c && { p: c.a, d: c.d }
 }
 
 /** A standard part's shape (fastener-shapes.ts), built once per size. */

@@ -8,6 +8,7 @@ import { isBetween, measure, positionOf, type BetweenKey } from "./measure"
 import { meshShape } from "./mesh"
 import { Pieces, relation, TooComplex } from "./pieces"
 import { relationText, thinnestWall } from "./proximity"
+import { evaluateSeamCheck, seamExpected } from "./seams"
 import { compoundOf } from "./topo"
 import { disposeInfos, edgeInfos, faceInfos, selectEdges, selectFaces, type EdgeInfo, type FaceInfo } from "./select"
 import { agentLang, ta } from "../../lib/agent-lang"
@@ -47,7 +48,11 @@ const MAX_ITEMS = 50
  */
 export type CheckBodies = {
   refs: Map<string, AnyShape>
-  parts: { name: string; body: Shape3D }[]
+  parts: { name: string; body: Shape3D; standard?: boolean; bites?: boolean }[]
+  /** Neighbor parts when editing a part inside an assembly (`open_part` with `context`). */
+  contextParts?: { name: string; body: Shape3D; standard?: boolean; bites?: boolean }[]
+  /** This part's name in the enclosing assembly, when editing in context. */
+  selfName?: string
   /** The body's box when the kernel knows it already (an assembly: from its parts' boxes). */
   bounds?: [V3, V3]
 }
@@ -114,9 +119,11 @@ export function runChecks(body: Shape3D, origins: string[], checks: Check[], sco
                 ? position(c, topo().faces, topo().edges, scope)
                 : c.kind === "overhang" || c.kind === "bed" || c.kind === "min_wall"
                   ? printable(c, body, bodies)
-                  : c.kind === "size"
-                    ? size(c, bodies.bounds ?? (body.boundingBox.bounds as [V3, V3]))
-                    : one(c, body, origins, topo().faces, topo().edges, scope)),
+                  : c.kind === "seam"
+                    ? seam(c, body, bodies)
+                    : c.kind === "size"
+                      ? size(c, bodies.bounds ?? (body.boundingBox.bounds as [V3, V3]))
+                      : one(c, body, origins, topo().faces, topo().edges, scope)),
         }
       } catch (e) {
         if (e instanceof TooComplex) return { ...base, pass: false, invalid: true, tooComplex: true, expected: expectedOf(c), actual: ta(`太复杂，没有算：${e.message}`, `Too complex, not worked out: ${e.message}`) }
@@ -160,6 +167,8 @@ function expectedOf(c: Check): string {
       return `壁厚不小于 ${fmt(c.min)} mm`
     case "bed":
       return c.min !== undefined ? `贴平台的面积 ≥ ${fmt(c.min)} mm²` : "贴平台的面积"
+    case "seam":
+      return seamExpected(c)
     case "gap":
       return [c.max === 0 ? "贴在一起" : c.max !== undefined && `≤ ${fmt(c.max)} mm`, c.min !== undefined && `≥ ${fmt(c.min)} mm`].filter(Boolean).join("，") || "量间隙"
     default:
@@ -192,6 +201,8 @@ function expectedEn(c: Check): string {
       return `wall at least ${fmt(c.min)} mm thick`
     case "bed":
       return c.min !== undefined ? `area on the bed ≥ ${fmt(c.min)} mm²` : "area on the bed"
+    case "seam":
+      return seamExpected(c)
     case "gap":
       return [c.max === 0 ? "touching" : c.max !== undefined && `≤ ${fmt(c.max)} mm`, c.min !== undefined && `≥ ${fmt(c.min)} mm`].filter(Boolean).join(", ") || "measure the gap"
     default:
@@ -430,7 +441,14 @@ function size(c: Extract<Check, { kind: "size" }>, [a, b]: [V3, V3]): Omit<Check
   return { pass: want.every((w, i) => Math.abs(w - got[i]) <= tol), expected: expectedOf(c), actual: size.map(fmt).join(" × "), faces: [], edges: [] }
 }
 
-function one(c: Exclude<Check, FitCheck | PrintCheck | { kind: "gap" | "position" | "size" }>, body: Shape3D, origins: string[], faces: FaceInfo[], edges: ReturnType<typeof edgeInfos>, scope: Scope): Omit<CheckResult, "id" | "said"> {
+/** A seam check: this model's parts, and in an assembly's context its neighbours, only paired with this part. */
+function seam(c: Extract<Check, { kind: "seam" }>, body: Shape3D, bodies: CheckBodies): Omit<CheckResult, "id" | "said"> {
+  const near = bodies.contextParts ?? []
+  const own = bodies.parts.length ? bodies.parts : [{ name: bodies.selfName ?? (near.length ? ta("当前零件", "Current part") : ta("主体", "Body")), body }]
+  return evaluateSeamCheck(c, [...own, ...near], bodies.refs, PIECES ?? undefined, near.length ? own.map((p) => p.name) : undefined)
+}
+
+function one(c: Exclude<Check, FitCheck | PrintCheck | { kind: "gap" | "position" | "size" | "seam" }>, body: Shape3D, origins: string[], faces: FaceInfo[], edges: ReturnType<typeof edgeInfos>, scope: Scope): Omit<CheckResult, "id" | "said"> {
   const tol = c.tol ?? (c.kind === "angle" ? 0.05 : 0.01)
   const expected = expectedOf(c)
   const pickFaces = (sel: FaceSelector) => {

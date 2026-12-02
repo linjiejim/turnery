@@ -280,11 +280,11 @@ function build(lang: AgentLang) {
     }),
     inspect: tool({
       description: s(
-        "查看当前模型：tree = 特征树和每步结果；body = 包围盒、体积、质心；faces / edges = 列出面或边（可用选择器过滤），用来确认选择器会选中什么。",
-        "Inspects the current model: tree = the feature tree and each step's result; body = bounding box, volume, center of mass; faces / edges = lists faces or edges (a selector can filter them), to confirm what a selector will select.",
+        "查看当前模型：tree = 特征树和每步结果；body = 包围盒、体积、质心；faces / edges = 列出面或边（可用选择器过滤），用来确认选择器会选中什么；seams = 审查多零件或装配的接缝结构（查平口对接、止口/销孔定位、配合间隙、顶部避空和外观边）。",
+        "Inspects the current model: tree = the feature tree and each step's result; body = bounding box, volume, center of mass; faces / edges = lists faces or edges (a selector can filter them), to confirm what a selector will select; seams = audits mating seams between parts or in an assembly (plain butt joints, lip/pin registration, fit clearances, axial relief and outer seam edges).",
       ),
       inputSchema: z.object({
-        what: z.enum(["tree", "body", "faces", "edges"]),
+        what: z.enum(["tree", "body", "faces", "edges", "seams"]),
         faces: FaceSelector.optional().describe(s("what=faces 时的过滤条件", "Filter for what=faces")),
         edges: EdgeSelector.optional().describe(s("what=edges 时的过滤条件", "Filter for what=edges")),
       }),

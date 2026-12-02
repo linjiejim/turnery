@@ -430,7 +430,7 @@ export class ThreadKernel implements KernelHost {
     return this.call<{ name: string; look: Look; here?: Appearance }[]>("looks", [])
   }
 
-  inspect(what: "body" | "faces" | "edges", selector?: unknown) {
+  inspect(what: "body" | "faces" | "edges" | "seams", selector?: unknown) {
     return this.call<string>("inspect", [what, selector])
   }
   display(index?: number) {

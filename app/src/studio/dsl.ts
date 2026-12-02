@@ -38,7 +38,7 @@ const faceFields = {
   kind: SurfaceKind.optional(),
   extreme: Dir.optional().describe(ta('沿这个方向最靠外的面，例如 "+Z" = 最上面的面', 'The faces farthest out along this direction, e.g. "+Z" = the topmost faces')),
   at: AtCoord.optional(),
-  radius: Num.optional().describe(ta("圆柱面、圆锥面或球面的半径", "Radius of a cylindrical, conical or spherical face")),
+  radius: Num.optional().describe(ta("圆柱面、圆锥面（取大端）或球面的半径", "Radius of a cylindrical, conical (wide end) or spherical face")),
   near: Vec3.optional().describe(ta("只保留离这个点最近的一个", "Keep only the one closest to this point")),
 }
 const FaceBase = z.object(faceFields)
@@ -706,10 +706,19 @@ export const Check = z.discriminatedUnion("kind", [
     min: z.number().optional().describe(ta("贴在打印平台上的面积至少多少 mm²；不写就只报告", "Minimum area on the print bed, mm²; without it, only reported")),
     part: PrintPart,
   }),
+  // Assembly / multi-part seams: interference, zero-clearance fits and bottomed-out lips; locating features only when asked (`locate`).
+  z.object({
+    ...CheckBase,
+    kind: z.literal("seam"),
+    parts: z.array(z.string()).length(2).optional().describe(ta("只查这两件", "Only these two")),
+    min_clearance: z.number().nonnegative().optional().describe(ta("最小间隙 mm；0 允许零间隙", "Min clearance mm; 0 allows zero")),
+    require_relief: z.boolean().optional().describe(ta("顶部避空，缺省 true", "Tip relief; default true")),
+    locate: z.boolean().optional().describe(ta("要求有定位结构", "Require locating features")),
+  }),
 ])
 
 /** Check kinds only the desktop app's agents get (the site's assistant keeps its tested set). */
-export const DESKTOP_CHECKS = new Set(["position", "gap", "overhang", "min_wall", "bed"])
+export const DESKTOP_CHECKS = new Set(["position", "gap", "overhang", "min_wall", "bed", "seam"])
 export type Check = z.infer<typeof Check>
 
 export const Tree = z.object({
