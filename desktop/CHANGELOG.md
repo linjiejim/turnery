@@ -4,6 +4,22 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.18.0 · 2026-12-03
+
+### New
+
+- **See pictures large.** Click a picture from “Look at model” to enlarge it, and page through every picture in the conversation with the buttons or ←/→. Esc closes it.
+- **Files in answers are clickable.** A file on this Mac that the agent mentions (a link, or a path written out) is selected in Finder when you click it; if it has moved, the folder it was in opens. It's only selected, never opened for you.
+
+### Improved
+
+- **A tighter conversation.** Each tool call takes one line: an icon, its name and the first line of the result, green when it worked, a red cross when it failed and grey while it runs. Hover the icon for the command's name; click the line for the full result and the arguments. Thinking that comes in several pieces in a row shows as one, and the reply text is a size smaller.
+- The token count under each answer is shorter (“2.5M in · 20k out”), with the cached share and exact counts in its tooltip; tokens Codex wrote to its cache now count as input too.
+
+### Fixed
+
+- When a part or assembly opens, the loading card above the view no longer overflows in a narrow window, and the time is set apart from the step it's on.
+
 ## 0.17.0 · 2026-12-02
 
 ### New
