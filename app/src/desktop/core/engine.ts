@@ -38,7 +38,7 @@ import type { MeasureResult, MeasureSpec } from "../../studio/kernel/measure"
 import { STARTERS } from "../../studio/starters"
 import { resolveParams } from "../../studio/expr"
 import { ASM_EXT, asmExtOf, besides, effectiveTree, gather, isAssembly, loadShared, shadowed, sharedNameClash, sharedText, type Shared } from "./sources"
-import { baseName, canBeRoot, dirName, inside, isAssemblyFile, partFileName, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, type Scan, type ScanCache } from "./project"
+import { baseName, canBeRoot, defaultExportPath, dirName, inside, isAssemblyFile, partFileName, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, type Scan, type ScanCache } from "./project"
 import { DESKTOP_TOOLS, STUDIO_TOOLS } from "../../studio/tools"
 import { AGENT_GUIDE, COMMAND } from "./catalog"
 import { newNote, notesText, parseNotes, pickLines, pinned, type NotesFile } from "./notes"
@@ -54,6 +54,7 @@ import {
   type CommandResult,
   type DocState,
   type EngineEvent,
+  type ExportFormat,
   type FigureFormat,
   type KernelCall,
   type KernelPhase,
@@ -70,10 +71,16 @@ import { describeTreeChange } from "./tree-diff"
 import { ta } from "../../lib/agent-lang"
 
 type V3 = [number, number, number]
-/** `export`'s input: where, what format, and for pictures how to look. */
+export type ExportAnyFormat = ExportFormat | "bom" | FigureFormat
+export type OpenFileResult = { ok: true; app?: string } | { ok: false; reason: string }
+/** Open an exported file in an external app (e.g. a local 3D slicer). */
+export type FileOpener = (path: string, opts: { format: ExportAnyFormat; app?: string }) => Promise<OpenFileResult>
+/** `export`'s input: where, what format, whether to open it, and for pictures how to look. */
 type ExportInput = {
-  path: string
-  format?: "step" | "stl" | "3mf" | "py" | "json" | "bom" | FigureFormat
+  path?: string
+  format?: ExportAnyFormat
+  open?: boolean
+  app?: string
   view?: string
   dir?: number[]
   projection?: "perspective" | "orthographic"
@@ -153,6 +160,8 @@ export type EngineOptions = {
   kernel: KernelHost
   files: Files
   screen?: () => Screen | null
+  /** Open an exported file in an external app (slicer or default viewer). Absent in windowless/CI mode. */
+  openFile?: FileOpener
   /** Recently opened parts, most recent first; kept by the host. */
   recent?: string[]
   onRecent?: (paths: string[]) => void
@@ -2297,19 +2306,36 @@ export class Engine {
     return { ok: true, text: ta(`已在窗口里高亮 ${hashes.length} ${kind === "face" ? "个面" : "条边"}。`, `Highlighted ${plural(hashes.length, kind)} in the window.`) }
   }
 
+  private async openNote(path: string, format: ExportAnyFormat, input: Pick<ExportInput, "open" | "app">): Promise<string> {
+    if (!input.open) return ""
+    if (!this.opts.openFile)
+      return ta(
+        "。当前模式不能自动打开外部软件（无窗口模式），文件已保存，可手动打开",
+        ". Can't open an external app in this mode (windowless); the file is saved so you can open it yourself",
+      )
+    const res = await this.opts.openFile(path, { format, app: input.app })
+    if (res.ok) return res.app ? ta(`，已在 ${res.app} 中打开`, `, opened in ${res.app}`) : ta("，已在默认软件中打开", ", opened in the default app")
+    return ta(`。⚠ 没能打开外部软件：${res.reason}`, `. ⚠ Couldn't open an external app: ${res.reason}`)
+  }
+
   private async exportPart(doc: Doc, input: ExportInput, ctx: CallContext): Promise<CommandResult> {
-    let path = input.path.trim()
-    if (!/^([A-Za-z]:)?[\\/]/.test(path) && ctx.cwd) path = `${ctx.cwd.replace(/[\\/]+$/, "")}/${path}`
-    const ext = path.split(".").pop()?.toLowerCase()
-    const format = input.format ?? (ext === "stp" ? "step" : ext === "md" ? "bom" : ext)
-    if (format === "png" || format === "svg") return this.exportFigure(doc, input, path, format)
-    if (format !== "step" && format !== "stl" && format !== "3mf" && format !== "py" && format !== "json" && format !== "bom")
+    const rawPath = input.path?.trim()
+    const ext = rawPath?.split(".").pop()?.toLowerCase()
+    const inferred = ext === "stp" ? "step" : ext === "md" ? "bom" : ext
+    const format = input.format ?? (rawPath ? inferred : input.open ? "3mf" : undefined)
+    if (format !== "step" && format !== "stl" && format !== "3mf" && format !== "py" && format !== "json" && format !== "bom" && format !== "png" && format !== "svg")
       return fail(
         ta(
-          "不知道导出成什么：扩展名用 .step / .stl / .3mf / .py / .json / .md（零件清单）/ .png / .svg，或者写 format。",
-          "Unknown export format: use the extension .step / .stl / .3mf / .py / .json / .md (parts list) / .png / .svg, or write format.",
+          "不知道导出成什么：写 format（step / stl / 3mf / py / json / bom / png / svg），或者给 path 带上对应扩展名。",
+          "Unknown export format: pass format (step / stl / 3mf / py / json / bom / png / svg), or give path with a matching extension.",
         ),
       )
+    let path = rawPath
+      ? !/^([A-Za-z]:)?[\\/]/.test(rawPath) && ctx.cwd
+        ? `${ctx.cwd.replace(/[\\/]+$/, "")}/${rawPath}`
+        : rawPath
+      : defaultExportPath(doc.path, doc.name, format, this.project?.root)
+    if (format === "png" || format === "svg") return this.exportFigure(doc, input, path, format)
     let data: string | Uint8Array | null
     if (format === "py") {
       if (isAssembly(doc.path)) return fail(ta("装配不能导出成 build123d 代码：请分别打开每个零件导出", "An assembly can’t be exported as build123d code: open each part and export it on its own"))
@@ -2329,11 +2355,13 @@ export class Engine {
     const bytes = typeof data === "string" ? new TextEncoder().encode(data).length : data.byteLength
     const failed = format === "step" || format === "stl" || format === "3mf" ? doc.report?.features.filter((f) => f.state === "error").length : 0
     const kb = (bytes / 1024).toFixed(1)
+    const opened = await this.openNote(path, format, input)
     return {
       ok: true,
+      path,
       text: ta(
-        `已导出 ${format.toUpperCase()} 到 ${path}（${kb} KB）${failed ? `。注意：有 ${failed} 个特征失败，导出的是最后一个成功的步骤` : ""}`,
-        `Exported ${format.toUpperCase()} to ${path} (${kb} KB)${failed ? `. Note: ${plural(failed, "feature")} failed; the export is the last step that succeeded` : ""}`,
+        `已导出 ${format.toUpperCase()} 到 ${path}（${kb} KB）${failed ? `。注意：有 ${failed} 个特征失败，导出的是最后一个成功的步骤` : ""}${opened}`,
+        `Exported ${format.toUpperCase()} to ${path} (${kb} KB)${failed ? `. Note: ${plural(failed, "feature")} failed; the export is the last step that succeeded` : ""}${opened}`,
       ),
     }
   }
@@ -2374,11 +2402,13 @@ export class Engine {
       const bytes = Uint8Array.from(atob(image.slice("data:image/png;base64,".length)), (c) => c.charCodeAt(0))
       await this.opts.files.write(path, bytes)
       const kb = (bytes.byteLength / 1024).toFixed(1)
+      const opened = await this.openNote(path, format, input)
       return {
         ok: true,
+        path,
         text: ta(
-          `已导出图片到 ${path}（${label}，${{ shaded: "着色", lines: "线描", xray: "半透明" }[style]}${exploded}，${kb} KB）`,
-          `Exported the picture to ${path} (${label}, ${{ shaded: "shaded", lines: "line drawing", xray: "see-through" }[style]}${exploded}, ${kb} KB)`,
+          `已导出图片到 ${path}（${label}，${{ shaded: "着色", lines: "线描", xray: "半透明" }[style]}${exploded}，${kb} KB）${opened}`,
+          `Exported the picture to ${path} (${label}, ${{ shaded: "shaded", lines: "line drawing", xray: "see-through" }[style]}${exploded}, ${kb} KB)${opened}`,
         ),
       }
     }
@@ -2413,11 +2443,13 @@ export class Engine {
         : ""
     const projection = input.projection === "perspective" ? ta("透视", "perspective") : ta("正交", "orthographic")
     const dashed = input.hidden_lines ? ta("，挡住的线画成虚线", ", hidden lines dashed") : ""
+    const opened = await this.openNote(path, format, input)
     return {
       ok: true,
+      path,
       text: ta(
-        `已导出线稿到 ${path}（${label}，${projection}${exploded}${numbered}${dashed}，${figure.lines} 段线）${crowded}`,
-        `Exported the line drawing to ${path} (${label}, ${projection}${exploded}${numbered}${dashed}, ${figure.lines} line segments)${crowded}`,
+        `已导出线稿到 ${path}（${label}，${projection}${exploded}${numbered}${dashed}，${figure.lines} 段线）${opened}${crowded}`,
+        `Exported the line drawing to ${path} (${label}, ${projection}${exploded}${numbered}${dashed}, ${figure.lines} line segments)${opened}${crowded}`,
       ),
     }
   }

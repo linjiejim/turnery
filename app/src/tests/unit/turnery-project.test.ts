@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine } from "@/desktop/core/engine"
-import { canBeRoot, partFileName, relativePath, rootFor, scanProject, type ScanCache } from "@/desktop/core/project"
+import { canBeRoot, defaultExportPath, exportDirFor, partFileName, relativePath, rootFor, scanProject, type ScanCache } from "@/desktop/core/project"
 import type { CallContext } from "@/desktop/core/protocol"
 import type { Check, Tree } from "@/studio/dsl"
 import { initNodeKernel } from "@/studio/kernel/node"
@@ -46,9 +46,15 @@ describe("which folder is the project", () => {
     expect(canBeRoot("/tmp/pen", HOME)).toBe(true)
   })
 
-  it("writes relative paths and part file names", () => {
+  it("writes relative paths, export paths, and part file names", () => {
     expect(relativePath("/a/pen", "/a/pen/parts/x.turnery.json")).toBe("parts/x.turnery.json")
     expect(relativePath("/a/pen/parts", "/a/pen/pen.params.json")).toBe("../pen.params.json")
+    expect(exportDirFor("/a/pen/pen.turnery-asm.json", "/a/pen")).toBe("/a/pen/exports")
+    expect(exportDirFor("/a/pen/parts/lid.turnery.json", "/a/pen")).toBe("/a/pen/exports")
+    expect(exportDirFor("/tmp/loose.turnery.json", "/a/pen")).toBe("/tmp/exports")
+    expect(exportDirFor("/tmp/loose.turnery.json", null)).toBe("/tmp/exports")
+    expect(defaultExportPath("/a/pen/parts/lid.turnery.json", "lid", "3mf", "/a/pen")).toBe("/a/pen/exports/lid.3mf")
+    expect(defaultExportPath("/a/pen/pen.turnery-asm.json", "pen", "bom", "/a/pen")).toBe("/a/pen/exports/pen-bom.md")
     expect(partFileName(" 笔杆 ")).toBe("笔杆.turnery.json")
     expect(partFileName("a/b:c")).toBe("a-b-c.turnery.json")
     expect(partFileName("  ")).toBeNull()
@@ -56,13 +62,15 @@ describe("which folder is the project", () => {
 })
 
 describe("scanning a project", () => {
-  it("lists assemblies and parts breadth first, skips hidden folders and node_modules, counts features, caches by mtime", async () => {
+  it("lists assemblies and parts breadth first, skips hidden folders, node_modules and exports, counts features, caches by mtime", async () => {
     const { files, disk, touch } = memFiles()
     disk.set("/p/p.turnery-asm.json", tree(2))
     disk.set("/p/parts/a.turnery.json", tree(3))
     disk.set("/p/parts/deep/b.turnery.json", tree(1))
     disk.set("/p/.git/x.turnery.json", tree())
     disk.set("/p/node_modules/y.turnery.json", tree())
+    disk.set("/p/exports/a.turnery.json", tree())
+    disk.set("/p/exports/p.3mf", "3mf")
     disk.set("/p/p.params.json", "{}")
     disk.set("/p/notes.txt", "")
     disk.set("/p/parts/broken.turnery.json", "{")

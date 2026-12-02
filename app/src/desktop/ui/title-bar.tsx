@@ -3,7 +3,7 @@ import { Download, PanelLeft, Plug, Redo2, RotateCw, Undo2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button, IconButton } from "@/components/ui/button"
 import { StatusDot } from "@/components/ui/badge"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { LanguageMenu } from "@/components/language-menu"
 import { t } from "@/lib/i18n"
 import { turnery } from "../bridge"
@@ -99,6 +99,12 @@ export function TitleBar({
                 <DropdownMenuItem onSelect={() => void turnery.exportPart("3mf")}>{t("导出 3MF…", "Export 3MF…")}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void turnery.exportPart("py")}>{t("导出 build123d 代码…", "Export build123d code…")}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void turnery.exportPart("json")}>{t("导出特征树 JSON…", "Export feature tree JSON…")}</DropdownMenuItem>
+                {turnery.platform !== "web" && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => void turnery.openInSlicer()}>{t("在切片软件中打开 3MF", "Open 3MF in slicer")}</DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
             <span aria-hidden className="mx-1 h-4 w-px bg-border" />
