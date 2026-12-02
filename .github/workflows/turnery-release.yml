@@ -1,8 +1,13 @@
 # Turnery (desktop/) releases. Push a tag like turnery-v0.2.0: this builds Turnery.app for Apple silicon
-# and Intel, signs it ad hoc, and opens a draft release with the two dmgs, the two update zips and
-# turnery-update.json (signed with the update key, secret TURNERY_UPDATE_KEY; the old name ARBOR_UPDATE_KEY is still read).
-# No turnery-feed-darwin-*.json: team-signed builds only take team-signed bundles (desktop/README.md, "Releasing"). Publish the draft by
-# hand: installed copies read turnery-update.json from this repository's latest published release,
+# and Intel, then (when the signing secrets are set) signs and notarizes it with the team's Developer ID
+# certificate; without all four it builds an unsigned, unnotarized ad hoc package and puts a ::warning::
+# on the run page. It opens a draft release with the two dmgs, the two update zips and turnery-update.json
+# (signed with the update key, secret TURNERY_UPDATE_KEY; the old name ARBOR_UPDATE_KEY is still read),
+# and, for team-signed bundles only, the turnery-feed-darwin-*.json feeds (desktop/README.md,
+# "Releasing"). The certificate comes from the optional secrets CSC_LINK (a base64 .p12) and
+# CSC_KEY_PASSWORD; without CSC_LINK that step is skipped and the runner must already have the certificate
+# and private key in its keychain.
+# Publish the draft by hand: installed copies read turnery-update.json from this repository's latest published release,
 # so publishing is what ships the update. Keep "latest" for Turnery (the site has no releases).
 # The release notes are the version's section of desktop/CHANGELOG.md and CHANGELOG.zh-CN.md
 # (desktop/README.md, "Releasing"): the draft's body and the manifest's `notes`.
@@ -69,14 +74,54 @@ jobs:
         working-directory: desktop
       - run: node scripts/build.mjs && npx electron-builder --mac dir --arm64 --x64 --publish never
         working-directory: desktop
-      # Without the key the job fails rather than publish a release installed copies can't take.
+      # Optional: put the Developer ID certificate (secret CSC_LINK, a base64-encoded .p12; passphrase in
+      # CSC_KEY_PASSWORD) into a temporary keychain so codesign can use it. Skipped when CSC_LINK is
+      # unset: either the runner already has the certificate and private key (a self-hosted runner), or
+      # the signing secrets below are incomplete and the release goes ad hoc. This step changes nothing
+      # about that decision.
+      - name: Import Developer ID certificate
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          if [ -z "$CSC_LINK" ]; then
+            echo "CSC_LINK is not set: using the certificate already in the runner's keychain, if any"
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/turnery-signing.keychain-db"
+          password="$(uuidgen)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "$CSC_LINK" | base64 --decode > "$RUNNER_TEMP/turnery-signing.p12"
+          security import "$RUNNER_TEMP/turnery-signing.p12" -k "$keychain" -P "$CSC_KEY_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | xargs)
+          rm -f "$RUNNER_TEMP/turnery-signing.p12"
+      # Without the key the job fails rather than publish a release installed copies can't take. The four
+      # signing credentials gate the signature: all set means sign and notarize; any missing means an
+      # explicit ad hoc package, with the reason on the run page.
       - name: Sign and package
         working-directory: desktop
         env:
           TURNERY_UPDATE_KEY: ${{ secrets.TURNERY_UPDATE_KEY || secrets.ARBOR_UPDATE_KEY }}
+          DEVELOPER_ID_APPLICATION: ${{ secrets.DEVELOPER_ID_APPLICATION }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           test -n "$TURNERY_UPDATE_KEY" || { echo "::error::secret TURNERY_UPDATE_KEY is not set"; exit 1; }
-          node scripts/release.mjs --notes "$RUNNER_TEMP/notes.md"
+          missing=()
+          for name in DEVELOPER_ID_APPLICATION APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            [ -n "$(printf '%s' "${!name}" | tr -d '[:space:]')" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning::macOS 签名凭据不全（缺 ${missing[*]}）：本次发布为未签名、未公证的 ad-hoc 包，其他 Mac 上会被 Gatekeeper 拦"
+            allow_adhoc=--allow-adhoc
+          else
+            allow_adhoc=
+          fi
+          node scripts/release.mjs --notes "$RUNNER_TEMP/notes.md" $allow_adhoc
       - name: Draft release
         working-directory: desktop
         env:

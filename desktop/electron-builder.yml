@@ -1,5 +1,6 @@
-# Turnery.app only; scripts/release.mjs signs it ad hoc (or keeps a team signature made after this step) and
-# makes the dmg, the update zip, turnery-update.json and, for team-signed bundles, the update feeds (desktop/README.md).
+# Turnery.app only. scripts/release.mjs signs, notarizes and staples it (scripts/macos-sign.mjs) when
+# the four credentials are set, or signs it ad hoc with --allow-adhoc, then makes the dmg, the update
+# zip, turnery-update.json and, for team-signed bundles, the update feeds (desktop/README.md).
 appId: com.linjiejim.turnery
 productName: Turnery
 copyright: Copyright © 2026 Jim Lin
@@ -21,6 +22,8 @@ mac:
   category: public.app-category.developer-tools
   target:
     - dir
+  # electron-builder doesn't sign: release.mjs does, once, with the team identity (or ad hoc), so a second
+  # signature here could differ from the one notarized and stapled.
   identity: null
   extendInfo:
     NSHumanReadableCopyright: Copyright © 2026 Jim Lin
