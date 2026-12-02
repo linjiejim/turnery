@@ -62,7 +62,7 @@ npm start          # 打开 Turnery
    ```
 2. 把两份草稿改成用的人看得懂的话：一条说一件事，放进对的组，删掉用的人感觉不到的；不写提交号、PR 号、模块名、重构。只有网站才有的改动用「网站：」（Website:）开头，或者删掉。两份文件的版本、分组、条数一一对应（`app/src/tests/unit/release-notes.test.ts`）。
 3. 把 `desktop/package.json` 的 `version`（同时改 `package-lock.json` 顶部的版本）改成草稿的版本号，和更新内容一起提交为 `chore(turnery): <版本>`，合并进 main。`package.json` 的版本号在任一份文件里没有对应的一节，CI 就会失败。
-4. 推送 `turnery-v<版本>` tag，再到这次运行的 Actions 页面批准 `release` 环境的部署（见下）。工作流 `.github/workflows/turnery-release.yml` 会跑全量端到端测试，核对 tag 和版本号是否一致，在 macOS 上构建 arm64 和 x64 两个包，签名并公证（见下），建一个草稿 release，上传 dmg、zip、增量包、更新源和 `turnery-update.json`。草稿的说明是这一版的那一节，先英文、后中文，最后是下载说明；`turnery-update.json` 带同样的 `notes`（签名不覆盖它）。这一版没有对应的一节时，从提交起草，运行记录里留一条警告：发布前改好。已经存在的 release 不覆盖它的说明。
+4. 推送 `turnery-v<版本>` tag，再到这次运行的 Actions 页面批准 `release` 环境的部署（见下）。工作流 `.github/workflows/turnery-release.yml` 会核对 main 上最近一次完整端到端测试是否通过（`e2e-full.yml`，每晚跑；没通过就手动重跑一次），核对 tag 和版本号是否一致，在 macOS 上构建 arm64 和 x64 两个包，签名并公证（见下），建一个草稿 release，上传 dmg、zip、增量包、更新源和 `turnery-update.json`。草稿的说明是这一版的那一节，先英文、后中文，最后是下载说明；`turnery-update.json` 带同样的 `notes`（签名不覆盖它）。这一版没有对应的一节时，从提交起草，运行记录里留一条警告：发布前改好。已经存在的 release 不覆盖它的说明。
 5. 检查草稿，然后发布，并设为 latest：`gh release edit turnery-v<版本> --draft=false --latest`。已安装的 App 只读最新一个已发布的 release，发布这一步才算推送了更新。这个仓库的 latest release 只留给 Turnery 用。
 
 签名在 CI 里做，放在单独的 `sign` 任务里，只有它能拿到签名密钥。密钥是仓库 `release` 环境里的 secret，只有 `turnery-v*` 和 `turnery-dryrun-*` 这两类 tag 能用；每次运行都要维护者在那里点批准，tag 规则也只让管理员建这两类 tag：
@@ -78,7 +78,7 @@ npm start          # 打开 Turnery
 
 `build` 任务装 npm 依赖（会跑它们的安装脚本）、打出两个包，全程没有任何 secret；`sign` 任务只把这两个包当数据拿过来，npm 的东西只装锁文件里的 `@electron/osx-sign`，而且关掉安装脚本。它把证书导入一个临时钥匙串，把 API key 写成只有自己能读的文件，结束时不管成败都删掉。`scripts/macos-sign.mjs` 在 hardened runtime 下给 App 里的每个 Mach-O 单独签名（主程序和普通 Helper 用 `resources/entitlements.mac.plist`，GPU、Renderer、Plugin 三个 Helper 用 osx-sign 自带的声明），证书按团队挑；然后给 dmg 签名、公证一次（Apple 的票同时覆盖里面的 App）、staple，再让 Gatekeeper 分别判 dmg 和 App。App 本身不 staple，这样 dmg 里、zip 里、用户装好的 App 逐字节一致，下一版的增量包正好从它出发。增量包从上一个已发布版本的 zip 出发，在任务里下载。
 
-试跑（改了签名相关的东西，或换了密钥以后核对一下）：推一个 `turnery-dryrun-<随便>` 的 tag 并批准。它按目录树里的版本号构建、签名、公证、做增量包，不跑端到端测试，什么都不发布，只列出做了什么。跑完把 tag 删掉。
+试跑（改了签名相关的东西，或换了密钥以后核对一下）：推一个 `turnery-dryrun-<随便>` 的 tag 并批准。它按目录树里的版本号构建、签名、公证、做增量包，什么都不发布，只列出做了什么。跑完把 tag 删掉。
 
 没有签名密钥时工作流照样构建，但出的是 ad hoc 包，运行页上有 `::warning::`：别的 Mac 上会被 Gatekeeper 拦，也没有更新源。维护者仍然可以在本机给草稿签名、替换文件，再发布。
 

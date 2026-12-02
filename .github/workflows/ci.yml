@@ -1,11 +1,16 @@
-# PR checks, once per pull request: type check, lint, design guards, unit tests, build, the desktop checks,
-# and the Playwright smoke run (npm run e2e:smoke: every page and feature test, the first lesson of each
-# track, the first part and the first assembly teardown).
+# PR checks, once per pull request, chosen by what it changes (app/e2e/select.mjs):
 #
-# A pull request that touches the lessons, the teardowns or what plays them walks every lesson and teardown
-# instead (the full run, in two halves side by side: about 25 minutes in one job on software WebGL). The
-# full run also goes nightly on main and before a desktop release (e2e-full.yml). deploy.yml doesn't test
-# again: it builds and ships what was checked here.
+# - Nothing under app/: only the desktop checks.
+# - app/: type check, lint, design guards and unit tests (app-check), and the Playwright smoke run (every
+#   page and feature test, the first lesson of each track, the first part and the first assembly teardown)
+#   plus the lessons and teardowns the change touches, over 3 jobs.
+# - What every lesson or teardown runs through (the renderer, the player, their pages, the walk itself, the
+#   dependencies, this file): every lesson and teardown, over 6 jobs. Run this workflow by hand on a branch
+#   for the same.
+#
+# The tests are dealt out to the jobs one by one (app/e2e/shard.mjs), so each job gets its share of the long
+# lessons. Every lesson and teardown also goes nightly on main (e2e-full.yml). deploy.yml doesn't test again:
+# it builds and ships what was checked here.
 name: CI
 
 on:
@@ -13,7 +18,7 @@ on:
     branches: [main]
     # Docs alone change nothing these checks look at.
     paths-ignore: ["docs/**", "*.md", "**/README*.md"]
-  # By hand: the full run on any branch.
+  # By hand: every lesson and teardown, on any branch.
   workflow_dispatch:
 
 concurrency:
@@ -24,46 +29,56 @@ permissions:
   contents: read
 
 jobs:
-  # Smoke or full: full when the pull request changes a lesson, a teardown, what plays or renders them,
-  # the end-to-end tests themselves, or the dependencies. By hand: full.
   scope:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      app: ${{ steps.scope.outputs.app }}
       full: ${{ steps.scope.outputs.full }}
+      grep: ${{ steps.scope.outputs.grep }}
       shards: ${{ steps.scope.outputs.shards }}
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
       - id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-          FULL_PATHS: '^app/(src/(content|three|studio|components/play)/|src/components/(viewport|lesson-ui)\.tsx|src/components/viewer-context\.ts|src/routes/(lesson|teardown)\.tsx|public/models/|e2e/|playwright\.config\.ts|package(-lock)?\.json)'
         run: |
           set -euo pipefail
           if [ -z "${BASE:-}" ]; then
-            full=true
+            echo | node app/e2e/select.mjs --full >> "$GITHUB_OUTPUT"
           else
-            changed=$(git diff --name-only "$BASE"...HEAD)
-            matched=$(printf '%s\n' "$changed" | grep -E "$FULL_PATHS" || true)
-            if [ -n "$matched" ]; then
-              full=true
-              echo "Full run, for:"
-              printf '%s\n' "$matched"
-            else
-              full=false
-              echo "Smoke run: nothing here changes the lessons, the teardowns or what plays them."
-            fi
+            git diff --name-only "$BASE"...HEAD | node app/e2e/select.mjs >> "$GITHUB_OUTPUT"
           fi
-          echo "full=$full" >> "$GITHUB_OUTPUT"
-          if [ "$full" = true ]; then echo 'shards=[1,2]' >> "$GITHUB_OUTPUT"; else echo 'shards=[1]' >> "$GITHUB_OUTPUT"; fi
 
-  check:
+  app-check:
     needs: scope
+    if: needs.scope.outputs.app == 'true'
     runs-on: ubuntu-latest
-    # A full half took 13–21 minutes, past 25 on a busy runner.
-    timeout-minutes: 35
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run check
+
+  e2e:
+    needs: scope
+    if: needs.scope.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    # A sixth of every lesson and teardown takes about 8 minutes.
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -79,22 +94,17 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
-      - run: npm run check
-        if: matrix.shard == 1
       - run: npm run build
-      # The browser comes from Playwright's CDN. Its system packages come from Ubuntu's mirrors, which
-      # the runners sometimes can't reach; the runner image already has what Chromium needs to run
-      # (it ships Chrome), and the missing extras are fonts no test compares, so that part may fail.
+      # The browser comes from Playwright's CDN. Its system packages aren't installed: the runner image already
+      # has what Chromium needs to run (it ships Chrome), and the extras are fonts no test compares.
       - run: npx playwright install chromium
-      - run: npx playwright install-deps chromium
-        timeout-minutes: 3
-        continue-on-error: true
-      - name: Smoke tests
-        if: needs.scope.outputs.full != 'true'
-        run: npm run e2e:smoke
-      - name: Every lesson and teardown (half ${{ matrix.shard }} of 2)
-        if: needs.scope.outputs.full == 'true'
-        run: npm run e2e -- --shard=${{ matrix.shard }}/2
+      - name: Tests (${{ matrix.shard }} of ${{ strategy.job-total }})
+        env:
+          FULL: ${{ needs.scope.outputs.full }}
+          GREP: ${{ needs.scope.outputs.grep }}
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: |
+          if [ "$FULL" = true ]; then node e2e/shard.mjs "$SHARD"; else node e2e/shard.mjs "$SHARD" --grep "$GREP"; fi
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

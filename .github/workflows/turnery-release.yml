@@ -1,13 +1,13 @@
-# Turnery (desktop/) releases. Push a tag like turnery-v0.2.0: this runs the full end-to-end suite, builds
-# Turnery.app for Apple silicon and Intel, signs it with the team's Developer ID certificate, notarizes it,
-# makes the deltas from the previous release and opens a draft release with the two dmgs, the two update
-# zips, the deltas, turnery-update.json and the turnery-feed-darwin-*.json feeds. Publish the draft by hand:
-# installed copies read the latest published release, so publishing is what ships the update. Keep "latest"
-# for Turnery (the site has no releases). The notes are the version's section of desktop/CHANGELOG.md and
-# CHANGELOG.zh-CN.md (desktop/README.md, "Releasing").
+# Turnery (desktop/) releases. Push a tag like turnery-v0.2.0: this checks that the last full end-to-end run
+# on main passed, builds Turnery.app for Apple silicon and Intel, signs it with the team's Developer ID
+# certificate, notarizes it, makes the deltas from the previous release and opens a draft release with the two
+# dmgs, the two update zips, the deltas, turnery-update.json and the turnery-feed-darwin-*.json feeds. Publish
+# the draft by hand: installed copies read the latest published release, so publishing is what ships the
+# update. Keep "latest" for Turnery (the site has no releases). The notes are the version's section of
+# desktop/CHANGELOG.md and CHANGELOG.zh-CN.md (desktop/README.md, "Releasing").
 #
 # A tag like turnery-dryrun-<anything> is a dry run: the same build, signature, notarization, deltas and
-# checks on whatever version the tree says, with no e2e and no release.
+# checks on whatever version the tree says, with no release.
 #
 # Keeping the signing keys' exposure small:
 # - They live only in the `release` environment, which only turnery-v* and turnery-dryrun-* tags can use, and
@@ -33,21 +33,26 @@ permissions:
   contents: read
 
 jobs:
-  # The full end-to-end run on the tagged tree first (every lesson and teardown, e2e-full.yml): the desktop
-  # app ships the same pages, and pull requests only run the smoke set. No draft release for a tree that fails.
-  e2e:
-    if: startsWith(github.ref_name, 'turnery-v')
-    uses: ./.github/workflows/e2e-full.yml
-    permissions:
-      contents: read
-
   # Everything that runs code from npm, with no secrets: the two bundles, unsigned.
   build:
     runs-on: macos-latest
     timeout-minutes: 40
     permissions:
       contents: read
+      actions: read
     steps:
+      # The desktop app ships the same pages as the site. Pull requests walk the lessons and teardowns they
+      # touch and the nightly run walks them all (e2e-full.yml); a release doesn't walk them again (20
+      # minutes), but it doesn't go out over a night that failed. Run that workflow by hand to clear it.
+      - name: Last full end-to-end run on main passed
+        if: startsWith(github.ref_name, 'turnery-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow e2e-full.yml --branch main --status completed \
+            --limit 1 --json conclusion,url --jq '.[0] // {} | "\(.conclusion // "none") \(.url // "")"')
+          echo "Last full run: $last"
+          [ "${last%% *}" = success ] || { echo "::error::The last full end-to-end run on main didn't pass: $last"; exit 1; }
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
@@ -86,8 +91,7 @@ jobs:
 
   # Signs, notarizes and drafts the release. The only job with the signing keys (see the top).
   sign:
-    needs: [e2e, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.e2e.result == 'success' || (needs.e2e.result == 'skipped' && startsWith(github.ref_name, 'turnery-dryrun-'))) }}
+    needs: build
     runs-on: macos-latest
     timeout-minutes: 90
     environment: release

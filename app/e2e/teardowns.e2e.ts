@@ -9,8 +9,9 @@ import type { Page } from "@playwright/test"
  * combination when there is one); assemblies explode, play their assembly
  * order and move their joints. A newly baked model is covered automatically.
  *
- * A pull request's smoke run takes the first part and the first assembly; the rest are tagged @full for the
- * full run (.github/workflows/ci.yml).
+ * A pull request's smoke run takes the first part and the first assembly; the rest are tagged @full and
+ * walked when a pull request touches their model or what every teardown runs through (e2e/select.mjs), and
+ * nightly.
  */
 const SMOKE = new Set(["part", "assembly"].map((kind) => MODELS.find((m) => m.manifest.kind === kind)?.id))
 

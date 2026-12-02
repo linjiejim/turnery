@@ -7,9 +7,8 @@ import { expect, expectRendered, test } from "./fixtures"
  * the idea card (docs/specs/2026-11-30-lesson-playback.md), finish. A new lesson is covered as soon as it
  * is registered.
  *
- * A pull request's smoke run walks the first lesson of each track; the rest are tagged @full and walked by
- * the full run: nightly, before a desktop release, and on a pull request that touches the lessons or what
- * plays them (.github/workflows/ci.yml).
+ * A pull request's smoke run walks the first lesson of each track; the rest are tagged @full and walked when
+ * a pull request touches them or what every lesson runs through (e2e/select.mjs), and nightly.
  */
 const SMOKE = new Set([...new Set(LESSONS.map((l) => l.track))].map((track) => LESSONS.find((l) => l.track === track)!.id))
 
