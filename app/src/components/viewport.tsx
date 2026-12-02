@@ -153,12 +153,13 @@ export function ViewCube({ viewer, className }: { viewer: Viewer; className?: st
 
   const go = (r: (typeof REGIONS)[number][number]) => {
     if (drag.current?.moved) return
-    if (r.view) void viewer.setView(r.view)
-    else void viewer.setViewDir(r.dir)
+    const { view, dir } = r
+    if (view) void viewer.byUser(() => viewer.setView(view))
+    else void viewer.byUser(() => viewer.setViewDir(dir))
   }
 
   return (
-    <div className={cn("flex flex-col items-center gap-1", className)}>
+    <div data-camera className={cn("flex flex-col items-center gap-1", className)}>
       <div
         className="relative size-24 cursor-grab touch-none select-none active:cursor-grabbing"
         aria-label={t("视图方块：拖动转视角，点面、棱、角切换视图", "View cube: drag to turn the view; click a face, edge or corner to switch to it")}
@@ -178,7 +179,7 @@ export function ViewCube({ viewer, className }: { viewer: Viewer; className?: st
             setHot(null)
             e.currentTarget.setPointerCapture(e.pointerId)
           }
-          viewer.orbitBy(-dx * DRAG_RAD, -dy * DRAG_RAD)
+          viewer.byUser(() => viewer.orbitBy(-dx * DRAG_RAD, -dy * DRAG_RAD))
           d.x = e.clientX
           d.y = e.clientY
         }}
@@ -219,7 +220,7 @@ export function ViewCube({ viewer, className }: { viewer: Viewer; className?: st
           </div>
         ))}
       </div>
-      <IconButton label={t("等轴测视图", "Isometric view")} size="icon-sm" className="text-muted-foreground" onClick={() => viewer.setView("iso")}>
+      <IconButton label={t("等轴测视图", "Isometric view")} size="icon-sm" className="text-muted-foreground" onClick={() => viewer.byUser(() => viewer.setView("iso"))}>
         <House />
       </IconButton>
     </div>

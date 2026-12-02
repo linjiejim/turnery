@@ -303,15 +303,8 @@ export function DesktopApp() {
     chooseTab(to)
   }
   const hasSidebar = Boolean(doc || snapshot?.project || snapshot?.parts.length || snapshot?.loading)
-  /** The conversation is the right panel's first tab: the 对话 button brings it up, or puts the panel away. */
   /** Without an open file the conversation is the panel's only tab. */
   const panelTab: PanelTab = !doc ? "chat" : details && detailsFront ? "details" : tab
-  const chatShown = panels.panels.right.open && panelTab === "chat"
-  const toggleChat = () => {
-    if (chatShown) return panels.toggleRight(false)
-    chooseTab("chat")
-    panels.toggleRight(true)
-  }
   const loading = snapshot?.loading ?? (doc && !doc.error && snapshot?.kernel.phase !== "error" && (!studio.display || studio.display.provisional || presented !== studio.display) ? { path: doc.path, name: doc.name, startedAt: 0, progress: { stage: "mesh" as const, completed: 0, total: 1 } } : null)
   return (
     <WordsContext.Provider value={DESKTOP_WORDS}>
@@ -360,120 +353,118 @@ export function DesktopApp() {
         doc={doc}
         onSetup={() => setSetupOpen(true)}
         setup={!agentSeen}
-        chat={hasSidebar ? { open: chatShown, onToggle: toggleChat } : null}
         sidebar={hasSidebar ? panels.panels.left.open : null}
         onSidebar={panels.toggleLeft}
       />
-      <div className="flex min-h-0 flex-1">
-        <main className="relative min-h-0 min-w-0 flex-1" data-testid="model-viewport" data-document={path} data-pointed-part={pointed?.path === path ? pointed?.part ?? "" : ""} data-presented={Boolean(studio.display && presented === studio.display)} data-geometry-state={!studio.display ? "loading" : studio.display.provisional ? "preview" : "ready"}>
-          {doc ? (
+      <main className="relative min-h-0 min-w-0 flex-1" data-testid="model-viewport" data-document={path} data-pointed-part={pointed?.path === path ? pointed?.part ?? "" : ""} data-presented={Boolean(studio.display && presented === studio.display)} data-geometry-state={!studio.display ? "loading" : studio.display.provisional ? "preview" : "ready"}>
+        {doc ? (
+          <>
+            <StudioViewport
+              studio={studio}
+              annotation={annotation || Boolean(pickHere)}
+              onAnnotation={setAnnotation}
+              onPointFeature={pointFeature}
+              onSelectFeature={selectFeature}
+              onPresented={setPresented}
+              selectedParts={selectedParts}
+              // An assembly has no timeline to find the step in: its parts are in 「结构」.
+              onLocateStep={selectedFeature && !assembly ? () => setLocateStep((r) => ({ id: selectedFeature, request: (r?.request ?? 0) + 1 })) : undefined}
+              hover={treeHover ?? modelHover}
+              annotations={notes}
+              busy={Boolean(loading)}
+              copy={{
+                hint: pick || loading || !annotation ? null : t("单击模型上的面或边，给 agent 留一条备注", "Click a face or an edge on the model to leave the agent a note"),
+                add: pickHere ? t("就是这里", "This one") : t("记下备注", "Save note"),
+                next: notes.nextPin,
+                busy: t("模型还在加载，完成后即可选面和标注", "The model is still loading. You can pick faces and add notes once it’s done."),
+              }}
+              reselect={reselect}
+              parts={partsView}
+              onParts={setPartsView}
+              selectionActions={selectionActions}
+              sketch={sketchHost}
+              onNoteSelection={() => noteOnParts(selectedNames)}
+              pinNotes={notes.pinNotes}
+              onSaveFigure={async (figure) => void (await turnery.saveFigure(figure))}
+              onOpenPart={assembly ? openPartAt : undefined}
+              keys={DESKTOP_KEYS}
+              active={!sheet}
+              viewKey={doc.path}
+              cameras={cameras}
+            />
+            <TreeOverlay
+              key={doc?.path}
+              studio={studio}
+              busy={Boolean(loading)}
+              onHover={setTreeHover}
+              selectedFeature={selectedFeature}
+              locateStep={locateStep}
+              onSelectFeature={selectFeature}
+              reselect={reselect}
+              annotations={notes}
+              parts={partsView}
+              onParts={setPartsView}
+              partsList={false}
+              looks={!assembly}
+              timeline={!assembly}
+              onDetails={onDetails}
+              detailsIn={stepSlot}
+            />
+            {sheet && (
+              <div className="absolute inset-0 z-30 bg-background">
+                <DrawingSheet studio={studio} title={doc.name} />
+              </div>
+            )}
+          </>
+        ) : (
+          !loading && (snapshot?.project ? <ProjectStart name={snapshot.project.name} /> : <Welcome onSetup={() => setSetupOpen(true)} />)
+        )}
+        {/* Loading and recomputing sit at the top with the agent's banners, out of the model's way. */}
+        <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex flex-col items-center gap-2 pr-80 pl-16">
+          {loading && <ModelLoading load={loading} visible={Boolean(doc?.path === loading.path && studio.display?.mesh)} onCancel={loading.cancellable ? () => void turnery.cancelLoad() : undefined} />}
+          {doc && (
             <>
-              <StudioViewport
-                studio={studio}
-                annotation={annotation || Boolean(pickHere)}
-                onAnnotation={setAnnotation}
-                onPointFeature={pointFeature}
-                onSelectFeature={selectFeature}
-                onPresented={setPresented}
-                selectedParts={selectedParts}
-                // An assembly has no timeline to find the step in: its parts are in 「结构」.
-                onLocateStep={selectedFeature && !assembly ? () => setLocateStep((r) => ({ id: selectedFeature, request: (r?.request ?? 0) + 1 })) : undefined}
-                hover={treeHover ?? modelHover}
-                annotations={notes}
-                busy={Boolean(loading)}
-                copy={{
-                  hint: pick || loading || !annotation ? null : t("单击模型上的面或边，给 agent 留一条备注", "Click a face or an edge on the model to leave the agent a note"),
-                  add: pickHere ? t("就是这里", "This one") : t("记下备注", "Save note"),
-                  next: notes.nextPin,
-                  busy: t("模型还在加载，完成后即可选面和标注", "The model is still loading. You can pick faces and add notes once it’s done."),
-                }}
-                reselect={reselect}
-                parts={partsView}
-                onParts={setPartsView}
-                selectionActions={selectionActions}
-                sketch={sketchHost}
-                onNoteSelection={() => noteOnParts(selectedNames)}
-                pinNotes={notes.pinNotes}
-                onSaveFigure={async (figure) => void (await turnery.saveFigure(figure))}
-                onOpenPart={assembly ? openPartAt : undefined}
-                keys={DESKTOP_KEYS}
-                active={!sheet}
-                viewKey={doc.path}
-                cameras={cameras}
-              />
-              <TreeOverlay
-                key={doc?.path}
-                studio={studio}
-                busy={Boolean(loading)}
-                onHover={setTreeHover}
-                selectedFeature={selectedFeature}
-                locateStep={locateStep}
-                onSelectFeature={selectFeature}
-                reselect={reselect}
-                annotations={notes}
-                parts={partsView}
-                onParts={setPartsView}
-                partsList={false}
-                looks={!assembly}
-                timeline={!assembly}
-                onDetails={onDetails}
-                detailsIn={stepSlot}
-              />
-              {sheet && (
-                <div className="absolute inset-0 z-30 bg-background">
-                  <DrawingSheet studio={studio} title={doc.name} />
-                </div>
+              {pick && <PickBanner request={pick} elsewhere={pick.path !== path} />}
+              {show && show.path === path && !pick && <ShowBanner request={show} onClose={clearShow} />}
+              {doc.report?.checksError && <Banner tone="info" icon={<Boxes />}>
+                  {t(`后台检查失败：${doc.report.checksError}。可继续查看，精确结果暂不可用。`, `Background checks failed: ${doc.report.checksError}. You can keep looking; exact results aren’t available for now.`)}
+                </Banner>}
+              {doc.error && (
+                <Banner tone="danger" icon={<CircleAlert />}>
+                  {doc.error}
+                </Banner>
               )}
             </>
-          ) : (
-            !loading && (snapshot?.project ? <ProjectStart name={snapshot.project.name} /> : <Welcome onSetup={() => setSetupOpen(true)} />)
           )}
-          {/* Loading and recomputing sit at the top with the agent's banners, out of the model's way. */}
-          <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex flex-col items-center gap-2 pr-80 pl-16">
-            {loading && <ModelLoading load={loading} visible={Boolean(doc?.path === loading.path && studio.display?.mesh)} onCancel={loading.cancellable ? () => void turnery.cancelLoad() : undefined} />}
-            {doc && (
-              <>
-                {pick && <PickBanner request={pick} elsewhere={pick.path !== path} />}
-                {show && show.path === path && !pick && <ShowBanner request={show} onClose={clearShow} />}
-                {doc.report?.checksError && <Banner tone="info" icon={<Boxes />}>
-                    {t(`后台检查失败：${doc.report.checksError}。可继续查看，精确结果暂不可用。`, `Background checks failed: ${doc.report.checksError}. You can keep looking; exact results aren’t available for now.`)}
-                  </Banner>}
-                {doc.error && (
-                  <Banner tone="danger" icon={<CircleAlert />}>
-                    {doc.error}
-                  </Banner>
-                )}
-              </>
-            )}
-          </div>
-        </main>
-        {hasSidebar && (
-          <RightPanel
-            open={panels.panels.right.open}
-            width={panels.widths.right}
-            onWidth={(w, save) => panels.update((p) => ({ ...p, right: { ...p.right, w } }), save)}
-            onOpen={panels.toggleRight}
-            tab={panelTab}
-            onTab={chooseTab}
-            details={Boolean(details)}
-            openNotes={doc?.notes.filter((n) => n.status === "open").length ?? 0}
-            checksFailing={doc?.report?.checks?.filter((c) => !c.invalid && !c.pass).length ?? 0}
-            slot={setStepSlot}
-          >
-            {{
-              chat: <AssistantPanel />,
-              ...(doc && {
-                notes: <NotesPanel doc={doc} onLocate={notes.locateNote} onWrite={() => notes.setCompose({ text: "" })} />,
-                activity: <ActivityPanel doc={doc} />,
-                params: <ParamsPanel studio={studio} onHover={setTreeHover} annotations={notes} />,
-                code: <CodePanel studio={studio} />,
-              }),
-            }}
-          </RightPanel>
-        )}
-      </div>
+        </div>
+      </main>
       <StatusBar snapshot={snapshot} doc={doc} pick={pick} onGo={goStatus} agentSeen={agentSeen} sheet={sheet && Boolean(doc)} onSheet={setSheet} />
       </div>
+      {/* The right panel runs the window's full height too, like the sidebar; the bars stay over the model. */}
+      {hasSidebar && (
+        <RightPanel
+          open={panels.panels.right.open}
+          width={panels.widths.right}
+          onWidth={(w, save) => panels.update((p) => ({ ...p, right: { ...p.right, w } }), save)}
+          onOpen={panels.toggleRight}
+          tab={panelTab}
+          onTab={chooseTab}
+          details={Boolean(details)}
+          openNotes={doc?.notes.filter((n) => n.status === "open").length ?? 0}
+          checksFailing={doc?.report?.checks?.filter((c) => !c.invalid && !c.pass).length ?? 0}
+          slot={setStepSlot}
+        >
+          {{
+            chat: <AssistantPanel />,
+            ...(doc && {
+              notes: <NotesPanel doc={doc} onLocate={notes.locateNote} onWrite={() => notes.setCompose({ text: "" })} />,
+              activity: <ActivityPanel doc={doc} />,
+              params: <ParamsPanel studio={studio} onHover={setTreeHover} annotations={notes} />,
+              code: <CodePanel studio={studio} />,
+            }),
+          }}
+        </RightPanel>
+      )}
       <AgentSetupDialog open={setupOpen} onOpenChange={setSetupOpen} />
       <NoteComposer
         text={notes.compose?.text ?? null}
