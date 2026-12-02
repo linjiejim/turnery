@@ -2,10 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Electron's V8 needs both under the hardened runtime, or the notarized app fails to start. -->
+	<!-- The main app and its plain helpers under the hardened runtime: only the JIT V8 needs. Turnery uses no
+	     camera, microphone or location and loads no library signed by anyone else. The GPU, renderer and plugin
+	     helpers get @electron/osx-sign's own entitlements (scripts/macos-sign.mjs). Signed releases since 0.15.0
+	     run with exactly this. -->
 	<key>com.apple.security.cs.allow-jit</key>
-	<true/>
-	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
 	<true/>
 </dict>
 </plist>
