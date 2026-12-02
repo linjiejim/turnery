@@ -126,7 +126,7 @@ const REGIONS = FACES.map(regions)
 /**
  * The navigation cube, drawn in HTML with CSS 3D transforms so the labels
  * are real text. It mirrors the camera's orientation. Click a face, an edge
- * or a corner to fly to that view; drag it to turn the camera; the house for isometric.
+ * or a corner to fly to that view; drag it to turn the camera; the house goes home (isometric, centred on what is shown).
  */
 export function ViewCube({ viewer, className }: { viewer: Viewer; className?: string }) {
   const refs = React.useRef<(HTMLDivElement | null)[]>([])
@@ -220,7 +220,7 @@ export function ViewCube({ viewer, className }: { viewer: Viewer; className?: st
           </div>
         ))}
       </div>
-      <IconButton label={t("等轴测视图", "Isometric view")} size="icon-sm" className="text-muted-foreground" onClick={() => viewer.byUser(() => viewer.setView("iso"))}>
+      <IconButton label={t("回正：等轴测视图，模型居中", "Home: isometric view, model centered")} size="icon-sm" className="text-muted-foreground" onClick={() => viewer.byUser(() => viewer.home())}>
         <House />
       </IconButton>
     </div>

@@ -274,8 +274,8 @@ const STEPS: StepDef<CoordState, CoordinatesScene>[] = [
       </>
     ),
     body: byLocale(
-      <p>在这里：左键拖动旋转，右键拖动平移，滚轮缩放。视图方块下面的小房子回到等轴测方向。</p>,
-      <p>Here, drag with the left button to orbit, drag with the right button to pan, and scroll to zoom. The little house under the view cube turns back to the isometric direction.</p>,
+      <p>在这里：左键拖动旋转，右键拖动平移，滚轮缩放。视图方块下面的小房子回到等轴测方向，同时把中心放回零件中间。</p>,
+      <p>Here, drag with the left button to orbit, drag with the right button to pan, and scroll to zoom. The little house under the view cube turns back to the isometric direction and puts the center back in the middle of the part.</p>,
     ),
     task: {
       label: t("可以用鼠标试试：转、平移、缩放各一下，再点小房子回到等轴测", "Try it with the mouse: orbit, pan and zoom once each, then click the little house to go back to isometric"),
