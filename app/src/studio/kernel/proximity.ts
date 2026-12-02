@@ -103,6 +103,27 @@ function mayBeNarrow(g: Geo, h: Geo, reach: number): boolean {
   return within(Math.abs(dot3(sub3(cy.a, pl.p), pl.n)) - cy.r)
 }
 
+/** Whether two faces overlap seen along `u` (their boxes, across it), by more than a sliver. */
+function overlapAcross(a: FaceLike, b: FaceLike, u: number[]): boolean {
+  const ref = Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]
+  const c = [u[1] * ref[2] - u[2] * ref[1], u[2] * ref[0] - u[0] * ref[2], u[0] * ref[1] - u[1] * ref[0]]
+  const l = Math.hypot(c[0], c[1], c[2])
+  const t1 = c.map((x) => x / l)
+  const t2 = [u[1] * t1[2] - u[2] * t1[1], u[2] * t1[0] - u[0] * t1[2], u[0] * t1[1] - u[1] * t1[0]]
+  // The box's extent along t: the smaller and larger of each axis' two ends, summed.
+  const span = ([lo, hi]: [number[], number[]], t: number[]) => [
+    [0, 1, 2].reduce((sum, k) => sum + Math.min(lo[k] * t[k], hi[k] * t[k]), 0),
+    [0, 1, 2].reduce((sum, k) => sum + Math.max(lo[k] * t[k], hi[k] * t[k]), 0),
+  ]
+  const A = a.boundingBox.bounds
+  const B = b.boundingBox.bounds
+  return [t1, t2].every((t) => {
+    const [a0, a1] = span(A, t)
+    const [b0, b1] = span(B, t)
+    return Math.min(a1, b1) - Math.max(a0, b0) > 0.05
+  })
+}
+
 /**
  * The narrowest slit or thin wall a step left between one of its new faces and another face of the same
  * solid: two faces facing each other (normals opposite, the gap along them) closer than SLIT across empty
@@ -137,8 +158,12 @@ export function narrowSpot(faces: FaceLike[], isNew: boolean[], group: number[],
       if (!na || !nb) continue
       // Facing each other, the gap running along the normals.
       if (dot3(na, nb) > -0.7 || Math.abs(dot3(na, u)) < 0.7) continue
+      // And facing each other over some area: two faces that only meet edge to edge across the gap (a lid's
+      // inner lip 0.15 inside the wall above it, one below the other) leave no slit and no wall between them.
+      if (!overlapAcross(faces[i], faces[j], u)) continue
       const kind = dot3(na, u) > 0 ? "slit" : "thin"
-      if (c.d >= (kind === "slit" ? SLIT : THIN)) continue
+      // Exactly the limit is enough (two 0.4 lines make 0.8, which comes out 0.79999…).
+      if (c.d >= (kind === "slit" ? SLIT : THIN) - 1e-6) continue
       best = { kind, d: c.d, at: [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2] }
     }
   }
