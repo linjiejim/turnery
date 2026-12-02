@@ -368,8 +368,9 @@ export class Viewer {
     try {
       return move()
     } finally {
-      this.userDepth--
+      // Still inside the person's move: hold() must not cancel the fly it has just started.
       this.hold()
+      this.userDepth--
     }
   }
 

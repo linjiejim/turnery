@@ -111,3 +111,12 @@ it("home: the camera ends up turning about the middle of the model, looking from
   expect(v.controls.target.distanceTo(new THREE.Vector3(100, 0, 0))).toBeLessThan(1e-6)
   expect(looksFrom(v).distanceTo(VIEW_DIRS.iso)).toBeLessThan(1e-6)
 })
+
+it("home on a page that frames its own steps: the first click goes through, and the camera is the person's", () => {
+  const { v, settle } = pannedViewer()
+  v.yieldToUser()
+  void v.byUser(() => v.home())
+  settle()
+  expect(v.held).toBe(true)
+  expect(v.controls.target.distanceTo(new THREE.Vector3(100, 0, 0))).toBeLessThan(1e-6)
+})
