@@ -40,7 +40,7 @@ const ABILITIES = [
 /** Turnery 桌面版: what it adds over the workbench here, where to get it, how to hook up an agent. */
 export function DesktopPage() {
   return (
-    <Page width="narrow" className="mx-auto">
+    <Page width="narrow">
       <div className="flex flex-col items-start gap-4 pt-6">
         <TurneryMark className="size-14" />
         <h1 className="text-title-lg font-semibold">{t("Turnery 桌面版", "Turnery desktop app")}</h1>

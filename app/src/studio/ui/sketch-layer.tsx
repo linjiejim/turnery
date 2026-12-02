@@ -110,7 +110,7 @@ export function SketchLayer({
   return (
     <div
       ref={layer}
-      className="absolute inset-0 z-10 cursor-crosshair touch-none"
+      className="absolute inset-0 z-[2] cursor-crosshair touch-none"
       data-testid="sketch-layer"
       onPointerDown={onDown}
       onPointerMove={onMove}

@@ -542,16 +542,16 @@ function Workbench({ host }: { host: WebHost }) {
             />
           )}
           {sheet && doc && (
-            <div className="absolute inset-0 z-30 bg-background">
+            <div className="absolute inset-0 z-(--z-bench-cover) bg-background">
               <DrawingSheet studio={studio} title={doc.name} />
             </div>
           )}
           {dragging && (
-            <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-lg border-2 border-dashed border-primary bg-background/80 text-body font-medium">
+            <div className="pointer-events-none absolute inset-3 z-(--z-bench-notice) grid place-items-center rounded-lg border-2 border-dashed border-primary bg-background/80 text-body font-medium">
               {t("松开鼠标，导入到这个项目", "Drop to import into this project")}
             </div>
           )}
-          <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-col items-center gap-2 px-16">
+          <div className="pointer-events-none absolute inset-x-0 top-3 z-(--z-bench-notice) flex flex-col items-center gap-2 px-16">
             {loading && loading.startedAt > 0 && ready && <ModelLoading load={loading} visible={Boolean(studio.display?.mesh)} />}
             {doc?.error && (
               <div role="alert" className="pointer-events-auto flex max-w-xl items-center gap-2.5 rounded-lg border border-destructive/40 bg-background px-3 py-1.5 text-body shadow-popover">
@@ -563,7 +563,7 @@ function Workbench({ host }: { host: WebHost }) {
           {importError && (
             <div
               role="alert"
-              className="absolute top-3 left-1/2 z-20 flex w-[min(28rem,calc(100%-1.5rem))] -translate-x-1/2 items-start gap-2 rounded-md border border-destructive/40 bg-background p-3 text-small shadow-popover"
+              className="absolute top-3 left-1/2 z-(--z-bench-notice) flex w-[min(28rem,calc(100%-1.5rem))] -translate-x-1/2 items-start gap-2 rounded-md border border-destructive/40 bg-background p-3 text-small shadow-popover"
             >
               <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
               <div className="min-w-0 flex-1 break-words">
@@ -618,7 +618,7 @@ function Workbench({ host }: { host: WebHost }) {
             <ParamsPanel studio={studio} onHover={setTreeHover} shownElsewhere={practicing ? practice?.checks.map((c) => c.id) : undefined} />
           </div>
           {/* A step's details from the timeline cover this panel while shown. */}
-          <div ref={setStepSlot} className="pointer-events-none absolute inset-0 z-20" />
+          <div ref={setStepSlot} className="pointer-events-none absolute inset-0 z-(--z-bench-notice)" />
         </aside>
       </div>
 

@@ -363,7 +363,7 @@ export function TreeOverlay({
   const open = Boolean(rollback || pinned || selectedFeature || playing || form)
 
   return (
-    <nav ref={nav} aria-label={t("特征树", "Feature tree")} className="pointer-events-none absolute right-3 bottom-3 left-3 z-10 flex flex-col items-start gap-1.5">
+    <nav ref={nav} aria-label={t("特征树", "Feature tree")} className="pointer-events-none absolute right-3 bottom-3 left-3 z-(--z-sticky) flex flex-col items-start gap-1.5">
       {details}
       {splitParts && (
         <ul aria-label={t("零件", "Parts")} className="pointer-events-auto flex flex-wrap gap-1">
@@ -532,7 +532,7 @@ export function TreeOverlay({
                         side="top"
                         sideOffset={6}
                         collisionPadding={8}
-                        className="z-50 w-max max-w-64 rounded-md border bg-popover px-2.5 py-1.5 text-small shadow-popover data-[state=delayed-open]:animate-fade-in data-[state=instant-open]:animate-fade-in"
+                        className="z-(--z-overlay) w-max max-w-64 rounded-md border bg-popover px-2.5 py-1.5 text-small shadow-popover data-[state=delayed-open]:animate-fade-in data-[state=instant-open]:animate-fade-in"
                       >
                         <StepCard feature={f} result={r} index={i} name={name} full={nameHidden && named === f.id} dims={studio.dims} />
                       </TooltipPrimitive.Content>

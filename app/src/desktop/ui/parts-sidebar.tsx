@@ -488,7 +488,7 @@ const StructureRow = memo(function StructureRow({ part: p, kind, selected, hidde
       </TooltipPrimitive.Trigger>
       {!renaming && (
         <TooltipPrimitive.Portal>
-          <TooltipPrimitive.Content side="right" align="start" sideOffset={10} collisionPadding={8} className="z-50 w-64 rounded-lg border bg-popover p-3 text-small shadow-popover data-[state=delayed-open]:animate-fade-in data-[state=instant-open]:animate-fade-in">
+          <TooltipPrimitive.Content side="right" align="start" sideOffset={10} collisionPadding={8} className="z-(--z-overlay) w-64 rounded-lg border bg-popover p-3 text-small shadow-popover data-[state=delayed-open]:animate-fade-in data-[state=instant-open]:animate-fade-in">
             <PartCard part={p} hidden={hidden} isolated={isolated} kind={kind} open={open} />
           </TooltipPrimitive.Content>
         </TooltipPrimitive.Portal>

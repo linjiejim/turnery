@@ -4,8 +4,8 @@ import { t } from "@/lib/i18n"
 
 /**
  * A parameter: label, live value, slider and an exact number field.
- * The kit has no slider yet; this one uses the native range input tinted
- * with the accent, so keyboard and screen readers work out of the box.
+ * The native range input tinted with the accent, so keyboard and screen readers work out of the box.
+ * The kit's Slider (jim-uiux 1.8.0) came later; whether to switch is open (docs/DESIGN.md).
  */
 export function ParamSlider({
   label,

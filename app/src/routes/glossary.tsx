@@ -63,7 +63,7 @@ export function GlossaryPage() {
     setParams(next, { replace: true })
   }
   return (
-    <Page width="wide" className="mx-auto">
+    <Page width="wide">
       <PageHeader
         title={t("术语表", "Glossary")}
         info={t(

@@ -10,6 +10,7 @@ import type { CardDef } from "./types"
 
 const leader = (x1: number, y1: number, x2: number, y2: number) => <path d={`M ${x1} ${y1} L ${x2} ${y2}`} strokeWidth={0.75} strokeOpacity={0.55} />
 /** The sheet, and an opaque underlay so the shadows behind each object don't show through its translucent tones. */
+// design-allow: shading is darkness, so the figure keeps a light sheet in dark mode too (paper and ink swap)
 const paper = "fill-background dark:fill-foreground"
 const tone = (o: number) => ({ className: "fill-current", fillOpacity: o, stroke: "none" })
 
@@ -129,6 +130,7 @@ const card: CardDef = {
         )}
       >
         <rect x={0} y={0} width={320} height={292} rx={6} stroke="none" className={paper} />
+        {/* design-allow: the ink on that light sheet, background colour in dark mode */}
         <g className="text-foreground dark:text-background">
           <defs>
             <linearGradient id="card-643-side" x1="0" y1="0" x2="0" y2="1">

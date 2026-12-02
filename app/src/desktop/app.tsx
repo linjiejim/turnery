@@ -411,7 +411,7 @@ export function DesktopApp() {
               detailsIn={stepSlot}
             />
             {sheet && (
-              <div className="absolute inset-0 z-30 bg-background">
+              <div className="absolute inset-0 z-(--z-bench-cover) bg-background">
                 <DrawingSheet studio={studio} title={doc.name} />
               </div>
             )}
@@ -420,7 +420,7 @@ export function DesktopApp() {
           !loading && (snapshot?.project ? <ProjectStart name={snapshot.project.name} /> : <Welcome onSetup={() => setSetupOpen(true)} />)
         )}
         {/* Loading and recomputing sit at the top with the agent's banners, out of the model's way. */}
-        <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex flex-col items-center gap-2 pr-80 pl-16">
+        <div className="pointer-events-none absolute inset-x-0 top-3 z-(--z-bench-cover) flex flex-col items-center gap-2 pr-80 pl-16">
           {loading && <ModelLoading load={loading} visible={Boolean(doc?.path === loading.path && studio.display?.mesh)} onCancel={loading.cancellable ? () => void turnery.cancelLoad() : undefined} />}
           {doc && (
             <>

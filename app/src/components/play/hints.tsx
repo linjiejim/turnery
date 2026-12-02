@@ -18,7 +18,7 @@ export function CameraHeld() {
   )
   if (!held || !viewer) return null
   return (
-    <div data-transport className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 animate-fade-in items-center gap-1 rounded-full border bg-popover py-0.5 pl-3 pr-0.5 text-small shadow-popover">
+    <div data-transport className="absolute left-1/2 top-3 z-[2] flex -translate-x-1/2 animate-fade-in items-center gap-1 rounded-full border bg-popover py-0.5 pl-3 pr-0.5 text-small shadow-popover">
       <span className="whitespace-nowrap text-muted-foreground">{t("视角由你控制", "You have the camera")}</span>
       <Button size="sm" variant="ghost" className="rounded-full" onClick={() => void viewer.release()}>
         <Undo2 />

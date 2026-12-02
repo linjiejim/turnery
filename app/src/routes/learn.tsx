@@ -30,7 +30,7 @@ export function LearnPage() {
 
   const finished = ITEMS.filter((i) => itemDone(i, progress.done)).length
   return (
-    <Page width="wide" className="mx-auto">
+    <Page width="wide">
       <PageHeader
         title={t("学习", "Learn")}
         info={t(

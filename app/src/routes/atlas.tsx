@@ -47,7 +47,7 @@ export function AtlasPage() {
     setParams(next, { replace: true })
   }
   return (
-    <Page width="wide" className="mx-auto">
+    <Page width="wide">
       <PageHeader
         title={t("工具图鉴", "Command atlas")}
         info={t(

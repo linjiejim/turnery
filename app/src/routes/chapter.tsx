@@ -34,7 +34,7 @@ export function ChapterPage() {
 
   if (!chapter)
     return (
-      <Page width="narrow" className="mx-auto">
+      <Page width="narrow">
         <StateView
           kind="empty"
           title={t("没有这一章", "No such chapter")}
@@ -52,7 +52,7 @@ export function ChapterPage() {
   const finished = chapterDone(chapter, done)
   const last = stage.chapters[stage.chapters.length - 1] === chapter
   return (
-    <Page width="narrow" className="mx-auto pb-16">
+    <Page width="narrow" className="pb-16">
       <nav aria-label={t("所在位置", "Breadcrumb")} className="mb-3 flex flex-wrap items-center gap-x-1.5 text-small text-muted-foreground">
         <Link to={learnPath.home} className="hover:text-foreground">
           {t("学习", "Learn")}

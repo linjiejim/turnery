@@ -96,7 +96,7 @@ export function ViewTools({
   const rule = <div className="my-0.5 h-px w-5 bg-border" />
   return (
     <>
-      <div role="toolbar" aria-label={t("视图工具", "View tools")} aria-orientation="vertical" className="absolute top-3 left-3 z-10 flex flex-col items-center gap-1 rounded-md border bg-background/90 p-0.5">
+      <div role="toolbar" aria-label={t("视图工具", "View tools")} aria-orientation="vertical" className="absolute top-3 left-3 z-[2] flex flex-col items-center gap-1 rounded-md border bg-background/90 p-0.5">
         {notes && button("select", t("查看与选择", "View and select"), "V", <MousePointer2 />)}
         {notes && button("note", t("标注", "Note"), "C", <MessageSquarePlus />, t("标注：点面或边写备注", "Note: click a face or edge to leave a note"))}
         {sketch && button("box", t("框选标注", "Box note"), "R", <BoxSelect />, t("框选标注：拖出一个框，给框里的写备注", "Box note: drag a box and leave a note on what’s inside"))}
@@ -342,7 +342,7 @@ function ExportButton({ onExport, numbered }: { onExport: (o: ExportViewOptions)
 }
 
 /** A tool's panel, beside the tools column. */
-const PANEL = "absolute top-3 left-14 z-10 flex w-56 flex-col gap-2 rounded-md border bg-background/95 p-2.5 text-small shadow-popover"
+const PANEL = "absolute top-3 left-14 z-[2] flex w-56 flex-col gap-2 rounded-md border bg-background/95 p-2.5 text-small shadow-popover"
 
 function SectionPanel({ section, onChange, bbox }: { section: Section; onChange: (s: Section | null) => void; bbox: [V3, V3] }) {
   const i = AXIS_INDEX[section.axis]
