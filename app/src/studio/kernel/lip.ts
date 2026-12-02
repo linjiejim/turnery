@@ -1,19 +1,18 @@
 // A lid's inner lip, made by `split`'s `lip`: a ring that runs all the way round the inside of the other part's
 // opening at the cut (the cavity's outline, round the screw posts that meet the walls), `fit` in from it and
-// `w` thick, `h` into that part; and above the cut a 45° gusset from the opening's outline to the lip's inner
-// face, so the lip is one piece with the lid. (A ring `fit` inside the wall above it would touch nothing.)
-// The gusset's slope is 40° off the lip's direction and runs right up to the wall: printed upside down, a lid
-// has no ledge or strip to bridge; it's short, so on a lid that narrows above the cut it stays inside, and it's
-// trimmed to the whole part's outside all the same.
-import { basicFaceExtrusion, cast, getOC, makeFace, measureShapeVolumeProperties, Plane, Vector, type Edge, type Face, type Shape3D, type Wire } from "replicad"
+// `w` thick, `h` into that part; and above the cut a band from the opening's outline to the lip's inner face, so
+// the lip is one piece with the lid. (A ring `fit` inside the wall above it would touch nothing.)
+// The band's inner face slopes 40° off the lip's direction right up to the wall: printed upside down, a lid has
+// no ledge or strip to bridge. Whatever of the band would stand outside the part (a lid that narrows above the
+// cut) is left off; that goes by what touches the lip, not by a sealed outside, so a vented box keeps its band.
+import { basicFaceExtrusion, makeCompound, makeFace, Plane, Vector, type Edge, type Face, type Shape3D, type Wire } from "replicad"
 import { ta } from "../../lib/agent-lang"
 import { InputError } from "./errors"
 import { overlapVolume } from "./pieces"
-import { countOf, faceProps, facesOf } from "./topo"
+import { closest, TOUCH } from "./proximity"
+import { countOf, faceProps, facesOf, solidsOf } from "./topo"
 
 type V3 = [number, number, number]
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type OC = any
 
 export type LipSpec = { w: number; h: number; fit: number; chamfer: number }
 
@@ -54,44 +53,14 @@ function inset(w: Wire, d: number): Face | null {
   return null
 }
 
-/** Whether a closed wire is one circle (a screw hole), by its area against its length. */
-function circular(w: Wire, area: number): boolean {
-  if (!w.edges.every((e) => e.geomType === "CIRCLE")) return false
+/** Round holes up to this across are a screw's or a pin's (an M5 heat-set insert is ⌀6.4, an M6 clearance hole ⌀6.6). */
+const SCREW_D = 8
+
+/** Whether a closed wire is a screw or pin hole: one circle (by its area against its length), no wider than SCREW_D. */
+function screwHole(w: Wire, area: number): boolean {
+  if (area > Math.PI * (SCREW_D / 2) ** 2 || !w.edges.every((e) => e.geomType === "CIRCLE")) return false
   const length = w.edges.reduce((sum, e) => sum + e.length, 0)
   return Math.abs((length * length) / (4 * Math.PI) - area) < 0.01 * area
-}
-
-/** The solid inside `body`'s outer skin (its inner voids filled), or null when it has none to tell apart. */
-export function filledOutside(body: Shape3D): Shape3D | null {
-  const oc: OC = getOC()
-  const ex = new oc.TopExp_Explorer(body.wrapped, oc.TopAbs_ShapeEnum.TopAbs_SHELL, oc.TopAbs_ShapeEnum.TopAbs_SHAPE)
-  let best: Shape3D | null = null
-  let bestVolume = 0
-  try {
-    for (; ex.More(); ex.Next()) {
-      const make = new oc.BRepBuilderAPI_MakeSolid(oc.TopoDS.Shell(ex.Current()))
-      try {
-        if (!make.IsDone()) continue
-        const solid = cast(make.Solid()) as Shape3D
-        const v = Math.abs(measureShapeVolumeProperties(solid).volume)
-        if (v > bestVolume) {
-          best?.delete()
-          best = solid
-          bestVolume = v
-        } else solid.delete()
-      } finally {
-        make.delete()
-      }
-    }
-  } finally {
-    ex.delete()
-  }
-  if (best && measureShapeVolumeProperties(best).volume < 0) {
-    const flipped = cast(best.wrapped.Reversed()) as Shape3D
-    best.delete()
-    best = flipped
-  }
-  return best
 }
 
 /** The face inside a closed planar wire, grown by `d` (null: it won't offset). */
@@ -156,15 +125,15 @@ export function addLip(holder: Shape3D, other: Shape3D, otherName: string, whole
   }
   cut.forEach((f) => f.delete())
   // Screw holes crossing the cut are holes too. The openings: the biggest hole, and any other big one that isn't
-  // a plain circle (two compartments side by side); a round hole next to a cavity is a screw's.
+  // a screw's or a pin's (two compartments side by side, round or not).
   const biggest = Math.max(0, ...holes.map((x) => x.area))
-  const openings = holes.filter((x) => x.area === biggest || (x.area >= 0.1 * biggest && !circular(x.wire, x.area)))
+  const openings = holes.filter((x) => x.area === biggest || (x.area >= 0.1 * biggest && !screwHole(x.wire, x.area)))
   holes.filter((x) => !openings.includes(x)).forEach((x) => x.wire.delete())
   if (!openings.length)
     throw new InputError(
       ta(
-        `切面上「${otherName}」没有开口：内止口是给盒子、外壳这类拆开后有内腔的件用的`,
-        `“${otherName}” has no opening at the cut: an inner lip is for boxes and enclosures, parts with a cavity`,
+        `切面上「${otherName}」没有开口：内止口是给盒子、外壳这类拆开后有内腔的件用的；开口要被墙整圈围住，穿过切面的侧壁开口（USB 口之类）放到拆件之后再开`,
+        `“${otherName}” has no opening at the cut: an inner lip is for boxes and enclosures, parts with a cavity. The opening has to be walled all round: cut side openings that cross the parting plane (a USB port, say) after the split`,
       ),
     )
   // The gusset: from the lip's inner face out to the wall at 40° (steeper than the 45° a printer manages).
@@ -173,7 +142,6 @@ export function addLip(holder: Shape3D, other: Shape3D, otherName: string, whole
   const rise = (width / Math.tan((slope * Math.PI) / 180)) * 1.02
   const down = new Vector(mul(into, h))
   const up = new Vector(mul(into, -rise))
-  const outside = filledOutside(whole)
   let body = holder
   const pieces: Shape3D[] = []
   try {
@@ -229,8 +197,23 @@ export function addLip(holder: Shape3D, other: Shape3D, otherName: string, whole
         topPlane.delete()
         innerWire.delete()
       }
-      if (outside) {
-        const trimmed = gusset.intersect(outside) as Shape3D
+      // Of the band, what's outside the part is the bit in the cavity, which touches the lip, and whatever pokes
+      // out through a lid that narrows above the cut, which doesn't: that goes.
+      const stray = gusset.cut(whole) as Shape3D
+      const loose = solidsOf(stray).filter((s) => {
+        const c = closest(s, ring)
+        if (c && c.d < TOUCH) {
+          s.delete()
+          return false
+        }
+        return true
+      })
+      stray.delete()
+      if (loose.length) {
+        const away = makeCompound(loose) as Shape3D
+        const trimmed = gusset.cut(away) as Shape3D
+        loose.forEach((s) => s.delete())
+        away.delete()
         gusset.delete()
         gusset = trimmed
       }
@@ -255,7 +238,6 @@ export function addLip(holder: Shape3D, other: Shape3D, otherName: string, whole
   } finally {
     openings.forEach((x) => x.wire.delete())
     pieces.forEach((p) => p.delete())
-    outside?.delete()
     down.delete()
     up.delete()
   }

@@ -7,8 +7,7 @@ import type { Tree } from "@/studio/dsl"
 import { toBuild123d } from "@/studio/codegen"
 import { Kernel } from "@/studio/kernel/build"
 import { initNodeKernel } from "@/studio/kernel/node"
-import { makeCylinder, measureShapeVolumeProperties, type Shape3D } from "replicad"
-import { filledOutside } from "@/studio/kernel/lip"
+import { cast, getOC, makeCylinder, measureShapeVolumeProperties, type Shape3D } from "replicad"
 import { overlapVolume } from "@/studio/kernel/pieces"
 import { analyzeSeams } from "@/studio/kernel/seams"
 import { solidsOf } from "@/studio/kernel/topo"
@@ -42,6 +41,32 @@ function box(lip: Record<string, unknown> | undefined, extra: { solid?: boolean;
       { id: "parting", op: "split", by: { plane: "XY", offset: "zs" }, parts: ["底盒", "盖子"], ...(lip ? { lip } : {}) },
     ],
   }
+}
+
+/** The solid inside a sealed body's outer skin (its cavity filled): what "outside the part" means for a closed box. */
+function filledOutside(body: Shape3D): Shape3D {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const oc: any = getOC()
+  const ex = new oc.TopExp_Explorer(body.wrapped, oc.TopAbs_ShapeEnum.TopAbs_SHELL, oc.TopAbs_ShapeEnum.TopAbs_SHAPE)
+  let best: Shape3D | null = null
+  for (; ex.More(); ex.Next()) {
+    const current = ex.Current()
+    const shell = oc.TopoDS.Shell(current)
+    const make = new oc.BRepBuilderAPI_MakeSolid(shell)
+    const solid = cast(make.Solid()) as Shape3D
+    ;[current, shell, make].forEach((x) => x.delete())
+    if (!best || Math.abs(measureShapeVolumeProperties(solid).volume) > Math.abs(measureShapeVolumeProperties(best).volume)) {
+      best?.delete()
+      best = solid
+    } else solid.delete()
+  }
+  ex.delete()
+  if (measureShapeVolumeProperties(best!).volume < 0) {
+    const flipped = cast(best!.wrapped.Reversed()) as Shape3D
+    best!.delete()
+    return flipped
+  }
+  return best!
 }
 
 const parts = (k: Kernel) => (k as unknown as { lastBuilt(i: number): { parts: { name: string; body: never }[] } }).lastBuilt(Infinity).parts
@@ -121,7 +146,7 @@ describe("turnery: a lid's inner lip from split", () => {
       ]
       k.rebuild({ params: {}, features })
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const whole = filledOutside((k as any).lastBuilt(Infinity).body)!
+      const whole = filledOutside((k as any).lastBuilt(Infinity).body)
       const rep = k.rebuild({ params: {}, features: [...features, { id: "parting", op: "split", by: { plane: "XY", offset: 4 }, parts: ["底盒", "盖子"], lip: {} }] })
       expect(rep.features.at(-1)!.state, rep.features.at(-1)!.message).toBe("ok")
       // Whatever of the lid lies outside the whole part's outside: none (the lip hangs inside the cavity).
@@ -161,18 +186,108 @@ describe("turnery: a lid's inner lip from split", () => {
     }
   }, 60_000)
 
+  it("keeps the lip joined on a box with a vent cut before the split", () => {
+    const k = new Kernel()
+    try {
+      // The vent joins the cavity to the outside: there's no sealed outside to go by.
+      const tree = box({})
+      const vented: Tree = {
+        ...tree,
+        features: [
+          ...tree.features.slice(0, -1),
+          { id: "sv", op: "sketch", on: { plane: "XY", offset: "H" }, shapes: [{ type: "rect", w: 30, h: 3 }] },
+          { id: "vent", op: "extrude", sketch: "sv", distance: "t", direction: "reverse", mode: "cut" },
+          tree.features.at(-1)!,
+        ],
+      }
+      const split = k.rebuild(vented).features.at(-1)!
+      expect(split.state, split.message).toBe("ok")
+      expect(split.warnings ?? []).toEqual([])
+      expect(solidsOf(parts(k)[1].body).length).toBe(1)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("joins each lip to its own lid when one split cuts two separate bodies", () => {
+    const k = new Kernel()
+    try {
+      // A small box and a bigger solid block beside it, from one sketch.
+      const rep = k.rebuild({
+        params: {},
+        features: [
+          { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 30, h: 20, center: [-30, 0] }, { type: "rect", w: 50, h: 40, center: [20, 0] }] },
+          { id: "body", op: "extrude", sketch: "s", distance: 20 },
+          { id: "sc", op: "sketch", on: { plane: "XY", offset: 2 }, shapes: [{ type: "rect", w: 26, h: 16, center: [-30, 0] }] },
+          { id: "cav", op: "extrude", sketch: "sc", distance: 16, mode: "cut" },
+          { id: "parting", op: "split", by: { plane: "XY", offset: 14 }, parts: ["底盒", "盖子"], lip: {} },
+        ],
+      })
+      const split = rep.features.at(-1)!
+      expect(split.state, split.message).toBe("ok")
+      expect(split.warnings ?? []).toEqual([])
+      // The small box's lid and the block's top: two, as before the lip.
+      expect(solidsOf(parts(k)[1].body).length).toBe(2)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("puts a lip in every round compartment, not just the biggest", () => {
+    const k = new Kernel()
+    try {
+      const rep = k.rebuild({
+        params: {},
+        features: [
+          { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 40, h: 24, r: 4 }] },
+          { id: "body", op: "extrude", sketch: "s", distance: 20 },
+          { id: "sc", op: "sketch", on: { plane: "XY", offset: 2 }, shapes: [{ type: "circle", d: 16, center: [-9, 0] }, { type: "circle", d: 12, center: [10, 0] }] },
+          { id: "cav", op: "extrude", sketch: "sc", distance: 16, mode: "cut" },
+          { id: "parting", op: "split", by: { plane: "XY", offset: 14 }, parts: ["底盒", "盖子"], lip: {} },
+        ],
+      })
+      const split = rep.features.at(-1)!
+      expect(split.state, split.message).toBe("ok")
+      expect(split.summary).toMatch(/2 个开口/)
+      // Just inside the ⌀12 compartment's wall, below the cut: the lip.
+      const probe = makeCylinder(0.3, 1, [10 + 6 - 0.2 - 0.6, 0, 12], [0, 0, 1])
+      expect(overlapVolume(parts(k)[1].body, probe)).toBeGreaterThan(0.2)
+      probe.delete()
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
   it("exports the lip to build123d, not a flat joint", () => {
     // Run against build123d 0.13 by hand: the exported lid and base come out at the kernel's volumes, one solid each.
     const code = toBuild123d(box({ fit: "fit" }))
     expect(code).toMatch(/def inner_lip\(holder, other, whole, plane, into, w, h, fit, lead\):/)
     expect(code).toContain(`parts["盖子"] = inner_lip(parts["盖子"], parts["底盒"], part, split_plane, -split_plane.z_dir, 1.2, 3, fit, 0.4)`)
     expect(toBuild123d(box({ part: "底盒", w: 1.5 }))).toContain(`parts["底盒"] = inner_lip(parts["底盒"], parts["盖子"], part, split_plane, split_plane.z_dir, 1.5, 3, 0.2, 0.4)`)
+    // fit 0 is the opening's own outline, as in the kernel (offsetting by 0 doesn't make a smaller face).
+    expect(code).toMatch(/if smaller and d <= 1e-9:\n\s+return Face\(wire\)/)
+    // A parameter can't take the helper's name.
+    const named = toBuild123d({ ...box({}), params: { ...box({}).params, inner_lip: 2 } })
+    expect(named).not.toMatch(/^inner_lip = /m)
+    expect(named).toMatch(/inner_lip.*不能用作 Python 变量名|inner_lip.*can't be a Python variable name/)
   })
 
   it("says why when there's no opening, or the lead-in can't fit", () => {
     const k = new Kernel()
     try {
       expect(k.rebuild(box({}, { solid: true })).features.at(-1)!.message).toMatch(/没有开口/)
+      // A USB slot through the wall across the cut opens the cavity to the outside: no walled opening left.
+      const tree = box({})
+      const slot: Tree = {
+        ...tree,
+        features: [
+          ...tree.features.slice(0, -1),
+          { id: "su", op: "sketch", on: { plane: "XZ" }, shapes: [{ type: "rect", w: 9, h: 4, center: [0, 16] }] },
+          { id: "usb", op: "extrude", sketch: "su", distance: 30, mode: "cut" },
+          tree.features.at(-1)!,
+        ],
+      }
+      expect(k.rebuild(slot).features.at(-1)!.message).toMatch(/没有开口.*放到拆件之后再开/)
       expect(k.rebuild(box({ chamfer: 0.8 })).features.at(-1)!.message).toMatch(/导入倒角要小于止口厚度的一半/)
       expect(k.rebuild(box({ part: "侧板" })).features.at(-1)!.message).toMatch(/lip 的 part 要写「底盒」或「盖子」/)
     } finally {
