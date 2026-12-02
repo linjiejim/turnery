@@ -59,6 +59,23 @@ describe("turnery: printability checks", () => {
     expect(res.text).toMatch(/✗ strict[^\n]*最大 45°/)
   }, 60_000)
 
+  it("a 90° countersink printed mouth down needs no support; a 120° one does", async () => {
+    const run = await part()
+    await run("sketch", { id: "s", on: { plane: "XY" }, shapes: [{ type: "rect", w: 40, h: 20 }] })
+    await run("extrude", { id: "plate", sketch: "s", distance: 4 })
+    // Flipped over (the top on the bed), the countersinks open downward: their cones are the only slopes facing down.
+    // Their mesh facets tilt more than the cone (45.7° for M3); the surface itself is at 45°.
+    const top = { plane: "XY", face: { normal: "+Z", extreme: "+Z" } }
+    await run("hole", { id: "m3", on: top, at: [[-12, 0], [12, 0]], standard: { size: "M3", head: "csink" } })
+    const FLIPPED = [{ id: "oh", said: "翻过来打不要支撑", kind: "overhang", up: "-Z" }]
+    let res = await run("check", { items: FLIPPED })
+    expect(res.text).toMatch(/✓ oh[^\n]*不需要支撑/)
+    // A 120° countersink is a 60° overhang: still flagged.
+    await run("hole", { id: "wide", on: top, at: [[0, 0]], d: 3.4, csink: { d: 9, angle: 120 } })
+    res = await run("check", { items: FLIPPED })
+    expect(res.text).toMatch(/✗ oh[^\n]*需要支撑[^\n]*最大 60°/)
+  })
+
   it("finds the thinnest wall, per part, and says which part", async () => {
     const run = await part()
     await run("set_params", { set: { t: 2 } })
