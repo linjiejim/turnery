@@ -8,15 +8,14 @@
 //                                                  feed for an ad hoc zip would only make it download and refuse it
 //   Turnery-<version>-from-<prev>-mac-<arch>.delta a delta from the previous release (only with --delta-from)
 //
-// Each bundle is signed and notarized by default, when four credentials are set:
-// DEVELOPER_ID_APPLICATION (the full name of the Developer ID Application certificate in the keychain),
-// APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID (for notarytool). scripts/macos-sign.mjs signs
-// the app with the hardened runtime and entitlements, notarizes it in a temporary zip, staples the app
-// and checks it with spctl, then signs, notarizes, staples and checks the dmg; the zip this script ships
-// is made from the stapled app. Without the credentials the release stops before it clears
-// release/upload/, and says which ones are missing. --allow-adhoc makes an unsigned, unnotarized test
-// build instead (warned about, no feed); --keep-signature trusts a team signature and notarization made
-// earlier.
+// Each bundle is signed and notarized by default, when the signing credentials are set (the certificate's
+// name and team, and an App Store Connect API key or an Apple ID for notarytool: src/update/signing.ts).
+// scripts/macos-sign.mjs signs every Mach-O in the App under the hardened runtime, then the dmg is signed,
+// notarized (Apple's ticket covers the App inside), stapled and judged by Gatekeeper together with the App.
+// The App itself isn't stapled, so the copy in the dmg, in the zip and on users' Macs is the same, byte for
+// byte. Without the credentials the release stops before it clears release/upload/, and says which ones
+// are missing. --allow-adhoc makes an unsigned, unnotarized test build instead (warned about, no feed);
+// --keep-signature trusts a team signature and notarization made earlier.
 //
 // The update key: env TURNERY_UPDATE_KEY (the PEM itself, as in CI) or --key <file>. Without one
 // the manifest isn't written. The manifest is checked against the public key built into the
@@ -33,7 +32,7 @@
 // --delta-from <dir>: the previous release's bundles, laid out like release/ (mac-arm64/Turnery.app,
 // mac/Turnery.app). For each architecture found there, a Sparkle delta from that bundle to this one goes
 // into the feed (scripts/binary-delta.mjs), unless it comes out larger than half the zip. Both bundles
-// must be the ones that ship, so this goes with --keep-signature. A new bundle the previous one's
+// must be the ones that ship, so this goes with a team signature (signed here, or --keep-signature). A new bundle the previous one's
 // designated requirement rejects stops the release (installed copies would refuse the zip too); a delta
 // that can't be made or doesn't check out is only left out (the feed offers the zip alone), with the reason.
 //
@@ -50,7 +49,7 @@ import { assetFor, parseManifest, signAsset } from "../src/update/manifest.ts"
 import { UPDATE_PUBLIC_KEY } from "../src/update/public-key.ts"
 import { planSigning } from "../src/update/signing.ts"
 import { checkPair, createDelta } from "./binary-delta.mjs"
-import { signAndNotarizeApp, signAndNotarizeDmg } from "./macos-sign.mjs"
+import { notarizeDmg, signApp } from "./macos-sign.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"))
@@ -67,7 +66,6 @@ const notes = notesFile ? readFileSync(notesFile, "utf8").trim() : ""
 const keepSignature = process.argv.includes("--keep-signature")
 const allowAdhoc = process.argv.includes("--allow-adhoc")
 const deltaFrom = arg("--delta-from")
-if (deltaFrom && !keepSignature) throw new Error("--delta-from 要和 --keep-signature 一起用：增量包必须从发布出去的那两个签过名的包生成")
 if (keepSignature && !key) throw new Error("--keep-signature 要带更新密钥（--key 或 TURNERY_UPDATE_KEY）：zip 换了，turnery-update.json 也得重新签，不然 ad hoc 的老版本更新时对不上")
 if (keepSignature && allowAdhoc) console.warn("--keep-signature 优先于 --allow-adhoc：保留已有团队签名，不重签也不公证")
 const pubDate = new Date().toISOString()
@@ -75,6 +73,7 @@ const pubDate = new Date().toISOString()
 // Decide before clearing release/upload/: a refusal must leave the previous run's files alone.
 const plan = planSigning({ env: process.env, keepSignature, allowAdhoc })
 if (plan.mode === "refuse") throw new Error(plan.error)
+if (deltaFrom && plan.mode !== "keep" && plan.mode !== "team") throw new Error("--delta-from 只给团队签名的包用（签名凭据齐备，或 --keep-signature）：增量包必须从发布出去的签名包生成")
 if (plan.mode === "adhoc") {
   console.warn(plan.warning)
   if (process.env.GITHUB_ACTIONS) for (const line of plan.warning.split("\n")) console.warn(`::warning::${line}`)
@@ -100,6 +99,7 @@ if (!builds.length) throw new Error("release/ 里没有 Turnery.app：先运行 
 const platforms = {}
 for (const { arch, dir } of builds) {
   const app = path.join(root, "release", dir, "Turnery.app")
+  let identity
   const plistVersion = plist(app, "CFBundleShortVersionString")
   if (plistVersion !== version) throw new Error(`${dir}/Turnery.app 是 ${plistVersion}，package.json 是 ${version}：重新打包`)
 
@@ -107,7 +107,7 @@ for (const { arch, dir } of builds) {
     if (!teamSigned(codesignInfo(app))) throw new Error(`${dir}/Turnery.app 没有团队签名，不能 --keep-signature`)
     sh("/usr/bin/codesign", ["--verify", "--deep", "--strict", app])
   } else if (plan.mode === "team") {
-    signAndNotarizeApp(app, plan)
+    identity = await signApp(app, plan)
   } else {
     sh("/usr/bin/codesign", ["--force", "--deep", "--sign", "-", app])
     sh("/usr/bin/codesign", ["--verify", "--deep", "--strict", app])
@@ -122,7 +122,7 @@ for (const { arch, dir } of builds) {
   symlinkSync("/Applications", path.join(stage, "Applications"))
   sh("/usr/bin/hdiutil", ["create", "-volname", `Turnery ${version}`, "-srcfolder", stage, "-ov", "-format", "UDZO", dmg])
   rmSync(stage, { recursive: true, force: true })
-  if (plan.mode === "team") signAndNotarizeDmg(dmg, plan)
+  if (plan.mode === "team") notarizeDmg(dmg, app, plan, identity)
 
   const platform = `darwin-${arch}`
   const asset = { sha256: sha256(zip), size: statSync(zip).size }
