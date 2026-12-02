@@ -468,13 +468,31 @@ export class Viewer {
   fit(what: THREE.Object3D | THREE.Box3, opts: { view?: ViewName; padding?: number; animate?: boolean; dir?: THREE.Vector3 } = {}) {
     const box = what instanceof THREE.Box3 ? what : new THREE.Box3().setFromObject(what)
     if (box.isEmpty()) return Promise.resolve()
-    const sphere = box.getBoundingSphere(new THREE.Sphere())
-    const vfov = THREE.MathUtils.degToRad(this.camera.fov)
-    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect)
-    const dist = (sphere.radius * (opts.padding ?? 1.2)) / Math.sin(Math.min(vfov, hfov) / 2)
-    const dir = opts.dir?.clone().normalize() ?? (opts.view ? VIEW_DIRS[opts.view] : this.camera.position.clone().sub(this.controls.target).normalize())
-    const pos = dir.clone().multiplyScalar(dist).add(sphere.center)
-    return this.flyTo(pos, sphere.center.clone(), opts.animate === false ? 0 : 800)
+    const dir = opts.dir ?? (opts.view ? VIEW_DIRS[opts.view] : this.camera.position.clone().sub(this.controls.target))
+    const { pos, target } = framing(box, dir, this.camera, opts.padding)
+    return this.flyTo(pos, target, opts.animate === false ? 0 : 800)
+  }
+
+  /** What the home button frames, when the page says (`setHome`); otherwise everything shown in `content`. */
+  private homeBox: (() => THREE.Box3 | null) | null = null
+
+  /** For pages that know better what is shown (parts hidden, pulled apart, moved): what home frames. Returns the undo. */
+  setHome(box: () => THREE.Box3 | null) {
+    this.homeBox = box
+    return () => {
+      if (this.homeBox === box) this.homeBox = null
+    }
+  }
+
+  /**
+   * The home button: back to the isometric view, centred on and framing what is shown, however far the view
+   * was panned or zoomed. With nothing shown, centred on the world origin at the current distance.
+   */
+  home(opts: { animate?: boolean } = {}) {
+    const box = this.homeBox?.() ?? shownBounds(this.content)
+    const finite = box && [box.min, box.max].every((p) => Number.isFinite(p.x + p.y + p.z))
+    if (box && finite && !box.isEmpty()) return this.fit(box, { view: "iso", animate: opts.animate })
+    return this.setView("iso", { target: new THREE.Vector3(), animate: opts.animate })
   }
 
   // ---------------------------------------------------------------- picking
@@ -540,6 +558,36 @@ export class Viewer {
 
 const _v = new THREE.Vector3()
 const _w = new THREE.Vector3()
+
+/** Where to stand to frame a box from a direction: looking at its centre, far enough back for its bounding sphere (padded) to fit. */
+export function framing(box: THREE.Box3, dir: THREE.Vector3, camera: { fov: number; aspect: number }, padding = 1.2) {
+  const sphere = box.getBoundingSphere(new THREE.Sphere())
+  const vfov = THREE.MathUtils.degToRad(camera.fov)
+  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect)
+  const dist = (sphere.radius * padding) / Math.sin(Math.min(vfov, hfov) / 2)
+  return { pos: dir.clone().normalize().multiplyScalar(dist).add(sphere.center), target: sphere.center.clone() }
+}
+
+/** The box round what is shown under `root`: hidden objects, and everything under them, are left out. */
+export function shownBounds(root: THREE.Object3D) {
+  const out = new THREE.Box3()
+  const b = new THREE.Box3()
+  root.updateWorldMatrix(true, true)
+  root.traverseVisible((o) => {
+    const own = o as THREE.Object3D & { geometry?: THREE.BufferGeometry; boundingBox?: THREE.Box3 | null; computeBoundingBox?: () => void }
+    if (!own.geometry) return
+    // Instanced and skinned meshes keep a box of their own (every instance, the pose); the rest use their geometry's.
+    if (own.computeBoundingBox && "boundingBox" in own) {
+      own.computeBoundingBox()
+      b.copy(own.boundingBox!)
+    } else {
+      if (!own.geometry.boundingBox) own.geometry.computeBoundingBox()
+      b.copy(own.geometry.boundingBox!)
+    }
+    if (!b.isEmpty()) out.union(b.applyMatrix4(o.matrixWorld))
+  })
+  return out
+}
 
 /**
  * Dispose geometries and drop HTML labels under `root`. Materials belong to the
