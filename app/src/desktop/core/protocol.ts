@@ -175,8 +175,8 @@ export type EngineEvent =
   | { type: "pick"; request: PickRequest | null }
   | { type: "show"; request: ShowRequest }
 
-/** `cancelled`: the person stopped it (cancelled loading the part, or opened another): nothing to report. */
-export type CommandResult = { ok: boolean; text: string; images?: string[]; cancelled?: boolean }
+/** `cancelled`: the person stopped it (cancelled loading the part, or opened another): nothing to report. `path`: actual file written by `export`. */
+export type CommandResult = { ok: boolean; text: string; images?: string[]; cancelled?: boolean; path?: string }
 
 /** Context of a command: who runs it and on which part. */
 export type CallContext = { actor: Actor; part?: string; session?: string; cwd?: string }
@@ -267,8 +267,10 @@ export interface TurneryBridge {
   /** File dialog for something to put in an assembly: a part or assembly file, or a STEP. */
   pickFile(kind: "part" | "step"): Promise<string | null>
   reveal(path: string): Promise<void>
-  /** Save dialog, then export the current part. */
+  /** Save dialog (defaulting to exports/), then export the current part. */
   exportPart(format: ExportFormat): Promise<void>
+  /** Export the current part as 3MF into exports/ and open it in the local slicer. */
+  openInSlicer(): Promise<void>
   agentSetup(): Promise<AgentSetup>
   copy(text: string): Promise<void>
   /** A menu item or the dock asked for something. */

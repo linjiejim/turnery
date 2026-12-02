@@ -35,8 +35,26 @@ export const isAssemblyFile = (name: string) => asmExtOf(name) !== null
 export const baseName = (p: string) => p.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? p
 export const dirName = (p: string) => p.replace(/[\\/]+$/, "").replace(/[\\/][^\\/]*$/, "") || "/"
 export const stripEnding = (name: string) => name.replace(/\.(turnery|arbor)-asm\.json$|\.(turnery|arbor)\.json$|\.params\.json$/, "")
+export const EXPORTS_DIR = "exports"
 const join = (dir: string, name: string) => `${dir.replace(/[\\/]+$/, "")}/${name}`
-const skip = (name: string) => name.startsWith(".") || name === "node_modules"
+const skip = (name: string) => name.startsWith(".") || name === "node_modules" || name === EXPORTS_DIR
+
+/** Where exported files land by default: `<project>/exports` when inside a project, else `<docDir>/exports`. */
+export function exportDirFor(docPath: string, projectRoot?: string | null) {
+  const base = projectRoot && inside(projectRoot, docPath) ? projectRoot : dirName(docPath)
+  return join(base, EXPORTS_DIR)
+}
+
+/** Default output path for an exported model, BOM or picture inside `exports/`. */
+export function defaultExportPath(
+  docPath: string,
+  docName: string,
+  format: "step" | "stl" | "3mf" | "py" | "json" | "bom" | "png" | "svg",
+  projectRoot?: string | null,
+) {
+  const file = format === "bom" ? `${docName}-bom.md` : `${docName}.${format}`
+  return join(exportDirFor(docPath, projectRoot), file)
+}
 
 /** `path` is `root` or inside it. */
 export function inside(root: string, path: string) {

@@ -3,19 +3,20 @@
 // endpoint the MCP server and CLI talk to, and the windows that show it all.
 import "../lang-boot"
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, protocol, shell, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type OpenDialogOptions, type SaveDialogOptions } from "electron"
-import { copyFileSync, existsSync, mkdirSync, realpathSync, statSync, writeFileSync } from "node:fs"
+import { copyFileSync, existsSync, mkdirSync, realpathSync, rmdirSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { normalizePartPath, type Screen } from "../../../app/src/desktop/core/engine"
-import { inside } from "../../../app/src/desktop/core/project"
+import { exportDirFor, inside } from "../../../app/src/desktop/core/project"
 import { PART_EXT, PRODUCT, type CallContext, type ExportFormat, type KernelCall, type LookRequest, type MenuAction, type PickInfo, type RecentProject, type Snapshot } from "../../../app/src/desktop/core/protocol"
 import { addRecentProject, adoptLegacyHome, clearEngineInfo, HOME, PROJECTS_DIR, projectStamp, readRecent, readRecentProjects, readSettings, writeAppInfo, writeEngineInfo, writeSettings } from "../engine/home"
 import { startEngine } from "../engine/host"
+import { detectInstalledSlicers, openExportedFile, preferredSlicer } from "../engine/slicer"
 import { currentLang, setLang, tm } from "./lang"
 import { SITE_URL } from "../../../app/src/lib/site"
 import { learnPath } from "../../../app/src/lib/learn-paths"
-import { agentLang, setAgentLang } from "../../../app/src/lib/agent-lang"
+import { agentLang, setAgentLang, ta } from "../../../app/src/lib/agent-lang"
 import { serveEngine } from "../engine/rpc"
 import { agentSetup } from "./setup"
 import { wireAssistant } from "./assistant"
@@ -100,7 +101,17 @@ let lookSeq = 0
 function newWorkspace(): Workspace {
   const ws = { id: ++wsSeq, win: null, ready: Promise.resolve(), markReady: () => {}, looks: new Map(), focusedAt: Date.now(), agentAt: 0 } as unknown as Workspace
   const screen: Screen = { look: (req) => lookIn(ws, req) }
-  const { engine, kernel } = startEngine({ distDir, screen: () => screen })
+  const { engine, kernel } = startEngine({
+    distDir,
+    screen: () => screen,
+    openFile: (file, opts) =>
+      headless
+        ? Promise.resolve({
+            ok: false,
+            reason: ta("当前是无窗口模式（--headless），不会自动打开外部软件", "Running in headless mode (--headless): external apps are not opened"),
+          })
+        : openExportedFile(file, opts),
+  })
   ws.engine = engine
   ws.kernel = kernel
   let lastRoot: string | null = null
@@ -484,20 +495,56 @@ async function openPartDialog(ws: Workspace | null) {
 
 const EXPORT_NAMES = (): Record<ExportFormat, string> => ({ step: "STEP", stl: "STL", "3mf": "3MF", py: tm("build123d 代码", "build123d code"), json: tm("特征树 JSON", "feature tree JSON") })
 
+const dropEmptyDir = (dir: string, created: boolean) => {
+  if (!created) return
+  try {
+    rmdirSync(dir)
+  } catch {
+    /* non-empty or already removed */
+  }
+}
+
 async function exportDialog(ws: Workspace | null, format: ExportFormat) {
   const doc = ws?.engine.docState()
   if (!ws || !doc) return
+  const dir = exportDirFor(doc.path, ws.engine.projectRoot)
+  const created = !existsSync(dir)
+  if (created) mkdirSync(dir, { recursive: true })
   const res = await saveDialog(ws, {
     title: tm(`导出 ${EXPORT_NAMES()[format]}`, `Export ${EXPORT_NAMES()[format]}`),
-    defaultPath: path.join(path.dirname(doc.path), `${doc.name}${format === "json" ? "-export" : ""}.${format}`),
+    defaultPath: path.join(dir, `${doc.name}.${format}`),
   })
-  if (res.canceled || !res.filePath) return
+  if (res.canceled || !res.filePath) {
+    dropEmptyDir(dir, created)
+    return
+  }
+  if (!inside(dir, res.filePath)) dropEmptyDir(dir, created)
   const out = await ws.engine.run("export", { path: res.filePath, format }, userCtx(doc.path))
   if (!out.ok) void dialog.showMessageBox({ type: "warning", message: tm("导出失败", "Export failed"), detail: out.text })
-  else shell.showItemInFolder(res.filePath)
+  else shell.showItemInFolder(out.path ?? res.filePath)
 }
 
-/** A picture or line drawing of the view (「导出视图」): saved where the person says, next to the open file by default. */
+/** Export the current part as 3MF into exports/ and open it in the user's slicer. */
+async function exportAndOpenSlicer(ws: Workspace | null) {
+  const doc = ws?.engine.docState()
+  if (!ws || !doc) return
+  const out = await ws.engine.run("export", { format: "3mf" }, userCtx(doc.path))
+  if (!out.ok || !out.path) {
+    void dialog.showMessageBox({ type: "warning", message: tm("导出失败", "Export failed"), detail: out.text })
+    return
+  }
+  const opened = await openExportedFile(out.path, { format: "3mf" })
+  if (!opened.ok) {
+    void dialog.showMessageBox({
+      type: "warning",
+      message: tm("已导出 3MF，但没能打开切片软件", "Exported 3MF, but couldn’t open a slicer"),
+      detail: `${opened.reason}\n\n${out.path}`,
+    })
+    shell.showItemInFolder(out.path)
+  }
+}
+
+/** A picture or line drawing of the view (「导出视图」): saved where the person says, under exports/ by default. */
 async function saveFigureDialog(ws: Workspace | null, figure: { format: "png" | "svg"; data: string }) {
   // Only what the window makes: a PNG data URL or SVG text.
   const PNG = "data:image/png;base64,"
@@ -505,13 +552,20 @@ async function saveFigureDialog(ws: Workspace | null, figure: { format: "png" | 
   if (figure.format === "png" && !figure.data.startsWith(PNG)) return null
   const doc = ws?.engine.docState()
   const png = figure.format === "png"
+  const dir = doc ? exportDirFor(doc.path, ws?.engine.projectRoot) : app.getPath("documents")
+  const created = Boolean(doc) && !existsSync(dir)
+  if (created) mkdirSync(dir, { recursive: true })
   const res = await saveDialog(ws, {
     title: png ? tm("导出视图图片", "Export a picture of the view") : tm("导出线稿", "Export a line drawing"),
-    defaultPath: path.join(doc ? path.dirname(doc.path) : app.getPath("documents"), `${doc?.name ?? PRODUCT}-${png ? tm("视图", "view") : tm("线稿", "drawing")}.${figure.format}`),
+    defaultPath: path.join(dir, `${doc?.name ?? PRODUCT}-${png ? tm("视图", "view") : tm("线稿", "drawing")}.${figure.format}`),
     filters: [{ name: png ? tm("PNG 图片", "PNG image") : tm("SVG 线稿", "SVG line drawing"), extensions: [figure.format] }],
     properties: ["createDirectory", "showOverwriteConfirmation"],
   })
-  if (res.canceled || !res.filePath) return null
+  if (res.canceled || !res.filePath) {
+    dropEmptyDir(dir, created)
+    return null
+  }
+  if (!inside(dir, res.filePath)) dropEmptyDir(dir, created)
   writeFileSync(res.filePath, png ? Buffer.from(figure.data.slice(PNG.length), "base64") : figure.data)
   shell.showItemInFolder(res.filePath)
   return res.filePath
@@ -572,8 +626,10 @@ function refreshMenu() {
   const paths = readRecent()
     .filter((p) => existsSync(p) && !projects.some((r) => inside(r.root, p)))
     .slice(0, 10)
-  // The language is part of it: a window switching language must rebuild the menu even with the same recent files.
-  const key = [currentLang(), ...projects.map((p) => p.root), "", ...paths].join("\n")
+  const slicers = detectInstalledSlicers()
+  const slicer = preferredSlicer(slicers)
+  // The language and slicer choice are part of it: switching either must rebuild the menu even with the same recent files.
+  const key = [currentLang(), slicer?.spec.id ?? "", slicers.map((s) => s.spec.id).join(","), ...projects.map((p) => p.root), "", ...paths].join("\n")
   if (key === menuKey) return
   menuKey = key
   const tilde = (p: string) => p.replace(os.homedir(), "~")
@@ -628,6 +684,26 @@ function refreshMenu() {
         { label: tm("导出 STEP…", "Export STEP…"), accelerator: "CmdOrCtrl+E", click: () => void exportDialog(focused(), "step") },
         { label: tm("导出 STL…", "Export STL…"), accelerator: "CmdOrCtrl+Shift+E", click: () => void exportDialog(focused(), "stl") },
         { label: tm("导出 3MF…", "Export 3MF…"), click: () => void exportDialog(focused(), "3mf") },
+        {
+          label: slicer ? tm(`在 ${slicer.spec.name} 中打开 3MF`, `Open 3MF in ${slicer.spec.name}`) : tm("在切片软件中打开 3MF", "Open 3MF in slicer"),
+          click: () => void exportAndOpenSlicer(focused()),
+        },
+        ...(slicers.length > 1
+          ? [
+              {
+                label: tm("默认切片软件", "Default slicer"),
+                submenu: slicers.map((s) => ({
+                  label: s.spec.name,
+                  type: "radio" as const,
+                  checked: slicer?.spec.id === s.spec.id,
+                  click: () => {
+                    writeSettings({ ...readSettings(), slicer: s.spec.id })
+                    refreshMenu()
+                  },
+                })),
+              },
+            ]
+          : []),
         { type: "separator" },
         mac ? { role: "close" } : { role: "quit" },
       ],
@@ -727,6 +803,7 @@ function wireIpc() {
   ipcMain.handle("turnery:pick-file", (e, kind: "part" | "step") => pickFileDialog(wsOf(e), kind === "step" ? "step" : "part"))
   ipcMain.handle("turnery:reveal", (_e, p: string) => shell.showItemInFolder(p))
   ipcMain.handle("turnery:export", (e, format: ExportFormat) => exportDialog(wsOf(e), format))
+  ipcMain.handle("turnery:open-in-slicer", (e) => exportAndOpenSlicer(wsOf(e)))
   ipcMain.handle("turnery:save-figure", (e, figure: { format: "png" | "svg"; data: string }) => saveFigureDialog(wsOf(e), figure))
   ipcMain.handle("turnery:agent-setup", () => agentSetup(turneryBin()))
   ipcMain.handle("turnery:copy", (_e, text: string) => clipboard.writeText(String(text)))

@@ -31,7 +31,7 @@ const HELP_ZH = `turnery ${__TURNERY_VERSION__}：让 coding agent 在 Turnery �
   turnery tools [--json]              列出所有命令和它们的参数
   turnery call <命令> [参数]          调一个命令。参数写 JSON，或 key=value（值按 JSON 解析）
   turnery check <零件> [JSON]         重建并核对需求（不需要窗口）
-  turnery export <零件> <输出文件>    导出 .step / .stl / .py / .json
+  turnery export <零件> [输出文件]    导出 .step / .stl / .3mf / .py / .json（缺省写到 exports/，可加 --open）
   turnery look <零件> [-o 目录]       渲染视图 PNG（需要 App，会自动启动）
   turnery ask "<一句话>"              让内置助手来做（用 turnery model 选好的模型）；核对有 ✗ 时退出码为 1
   turnery model                       现在用哪个模型、key 从哪来、有哪些预设
@@ -62,7 +62,7 @@ Usage:
   turnery tools [--json]              List every command and its parameters
   turnery call <command> [params]     Call a command. Params as JSON, or key=value (values parsed as JSON)
   turnery check <part> [JSON]         Rebuild and check the requirements (no window needed)
-  turnery export <part> <output>      Export .step / .stl / .py / .json
+  turnery export <part> [output]      Export .step / .stl / .3mf / .py / .json (defaults to exports/; --open launches slicer)
   turnery look <part> [-o dir]        Render view PNGs (needs the app; starts it automatically)
   turnery ask "<one sentence>"        Let the built-in assistant do it (with the model chosen with turnery model); exit code 1 when a check has ✗
   turnery model                       The model in use, where its key comes from, the presets
@@ -88,10 +88,10 @@ const HELP = ta(HELP_ZH, HELP_EN)
 /** A description's first sentence, for `turnery tools`. */
 const firstSentence = (s: string) => byAgentLang(s.split("。")[0], s.split(/。|(?<!\b(?:e\.g|i\.e))\.(?=\s|$)/)[0])
 
-type Flags = { part?: string; headless: boolean; noApp: boolean; json: boolean; out?: string; baseUrl?: string; vision?: boolean; maxSteps?: number }
+type Flags = { part?: string; headless: boolean; noApp: boolean; json: boolean; out?: string; format?: string; open: boolean; app?: string; baseUrl?: string; vision?: boolean; maxSteps?: number }
 
 function parseArgs(argv: string[]) {
-  const flags: Flags = { headless: false, noApp: false, json: false }
+  const flags: Flags = { headless: false, noApp: false, json: false, open: false }
   const rest: string[] = []
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -100,6 +100,9 @@ function parseArgs(argv: string[]) {
     else if (a === "--no-app") flags.noApp = true
     else if (a === "--json") flags.json = true
     else if (a === "-o" || a === "--out") flags.out = argv[++i]
+    else if (a === "-f" || a === "--format") flags.format = argv[++i]
+    else if (a === "--open") flags.open = true
+    else if (a === "--app" || a === "--slicer") flags.app = argv[++i]
     else if (a === "--base-url") flags.baseUrl = argv[++i]
     else if (a === "--vision") flags.vision = true
     else if (a === "--no-vision") flags.vision = false
@@ -225,8 +228,14 @@ async function main() {
     }
     case "export": {
       const [part, out] = args
-      if (!part || !out) throw new Error(ta("用法：turnery export <零件> <输出文件>", "Usage: turnery export <part> <output file>"))
-      await withLink(flags, false, async (link) => print(await link.call("export", { path: out }, { cwd: process.cwd(), part }), flags))
+      if (!part || (!out && !flags.format && !flags.open))
+        throw new Error(ta("用法：turnery export <零件> <输出文件>（或加 --format <格式> / --open 存进 exports/）", "Usage: turnery export <part> <output file> (or pass --format <fmt> / --open to write into exports/)"))
+      const input: Record<string, unknown> = {}
+      if (out) input.path = out
+      if (flags.format) input.format = flags.format
+      if (flags.open) input.open = true
+      if (flags.app) input.app = flags.app
+      await withLink(flags, false, async (link) => print(await link.call("export", input, { cwd: process.cwd(), part }), flags))
       return
     }
     case "look": {

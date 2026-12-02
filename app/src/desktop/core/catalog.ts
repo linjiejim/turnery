@@ -288,13 +288,32 @@ function build(): CommandSpec[] {
       input: z.object({
         path: z
           .string()
+          .optional()
           .describe(
             ta(
-              "输出文件路径，相对当前目录；扩展名决定格式，除非写了 format",
-              "Output file path, relative to the current directory; the extension sets the format unless format is given",
+              "输出路径，缺省写到 exports/<零件名>.<扩展名>；写了时按扩展名定格式（除非写 format）",
+              "Output path; omitted writes to exports/<name>.<ext>. When given, the extension sets the format unless format is set",
             ),
           ),
         format: z.enum(["step", "stl", "3mf", "py", "json", "bom", "png", "svg"]).optional(),
+        open: z
+          .boolean()
+          .optional()
+          .describe(
+            ta(
+              "导出后打开（3mf/stl/step 用切片软件）；只在用户要打印或打开时设为 true",
+              "Open after exporting (in a slicer for 3mf/stl/step); set true only when the user asks to print or open it",
+            ),
+          ),
+        app: z
+          .string()
+          .optional()
+          .describe(
+            ta(
+              "open 时指定切片软件（如 Bambu Studio、OrcaSlicer），缺省自动选",
+              "Slicer app name when open is true (e.g. Bambu Studio, OrcaSlicer); auto-detected by default",
+            ),
+          ),
         view: z.enum(["iso", "front", "back", "left", "right", "top", "bottom"]).optional().describe(ta("出图视角", "The view to draw")),
         dir: z.array(z.number()).length(3).optional().describe(ta("出图方向（零件→眼睛），代替 view", "The direction to draw from (part → eye), instead of view")),
         projection: z.enum(["perspective", "orthographic"]).optional(),
@@ -694,7 +713,7 @@ const GUIDE_ZH = `# Turnery：用工具建参数化零件
    - of 选不到时，报错会说满足其余条件的面记在哪个特征名下：共面的面合并后记在先生成它的特征名下，去掉 of 改用 normal、extreme、near。
 6. 用户在窗口里留的备注用 get_notes 读，处理完用 resolve_note 写一句回复。说不清用户指的是哪个面时，用 request_pick 请用户在窗口里点一下；要指给用户看时用 show。
 7. 结果开头写着「自你上次调用以来……」时，说明用户或文件改过模型：以最新状态为准，不要把用户的改动改回去。
-8. 交付用 export（step / stl / 3mf / py / json）；要图就导出 png（图片）或 svg（黑白线稿，可标号，专利附图用）。特征树文件也可以直接读写，保存后窗口会自动重建；改完文件用 get_state 看重建结果。
+8. 交付用 export（step / stl / 3mf / py / json / bom）；不写 path 时默认存进项目下的 exports/，不和源 JSON 混在一起。用户明确要求打印或去切片软件打开时，传 format: "3mf", open: true。要图就导出 png（图片）或 svg（黑白线稿，可标号，专利附图用）。特征树文件也可以直接读写，保存后窗口会自动重建；改完文件用 get_state 看重建结果。
 
 ${promptSections("zh")}
 
@@ -781,7 +800,7 @@ This guide is long. If what you see is cut off, first call guide to read all of 
    - When of selects nothing, the error says which feature name the faces meeting the other conditions are recorded under: coplanar faces, once merged, are recorded under the feature that made them first. Drop of and use normal, extreme, near instead.
 6. Read the notes the user leaves in the window with get_notes; when you are done with one, write a one-sentence reply with resolve_note. When you can't tell which face the user means, use request_pick to ask the user to click it in the window; to point something out to the user, use show.
 7. When a result begins with "Since your last call…", the user or the file changed the model: go by the latest state, and don't change the user's changes back.
-8. Deliver with export (step / stl / 3mf / py / json); for pictures, export png (an image) or svg (black-and-white line drawing, can carry reference numbers, for patent drawings). You can also read and write the feature tree file directly: when it is saved the window rebuilds automatically; after you edit the file, see the rebuild result with get_state.
+8. Deliver with export (step / stl / 3mf / py / json / bom); omitting path writes to exports/ in the project so exports stay separate from source JSONs. When the user explicitly asks to print or open in a slicer, pass format: "3mf", open: true. For pictures, export png (an image) or svg (black-and-white line drawing, can carry reference numbers, for patent drawings). You can also read and write the feature tree file directly: when it is saved the window rebuilds automatically; after you edit the file, see the rebuild result with get_state.
 
 ${promptSections("en")}
 

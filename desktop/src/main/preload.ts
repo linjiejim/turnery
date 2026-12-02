@@ -64,6 +64,7 @@ const bridge: TurneryBridge = {
   pickFile: (kind) => ipcRenderer.invoke("turnery:pick-file", kind),
   reveal: (path) => ipcRenderer.invoke("turnery:reveal", path),
   exportPart: (format) => ipcRenderer.invoke("turnery:export", format),
+  openInSlicer: () => ipcRenderer.invoke("turnery:open-in-slicer"),
   agentSetup: () => ipcRenderer.invoke("turnery:agent-setup"),
   copy: (text) => ipcRenderer.invoke("turnery:copy", text),
   onMenu: (cb) => listen<[MenuAction]>("turnery:menu", cb),

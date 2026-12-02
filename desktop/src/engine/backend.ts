@@ -7,6 +7,7 @@ import { normalizePartPath } from "../../../app/src/desktop/core/engine"
 import type { CallContext, CommandResult } from "../../../app/src/desktop/core/protocol"
 import { readAppInfo, readEngineInfo, type EngineInfo } from "./home"
 import { startEngine } from "./host"
+import { openExportedFile } from "./slicer"
 import type { CallBody } from "./rpc"
 import { ta } from "../../../app/src/lib/agent-lang"
 
@@ -63,8 +64,8 @@ class AppBackend implements Backend {
 class LocalBackend implements Backend {
   readonly kind = "local"
   private started: ReturnType<typeof startEngine>
-  constructor(distDir: URL) {
-    this.started = startEngine({ distDir })
+  constructor(distDir: URL, allowOpen = false) {
+    this.started = startEngine({ distDir, openFile: allowOpen ? openExportedFile : undefined })
   }
   call(command: string, input: unknown, ctx: Ctx) {
     return this.started.engine.run(command, input, { actor: "agent", ...ctx })
@@ -112,7 +113,7 @@ export async function connect(opts: ConnectOptions): Promise<Backend> {
     if (info) return new AppBackend(info)
     opts.log?.(ta("Turnery App 没有在 30 秒内启动", "The Turnery app didn’t start within 30 seconds"))
   }
-  if (opts.fallback) return new LocalBackend(opts.distDir)
+  if (opts.fallback) return new LocalBackend(opts.distDir, !opts.noApp && !opts.hidden)
   throw new Error(ta("Turnery App 没在运行。先打开 Turnery（或运行 turnery open），再试一次。", "The Turnery app isn’t running. Open Turnery (or run turnery open), then try again."))
 }
 

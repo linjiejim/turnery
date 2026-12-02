@@ -138,8 +138,9 @@ describe("turnery: paths and catalog", () => {
     // selectors under $defs. Now a selector's `not` only says "same fields", and anything else written
     // twice in one tool (a path's and a polyline's points, the two ends of a distance) is hoisted too.
     // (62 400 then; the three printing checks and 3MF added about 1 600, export's pictures — png and
-    // svg, their view, style, explode and labels — about 750, and the seam check / inspect seams about 550.)
-    expect(total).toBeLessThan(67_500)
+    // svg, their view, style, explode and labels — about 750, the seam check / inspect seams about 550,
+    // and export's open / app options about 200.)
+    expect(total).toBeLessThan(68_000)
     const byName = (n: string) => JSON.stringify(inputJsonSchema(agentCommands().find((c) => c.name === n)!)).length
     expect(byName("set_tree")).toBeLessThan(4_000)
     expect(byName("check")).toBeLessThan(10_500)

@@ -50,6 +50,7 @@ const unavailable: TurneryBridge = {
   pickFile: missing,
   reveal: missing,
   exportPart: missing,
+  openInSlicer: missing,
   agentSetup: missing,
   copy: missing,
   onMenu: () => () => {},

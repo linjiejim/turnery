@@ -103,6 +103,8 @@ export type AppSettings = {
   exampleShown?: boolean
   /** The window's language, last it said: what the agent reads follows it (lang-boot.ts). */
   lang?: "zh" | "en"
+  /** Preferred 3D slicer id (slicer.ts) when opening exported 3MF / STL / STEP files. */
+  slicer?: string
 }
 export const readSettings = (): AppSettings => ({ autoUpdate: true, ...readJson<Partial<AppSettings>>("settings.json") })
 export const writeSettings = (s: AppSettings) => writeJson("settings.json", s, 0o644)
