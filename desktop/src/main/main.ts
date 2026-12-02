@@ -9,6 +9,7 @@ import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { normalizePartPath, type Screen } from "../../../app/src/desktop/core/engine"
 import { exportDirFor, inside } from "../../../app/src/desktop/core/project"
+import { revealTarget } from "../../../app/src/desktop/core/reveal"
 import { PART_EXT, PRODUCT, type CallContext, type ExportFormat, type KernelCall, type LookRequest, type MenuAction, type PickInfo, type RecentProject, type Snapshot } from "../../../app/src/desktop/core/protocol"
 import { addRecentProject, adoptLegacyHome, clearEngineInfo, HOME, PROJECTS_DIR, projectStamp, readRecent, readRecentProjects, readSettings, writeAppInfo, writeEngineInfo, writeSettings } from "../engine/home"
 import { startEngine } from "../engine/host"
@@ -801,7 +802,11 @@ function wireIpc() {
   agents = wireAgents(ipcMain, (e) => wsOf(e).engine, DIST)
   wireAssistant(ipcMain, (e) => wsOf(e).engine, agents)
   ipcMain.handle("turnery:pick-file", (e, kind: "part" | "step") => pickFileDialog(wsOf(e), kind === "step" ? "step" : "part"))
-  ipcMain.handle("turnery:reveal", (_e, p: string) => shell.showItemInFolder(p))
+  // A path from an answer too (`~/…`, relative to the project, or no longer there): only ever selected, never opened.
+  ipcMain.handle("turnery:reveal", (e, p: string) => {
+    const target = revealTarget(String(p), { home: os.homedir(), root: wsOf(e).engine.snapshot().project?.root ?? null, exists: existsSync, resolve: path.resolve, dirname: path.dirname })
+    if (target) shell.showItemInFolder(target)
+  })
   ipcMain.handle("turnery:export", (e, format: ExportFormat) => exportDialog(wsOf(e), format))
   ipcMain.handle("turnery:open-in-slicer", (e) => exportAndOpenSlicer(wsOf(e)))
   ipcMain.handle("turnery:save-figure", (e, figure: { format: "png" | "svg"; data: string }) => saveFigureDialog(wsOf(e), figure))

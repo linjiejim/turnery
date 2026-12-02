@@ -1,9 +1,11 @@
 import * as React from "react"
 import { Link } from "react-router"
-import ReactMarkdown, { type Components } from "react-markdown"
+import ReactMarkdown, { defaultUrlTransform, type Components, type UrlTransform } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { ConceptText } from "@/components/concept-term"
 import { t } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
+import { codeFile, localFile } from "@/lib/file-links"
 import { remarkTerms, termMentions, type MdNode } from "../md-terms"
 import { CIRCLED_RE, circledNumber } from "../annotations"
 import { closeOpen, splitBlocks } from "../md-blocks"
@@ -33,6 +35,41 @@ function Anchor({ href, children }: { href?: string; children?: React.ReactNode 
   )
 }
 
+/** A path on this computer: shows the file in its folder (the app's Finder / Explorer), never opens it. */
+function FileLink({ path, onFile, children, code = false }: { path: string; onFile: (path: string) => void; children: React.ReactNode; code?: boolean }) {
+  return (
+    <a
+      href={path}
+      title={t(`在文件夹中显示：${path}`, `Show in folder: ${path}`)}
+      className={code ? "rounded-sm bg-muted px-1 py-0.5 font-mono text-small text-primary underline decoration-primary/40 underline-offset-4" : linkClass}
+      onClick={(e) => {
+        e.preventDefault()
+        onFile(path)
+      }}
+    >
+      {children}
+    </a>
+  )
+}
+
+function Code({ className, children, onFile }: { className?: string; children?: React.ReactNode; onFile?: (path: string) => void }) {
+  const text = String(children)
+  // Fenced blocks carry a language class or a newline; everything else is inline.
+  if (className || text.includes("\n")) return <code className="font-mono">{children}</code>
+  if (SITE_PATH.test(text)) return <SiteLink to={text}>{text}</SiteLink>
+  const file = onFile ? codeFile(text) : null
+  if (file && onFile)
+    return (
+      <FileLink path={file} onFile={onFile} code>
+        {children}
+      </FileLink>
+    )
+  return <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-small">{children}</code>
+}
+
+/** `file:` links survive (they become FileLinks); everything else as react-markdown cleans it. */
+const keepFileUrls: UrlTransform = (url) => (/^file:\/\//i.test(url) ? url : defaultUrlTransform(url))
+
 const base: Components = {
   p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0">{children}</p>,
   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
@@ -45,13 +82,7 @@ const base: Components = {
   blockquote: ({ children }) => <blockquote className="my-2 border-l-2 pl-3 text-muted-foreground">{children}</blockquote>,
   hr: () => <hr className="my-3 border-t" />,
   a: ({ href, children }) => <Anchor href={href}>{children}</Anchor>,
-  code: ({ className, children }) => {
-    const text = String(children)
-    // Fenced blocks carry a language class or a newline; everything else is inline.
-    if (className || text.includes("\n")) return <code className="font-mono">{children}</code>
-    if (SITE_PATH.test(text)) return <SiteLink to={text}>{text}</SiteLink>
-    return <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-small">{children}</code>
-  },
+  code: ({ className, children }) => <Code className={className}>{children}</Code>,
   pre: ({ children }) => <pre className="my-2 overflow-x-auto rounded-md border bg-muted p-3 text-small leading-relaxed">{children}</pre>,
   table: ({ children }) => (
     <div className="my-2 overflow-x-auto">
@@ -104,7 +135,23 @@ function pluginsFor(pins: boolean, ids: string[]): Plugins {
  * ①②… are buttons that show that annotation on the model. While `streaming`,
  * finished blocks stay put and only the last one re-renders.
  */
-export function Markdown({ text, onPin, streaming = false, terms = false }: { text: string; onPin?: (n: number) => void; streaming?: boolean; terms?: boolean }) {
+export function Markdown({
+  text,
+  onPin,
+  onFile,
+  streaming = false,
+  terms = false,
+  className = "text-reading",
+}: {
+  text: string
+  onPin?: (n: number) => void
+  /** Links and inline code that are paths on this computer call this instead of opening anything. */
+  onFile?: (path: string) => void
+  streaming?: boolean
+  terms?: boolean
+  /** The type size (default `text-reading`). */
+  className?: string
+}) {
   const blocks = React.useMemo(() => {
     const list = splitBlocks(text.replace(BARE_SITE_PATH, "$1[$2]($2)"))
     if (streaming && list.length) list[list.length - 1] = closeOpen(list[list.length - 1])
@@ -113,10 +160,24 @@ export function Markdown({ text, onPin, streaming = false, terms = false }: { te
   const termIds = React.useMemo(() => (terms ? termMentions(blocks) : blocks.map(() => [] as string[])), [blocks, terms])
   const components = React.useMemo<Components>(
     () =>
-      onPin || terms
+      onPin || terms || onFile
         ? {
             ...base,
+            ...(onFile && {
+              code: ({ className, children }) => (
+                <Code className={className} onFile={onFile}>
+                  {children}
+                </Code>
+              ),
+            }),
             a: (props) => {
+              const file = onFile ? localFile(props.href) : null
+              if (file && onFile)
+                return (
+                  <FileLink path={file} onFile={onFile}>
+                    {props.children}
+                  </FileLink>
+                )
               const term = props.href?.match(/^#term-(.+)$/)
               if (term) return <ConceptText id={term[1]}>{props.children}</ConceptText>
               const pin = onPin ? props.href?.match(/^#pin-(\d+)$/) : null
@@ -134,12 +195,12 @@ export function Markdown({ text, onPin, streaming = false, terms = false }: { te
             },
           }
         : base,
-    [onPin, terms],
+    [onPin, terms, onFile],
   )
   return (
-    <div className="text-reading break-words">
+    <div className={cn(className, "break-words")}>
       {blocks.map((b, i) => (
-        <Block key={i} source={b} plugins={pluginsFor(Boolean(onPin), termIds[i] ?? [])} components={components} />
+        <Block key={i} source={b} plugins={pluginsFor(Boolean(onPin), termIds[i] ?? [])} components={components} urlTransform={onFile ? keepFileUrls : undefined} />
       ))}
     </div>
   )
@@ -147,9 +208,9 @@ export function Markdown({ text, onPin, streaming = false, terms = false }: { te
 
 type Plugins = NonNullable<React.ComponentProps<typeof ReactMarkdown>["remarkPlugins"]>
 
-const Block = React.memo(function Block({ source, plugins, components }: { source: string; plugins: Plugins; components: Components }) {
+const Block = React.memo(function Block({ source, plugins, components, urlTransform }: { source: string; plugins: Plugins; components: Components; urlTransform?: UrlTransform }) {
   return (
-    <ReactMarkdown remarkPlugins={plugins} components={components}>
+    <ReactMarkdown remarkPlugins={plugins} components={components} urlTransform={urlTransform}>
       {source}
     </ReactMarkdown>
   )
