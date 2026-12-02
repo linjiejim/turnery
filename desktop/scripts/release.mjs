@@ -7,8 +7,16 @@
 //                                                  only for team-signed bundles: such a copy rejects any other, so a
 //                                                  feed for an ad hoc zip would only make it download and refuse it
 //   Turnery-<version>-from-<prev>-mac-<arch>.delta a delta from the previous release (only with --delta-from)
-// Each bundle is signed ad hoc first (no Apple certificate): a consistent signature means a
-// browser-downloaded copy is "from an unidentified developer" rather than "damaged".
+//
+// Each bundle is signed and notarized by default, when four credentials are set:
+// DEVELOPER_ID_APPLICATION (the full name of the Developer ID Application certificate in the keychain),
+// APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID (for notarytool). scripts/macos-sign.mjs signs
+// the app with the hardened runtime and entitlements, notarizes it in a temporary zip, staples the app
+// and checks it with spctl, then signs, notarizes, staples and checks the dmg; the zip this script ships
+// is made from the stapled app. Without the credentials the release stops before it clears
+// release/upload/, and says which ones are missing. --allow-adhoc makes an unsigned, unnotarized test
+// build instead (warned about, no feed); --keep-signature trusts a team signature and notarization made
+// earlier.
 //
 // The update key: env TURNERY_UPDATE_KEY (the PEM itself, as in CI) or --key <file>. Without one
 // the manifest isn't written. The manifest is checked against the public key built into the
@@ -18,9 +26,9 @@
 // manifest's and the feeds' `notes`. The signatures don't cover them (manifest.ts `statement`), so they
 // change nothing an installed copy checks.
 //
-// --keep-signature: the bundles already carry a team signature (made after electron-builder): keep it
-// instead of signing ad hoc, and stop if one doesn't. Needs the update key: the zips change, so
-// turnery-update.json (which ad hoc copies update from) has to be signed again for them.
+// --keep-signature: the bundles already carry a team signature (made after electron-builder): keep it,
+// do not re-sign or notarize, and stop if one has no team signature. Needs the update key: the zips
+// change, so turnery-update.json (which ad hoc copies update from) has to be signed again for them.
 //
 // --delta-from <dir>: the previous release's bundles, laid out like release/ (mac-arm64/Turnery.app,
 // mac/Turnery.app). For each architecture found there, a Sparkle delta from that bundle to this one goes
@@ -30,7 +38,7 @@
 // that can't be made or doesn't check out is only left out (the feed offers the zip alone), with the reason.
 //
 //   node scripts/release.mjs [--key ~/.arbor-release/update-key.pem] [--base-url <url>] [--notes notes.md]
-//                            [--keep-signature] [--delta-from <dir>]
+//                            [--keep-signature] [--delta-from <dir>] [--allow-adhoc]
 import { execFileSync, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs"
@@ -40,7 +48,9 @@ import { fileURLToPath } from "node:url"
 import { buildFeed, feedName, teamSigned, worthDelta } from "../src/update/feed.ts"
 import { assetFor, parseManifest, signAsset } from "../src/update/manifest.ts"
 import { UPDATE_PUBLIC_KEY } from "../src/update/public-key.ts"
+import { planSigning } from "../src/update/signing.ts"
 import { checkPair, createDelta } from "./binary-delta.mjs"
+import { signAndNotarizeApp, signAndNotarizeDmg } from "./macos-sign.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"))
@@ -55,10 +65,20 @@ const baseUrl = arg("--base-url") ?? `https://github.com/linjiejim/turnery/relea
 const notesFile = arg("--notes")
 const notes = notesFile ? readFileSync(notesFile, "utf8").trim() : ""
 const keepSignature = process.argv.includes("--keep-signature")
+const allowAdhoc = process.argv.includes("--allow-adhoc")
 const deltaFrom = arg("--delta-from")
 if (deltaFrom && !keepSignature) throw new Error("--delta-from 要和 --keep-signature 一起用：增量包必须从发布出去的那两个签过名的包生成")
 if (keepSignature && !key) throw new Error("--keep-signature 要带更新密钥（--key 或 TURNERY_UPDATE_KEY）：zip 换了，turnery-update.json 也得重新签，不然 ad hoc 的老版本更新时对不上")
+if (keepSignature && allowAdhoc) console.warn("--keep-signature 优先于 --allow-adhoc：保留已有团队签名，不重签也不公证")
 const pubDate = new Date().toISOString()
+
+// Decide before clearing release/upload/: a refusal must leave the previous run's files alone.
+const plan = planSigning({ env: process.env, keepSignature, allowAdhoc })
+if (plan.mode === "refuse") throw new Error(plan.error)
+if (plan.mode === "adhoc") {
+  console.warn(plan.warning)
+  if (process.env.GITHUB_ACTIONS) for (const line of plan.warning.split("\n")) console.warn(`::warning::${line}`)
+}
 
 const out = path.join(root, "release/upload")
 rmSync(out, { recursive: true, force: true })
@@ -83,27 +103,35 @@ for (const { arch, dir } of builds) {
   const plistVersion = plist(app, "CFBundleShortVersionString")
   if (plistVersion !== version) throw new Error(`${dir}/Turnery.app 是 ${plistVersion}，package.json 是 ${version}：重新打包`)
 
-  if (keepSignature) {
+  if (plan.mode === "keep") {
     if (!teamSigned(codesignInfo(app))) throw new Error(`${dir}/Turnery.app 没有团队签名，不能 --keep-signature`)
-  } else sh("/usr/bin/codesign", ["--force", "--deep", "--sign", "-", app])
-  sh("/usr/bin/codesign", ["--verify", "--deep", "--strict", app])
+    sh("/usr/bin/codesign", ["--verify", "--deep", "--strict", app])
+  } else if (plan.mode === "team") {
+    signAndNotarizeApp(app, plan)
+  } else {
+    sh("/usr/bin/codesign", ["--force", "--deep", "--sign", "-", app])
+    sh("/usr/bin/codesign", ["--verify", "--deep", "--strict", app])
+  }
 
   const zip = path.join(out, `Turnery-${version}-mac-${arch}.zip`)
   sh("/usr/bin/ditto", ["-c", "-k", "--keepParent", app, zip])
 
   const stage = mkdtempSync(path.join(os.tmpdir(), "turnery-dmg-"))
+  const dmg = path.join(out, `Turnery-${version}-${arch}.dmg`)
   sh("/usr/bin/ditto", [app, path.join(stage, "Turnery.app")])
   symlinkSync("/Applications", path.join(stage, "Applications"))
-  sh("/usr/bin/hdiutil", ["create", "-volname", `Turnery ${version}`, "-srcfolder", stage, "-ov", "-format", "UDZO", path.join(out, `Turnery-${version}-${arch}.dmg`)])
+  sh("/usr/bin/hdiutil", ["create", "-volname", `Turnery ${version}`, "-srcfolder", stage, "-ov", "-format", "UDZO", dmg])
   rmSync(stage, { recursive: true, force: true })
+  if (plan.mode === "team") signAndNotarizeDmg(dmg, plan)
 
   const platform = `darwin-${arch}`
   const asset = { sha256: sha256(zip), size: statSync(zip).size }
   const url = `${baseUrl}/${path.basename(zip)}`
   if (key) platforms[platform] = { url, ...asset, signature: signAsset(version, platform, asset, key) }
 
-  // A feed only for a bundle Electron's updater would accept (see the header).
-  if (!keepSignature) continue
+  // A feed only for a bundle Electron's updater would accept: team-signed, freshly or kept (see the
+  // header). The ad hoc test build gets none.
+  if (plan.mode !== "keep" && plan.mode !== "team") continue
 
   let delta
   const previous = deltaFrom && path.join(deltaFrom, dir, "Turnery.app")
