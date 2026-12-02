@@ -2529,7 +2529,7 @@ export class Kernel {
       if (!(chamfer >= 0) || chamfer >= w / 2 || chamfer >= h)
         throw new InputError(ta(`导入倒角要小于止口厚度的一半（${fmt(w / 2)}）和深度`, `The lead-in chamfer must be under half the lip's thickness (${fmt(w / 2)}) and under its depth`))
       const top = on === front
-      const { body, openings } = addLip(top ? upper : lower, top ? lower : upper, top ? back : front, plane.origin, top ? mul(plane.normal, -1) : plane.normal, { w, h, fit, chamfer }, warnings)
+      const { body, openings } = addLip(top ? upper : lower, top ? lower : upper, top ? back : front, target, plane.origin, top ? mul(plane.normal, -1) : plane.normal, { w, h, fit, chamfer }, warnings)
       if (top) {
         upper.delete()
         upper = body

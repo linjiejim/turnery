@@ -4,8 +4,12 @@ import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine } from "@/desktop/core/engine"
 import type { CallContext } from "@/desktop/core/protocol"
 import type { Tree } from "@/studio/dsl"
+import { toBuild123d } from "@/studio/codegen"
 import { Kernel } from "@/studio/kernel/build"
 import { initNodeKernel } from "@/studio/kernel/node"
+import { makeCylinder, measureShapeVolumeProperties, type Shape3D } from "replicad"
+import { filledOutside } from "@/studio/kernel/lip"
+import { overlapVolume } from "@/studio/kernel/pieces"
 import { analyzeSeams } from "@/studio/kernel/seams"
 import { solidsOf } from "@/studio/kernel/topo"
 import { memFiles } from "./mem-files"
@@ -91,6 +95,80 @@ describe("turnery: a lid's inner lip from split", () => {
     }
   }, 60_000)
 
+  it("prints upside down without a ledge, however deep the lid is", () => {
+    const k = new Kernel()
+    try {
+      // The lid's cavity (10) is deeper than the lip (3): what joins the lip to the wall is a 45° slope, not a shelf.
+      const tree = box({})
+      const deep: Tree = { ...tree, params: { ...tree.params, zs: 12 }, checks: [{ id: "oh", said: "盖子翻过来打不要支撑", kind: "overhang", up: "-Z", part: "盖子" }] }
+      const rep = k.rebuild(deep)
+      expect(rep.features.at(-1)!.state).toBe("ok")
+      expect(rep.checks?.[0].pass, rep.checks?.[0].actual).toBe(true)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("keeps a lid that narrows above the cut the same outside", () => {
+    const k = new Kernel()
+    try {
+      // Sides drafted 40° inward, 2 mm walls: anything straight up from the cut would come out through them.
+      const features: Tree["features"] = [
+        { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 60, h: 40 }] },
+        { id: "body", op: "extrude", sketch: "s", distance: 12, draft: 40 },
+        { id: "sc", op: "sketch", on: { plane: "XY", offset: 2 }, shapes: [{ type: "rect", w: 52.6, h: 32.6 }] },
+        { id: "cav", op: "extrude", sketch: "sc", distance: 8, draft: 40, mode: "cut" },
+      ]
+      k.rebuild({ params: {}, features })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const whole = filledOutside((k as any).lastBuilt(Infinity).body)!
+      const rep = k.rebuild({ params: {}, features: [...features, { id: "parting", op: "split", by: { plane: "XY", offset: 4 }, parts: ["底盒", "盖子"], lip: {} }] })
+      expect(rep.features.at(-1)!.state, rep.features.at(-1)!.message).toBe("ok")
+      // Whatever of the lid lies outside the whole part's outside: none (the lip hangs inside the cavity).
+      const stray = (parts(k)[1].body as unknown as Shape3D).cut(whole)
+      expect(measureShapeVolumeProperties(stray).volume).toBeLessThan(1e-3)
+      stray.delete()
+      whole.delete()
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("doesn't put a lip in a round screw bore next to a small cavity", () => {
+    const k = new Kernel()
+    try {
+      // A 16 × 12 cavity, one post on a short wall with a ⌀5.5 bore through it: the bore is 15 % of the opening.
+      const rep = k.rebuild({
+        params: {},
+        features: [
+          { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 20, h: 16 }] },
+          { id: "body", op: "extrude", sketch: "s", distance: 20 },
+          { id: "sc", op: "sketch", on: { plane: "XY", offset: 2 }, shapes: [{ type: "rect", w: 16, h: 12 }] },
+          { id: "cav", op: "extrude", sketch: "sc", distance: 16, mode: "cut" },
+          { id: "sp", op: "sketch", on: { plane: "XY", offset: 2 }, shapes: [{ type: "circle", d: 8, center: [-6, 0] }] },
+          { id: "post", op: "extrude", sketch: "sp", until: "next" },
+          { id: "bore", op: "hole", on: { plane: "XY", face: { normal: "+Z", extreme: "+Z" } }, at: [[-6, 0]], d: 5.5, depth: 30 },
+          { id: "parting", op: "split", by: { plane: "XY", offset: 12 }, parts: ["底盒", "盖子"], lip: { w: 1, h: 2 } },
+        ],
+      })
+      expect(rep.features.at(-1)!.state, rep.features.at(-1)!.message).toBe("ok")
+      // Inside the bore, just below the cut: nothing of the lid.
+      const probe = makeCylinder(2.6, 2, [-6, 0, 10], [0, 0, 1])
+      expect(overlapVolume(parts(k)[1].body, probe)).toBeLessThan(1e-6)
+      probe.delete()
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
+  it("exports the lip to build123d, not a flat joint", () => {
+    // Run against build123d 0.13 by hand: the exported lid and base come out at the kernel's volumes, one solid each.
+    const code = toBuild123d(box({ fit: "fit" }))
+    expect(code).toMatch(/def inner_lip\(holder, other, whole, plane, into, w, h, fit, lead\):/)
+    expect(code).toContain(`parts["盖子"] = inner_lip(parts["盖子"], parts["底盒"], part, split_plane, -split_plane.z_dir, 1.2, 3, fit, 0.4)`)
+    expect(toBuild123d(box({ part: "底盒", w: 1.5 }))).toContain(`parts["底盒"] = inner_lip(parts["底盒"], parts["盖子"], part, split_plane, split_plane.z_dir, 1.5, 3, 0.2, 0.4)`)
+  })
+
   it("says why when there's no opening, or the lead-in can't fit", () => {
     const k = new Kernel()
     try {
@@ -101,6 +179,21 @@ describe("turnery: a lid's inner lip from split", () => {
       k.dispose()
     }
   }, 60_000)
+
+  it("reads a 0.15 clearance back as 0.15, not 0.2", async () => {
+    const mem = memFiles()
+    const kernel = new DirectKernel()
+    const engine = new Engine({ kernel, files: mem.files })
+    try {
+      await engine.run("open_part", { path: "p", create: true }, AGENT)
+      const set = await engine.run("set_params", { set: { fit: 0.15, lip_w: 1.25 } }, AGENT)
+      expect(set.text).toMatch(/fit=0\.15/)
+      expect(set.text).toMatch(/lip_w=1\.25/)
+    } finally {
+      engine.dispose()
+      kernel.dispose()
+    }
+  })
 
   it("says so when material added to a named part doesn't join it", async () => {
     const mem = memFiles()
