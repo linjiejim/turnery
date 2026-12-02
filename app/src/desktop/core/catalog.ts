@@ -713,7 +713,7 @@ ${promptSections("zh")}
 
 ## 接缝与连接结构（拆件和装配）
 多数零件是 3D 打印的：两件平口贴合、用螺钉（热熔螺母）或胶固定就是常见做法。接缝要顾的是打出来装得上、打得出来：
-- 盒子、外壳的盖子推荐内止口：盖子底面沿着底盒内壁往下伸一圈，插进底盒（不往壁里开槽，两边的壁保持原厚度）。盖上就自己对齐，螺钉只管压紧；口沿被撑住不鼓；缝不再一眼看穿。厚 1.2–1.6（3–4 圈线宽）、高 2–4、单边留 0.2、下沿倒 0.5 方便插入；碰到角上的螺丝柱，就在止口上让出缺口（柱径 + 2×间隙）。平口加螺钉也可以，用户说了就照做。
+- 盒子、外壳的盖子推荐内止口：盖子底面沿着底盒内壁往下伸一圈，插进底盒（不往壁里开槽，两边的壁保持原厚度）。盖上就自己对齐，螺钉只管压紧；口沿被撑住不鼓；缝不再一眼看穿。止口沿着底盒开口的内轮廓走完整一圈，碰到角上的螺丝柱就绕着柱子内侧过去（离柱子也留间隙），不要断成几段：断开的角漏光进灰，几根细条也软。做法：开口轮廓（内腔减去螺丝柱）往里偏移间隙是外沿，再偏移止口厚度是内沿；用特征建就是先拉一块「内腔偏移间隙」的实心、切掉「柱子 + 间隙」，再切掉「内腔偏移间隙加厚度、减去柱子加间隙加厚度」的那一块。厚 1.2–1.6（3–4 圈线宽）、高 2–4、单边留 0.2、下沿倒 0.5 方便插入。平口加螺钉也可以，用户说了就照做。
 - 配合留间隙：销和孔、套接、卡扣、止口，FDM 单边 0.15–0.25（缺省 0.2），SLA 0.1，注塑 0.05–0.1。零间隙打出来基本装不进；螺钉进热熔螺母、有意的过盈压装除外。
 - 其他要对准的拼件（拆开打印的实心件、没有内腔的件）：在两边打对齐的销孔，装金属销或一段 1.75 耗材（孔比销大 0.1–0.2，盲孔底留 0.3）。
 - 打得出来：接缝上的特征至少两圈线宽（0.4 喷嘴 ≥ 0.8，最好 1.2）；按打印方向不需要支撑（必要时把朝下的面改成 45° 倒角）；贴平台的那圈外缘倒 0.3–0.5，抵消首层象脚；卡扣的悬臂顺着层的方向铺。
@@ -799,7 +799,7 @@ ${promptSections("en")}
 
 ## Seams and mating joints (split parts and assemblies)
 Most parts are 3D printed: two flat faces held by screws (into heat-set inserts) or glue is the usual way to join them. What a seam needs is to go together once printed, and to print:
-- For box and enclosure lids, prefer an inner lip: a ring under the lid that runs down along the inside of the base's walls (not cut into them, so both walls keep their thickness). The lid lines itself up and the screws only clamp; the rim can't bow; the seam no longer shows straight through. 1.2–1.6 thick (3–4 line widths), 2–4 tall, 0.2 clearance a side, a 0.5 chamfer on its lower edge to lead in; where it meets the corner screw posts, notch it (post diameter + 2 × clearance). A flat joint with screws is fine too; do what the user asks.
+- For box and enclosure lids, prefer an inner lip: a ring under the lid that runs down along the inside of the base's walls (not cut into them, so both walls keep their thickness). The lid lines itself up and the screws only clamp; the rim can't bow; the seam no longer shows straight through. Run it all the way round the inside of the base's opening, going round the inner side of the corner screw posts (with clearance from them too), not broken into pieces: open corners let light and dust through, and loose strips are floppy. To draw it: the opening's outline (cavity minus posts) offset inward by the clearance is its outer edge, offset again by its thickness its inner edge; with features, extrude a block of the cavity outline less the clearance, cut away posts plus clearance, then cut the cavity outline less clearance and thickness minus posts plus clearance and thickness. 1.2–1.6 thick (3–4 line widths), 2–4 tall, 0.2 clearance a side, a 0.5 chamfer on its lower edge to lead in. A flat joint with screws is fine too; do what the user asks.
 - Leave clearance in fits: pins in holes, spigots, snap-fits and lips get 0.15–0.25 mm a side for FDM (0.2 by default), 0.1 for SLA, 0.05–0.1 molded. A zero-clearance fit printed rarely goes together; screws in heat-set inserts and intended press fits are the exceptions.
 - Other parts that must line up (solid parts split to print, parts with no cavity): two pairs of aligned holes for metal pins or bits of 1.75 filament (holes 0.1–0.2 over the pin, 0.3 extra at the bottom of blind holes).
 - Make it printable: joint features at least two line widths (≥ 0.8 for a 0.4 nozzle, 1.2 is better); no supports in the print orientation (turn downward faces into 45° chamfers if needed); chamfer the outer edge on the bed 0.3–0.5 against elephant's foot; lay snap-fit arms along the layers.
