@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import { edgeLine, label, line } from "@/three/build"
 import { t } from "@/lib/i18n"
-import type { Viewer } from "@/three/viewer"
+import { shownBounds, type Viewer } from "@/three/viewer"
 import { LessonScene } from "./scene"
 
 /**
@@ -465,6 +465,8 @@ export class ThinScene extends LessonScene<ThinState> {
     table.position.set(0, 200, -0.05)
     table.userData = { kind: "table" }
     this.root.add(table, this.body, this.marks)
+    // Home frames the body, not the table it stands on.
+    this.own(v.setHome(() => shownBounds(this.body)))
   }
 
   enter(step: number) {
