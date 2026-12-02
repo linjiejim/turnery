@@ -143,9 +143,10 @@ function macOpen(args: string[]): Promise<string | null> {
  * - If `opts.app` is named, it must match a known slicer on disk (no arbitrary app execution).
  * - For 3D formats (`3mf` / `stl` / `step`), uses the preferred or first detected slicer, falling
  *   back to the system default handler for that file extension.
- * - For other formats (`png` / `svg` / `bom` / `py` / `json`), uses the system default handler.
+ * - For pictures, the parts list and the feature tree (`png` / `svg` / `bom` / `json`), uses the system default
+ *   handler. build123d code (`py`) is never opened: its default app may be one that runs it.
  */
-export async function openExportedFile(filePath: string, opts: { format: ExportAnyFormat; app?: string }, env: SlicerEnv = {}): Promise<OpenFileResult> {
+export async function openExportedFile(rawPath: string, opts: { format: ExportAnyFormat; app?: string }, env: SlicerEnv = {}): Promise<OpenFileResult> {
   const platform = env.platform ?? process.platform
   if (platform !== "darwin") {
     return {
@@ -153,6 +154,14 @@ export async function openExportedFile(filePath: string, opts: { format: ExportA
       reason: ta("自动打开切片软件目前只支持 macOS", "Opening a slicer automatically is currently supported on macOS only"),
     }
   }
+  // A script's default app can be one that runs it (Python Launcher): build123d code is only saved.
+  if (opts.format === "py")
+    return {
+      ok: false,
+      reason: ta("build123d 代码不自动打开：它的默认程序可能会直接运行它，请用编辑器打开", "build123d code isn't opened automatically: its default app may run it; open it in an editor"),
+    }
+  // Absolute, so it can't be read as one of open's own options.
+  const filePath = path.resolve(rawPath)
   const runOpen = env.runOpen ?? macOpen
   const installed = detectInstalledSlicers(env)
 

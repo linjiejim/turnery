@@ -172,4 +172,20 @@ describe("macOS slicer detection and opening", () => {
     const linux = await openExportedFile("/work/exports/box.3mf", { format: "3mf" }, { ...env, platform: "linux" })
     expect(linux.ok).toBe(false)
   })
+
+  it("never opens build123d code, and hands open only absolute paths", async () => {
+    const runOpen = vi.fn(async (_args: string[]) => null as string | null)
+    const env = { platform: "darwin" as const, roots: ["/Applications"], exists: () => false, preferred: undefined, runOpen }
+    // A .py's default app can be Python Launcher, which runs it.
+    const py = await openExportedFile("/work/exports/box.py", { format: "py" }, env)
+    expect(py.ok).toBe(false)
+    if (!py.ok) expect(py.reason).toMatch(/不自动打开|isn't opened/)
+    expect(runOpen).not.toHaveBeenCalled()
+    // A relative path that starts with "-" would read as one of open's options.
+    await openExportedFile("-R.svg", { format: "svg" }, env)
+    const [[args]] = runOpen.mock.calls
+    expect(args).toHaveLength(1)
+    expect(args[0].startsWith("/")).toBe(true)
+    expect(args[0].endsWith("/-R.svg")).toBe(true)
+  })
 })
