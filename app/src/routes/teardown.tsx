@@ -52,7 +52,7 @@ export function TeardownIndex() {
   const index = useAsync(loadIndex, [])
   const models = index.data ? Object.values(index.data) : []
   return (
-    <Page width="wide" className="mx-auto">
+    <Page width="wide">
       <PageHeader
         title={t("案例拆解", "Teardowns")}
         info={t(
@@ -415,7 +415,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
       }
       right={
         <Tabs value={tab} onValueChange={setTab} className="flex min-h-full flex-col">
-          <TabsList className="sticky top-0 z-10 h-12 shrink-0 items-end bg-background px-4">
+          <TabsList className="sticky top-0 z-(--z-sticky) h-12 shrink-0 items-end bg-background px-4">
             <TabsTrigger value="step">{t("这一步", "This step")}</TabsTrigger>
             <TabsTrigger value="code">{t("代码", "Code")}</TabsTrigger>
             <TabsTrigger value="params">

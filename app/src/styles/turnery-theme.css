@@ -9,10 +9,27 @@
  *    Axis colours follow the X red / Y green / Z blue convention every CAD
  *    package uses; they only appear on the axis triad and view cube.
  * 3. Typefaces: IBM Plex Sans / Plex Sans SC (headings, buttons) / Plex Mono.
+ * 4. Workbench layers between the kit's --z-sticky and --z-float.
  */
 :root {
   --primary: #2759e0;
   --primary-foreground: #ffffff;
+
+  /* IBM Plex: one skeleton for Latin, Chinese and mono. Body Chinese stays in the system font;
+   * headings and buttons take Plex Sans SC, cut to the characters the app uses (src/styles/fonts).
+   * Here in :root, not @theme: since jim-uiux 1.9.0 the theme reads these from :root (body, h1–h4)
+   * and the font-* utilities follow. */
+  --font-sans: "IBM Plex Sans Variable", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-display: "IBM Plex Sans Variable", "Turnery Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Workbench layers (studio and the desktop window): what sits over the 3D view, above the kit's
+   * --z-sticky (10: the feature tree along the bottom, panel resize handles) and under --z-float (40)
+   * and every overlay. Inside one Viewport, which is isolated, the order is z-[1]–z-[3] instead. */
+  --z-bench-notice: 20; /* banners, the drop target, the step card over the side panel */
+  --z-bench-cover: 30; /* the drawing sheet over the view (the desktop's agent banners stay above it); lines from a parameter to the model */
 
   --scene-bg: #f2f2f2;
   --scene-grid: #e2e2e2;
@@ -84,13 +101,6 @@
 }
 
 @theme inline {
-  /* IBM Plex: one skeleton for Latin, Chinese and mono. Body Chinese stays in the system font;
-   * headings and buttons take Plex Sans SC, cut to the characters the app uses (src/styles/fonts). */
-  --font-sans: "IBM Plex Sans Variable", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
-    "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
-  --font-display: "IBM Plex Sans Variable", "Turnery Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --color-scene: var(--scene-bg);
   --color-axis-x: var(--axis-x);
   --color-axis-y: var(--axis-y);
@@ -105,10 +115,10 @@
   --color-code-call: var(--code-call);
 }
 
-/* Headings and buttons use the display stack, so their Chinese is Plex Sans SC (500/600 only:
- * a 400 heading such as a caption label adds `font-sans`). A utility class still wins. */
+/* Headings (h1–h4, from jim-theme.css) and buttons (here) use the display stack, so their Chinese is
+ * Plex Sans SC (500/600 only: a 400 heading such as a caption label adds `font-sans`). A utility class still wins. */
 @layer base {
-  h1, h2, h3, [data-slot="button"] { font-family: var(--font-display); }
+  [data-slot="button"] { font-family: var(--font-display); }
 }
 
 /* Engineering-paper backdrop for marketing sections: two grid scales in hairline colours. */

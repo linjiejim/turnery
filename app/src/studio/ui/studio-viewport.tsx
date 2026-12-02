@@ -965,7 +965,7 @@ export function StudioViewport({
   return (
     <Viewport className="absolute inset-0" onReady={onReady} triadBesideCube>
       {onParts && display?.parts && (selectedParts.length > 0 || view.focus || view.hidden.size > 0 || movedNames.length > 0) && (
-        <div role="toolbar" aria-label={t("选中零件", "Selected parts")} className="absolute left-3 z-20 flex max-w-[calc(100%_-_1.5rem)] flex-wrap items-center gap-0.5 rounded-md border bg-background/95 p-1 shadow-popover [&_button]:px-2" style={{ bottom: "calc(var(--timeline-h, 0px) + 1.25rem)" }}>
+        <div role="toolbar" aria-label={t("选中零件", "Selected parts")} className="absolute left-3 z-[3] flex max-w-[calc(100%_-_1.5rem)] flex-wrap items-center gap-0.5 rounded-md border bg-background/95 p-1 shadow-popover [&_button]:px-2" style={{ bottom: "calc(var(--timeline-h, 0px) + 1.25rem)" }}>
           <span className="max-w-48 truncate px-2 text-caption" title={selectionLabels.join(t("、", ", "))}>
             {selectionLabels.length > 1
               ? t(`已选 ${selectionLabels.length} 个零件`, `${selectionLabels.length} parts selected`)
@@ -1069,7 +1069,7 @@ export function StudioViewport({
       {regionBox?.rect && (
         <div
           aria-hidden
-          className="pointer-events-none absolute z-[5] rounded-sm border-2 border-primary bg-primary/5"
+          className="pointer-events-none absolute z-[1] rounded-sm border-2 border-primary bg-primary/5"
           style={{ left: `${regionBox.rect[0] * 100}%`, top: `${regionBox.rect[1] * 100}%`, width: `${(regionBox.rect[2] - regionBox.rect[0]) * 100}%`, height: `${(regionBox.rect[3] - regionBox.rect[1]) * 100}%` }}
         />
       )}

@@ -28,6 +28,18 @@
       "files": ["src/components/ui/drawer.tsx"],
       "rules": { "react/refs": "off" }
     },
+    // Latest-value refs (the picked values, the async search callback) assigned while rendering, and a
+    // `live` flag the effect's cleanup clears so a stale search answer is dropped.
+    {
+      "files": ["src/components/ui/combobox.tsx"],
+      "rules": { "react/refs": "off", "react/immutability": "off" }
+    },
+    // Remembers what had focus while rendering, before the commit that opens the overlay: that commit
+    // may blur the opener (a list re-sorting) and an autoFocus field takes focus in it.
+    {
+      "files": ["src/hooks/use-return-focus.ts"],
+      "rules": { "react/refs": "off" }
+    },
     // TanStack Table's useReactTable cannot be memoised; the React Compiler already skips this component.
     {
       "files": ["src/components/ui/data-table.tsx"],

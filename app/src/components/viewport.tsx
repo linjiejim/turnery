@@ -51,18 +51,20 @@ export function Viewport({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Isolated: what floats over the view orders itself here and never against the page. z-[1] a box being
+  // dragged out, z-[2] tools, the view cube and hints, z-[3] the selection toolbar (studio-viewport.tsx).
   return (
     <div className={cn("relative isolate overflow-hidden bg-scene", className)}>
       <div ref={host} className="absolute inset-0" />
       <ViewerCtx.Provider value={viewer}>
         {viewer && viewCube && triad && triadBesideCube ? (
-          <div className="absolute top-3 right-3 z-10 flex items-start gap-1">
+          <div className="absolute top-3 right-3 z-[2] flex items-start gap-1">
             <Triad viewer={viewer} className="mt-5" />
             <ViewCube viewer={viewer} />
           </div>
         ) : (
           <>
-            {viewer && viewCube && <ViewCube viewer={viewer} className="absolute right-3 top-3 z-10" />}
+            {viewer && viewCube && <ViewCube viewer={viewer} className="absolute right-3 top-3 z-[2]" />}
             {viewer && triad && <Triad viewer={viewer} className={cn("absolute", triadClassName)} />}
           </>
         )}

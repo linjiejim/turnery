@@ -25,7 +25,7 @@ const NAV = [
  */
 export function HomeHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-(--z-sticky) border-b bg-background/95 backdrop-blur-sm">
       <div className="flex h-12 items-center gap-2 px-4">
         <Link to="/" className="mr-4 rounded-sm" aria-label={t("Turnery 首页", "Turnery home")}>
           <Brand />

@@ -37,7 +37,7 @@ export function ConnectorOverlay({ param, row }: { param: string | null; row: HT
   }, [param, row])
   if (!paths.length) return null
   return (
-    <svg aria-hidden className="pointer-events-none fixed top-0 left-0 z-30 h-dvh w-dvw">
+    <svg aria-hidden className="pointer-events-none fixed top-0 left-0 z-(--z-bench-cover) h-dvh w-dvw">
       {paths.map((d, i) => (
         <path key={i} d={d} fill="none" className="stroke-primary" strokeWidth={1.5} strokeLinecap="round" />
       ))}

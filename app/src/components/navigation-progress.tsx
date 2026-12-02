@@ -7,7 +7,7 @@ type Navigating = { subscribe: (fn: () => void) => () => void; state: { navigati
 
 /** A switch faster than this never shows the bar, so a quick one doesn't flash. */
 const DELAY = 150
-/** How long the finished bar takes to run to the end and fade. */
+/** How long the finished bar stays mounted: its run to the end and fade (--duration-slow, 240ms) plus a margin. */
 const FINISH = 300
 
 /**
@@ -44,11 +44,14 @@ export function NavigationProgress({ router }: { router: Navigating }) {
   }, [busy])
   if (!shown) return null
   return (
-    <div role="progressbar" aria-label={t("正在打开页面", "Opening the page")} className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5">
+    <div role="progressbar" aria-label={t("正在打开页面", "Opening the page")} className="pointer-events-none fixed inset-x-0 top-0 z-(--z-overlay) h-0.5">
       <div
         className={cn(
           "h-full bg-primary",
-          ending ? "w-full opacity-0 transition-[width,opacity] duration-300 ease-out" : "w-[85%] transition-[width] duration-[8s] ease-out starting:w-0",
+          ending
+            ? "w-full opacity-0 transition-[width,opacity] duration-(--duration-slow) ease-out"
+            : // design-allow: the creep is a stand-in for download progress over seconds, not an interface transition
+              "w-[85%] transition-[width] duration-[8s] ease-out starting:w-0",
         )}
       />
     </div>

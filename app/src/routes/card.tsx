@@ -99,7 +99,7 @@ function CardReader({ def }: { def: CardDef }) {
   const hasTerms = (def.terms.ops?.length ?? 0) + (def.terms.concepts?.length ?? 0) > 0
 
   return (
-    <Page width="narrow" className="mx-auto pb-16">
+    <Page width="narrow" className="pb-16">
       <nav aria-label={t("所在位置", "Breadcrumb")} className="flex flex-wrap items-center gap-x-1.5 text-small text-muted-foreground">
         <Link to={learnPath.home} className="hover:text-foreground">
           {t("学习", "Learn")}
