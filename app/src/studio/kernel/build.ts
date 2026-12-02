@@ -46,6 +46,7 @@ import { overlapVolume, Pieces, relation, TooComplex } from "./pieces"
 import { bounded, compoundOf, countOf, edgesOf, facesOf, solidsOf } from "./topo"
 import { dimensionsOf, type Dim, type Frame, type StepGeom } from "./dims"
 import { cylinderAxis, runChecks, type CheckBodies, type CheckResult } from "./check"
+import { addLip } from "./lip"
 import { coneOf } from "./cone"
 import { analyzeSeams, formatSeamsReport, type SeamPart } from "./seams"
 import { pathPoints, planeFace, ribTool, splineBeziers, tapered, thinProfile, untilNext } from "./features2"
@@ -102,6 +103,8 @@ const noAxis = () => ta("读不出这个圆柱面的轴线", "Can't read this cy
 /** Warnings about the body as a whole, which a step run on one part drops (matched in either language). */
 const APART = /不相连的实体|separate solids/
 const MISSED = /没有碰到实体|doesn't touch the solid/
+/** The part of APART that's news even on one part: the added material doesn't join it. */
+const JOIN = /新加的料|The new material/
 const AXIS: Record<string, V3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] }
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -1749,7 +1752,7 @@ export class Kernel {
         throw new InputError(ta("装配里只能放零件（component）。要改零件的形状，用 open_part 打开它的文件", "An assembly can hold only parts (component). To change a part's shape, open its file with open_part"))
       const out =
         f.op === "split"
-          ? this.split(f, prev)
+          ? this.split(f, prev, warnings)
           : f.op === "component"
             ? this.component(f, prev, warnings)
             : isNew
@@ -2471,7 +2474,7 @@ export class Kernel {
   }
 
   /** Cut the body (or one part of it) in two by a plane: two named parts. */
-  private split(f: Extract<Feature, { op: "split" }>, prev: Step | null): ApplyOut {
+  private split(f: Extract<Feature, { op: "split" }>, prev: Step | null, warnings: string[]): ApplyOut {
     if (!prev?.body) throw new InputError(ta("还没有实体，没有可以拆的", "No solid yet: nothing to split"))
     const parts: Part[] = prev.parts ?? [{ name: "", body: prev.body, explode: [0, 0, 0], owned: false }]
     const i = parts.length > 1 ? parts.findIndex((p) => p.name === f.of) : 0
@@ -2493,8 +2496,8 @@ export class Kernel {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const slab = (drawRectangle(4 * big, 4 * big).sketchOnPlane(pl) as any).extrude(2 * big) as Shape3D
     pl.delete()
-    const upper = bounded(target.intersect(slab))
-    const lower = bounded(target.cut(slab))
+    let upper = bounded(target.intersect(slab))
+    let lower = bounded(target.cut(slab))
     slab.delete()
     const vol = (x: Shape3D) => measureShapeVolumeProperties(x).volume
     const [vl, vu] = [vol(lower), vol(upper)]
@@ -2511,6 +2514,34 @@ export class Kernel {
         ),
       )
     }
+    let lipped = ""
+    if (f.lip) {
+      // A lid's inner lip: lip.ts.
+      const n = (v: number | string) => num(v, this.scope)
+      const w = n(f.lip.w ?? 1.2)
+      const h = n(f.lip.h ?? 3)
+      const fit = n(f.lip.fit ?? 0.2)
+      const chamfer = n(f.lip.chamfer ?? 0.4)
+      const on = f.lip.part ?? front
+      if (on !== back && on !== front) throw new InputError(ta(`lip 的 part 要写「${back}」或「${front}」`, `lip's part must be “${back}” or “${front}”`))
+      if (!(w > 0) || !(h > 0)) throw new InputError(ta("止口的厚 w 和深 h 都要大于 0", "The lip's thickness w and depth h must both be over 0"))
+      if (!(fit >= 0)) throw new InputError(ta("止口的间隙 fit 不能小于 0", "The lip's clearance fit can't be below 0"))
+      if (!(chamfer >= 0) || chamfer >= w / 2 || chamfer >= h)
+        throw new InputError(ta(`导入倒角要小于止口厚度的一半（${fmt(w / 2)}）和深度`, `The lead-in chamfer must be under half the lip's thickness (${fmt(w / 2)}) and under its depth`))
+      const top = on === front
+      const { body, openings } = addLip(top ? upper : lower, top ? lower : upper, top ? back : front, plane.origin, top ? mul(plane.normal, -1) : plane.normal, { w, h, fit, chamfer }, warnings)
+      if (top) {
+        upper.delete()
+        upper = body
+      } else {
+        lower.delete()
+        lower = body
+      }
+      lipped = ta(
+        ` · ${on}带内止口（厚 ${fmt(w)}、深 ${fmt(h)}、单边 ${fmt(fit)}${openings > 1 ? `，${openings} 个开口` : ""}）`,
+        ` · inner lip on ${on} (${fmt(w)} thick, ${fmt(h)} deep, ${fmt(fit)} a side${openings > 1 ? `, ${openings} openings` : ""})`,
+      )
+    }
     // Explode: the normal side moves off along the normal by most of the part's size across the cut.
     const [lo, hi] = target.boundingBox.bounds as [V3, V3]
     const across = Math.abs(dot(sub(hi, lo), plane.normal))
@@ -2523,7 +2554,8 @@ export class Kernel {
       ...parts.slice(i + 1).map((p) => ({ ...p, owned: false })),
     ]
     const body = compoundOf(next.map((p) => p.body))
-    return { body, parts: next, geom: { op: "sketch", plane: frameOf(plane) }, summary: ta(`拆成 ${back}（V=${fmt(vl)}）、${front}（V=${fmt(vu)}）`, `Split into ${back} (V=${fmt(vl)}), ${front} (V=${fmt(vu)})`) }
+    const [ml, mu] = lipped ? [vol(lower), vol(upper)] : [vl, vu]
+    return { body, parts: next, geom: { op: "sketch", plane: frameOf(plane) }, summary: ta(`拆成 ${back}（V=${fmt(ml)}）、${front}（V=${fmt(mu)}）`, `Split into ${back} (V=${fmt(ml)}), ${front} (V=${fmt(mu)})`) + lipped }
   }
 
   /**
@@ -2837,7 +2869,9 @@ export class Kernel {
       }
     }
     if (!used.length) warnings.push(ta("这一步没有改到任何零件", "This step didn't change any part"))
-    for (const r of used) warnings.push(...r.w.filter((w) => !MISSED.test(w) && !APART.test(w)))
+    // A run on one part drops what's about the whole body ("now N separate solids"), not that the material added
+    // to a part it was named for doesn't join it.
+    for (const r of used) warnings.push(...r.w.filter((w) => !MISSED.test(w) && !(APART.test(w) && !(f.part && JOIN.test(w)))))
     // Outputs not used, and the tools of all but the first run, are freed.
     for (const r of runs) if (!used.includes(r) && r.out.body && r.out.body !== r.p.body) r.out.body.delete()
     runs.slice(1).forEach((r) => r.out.tools?.forEach((t) => t.tool.delete()))

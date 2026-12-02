@@ -430,6 +430,16 @@ export const Feature = z.discriminatedUnion("op", [
         ),
       ),
     of: z.string().optional().describe(ta("已经有多个零件时，要拆哪一个", "Which part to split when there are already several")),
+    lip: z
+      .object({
+        part: z.string().optional().describe(ta("长在哪一件上，缺省法向那侧（XY 是上面那件）", "Which part gets it; default the normal's side (for XY, the top one)")),
+        w: Num.optional().describe(ta("厚，缺省 1.2", "Thickness; default 1.2")),
+        h: Num.optional().describe(ta("伸进另一件多深，缺省 3", "How far into the other part; default 3")),
+        fit: Num.optional().describe(ta("离开口边的单边间隙，缺省 0.2", "Clearance a side from the opening's edge; default 0.2")),
+        chamfer: Num.optional().describe(ta("末端导入倒角，缺省 0.4，0 不倒", "Lead-in chamfer at its end; default 0.4, 0 for none")),
+      })
+      .optional()
+      .describe(ta("盖子内止口：沿另一件开口的内轮廓伸进去一整圈，绕过螺丝柱", "A lid's inner lip: a ring all the way round inside the other part's opening, round its screw posts")),
   }),
   z.object({
     ...Base,
