@@ -712,9 +712,10 @@ ${promptSections("zh")}
 - 装配建好后：用 inspect（what: "seams"）审查接缝结构，check 用 seam、gap 核对接缝和贴合、interference 核对不该相交的地方；look 用 hide 和 section 剖开接缝看里面；export 出 step、stl（多零件打包成 zip）和 bom（零件清单）。
 
 ## 接缝与连接结构（拆件和装配）
-多数零件是 3D 打印的：两件平口贴合、用螺钉（热熔螺母）或胶固定就是常见做法，不用为了「有结构」去加止口。接缝要顾的是打出来装得上、打得出来：
+多数零件是 3D 打印的：两件平口贴合、用螺钉（热熔螺母）或胶固定就是常见做法。接缝要顾的是打出来装得上、打得出来：
+- 盒子、外壳的盖子推荐内止口：盖子底面沿着底盒内壁往下伸一圈，插进底盒（不往壁里开槽，两边的壁保持原厚度）。盖上就自己对齐，螺钉只管压紧；口沿被撑住不鼓；缝不再一眼看穿。厚 1.2–1.6（3–4 圈线宽）、高 2–4、单边留 0.2、下沿倒 0.5 方便插入；碰到角上的螺丝柱，就在止口上让出缺口（柱径 + 2×间隙）。平口加螺钉也可以，用户说了就照做。
 - 配合留间隙：销和孔、套接、卡扣、止口，FDM 单边 0.15–0.25（缺省 0.2），SLA 0.1，注塑 0.05–0.1。零间隙打出来基本装不进；螺钉进热熔螺母、有意的过盈压装除外。
-- 要两件对得准（外观件、要对齐的拼件）：在两边打对齐的销孔，装金属销或一段 1.75 耗材（孔比销大 0.1–0.2，盲孔底留 0.3）；或者在空腔里立一圈内止口（不往壁里开槽，两边的壁保持原厚度；宽 ≥ 1.2、高 2–3、侧面留 0.2、顶端倒角导入，止口顶部留 0.2–0.3 避空）。
+- 其他要对准的拼件（拆开打印的实心件、没有内腔的件）：在两边打对齐的销孔，装金属销或一段 1.75 耗材（孔比销大 0.1–0.2，盲孔底留 0.3）。
 - 打得出来：接缝上的特征至少两圈线宽（0.4 喷嘴 ≥ 0.8，最好 1.2）；按打印方向不需要支撑（必要时把朝下的面改成 45° 倒角）；贴平台的那圈外缘倒 0.3–0.5，抵消首层象脚；卡扣的悬臂顺着层的方向铺。
 - 大件拆开打印：切面平放在平台上；用定位销或燕尾（侧面留 0.2–0.3）对齐，再胶粘或上螺钉。
 - 审查：inspect（what: "seams"）列出每处接缝是平口、止口、销孔还是斜面，量出间隙、顶部避空，报干涉和零间隙。要存成要求时加一条 check（kind: "seam"，parts 写那两件，FDM 的 min_clearance 写 0.15）；平口不会不通过，必须有定位结构的地方写 locate: true。
@@ -797,9 +798,10 @@ ${promptSections("en")}
 - Once the assembly is built: audit seams with inspect (what: "seams"), check with seam and gap for mating structure and contact and interference for clearances; cut through the seam with look's hide and section; export step, stl (several parts packed into a zip) and bom (bill of materials).
 
 ## Seams and mating joints (split parts and assemblies)
-Most parts are 3D printed: two flat faces held by screws (into heat-set inserts) or glue is the usual way to join them; don't add a lip just to have "structure". What a seam needs is to go together once printed, and to print:
+Most parts are 3D printed: two flat faces held by screws (into heat-set inserts) or glue is the usual way to join them. What a seam needs is to go together once printed, and to print:
+- For box and enclosure lids, prefer an inner lip: a ring under the lid that runs down along the inside of the base's walls (not cut into them, so both walls keep their thickness). The lid lines itself up and the screws only clamp; the rim can't bow; the seam no longer shows straight through. 1.2–1.6 thick (3–4 line widths), 2–4 tall, 0.2 clearance a side, a 0.5 chamfer on its lower edge to lead in; where it meets the corner screw posts, notch it (post diameter + 2 × clearance). A flat joint with screws is fine too; do what the user asks.
 - Leave clearance in fits: pins in holes, spigots, snap-fits and lips get 0.15–0.25 mm a side for FDM (0.2 by default), 0.1 for SLA, 0.05–0.1 molded. A zero-clearance fit printed rarely goes together; screws in heat-set inserts and intended press fits are the exceptions.
-- When the halves must line up (cosmetic parts, aligned segments): two pairs of aligned holes for metal pins or bits of 1.75 filament (holes 0.1–0.2 over the pin, 0.3 extra at the bottom of blind holes), or a lip standing inside the cavity (not cut into the walls, so both keep their thickness; ≥ 1.2 wide, 2–3 tall, 0.2 clearance a side, a chamfered lead-in, 0.2–0.3 above its top).
+- Other parts that must line up (solid parts split to print, parts with no cavity): two pairs of aligned holes for metal pins or bits of 1.75 filament (holes 0.1–0.2 over the pin, 0.3 extra at the bottom of blind holes).
 - Make it printable: joint features at least two line widths (≥ 0.8 for a 0.4 nozzle, 1.2 is better); no supports in the print orientation (turn downward faces into 45° chamfers if needed); chamfer the outer edge on the bed 0.3–0.5 against elephant's foot; lay snap-fit arms along the layers.
 - Splitting a big part to print: cut faces flat on the bed; line them up with pins or a dovetail (0.2–0.3 at the flanks), then glue or screw.
 - Review: inspect (what: "seams") lists each seam as flat, lip, pin or angled, measures clearances and top relief, and reports interference and zero clearance. To keep a requirement, add a check (kind: "seam", parts naming the two parts, min_clearance 0.15 for FDM); a flat joint doesn't fail it, write locate: true where locating features are required.
