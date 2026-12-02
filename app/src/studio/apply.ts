@@ -353,7 +353,8 @@ function resultText(name: string, report: BuildReport, target?: string) {
   const lines: string[] = []
   if (report.paramError) lines.push(paramErrorLine(report.paramError))
   if (name === "set_params") {
-    const values = Object.entries(report.params).map(([k, v]) => `${k}=${r1(v)}`)
+    // Parameters as set, to 0.001 (a 0.15 clearance read back as 0.2 is a different fit).
+    const values = Object.entries(report.params).map(([k, v]) => `${k}=${Math.round(v * 1000) / 1000}`)
     lines.push(ta(`参数：${values.join("，")}`, `Parameters: ${values.join(", ")}`))
   }
   if (name === "delete_feature") lines.push(ta("已删除。", "Deleted."))

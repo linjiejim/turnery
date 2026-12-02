@@ -334,6 +334,18 @@ function feature(f: Feature, tree: Tree): string[] {
         ...head,
         `split_plane = ${sketchPlane(f.by)}`,
         `parts = {${JSON.stringify(back)}: split(part, bisect_by=split_plane, keep=Keep.BOTTOM), ${JSON.stringify(front)}: split(part, bisect_by=split_plane, keep=Keep.TOP)}`,
+        ...(f.lip
+          ? (() => {
+              const on = f.lip.part ?? front
+              const other = on === front ? back : front
+              const into = on === front ? "-split_plane.z_dir" : "split_plane.z_dir"
+              const arg = (v: number | string | undefined, d: number) => (v === undefined ? String(d) : py(v))
+              return [
+                ta("# 盖子内止口（split 的 lip）", "# The lid's inner lip (split's lip)"),
+                `parts[${JSON.stringify(on)}] = inner_lip(parts[${JSON.stringify(on)}], parts[${JSON.stringify(other)}], part, split_plane, ${into}, ${arg(f.lip.w, 1.2)}, ${arg(f.lip.h, 3)}, ${arg(f.lip.fit, 0.2)}, ${arg(f.lip.chamfer, 0.4)})`,
+              ]
+            })()
+          : []),
         "part = Compound(list(parts.values()))",
       ]
     }
@@ -489,7 +501,10 @@ export function buildCode(raw: Tree, opts: { title?: string; body?: boolean } = 
   if (!parsed.success) return { code: ta("# 特征树格式不对，没有生成代码", "# The feature tree is malformed; no code was generated"), problems: [ta("特征树格式不对", "The feature tree is malformed")] }
   const tree = parsed.data
   const names = Object.keys(tree.params)
-  ctx = { problems: [], params: new Set(names.filter(safeName)), badParams: new Set(names.filter((k) => !safeName(k))), where: "", feature: null }
+  // The lip helper's name is taken only where a split calls it.
+  const lip = tree.features.some((f) => f.op === "split" && !!f.lip)
+  const usable = (k: string) => safeName(k) && !(lip && k === "inner_lip")
+  ctx = { problems: [], params: new Set(names.filter(usable)), badParams: new Set(names.filter((k) => !usable(k))), where: "", feature: null }
   const head = params(tree)
   const body: string[] = []
   // After a split, body features act on the parts dict (see onParts).
@@ -674,6 +689,54 @@ Z up, millimeters. Selectors become build123d filters by meaning; “made by a f
     '    """Faces / edges lying on a feature\'s tool body: an approximation of "made by that feature"."""',
     "    skin = tool.faces()",
     "    return ShapeList(i for i in items if min(f.distance_to(i.center()) for f in skin) < 1e-3)",
+    "",
+    "def inner_lip(holder, other, whole, plane, into, w, h, fit, lead):",
+    '    """A lid\'s inner lip (Turnery split\'s lip): a ring round the inside of other\'s opening at the cut, fit in',
+    "    from it and w thick, h into other; above the cut a 40-degree slope joins it to holder's wall.\"\"\"",
+    "    origin = plane.origin",
+    "    cut = [f for f in other.faces() if f.geom_type == GeomType.PLANE and abs(f.normal_at().dot(into)) > 0.999 and abs((f.center() - origin).dot(into)) < 1e-6]",
+    "    holes = [(wire, Face(wire).area) for f in cut for wire in f.inner_wires()]",
+    "    if not holes:",
+    '        raise ValueError("no opening at the cut: an inner lip is for parts with a cavity")',
+    "    big = max(a for _, a in holes)",
+    "    def screw_hole(wire, area):  # a round hole no wider than 8: a screw's or a pin's",
+    "        return area <= math.pi * 4 ** 2 and all(e.geom_type == GeomType.CIRCLE for e in wire.edges()) and abs(wire.length ** 2 / (4 * math.pi) - area) < 0.01 * area",
+    "    box = whole.bounding_box()",
+    "    reach = box.diagonal + (box.center() - origin).length",
+    "    def through(wire):  # runs straight out of the part one way or the other: a bore, not a compartment",
+    "        return any((whole & extrude(Face(wire), amount=reach, dir=d)).volume < 1e-3 for d in (into, -into))",
+    "    openings = [wire for wire, a in holes if a == big or (a >= 0.1 * big and not screw_hole(wire, a) and not through(wire))]",
+    "    def moved(wire, d, smaller):",
+    "        if smaller and d <= 1e-9:",
+    "            return Face(wire)",
+    "        area = Face(wire).area",
+    "        for s in (-1, 1) if smaller else (1, -1):",
+    "            try:",
+    "                f = Face(wire.offset_2d(s * d, kind=Kind.ARC))",
+    "                if (1e-9 < f.area < area - 1e-9) if smaller else f.area > area + 1e-9:",
+    "                    return f",
+    "            except Exception:",
+    "                pass",
+    '        raise ValueError("the opening is too small for this lip")',
+    "    width = fit + w",
+    "    rise = width / math.tan(math.radians(40)) * 1.02",
+    "    up = -into",
+    "    body = holder",
+    "    for wire in openings:",
+    "        outer, inner = moved(wire, fit, True), moved(wire, fit + w, True)",
+    "        ring = extrude(outer, amount=h, dir=into) - extrude(inner, amount=h, dir=into)",
+    "        if lead > 0:",
+    "            tip = ring.faces().group_by(Axis(origin, into))[-1]",
+    "            ring = chamfer(tip.edges(), lead)",
+    "        gusset = extrude(moved(wire, 0.3, False), amount=rise, dir=up) - extrude(inner, amount=rise, dir=up)",
+    "        top = gusset.faces().sort_by(Axis(origin, up))[-1]",
+    "        gusset = chamfer(top.inner_wires()[0].edges(), length=width, length2=rise * 0.999, reference=top)",
+    "        # Of the band, what's outside the part is the bit in the cavity (touching the lip) and whatever pokes out",
+    "        # through a lid that narrows above the cut (not touching it): that goes.",
+    "        for loose in [s for s in (gusset - whole).solids() if s.distance_to(ring) > 1e-3]:",
+    "            gusset = gusset - loose",
+    "        body = body + ring + gusset",
+    "    return body",
     "",
     "",
   ]
