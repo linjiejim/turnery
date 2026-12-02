@@ -444,17 +444,26 @@ export function StudioViewport({
     }
   }, [viewer, cameras])
 
-  // Frame the parts as shown (pulled apart, moved): when the learner lets go of the explode slider, or
+  /** The box round the parts as shown: pulled apart, moved, the hidden ones left out. */
+  const shownBox = React.useCallback(
+    (v: PartsView) => (display?.parts ? partsBox(display, v, display.parts.flatMap((_, i) => (partVisible(display, v, i) ? [i] : []))) : null),
+    [display],
+  )
+  // Frame the parts as shown: when the learner lets go of the explode slider, or
   // where they are going when the explode panel opens.
   const frameShown = React.useCallback(
     (explode?: number) => {
-      if (!viewer || !display?.parts) return
-      const v = explode === undefined ? view : { ...view, explode }
-      const box = partsBox(display, v, display.parts.flatMap((_, i) => (partVisible(display, v, i) ? [i] : [])))
+      if (!viewer) return
+      const box = shownBox(explode === undefined ? view : { ...view, explode })
       if (box) void viewer.fit(box, { animate: true })
     },
-    [viewer, display, view],
+    [viewer, view, shownBox],
   )
+  // The house on the view cube frames the parts as shown; a part with no parts list (or every part hidden), its own box.
+  React.useEffect(() => {
+    if (!viewer) return
+    return viewer.setHome(() => shownBox(view) ?? (display?.bbox ? new THREE.Box3(new THREE.Vector3(...display.bbox[0]), new THREE.Vector3(...display.bbox[1])) : null))
+  }, [viewer, display, view, shownBox])
   // Opening the explode panel pulls the parts halfway apart (and frames them there); closing it puts them back.
   // Read by the animation between renders: kept current before the next frame.
   const partsRef = React.useRef(parts)

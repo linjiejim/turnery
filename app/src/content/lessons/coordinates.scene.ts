@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js"
 import { datumPlane, faces, label, paint } from "@/three/build"
-import { VIEW_DIRS, type ViewName, type Viewer } from "@/three/viewer"
+import { shownBounds, VIEW_DIRS, type ViewName, type Viewer } from "@/three/viewer"
 import { byLocale, t } from "@/lib/i18n"
 import { L, SIDE, WORLD, cap, lBlock, rect } from "./coordinates.solid"
 import { LessonScene } from "./scene"
@@ -147,6 +147,8 @@ export class CoordinatesScene extends LessonScene<CoordState> {
     this.pivot.add(this.lostLabel)
     this.lyingLabel = label(t("躺倒了：原来朝上的 +Z 在这里指向前方", "Lying down: the +Z that was up now points to the front"), PART_AT.clone().add(new THREE.Vector3(0, -20, 54)), warn)
     this.root.add(this.frame, this.candidates, this.part, this.planes, this.pivot, this.handLabel, this.lyingLabel)
+    // Home centres on the part: not on the axes, nor on the pivot dot that follows the orbit centre wherever it was panned.
+    this.own(v.setHome(() => shownBounds(this.part)))
 
     const el = v.renderer.domElement
     const onDown = (e: PointerEvent) => {
