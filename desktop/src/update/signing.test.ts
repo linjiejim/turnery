@@ -1,7 +1,7 @@
 // node --test src/update/   (Node 22.18+ runs the TypeScript directly)
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { CREDENTIAL_VARS, missingCredentials, planSigning, type SigningEnv } from "./signing.ts"
+import { CREDENTIAL_VARS, missingCredentials, planSigning, wrongTeam, type SigningEnv } from "./signing.ts"
 
 const credentials = {
   DEVELOPER_ID_APPLICATION: "Developer ID Application: Turnery (ABCDE12345)",
@@ -90,5 +90,12 @@ describe("signing", () => {
     assert.deepEqual(missingCredentials(env({ APPLE_TEAM_ID: "   " })), ["APPLE_TEAM_ID"])
     assert.deepEqual(missingCredentials(env({ APPLE_TEAM_ID: "" })), ["APPLE_TEAM_ID"])
     assert.equal(planSigning({ env: env({ APPLE_TEAM_ID: "   " }) }).mode, "refuse")
+  })
+
+  it("accepts only a signature by APPLE_TEAM_ID's team", () => {
+    const signed = (team: string) => `Executable=/x/Turnery.app/Contents/MacOS/Turnery\nAuthority=Developer ID Application: Someone (${team})\nTeamIdentifier=${team}\n`
+    assert.equal(wrongTeam(signed("ABCDE12345"), "ABCDE12345"), null)
+    assert.match(wrongTeam(signed("ZZZZZ99999"), "ABCDE12345") ?? "", /ZZZZZ99999.*ABCDE12345.*选错了证书/)
+    assert.equal(wrongTeam("Signature=adhoc\nTeamIdentifier=not set\n", "ABCDE12345"), "没有团队签名")
   })
 })

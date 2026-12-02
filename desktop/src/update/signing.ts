@@ -71,3 +71,14 @@ export function planSigning(options: { env: SigningEnv; keepSignature?: boolean;
     missing,
   }
 }
+
+/**
+ * Why a signature from `codesign -dv` isn't this team's, or null when it is. The name alone doesn't pin the
+ * team: a Mac can hold several Developer ID certificates, and installed copies only take an update signed
+ * by the team they were signed by.
+ */
+export function wrongTeam(codesignOutput: string, teamId: string): string | null {
+  const team = /^TeamIdentifier=(.+)$/m.exec(codesignOutput)?.[1]?.trim()
+  if (!team || team === "not set") return "没有团队签名"
+  return team === teamId.trim() ? null : `签名的团队是 ${team}，APPLE_TEAM_ID 是 ${teamId.trim()}：DEVELOPER_ID_APPLICATION 选错了证书`
+}

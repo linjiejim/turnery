@@ -14,7 +14,7 @@ import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { signatureKind } from "../src/update/feed.ts"
-import { planSigning } from "../src/update/signing.ts"
+import { planSigning, wrongTeam } from "../src/update/signing.ts"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const ENTITLEMENTS = path.join(root, "resources/entitlements.mac.plist")
@@ -70,11 +70,13 @@ const accepted = (file, args) => {
   if (gate.status !== 0 || !/accepted/.test(text)) throw new Error(`Gatekeeper 不接受 ${file}：\n${text}`)
 }
 
-/** The app's ticket, its team signature and hardened runtime, and Gatekeeper's verdict. */
-export function verifyApp(app) {
+/** The app's ticket, its signature by this team (`teamId`) with the hardened runtime, and Gatekeeper's verdict. */
+export function verifyApp(app, teamId) {
   run("/usr/bin/xcrun", ["stapler", "validate", app])
   const info = captured("/usr/bin/codesign", ["-dv", "--verbose=4", app]).stderr ?? ""
   if (signatureKind(info) !== "team") throw new Error(`${app} 没有团队签名：\n${info}`)
+  const wrong = wrongTeam(info, teamId)
+  if (wrong) throw new Error(`${app}：${wrong}`)
   if (!/\(runtime\)/.test(info)) throw new Error(`${app} 没有开启 hardened runtime：\n${info}`)
   accepted(app, ["-a", "-vv", "-t", "exec", app])
 }
@@ -101,7 +103,7 @@ export function signAndNotarizeApp(app, credentials) {
     rmSync(scratch, { recursive: true, force: true })
   }
   staple(app)
-  verifyApp(app)
+  verifyApp(app, credentials.teamId)
 }
 
 /** Sign the dmg, notarize it, staple it and verify it. */
