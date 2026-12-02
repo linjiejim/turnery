@@ -44,7 +44,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, w
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { buildFeed, feedName, teamSigned, worthDelta } from "../src/update/feed.ts"
+import { buildFeed, feedName, older, teamSigned, worthDelta } from "../src/update/feed.ts"
 import { assetFor, parseManifest, signAsset } from "../src/update/manifest.ts"
 import { UPDATE_PUBLIC_KEY } from "../src/update/public-key.ts"
 import { planSigning } from "../src/update/signing.ts"
@@ -135,10 +135,11 @@ for (const { arch, dir } of builds) {
 
   let delta
   const previous = deltaFrom && path.join(deltaFrom, dir, "Turnery.app")
-  if (previous && existsSync(previous)) {
+  const from = previous && existsSync(previous) ? plist(previous, "CFBundleVersion") : null
+  if (from && !older(from, version)) console.log(`${dir}: the bundle in --delta-from is ${from}, not older than ${version}: no delta`)
+  else if (from) {
     // Installed copies of the previous release must accept this one at all (zip or delta): if not, stop.
     await checkPair(previous, app)
-    const from = plist(previous, "CFBundleVersion")
     const file = path.join(out, `Turnery-${version}-from-${from}-mac-${arch}.delta`)
     try {
       const size = await createDelta(previous, app, file)

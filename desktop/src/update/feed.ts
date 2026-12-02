@@ -46,7 +46,8 @@ export const feedUrl = (platform: string, env: Record<string, string | undefined
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v)
 
-const older = (a: string, b: string) => {
+/** Whether version `a` comes before `b`. */
+export const older = (a: string, b: string) => {
   const x = VERSION.exec(a)!.slice(1).map(Number)
   const y = VERSION.exec(b)!.slice(1).map(Number)
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]

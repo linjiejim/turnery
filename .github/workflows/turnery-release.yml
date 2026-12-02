@@ -123,12 +123,14 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: desktop
       # The previous published release's bundles, exactly as installed copies have them: the deltas start there.
+      # Previous means the latest published one other than this version (a dry run of a version that's out
+      # already makes its deltas from the one before).
       - name: Previous release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
         run: |
-          prev=$(gh release list --exclude-drafts --exclude-pre-releases --limit 20 --json tagName --jq '.[].tagName' | grep '^turnery-v' | grep -vx "$TAG" | head -1 || true)
+          version=$(node -p "require('./desktop/package.json').version")
+          prev=$(gh release list --exclude-drafts --exclude-pre-releases --limit 20 --json tagName --jq '.[].tagName' | grep '^turnery-v' | grep -vx "turnery-v$version" | head -1 || true)
           if [ -z "$prev" ]; then echo "No earlier release: no deltas"; exit 0; fi
           gh release download "$prev" --pattern 'Turnery-*-mac-*.zip' --dir "$RUNNER_TEMP/prev-zips"
           for arch in arm64:mac-arm64 x64:mac; do
