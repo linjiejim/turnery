@@ -73,14 +73,20 @@ describe("pictures in the conversation", () => {
   it("are listed in order, with the call they came from", () => {
     const messages = [
       { id: "u", role: "user", parts: [{ type: "text", text: "look" }] },
-      { id: "a", role: "assistant", parts: parts([tool("look", { output: { ok: true, text: "", images: ["data:a", "data:b"] } }), tool("check")]) },
-      { id: "b", role: "assistant", parts: parts([tool("look", { output: { ok: true, text: "", imagesDropped: 2 } }), tool("look", { output: { ok: true, text: "", images: ["data:c"] } })]) },
+      { id: "a", role: "assistant", parts: parts([tool("look", { toolCallId: "t1", output: { ok: true, text: "", images: ["data:a", "data:b"] } }), tool("check")]) },
+      { id: "b", role: "assistant", parts: parts([tool("look", { toolCallId: "t2", output: { ok: true, text: "", imagesDropped: 2 } }), tool("look", { toolCallId: "t3", output: { ok: true, text: "", images: ["data:c"] } })]) },
     ] as UIMessage[]
     expect(conversationImages(messages)).toEqual([
-      { src: "data:a", tool: "look", index: 0, count: 2 },
-      { src: "data:b", tool: "look", index: 1, count: 2 },
-      { src: "data:c", tool: "look", index: 0, count: 1 },
+      { id: "t1#0", src: "data:a", tool: "look", index: 0, count: 2 },
+      { id: "t1#1", src: "data:b", tool: "look", index: 1, count: 2 },
+      { id: "t3#0", src: "data:c", tool: "look", index: 0, count: 1 },
     ])
+  })
+
+  it("keep apart two looks that gave the same picture", () => {
+    const same = (id: string) => ({ ...tool("look"), toolCallId: id, output: { ok: true, text: "", images: ["data:same"] } })
+    const images = conversationImages([{ id: "a", role: "assistant", parts: parts([same("c1"), same("c2")]) }] as UIMessage[])
+    expect(images.map((i) => i.id)).toEqual(["c1#0", "c2#0"])
   })
 })
 
@@ -116,16 +122,18 @@ describe("links to files", () => {
     // Relative to the project: the main process puts it there.
     expect(localFile("exports/piano%20bed.3mf")).toBe("exports/piano bed.3mf")
     expect(localFile("../parts/底壳.turnery.json:12")).toBe("../parts/底壳.turnery.json")
+    expect(localFile("box.turnery.json:12")).toBe("box.turnery.json")
   })
 
   it("aren't web pages, site pages or anchors", () => {
-    for (const href of ["https://turnery.app", "//cdn.example.com/x.js", "exports", "notes#part-2", "page?x=1.3mf", "javascript:alert(1).js", "/lesson/extrude", "/en/lesson/extrude", "#pin-2", "#term-draft", "mailto:a@b.c", "", undefined, "/"]) expect(localFile(href)).toBeNull()
+    for (const href of ["https://turnery.app", "//cdn.example.com/x.js", "exports", "notes#part-2", "page?x=1.3mf", "javascript:alert(1).js", "www.example.com", "v1.2", "mailto:me@box.com", "/lesson/extrude", "/en/lesson/extrude", "#pin-2", "#term-draft", "mailto:a@b.c", "", undefined, "/"]) expect(localFile(href)).toBeNull()
   })
 
   it("include inline code that is a whole path", () => {
     expect(codeFile("/Users/me/piano/exports/piano.3mf")).toBe("/Users/me/piano/exports/piano.3mf")
     expect(codeFile("~/Turnery/box.3mf")).toBe("~/Turnery/box.3mf")
-    for (const code of ["/mm", "/2", "a/b/c", "npm run check", "/Users/me\n/x"]) expect(codeFile(code)).toBeNull()
+    expect(codeFile("/Users/me/My Parts/box.3mf")).toBe("/Users/me/My Parts/box.3mf")
+    for (const code of ["/mm", "/2", "a/b/c", "npm run check", "/Users/me\n/x", "/usr/bin/env python", "/opt/homebrew/bin/codex exec -m x"]) expect(codeFile(code)).toBeNull()
   })
 })
 

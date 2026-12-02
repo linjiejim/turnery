@@ -804,7 +804,10 @@ function wireIpc() {
   ipcMain.handle("turnery:pick-file", (e, kind: "part" | "step") => pickFileDialog(wsOf(e), kind === "step" ? "step" : "part"))
   // A path from an answer too (`~/…`, relative to the project, or no longer there): only ever selected, never opened.
   ipcMain.handle("turnery:reveal", (e, p: string) => {
-    const target = revealTarget(String(p), { home: os.homedir(), root: wsOf(e).engine.snapshot().project?.root ?? null, exists: existsSync, resolve: path.resolve, dirname: path.dirname })
+    // Relative to where the agent works (agents.ts cwdOf): the project, else the open part's folder.
+    const snap = wsOf(e).engine.snapshot()
+    const root = snap.project?.root ?? (snap.active ? path.dirname(snap.active) : null)
+    const target = revealTarget(String(p), { home: os.homedir(), root, exists: existsSync, resolve: path.resolve, dirname: path.dirname })
     if (target) shell.showItemInFolder(target)
   })
   ipcMain.handle("turnery:export", (e, format: ExportFormat) => exportDialog(wsOf(e), format))

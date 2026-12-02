@@ -61,7 +61,7 @@ import type { TurnUsage } from "../core/assistant"
 import type { AgentInfo, AgentOption, AgentsState, ModelSettings } from "../core/protocol"
 import type { AgentNotice, PermissionCard } from "../core/acp-stream"
 import { activity } from "../assistant-activity"
-import { answerBlocks, conversationImages, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
+import { answerBlocks, conversationImages, imageId, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
 import { useAssistant, type Assistant } from "../use-assistant"
 import { ModelSettingsDialog } from "./model-settings"
 import { ago, commandLabel, useNow } from "./words"
@@ -364,8 +364,8 @@ function Conversation({ chat, agent, usable, onSettings }: { chat: Assistant; ag
   )
 }
 
-/** Opens a picture from a tool call in the viewer (by its source; the viewer pages through all of them). */
-const ViewImage = React.createContext<(src: string) => void>(() => {})
+/** Opens a picture from a tool call in the viewer (by its id; the viewer pages through all of them). */
+const ViewImage = React.createContext<(id: string) => void>(() => {})
 
 /** Shows the linked file in its folder (Finder), from a link or a path in an answer. */
 const revealFile = (path: string) => void turnery.reveal(path)
@@ -479,7 +479,8 @@ function Reasoning({ text, live }: { text: string; live: boolean }) {
       />
       {open && (
         <StepMore>
-          <Markdown text={text} className="text-small text-muted-foreground" />
+          {/* Plain text, as before: Markdown's site links need a router the desktop window doesn't have. */}
+          <p className="text-small whitespace-pre-wrap text-muted-foreground">{text}</p>
         </StepMore>
       )}
     </div>
@@ -657,7 +658,7 @@ function ToolRow({ part }: { part: ToolPart }) {
               type="button"
               aria-label={t(`看大图：视图 ${i + 1}`, `Enlarge view ${i + 1}`)}
               className="shrink-0 rounded border bg-card outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => view(src)}
+              onClick={() => view(imageId(part, i))}
             >
               <img src={src} alt={t(`视图 ${i + 1}`, `View ${i + 1}`)} className="h-20 rounded" />
             </button>
@@ -674,12 +675,12 @@ function ToolRow({ part }: { part: ToolPart }) {
  * The pictures of the conversation, one at a time and as large as the window allows: ← → or the
  * buttons page through all of them, Esc closes.
  */
-function ImageViewer({ images, shown, onShow }: { images: ReturnType<typeof conversationImages>; shown: string | null; onShow: (src: string | null) => void }) {
-  const at = shown ? images.findIndex((x) => x.src === shown) : -1
+function ImageViewer({ images, shown, onShow }: { images: ReturnType<typeof conversationImages>; shown: string | null; onShow: (id: string | null) => void }) {
+  const at = shown ? images.findIndex((x) => x.id === shown) : -1
   const cur = at >= 0 ? images[at] : null
   const go = (step: number) => {
     const next = images[at + step]
-    if (next) onShow(next.src)
+    if (next) onShow(next.id)
   }
   return (
     <Dialog open={Boolean(cur)} onOpenChange={(o) => !o && onShow(null)}>
@@ -717,14 +718,15 @@ function ImageViewer({ images, shown, onShow }: { images: ReturnType<typeof conv
   )
 }
 
-/** Tokens the turn used, short; the exact counts and the cached share on hover. */
+/** Tokens the turn used, short; the exact counts and the cached share on hover (and for screen readers). */
 function UsageLine({ usage }: { usage: TurnUsage }) {
   const words = usageWords(usage)
   if (!words) return null
   return (
     <Tooltip content={words.detail} side="bottom">
-      <p tabIndex={0} className="w-fit rounded-sm text-caption text-faint-foreground tabular outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={words.detail}>
+      <p className="w-fit text-caption text-faint-foreground tabular">
         {words.line}
+        <span className="sr-only">{words.detail}</span>
       </p>
     </Tooltip>
   )

@@ -28,8 +28,11 @@ export function localFile(href: string | null | undefined): string | null {
   return s.length > 1 ? s : null
 }
 
-/** `exports/box.3mf`, `../box.turnery.json:12`: a file name with an ending, no scheme, no anchor (the main process puts it in the project). */
-const RELATIVE_FILE = /^(?![A-Za-z][A-Za-z0-9+.-]*:)[^#?\s/\\][^#?]*\.[A-Za-z0-9]{1,12}(?::\d+(?::\d+)?)?$/
+/**
+ * `exports/box.3mf`, `../box.turnery.json:12`: a file name with an ending that has a letter in it
+ * (not `v1.2`), no scheme, no anchor, not `www.…` (the main process puts it in the project).
+ */
+const RELATIVE_FILE = /^(?![A-Za-z][A-Za-z0-9+.-]*:(?!\d)|www\.)[^#?\s/\\][^#?]*\.(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{1,12}(?::\d+(?::\d+)?)?$/
 
 const SITE_PAGE = /^\/(?:lesson|teardown|card|atlas|glossary|learn|en)(?:\/|$)/
 
@@ -39,5 +42,7 @@ export function codeFile(text: string): string | null {
   if (s.includes("\n") || s.includes("`")) return null
   // At least two levels: "/mm" or "/2" is not a path.
   if (!/^(?:~|[A-Za-z]:)?[\\/][^\\/\s][^\n]*[\\/][^\\/\s]/.test(s)) return null
+  // A command after a program's path (`/usr/bin/env python`): its last word has no slash.
+  if (/\s[^\\/]*$/.test(s)) return null
   return localFile(s)
 }

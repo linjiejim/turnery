@@ -17,6 +17,9 @@ const BARE_SITE_PATH = /(^|[\s（，。：、*])(\/(?:lesson|teardown|card|atlas
 
 const linkClass = "font-medium text-primary underline decoration-primary/40 underline-offset-4"
 
+/** Inside a link: a path in backticks there stays code, not a second link inside the first. */
+const InLink = React.createContext(false)
+
 function SiteLink({ to, children }: { to: string; children: React.ReactNode }) {
   return (
     <Link to={to} target="_blank" className={linkClass}>
@@ -26,12 +29,16 @@ function SiteLink({ to, children }: { to: string; children: React.ReactNode }) {
 }
 
 function Anchor({ href, children }: { href?: string; children?: React.ReactNode }) {
-  return href && SITE_PATH.test(href) ? (
-    <SiteLink to={href}>{children}</SiteLink>
-  ) : (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-      {children}
-    </a>
+  return (
+    <InLink.Provider value>
+      {href && SITE_PATH.test(href) ? (
+        <SiteLink to={href}>{children}</SiteLink>
+      ) : (
+        <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          {children}
+        </a>
+      )}
+    </InLink.Provider>
   )
 }
 
@@ -47,17 +54,18 @@ function FileLink({ path, onFile, children, code = false }: { path: string; onFi
         onFile(path)
       }}
     >
-      {children}
+      <InLink.Provider value>{children}</InLink.Provider>
     </a>
   )
 }
 
 function Code({ className, children, onFile }: { className?: string; children?: React.ReactNode; onFile?: (path: string) => void }) {
+  const inLink = React.useContext(InLink)
   const text = String(children)
   // Fenced blocks carry a language class or a newline; everything else is inline.
   if (className || text.includes("\n")) return <code className="font-mono">{children}</code>
   if (SITE_PATH.test(text)) return <SiteLink to={text}>{text}</SiteLink>
-  const file = onFile ? codeFile(text) : null
+  const file = onFile && !inLink ? codeFile(text) : null
   if (file && onFile)
     return (
       <FileLink path={file} onFile={onFile} code>

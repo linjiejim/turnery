@@ -8,6 +8,7 @@ import type { TurnUsage } from "./core/assistant"
 
 export type ToolPart = {
   type: string
+  toolCallId?: string
   state?: string
   input?: Record<string, unknown>
   output?: { ok?: boolean; text?: string; images?: string[]; imagesDropped?: number }
@@ -78,15 +79,18 @@ export function toolSummary(part: ToolPart) {
 
 const ARGS_MAX = 4000
 
+/** A picture's id in the viewer: two looks at an unchanged model give the same picture, not the same id. */
+export const imageId = (part: ToolPart, index: number) => `${part.toolCallId ?? part.type}#${index}`
+
 /** Every picture in the conversation, in order: the viewer pages through them. */
 export function conversationImages(messages: UIMessage[]) {
-  const out: { src: string; tool: string; index: number; count: number }[] = []
+  const out: { id: string; src: string; tool: string; index: number; count: number }[] = []
   for (const m of messages) {
     if (m.role !== "assistant") continue
     for (const p of m.parts) {
       if (!p.type.startsWith("tool-")) continue
       const images = (p as ToolPart).output?.images ?? []
-      images.forEach((src, index) => out.push({ src, tool: p.type.slice("tool-".length), index, count: images.length }))
+      images.forEach((src, index) => out.push({ id: imageId(p as ToolPart, index), src, tool: p.type.slice("tool-".length), index, count: images.length }))
     }
   }
   return out
