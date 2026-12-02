@@ -1,12 +1,58 @@
 import * as React from "react"
 import type { UIMessage } from "ai"
-import { ArrowUp, Check, ChevronRight, History, Settings2, ShieldQuestion, Square, SquarePen, Trash2, X } from "lucide-react"
+import {
+  ArrowUp,
+  ArrowUpDown,
+  BookOpen,
+  Box,
+  Brain,
+  ChevronLeft,
+  ChevronRight,
+  Crosshair,
+  Download,
+  Eye,
+  FileInput,
+  FilePen,
+  FileText,
+  FileX,
+  FolderOpen,
+  Globe,
+  History,
+  List,
+  ListChecks,
+  ListTree,
+  MessageSquareReply,
+  MessageSquareText,
+  MousePointerClick,
+  Palette,
+  PencilLine,
+  PenTool,
+  Plug,
+  Redo2,
+  Ruler,
+  ScanSearch,
+  Search,
+  Settings2,
+  ShieldQuestion,
+  SlidersHorizontal,
+  Square,
+  SquarePen,
+  SquareTerminal,
+  ToggleLeft,
+  Trash2,
+  Undo2,
+  Wrench,
+  X,
+  type LucideIcon,
+} from "lucide-react"
 import { Button, IconButton } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog"
 import { Input, Textarea } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Segmented } from "@/components/ui/segmented"
 import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
+import { Tooltip } from "@/components/ui/tooltip"
 import { Markdown } from "@/studio/ui/markdown"
 import { cn } from "@/lib/utils"
 import { t } from "@/lib/i18n"
@@ -15,11 +61,10 @@ import type { TurnUsage } from "../core/assistant"
 import type { AgentInfo, AgentOption, AgentsState, ModelSettings } from "../core/protocol"
 import type { AgentNotice, PermissionCard } from "../core/acp-stream"
 import { activity } from "../assistant-activity"
+import { answerBlocks, conversationImages, imageId, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
 import { useAssistant, type Assistant } from "../use-assistant"
 import { ModelSettingsDialog } from "./model-settings"
 import { ago, commandLabel, useNow } from "./words"
-
-type ToolPart = { type: string; state?: string; input?: Record<string, unknown>; output?: { ok?: boolean; text?: string; images?: string[]; imagesDropped?: number }; errorText?: string }
 
 /**
  * The conversation, the right panel's first tab: say what to build or change. The built-in assistant
@@ -266,53 +311,64 @@ function Conversation({ chat, agent, usable, onSettings }: { chat: Assistant; ag
     if (el && stuck.current) el.scrollTop = el.scrollHeight
   }, [chat.messages, chat.busy, chat.id])
   const last = chat.messages.at(-1)
+  const images = React.useMemo(() => conversationImages(chat.messages), [chat.messages])
+  const [shown, setShown] = React.useState<string | null>(null)
   return (
-    <div
-      ref={box}
-      className="min-h-0 flex-1 overflow-y-auto px-4 py-3"
-      aria-label={t("和助手的对话", "Chat with the assistant")}
-      role="log"
-      onScroll={(e) => {
-        const el = e.currentTarget
-        stuck.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
-      }}
-    >
-      {chat.messages.length === 0 ? (
-        <div className="pt-6 text-body text-muted-foreground">
-          <p className="text-heading font-semibold text-foreground">{t("用说的来建和改", "Build and change by talking")}</p>
-          {agent ? (
-            <>
-              <p className="mt-2">{t(`说出要做什么，${agent.name} 在这个项目里一步步做，你在窗口里看到每一步。`, `Say what you want. ${agent.name} works in this project step by step, and you see every step in the window.`)}</p>
-              <p className="mt-1 text-small text-faint-foreground">
-                {t(`用的是你自己的 ${agent.name} 和它的订阅。改文件、跑会改东西的命令、用别的工具之前，它会先在这里问你。`, `It’s your own ${agent.name} on its own subscription. Before it edits files, runs commands that change things or uses other tools, it asks you here first.`)}
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="mt-2">{t("说出要做什么，助手在这个零件上一步步做，做完核对你说的数字。", "Say what you want. The assistant works on this part step by step, then checks the numbers you gave.")}</p>
-              <p className="mt-1 text-small text-faint-foreground">{t("它只能用 Turnery 的建模命令，碰不到别的文件。", "It can only use Turnery’s modeling commands and can’t touch other files.")}</p>
-            </>
-          )}
-          {!usable && (
-            <Button className="mt-4" variant="primary" onClick={onSettings}>
-              {agent ? t(`看看 ${agent.name} 差什么`, `See what ${agent.name} needs`) : t("先配置模型", "Set up a model first")}
-            </Button>
-          )}
-        </div>
-      ) : (
-        <ol className="flex flex-col gap-4">
-          {chat.messages.map((m) => (
-            <li key={m.id}>
-              <Message message={m} live={chat.busy && m === last} />
-            </li>
-          ))}
-        </ol>
-      )}
-      {chat.busy && <TurnStatus chat={chat} />}
-      {chat.error && !chat.busy && <p className="mt-3 text-small text-destructive">{chat.error.message}</p>}
-    </div>
+    <ViewImage.Provider value={setShown}>
+      <div
+        ref={box}
+        className="min-h-0 flex-1 overflow-y-auto px-4 py-3"
+        aria-label={t("和助手的对话", "Chat with the assistant")}
+        role="log"
+        onScroll={(e) => {
+          const el = e.currentTarget
+          stuck.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+        }}
+      >
+        {chat.messages.length === 0 ? (
+          <div className="pt-6 text-body text-muted-foreground">
+            <p className="text-heading font-semibold text-foreground">{t("用说的来建和改", "Build and change by talking")}</p>
+            {agent ? (
+              <>
+                <p className="mt-2">{t(`说出要做什么，${agent.name} 在这个项目里一步步做，你在窗口里看到每一步。`, `Say what you want. ${agent.name} works in this project step by step, and you see every step in the window.`)}</p>
+                <p className="mt-1 text-small text-faint-foreground">
+                  {t(`用的是你自己的 ${agent.name} 和它的订阅。改文件、跑会改东西的命令、用别的工具之前，它会先在这里问你。`, `It’s your own ${agent.name} on its own subscription. Before it edits files, runs commands that change things or uses other tools, it asks you here first.`)}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mt-2">{t("说出要做什么，助手在这个零件上一步步做，做完核对你说的数字。", "Say what you want. The assistant works on this part step by step, then checks the numbers you gave.")}</p>
+                <p className="mt-1 text-small text-faint-foreground">{t("它只能用 Turnery 的建模命令，碰不到别的文件。", "It can only use Turnery’s modeling commands and can’t touch other files.")}</p>
+              </>
+            )}
+            {!usable && (
+              <Button className="mt-4" variant="primary" onClick={onSettings}>
+                {agent ? t(`看看 ${agent.name} 差什么`, `See what ${agent.name} needs`) : t("先配置模型", "Set up a model first")}
+              </Button>
+            )}
+          </div>
+        ) : (
+          <ol className="flex flex-col gap-4">
+            {chat.messages.map((m) => (
+              <li key={m.id}>
+                <Message message={m} live={chat.busy && m === last} />
+              </li>
+            ))}
+          </ol>
+        )}
+        {chat.busy && <TurnStatus chat={chat} />}
+        {chat.error && !chat.busy && <p className="mt-3 text-small text-destructive">{chat.error.message}</p>}
+      </div>
+      <ImageViewer images={images} shown={shown} onShow={setShown} />
+    </ViewImage.Provider>
   )
 }
+
+/** Opens a picture from a tool call in the viewer (by its id; the viewer pages through all of them). */
+const ViewImage = React.createContext<(id: string) => void>(() => {})
+
+/** Shows the linked file in its folder (Finder), from a link or a path in an answer. */
+const revealFile = (path: string) => void turnery.reveal(path)
 
 /** Earlier messages don't change: only the one being written re-renders while it streams. */
 const Message = React.memo(function Message({ message, live }: { message: UIMessage; live: boolean }) {
@@ -325,48 +381,109 @@ const Message = React.memo(function Message({ message, live }: { message: UIMess
   const usage = (message.metadata as { usage?: TurnUsage } | undefined)?.usage
   return (
     <div className="flex flex-col gap-2">
-      {message.parts.map((p, i) => {
-        if (p.type === "reasoning") return p.text.trim() ? <Reasoning key={i} text={p.text} live={live && p.state === "streaming"} /> : null
-        if (p.type === "text") return p.text.trim() ? <Markdown key={i} text={p.text} streaming={live && p.state === "streaming"} /> : null
-        if (p.type.startsWith("tool-")) return <ToolRow key={i} part={p as ToolPart} />
-        if (p.type === "data-permission") return <PermissionRow key={i} id={(p as { id?: string }).id ?? ""} card={(p as { data: PermissionCard }).data} live={live} />
-        if (p.type === "data-notice") return <NoticeRow key={i} notice={(p as { data: AgentNotice }).data} live={live} />
-        return null
+      {answerBlocks(message.parts).map((b) => {
+        switch (b.kind) {
+          case "text":
+            return <Markdown key={b.key} text={b.text} streaming={live && b.streaming} className="text-body" onFile={revealFile} />
+          case "steps":
+            return <Steps key={b.key} items={b.items} live={live} />
+          case "permission":
+            return <PermissionRow key={b.key} id={b.id} card={b.card} live={live} />
+          case "notice":
+            return <NoticeRow key={b.key} notice={b.notice} live={live} />
+        }
       })}
       {usage && !live && <UsageLine usage={usage} />}
     </div>
   )
 })
 
+/** Tool calls and thinking that follow each other: one line each, close together. */
+function Steps({ items, live }: { items: StepItem[]; live: boolean }) {
+  return (
+    <div className="-mx-1.5 flex flex-col">
+      {items.map((s) => (s.kind === "tool" ? <ToolRow key={s.key} part={s.part} /> : <Reasoning key={s.key} text={s.text} live={live && s.streaming} />))}
+    </div>
+  )
+}
+
+/** A step's line: icon, title, then what it said, cut to one line; a click opens the rest below. */
+function StepLine({ icon, title, detail, tone = "muted", open, onToggle, label }: { icon: React.ReactNode; title: React.ReactNode; detail?: string; tone?: "muted" | "faint" | "error"; open: boolean; onToggle?: () => void; label?: string }) {
+  const body = (
+    <>
+      {icon}
+      <span className="shrink-0 font-medium">{title}</span>
+      {detail && <span className={cn("min-w-0 flex-1 truncate", tone === "error" ? "text-destructive" : tone === "faint" ? "text-faint-foreground" : "text-muted-foreground")}>{detail}</span>}
+      {onToggle && <ChevronRight className={cn("ml-auto size-3.5 shrink-0 text-faint-foreground opacity-0 transition-transform duration-(--duration-fast) group-hover:opacity-100 group-focus-visible:opacity-100", open && "rotate-90 opacity-100")} />}
+    </>
+  )
+  const line = "flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-0.5 text-left text-small"
+  // Nothing more to open: a plain line (a disabled button would also swallow the icon's hover).
+  if (!onToggle)
+    return (
+      <div className={line} aria-label={label} role={label ? "group" : undefined}>
+        {body}
+      </div>
+    )
+  return (
+    <button type="button" aria-expanded={open} aria-label={label} onClick={onToggle} className={cn(line, "group outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring")}>
+      {body}
+    </button>
+  )
+}
+
+/** The rest of a step, under its line, lined up with the title. */
+function StepMore({ children }: { children: React.ReactNode }) {
+  return <div className="mt-0.5 mb-1.5 ml-[1.375rem] space-y-1.5 border-l pr-1.5 pl-3">{children}</div>
+}
+
 /**
  * What the model is thinking. While it thinks, the latest lines show as they come (a long silence
  * was the worst part of waiting); afterwards it folds into one line that opens on a click.
  */
 function Reasoning({ text, live }: { text: string; live: boolean }) {
+  const [open, setOpen] = React.useState(false)
   const tail = React.useRef<HTMLDivElement>(null)
   React.useLayoutEffect(() => {
     if (live && tail.current) tail.current.scrollTop = tail.current.scrollHeight
   }, [text, live])
   if (live)
     return (
-      <div className="text-small text-faint-foreground">
-        <div className="flex items-center gap-1">
-          <Spinner className="size-3" />
+      <div className="px-1.5 py-0.5 text-small text-faint-foreground">
+        <div className="flex items-center gap-2">
+          <span className="flex size-4 shrink-0 items-center justify-center">
+            <Spinner className="size-3.5" />
+          </span>
           {t("思考中", "Thinking")}
         </div>
-        <div ref={tail} className="mt-1 max-h-24 overflow-hidden border-l pl-3 whitespace-pre-wrap">
-          {text.trim()}
+        <div ref={tail} className="mt-0.5 mb-1 ml-[0.4375rem] max-h-24 overflow-hidden border-l pl-[0.9375rem] whitespace-pre-wrap">
+          {text}
         </div>
       </div>
     )
+  // Codex writes a bold heading per thought: the first one, without its stars, says what it was about.
+  const gist = (text.split("\n").find((l) => l.trim()) ?? "").replace(/^[\s#>]+/, "").replace(/\*\*|__|`/g, "").trim()
   return (
-    <details className="group text-small text-faint-foreground">
-      <summary className="flex cursor-pointer list-none items-center gap-1 select-none hover:text-muted-foreground">
-        <ChevronRight className="size-3.5 transition-transform duration-(--duration-fast) group-open:rotate-90" />
-        {t("思考过程", "Reasoning")}
-      </summary>
-      <div className="mt-1 border-l pl-3 whitespace-pre-wrap">{text.trim()}</div>
-    </details>
+    <div>
+      <StepLine
+        icon={
+          <span className="flex size-4 shrink-0 items-center justify-center">
+            <Brain className="size-3.5 text-faint-foreground" />
+          </span>
+        }
+        title={<span className="text-muted-foreground">{t("思考过程", "Reasoning")}</span>}
+        detail={gist}
+        tone="faint"
+        open={open}
+        onToggle={() => setOpen((o) => !o)}
+      />
+      {open && (
+        <StepMore>
+          {/* Plain text, as before: Markdown's site links need a router the desktop window doesn't have. */}
+          <p className="text-small whitespace-pre-wrap text-muted-foreground">{text}</p>
+        </StepMore>
+      )}
+    </div>
   )
 }
 
@@ -450,46 +567,168 @@ function NoticeRow({ notice, live }: { notice: AgentNotice; live: boolean }) {
   )
 }
 
-/** One command the assistant ran: what it was, whether it worked, the first line of the result. */
+/** Each command's picture: the row's icon, green when it worked. */
+const TOOL_ICONS: Record<string, LucideIcon> = {
+  guide: BookOpen,
+  open_part: FolderOpen,
+  open_project: FolderOpen,
+  list_parts: List,
+  get_state: FileText,
+  set_params: SlidersHorizontal,
+  edit_feature: PencilLine,
+  delete_feature: Trash2,
+  inspect: ScanSearch,
+  set_tree: ListTree,
+  move_feature: ArrowUpDown,
+  undo: Undo2,
+  redo: Redo2,
+  look: Eye,
+  measure: Ruler,
+  check: ListChecks,
+  set_appearance: Palette,
+  export: Download,
+  import: FileInput,
+  get_notes: MessageSquareText,
+  resolve_note: MessageSquareReply,
+  request_pick: MousePointerClick,
+  show: Crosshair,
+  sketch: PenTool,
+  "agent-execute": SquareTerminal,
+  "agent-read": FileText,
+  "agent-edit": FilePen,
+  "agent-delete": FileX,
+  "agent-move": FileInput,
+  "agent-search": Search,
+  "agent-fetch": Globe,
+  "agent-think": Brain,
+  "agent-switch_mode": ToggleLeft,
+  "agent-mcp": Plug,
+}
+// Every other command builds a feature (extrude, fillet, shell…); anything unknown is a tool.
+const toolIcon = (name: string): LucideIcon => TOOL_ICONS[name] ?? (name.startsWith("agent-") ? Wrench : Box)
+
+/**
+ * One command the assistant ran, on one line: its icon (green: it worked; a red cross: it failed;
+ * grey: still running; hover for the command's own name), what it is, the first line of the result.
+ * A click shows the whole result and the arguments; pictures (`look`) sit under the line.
+ */
 function ToolRow({ part }: { part: ToolPart }) {
-  const name = part.type.slice("tool-".length)
-  const done = part.state === "output-available" || part.state === "output-error"
-  const ok = part.state === "output-available" && part.output?.ok !== false
-  const line = part.errorText ?? part.output?.text?.split("\n")[0] ?? ""
-  const target = typeof part.input?.name === "string" ? part.input.name : typeof part.input?.id === "string" ? part.input.id : null
+  const [open, setOpen] = React.useState(false)
+  const view = React.useContext(ViewImage)
+  const s = toolSummary(part)
+  const failed = s.done && !s.ok
+  const more = Boolean(s.text || s.args || (s.name.startsWith("agent-") && s.target))
+  const images = part.output?.images ?? []
+  const dropped = part.output?.imagesDropped ?? 0
+  const state = !s.done ? t("进行中", "running") : s.ok ? t("完成", "done") : t("失败", "failed")
   return (
-    <div className="rounded-md border px-2.5 py-1.5">
-      <div className="flex items-center gap-2 text-small">
-        {!done ? <Spinner className="size-3.5" /> : ok ? <Check className="size-3.5 text-success" /> : <X className="size-3.5 text-destructive" />}
-        <span className="font-medium">{commandLabel(name)}</span>
-        {target && <span className="min-w-0 truncate text-muted-foreground">{target}</span>}
-        <span className="ml-auto shrink-0 font-mono text-caption text-faint-foreground">{name}</span>
-      </div>
-      {line && <p className={cn("mt-1 line-clamp-2 text-caption", ok ? "text-muted-foreground" : "text-destructive")}>{line.replace(/^[✓✗] /, "")}</p>}
-      {part.output?.images?.length ? (
-        <div className="mt-1.5 flex gap-1.5 overflow-x-auto">
-          {part.output.images.map((src, i) => (
-            <img key={i} src={src} alt={t(`视图 ${i + 1}`, `View ${i + 1}`)} className="h-24 rounded border bg-card" />
+    <div>
+      <StepLine
+        icon={
+          <Tooltip content={<span className="font-mono">{s.name}</span>}>
+            <span className="flex size-4 shrink-0 items-center justify-center" data-testid="tool-icon">
+              {failed ? <X className="size-3.5 text-destructive" /> : React.createElement(toolIcon(s.name), { className: cn("size-3.5", s.done ? "text-success" : "animate-pulse text-faint-foreground") })}
+            </span>
+          </Tooltip>
+        }
+        title={commandLabel(s.name)}
+        detail={[s.target, s.line].filter(Boolean).join(" · ")}
+        tone={failed ? "error" : "muted"}
+        label={[t(`${commandLabel(s.name)}（${state}）`, `${commandLabel(s.name)} (${state})`), s.target, s.line].filter(Boolean).join(" · ")}
+        open={open}
+        onToggle={more ? () => setOpen((o) => !o) : undefined}
+      />
+      {open && (
+        <StepMore>
+          {s.name.startsWith("agent-") && s.target && <pre className="font-mono text-caption break-words whitespace-pre-wrap">{s.target}</pre>}
+          {s.text && <pre className={cn("max-h-64 overflow-auto text-caption break-words whitespace-pre-wrap", s.name === "agent-execute" ? "font-mono" : "font-sans", failed ? "text-destructive" : "text-muted-foreground")}>{s.text}</pre>}
+          {s.args && (
+            <div>
+              <p className="text-caption text-faint-foreground">{t("参数", "Arguments")}</p>
+              <pre className="max-h-48 overflow-auto font-mono text-caption break-words whitespace-pre-wrap text-muted-foreground">{s.args}</pre>
+            </div>
+          )}
+        </StepMore>
+      )}
+      {images.length > 0 ? (
+        <div className="mt-0.5 mb-1.5 ml-[1.375rem] flex gap-1.5 overflow-x-auto pr-1.5">
+          {images.map((src, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={t(`看大图：视图 ${i + 1}`, `Enlarge view ${i + 1}`)}
+              className="shrink-0 rounded border bg-card outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => view(imageId(part, i))}
+            >
+              <img src={src} alt={t(`视图 ${i + 1}`, `View ${i + 1}`)} className="h-20 rounded" />
+            </button>
           ))}
         </div>
-      ) : part.output?.imagesDropped ? (
-        <p className="mt-1 text-caption text-faint-foreground">{t(`${part.output.imagesDropped} 张视图没有保存`, part.output.imagesDropped === 1 ? "1 view wasn’t saved" : `${part.output.imagesDropped} views weren’t saved`)}</p>
+      ) : dropped ? (
+        <p className="mb-1 ml-[1.375rem] text-caption text-faint-foreground">{t(`${dropped} 张视图没有保存`, dropped === 1 ? "1 view wasn’t saved" : `${dropped} views weren’t saved`)}</p>
       ) : null}
     </div>
   )
 }
 
-const k = (n: number) => (n >= 10_000 ? `${(n / 1000).toFixed(0)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n))
-
-function UsageLine({ usage }: { usage: TurnUsage }) {
-  if (!usage.input && !usage.output) return null
-  const cached = usage.input && usage.cached ? t(`（缓存 ${Math.round((usage.cached / usage.input) * 100)}%）`, ` (${Math.round((usage.cached / usage.input) * 100)}% cached)`) : ""
+/**
+ * The pictures of the conversation, one at a time and as large as the window allows: ← → or the
+ * buttons page through all of them, Esc closes.
+ */
+function ImageViewer({ images, shown, onShow }: { images: ReturnType<typeof conversationImages>; shown: string | null; onShow: (id: string | null) => void }) {
+  const at = shown ? images.findIndex((x) => x.id === shown) : -1
+  const cur = at >= 0 ? images[at] : null
+  const go = (step: number) => {
+    const next = images[at + step]
+    if (next) onShow(next.id)
+  }
   return (
-    <p className="text-caption text-faint-foreground tabular">
-      {t(`输入 ${k(usage.input)}`, `Input ${k(usage.input)}`)}
-      {cached}
-      {t(` · 输出 ${k(usage.output)} tokens`, ` · output ${k(usage.output)} tokens`)}
-    </p>
+    <Dialog open={Boolean(cur)} onOpenChange={(o) => !o && onShow(null)}>
+      {cur && (
+        <DialogContent
+          size="xl"
+          aria-describedby={undefined}
+          // Focus the picture's box, not the ‹ button: its tooltip would cover the picture.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault()
+            ;(e.currentTarget as HTMLElement).focus()
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+            e.preventDefault()
+            go(e.key === "ArrowLeft" ? -1 : 1)
+          }}
+        >
+          <DialogHeader title={cur.count > 1 ? t(`${commandLabel(cur.tool)} · 视图 ${cur.index + 1}`, `${commandLabel(cur.tool)} · view ${cur.index + 1}`) : commandLabel(cur.tool)} />
+          <div className="relative flex min-h-0 flex-1 items-center justify-center px-14">
+            <img src={cur.src} alt={t(`视图 ${cur.index + 1}`, `View ${cur.index + 1}`)} className="max-h-full max-w-full rounded-md border bg-card object-contain" />
+            <IconButton label={t("上一张（←）", "Previous (←)")} variant="secondary" className="absolute top-1/2 left-3 -translate-y-1/2" disabled={at <= 0} onClick={() => go(-1)}>
+              <ChevronLeft />
+            </IconButton>
+            <IconButton label={t("下一张（→）", "Next (→)")} variant="secondary" className="absolute top-1/2 right-3 -translate-y-1/2" disabled={at >= images.length - 1} onClick={() => go(1)}>
+              <ChevronRight />
+            </IconButton>
+          </div>
+          <p className="shrink-0 py-3 text-center text-caption text-muted-foreground tabular" aria-live="polite">
+            {at + 1} / {images.length}
+          </p>
+        </DialogContent>
+      )}
+    </Dialog>
+  )
+}
+
+/** Tokens the turn used, short; the exact counts and the cached share on hover (and for screen readers). */
+function UsageLine({ usage }: { usage: TurnUsage }) {
+  const words = usageWords(usage)
+  if (!words) return null
+  return (
+    <Tooltip content={words.detail} side="bottom">
+      <p className="w-fit text-caption text-faint-foreground tabular">
+        {words.line}
+        <span className="sr-only">{words.detail}</span>
+      </p>
+    </Tooltip>
   )
 }
 

@@ -91,7 +91,10 @@ function outputOf(u: ToolCallUpdate | ToolCall, failed: boolean): AgentToolOutpu
   return { ok: !failed && !isError, text: text.length > TEXT_MAX ? `${text.slice(0, TEXT_MAX)}…` : text, ...(images.length ? { images } : {}) }
 }
 
-/** ACP's usage report (an unstable field: read whatever is there). */
+/**
+ * ACP's usage report (an unstable field: read whatever is there). codex-acp gives the whole prompt:
+ * every model call in it added up, the input split into uncached, cache read and cache written.
+ */
 export function turnUsage(response: unknown): TurnUsage | undefined {
   const r = (response ?? {}) as { usage?: Record<string, unknown> | null; _meta?: { quota?: { token_count?: Record<string, unknown> } } | null }
   const u = r.usage ?? r._meta?.quota?.token_count
@@ -101,7 +104,7 @@ export function turnUsage(response: unknown): TurnUsage | undefined {
     return 0
   }
   const cached = n("cachedReadTokens", "cachedInputTokens")
-  return { input: n("inputTokens") + cached, cached, output: n("outputTokens"), reasoning: n("thoughtTokens", "reasoningOutputTokens") }
+  return { input: n("inputTokens") + cached + n("cachedWriteTokens", "cacheWriteInputTokens"), cached, output: n("outputTokens"), reasoning: n("thoughtTokens", "reasoningOutputTokens") }
 }
 
 /**
