@@ -638,7 +638,7 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
       kind: "overlap",
       severity: "error",
       message: ta(`零件相交 ${fmt(overlap)} mm³（干涉）`, `Parts intersect by ${fmt(overlap)} mm³ (interference)`),
-      suggestion: ta("先消除干涉并留出装配间隙（注塑 0.05–0.1 mm，FDM 0.15–0.25 mm）。", "Resolve the interference and leave assembly clearance (0.05–0.1 mm molded, 0.15–0.25 mm FDM)."),
+      suggestion: ta("先消除干涉并留出装配间隙（FDM 单边 0.15–0.25 mm，SLA 0.1，注塑 0.05–0.1）。", "Resolve the interference and leave assembly clearance (0.15–0.25 mm a side for FDM, 0.1 SLA, 0.05–0.1 molded)."),
     })
     return rep
   }
@@ -931,40 +931,24 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
   // Standard fasteners (screws, nuts, washers, inserts): skip housing-lip warnings.
   if (hardware) return rep
 
+  // A flat joint held by screws or glue is how most 3D-printed parts go together: information, not a fault.
   if (rep.kind === "butt") {
-    if (rep.alignedHoles > 0 || rep.bridgedBy.length > 0) {
-      const via = [
-        rep.alignedHoles > 0 ? ta(`${rep.alignedHoles} 处对准孔`, `${rep.alignedHoles} aligned ${rep.alignedHoles === 1 ? "hole" : "holes"}`) : "",
-        rep.bridgedBy.length > 0 ? ta(`由 ${rep.bridgedBy.join("、")} 连接`, `bridged by ${rep.bridgedBy.join(", ")}`) : "",
-      ]
-        .filter(Boolean)
-        .join(ta("，", ", "))
-      rep.issues.push({
-        kind: "butt_fasteners_only",
-        severity: "warning",
-        message: ta(
-          `平口对接（无定位结构）：仅在 ${n0 ? axisLabel(n0) : "?"} 单一平面接触（虽有 ${via}，但螺孔过孔有间隙，无法精确定位且直通漏光/进灰）`,
-          `Plain butt joint (no locating geometry): single-plane contact along ${n0 ? axisLabel(n0) : "?"} only (even with ${via}, clearance holes leave lateral play and a straight-through sightline)`,
-        ),
-        suggestion: ta(
-          "在接缝处增加止口/阶梯搭接（公止口宽 ≈ 0.5×壁厚，高 1–1.5 mm，侧面留间隙、顶部留避空）或至少 2 处定位销孔。",
-          "Add a lip-and-groove / stepped rabbet (lip width ≈ 0.5×wall, height 1–1.5 mm, with lateral clearance and top relief) or at least 2 locating pins/sockets.",
-        ),
-      })
-    } else {
-      rep.issues.push({
-        kind: "plain_butt",
-        severity: "warning",
-        message: ta(
-          `纯平口对接（无结构拼接）：仅在 ${n0 ? axisLabel(n0) : "?"} 单一平面接触，面内 3 个自由度（两向平移 + 旋转）均未约束，也无紧固/定位特征`,
-          `Unstructured plain butt joint: single-plane contact along ${n0 ? axisLabel(n0) : "?"} only; all 3 in-plane DOFs (2 translations + rotation) are unconstrained, with no locating or fastening features`,
-        ),
-        suggestion: ta(
-          "壳体建议加止口（lip & groove）+ 螺柱/卡扣；实心拼接建议加阶梯搭接、定位销孔（3-2-1 原则）或燕尾槽。",
-          "For enclosures add a lip-and-groove + screw bosses or snap-fits; for solid splits add a stepped rabbet, locating pins (3-2-1), or a dovetail.",
-        ),
-      })
-    }
+    const n = rep.alignedHoles
+    const names = rep.bridgedBy
+    // 「靠 4 处对准孔对齐」「靠 M3 螺钉#1、M3 螺钉#2 对齐」: spaces around numbers and Latin, none between Chinese.
+    const zh = n && names.length ? `靠 ${n} 处对准孔和 ${names.join("、")} 对齐` : n ? `靠 ${n} 处对准孔对齐` : names.length ? `靠 ${names.join("、")} 对齐` : ""
+    const en = [n ? `${n} aligned ${n === 1 ? "hole" : "holes"}` : "", names.length ? names.join(", ") : ""].filter(Boolean).join(" and ")
+    rep.issues.push({
+      kind: zh ? "butt_fasteners_only" : "plain_butt",
+      severity: "info",
+      message: zh
+        ? ta(`平口对接，${zh}`, `Flat joint, aligned by ${en}`)
+        : ta("平口对接，没有定位结构：粘接或另有东西把两件对齐时没问题", "Flat joint with nothing locating it: fine when glued, or when something else lines the parts up"),
+      suggestion: ta(
+        "要两件对得更准时：打两组对齐的销孔，装金属销或一段 1.75 耗材（孔比销大 0.1–0.2）；或者在空腔里加一圈内止口（不往壁里开槽，宽 ≥ 1.2、侧面留 0.2）。",
+        "If the halves must line up closely: two pairs of aligned holes for metal pins or bits of 1.75 filament (holes 0.1–0.2 over the pin), or a lip standing inside the cavity (not cut into the walls; ≥ 1.2 wide, 0.2 clearance a side).",
+      ),
+    })
   }
 
   // Zero-clearance check on lateral walls or coaxial engagements.
@@ -976,7 +960,7 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
         `侧面配合间隙 ${fmt(rep.lateralClearance)} mm（零间隙）：公差叠加或 3D 打印胀大后易卡死装不进`,
         `Lateral fit clearance is ${fmt(rep.lateralClearance)} mm (zero clearance): tolerances or 3D-print swell will likely cause binding`,
       ),
-      suggestion: ta("侧面单边留间隙：注塑 0.05–0.1 mm，SLA 0.1–0.15 mm，FDM 0.15–0.25 mm，并在导入端加 0.3–0.5 mm 导向倒角。", "Leave per-side clearance: 0.05–0.1 mm molded, 0.1–0.15 mm SLA, 0.15–0.25 mm FDM, plus a 0.3–0.5 mm lead-in chamfer."),
+      suggestion: ta("侧面单边留间隙：FDM 0.15–0.25 mm，SLA 0.1–0.15，注塑 0.05–0.1；导入端加 0.3–0.5 倒角。", "Leave clearance a side: 0.15–0.25 mm FDM, 0.1–0.15 SLA, 0.05–0.1 molded; add a 0.3–0.5 lead-in chamfer."),
     })
   }
   if (rep.angledClearance !== null && rep.angledClearance <= ZERO_CLEARANCE) {
@@ -998,7 +982,7 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
         `圆柱配合径向间隙 ${fmt(rep.radialClearance)} mm（零间隙）：公差叠加易压不进或胀裂`,
         `Cylindrical radial clearance is ${fmt(rep.radialClearance)} mm (zero clearance): tolerances may prevent assembly or crack the boss`,
       ),
-      suggestion: ta("径向单边留间隙：注塑 0.05–0.1 mm，SLA 0.05–0.1 mm，FDM 0.1–0.2 mm（滑配 0.15–0.25 mm）。", "Leave radial clearance per side: 0.05–0.1 mm molded/SLA, 0.1–0.2 mm FDM (0.15–0.25 mm slip fit)."),
+      suggestion: ta("径向单边留间隙：FDM 0.1–0.2 mm（要滑动 0.15–0.25），SLA、注塑 0.05–0.1。", "Leave radial clearance a side: 0.1–0.2 mm FDM (0.15–0.25 to slide), 0.05–0.1 SLA or molded."),
     })
   }
 
@@ -1011,7 +995,7 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
         "阶梯/止口顶部与主口沿同时 0 间隙贴合（轴向过定位）：止口略高就会先顶死，导致外缝合不拢",
         "Both the outer rim and the inner step/lip tip touch at 0 mm (axial over-constraint): a slightly tall lip will bottom out and prop the outer seam open",
       ),
-      suggestion: ta("止口顶部（或盲孔底）留轴向避空：注塑 0.1–0.2 mm，FDM 0.2–0.3 mm，保证靠外口沿可靠贴合。", "Leave axial relief at the lip tip (or hole bottom): 0.1–0.2 mm molded, 0.2–0.3 mm FDM, so the outer rims seat cleanly."),
+      suggestion: ta("止口顶部（或盲孔底）留轴向避空：FDM 0.2–0.3 mm，注塑 0.1–0.2，让外口沿先贴上。", "Leave axial relief at the lip tip (or hole bottom): 0.2–0.3 mm FDM, 0.1–0.2 molded, so the outer rims seat first."),
     })
   }
 
@@ -1104,7 +1088,7 @@ const KIND_ZH: Record<SeamKind, string> = {
 const KIND_EN: Record<SeamKind, string> = {
   overlap: "Interference",
   floating: "Unseated gap",
-  butt: "Plain butt joint",
+  butt: "Flat joint",
   stepped: "Stepped / lip-and-groove",
   coaxial: "Coaxial / pin-and-socket",
   interlock: "Angled interlock",
@@ -1212,7 +1196,7 @@ export function formatSeamsReport(reports: SeamReport[], partCount: number, skip
   if (skipped.length) lines.push(skippedLine(skipped))
   const badCount = reports.filter((r) => r.issues.some((i) => i.severity === "error" || i.severity === "warning")).length
   if (badCount === 0) {
-    lines.push(ta("所有相邻接缝均具备定位结构且无干涉/零间隙问题。", "All adjacent seams have locating structure with no interference or zero-clearance issues."))
+    lines.push(ta("没有干涉、零间隙或止口顶死的地方。", "No interference, zero clearance or bottomed-out lips."))
   } else {
     lines.push(
       ta(
@@ -1230,7 +1214,7 @@ export type SeamCheckSpec = Extract<Check, { kind: "seam" }>
 export function seamExpected(c: SeamCheckSpec): string {
   const scope = c.parts ? `${c.parts[0]} ↔ ${c.parts[1]}` : ta("所有相邻接缝", "all adjacent seams")
   const rules: string[] = []
-  if (!c.allow_butt) rules.push(ta("非平口对接", "structured joint (no plain butt)"))
+  if (c.locate) rules.push(ta("有定位结构", "locating features"))
   if (c.min_clearance !== undefined) {
     if (c.min_clearance > 0) rules.push(ta(`配合间隙 ≥ ${fmt(c.min_clearance)} mm`, `fit clearance ≥ ${fmt(c.min_clearance)} mm`))
   } else {
@@ -1255,7 +1239,7 @@ export function evaluateSeamCheck(
   const tol = c.tol ?? 0.01
   const minClear = c.min_clearance
   const requireRelief = c.require_relief ?? true
-  const allowButt = c.allow_butt ?? false
+  const locate = c.locate ?? false
 
   // Build candidate part list; if `c.parts` names a reference body (e.g. assembly context neighbor), include it.
   let pool: SeamPart[] = [...parts]
@@ -1340,11 +1324,11 @@ export function evaluateSeamCheck(
       // an intentional clearance gap (e.g. PCB inside an enclosure) shouldn't fail the seam check.
       if (c.parts) pairProblems.push(ta(`未贴合（间隙 ${fmt(r.gap)} mm）`, `not seated (gap ${fmt(r.gap)} mm)`))
     } else {
-      if (r.kind === "butt" && !allowButt) {
+      if (r.kind === "butt" && locate) {
         pairProblems.push(
           r.alignedHoles > 0 || r.bridgedBy.length > 0
-            ? ta("平口对接（仅有螺孔/紧固件，无止口或定位销）", "plain butt joint (holes/fasteners only, no lip or locating pins)")
-            : ta("纯平口对接（无定位结构）", "plain butt joint (no locating structure)"),
+            ? ta("平口对接（只有螺孔或螺钉，没有止口或定位销）", "flat joint (screw holes or screws only, no lip or locating pins)")
+            : ta("平口对接（没有定位结构）", "flat joint (nothing locating it)"),
         )
       }
       if (minClear === undefined) {

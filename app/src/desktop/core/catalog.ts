@@ -688,7 +688,7 @@ const GUIDE_ZH = `# Turnery：用工具建参数化零件
    - 用 look 看外形和方向。结果里写着每张图 1 px 多少 mm：小于几个像素的细节看不清，用 focus（特征 id、{ part }、{ faces }）放大，用 section 剖开看里面（间隙、壁厚、内腔），用 hide 藏起挡住的零件。最后一步改动很小时会自动加一张特写，看它。不要说「请到窗口里放大看」就收尾。
    - 要 3D 打印的零件，建完再加三项：overhang（不加支撑能不能打；up 写打印时朝上的方向，上盖翻过来打就写 "-Z"）、min_wall（最薄的壁，0.4 喷嘴写 0.8）、bed（贴在打印平台上的面积）。有多个零件时用 part 分开核对。悬垂不过，先想换个方向打或者把朝下的面改成 45° 的倒角，不要直接说「需要支撑」。
    - 应该贴在一起的地方（笔尖压在笔舌上、盖子落在止口上），加一条 gap（a、b 写 face / edge / feature / part，max: 0 = 必须贴上；min = 至少隔多远）。
-   - 多零件或装配建好后，用 inspect（what: "seams"）审查所有接缝结构（查平口对接、止口/销孔定位、配合间隙、顶部避空和外观边），再给设计好的每处接缝加一条 check（kind: "seam"，parts 写这两件，按工艺写 min_clearance）把要求存进模型。
+   - 多零件或装配建好后，用 inspect（what: "seams"）看一遍零件之间的配合（间隙、干涉、止口顶部避空）；有配合的地方加一条 check（kind: "seam"，parts 写这两件，FDM 的 min_clearance 写 0.15）把要求存进模型。
    - 两处之间的距离、某个面或孔在哪，用 measure（也能量两个特征或两个零件之间），不要自己算。
    - 每步结果里的 ⚠（没接上、只碰到边、极小碎面、窄缝、薄壁、零件重叠）要处理或说明。窄缝多半是该贴上的没贴上（凸台差一点碰到墙）；薄壁是孔、槽离边太近。
    - of 选不到时，报错会说满足其余条件的面记在哪个特征名下：共面的面合并后记在先生成它的特征名下，去掉 of 改用 normal、extreme、near。
@@ -711,18 +711,13 @@ ${promptSections("zh")}
 - 在装配里改零件：open_part 带 context: "pen.turnery-asm.json"，装配里的其他零件按相对位置半透明地显示在旁边；look 能看到它们，measure 的 part、check 的 gap / clearance / interference 能写它们的名字。不带 context 再打开一次就退出。
 - 装配建好后：用 inspect（what: "seams"）审查接缝结构，check 用 seam、gap 核对接缝和贴合、interference 核对不该相交的地方；look 用 hide 和 section 剖开接缝看里面；export 出 step、stl（多零件打包成 zip）和 bom（零件清单）。
 
-## 接缝与连接结构（多零件和装配共识）
-不要把两个零件做成「无结构的平口对接」（只靠一个平面贴住，既不能定位又会错位、漏光、直通进灰）。无论是 split 拆件还是装配拼接，开建前先同时定好三件事：定位防错位（3-2-1 原则，不单靠有间隙的螺丝过孔定位）、固定防脱开（螺丝/热熔螺母、卡扣、螺纹、胶粘）、外观缝隙处理（阴影线或设计台阶）。
-
-| 拼接场景 | 推荐连接结构 | 关键比例与间隙共识 |
-| --- | --- | --- |
-| 壳体合模（上下壳、盒盖） | 止口 / 阶梯搭接（lip & groove）或凹凸槽（tongue & groove） | 公止口宽 ≈ 0.5–0.6×壁厚，高 1–1.5 mm；侧面单边留间隙（注塑 0.05–0.1、SLA 0.1–0.15、FDM 0.15–0.25）；止口顶部必须留避空（注塑 0.1–0.2、FDM 0.2–0.3），靠外口沿贴合 |
-| 实心件分段 / 结构件对接 | 阶梯搭接（rabbet）、至少 2 处定位销孔（主圆孔 + 副长圆孔/松配防过定位）、榫卯或燕尾槽 | 销孔径向间隙：FDM 0.1–0.2（滑配 0.15–0.25）、SLA 0.05–0.1；盲孔底留 0.2–0.3 避空；燕尾角 60°–65°（FDM 侧面留 0.2–0.3） |
-| 圆柱 / 管件 / 盖帽 | 圆柱止口套接（spigot）或真实螺纹（thread） | 径向单边间隙 FDM 0.1–0.25；需要防转时加定位键或削扁；导入端加 0.3–0.5 导向倒角（DFA 自定位） |
-| 免螺丝扣合 | 悬臂卡扣（snap-fit）+ 独立定位筋/止口 | 导向角 30°–45°，脱扣角 30°–60°（可拆）或 90°（不可拆），根部倒圆；卡扣只负责锁紧，不承担侧向剪切定位 |
-| 外观接缝（Gap & Flush） | 阴影线（shadow line）或单向设计台阶 | 避免 0 段差齐平锐边：两外缘各倒 0.3–0.5 倒角成阴影线，或故意留 0.15–0.3 单向台阶盖过公差波动 |
-
-- 做完拼接后必须调用 inspect（what: "seams"）审查，并用 look（section）剖开接缝核对侧面间隙和顶部避空；每处设计好的接缝写一条 check（kind: "seam"，parts 写这两件），拦住平口、零间隙卡死和顶部过定位。不写 parts 会查所有相邻零件，板子落在螺柱上这类本来就该平贴的地方也会不通过：只在审查时用，或者写 allow_butt。
+## 接缝与连接结构（拆件和装配）
+多数零件是 3D 打印的：两件平口贴合、用螺钉（热熔螺母）或胶固定就是常见做法，不用为了「有结构」去加止口。接缝要顾的是打出来装得上、打得出来：
+- 配合留间隙：销和孔、套接、卡扣、止口，FDM 单边 0.15–0.25（缺省 0.2），SLA 0.1，注塑 0.05–0.1。零间隙打出来基本装不进；螺钉进热熔螺母、有意的过盈压装除外。
+- 要两件对得准（外观件、要对齐的拼件）：在两边打对齐的销孔，装金属销或一段 1.75 耗材（孔比销大 0.1–0.2，盲孔底留 0.3）；或者在空腔里立一圈内止口（不往壁里开槽，两边的壁保持原厚度；宽 ≥ 1.2、高 2–3、侧面留 0.2、顶端倒角导入，止口顶部留 0.2–0.3 避空）。
+- 打得出来：接缝上的特征至少两圈线宽（0.4 喷嘴 ≥ 0.8，最好 1.2）；按打印方向不需要支撑（必要时把朝下的面改成 45° 倒角）；贴平台的那圈外缘倒 0.3–0.5，抵消首层象脚；卡扣的悬臂顺着层的方向铺。
+- 大件拆开打印：切面平放在平台上；用定位销或燕尾（侧面留 0.2–0.3）对齐，再胶粘或上螺钉。
+- 审查：inspect（what: "seams"）列出每处接缝是平口、止口、销孔还是斜面，量出间隙、顶部避空，报干涉和零间隙。要存成要求时加一条 check（kind: "seam"，parts 写那两件，FDM 的 min_clearance 写 0.15）；平口不会不通过，必须有定位结构的地方写 locate: true。
 
 ## 颜色和质感
 - 用户说了颜色（「上盖做成橙色」「螺丝用黑色」），或者要看最终效果、区分几类零件时，用 set_appearance 设：color 写色板名（white、silver、gray、black、red、orange、yellow、green、teal、blue、purple、pink），要还原具体的耗材、喷漆颜色时写 #RRGGBB；finish 写 matte 哑光（缺省）、metal 金属、clear 透明（例如透明外壳，能看到里面的板子）。
@@ -778,7 +773,7 @@ This guide is long. If what you see is cut off, first call guide to read all of 
    - Use look to check the shape and orientation. The result says how many mm 1 px is in each image: details smaller than a few pixels can't be seen; zoom in with focus (a feature id, { part }, { faces }), cut it open with section to see inside (gaps, wall thickness, cavities), and hide the parts in the way with hide. When the last change is small, a close-up is added automatically: look at it. Don't finish by saying "zoom in in the window to see".
    - For a part to be 3D printed, add three more items after building: overhang (whether it prints without supports; up is the direction that faces up when printing: for a lid printed upside down write "-Z"), min_wall (the thinnest wall; for a 0.4 nozzle write 0.8), bed (the area that sits on the print bed). With several parts, check each one separately with part. If overhang fails, first think of printing in another orientation or turning the downward-facing faces into 45° chamfers; don't just say "it needs supports".
    - Where things should sit against each other (a nib pressed onto the feed, a lid resting on its lip), add a gap item (a, b: face / edge / feature / part; max: 0 = must touch; min = at least this far apart).
-   - For multi-part models and assemblies, call inspect (what: "seams") to audit every mating seam (plain butt joints, lip/pin registration, fit clearances, axial relief and outer seam edges), and save a check (kind: "seam", parts naming the two halves, min_clearance for the manufacturing process) for each designed seam.
+   - For multi-part models and assemblies, call inspect (what: "seams") to go over how the parts meet (clearances, interference, relief above lips), and save a check (kind: "seam", parts naming the two parts, min_clearance 0.15 for FDM) wherever parts fit together.
    - For the distance between two places, or where a face or hole is, use measure (it also measures between two features or two parts). Don't compute it yourself.
    - Deal with or explain every ⚠ in a step's result (not connected, touching only at an edge, tiny sliver faces, narrow gap, thin wall, parts overlapping). A narrow gap usually means something that should touch doesn't (a boss falls just short of the wall); a thin wall means a hole or slot is too close to an edge.
    - When of selects nothing, the error says which feature name the faces meeting the other conditions are recorded under: coplanar faces, once merged, are recorded under the feature that made them first. Drop of and use normal, extreme, near instead.
@@ -801,18 +796,13 @@ ${promptSections("en")}
 - Editing a part in an assembly: open_part with context: "pen.turnery-asm.json"; the assembly's other parts show alongside it, semi-transparent, in their relative positions; look shows them, and measure's part and check's gap / clearance / interference can name them. Open it again without context to leave.
 - Once the assembly is built: audit seams with inspect (what: "seams"), check with seam and gap for mating structure and contact and interference for clearances; cut through the seam with look's hide and section; export step, stl (several parts packed into a zip) and bom (bill of materials).
 
-## Seams and mating joints (multi-part and assembly consensus)
-Never join two parts with an unstructured plain butt joint (flat-on-flat single-plane contact): it has zero lateral registration, shows every tolerance error as a step, and leaves a straight-through light/dust path. Whether splitting with split or assembling components, decide three things up front: registration (3-2-1 locating; don't rely solely on loose screw clearance holes), retention (screws/inserts, snap-fits, threads, adhesive), and cosmetic seam treatment (shadow line or designed step).
-
-| Joint situation | Recommended structure | Key proportions & clearances |
-| --- | --- | --- |
-| Enclosure / housing shells | Lip-and-groove / stepped rabbet, or tongue-and-groove | Male lip width ≈ 0.5–0.6× wall, height 1–1.5 mm; per-side lateral clearance: 0.05–0.1 molded, 0.1–0.15 SLA, 0.15–0.25 FDM; mandatory axial top relief (0.1–0.2 molded, 0.2–0.3 FDM) so outer rims seat cleanly |
-| Split solids / structural plates | Stepped rabbet, ≥2 locating pins & sockets (primary round + secondary slot/loose to avoid over-constraint), mortise-and-tenon, or dovetail | Pin radial clearance: 0.1–0.2 FDM (0.15–0.25 slip), 0.05–0.1 SLA; blind-hole bottom relief 0.2–0.3; dovetail 60°–65° (0.2–0.3 FDM clearance) |
-| Cylindrical / tubular / caps | Coaxial stepped spigot/collar or real threads | Radial clearance 0.1–0.25 FDM; add a flat/key if rotation must be locked; add a 0.3–0.5 lead-in chamfer for self-locating assembly (DFA) |
-| Tool-less latching | Cantilever snap-fit + separate locating ribs/lip | Lead angle 30°–45°, return angle 30°–60° (separable) or 90° (permanent), generous root fillet; snap hooks retain only, locating ribs take shear |
-| Cosmetic seam (Gap & Flush) | Shadow-line chamfer/groove or one-way designed step | Avoid sharp 0-step flush edges: chamfer both outer seam edges 0.3–0.5 mm into a shadow line, or design a 0.15–0.3 mm one-way step larger than flush tolerance |
-
-- Always run inspect (what: "seams") after splitting or assembling parts, cut through the seam with look (section) to verify clearances and top relief, and save one check (kind: "seam", parts naming the two halves) per designed seam so plain butt joints, zero-clearance fits, and double-seated lips are caught automatically. Without parts it checks every pair of touching parts, and contacts that are meant to be flat (a board on its standoffs) fail too: keep that for the audit, or write allow_butt.
+## Seams and mating joints (split parts and assemblies)
+Most parts are 3D printed: two flat faces held by screws (into heat-set inserts) or glue is the usual way to join them; don't add a lip just to have "structure". What a seam needs is to go together once printed, and to print:
+- Leave clearance in fits: pins in holes, spigots, snap-fits and lips get 0.15–0.25 mm a side for FDM (0.2 by default), 0.1 for SLA, 0.05–0.1 molded. A zero-clearance fit printed rarely goes together; screws in heat-set inserts and intended press fits are the exceptions.
+- When the halves must line up (cosmetic parts, aligned segments): two pairs of aligned holes for metal pins or bits of 1.75 filament (holes 0.1–0.2 over the pin, 0.3 extra at the bottom of blind holes), or a lip standing inside the cavity (not cut into the walls, so both keep their thickness; ≥ 1.2 wide, 2–3 tall, 0.2 clearance a side, a chamfered lead-in, 0.2–0.3 above its top).
+- Make it printable: joint features at least two line widths (≥ 0.8 for a 0.4 nozzle, 1.2 is better); no supports in the print orientation (turn downward faces into 45° chamfers if needed); chamfer the outer edge on the bed 0.3–0.5 against elephant's foot; lay snap-fit arms along the layers.
+- Splitting a big part to print: cut faces flat on the bed; line them up with pins or a dovetail (0.2–0.3 at the flanks), then glue or screw.
+- Review: inspect (what: "seams") lists each seam as flat, lip, pin or angled, measures clearances and top relief, and reports interference and zero clearance. To keep a requirement, add a check (kind: "seam", parts naming the two parts, min_clearance 0.15 for FDM); a flat joint doesn't fail it, write locate: true where locating features are required.
 
 ## Color and finish
 - When the user names a color ("make the lid orange", "black screws"), or wants to see the final look or tell groups of parts apart, set it with set_appearance: color is a palette name (white, silver, gray, black, red, orange, yellow, green, teal, blue, purple, pink), or #RRGGBB to match a specific filament or paint color; finish is matte (default), metal, or clear (transparent, e.g. a clear case that shows the board inside).

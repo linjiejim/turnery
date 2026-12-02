@@ -74,7 +74,7 @@ Turnery 想把人的时间还给想法本身：
 
 > 用 turnery 建一个传感器外壳：外形 80×50×28，壁厚 2，四角 R6。分成底壳和上盖，四角用 M3 沉头螺钉拧进底壳的热熔螺母。前壁开一个 USB-C 口，上盖开 5 条散热槽，刻上 TURNERY。建完核对尺寸再看一眼。
 
-15 次工具调用之后，外壳一个特征一个特征长出来，5 项核对全部通过。再补一句「接缝不要平口对接，做成止口」，又 10 次调用，加上止口、止口槽和阴影线，核对变成 6 项。结果就是 [`examples/sensor-enclosure`](examples/sensor-enclosure)，Turnery 第一次启动时会打开它。
+15 次工具调用之后，外壳一个特征一个特征长出来，5 项核对全部通过。结果就是 [`examples/sensor-enclosure`](examples/sensor-enclosure)，Turnery 第一次启动时会打开它。
 
 ![外壳一个特征一个特征长出来](docs/media/feature-tree-steps.png)
 

@@ -72,7 +72,7 @@ The request, in one message:
 
 > Build a sensor enclosure with turnery: 80×50×28, 2 mm walls, R6 corners. Split it into a base and a lid, held by four M3 countersunk screws into heat-set inserts. USB-C opening in the front wall, five vent slots and "TURNERY" engraved on the lid. Check the dimensions and take a look when you are done.
 
-Fifteen tool calls later the enclosure has grown feature by feature and all five checks pass. A follow-up, "no plain butt joint at the seam, make a lip", took ten more: a lip, its groove, shadow lines and a sixth check. The result is [`examples/sensor-enclosure`](examples/sensor-enclosure), which Turnery opens the first time it starts.
+Fifteen tool calls later the enclosure has grown feature by feature and all five checks pass. The result is [`examples/sensor-enclosure`](examples/sensor-enclosure), which Turnery opens the first time it starts.
 
 ![The enclosure, one feature at a time](docs/media/feature-tree-steps.png)
 

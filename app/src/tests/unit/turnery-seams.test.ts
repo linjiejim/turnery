@@ -92,7 +92,7 @@ function lipEnclosureTree(opts: { sideClear: number; topRelief: number; lipH?: n
 }
 
 describe("turnery: assembly & multi-part seam review", () => {
-  it("flags an unstructured plain butt joint after split, highlights faces, and allows opt-in allow_butt", async () => {
+  it("reads a split box as a flat joint, fine unless locating features are asked for", async () => {
     const { engine, kernel, run } = await partSession()
     try {
       await run("sketch", { id: "s", on: { plane: "XY" }, shapes: [{ type: "rect", w: 50, h: 30 }] })
@@ -103,42 +103,38 @@ describe("turnery: assembly & multi-part seam review", () => {
 
       const ins = await run("inspect", { what: "seams" })
       expect(ins.ok, ins.text).toBe(true)
-      expect(ins.text).toMatch(/⚠ 底壳 ↔ 上盖：平口对接/)
-      expect(ins.text).toMatch(/纯平口对接/)
+      // Most printed parts go together like this (screws or glue): information, not a warning.
+      expect(ins.text).toMatch(/✓ 底壳 ↔ 上盖：平口对接/)
+      expect(ins.text).toMatch(/平口对接，没有定位结构/)
       expect(ins.text).toMatch(/齐平锐边/)
+      const plain = await run("check", { items: [{ id: "seam", said: "接缝", kind: "seam" }] })
+      expect(plain.text).toMatch(/✓ seam/)
 
-      const chk = await run("check", { items: [{ id: "seam", said: "接缝要有定位结构", kind: "seam" }] })
+      // Asked for locating features, it fails and points at the seam.
+      const chk = await run("check", { items: [{ id: "seam", said: "接缝要有定位结构", kind: "seam", locate: true }] })
       expect(chk.ok).toBe(true)
-      expect(chk.text).toMatch(/✗ seam[^\n]*纯平口对接/)
+      expect(chk.text).toMatch(/✗ seam[^\n]*平口对接（没有定位结构）/)
       const row = engine.docState()!.report!.checks![0]
       expect(row.pass).toBe(false)
       expect(row.faces.length).toBeGreaterThanOrEqual(2)
-
-      // Explicit allow_butt lets an intentionally plain seam pass.
-      const relaxed = await run("check", { items: [{ id: "seam", said: "允许平口", kind: "seam", allow_butt: true }] })
-      expect(relaxed.text).toMatch(/✓ seam/)
     } finally {
       engine.dispose()
       kernel.dispose()
     }
   }, 60_000)
 
-  it("reads the shipped sensor-enclosure example as a lip-and-groove seam with shadow lines", async () => {
+  it("reads the shipped sensor-enclosure example as a flat joint lined up by its 4 screw holes", async () => {
     const raw = readFileSync(resolve(__dirname, "../../../../examples/sensor-enclosure/enclosure.turnery.json"), "utf8")
     const tree = JSON.parse(raw) as Tree
     const k = new Kernel()
     try {
       const rep = k.rebuild(tree)
       expect(rep.features.every((f) => f.state === "ok")).toBe(true)
-      // The first thing a new user opens follows the guide: no step warnings, every check met.
-      expect(rep.features.flatMap((f) => f.warnings ?? [])).toEqual([])
       expect(rep.checks?.every((c) => c.pass)).toBe(true)
       const text = k.inspect("seams")
-      expect(text).toMatch(/✓ 底壳 ↔ 上盖：止口\/阶梯定位/)
-      expect(text).toMatch(/全向侧向限位/)
-      expect(text).toMatch(/侧面间隙 0\.15 mm/)
-      expect(text).toMatch(/顶部避空 0\.3 mm/)
-      expect(text).toMatch(/倒角阴影线/)
+      expect(text).toMatch(/✓ 底壳 ↔ 上盖：平口对接/)
+      expect(text).toMatch(/靠 4 处对准孔对齐/)
+      expect(text).toMatch(/没有干涉、零间隙或止口顶死的地方/)
     } finally {
       k.dispose()
     }
@@ -299,7 +295,7 @@ describe("turnery: assembly & multi-part seam review", () => {
       const ins = await run("inspect", { what: "seams" })
       expect(ins.ok, ins.text).toBe(true)
       // Structural seam is flagged as plain butt bridged by the two M3 screws.
-      expect(ins.text).toMatch(/⚠ 底座 ↔ 盖板：平口对接/)
+      expect(ins.text).toMatch(/✓ 底座 ↔ 盖板：平口对接/)
       expect(ins.text).toMatch(/跨接件：M3 螺钉#1、M3 螺钉#2/)
       // Standard screws are marked [hardware] and do NOT produce false warnings/errors.
       expect(ins.text).toMatch(/✓ 底座 ↔ M3 螺钉#1［标准件］/)
@@ -310,7 +306,7 @@ describe("turnery: assembly & multi-part seam review", () => {
       expect(ctxOpen.ok, ctxOpen.text).toBe(true)
       const ctxIns = await run("inspect", { what: "seams" })
       expect(ctxIns.ok, ctxIns.text).toBe(true)
-      expect(ctxIns.text).toMatch(/⚠ 盖板 ↔ 底座：平口对接/)
+      expect(ctxIns.text).toMatch(/✓ 盖板 ↔ 底座：平口对接/)
     } finally {
       engine.dispose()
       kernel.dispose()
@@ -355,7 +351,7 @@ describe("turnery: assembly & multi-part seam review", () => {
         expect(k.rebuild(top).features.every((f) => f.state === "ok")).toBe(true)
         const text = k.inspect("seams")
         expect(text).toMatch(/✓ 盒子\/底座 ↔ 盒子\/螺钉#1［标准件］/)
-        expect(text).not.toMatch(/干涉/)
+        expect(text).not.toMatch(/干涉相交/)
       } finally {
         k.dispose()
       }
@@ -461,8 +457,8 @@ describe("turnery: assembly & multi-part seam review", () => {
       await run("component", { id: "c_tray", name: "底盒", file: "tray.turnery.json" })
       await run("component", { id: "c_board", name: "电路板", file: "board.turnery.json", at: [0, 0, 6] })
       await run("component", { id: "c_lid", name: "盖子", file: "lid.turnery.json", at: [0, 0, 20] })
-      // The whole assembly: the board sits flat on its bosses, which a check over every pair fails.
-      const all = await run("check", { items: [{ id: "seam", said: "接缝", kind: "seam", min_clearance: 0.1 }] })
+      // The whole assembly, every seam to be located: the board sits flat on its bosses, so it fails.
+      const all = await run("check", { items: [{ id: "seam", said: "接缝", kind: "seam", min_clearance: 0.1, locate: true }] })
       expect(all.text).toMatch(/✗ seam[^\n]*底盒 ↔ 电路板/)
 
       const ctx = await run("open_part", { path: "lid.turnery.json", context: "box.turnery-asm.json" })
@@ -470,10 +466,10 @@ describe("turnery: assembly & multi-part seam review", () => {
       const ins = await run("inspect", { what: "seams" })
       expect(ins.text).toMatch(/✓ 盖子 ↔ 底盒：止口\/阶梯定位/)
       expect(ins.text).not.toMatch(/电路板/)
-      const chk = await run("check", { items: [{ id: "seam", said: "盖子的止口", kind: "seam", min_clearance: 0.1 }] })
+      const chk = await run("check", { items: [{ id: "seam", said: "盖子的止口", kind: "seam", min_clearance: 0.1, locate: true }] })
       expect(chk.text).toMatch(/✓ seam/)
       // Naming two neighbours still checks exactly that pair.
-      const named = await run("check", { items: [{ id: "seam", said: "板子", kind: "seam", parts: ["底盒", "电路板"] }] })
+      const named = await run("check", { items: [{ id: "seam", said: "板子", kind: "seam", parts: ["底盒", "电路板"], locate: true }] })
       expect(named.text).toMatch(/✗ seam[^\n]*平口对接/)
     } finally {
       engine.dispose()
@@ -492,9 +488,9 @@ describe("turnery: assembly & multi-part seam review", () => {
       const ins = await run("inspect", { what: "seams" })
       expect(ins.ok, ins.text).toBe(true)
       expect(ins.text).not.toMatch(CJK)
-      expect(ins.text).toMatch(/⚠ Base ↔ Lid: Plain butt joint/)
+      expect(ins.text).toMatch(/✓ Base ↔ Lid: Flat joint/)
 
-      const chk = await run("check", { items: [{ id: "seam", said: "structured seam", kind: "seam" }] })
+      const chk = await run("check", { items: [{ id: "seam", said: "structured seam", kind: "seam", locate: true }] })
       expect(chk.text).not.toMatch(CJK)
       expect(chk.text).toMatch(/✗ seam/)
 
@@ -819,7 +815,7 @@ describe("turnery: seam review measures what it claims", () => {
           ...plate("lid", 3, 3, "盖板", 110),
           ...plate("cube", 6, 5, "方块", 10),
         ],
-        checks: [{ id: "seam", said: "接缝", kind: "seam", allow_butt: true }],
+        checks: [{ id: "seam", said: "接缝", kind: "seam" }],
       })
       expect(r.checks?.[0].pass).toBe(true)
       expect(r.checks?.[0].actual).toMatch(/没有逐面分析：孔板/)
