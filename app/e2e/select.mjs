@@ -1,0 +1,73 @@
+// What a pull request's checks run, from the files it changes (.github/workflows/ci.yml). Run from app/:
+//
+//   git diff --name-only "$BASE"...HEAD | node e2e/select.mjs [--full]
+//
+// prints lines for $GITHUB_OUTPUT:
+//
+//   app=false     nothing under app/ changed (and not ci.yml): no app checks, no end-to-end run
+//   full=true     every lesson and teardown: the change touches what all of them run through
+//   grep=…        otherwise the smoke run (no @full tag) plus the lessons and teardowns the change touches
+//   shards=[…]    how many jobs the run is split over (e2e/shard.mjs)
+//
+// --full (by hand, or the e2e:full label on the pull request) asks for the full run whatever changed.
+import { existsSync, readFileSync } from "node:fs"
+import path from "node:path"
+
+const root = path.resolve(import.meta.dirname, "../..")
+const at = (file) => path.join(root, file)
+
+// What every lesson or every teardown runs through: the renderer, the player, the lesson and teardown
+// pages, shared scene code, the walk itself, the dependencies, and this pipeline.
+const SHARED = [
+  /^app\/src\/three\//,
+  /^app\/src\/components\/play\//,
+  /^app\/src\/components\/(viewport|lesson-ui)\.tsx$/,
+  /^app\/src\/components\/viewer-context\.ts$/,
+  /^app\/src\/routes\/(lesson|teardown)\.tsx$/,
+  /^app\/src\/content\/procedural\//,
+  /^app\/playwright\.config\.ts$/,
+  /^app\/package(-lock)?\.json$/,
+  /^\.github\/workflows\/ci\.yml$/,
+]
+
+const SHARDS = { full: 6, smoke: 3 }
+
+export function select(files, { full = false } = {}) {
+  const app = files.some((f) => f.startsWith("app/") || f === ".github/workflows/ci.yml")
+  if (!app && !full) return { app: false }
+  const lessons = new Set()
+  const teardowns = new Set()
+  for (const f of files) {
+    if (SHARED.some((re) => re.test(f))) full = true
+    let m
+    if ((m = /^app\/e2e\/(.+)$/.exec(f))) {
+      // A spec with no @full test is all in the smoke run; the rest (the lesson and teardown walks, the
+      // fixtures, these scripts) can change any test.
+      const spec = /\.e2e\.ts$/.test(m[1]) && (!existsSync(at(f)) || !readFileSync(at(f), "utf8").includes("@full"))
+      if (!spec) full = true
+    } else if ((m = /^app\/src\/content\/lessons\/([^/.]+)\.[^/]+$/.exec(f))) {
+      // A lesson is <id>.tsx and its <id>.*.ts; index.ts lists them, and any other file there is shared.
+      if (existsSync(at(`app/src/content/lessons/${m[1]}.tsx`))) lessons.add(m[1])
+      else if (m[1] !== "index") full = true
+    } else if ((m = /^app\/public\/models\/([^/]+)\//.exec(f))) {
+      teardowns.add(m[1])
+    }
+  }
+  if (full) return { app: true, full: true, shards: SHARDS.full }
+  const ids = (kind, set) => (set.size ? [`${kind}/(${[...set].sort().join("|")})(?= )`] : [])
+  const picked = [...ids("lesson", lessons), ...ids("teardown", teardowns)]
+  // Playwright matches --grep against "file title… @tags": no @full tag, or one of the picked pages.
+  const grep = ["^(?!.*@full)", ...picked.map((p) => `/learn/${p}`)].join("|")
+  return { app: true, full: false, grep, lessons: [...lessons].sort(), teardowns: [...teardowns].sort(), shards: SHARDS.smoke }
+}
+
+if (process.argv[1] === import.meta.filename) {
+  const files = readFileSync(0, "utf8").split("\n").map((l) => l.trim()).filter(Boolean)
+  const s = select(files, { full: process.argv.includes("--full") })
+  const out = [`app=${s.app}`]
+  if (s.app) {
+    out.push(`full=${s.full}`, `grep=${s.grep ?? ""}`, `shards=${JSON.stringify(Array.from({ length: s.shards }, (_, i) => i + 1))}`)
+    console.error(s.full ? "Full run: every lesson and teardown." : `Smoke run${s.lessons.length + s.teardowns.length ? `, plus ${[...s.lessons, ...s.teardowns].join(", ")}` : ""}.`)
+  } else console.error("Nothing under app/ changed: no app checks, no end-to-end run.")
+  console.log(out.join("\n"))
+}

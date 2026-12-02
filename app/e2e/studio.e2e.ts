@@ -396,7 +396,7 @@ test.describe("工作台", () => {
     await expect(name).toHaveCount(0)
   })
 
-  test("/studio 回放建模过程：‹ › 一步步看，▶ 从第一步放到最后", async ({ page }) => {
+  test("/studio 回放建模过程：上一步、下一步一步步看，▶ 从第一步放到最后", async ({ page }) => {
     await page.goto("/studio?start=flange")
     const tree = page.getByRole("navigation", { name: "特征树" })
     await expect(tree.getByText("5 个特征")).toBeVisible({ timeout: 90_000 })
