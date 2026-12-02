@@ -32,7 +32,7 @@ npm start          # 打开 Turnery
 
 - Electron 的二进制从 GitHub 下载，本机直连慢时用上面的镜像；`NODE_USE_ENV_PROXY=1` 让 Node 的 fetch 走 `https_proxy`。
 - `npm run dev`：窗口走 Vite 开发服务器（热更新），主进程和引擎改了要重新运行。
-- `npm run dist`：打包成 `release/mac-arm64/Turnery.app`，再由 `scripts/release.mjs` 用 Developer ID 证书签名、公证，在 `release/upload/` 里做出 dmg 和更新用的 zip（见「发布」）。四个签名凭据没配齐时它会停下并说明缺什么；本机测试包用 `npm run dist -- --allow-adhoc`。本机打的包不生成更新清单，也不会推送给已安装的 App。
+- `npm run dist`：打包成 `release/mac-arm64/Turnery.app`，再由 `scripts/release.mjs` 用 Developer ID 证书签名、公证，在 `release/upload/` 里做出 dmg 和更新用的 zip（见「发布」）。签名凭据（见下）没配齐时它会停下并说明缺什么；本机测试包用 `npm run dist -- --allow-adhoc`。本机打的包不生成更新清单，也不会推送给已安装的 App。
 
 ## 下载安装和更新
 
@@ -62,18 +62,33 @@ npm start          # 打开 Turnery
    ```
 2. 把两份草稿改成用的人看得懂的话：一条说一件事，放进对的组，删掉用的人感觉不到的；不写提交号、PR 号、模块名、重构。只有网站才有的改动用「网站：」（Website:）开头，或者删掉。两份文件的版本、分组、条数一一对应（`app/src/tests/unit/release-notes.test.ts`）。
 3. 把 `desktop/package.json` 的 `version`（同时改 `package-lock.json` 顶部的版本）改成草稿的版本号，和更新内容一起提交为 `chore(turnery): <版本>`，合并进 main。`package.json` 的版本号在任一份文件里没有对应的一节，CI 就会失败。
-4. 推送 `turnery-v<版本>` tag。工作流 `.github/workflows/turnery-release.yml` 会核对 tag 和版本号是否一致，然后在 macOS 上构建 arm64 和 x64 两个包，签名并打包（见下），建一个草稿 release，上传 dmg、zip 和 `turnery-update.json`。草稿的说明是这一版的那一节，先英文、后中文，最后是下载说明；`turnery-update.json` 带同样的 `notes`（签名不覆盖它）。这一版没有对应的一节时，从提交起草，运行记录里留一条警告：发布前改好。已经存在的 release 不覆盖它的说明。
+4. 推送 `turnery-v<版本>` tag，再到这次运行的 Actions 页面批准 `release` 环境的部署（见下）。工作流 `.github/workflows/turnery-release.yml` 会跑全量端到端测试，核对 tag 和版本号是否一致，在 macOS 上构建 arm64 和 x64 两个包，签名并公证（见下），建一个草稿 release，上传 dmg、zip、增量包、更新源和 `turnery-update.json`。草稿的说明是这一版的那一节，先英文、后中文，最后是下载说明；`turnery-update.json` 带同样的 `notes`（签名不覆盖它）。这一版没有对应的一节时，从提交起草，运行记录里留一条警告：发布前改好。已经存在的 release 不覆盖它的说明。
 5. 检查草稿，然后发布，并设为 latest：`gh release edit turnery-v<版本> --draft=false --latest`。已安装的 App 只读最新一个已发布的 release，发布这一步才算推送了更新。这个仓库的 latest release 只留给 Turnery 用。
 
-签名和公证需要四个仓库 secret：`DEVELOPER_ID_APPLICATION`（钥匙串里「Developer ID Application」证书的完整名称）、`APPLE_ID`、`APPLE_APP_SPECIFIC_PASSWORD` 和 `APPLE_TEAM_ID`（后三个给 `notarytool`）。四个都设好时，`scripts/release.mjs` 和 `scripts/macos-sign.mjs` 会给每个包开启 hardened runtime（`resources/entitlements.mac.plist`）签名，打进临时 zip 送公证，staple 后交给 `spctl` 验证，然后对 dmg 再做一遍；更新用的 zip 从 staple 之后的 app 打出来，所以里面也带着票据。证书本身来自两个可选的 secret：`CSC_LINK`（base64 编码的 `.p12`）和 `CSC_KEY_PASSWORD`。工作流里有一个步骤把它们导入临时钥匙串；没设 `CSC_LINK` 时这个步骤跳过，runner 的钥匙串里就必须已经装好证书和私钥（例如自托管 runner）。四个签名凭据缺任何一个时，工作流会输出 `::warning::`，改为构建未签名、未公证的 ad hoc 包：别的 Mac 上会被 Gatekeeper 拦，也没有更新源。
+签名在 CI 里做，放在单独的 `sign` 任务里，只有它能拿到签名密钥。密钥是仓库 `release` 环境里的 secret，只有 `turnery-v*` 和 `turnery-dryrun-*` 这两类 tag 能用；每次运行都要维护者在那里点批准，tag 规则也只让管理员建这两类 tag：
 
-更新源和里面的增量包，只在发布出去的包带上团队签名时做：CI 里是四个凭据齐备时，本机是用 `--keep-signature` 处理在别处签好的包时。ad hoc 包（CI 的警告情形，或本机 `--allow-adhoc`）没有 `turnery-feed-darwin-*.json`：有团队签名的 App 不收 ad hoc 的 zip，给它写更新源只会让它每次检查都下载一遍再拒掉（没有更新源时它会说「已是最新」）。
+| `release` 环境里 | 是什么 |
+| --- | --- |
+| secret `DEVELOPER_ID_P12` | Developer ID Application 证书连私钥，导出成 `.p12` 再 base64 编码 |
+| secret `DEVELOPER_ID_P12_PASSWORD` | `.p12` 的密码 |
+| secret `APPLE_API_KEY` | 用来公证的 App Store Connect API key（`.p8` 的文本） |
+| secret `APPLE_API_ISSUER` | 这个 key 的 Issuer ID |
+| secret `TURNERY_UPDATE_KEY` | 更新密钥（见下） |
+| 变量 `DEVELOPER_ID_APPLICATION`、`APPLE_TEAM_ID`、`APPLE_API_KEY_ID` | 证书名称、团队和 key 的 ID（不是秘密：每个签过名的 App 上都看得到前两个） |
+
+`build` 任务装 npm 依赖（会跑它们的安装脚本）、打出两个包，全程没有任何 secret；`sign` 任务只把这两个包当数据拿过来，npm 的东西只装锁文件里的 `@electron/osx-sign`，而且关掉安装脚本。它把证书导入一个临时钥匙串，把 API key 写成只有自己能读的文件，结束时不管成败都删掉。`scripts/macos-sign.mjs` 在 hardened runtime 下给 App 里的每个 Mach-O 单独签名（主程序和普通 Helper 用 `resources/entitlements.mac.plist`，GPU、Renderer、Plugin 三个 Helper 用 osx-sign 自带的声明），证书按团队挑；然后给 dmg 签名、公证一次（Apple 的票同时覆盖里面的 App）、staple，再让 Gatekeeper 分别判 dmg 和 App。App 本身不 staple，这样 dmg 里、zip 里、用户装好的 App 逐字节一致，下一版的增量包正好从它出发。增量包从上一个已发布版本的 zip 出发，在任务里下载。
+
+试跑（改了签名相关的东西，或换了密钥以后核对一下）：推一个 `turnery-dryrun-<随便>` 的 tag 并批准。它按目录树里的版本号构建、签名、公证、做增量包，不跑端到端测试，什么都不发布，只列出做了什么。跑完把 tag 删掉。
+
+没有签名密钥时工作流照样构建，但出的是 ad hoc 包，运行页上有 `::warning::`：别的 Mac 上会被 Gatekeeper 拦，也没有更新源。维护者仍然可以在本机给草稿签名、替换文件，再发布。
+
+更新源和里面的增量包，只在发布出去的包带上团队签名时做：CI 里是密钥齐备时，本机是用 `--keep-signature` 处理在别处签好的包时。ad hoc 包（CI 的警告情形，或本机 `--allow-adhoc`）没有 `turnery-feed-darwin-*.json`：有团队签名的 App 不收 ad hoc 的 zip，给它写更新源只会让它每次检查都下载一遍再拒掉（没有更新源时它会说「已是最新」）。
 
 ```bash
 node scripts/release.mjs --keep-signature --key ~/.arbor-release/update-key.pem --notes notes.md --delta-from <目录>
 ```
 
-`--keep-signature` 保留包上的团队签名，不重签也不公证；没有团队签名就报错，包必须已经公证并 staple 过。它给新的 zip 重新签 `turnery-update.json`，所以要带密钥。`--delta-from <目录>` 里放上一版发布出去时一模一样的 `mac-arm64/Turnery.app` 和 `mac/Turnery.app`：每个架构先确认两个包都完好、新包满足旧包的签名要求（designated requirement，已安装的 App 就是按它核对），再用 Sparkle 的 `BinaryDelta`（版本固定在 `scripts/binary-delta.mjs` 里）做增量包，套用一遍、确认能逐文件还原出新包，不超过 zip 一半才写进更新源。新包不满足旧包的签名要求时整个发版停下（已安装的 App 连完整 zip 也会拒）；增量包做不出来或核对不过，只是不发增量包，并打印原因。只给上一个版本做增量包；更早的版本下完整 zip。
+`--keep-signature` 保留包上的团队签名，不重签也不公证；没有团队签名就报错，包必须已经公证并 staple 过。它给新的 zip 重新签 `turnery-update.json`，所以要带密钥。`--delta-from <目录>`（CI 里自动带上）里放上一版发布出去时一模一样的 `mac-arm64/Turnery.app` 和 `mac/Turnery.app`：每个架构先确认两个包都完好、新包满足旧包的签名要求（designated requirement，已安装的 App 就是按它核对），再用 Sparkle 的 `BinaryDelta`（版本固定在 `scripts/binary-delta.mjs` 里）做增量包，套用一遍、确认能逐文件还原出新包，不超过 zip 一半才写进更新源。新包不满足旧包的签名要求时整个发版停下（已安装的 App 连完整 zip 也会拒）；增量包做不出来或核对不过，只是不发增量包，并打印原因。只给上一个版本做增量包；更早的版本下完整 zip。
 
 ad hoc 从来不是默认结果。本机测试包用 `npm run dist -- --allow-adhoc`（或 `node scripts/release.mjs --allow-adhoc`）：会打印醒目的警告，产出未签名、未公证的包，别的 Mac 上会被 Gatekeeper 拦，也不写更新源。不带这个 flag 时，缺任何凭据都会在清空 `release/upload/` 之前停下，列出要设的变量，并说明两条出路。
 
@@ -83,7 +98,7 @@ ad hoc 从来不是默认结果。本机测试包用 `npm run dist -- --allow-ad
 
 仓库先后叫过 `featuretree`（到 2026-11-08）和 `arbor`（到 2026-11-10），App 也叫过 Arbor。改名时更新包的 bundle id 变了（`com.linjiejim.arbor` → `com.linjiejim.turnery`），所以 Arbor 0.5.x 及更早的 App 不会自动更新到 Turnery：要手动下载一次。以后不要再建名叫 `featuretree` 或 `arbor` 的仓库，否则 GitHub 对旧地址的转发会断。旧文件照常能用：`*.arbor.json`、`*.arbor-asm.json` 仍然能打开和保存，新建的文件用 `*.turnery.json`；第一次启动 Turnery 时，`~/.arbor` 会整个改名为 `~/.turnery`（旧的 Arbor 还在运行时不动）。
 
-更新包的签名用一把 ed25519 私钥，存在仓库 secret `TURNERY_UPDATE_KEY`（PEM 格式）；维护者本机备份在 `~/.arbor-release/update-key.pem`。已安装的 App 只认这把钥匙签的更新：换钥匙就要同时换掉 `public-key.ts`，并且所有人都得手动重新下载一次。`release.mjs` 写清单前会先用内置公钥验一遍签名，钥匙不对就在发布时报错，不会等到用户那边才失败。
+更新包的签名用一把 ed25519 私钥，存在 `release` 环境的 secret `TURNERY_UPDATE_KEY`（PEM 格式）；维护者本机备份在 `~/.arbor-release/update-key.pem`。已安装的 App 只认这把钥匙签的更新：换钥匙就要同时换掉 `public-key.ts`，并且所有人都得手动重新下载一次。`release.mjs` 写清单前会先用内置公钥验一遍签名，钥匙不对就在发布时报错，不会等到用户那边才失败。
 
 ## 接入 agent
 

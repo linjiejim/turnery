@@ -1,71 +1,72 @@
-# Turnery (desktop/) releases. Push a tag like turnery-v0.2.0: this builds Turnery.app for Apple silicon
-# and Intel, then (when the signing secrets are set) signs and notarizes it with the team's Developer ID
-# certificate; without all four it builds an unsigned, unnotarized ad hoc package and puts a ::warning::
-# on the run page. It opens a draft release with the two dmgs, the two update zips and turnery-update.json
-# (signed with the update key, secret TURNERY_UPDATE_KEY; the old name ARBOR_UPDATE_KEY is still read),
-# and, for team-signed bundles only, the turnery-feed-darwin-*.json feeds (desktop/README.md,
-# "Releasing"). The certificate comes from the optional secrets CSC_LINK (a base64 .p12) and
-# CSC_KEY_PASSWORD; without CSC_LINK that step is skipped and the runner must already have the certificate
-# and private key in its keychain.
-# Publish the draft by hand: installed copies read turnery-update.json from this repository's latest published release,
-# so publishing is what ships the update. Keep "latest" for Turnery (the site has no releases).
-# The release notes are the version's section of desktop/CHANGELOG.md and CHANGELOG.zh-CN.md
-# (desktop/README.md, "Releasing"): the draft's body and the manifest's `notes`.
+# Turnery (desktop/) releases. Push a tag like turnery-v0.2.0: this runs the full end-to-end suite, builds
+# Turnery.app for Apple silicon and Intel, signs it with the team's Developer ID certificate, notarizes it,
+# makes the deltas from the previous release and opens a draft release with the two dmgs, the two update
+# zips, the deltas, turnery-update.json and the turnery-feed-darwin-*.json feeds. Publish the draft by hand:
+# installed copies read the latest published release, so publishing is what ships the update. Keep "latest"
+# for Turnery (the site has no releases). The notes are the version's section of desktop/CHANGELOG.md and
+# CHANGELOG.zh-CN.md (desktop/README.md, "Releasing").
+#
+# A tag like turnery-dryrun-<anything> is a dry run: the same build, signature, notarization, deltas and
+# checks on whatever version the tree says, with no e2e and no release.
+#
+# Keeping the signing keys' exposure small:
+# - They live only in the `release` environment, which only turnery-v* and turnery-dryrun-* tags can use, and
+#   every run waits for a maintainer's approval there. A tag ruleset keeps those tags to admins.
+# - The `build` job, which installs every npm dependency and runs their install scripts, has no secrets. The
+#   `sign` job takes only the built bundles from it, as data; its code is this repository at the tag plus
+#   @electron/osx-sign from the lockfile, installed with install scripts off. No npm cache in that job.
+# - A secret reaches only the step that uses it; the temporary keychain, the certificate and the API key
+#   file are deleted at the end whatever happened. Actions are GitHub's own, pinned to commits.
+# - Without the signing secrets the release still builds, ad hoc, with a warning on the run page (installed
+#   copies only take team-signed updates, so it gets no feeds; desktop/README.md, "Releasing").
 name: Turnery release
 
 on:
   push:
-    tags: ["turnery-v*"]
+    tags: ["turnery-v*", "turnery-dryrun-*"]
 
 concurrency:
   group: turnery-release-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   # The full end-to-end run on the tagged tree first (every lesson and teardown, e2e-full.yml): the desktop
   # app ships the same pages, and pull requests only run the smoke set. No draft release for a tree that fails.
   e2e:
+    if: startsWith(github.ref_name, 'turnery-v')
     uses: ./.github/workflows/e2e-full.yml
     permissions:
       contents: read
 
-  release:
-    needs: e2e
+  # Everything that runs code from npm, with no secrets: the two bundles, unsigned.
+  build:
     runs-on: macos-latest
     timeout-minutes: 40
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          # All of history and the tags: notes missing from the changelog are drafted from the commits since the last tag.
-          fetch-depth: 0
-      - uses: actions/setup-node@v6
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
             app/package-lock.json
             desktop/package-lock.json
-      # The manifest announces the tag's version and the bundles say package.json's: installed
-      # copies refuse an archive whose version differs, so stop before building one.
+      # The manifest announces the tag's version and the bundles say package.json's: installed copies refuse
+      # an archive whose version differs, so stop before building one. (A dry run takes the tree's version.)
       - name: Tag matches the app version
+        if: startsWith(github.ref_name, 'turnery-v')
         env:
           TAG: ${{ github.ref_name }}
         run: |
           version=$(node -p "require('./desktop/package.json').version")
           [ "$version" = "${TAG#turnery-v}" ] || { echo "::error::Tag $TAG, but desktop/package.json says $version"; exit 1; }
-      # This version's section, English then Chinese. A version the changelog doesn't have yet is drafted
-      # from the commits since the last tag, with a warning: write it up before publishing.
-      - name: Release notes
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          node desktop/scripts/release-notes.mjs notes "${TAG#turnery-v}" --fallback --tag-prefix turnery-v \
-            --package desktop/package.json --file desktop/CHANGELOG.md --also desktop/CHANGELOG.zh-CN.md \
-            > "$RUNNER_TEMP/notes.md"
-          cat "$RUNNER_TEMP/notes.md"
       - run: npm ci
         working-directory: app
       - run: npm ci
@@ -74,58 +75,127 @@ jobs:
         working-directory: desktop
       - run: node scripts/build.mjs && npx electron-builder --mac dir --arm64 --x64 --publish never
         working-directory: desktop
-      # Optional: put the Developer ID certificate (secret CSC_LINK, a base64-encoded .p12; passphrase in
-      # CSC_KEY_PASSWORD) into a temporary keychain so codesign can use it. Skipped when CSC_LINK is
-      # unset: either the runner already has the certificate and private key (a self-hosted runner), or
-      # the signing secrets below are incomplete and the release goes ad hoc. This step changes nothing
-      # about that decision.
-      - name: Import Developer ID certificate
-        env:
-          CSC_LINK: ${{ secrets.CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+      # A tarball, not the folders: an artifact drops the symlinks and modes an app bundle needs.
+      - run: tar -czf "$RUNNER_TEMP/bundles.tgz" -C desktop/release mac-arm64/Turnery.app mac/Turnery.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundles
+          path: ${{ runner.temp }}/bundles.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+  # Signs, notarizes and drafts the release. The only job with the signing keys (see the top).
+  sign:
+    needs: [e2e, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.e2e.result == 'success' || (needs.e2e.result == 'skipped' && startsWith(github.ref_name, 'turnery-dryrun-'))) }}
+    runs-on: macos-latest
+    timeout-minutes: 90
+    environment: release
+    permissions:
+      contents: write
+    env:
+      DRY_RUN: ${{ startsWith(github.ref_name, 'turnery-dryrun-') }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # All of history and the tags: notes missing from the changelog are drafted from the commits since the last tag.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      # This version's section, English then Chinese. A version the changelog doesn't have yet is drafted
+      # from the commits since the last tag, with a warning: write it up before publishing.
+      - name: Release notes
         run: |
-          if [ -z "$CSC_LINK" ]; then
-            echo "CSC_LINK is not set: using the certificate already in the runner's keychain, if any"
+          version=$(node -p "require('./desktop/package.json').version")
+          node desktop/scripts/release-notes.mjs notes "$version" --fallback --tag-prefix turnery-v \
+            --package desktop/package.json --file desktop/CHANGELOG.md --also desktop/CHANGELOG.zh-CN.md \
+            > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: bundles
+          path: ${{ runner.temp }}/bundles
+      - run: mkdir -p desktop/release && tar -xzf "$RUNNER_TEMP/bundles/bundles.tgz" -C desktop/release
+      # @electron/osx-sign, exactly as the lockfile pins it, and no install scripts: the signing script loads
+      # only that and its few dependencies.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: desktop
+      # The previous published release's bundles, exactly as installed copies have them: the deltas start there.
+      # Previous means the latest published one other than this version (a dry run of a version that's out
+      # already makes its deltas from the one before).
+      - name: Previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./desktop/package.json').version")
+          prev=$(gh release list --exclude-drafts --exclude-pre-releases --limit 20 --json tagName --jq '.[].tagName' | grep '^turnery-v' | grep -vx "turnery-v$version" | head -1 || true)
+          if [ -z "$prev" ]; then echo "No earlier release: no deltas"; exit 0; fi
+          gh release download "$prev" --pattern 'Turnery-*-mac-*.zip' --dir "$RUNNER_TEMP/prev-zips"
+          for arch in arm64:mac-arm64 x64:mac; do
+            for zip in "$RUNNER_TEMP"/prev-zips/Turnery-*-mac-"${arch%%:*}".zip; do
+              [ -f "$zip" ] || continue
+              mkdir -p "$RUNNER_TEMP/prev/${arch##*:}"
+              ditto -x -k "$zip" "$RUNNER_TEMP/prev/${arch##*:}"
+            done
+          done
+          rm -rf "$RUNNER_TEMP/prev-zips"
+          echo "DELTA_FROM=$RUNNER_TEMP/prev" >> "$GITHUB_ENV"
+          echo "Deltas from $prev"
+      # The certificate into a temporary keychain of this run's own, and the API key into a file only this
+      # user can read. Skipped (and the release goes ad hoc, below) when the secrets aren't set.
+      - name: Signing keys
+        env:
+          CERT_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+        run: |
+          umask 077
+          if [ -z "$CERT_P12" ] || [ -z "$CERT_PASSWORD" ] || [ -z "$API_KEY" ]; then
+            echo "::warning::签名密钥没配齐（release 环境的 DEVELOPER_ID_P12、DEVELOPER_ID_P12_PASSWORD、APPLE_API_KEY）"
             exit 0
           fi
-          keychain="$RUNNER_TEMP/turnery-signing.keychain-db"
-          password="$(uuidgen)"
+          mkdir -p "$RUNNER_TEMP/keys"
+          keychain="$RUNNER_TEMP/keys/signing.keychain-db"
+          password=$(openssl rand -base64 32)
           security create-keychain -p "$password" "$keychain"
-          security set-keychain-settings -lut 21600 "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
           security unlock-keychain -p "$password" "$keychain"
-          printf '%s' "$CSC_LINK" | base64 --decode > "$RUNNER_TEMP/turnery-signing.p12"
-          security import "$RUNNER_TEMP/turnery-signing.p12" -k "$keychain" -P "$CSC_KEY_PASSWORD" -T /usr/bin/codesign
+          printf '%s' "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/keys/cert.p12"
+          security import "$RUNNER_TEMP/keys/cert.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/keys/cert.p12"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+          # The user's keychains stay on the search list, after this one (word splitting wanted: one path each).
+          # shellcheck disable=SC2046
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | xargs)
-          rm -f "$RUNNER_TEMP/turnery-signing.p12"
-      # Without the key the job fails rather than publish a release installed copies can't take. The four
-      # signing credentials gate the signature: all set means sign and notarize; any missing means an
-      # explicit ad hoc package, with the reason on the run page.
+          printf '%s\n' "$API_KEY" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/keys/AuthKey.p8" >> "$GITHUB_ENV"
+          echo "SIGNING_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+      # Without the update key the job fails rather than publish a release installed copies can't take.
       - name: Sign and package
         working-directory: desktop
         env:
           TURNERY_UPDATE_KEY: ${{ secrets.TURNERY_UPDATE_KEY || secrets.ARBOR_UPDATE_KEY }}
-          DEVELOPER_ID_APPLICATION: ${{ secrets.DEVELOPER_ID_APPLICATION }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          DEVELOPER_ID_APPLICATION: ${{ vars.DEVELOPER_ID_APPLICATION }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          APPLE_API_KEY_ID: ${{ vars.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           test -n "$TURNERY_UPDATE_KEY" || { echo "::error::secret TURNERY_UPDATE_KEY is not set"; exit 1; }
-          missing=()
-          for name in DEVELOPER_ID_APPLICATION APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
-            [ -n "$(printf '%s' "${!name}" | tr -d '[:space:]')" ] || missing+=("$name")
-          done
-          if [ ${#missing[@]} -gt 0 ]; then
-            echo "::warning::macOS 签名凭据不全（缺 ${missing[*]}）：本次发布为未签名、未公证的 ad-hoc 包，其他 Mac 上会被 Gatekeeper 拦"
-            allow_adhoc=--allow-adhoc
+          args=(--notes "$RUNNER_TEMP/notes.md")
+          if [ -n "${SIGNING_KEYCHAIN:-}" ] && [ -n "$DEVELOPER_ID_APPLICATION" ] && [ -n "$APPLE_TEAM_ID" ] && [ -n "$APPLE_API_KEY_ID" ] && [ -n "$APPLE_API_ISSUER" ]; then
+            [ -n "${DELTA_FROM:-}" ] && args+=(--delta-from "$DELTA_FROM")
           else
-            allow_adhoc=
+            echo "::warning::macOS 签名凭据不全：本次是未签名、未公证的 ad-hoc 包，其他 Mac 上会被 Gatekeeper 拦，也没有更新源"
+            args+=(--allow-adhoc)
           fi
-          node scripts/release.mjs --notes "$RUNNER_TEMP/notes.md" $allow_adhoc
+          node scripts/release.mjs "${args[@]}"
       - name: Draft release
+        if: env.DRY_RUN != 'true'
         working-directory: desktop
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         # A release that already exists (a re-run) keeps its notes: they may have been edited by hand.
         run: |
@@ -140,3 +210,14 @@ jobs:
             gh release create "$TAG" --draft --verify-tag --title "Turnery $version" --notes-file "$RUNNER_TEMP/body.md"
           fi
           gh release upload "$TAG" release/upload/* --clobber
+      - name: Dry run, nothing published
+        if: env.DRY_RUN == 'true'
+        working-directory: desktop
+        run: |
+          ls -la release/upload
+          for f in release/upload/turnery-feed-darwin-*.json; do [ -f "$f" ] && node -e "const f=require('./$f').releases[0].updateTo; console.log('$f', f.version, f.delta ? 'delta from ' + f.delta.from_version + ' (' + f.delta.size + ' bytes)' : 'no delta')"; done
+      - name: Delete the signing keys
+        if: always()
+        run: |
+          [ -n "${SIGNING_KEYCHAIN:-}" ] && security delete-keychain "$SIGNING_KEYCHAIN" || true
+          rm -rf "$RUNNER_TEMP/keys"
