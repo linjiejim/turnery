@@ -259,6 +259,14 @@ function printable(c: PrintCheck, body: Shape3D, bodies: CheckBodies): Pick<Chec
     const m = meshShape(t.body)
     const v = m.vertices
     const at = (i: number): V3 => [v[3 * i], v[3 * i + 1], v[3 * i + 2]]
+    // The surface's own normal at a vertex, as `down` (1 = facing straight down); NaN where the mesh has none.
+    const nv = m.normals.length === v.length ? m.normals : null
+    const downAt = (i: number) => {
+      if (!nv) return NaN
+      const nn: V3 = [nv[3 * i], nv[3 * i + 1], nv[3 * i + 2]]
+      const l = len(nn)
+      return l > 1e-6 ? -dot(nn, up) / l : NaN
+    }
     let floor = Infinity
     for (let i = 0; i < v.length / 3; i++) floor = Math.min(floor, dot(at(i), up))
     let mine = 0
@@ -270,10 +278,14 @@ function printable(c: PrintCheck, body: Shape3D, bodies: CheckBodies): Pick<Chec
         const n = cross(sub(b, a), sub(cc, a))
         const twice = len(n)
         if (twice < 1e-9) continue
-        const down = -dot(n, up) / twice // 1 = facing straight down
+        const facet = -dot(n, up) / twice // 1 = facing straight down
         const onBed = [a, b, cc].every((p) => dot(p, up) - floor < ON_BED)
-        if (onBed && down > 0.999) contact += twice / 2
+        if (onBed && facet > 0.999) contact += twice / 2
         if (c.kind !== "overhang" || onBed) continue
+        // How steep the surface is here, from its normals at the triangle's corners: a flat triangle across a cone
+        // tilts more than the cone (a 90° countersink's facets mesh to 45.7°). Planar faces come out as before.
+        const corners = [downAt(m.triangles[k]), downAt(m.triangles[k + 1]), downAt(m.triangles[k + 2])]
+        const down = corners.every(Number.isFinite) ? (corners[0] + corners[1] + corners[2]) / 3 : facet
         const angle = (Math.asin(Math.max(-1, Math.min(1, down))) * 180) / Math.PI
         if (angle <= limit) continue
         mine += twice / 2
