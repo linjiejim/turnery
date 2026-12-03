@@ -551,6 +551,12 @@ export const Feature = z.discriminatedUnion("op", [
         ),
       ),
     hidden: z.boolean().optional().describe(ta("先不显示（还在装配里，导出、核对照常）", "Hidden for now (still in the assembly; exported and checked as usual)")),
+    explode: Dir.optional().describe(
+      ta(
+        "爆炸图里往哪个方向移开（装配坐标），代替按贴合推出的方向，例如嵌在前壁里的视窗写 \"-Y\"",
+        'Which way it moves in the exploded view (assembly axes), instead of the way its mates give, e.g. "-Y" for a window insert in the front wall',
+      ),
+    ),
     appearance: PartAppearance.optional().describe(
       ta(
         "只在这个装配里的颜色和质感，比零件文件自己的优先；标准件、外购件（STEP）的颜色写在这里。同一个 component 放的几个一起变。parts 按零件文件拆开后的零件名（上盖、底壳）分别设，比整体的优先",

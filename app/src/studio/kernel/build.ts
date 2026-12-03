@@ -55,7 +55,8 @@ import { stepAscii, zipStore } from "../zip"
 import { makeDrawing, MESH_DRAWING_TRIANGLES, type DrawingData } from "./drawing"
 import { METRIC, standardHole } from "../holes"
 import { cutThreads, DEPTH, type ThreadJob } from "./thread"
-import { applyMate, applyRigid, axisAngle, FREE, IDENTITY, rotation, type Freedom, type MateGeo, type Rigid } from "./mates"
+import { applyMate, applyRigid, axisAngle, FREE, IDENTITY, rotation, type Freedom, type MateGeo, type MateKind, type Rigid } from "./mates"
+import { explodeVectors, type ExplodeHint } from "./explode"
 import { fastenerShape } from "./fastener-shapes"
 import { designation, type FastenerSpec } from "../fasteners"
 import { packDisplay, restoreDisplay, placeDisplay, assemblyDisplay, type ComponentDisplay } from "./component-display"
@@ -494,7 +495,7 @@ type Thread = { r: number; major: number }
  * split moves the normal side along the normal). `owned`: made by this step
  * (else carried over, and freed by the step that made it).
  */
-/** `auto`: made by adding material under a new name (or the body that was there): explodes away from the middle. */
+/** `auto`: made by adding material under a new name (or the body that was there), or placed by a component: explodes by explode.ts. */
 type Part = {
   name: string
   body: Shape3D
@@ -505,6 +506,8 @@ type Part = {
   /** An assembly's component: which `component` feature placed it, and where. */
   component?: string
   placement?: Placement
+  /** An assembly's component: which way its mates (or its `explode`) take it in the exploded view. */
+  explodeHint?: ExplodeHint
   /** In an assembly: where it comes from, for its colour (see Trail). */
   trail?: Trail
   /** A STEP file's own colours, per face (placing a shape keeps its faces' order). */
@@ -902,7 +905,8 @@ export class Kernel {
         const faceToPart = new Map<number, number>()
         const faceColor = new Map<number, string>()
         const edgeToPart = new Map<number, number>()
-        const auto = autoExplode(body.parts)
+        const boxes = body.parts.map((p) => boundsOf(p.body))
+        const exploded = explodeVectors(body.parts.map((p, k) => ({ name: p.name, box: boxes[k], base: p.explode, moves: !!p.auto, hint: p.explodeHint, volume: () => volumeOf(p.body) })))
         out.parts = body.parts.map((p, k) => {
           const fs = facesOf(p.body)
           const es = edgesOf(p.body)
@@ -913,14 +917,14 @@ export class Kernel {
           es.forEach((e) => edgeToPart.set(e.hashCode, k))
           fs.forEach((f) => f.delete())
           es.forEach((e) => e.delete())
-          const [a, b] = boundsOf(p.body)
+          const [a, b] = boxes[k]
           const where = p.trail?.[0]
           // The innermost file is the part itself: what it names inside (a split piece) comes off the end.
           const piece = p.trail?.at(-1)?.sub
           const whole = piece && p.name.endsWith(`/${piece}`) ? p.name.slice(0, -piece.length - 1) : undefined
           return {
             name: p.name,
-            explode: p.auto ? add(p.explode, auto[k]) : p.explode,
+            explode: exploded[k],
             center: mul(add(a, b), 0.5),
             hidden: p.hidden,
             look: this.lookOf(p),
@@ -2605,7 +2609,10 @@ export class Kernel {
       warnings.push(ta(`零件「${base}」有 ${built.failed} 个特征失败，用的是失败前的形状`, `${many(built.failed, "", "feature")} of part “${base}” failed: it uses the shape from before the failure`))
     const before: Part[] = !prev?.body ? [] : prev.parts?.length ? prev.parts.map((p) => ({ ...p, owned: false })) : [{ name: prev.mainName ?? "主体", body: prev.body, explode: [0, 0, 0], owned: false, auto: true }]
     const start: Placement = { rotate: (f.rotate ?? []).map((r) => ({ axis: r.axis, angle: n(r.angle) })), at: (f.at ?? [0, 0, 0]).map(n) as V3 }
-    const placements = f.mates?.length ? this.mate(f, built, start, before, warnings) : [start]
+    const placed = f.mates?.length ? this.mate(f, built, start, before, warnings) : [{ placement: start, hint: {} as ExplodeHint }]
+    const placements = placed.map((p) => p.placement)
+    // Written on the component, the way it comes out wins over the one its mates give.
+    const written = f.explode ? DIRS[f.explode] : undefined
     if (placements.length > MAX_COUNT) throw new InputError(ta(`贴合一次最多放 ${MAX_COUNT} 个，选中了 ${placements.length} 个面`, `One mate places at most ${MAX_COUNT} copies; ${placements.length} faces are selected`))
     // A screw or an insert bites into the material it goes in: overlap is the point, not news.
     const bites = fastener?.type === "screw" || fastener?.type === "insert"
@@ -2619,6 +2626,7 @@ export class Kernel {
         hidden: f.hidden,
         component: f.id,
         placement: pl,
+        explodeHint: { ...placed[i].hint, ...(written ? { dir: written, axis: undefined } : {}), group: `${f.id}#${i}` },
         trail: [{ component: f.id, sub: p.name }, ...(p.trail ?? [])],
         faceColors: p.faceColors,
         ...hardwareOf({ standard: !!fastener || p.standard, bites: bites || p.bites }),
@@ -2661,9 +2669,10 @@ export class Kernel {
    * Where the mates put a component (mates.ts): one placement, or one per face the first mate onto several
    * faces picked. Faces on the component are picked in its own frame; faces on the others where they sit.
    */
-  private mate(f: Extract<Feature, { op: "component" }>, built: Built, start: Placement, before: Part[], warnings: string[]): Placement[] {
+  private mate(f: Extract<Feature, { op: "component" }>, built: Built, start: Placement, before: Part[], warnings: string[]): { placement: Placement; hint: ExplodeHint }[] {
     const own = built.parts.length === 1 ? built.parts[0].shape : compoundOf(built.parts.map((p) => p.shape))
-    let copies: { T: Rigid; free: Freedom }[] = [{ T: rigidOf(start), free: FREE }]
+    // What each copy was mated onto (in the assembly), for the way it comes apart in the exploded view.
+    let copies: { T: Rigid; free: Freedom; onto: Onto[] }[] = [{ T: rigidOf(start), free: FREE, onto: [] }]
     let fanned = false
     try {
       f.mates!.forEach((m, k) => {
@@ -2691,14 +2700,14 @@ export class Kernel {
           // A mate onto several faces: one copy per face (a screw in each of four holes).
           copies = theirs.map(() => ({ ...copies[0] }))
           fanned = true
-          copies = copies.map((c, i) => this.applyOne(c, m, mine[0], theirs[i], what, warnings))
+          copies = copies.map((c, i) => ({ ...this.applyOne(c, m, mine[0], theirs[i], what, warnings), onto: [...c.onto, { kind: m.type, geo: theirs[i], part: m.to.part }] }))
           return
         }
         copies = copies.map((c) => {
           // Several faces but one copy each: the one nearest where this copy's face is now.
           const here = applyRigid(c.T, geoPoint(mine[0]))
           const pick = theirs.length === 1 ? theirs[0] : theirs.reduce((a, b) => (dist(geoPoint(b), here) < dist(geoPoint(a), here) ? b : a))
-          return this.applyOne(c, m, mine[0], pick, what, warnings)
+          return { ...this.applyOne(c, m, mine[0], pick, what, warnings), onto: [...c.onto, { kind: m.type, geo: pick, part: m.to.part }] }
         })
       })
     } finally {
@@ -2706,7 +2715,7 @@ export class Kernel {
     }
     return copies.map((c) => {
       const { axis, angle } = axisAngle(c.T.R)
-      return { rotate: angle ? [{ axis, angle }] : [], at: c.T.t }
+      return { placement: { rotate: angle ? [{ axis, angle }] : [], at: c.T.t }, hint: explodeHintOf(c.onto) }
     })
   }
 
@@ -3146,35 +3155,24 @@ function unplace<T extends AnyShape>(shape: T, p: Placement): T {
   return s as T
 }
 
+/** A mate as it was met: its kind, the plane or axis it went onto (in the assembly), on which part. */
+type Onto = { kind: MateKind; geo: MateGeo; part: string }
+
 /**
- * Where parts that weren't cut apart move at full explode: the biggest of them stays, the others move
- * away from its middle by 0.6 of the whole's size along that direction (at least 15 mm), as the
- * upper part of a split moves off along the cut while the lower one stays.
+ * Which way a part placed by mates comes out (explode.ts): along a coaxial mate's axis, signed by a
+ * contact or flush across it (a screw head on the lid, a pot's rim level with it) or else by how it sits;
+ * without one, away from the face of its first contact (else flush) mate.
  */
-function autoExplode(parts: Part[]): V3[] {
-  const boxes = parts.map((p) => boundsOf(p.body))
-  const lo: V3 = [0, 1, 2].map((a) => Math.min(...boxes.map((b) => b[0][a]))) as V3
-  const hi: V3 = [0, 1, 2].map((a) => Math.max(...boxes.map((b) => b[1][a]))) as V3
-  const size = sub(hi, lo)
-  const autos = parts.flatMap((p, k) => (p.auto ? [k] : []))
-  if (!autos.length) return parts.map(() => [0, 0, 0])
-  const vol = (k: number) => {
-    return volumeOf(parts[k].body)
+function explodeHintOf(onto: Onto[]): ExplodeHint {
+  const axis = onto.find((o) => o.geo.kind === "axis")
+  const planes = onto.flatMap((o) => (o.geo.kind === "plane" ? [{ ...o, n: o.geo.n }] : []))
+  if (axis?.geo.kind === "axis") {
+    const a = axis.geo.d
+    const across = planes.find((p) => Math.abs(dot(p.n, a)) > 0.9 * Math.hypot(...a))
+    return across ? { parent: axis.part, dir: mul(a, Math.sign(dot(across.n, a))) } : { parent: axis.part, axis: a }
   }
-  const anchor = autos.reduce((a, b) => (vol(b) > vol(a) ? b : a))
-  const centre = (k: number) => mul(add(boxes[k][0], boxes[k][1]), 0.5)
-  return parts.map((p, k) => {
-    if (!p.auto || k === anchor) return [0, 0, 0]
-    let d = sub(centre(k), centre(anchor))
-    let l = Math.hypot(...d)
-    if (l < 1e-6) {
-      d = [0, 0, 1]
-      l = 1
-    }
-    const u = mul(d, 1 / l)
-    const across = Math.abs(dot(size, u.map(Math.abs) as V3))
-    return mul(u, Math.max(15, 0.6 * across))
-  })
+  const face = planes.find((p) => p.kind === "contact") ?? planes[0]
+  return face ? { parent: face.part, dir: face.n } : {}
 }
 
 /** Features that add material through a tool body (so can start a part). */

@@ -2162,6 +2162,9 @@ export class Engine {
         ),
       )
 
+    // Parts pulled apart by the same explode as the window's and export's.
+    const explode = display.parts?.length ? Math.min(1, Math.max(0, Number(input.explode ?? 0) || 0)) : 0
+
     // Framing: an explicit focus frames every view on it; otherwise a small last change gets a close-up of its own.
     const focusIn = input.focus as string | { part: string } | { faces: Record<string, unknown> } | undefined
     let focus: { box: Box; name: string; facing?: V3 } | null = null
@@ -2169,6 +2172,9 @@ export class Engine {
       const res = await this.focusBox(doc, display, focusIn)
       if ("error" in res) return fail(res.error)
       focus = res
+      // A part pulled apart is framed where it is drawn.
+      const moved = explode && typeof focusIn === "object" && "part" in focusIn ? display.parts?.find((p) => p.name === focusIn.part) : undefined
+      if (moved) focus.box = focus.box.map((c) => c.map((x, i) => x + moved.explode[i] * explode)) as Box
     }
     const sectionView = section ? ({ Z: "top", Y: "front", X: "right" } as const)[section.axis] : null
     const views = (input.views as string[] | undefined)?.length
@@ -2201,16 +2207,18 @@ export class Engine {
       shots.push({ label, dir: [dir[0] / l, dir[1] / l, dir[2] / l], box: focus?.box, padding: focus ? FOCUS_PADDING : undefined })
     }
     let auto: Box | null = null
-    if (!focus) {
+    // The last change's close-up is framed where the parts are assembled: not while they are pulled apart.
+    if (!focus && !explode) {
       auto = autoFocus(display)
       const f = doc.tree.features[display.index]
       if (auto) shots.push({ label: ta(`特写：${f ? displayName(doc.tree, f) : "最后一步"}（自动）`, `Close-up: ${f ? displayName(doc.tree, f) : "the last step"} (automatic)`), dir: VIEW_DIR.iso, box: auto, padding: FOCUS_PADDING })
     }
 
-    const pins = input.notes === false ? [] : doc.notes.notes.filter((n) => n.status === "open" && pinned(n)).map((n) => ({ n: n.n, point: n.point }))
+    const pins = input.notes === false ? [] : doc.notes.notes.filter((n) => n.status === "open" && pinned(n)).map((n) => ({ n: n.n, point: n.point, ...(n.part ? { part: n.part } : {}) }))
     const plain = input.plain === true
-    const images = await screen.look({ display, views, highlight: input.highlight as string | undefined, pins, shots, section, hide: hide.length ? hide : undefined, size, plain })
-    const step = at ? ta(`（回滚到「${displayName(doc.tree, doc.tree.features[index])}」这一步）`, ` (rolled back to the step “${displayName(doc.tree, doc.tree.features[index])}”)`) : ""
+    const images = await screen.look({ display, views, highlight: input.highlight as string | undefined, pins, shots, section, hide: hide.length ? hide : undefined, size, plain, ...(explode ? { explode } : {}) })
+    const exploded = explode ? ta(`，爆炸 ${Math.round(explode * 100)}%`, `, exploded ${Math.round(explode * 100)}%`) : ""
+    const step = (at ? ta(`（回滚到「${displayName(doc.tree, doc.tree.features[index])}」这一步）`, ` (rolled back to the step “${displayName(doc.tree, doc.tree.features[index])}”)`) : "") + exploded
     const colours = plain ? "" : lookLegend(display, hide)
     const legend = input.highlight
       ? ta(`蓝色 = 高亮的特征，${colours ? "其余按零件的颜色" : "灰色 = 其余"}`, `Blue = the highlighted feature, ${colours ? "the rest in the parts’ colors" : "gray = the rest"}`)
@@ -2232,8 +2240,11 @@ export class Engine {
       )
     }
     if (whole) {
+      // Pulled apart, the whole picture frames the parts where they are drawn.
+      const apart = explode ? drawnBox(display, { explode, hidden: new Set((display.parts ?? []).flatMap((p, k) => (hide.includes(p.name) ? [k] : []))) }) : null
+      const drawn: Box = apart ? [apart.min.toArray(), apart.max.toArray()] : whole
       const scales = [...new Set(shots.map((s) => s.box ?? null))].map((b) => {
-        const scale = scaleText(mmPerPixel(b ?? whole, H, b ? FOCUS_PADDING : LOOK_PADDING))
+        const scale = scaleText(mmPerPixel(b ?? drawn, H, b ? FOCUS_PADDING : LOOK_PADDING))
         return ta(`${b ? `特写（${sizeText(b)} mm）` : "整件"} 1 px ≈ ${scale} mm`, `${b ? `close-up (${sizeText(b)} mm)` : "whole model"} 1 px ≈ ${scale} mm`)
       })
       lines.push(

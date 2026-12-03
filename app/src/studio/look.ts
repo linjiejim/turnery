@@ -9,8 +9,11 @@ import { sectionPlane } from "./section"
 /** A numbered annotation pin at a point on the model. */
 export type Pin = { part?: string; n: number; point: [number, number, number] }
 
-/** How to draw a set of shots: what to light up, pins, a cut, parts or reference bodies left out, picture size, a white model. */
-export type ShotOptions = { highlight?: string; pins?: Pin[]; section?: LookSection; hide?: string[]; size?: "normal" | "large"; plain?: boolean }
+/**
+ * How to draw a set of shots: what to light up, pins, a cut, parts or reference bodies left out, picture size,
+ * a white model, and how far an assembly's parts are pulled apart (0–1, as the window's explode and `export`).
+ */
+export type ShotOptions = { highlight?: string; pins?: Pin[]; section?: LookSection; hide?: string[]; size?: "normal" | "large"; plain?: boolean; explode?: number }
 
 /**
  * Render the current model from standard views as PNG data URLs, for the
@@ -32,6 +35,12 @@ export function renderShots(d: DisplayData, shots: LookShot[], opts: ShotOptions
   const hide = new Set(opts.hide ?? [])
   const shown: DisplayData = hide.size ? { ...d, refs: d.refs?.filter((r) => !hide.has(r.name) && !hide.has(r.id)) } : d
   const hiddenParts = new Set((d.parts ?? []).flatMap((p, k) => (hide.has(p.name) ? [k] : [])))
+  const explode = opts.explode ?? 0
+  // A pin on a part goes where the part is drawn.
+  const pins = (opts.pins ?? []).map((p) => {
+    const part = explode && p.part ? d.parts?.find((x) => x.name === p.part) : undefined
+    return part ? { ...p, point: p.point.map((x, i) => x + part.explode[i] * explode) as Pin["point"] } : p
+  })
   const snap = acquireSnapshotter()
   snap.renderer.localClippingEnabled = true
   if (opts.section) snap.kit.setSection(sectionPlane({ ...opts.section, flip: false }))
@@ -41,7 +50,7 @@ export function renderShots(d: DisplayData, shots: LookShot[], opts: ShotOptions
       canvas.width = W
       canvas.height = H
       const ctx = canvas.getContext("2d")!
-      const obj = modelObject(shown, snap.kit, { status: false, highlight: opts.highlight }, { explode: 0, hidden: hiddenParts }, !opts.plain)
+      const obj = modelObject(shown, snap.kit, { status: false, highlight: opts.highlight }, { explode, hidden: hiddenParts }, !opts.plain)
       const box = shot.box ? new THREE.Box3(new THREE.Vector3(...shot.box[0]), new THREE.Vector3(...shot.box[1])) : undefined
       snap.draw(ctx, obj, { w: W, h: H, dir: new THREE.Vector3(...shot.dir), box, padding: shot.padding ?? LOOK_PADDING })
       disposeObject(obj)
@@ -52,7 +61,7 @@ export function renderShots(d: DisplayData, shots: LookShot[], opts: ShotOptions
       ctx.fillStyle = "black" // design-allow: label on the model-facing picture
       ctx.font = "14px sans-serif"
       ctx.fillText(shot.label, 10, 22)
-      for (const p of opts.pins ?? []) drawPin(ctx, p, snap.camera, W, H)
+      for (const p of pins) drawPin(ctx, p, snap.camera, W, H)
       return canvas.toDataURL("image/png")
     })
   } finally {
