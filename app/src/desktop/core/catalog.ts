@@ -1,6 +1,7 @@
 // Every command the engine runs, registered once: name, description, zod
 // input. The MCP server lists the agent's ones as tools, the CLI exposes them
 // as `turnery call <name>`, and the window uses the user's ones over IPC.
+// MCP and the CLI must stay the same (CONTRIBUTING.md, "MCP and the command line").
 //
 // Descriptions and the guide are in the agent's language (lib/agent-lang.ts): COMMANDS and AGENT_GUIDE
 // are fixed when this module loads (`turnery mcp` and the CLI settle the language before any import,

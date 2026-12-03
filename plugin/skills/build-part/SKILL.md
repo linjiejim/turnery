@@ -5,7 +5,7 @@ description: Build or change a parametric CAD part or assembly with Turnery - en
 
 # Build a part with Turnery
 
-Turnery is a desktop app; its MCP server (`turnery`; your client may prefix the tool names, for example `mcp__plugin_turnery_turnery__guide`) edits a feature tree stored as `*.turnery.json` and an OpenCascade kernel computes the geometry. The user watches every step in the Turnery window.
+Turnery is a desktop app; its MCP server (`turnery`; your client may prefix the tool names, for example `mcp__plugin_turnery_turnery__guide`), or its command line when the MCP tools aren't there (see the end), edits a feature tree stored as `*.turnery.json` and an OpenCascade kernel computes the geometry. The user watches every step in the Turnery window.
 
 1. **Read the guide first.** Call `guide` once per session. It is the reference for coordinates, selectors and each feature; the tool descriptions assume you have read it. The guide and the tool results are in Chinese; answer the user in their language.
 2. **Say what you are about to build** in one or two sentences before the first tool call: what it is, which parts, single file or assembly. Ask when the object or a dimension is unclear.
@@ -17,6 +17,19 @@ Turnery is a desktop app; its MCP server (`turnery`; your client may prefix the 
 7. **Colors.** When the user names colors ("lid in orange", "black screws") or wants to see the final look, call `set_appearance` (a palette name or `#RRGGBB`; finish `matte`, `metal` or `clear`). It never changes geometry; `look` draws the colors and names them.
 8. **Deliver** with `export` (`step`, `stl`, `3mf`, `py`, `json`, `bom`); STEP, 3MF and the BOM carry the colors. Leaving out `path` writes into `exports/` in the project so exported files stay separate from source JSONs. When the user explicitly asks to print or open in a slicer, call `export` with `format: "3mf", open: true` (and `app` if they named a slicer).
 
-If the `turnery` server failed to connect, Turnery.app is not installed or has never been opened. Turnery runs on macOS only. Point the user to https://github.com/linjiejim/turnery/releases/latest, then have them reconnect the server (`/mcp` in Claude Code) or start a new session.
+## Without the MCP tools: the command line
 
-If you cannot run local programs at all (for example in a web chat), Turnery's tools cannot load there: say that Turnery needs an agent running on the user's Mac, such as Claude Code, Codex or WorkBuddy. Otherwise, missing `turnery` tools mean the server failed to connect, as above.
+When no `turnery` tools are available but you can run shell commands, use the `turnery` command line. It has every tool, with the same parameters and the same results, and drives the same Turnery window. Find it with `turnery version`; if that isn't on PATH, use `/Applications/Turnery.app/Contents/Resources/bin/turnery` (or `~/Applications/…`). The steps above apply unchanged:
+
+- `turnery call guide` is the guide (step 1). `turnery tools` lists the tools; `turnery tools <name>` gives one's description and parameter schema.
+- `turnery call <tool> '<JSON>'` calls a tool. Long parameters go in a file: `turnery call sketch @sketch.json`, or `-` to read stdin. `key=value` pairs work too (values are JSON, `a.b=1` nests) and can follow the JSON to change single values.
+- `turnery call look '<JSON>' -o <dir>` saves the pictures as PNG files and prints their paths: open them to see the model.
+- Exit code 1 means the call itself failed, like an MCP tool error. A result that ran still has its `✓ ✗ ⚠` lines to read, as over MCP.
+- Calls from the same folder are one session, like one MCP connection: they go to the same window and act on the part you last opened with `open_part`. `--part <file>` names a part explicitly. If a call says no part is open right after `open_part`, the app isn't running and each run stands alone: pass `--part` every time.
+- Like the MCP server, it starts the Turnery app when it isn't running.
+
+## When Turnery isn't there
+
+If neither the `turnery` tools nor the command line work, Turnery.app is not installed or has never been opened. Turnery runs on macOS only. Point the user to https://github.com/linjiejim/turnery/releases/latest, then have them reconnect the server (`/mcp` in Claude Code) or start a new session.
+
+If you cannot run local programs at all (for example in a web chat), Turnery's tools cannot load there: say that Turnery needs an agent running on the user's Mac, such as Claude Code, Codex or WorkBuddy. Otherwise, missing `turnery` tools mean the server failed to connect, as above; try the command line first.

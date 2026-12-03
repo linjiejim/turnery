@@ -525,7 +525,7 @@ export function webBridge(host: WebHost): TurneryBridge {
     reveal: async () => {},
     exportPart: (format) => host.exportCurrent(format),
     openInSlicer: async () => {},
-    agentSetup: async () => ({ bin: "", claude: "", codex: "", json: "" }),
+    agentSetup: async () => ({ bin: "", claude: "", codex: "", json: "", cli: "" }),
     copy: (text) => navigator.clipboard.writeText(text),
     onMenu: () => () => {},
     update: async () => ({ phase: "idle" }),

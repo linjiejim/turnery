@@ -123,6 +123,14 @@ The plugin is in the repository's `plugin/`. `plugin/scripts/turnery-mcp.sh` fin
 
 When running from source, use `desktop/bin/turnery` as the path. Other MCP agents take it in their `mcpServers` config (`command` + `args: ["mcp"]`).
 
+Agents that work through skills and a shell instead of MCP use the command line, which has the same tools (see [Command line](#command-line)). Put it on PATH once:
+
+```bash
+/Applications/Turnery.app/Contents/Resources/bin/turnery setup --link
+```
+
+It links `turnery` into `/usr/local/bin` when you can write there, else `~/.local/bin` (and says so if that folder isn't on PATH); `--link <dir>` picks the folder. It replaces only an older link, never a file.
+
 Then tell the agent, for example: “Use turnery to build an 80×50×30 box, 2 mm walls, R4 outer fillets, M3 tapped holes in the four corners. Check the dimensions and take a look when you are done.”
 
 ## How it works
@@ -166,22 +174,32 @@ The full guide is in the MCP instructions (`guide` reads it too); the coordinate
 
 ```bash
 turnery help
+turnery tools                                          # the MCP tools; turnery tools look gives one in full, with its parameter schema
+turnery call guide                                     # the guide MCP sends as its instructions
 turnery call open_part path=box create=true
 turnery call set_params '{"set":{"L":80,"W":50}}'
-turnery check box '{"size":[80,50,30],"solids":1}'     # no window needed
+turnery call sketch @sketch.json --part box            # parameters from a file; - reads them from stdin
+turnery check box '{"items":[{"id":"size","said":"80×50×30","kind":"size","expect":[80,50,30]}]}'
+turnery check box                                      # measures the saved checks again; no window needed, exit code 1 on ✗
 turnery export box out/box.step
 turnery look box -o shots/                             # needs the window; opens the app if it isn't running
+turnery look box section.plane=XZ size=large -o shots/ # any look parameter
 turnery setup                                          # prints the commands that connect each agent
 ```
 
+- **The same as MCP**: `turnery call <tool>` takes the tool's parameters and prints the text the MCP tool returns; exit code 1 when it fails. Like `turnery mcp`, it uses the running app and starts it when it isn't running (without taking focus); `check` and `export` compute without the window instead (`export` starts the app for png). Pictures are saved as PNG files (in `-o <dir>`, else a new temporary folder; `turnery look` defaults to the current folder), named by view (`box-iso.png`, `box-closeup.png`…), and their paths follow the text. `--json` prints the whole result, with the images and `files`.
+- **Parameters**, the same for `call`, `check`, `export` and `look`: JSON (`'{"a":1}'`), `@file`, `-` (stdin), or `key=value` (values parsed as JSON, else text; `a.b=1` nests). `key=value` can follow any of the first three to change single values.
+- **Which part**: runs of `turnery` from one folder are one session, like one MCP connection: they go to the same window and act on the part last opened with `open_part`. `--part <file>` names a part; when two agents work in one folder, give each its own `TURNERY_SESSION=<name>`. Without the app (`--no-app`, or when it can't start), each run stands alone: pass `--part` every time.
 - `--headless`: starts the app in the background when it isn't running, without a window (see headless mode above).
-- `--no-app`: doesn't connect to the app and computes in its own process (for CI and scripts; name the part with `--part`; no `look`). For MCP, set the environment variable `TURNERY_NO_APP=1`. This is what `--headless` used to mean; it was renamed in 0.5.0.
+- `--no-app`: doesn't connect to the app and computes in its own process (for CI and scripts; name the part with `--part`; no `look`). The environment variables `TURNERY_NO_APP=1` and `TURNERY_HEADLESS=1` do the same for MCP and the command line. `--no-app` is what `--headless` used to mean; it was renamed in 0.5.0.
 
 ## Development
 
 ```bash
 cd app && npx vitest run src/tests/unit/desktop.test.ts   # the engine's unit tests (real kernel)
 cd desktop && npm run check                               # type checks for the main process, engine, MCP and CLI
+npm test                                                   # unit tests: updater, CLI arguments, setup --link
+npm run build && npm run parity                            # MCP and the CLI list the same tools and return the same results
 node scripts/smoke-mcp.mjs                                 # a run through the official MCP client (no window)
 node scripts/smoke-mcp.mjs --app                           # against the running app, including look and show
 TURNERY_HOME=/tmp/turnery-dev npm start                    # kept apart from the installed Turnery (the single-instance lock and ~/.turnery both move to this folder)

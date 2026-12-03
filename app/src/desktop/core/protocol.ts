@@ -178,7 +178,8 @@ export type EngineEvent =
   | { type: "show"; request: ShowRequest }
 
 /** `cancelled`: the person stopped it (cancelled loading the part, or opened another): nothing to report. `path`: actual file written by `export`. */
-export type CommandResult = { ok: boolean; text: string; images?: string[]; cancelled?: boolean; path?: string }
+/** imageNames: one short name per image (look: "iso", "front", "facing", "dir", "closeup"…), for file names. */
+export type CommandResult = { ok: boolean; text: string; images?: string[]; imageNames?: string[]; cancelled?: boolean; path?: string }
 
 /** Context of a command: who runs it and on which part. */
 export type CallContext = { actor: Actor; part?: string; session?: string; cwd?: string }
@@ -202,6 +203,8 @@ export type AgentSetup = {
   codex: string
   /** For agents configured with a JSON file (Cursor, Claude Desktop, …). */
   json: string
+  /** Puts `turnery` on PATH, for agents that use the command line (skills) instead of MCP. */
+  cli: string
 }
 
 /** What the preload script exposes to the window as `window.turnery`. */
