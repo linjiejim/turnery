@@ -2,7 +2,13 @@
 
 [简体中文](course.md) · English
 
-[turnery.linjiejim.com](https://turnery.linjiejim.com/en) is a course on mechanical CAD and product design that teaches the ideas rather than one program, built on the same kernel and feature-tree file as the desktop app. Why it teaches this way: the [README](../README.en.md#the-course). This page lists what is in each part. The whole course, lessons, cards and teardowns included, is in English and Chinese.
+[turnery.linjiejim.com](https://turnery.linjiejim.com/en) is a course on mechanical CAD and product design that teaches the ideas rather than one program, built on the same kernel and feature-tree file as the desktop app. This page lists what is in each part. The whole course, lessons, cards and teardowns included, is in English and Chinese.
+
+It does not walk you through a particular program. Where to click and what the menu is called differ in every package and change every few versions; how an object gets built does not. The course wants you to see three things:
+
+- **How a part comes about:** which sketch first, extrude or revolve, why the fillet goes before the shell. Each step turns the view to where it matters and plays the change.
+- **What a parameter does:** pause and change this step's parameters, and the part follows at once. Push one too far and you see how it breaks, and why.
+- **How to hand the idea to an agent:** every lesson ends with an idea card: the order to build in, what to tell the agent, and what to check in what comes back.
 
 | Part | What is in it |
 | --- | --- |
@@ -24,7 +30,7 @@ Lessons and teardowns share one play bar:
 - Pause and you can change this step's parameters. Push one too far and you see how it breaks, and why.
 - Each ends with an idea card: the order to build in, what to tell the agent, and what to check in what comes back.
 
-Writing a lesson or a teardown: [`docs/dev/lesson-authoring.md`](dev/lesson-authoring.md) and [`docs/dev/models.md`](dev/models.md) (in Chinese).
+Writing a lesson or a teardown: [`docs/dev/lesson-authoring.en.md`](dev/lesson-authoring.en.md) and [`docs/dev/models.en.md`](dev/models.en.md).
 
 ## Technical choices on the website
 
