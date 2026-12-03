@@ -144,7 +144,7 @@ function NetHint({ s }: { s: ClassAState }) {
       </Hint>
     )
   if (s.bumps > 0 || s.inflections > 0)
-    return <Hint tone="warning">{t("曲率梳还在起伏：照着相邻那一排的节奏，再理一理。", "The comb still rises and falls: follow the rhythm of the neighbouring row, and keep smoothing.")}</Hint>
+    return <Hint tone="warning">{t("曲率梳还在起伏：照着相邻那一排的节奏，再理一理。", "The comb still rises and falls: follow the rhythm of the neighboring row, and keep smoothing.")}</Hint>
   return null
 }
 
@@ -437,7 +437,7 @@ const STEPS: StepDef<ClassAState, ClassAScene>[] = [
       </>,
       <>
         <p>
-          A fold-back is three neighbouring points turning the wrong way: the row should keep bending down, but in the middle it turns up. As soon as there's a fold-back, the comb rises and falls; make it bigger,
+          A fold-back is three neighboring points turning the wrong way: the row should keep bending down, but in the middle it turns up. As soon as there's a fold-back, the comb rises and falls; make it bigger,
           and the comb flips sides, putting an inflection on the surface.
         </p>
         <p>The spacing has to be even too: with no fold-back at all, points crowded in one place and spread out in another still make the curvature rise and fall.</p>
@@ -452,7 +452,7 @@ const STEPS: StepDef<ClassAState, ClassAScene>[] = [
         <Hint>
           {t(
             "照着相邻那一排的节奏摆：中间高、两头低，每一段都比上一段再往下弯一点。",
-            "Follow the rhythm of the neighbouring row: high in the middle, low at the ends, each leg bending down a little more than the one before.",
+            "Follow the rhythm of the neighboring row: high in the middle, low at the ends, each leg bending down a little more than the one before.",
           )}
         </Hint>
         <ZebraToggle {...ctx} />
@@ -606,7 +606,7 @@ const IDEA: Idea = byLocale(
       "Decide the patch structure first: if one single-span Bézier patch will do, don't split it into spans",
       "Lay out the control net over XY: 6 columns along X (degree 5), 4 rows along Y (degree 3), evenly spaced",
       "Set the heights: each row keeps turning the same way, with no fold-backs; adjust while watching the curvature comb, until it has one smooth peak",
-      "To join neighbours with G2 or G3, elevate first to make room: G2 on two opposite edges takes at least degree 5, G3 at least degree 7",
+      "To join neighbors with G2 or G3, elevate first to make room: G2 on two opposite edges takes at least degree 5, G3 at least degree 7",
       "Finally turn on zebra stripes, look at the highlights from several angles, and check the degrees, spans and control points",
     ],
     prompt:

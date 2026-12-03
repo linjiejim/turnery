@@ -93,7 +93,7 @@ CI runs the same steps; all of them have to pass.
 - CI (`.github/workflows/ci.yml`) runs by what a pull request changes (`app/e2e/select.mjs`): nothing under `app/`, no app checks; otherwise check, build and the smoke set (the tests with no `@full` tag) plus the lessons and teardowns it touches; when it touches what every lesson runs through (the renderer, the player, the walk itself, the dependencies), all of them. The tests are dealt out over several jobs (`app/e2e/shard.mjs`; locally: `node e2e/shard.mjs 1/3`). Everything also runs nightly on main (`e2e-full.yml`), and running CI by hand on a branch runs everything. The deploy (`deploy.yml`) doesn't test again. On failure the report is uploaded as a `playwright-report-<n>` artifact.
 
 - oxlint with zero warnings.
-- The design guards (`app/src/tests/design`) stop raw colour values, font sizes under 12px and hand-rolled popovers.
+- The design guards (`app/src/tests/design`) stop raw color values, font sizes under 12px and hand-rolled popovers.
 - The i18n guard stops a `t()` pair whose English half still has Chinese in it.
 
 ### Screenshots and recordings
@@ -152,7 +152,7 @@ cd models && ../.venv/bin/python -m turnerybake <id>    # bake one model
 
 The interface is built on jim-uiux; this project's own conventions are in [`docs/DESIGN.md`](docs/DESIGN.md). The ones that come up most:
 
-- **Colour**: semantic tokens only (`bg-primary`, `text-muted-foreground`, `--scene-*`), never colour values. The 3D scene reads its colours from the theme tokens too.
+- **Color**: semantic tokens only (`bg-primary`, `text-muted-foreground`, `--scene-*`), never color values. The 3D scene reads its colors from the theme tokens too.
 - **Type**: the type scale only (`text-caption` and up), nothing under 12px; weights 400 / 500 / 600.
 - **Popovers**: use the dialogs, drawers and popovers in `components/ui/`, never your own. Changes to `components/ui/` follow jim-uiux upstream: open an issue first.
 - **Coordinates**: Z is up; when you mention SOLIDWORKS, say that it defaults to Y up.
@@ -182,7 +182,7 @@ What the course says about engineering is learned as the right answer, so every 
    - **The software's official help**: software, version and interface language, with a link, e.g. "SOLIDWORKS 2022 Help (English) · Sheet Properties".
    - **Published textbooks and handbooks**: title, edition and page.
    - **Forum posts and blogs**: supporting evidence only, never the only source.
-3. **When a command's name differs between versions or languages**, say which version, or write "varies by version"; don't generalise from one.
+3. **When a command's name differs between versions or languages**, say which version, or write "varies by version"; don't generalize from one.
 4. **Once merged**, the source goes in the commit body, and where useful in a comment next to the text ("see GB/T 14692").
 
 Suggestions without a source are welcome too, and we will look into them, but the lesson text won't change until there is one.

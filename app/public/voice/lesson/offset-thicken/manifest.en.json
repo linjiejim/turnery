@@ -7,19 +7,19 @@
    "duration": 10.99
   },
   {
-   "text": "Offset an arc towards its centre and its radius shrinks by the wall; away from the centre, it grows. So watch the smallest radius on the side you offset to. The left shoulder is only 1.5 mm at the front: at a 2.5 mm wall, it ties a knot.",
-   "file": "02-b5555a37.en.mp3",
-   "duration": 17.32
+   "text": "Offset an arc towards its center and its radius shrinks by the wall; away from the center, it grows. So watch the smallest radius on the side you offset to. The left shoulder is only 1.5 mm at the front: at a 2.5 mm wall, it ties a knot.",
+   "file": "02-dadc1ffe.en.mp3",
+   "duration": 15.04
   },
   {
-   "text": "Close up on the left shoulder: past the centre, the inside curve turns back and crosses itself, a small loop shaped like a swallowtail. The shoulder loosens towards the back: slide the section back to where the radius beats the wall, and the loop is gone.",
-   "file": "03-8b86d1bf.en.mp3",
-   "duration": 14.55
+   "text": "Close up on the left shoulder: past the center, the inside curve turns back and crosses itself, a small loop shaped like a swallowtail. The shoulder loosens towards the back: slide the section back to where the radius beats the wall, and the loop is gone.",
+   "file": "03-d58b419d.en.mp3",
+   "duration": 15.22
   },
   {
-   "text": "With the same 3 mm wall, inward knots at the left shoulder; switch to outward and it turns around. The convex shoulders offset away from their centres and grow: fine. The 5 mm groove in the middle has its centre outside, and past a 5 mm wall it knots.",
-   "file": "04-224adb20.en.mp3",
-   "duration": 18.46
+   "text": "With the same 3 mm wall, inward knots at the left shoulder; switch to outward and it turns around. The convex shoulders offset away from their centers and grow: fine. The 5 mm groove in the middle has its center outside, and past a 5 mm wall it knots.",
+   "file": "04-cc9bcc85.en.mp3",
+   "duration": 17.62
   },
   {
    "text": "A shell offsets every face of the solid inward by the wall, so an outside fillet smaller than the wall fails it too. Before you shell or thicken, check the minimum radius of curvature: red is where it must fail, orange where the inside fillet comes out tiny.",

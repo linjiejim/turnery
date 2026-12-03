@@ -2,9 +2,9 @@
  "voice": "English_Trustworthy_Man",
  "clips": [
   {
-   "text": "Pill boxes and flip-top caps: the box and its lid are one moulding, joined by a very thin strip of plastic. That's a living hinge. It saves a pin and an assembly step; the price is that the strip gets bent hard every time the lid opens or closes.",
-   "file": "01-f66b0149.en.mp3",
-   "duration": 16.53
+   "text": "Pill boxes and flip-top caps: the box and its lid are one molding, joined by a very thin strip of plastic. That's a living hinge. It saves a pin and an assembly step; the price is that the strip gets bent hard every time the lid opens or closes.",
+   "file": "01-a9378d04.en.mp3",
+   "duration": 15.42
   },
   {
    "text": "Closed, the strip bends into a semicircle: the outside stretches, the inside is squashed. The outer strain is about π times the thickness, divided by twice the length. A hinge 0.3 mm thick and 1.5 mm long stretches about 31% on the outside. By the rule of thumb for snap-fits, PC flexed again and again allows only about 2.4%.",
@@ -22,14 +22,14 @@
    "duration": 23.93
   },
   {
-   "text": "Fold the hinge a few times straight out of the mould, while it's still warm. The strip is cold-drawn, the molecules line up across the fold, the orientation sets, and it lasts far longer.",
-   "file": "05-164521e3.en.mp3",
-   "duration": 10.79
+   "text": "Fold the hinge a few times straight out of the mold, while it's still warm. The strip is cold-drawn, the molecules line up across the fold, the orientation sets, and it lasts far longer.",
+   "file": "05-9414cd10.en.mp3",
+   "duration": 10.6
   },
   {
-   "text": "Guides disagree on thickness: commonly about 0.2 to 0.4 mm, about 1.5 mm long, all rules of thumb. Too thin, and the melt can't get through: short shots and tearing. Too thick, and it stretches harder, orients worse and dies early. Start thin: making it thicker later only means cutting a little steel out of the mould.",
-   "file": "06-e6a9f2fc.en.mp3",
-   "duration": 25.22
+   "text": "Guides disagree on thickness: commonly about 0.2 to 0.4 mm, about 1.5 mm long, all rules of thumb. Too thin, and the melt can't get through: short shots and tearing. Too thick, and it stretches harder, orients worse and dies early. Start thin: making it thicker later only means cutting a little steel out of the mold.",
+   "file": "06-1231a21b.en.mp3",
+   "duration": 24.94
   }
  ]
 }

@@ -500,8 +500,8 @@ export class DatumPlanesScene extends LessonScene<DatumState> {
         fault === "outside"
           ? s.mirror === "face"
             ? t("以左端面镜像：凸台被镜像到块外面了", "Mirrored about the left end face: the boss lands outside the block")
-            : t("镜像面不在正中：凸台跑出了块", "The mirror plane is off centre: the boss runs off the block")
-          : t("镜像面不在正中：两个凸台不对称", "The mirror plane is off centre: the bosses aren't symmetric")
+            : t("镜像面不在正中：凸台跑出了块", "The mirror plane is off center: the boss runs off the block")
+          : t("镜像面不在正中：两个凸台不对称", "The mirror plane is off center: the bosses aren't symmetric")
       // In front of the boss and lower down: above it, the label would sit under the feature tree.
       this.mid.add(label(text, new THREE.Vector3(bx, -BLOCK_Y - 6, BLOCK_H / 2), "border-destructive text-destructive font-sans"))
     }

@@ -662,7 +662,7 @@ export class CurvatureAnalysisScene extends LessonScene<CurvState> {
       this.marks.add(line(cross(2.5), kit.sketchThin), line([V(g.x - 2.5, g.y + 2.5, z), V(g.x + 2.5, g.y - 2.5, z)], kit.sketchThin))
     }
     if (washedOut(s))
-      this.marks.add(label(t("色谱范围太宽：凹坑和周围几乎一个颜色", "Colour range too wide: the dent looks like the rest"), V(0, -PANEL.hy + 6, 22), "border-destructive text-destructive font-sans"))
+      this.marks.add(label(t("色谱范围太宽：凹坑和周围几乎一个颜色", "Color range too wide: the dent looks like the rest"), V(0, -PANEL.hy + 6, 22), "border-destructive text-destructive font-sans"))
   }
 
   private renderDev() {

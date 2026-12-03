@@ -16,7 +16,7 @@ The name: a turnery is a turning shop, where stock is held on a spindle and cut 
 - New projects go under `~/.turnery/projects/` by default and are named by the time (`YYYYMMDDhhmmss`) unless you rename them. Opening a project opens the assembly named after the folder, if there is one.
 - One project per window. Several projects can be open at once without getting in each other's way: each window has its own engine and kernel thread. When the current window already has a project, “New project” (新建项目) and “Open project” (打开项目) open a new window; a project is only ever open in one window. “File → New window” (文件 → 新建窗口, ⌥⌘N) opens an empty window.
 - The home button in the title bar (⇧⌘H) closes the window's project and goes back to the start page. The start page lists recent projects and can open the example that ships with the app (a sensor enclosure). The first launch opens this example once: it is copied to `~/.turnery/projects/sensor-enclosure/`, and your changes stay in that copy.
-- Explanations in the interface are tucked into a grey ⓘ: point at it to show all of it, move away to hide it. A click keeps it open until you click elsewhere or press Esc.
+- Explanations in the interface are tucked into a gray ⓘ: point at it to show all of it, move away to hide it. A click keeps it open until you click elsewhere or press Esc.
 - ⌘= / ⌘- / ⌘0 zoom the whole window, and the zoom is kept for the next launch. In an assembly, select parts and press H to hide them; ⇧H shows every hidden part (the toolbar of the selected part has both as buttons too).
 
 ## Install and run

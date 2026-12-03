@@ -202,7 +202,7 @@ const STEPS: StepDef<PerspState, PerspectiveScene>[] = [
           Why 90° is the line: a right angle on the box's bottom face has one edge running to each vanishing point. Draw a circle on the line between the two vanishing points as its diameter: a corner inside the circle is
           drawn wider than 90°, one outside it narrower. The closer the vanishing points, the smaller the circle, and the sooner the box falls outside it.
         </p>
-        <p>The circle always passes through the points straight above and below the centre of the picture, 45° off the line of sight. A corner outside it is already far from where you are looking.</p>
+        <p>The circle always passes through the points straight above and below the center of the picture, 45° off the line of sight. A corner outside it is already far from where you are looking.</p>
       </>,
     ),
     task: { label: t("可以找一找：视角调到多大，最近的角刚好是 90°", "If you like, find the lens angle at which the nearest corner is exactly 90°"), done: (s) => Math.abs(nearCorner(s).angle - 90) <= 1 },
@@ -239,7 +239,7 @@ const STEPS: StepDef<PerspState, PerspectiveScene>[] = [
             <Readout label={t("俯仰", "Pitch")} value={pitch} unit={t("°，正数是低头", "°, positive is looking down")} tone={Math.abs(pitch) >= 10 ? "primary" : undefined} />
           </div>
           {s.aim && Math.abs(pitch) < 2 && (
-            <Hint>{t("眼睛和盒子中心一样高：不用低头也不用抬头，竖线又平行了。", "Your eye is level with the box's centre: no looking down or up, so the verticals are parallel again.")}</Hint>
+            <Hint>{t("眼睛和盒子中心一样高：不用低头也不用抬头，竖线又平行了。", "Your eye is level with the box's center: no looking down or up, so the verticals are parallel again.")}</Hint>
           )}
         </>
       )
@@ -250,7 +250,7 @@ const STEPS: StepDef<PerspState, PerspectiveScene>[] = [
         <p>物体很大、离得很近，或者想要夸张的视角时，才用三点透视。</p>
       </>,
       <>
-        <p>The further you look down, the closer the third vanishing point comes to the centre of the picture, and the more the verticals converge. Look up at a tall building and the third point is in the sky.</p>
+        <p>The further you look down, the closer the third vanishing point comes to the center of the picture, and the more the verticals converge. Look up at a tall building and the third point is in the sky.</p>
         <p>Three-point is for big objects, close-up views, or when you want a dramatic angle.</p>
       </>,
     ),
@@ -323,7 +323,7 @@ const STEPS: StepDef<PerspState, PerspectiveScene>[] = [
             </Hint>
           ) : (
             <Hint tone="warning">
-              {t(`还差 ${Math.round(s.err)}°。找椭圆最窄的方向，或者想象圆柱的轴线从椭圆中心穿出去。`, `Still ${Math.round(s.err)}° off. Find the ellipse's narrowest direction, or picture the cylinder's axis coming out of its centre.`)}
+              {t(`还差 ${Math.round(s.err)}°。找椭圆最窄的方向，或者想象圆柱的轴线从椭圆中心穿出去。`, `Still ${Math.round(s.err)}° off. Find the ellipse's narrowest direction, or picture the cylinder's axis coming out of its center.`)}
             </Hint>
           ))}
       </>
@@ -486,7 +486,7 @@ const IDEA: Idea = byLocale(
       "Several circles on one axis: the further from the horizon, the rounder; on the horizon, a straight line",
     ],
     prompt:
-      "Build me a set of reference bodies for perspective sketching, Z up, in mm. A box: 120×80×80 (along X, Y, Z), its bottom at z = 70, centred on the Z axis, turned 25° about Z. A cylinder: diameter 68, length 130, centred at (-250, 0, 110), its axis tilted 65° from vertical and then turned 35° about Z. A column: diameter 60, from z = 20 to z = 240, its axis at (250, 0); cut a groove 2 wide and 1 deep around it at z = 40, 85, 130, 175 and 220, as five equal circles. Then export two perspective pictures (png, projection perspective, not orthographic): one from a little above the front, direction (part → eye) (0, -1, 0.3); one looking level, direction (0.4, -1, 0).",
+      "Build me a set of reference bodies for perspective sketching, Z up, in mm. A box: 120×80×80 (along X, Y, Z), its bottom at z = 70, centered on the Z axis, turned 25° about Z. A cylinder: diameter 68, length 130, centered at (-250, 0, 110), its axis tilted 65° from vertical and then turned 35° about Z. A column: diameter 60, from z = 20 to z = 240, its axis at (250, 0); cut a groove 2 wide and 1 deep around it at z = 40, 85, 130, 175 and 220, as five equal circles. Then export two perspective pictures (png, projection perspective, not orthographic): one from a little above the front, direction (part → eye) (0, -1, 0.3); one looking level, direction (0.4, -1, 0).",
     check: [
       "Is it perspective? The box's parallel horizontal edges must converge in the picture; if they all stay parallel, it's an orthographic view, and sketching from it will mislead you",
       "Where is the horizon? At eye height; it's in the middle of the picture only with a level gaze, and moves up the picture when you look down",

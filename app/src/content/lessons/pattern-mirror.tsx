@@ -59,7 +59,7 @@ function LinearHint({ s }: { s: PatternMirrorState }) {
       <Hint tone="warning">
         {t(
           `孔径 ${s.diameter} 不比间距 ${fmt(lay.spacing)} 小：相邻的孔之间没有壁了，连成了一条槽。改种子时，所有实例都按新孔径切，先看间距放不放得下。`,
-          `A ${s.diameter} hole is no smaller than the ${fmt(lay.spacing)} spacing: there's no wall left between neighbours, and they run into a slot. Every instance is cut at the seed's new size, so check the spacing has room first.`,
+          `A ${s.diameter} hole is no smaller than the ${fmt(lay.spacing)} spacing: there's no wall left between neighbors, and they run into a slot. Every instance is cut at the seed's new size, so check the spacing has room first.`,
         )}
       </Hint>
     )
@@ -92,11 +92,11 @@ function PolarHint({ s }: { s: PatternMirrorState }) {
       {fault === "ring"
         ? t(
             `间隔 ${step}° 时，相邻两孔的中心只隔 ${chord} mm，不比孔径 ${BOLT_HOLE * 2} 大：孔连成一圈，法兰被切成了内外两块。孔数要和孔所在的圆一起定：圆越小，放得下的孔越少。`,
-            `At ${step}° apart, neighbouring holes are only ${chord} mm center to center, no more than their ${BOLT_HOLE * 2} diameter: they join all the way round, and the flange is cut in two. Choose the count together with the circle the holes sit on: the smaller the circle, the fewer holes fit.`,
+            `At ${step}° apart, neighboring holes are only ${chord} mm center to center, no more than their ${BOLT_HOLE * 2} diameter: they join all the way round, and the flange is cut in two. Choose the count together with the circle the holes sit on: the smaller the circle, the fewer holes fit.`,
           )
         : t(
             `间隔 ${step}° 时，相邻两孔的中心只隔 ${chord} mm，不比孔径 ${BOLT_HOLE * 2} 大：孔连成了一道弧形槽。加大总角度，或者减少孔数。`,
-            `At ${step}° apart, neighbouring holes are only ${chord} mm center to center, no more than their ${BOLT_HOLE * 2} diameter: they run into a curved slot. Open up the total angle, or use fewer holes.`,
+            `At ${step}° apart, neighboring holes are only ${chord} mm center to center, no more than their ${BOLT_HOLE * 2} diameter: they run into a curved slot. Open up the total angle, or use fewer holes.`,
           )}
     </Hint>
   )

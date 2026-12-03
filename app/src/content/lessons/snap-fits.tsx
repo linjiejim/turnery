@@ -209,9 +209,9 @@ const STEPS: StepDef<SnapState, SnapScene>[] = [
       <>
         <p>
           A common belief is that a thicker beam is stronger and less likely to break. But how far a snap is pushed aside is fixed by the hook depth, and a thicker beam bent by the same amount stretches its outer
-          fibre more: strain is proportional to t.
+          fiber more: strain is proportional to t.
         </p>
-        <p>So to lower the strain, lengthen the beam first (strain goes with 1/L²), then think about thinning it or a shallower hook. The beam is coloured by the strain right now: highest at the root, falling off above.</p>
+        <p>So to lower the strain, lengthen the beam first (strain goes with 1/L²), then think about thinning it or a shallower hook. The beam is colored by the strain right now: highest at the root, falling off above.</p>
       </>,
     ),
     task: {
@@ -390,7 +390,7 @@ const STEPS: StepDef<SnapState, SnapScene>[] = [
       </>,
       <>
         <p>Repeated flexing accumulates damage. So a snap that is opened often, such as a battery cover, uses only about 60% of the single-assembly value: don't take the table value as it is.</p>
-        <p>Glass fibre makes the plastic stiffer and its permissible strain lower: about 2% for PC+GF20, half of plain PC.</p>
+        <p>Glass fiber makes the plastic stiffer and its permissible strain lower: about 2% for PC+GF20, half of plain PC.</p>
       </>,
     ),
     task: {
@@ -400,7 +400,7 @@ const STEPS: StepDef<SnapState, SnapScene>[] = [
     extra: ({ s, c }) => <Dims s={s} c={c} />,
     note: t(
       "数值来自 Covestro（原 Bayer）《Part and Mold Design》表 4-1：23 °C 下一次装配的短时许用应变（PA 干态 4%，调湿 6%；PC+GF20 指含 20% 玻纤的 PC）。这些是设计用的经验值，不同牌号、温度、玻纤含量都会变，以所用牌号的材料商数据为准。",
-      "Values from table 4-1 of Covestro's (formerly Bayer's) Part and Mold Design guide: short-term permissible strain for a single assembly at 23 °C (PA 4% dry, 6% conditioned; PC+GF20 is PC with 20% glass fibre). They are rules of thumb for design and change with grade, temperature and glass content: use the supplier's data for your grade.",
+      "Values from table 4-1 of Covestro's (formerly Bayer's) Part and Mold Design guide: short-term permissible strain for a single assembly at 23 °C (PA 4% dry, 6% conditioned; PC+GF20 is PC with 20% glass fiber). They are rules of thumb for design and change with grade, temperature and glass content: use the supplier's data for your grade.",
     ),
     noteTitle: t("数据来源", "Data source"),
   },
@@ -515,7 +515,7 @@ const STEPS: StepDef<SnapState, SnapScene>[] = [
           <Hint tone="warning">
             {t(
               "不处理就开不了模：型腔往上走，钩子下面那块钢被钩子挡住；往下走又被底板挡住。加大拔模角也没用，倒扣不是斜度的问题。",
-              "Left as it is, the mould can't open: the steel under the hook is caught by the hook going up and by the base going down. More draft won't help: an undercut isn't a matter of slope.",
+              "Left as it is, the mold can't open: the steel under the hook is caught by the hook going up and by the base going down. More draft won't help: an undercut isn't a matter of slope.",
             )}
           </Hint>
         )}

@@ -310,7 +310,7 @@ const STEPS: StepDef<GripState, GripScene>[] = [
     label: t("指槽", "Grooves"),
     say: t(
       "把手上做一排指槽，看着贴心，可槽距只能按一种手来定。这根按中等身材男性的手做，换一只小手，手指就压在凸棱上。要防滑，用软胶包覆或表面纹理。",
-      "A row of finger grooves looks thoughtful, but their spacing can only suit one hand. This one is spaced for an average man's hand; with a smaller hand, the fingers press on the ridges. For grip, use a soft overmould or a surface texture.",
+      "A row of finger grooves looks thoughtful, but their spacing can only suit one hand. This one is spaced for an average man's hand; with a smaller hand, the fingers press on the ridges. For grip, use a soft overmold or a surface texture.",
     ),
     show: ({ c, at }) => {
       at(0.58, () => c.demo({ hand: "f5" }))
@@ -441,7 +441,7 @@ const IDEA: Idea = byLocale(
       "Size it for the users: about a fifth of hand length; for a mixed group, the middle, such as 38 mm",
       "Give it a rounded-triangle or oval section: corners for the fingers to push on, for torque and for orientation",
       "Round the corners: no sharp edge anywhere the hand touches",
-      "Keep the surface plain, without finger grooves; for grip, leave areas for a soft overmould or texture",
+      "Keep the surface plain, without finger grooves; for grip, leave areas for a soft overmold or texture",
       "Make the grip longer than a large hand is broad; keep diameter, corner radius and length as parameters",
     ],
     prompt:

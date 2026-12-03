@@ -52,7 +52,7 @@ function Display({ s, c }: { s: PropState; c: PropScene }) {
         onValueChange={(v) => c.setDisplay(v as "levels" | "real" | "sil")}
         options={[
           { value: "levels", label: t("按层级上色", "By level") },
-          { value: "real", label: t("实际颜色", "Real colours") },
+          { value: "real", label: t("实际颜色", "Real colors") },
           { value: "sil", label: t("只看轮廓", "Outline only") },
         ]}
       />
@@ -207,11 +207,11 @@ const STEPS: StepDef<PropState, PropScene>[] = [
     ),
   },
   {
-    title: t("视觉重心", "The visual centre of mass"),
-    label: t("视觉重心", "Visual centre"),
+    title: t("视觉重心", "The visual center of mass"),
+    label: t("视觉重心", "Visual center"),
     say: t(
       "把正面轮廓当成一块均匀的薄板，它的重心就是视觉重心。深色看着更重，这里按 1.5 倍算。把手加大，重心就往把手一侧偏；对面的壶嘴加大，能把它拉回来。",
-      "Treat the front outline as a thin, even plate: its centre of mass is the visual centre. Dark looks heavier, so here dark parts count 1.5 times. Make the handle bigger and the centre shifts towards it; a bigger spout on the other side pulls it back.",
+      "Treat the front outline as a thin, even plate: its center of mass is the visual center. Dark looks heavier, so here dark parts count 1.5 times. Make the handle bigger and the center shifts towards it; a bigger spout on the other side pulls it back.",
     ),
     show: ({ c, at }) => {
       at(0.52, () => c.tweenTo({ handle: 1.4 }, 1100))
@@ -221,14 +221,14 @@ const STEPS: StepDef<PropState, PropScene>[] = [
       <>
         <Sliders s={s} c={c} keys={["handle", "spout"]} />
         <div className="mt-1 flex flex-wrap gap-y-1">
-          <Readout label={t("偏离中线", "Off centre")} value={s.m.cx.toFixed(1)} unit="mm" tone={Math.abs(s.m.cx) <= 5 ? "success" : undefined} />
+          <Readout label={t("偏离中线", "Off center")} value={s.m.cx.toFixed(1)} unit="mm" tone={Math.abs(s.m.cx) <= 5 ? "success" : undefined} />
           <Readout label={t("把手内空", "Handle opening")} value={opening(s)} unit="mm" tone={tooSmall(s) ? "warning" : undefined} />
         </div>
         {tooSmall(s) && (
           <Hint tone="warning">
             {t(
               `把手内空只剩 ${opening(s)} mm，四指伸不进去。重心可以靠壶嘴、靠颜色去平衡，按手定的尺寸不能让。`,
-              `The handle opening is down to ${opening(s)} mm: four fingers don't go in. Balance the centre with the spout or the colours; sizes set by the hand don't give.`,
+              `The handle opening is down to ${opening(s)} mm: four fingers don't go in. Balance the center with the spout or the colors; sizes set by the hand don't give.`,
             )}
           </Hint>
         )}
@@ -241,25 +241,25 @@ const STEPS: StepDef<PropState, PropScene>[] = [
       </>,
       <>
         <p>
-          Dark looks heavier: in Alexander and Shansky's 1976 experiment, the darker a colour, the heavier people judged it. So the dark base and knob count {DARK_WEIGHT} times. That factor is this lesson's assumption, not a
+          Dark looks heavier: in Alexander and Shansky's 1976 experiment, the darker a color, the heavier people judged it. So the dark base and knob count {DARK_WEIGHT} times. That factor is this lesson's assumption, not a
           law.
         </p>
         <p>The handle is a loop, but it still takes up area in the outline, all on one side. Handle and spout sit on opposite sides, which is why they're often designed together.</p>
       </>,
     ),
     task: {
-      label: t("调壶嘴和把手，让视觉重心离中线不超过 5 mm，把手还要放得进四指", "Adjust the spout and handle until the visual centre is within 5 mm of the centre line, with the handle still taking four fingers"),
+      label: t("调壶嘴和把手，让视觉重心离中线不超过 5 mm，把手还要放得进四指", "Adjust the spout and handle until the visual center is within 5 mm of the center line, with the handle still taking four fingers"),
       done: (s) => (s.touched & (BIT.handle | BIT.spout)) !== 0 && Math.abs(s.m.cx) <= 5 && !tooSmall(s),
     },
     extra: ({ s, c }) => (
       <>
         <Predict
-          question={t("把手加大，视觉重心会往哪里移？", "Make the handle bigger. Where does the visual centre move?")}
+          question={t("把手加大，视觉重心会往哪里移？", "Make the handle bigger. Where does the visual center move?")}
           options={byLocale(["往把手一侧移", "不动：把手是个空心的环，不算", "往壶嘴一侧移"], ["Towards the handle", "Nowhere: the handle is a hollow loop and doesn't count", "Towards the spout"])}
           answer={0}
           explain={t(
             "把手虽然是环，在轮廓里也占面积，而且全在一侧。重心往把手那边偏；对面的壶嘴可以把它拉回来，这也是把手和壶嘴常常一起考虑的原因。",
-            "The handle is a loop, but it still takes up area in the outline, all on one side. The centre shifts towards it; the spout opposite can pull it back, which is one reason handle and spout are designed together.",
+            "The handle is a loop, but it still takes up area in the outline, all on one side. The center shifts towards it; the spout opposite can pull it back, which is one reason handle and spout are designed together.",
           )}
           onReveal={() => {
             c.setParam("handle", 1)
@@ -268,7 +268,7 @@ const STEPS: StepDef<PropState, PropScene>[] = [
         />
         <Toggle label={t(`深色按 ${DARK_WEIGHT} 倍算`, `Dark counts ${DARK_WEIGHT}×`)} on={s.darkHeavy} onChange={(on) => c.setFlag("darkHeavy", on)} />
         <div className="mt-2">
-          <Readout label={t("重心高度", "Centre height")} value={pct(s.m.czShare)} unit={t("总高", "of total")} />
+          <Readout label={t("重心高度", "Center height")} value={pct(s.m.czShare)} unit={t("总高", "of total")} />
         </div>
       </>
     ),
@@ -278,7 +278,7 @@ const STEPS: StepDef<PropState, PropScene>[] = [
     label: t("稳定感", "Stability"),
     say: t(
       "视觉重心越低、越在底座正上方，看起来越稳。两条斜线是倾倒角，角度越大越稳。壶做高了，又上大下小，就显得头重脚轻；改成上小下大、深色底座加厚，重心就压低了。",
-      "The lower the visual centre and the more squarely over the base, the steadier it looks. The two slanted lines are the tipping angles: the bigger, the steadier. Make the kettle tall and wider at the top, and it looks top-heavy; narrow it towards the top and thicken the dark base, and the centre comes down.",
+      "The lower the visual center and the more squarely over the base, the steadier it looks. The two slanted lines are the tipping angles: the bigger, the steadier. Make the kettle tall and wider at the top, and it looks top-heavy; narrow it towards the top and thicken the dark base, and the center comes down.",
     ),
     show: ({ c, at }) => {
       at(0.44, () => c.tweenTo({ bodyH: 250, bodyD: 120, taper: 1.1 }, 1200))
@@ -289,7 +289,7 @@ const STEPS: StepDef<PropState, PropScene>[] = [
         <Sliders s={s} c={c} keys={["bodyH", "taper"]} />
         <div className="mt-1 flex flex-wrap gap-y-1">
           <Readout label={t("高 / 底座直径", "Height / base")} value={(s.m.height / s.m.baseD).toFixed(2)} />
-          <Readout label={t("重心高度", "Centre height")} value={pct(s.m.czShare)} />
+          <Readout label={t("重心高度", "Center height")} value={pct(s.m.czShare)} />
           <Readout label={t("倾倒角", "Tipping angle")} value={tip(s).toFixed(0)} unit="°" />
         </div>
         {topHeavy(s) && (
@@ -310,15 +310,15 @@ const STEPS: StepDef<PropState, PropScene>[] = [
         </p>
       </>,
       <>
-        <p>The tipping angle stands this plate on its base: how far it can lean about the base's edge before its centre passes that edge. A wider base and a lower centre give bigger angles.</p>
+        <p>The tipping angle stands this plate on its base: how far it can lean about the base's edge before its center passes that edge. A wider base and a lower center give bigger angles.</p>
         <p>
-          For tall products, a taper that's narrower at the top and a dark base are the usual ways to bring the centre down; research has found that dark at the bottom makes objects look more stable. This lesson calls a
+          For tall products, a taper that's narrower at the top and a dark base are the usual ways to bring the center down; research has found that dark at the bottom makes objects look more stable. This lesson calls a
           kettle tall when it's at least 1.6 times as tall as its base is wide, a rule of thumb. Whether a real kettle is stable also depends on its real weight and how much water is in it; here we look only at form.
         </p>
       </>,
     ),
     task: {
-      label: t("做一个高壶：总高至少是底座直径的 1.6 倍，视觉重心低于总高的 45%", "Make a tall kettle: at least 1.6 times as tall as the base is wide, with the visual centre below 45% of the height"),
+      label: t("做一个高壶：总高至少是底座直径的 1.6 倍，视觉重心低于总高的 45%", "Make a tall kettle: at least 1.6 times as tall as the base is wide, with the visual center below 45% of the height"),
       done: (s) => (s.touched & (BIT.bodyH | BIT.bodyD | BIT.taper | BIT.baseH | BIT.lidH)) !== 0 && s.m.height >= 1.6 * s.m.baseD && s.m.czShare < 0.45,
     },
     extra: ({ s, c }) => (
@@ -448,7 +448,7 @@ const IDEA: Idea = byLocale(
       "Add the secondary masses: base, lid, handle, spout, each a size smaller than the body",
       "Add the details last: knob and switch, a size smaller again than the masses they sit on",
       "Squint at the front outline: the body dominates, and with the details gone it still reads",
-      "Check the visual centre and the tipping angles: low and centred looks stable; if it's tall, narrow it towards the top and keep the dark at the bottom",
+      "Check the visual center and the tipping angles: low and centered looks stable; if it's tall, narrow it towards the top and keep the dark at the bottom",
       "Put it at real size next to a hand: the handle opening and the knob are sized by people and don't scale with the rest",
     ],
     prompt:
@@ -478,7 +478,7 @@ const lesson: LessonDef<PropState, PropScene> = {
     ],
     [
       "Read the primary mass first, then the secondary ones, details last; when you squint at the outline, the levels should separate at a glance",
-      "The visual centre can be measured: the centroid of the front outline, with dark parts counting extra. Low and centred looks stable; a taper and a dark base pull it down",
+      "The visual center can be measured: the centroid of the front outline, with dark parts counting extra. Low and centered looks stable; a taper and a dark base pull it down",
       "Judge proportions at real size: sizes set by the hand don't scale, so a form scaled up or down no longer holds",
     ],
   ),
@@ -495,7 +495,7 @@ const lesson: LessonDef<PropState, PropScene> = {
       </SceneChip>
       {s.step >= 2 && s.step <= 3 && (
         <SceneChip tone="primary">
-          {t(`视觉重心：${pct(s.m.czShare)} 总高 · 偏 ${s.m.cx.toFixed(1)} mm`, `Visual centre: ${pct(s.m.czShare)} of height · ${s.m.cx.toFixed(1)} mm off`)}
+          {t(`视觉重心：${pct(s.m.czShare)} 总高 · 偏 ${s.m.cx.toFixed(1)} mm`, `Visual center: ${pct(s.m.czShare)} of height · ${s.m.cx.toFixed(1)} mm off`)}
         </SceneChip>
       )}
       {s.step <= 1 && <SceneChip tone="primary">{t(`主体占 ${pct(s.m.share[1])}`, `Primary ${pct(s.m.share[1])}`)}</SceneChip>}

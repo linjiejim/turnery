@@ -44,7 +44,7 @@ const KIND_TEXT = {
   wall: t("侧面：大而简单，和顶面一起定下体量。", "A side: large and simple; together with the top it sets the volume."),
   cornerWall: t("竖向转角：把两块侧面接起来的带子，宽窄可以单独调。", "A vertical corner: the band that joins two sides, with a width you can adjust on its own."),
   edgeBlend: t("顶面和侧面之间的过渡带：两边都 G2 接上，决定边缘看着软还是硬。", "The band between top and side: G2 to both, it decides whether the edge looks soft or crisp."),
-  cornerPatch: t("三条过渡汇到一起的角片：靠周围的面定形，最后才做，和圆角同一层。", "The corner patch where three transitions meet: shaped by its neighbours and made last, in the same layer as fillets."),
+  cornerPatch: t("三条过渡汇到一起的角片：靠周围的面定形，最后才做，和圆角同一层。", "The corner patch where three transitions meet: shaped by its neighbors and made last, in the same layer as fillets."),
 }
 
 const GRID_LABEL = (g: AGrid) => `${A_GRIDS[g][0]} × ${A_GRIDS[g][1]}`
@@ -95,7 +95,7 @@ function Labelling({ s, c }: Ctx) {
         />
       </div>
       <div className="mt-3 flex items-center">
-        <Readout label={t("已标", "Labelled")} value={sc.done} unit={`/ ${sc.total}`} />
+        <Readout label={t("已标", "Labeled")} value={sc.done} unit={`/ ${sc.total}`} />
         <Readout label={t("标对", "Correct")} value={sc.right} unit={`/ ${sc.total}`} tone={sc.right === sc.total ? "success" : undefined} />
         <Button size="sm" variant="ghost" className="ml-auto" onClick={() => c.clearLabels()}>
           <Eraser />
@@ -347,7 +347,7 @@ const STEPS: StepDef<PatchState, PatchScene>[] = [
       </>,
     ),
     task: {
-      label: t("想自己试：点「全部清除」，选一个层级再点面片，把 17 块都标一遍（左右对称的两块一起标）", "If you like: click “Clear all”, pick a layer and click patches until all 17 are labelled (mirror-image pairs go together)"),
+      label: t("想自己试：点「全部清除」，选一个层级再点面片，把 17 块都标一遍（左右对称的两块一起标）", "If you like: click “Clear all”, pick a layer and click patches until all 17 are labeled (mirror-image pairs go together)"),
       done: (s) => PatchScene.score(s).right === PatchScene.score(s).total,
     },
     extra: (ctx) => <Labelling {...ctx} />,
@@ -447,13 +447,13 @@ const IDEA: Idea = byLocale(
   {
     order: [
       "Primaries first: a gently domed top and four sides, large and simple, made larger than they end up and meeting at sharp edges",
-      "Then the transitions: the vertical corners between neighbouring sides and a band all round between top and sides, G2 to both, trimming the primaries back",
+      "Then the transitions: the vertical corners between neighboring sides and a band all round between top and sides, G2 to both, trimming the primaries back",
       "Corner patches last: where three transitions meet at each corner, shaped by the surfaces round them",
       "Put boundaries where the curvature changes, running with the form; not along the middle of a transition, and not chopped into small pieces",
       "Check with isoparms and zebra stripes, then change the top height and transition width once and see that everything rebuilds",
     ],
     prompt:
-      "Make the outer surfaces of a mouse shell: about 114 mm long and 62 mm wide, with the top at most about 38 mm high; the bottom on the Top plane (XY), Z up, the length along Y, symmetric about the YZ plane. Build it in layers of patches; don't wrap the top and the edge in one big surface and trim it hard with the side wall. Layer 1, primaries: a gently domed top and four sides leaning in by about 6°, made larger than they end up so they meet at sharp edges. Layer 2, transitions: the vertical corners between neighbouring sides as curvature-continuous blends, about 17 mm in radius at their tightest; and a band all round between the top and the sides, reaching about 11 mm from the sharp edge onto each, G2 to both, trimming the primaries back. Keep the transition width below the plan corners' radius. Layer 3: the corner patches where three transitions meet, made last. Put patch boundaries where the curvature changes; don't cut along the middle of a transition, and don't chop the surfaces into small pieces. Make the top height and the transition width parameters. When you're done, show me the isoparms and zebra stripes, and report how many patches there are and the continuity of every seam.",
+      "Make the outer surfaces of a mouse shell: about 114 mm long and 62 mm wide, with the top at most about 38 mm high; the bottom on the Top plane (XY), Z up, the length along Y, symmetric about the YZ plane. Build it in layers of patches; don't wrap the top and the edge in one big surface and trim it hard with the side wall. Layer 1, primaries: a gently domed top and four sides leaning in by about 6°, made larger than they end up so they meet at sharp edges. Layer 2, transitions: the vertical corners between neighboring sides as curvature-continuous blends, about 17 mm in radius at their tightest; and a band all round between the top and the sides, reaching about 11 mm from the sharp edge onto each, G2 to both, trimming the primaries back. Keep the transition width below the plan corners' radius. Layer 3: the corner patches where three transitions meet, made last. Put patch boundaries where the curvature changes; don't cut along the middle of a transition, and don't chop the surfaces into small pieces. Make the top height and the transition width parameters. When you're done, show me the isoparms and zebra stripes, and report how many patches there are and the continuity of every seam.",
     check: [
       "Count the patches and layers: how many primaries, transitions and corner patches. Are the top and the edge one big surface, trimmed by the side wall?",
       "Look at the isoparms: they should follow the form. Ones cut off at random by a trim edge mean the surface's structure ignores the form, and fillets and changes will be hard",

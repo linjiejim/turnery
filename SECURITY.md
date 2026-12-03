@@ -11,7 +11,7 @@ You'll get an answer within a week. Once a fix is released, the advisory is publ
 ## What is in scope
 
 - **The desktop app**: the MCP server and CLI (`turnery mcp`, `turnery`), the local HTTP endpoint on 127.0.0.1, how it reads and writes project files, the built-in assistant's tool boundary (it may only call Turnery's modeling commands), how model API keys are stored, and the auto-updater (update packages are verified against a key built into the app).
-- **The website** (turnery.linjiejim.com): a static site with no backend (the workbench's chat and shared links were removed in November 2026). In scope: anything that could leak a visitor's data or run someone else's code in their browser, for example through an imported feature tree or exported build123d code. Visitors in Greater China time zones download the modelling kernel from npmmirror; it only runs if its size and SHA-256 match the copy built into the site (`app/src/studio/kernel-wasm.ts`), so a way around that check is in scope too.
+- **The website** (turnery.linjiejim.com): a static site with no backend (the workbench's chat and shared links were removed in November 2026). In scope: anything that could leak a visitor's data or run someone else's code in their browser, for example through an imported feature tree or exported build123d code. Visitors in Greater China time zones download the modeling kernel from npmmirror; it only runs if its size and SHA-256 match the copy built into the site (`app/src/studio/kernel-wasm.ts`), so a way around that check is in scope too.
 
 Only the latest release is supported; please check the problem is still there in it.
 

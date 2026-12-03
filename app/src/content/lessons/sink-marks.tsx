@@ -351,7 +351,7 @@ const STEPS: StepDef<SinkState, SinkScene>[] = [
             onValueChange={(v) => c.setDark(v === "dark")}
             options={[
               { value: "dark", label: t("深色", "Dark") },
-              { value: "grey", label: t("浅灰", "Light grey") },
+              { value: "grey", label: t("浅灰", "Light gray") },
             ]}
           />
         </div>
@@ -379,7 +379,7 @@ const STEPS: StepDef<SinkState, SinkScene>[] = [
         </p>
       </>,
     ),
-    task: { label: t("把颜色换成浅灰，和深色的高光比一比", "Switch the color to light grey and compare it with dark gloss"), done: (s) => s.seenLight },
+    task: { label: t("把颜色换成浅灰，和深色的高光比一比", "Switch the color to light gray and compare it with dark gloss"), done: (s) => s.seenLight },
     extra: ({ c }) => (
       <Predict
         key="finish"

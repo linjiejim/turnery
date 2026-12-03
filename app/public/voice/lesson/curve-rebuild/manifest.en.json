@@ -2,9 +2,9 @@
  "voice": "English_Trustworthy_Man",
  "clips": [
   {
-   "text": "This curve was traced from a sample part: 46 points, each a few tenths of a millimetre off. It passes through every one of them and looks smooth to the eye. Turn on the curvature comb: the teeth switch sides 30 times, 30 inflections the design never had.",
-   "file": "01-199404fd.en.mp3",
-   "duration": 16.07
+   "text": "This curve was traced from a sample part: 46 points, each a few tenths of a millimeter off. It passes through every one of them and looks smooth to the eye. Turn on the curvature comb: the teeth switch sides 30 times, 30 inflections the design never had.",
+   "file": "01-d3bcd07d.en.mp3",
+   "duration": 15.19
   },
   {
    "text": "Rebuilding fits a new curve, with the point count and degree you give, to the original. Start with 4 points: too few to follow the shape, the deviation is about 3 mm, far past the 0.5 mm tolerance. Add them one at a time: at 8 points the deviation is back within tolerance.",

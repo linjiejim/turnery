@@ -126,7 +126,7 @@ function Inspector({ s, c }: { s: DisState; c: DisassemblyScene }) {
               {p.tools.map((x) => TOOL_NAME[x]).join(t("、", ", "))}
             </div>
           )}
-          {p.id === "front" && !s.design.mono && <div className="mt-1 text-destructive">{t("软胶是注塑时熔在 PC 上的，扯不下来。", "The soft TPE was moulded onto the PC; it won't pull off.")}</div>}
+          {p.id === "front" && !s.design.mono && <div className="mt-1 text-destructive">{t("软胶是注塑时熔在 PC 上的，扯不下来。", "The soft TPE was molded onto the PC; it won't pull off.")}</div>}
         </div>
       )}
       <Button size="sm" variant="ghost" className="mt-2" disabled={s.playing || s.removed.length === 0} onClick={() => c.reassemble()}>
@@ -212,7 +212,7 @@ const STEPS: StepDef<DisState, DisassemblyScene>[] = [
     label: t("难拆处", "Hot spots"),
     say: t(
       "最费事的是胶和分不开的材料。标签、电池和网罩都是胶粘的，只能撬，电池还要先加热，撬破软包可能起火。前壳是 PC 外面包了一圈 TPE 软胶，两种塑料熔在一起，分不开。",
-      "The worst of it is the glue and the materials that won't separate. The label, the battery and the grille are glued, so they have to be pried off; the battery needs heat first, and a punctured pouch can catch fire. The front is PC with a band of soft TPE moulded on: the two plastics are fused and can't be separated.",
+      "The worst of it is the glue and the materials that won't separate. The label, the battery and the grille are glued, so they have to be pried off; the battery needs heat first, and a punctured pouch can catch fire. The front is PC with a band of soft TPE molded on: the two plastics are fused and can't be separated.",
     ),
     // The glued parts turn red as they're named; the front with 「前壳」, a little before two thirds.
     show: ({ c, at }) => {
@@ -225,7 +225,7 @@ const STEPS: StepDef<DisState, DisassemblyScene>[] = [
         <p>常见的误解是「都是塑料，一起回收就行」。不同塑料大多互不相容，混在一起再生，性能很差。</p>
       </>,
       <>
-        <p>An overmould is soft plastic moulded straight onto the hard shell: the two fuse in the mould, no mechanical method parts them, and it's hard to even tell what they are.</p>
+        <p>An overmold is soft plastic molded straight onto the hard shell: the two fuse in the mold, no mechanical method parts them, and it's hard to even tell what they are.</p>
         <p>A common misconception is that plastic is plastic and can all be recycled together. Most plastics don't mix well, and recycled blends perform poorly.</p>
       </>,
     ),
@@ -361,7 +361,7 @@ const STEPS: StepDef<DisState, DisassemblyScene>[] = [
     label: t("单一材料", "One plastic"),
     say: t(
       "外壳用了三种塑料，前壳的 PC 和 TPE 还熔在一起，回收厂只能当混合料，降级用或者烧掉。前后壳都改成 PP，握感靠模具上的纹理，不再包软胶。",
-      "The housings use three plastics, and the front's PC and TPE are fused together: a recycler can only treat it as mixed plastic, to be downcycled or burned. Make both housings PP and get the grip from a texture in the mould, with no soft overmould.",
+      "The housings use three plastics, and the front's PC and TPE are fused together: a recycler can only treat it as mixed plastic, to be downcycled or burned. Make both housings PP and get the grip from a texture in the mold, with no soft overmold.",
     ),
     // 「前后壳都改成 PP」 a little past halfway.
     show: ({ c, at }) => at(0.58, () => c.choose({ mono: true })),
@@ -378,7 +378,7 @@ const STEPS: StepDef<DisState, DisassemblyScene>[] = [
             <Hint tone="warning">
               {t(
                 "PC 和 TPE 在模具里熔在一起，用机械方法分不开。混在一起再生，性能很差，通常只能降级使用，或者焚烧回收能量。",
-                "The PC and TPE fused in the mould, and no mechanical method parts them. Recycled together they perform poorly, so they're usually downcycled or burned for energy.",
+                "The PC and TPE fused in the mold, and no mechanical method parts them. Recycled together they perform poorly, so they're usually downcycled or burned for energy.",
               )}
             </Hint>
           )}
@@ -387,7 +387,7 @@ const STEPS: StepDef<DisState, DisassemblyScene>[] = [
     },
     body: byLocale(
       <p>同一种塑料可以整块进同一条回收线。要软的手感，可以把软胶做成能拆下来的单独零件，或者用模具纹理代替。</p>,
-      <p>One plastic can go whole into one recycling stream. For a soft feel, make the soft part a separate, removable piece, or use a moulded texture instead.</p>,
+      <p>One plastic can go whole into one recycling stream. For a soft feel, make the soft part a separate, removable piece, or use a molded texture instead.</p>,
     ),
     extra: ({ s, c }) => (
       <>
@@ -401,7 +401,7 @@ const STEPS: StepDef<DisState, DisassemblyScene>[] = [
     label: t("材料记号", "Marks"),
     say: t(
       "拆下来的外壳没有记号，认不出是什么塑料，只能进混合料。在内侧刻上材料记号，尖括号里写 PP，分拣的人一看就知道它进哪一堆。",
-      "Unmarked, a housing that comes off can't be told apart from other plastics, so it goes to mixed waste. Mould a material mark inside it, PP between angle brackets, and whoever sorts it knows at a glance which pile it belongs in.",
+      "Unmarked, a housing that comes off can't be told apart from other plastics, so it goes to mixed waste. Mold a material mark inside it, PP between angle brackets, and whoever sorts it knows at a glance which pile it belongs in.",
     ),
     // 「在内侧刻上」 a little before halfway.
     show: ({ c, at }) => at(0.45, () => c.choose({ marks: true })),
@@ -424,7 +424,7 @@ const STEPS: StepDef<DisState, DisassemblyScene>[] = [
     },
     body: byLocale(
       <p>记号按 ISO 11469 刻在外壳内侧，比如 &gt;PP&lt;。尖括号里的缩写来自 ISO 1043，填料也要写出来：含 30% 矿物填料的 PP 写成 &gt;PP-MD30&lt;。</p>,
-      <p>The mark follows ISO 11469 and is moulded inside the housing, such as &gt;PP&lt;. The abbreviation between the brackets comes from ISO 1043, and fillers are spelled out too: PP with 30% mineral filler is &gt;PP-MD30&lt;.</p>,
+      <p>The mark follows ISO 11469 and is molded inside the housing, such as &gt;PP&lt;. The abbreviation between the brackets comes from ISO 1043, and fillers are spelled out too: PP with 30% mineral filler is &gt;PP-MD30&lt;.</p>,
     ),
     task: {
       label: t("单一材料、标上记号以后，再拆一遍", "With one plastic and the marks, strip it again"),
@@ -513,17 +513,17 @@ const IDEA: Idea = byLocale(
       "Strip it once in order and list the steps, tools, kinds of fastening, glued joints and inseparable materials",
       "Make the screws one type, so one screwdriver does the whole strip",
       "Replace glue and solder with snaps and plugs: the battery in a snap bracket with a pull tab, the speaker wires on a plug, the grille snapped on",
-      "One plastic for the housings (PP here), with the grip from a moulded texture, no soft overmould",
-      "Mould a material mark inside each plastic part, such as >PP<",
+      "One plastic for the housings (PP here), with the grip from a molded texture, no soft overmold",
+      "Mold a material mark inside each plastic part, such as >PP<",
       "Strip it again and sort it: every part has somewhere to go, and the battery is collected on its own",
     ],
     prompt:
-      "Build an assembly for a small speaker housing that's easy to take apart and recycle. Z up; overall 120 wide (along X), 64 high (along Z) and 50 deep (along Y), corners rounded R12, front facing −Y. Make the front and rear housings both PP, 2 thick, with no TPE overmould and the grip texture in the mould; cut a 92×46 speaker opening with R8 corners in the front, and snap a metal grille onto it. Fix the rear housing with 4 Phillips PH1 screws on a 96×40 pattern, plus snaps along the edge; the board and the driver use PH1 screws too, so the whole product has one screw type. Put the battery in a snap bracket with a pull tab and a plug, no adhesive; plug the speaker wires into the board, no solder. Mould a >PP< material mark inside both housings. Finally give a removal table: in order, what comes off at each step, with which tool and what kind of fastening, and count the steps, the kinds of tool and the glued joints.",
+      "Build an assembly for a small speaker housing that's easy to take apart and recycle. Z up; overall 120 wide (along X), 64 high (along Z) and 50 deep (along Y), corners rounded R12, front facing −Y. Make the front and rear housings both PP, 2 thick, with no TPE overmold and the grip texture in the mold; cut a 92×46 speaker opening with R8 corners in the front, and snap a metal grille onto it. Fix the rear housing with 4 Phillips PH1 screws on a 96×40 pattern, plus snaps along the edge; the board and the driver use PH1 screws too, so the whole product has one screw type. Put the battery in a snap bracket with a pull tab and a plug, no adhesive; plug the speaker wires into the board, no solder. Mold a >PP< material mark inside both housings. Finally give a removal table: in order, what comes off at each step, with which tool and what kind of fastening, and count the steps, the kinds of tool and the glued joints.",
     check: [
       "Is every screw the same head? Three heads mean three screwdrivers; does the removal table need just one screwdriver?",
       "Any glue or solder left? Do the battery, grille and speaker wires come off without heat or an iron, and does the battery come out with ordinary tools?",
       "Does the order work? Is everything that has to come off first listed before the part it blocks, and is the battery reachable once the rear housing is off?",
-      "Is it one plastic? No TPE overmoulded on PC or any other fused pair that can't be separated",
+      "Is it one plastic? No TPE overmolded on PC or any other fused pair that can't be separated",
       "Are the marks there and right? >PP< inside the housing, with any filler spelled out, such as >PP-MD30<",
     ],
   },

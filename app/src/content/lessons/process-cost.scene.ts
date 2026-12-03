@@ -117,7 +117,7 @@ function troubleText(s: CostState, tr: Trouble) {
   if (tr.kind === "need")
     return tr.need === "feel"
       ? t(`${name}：打印材料不像量产件`, `${name}: printing materials don't feel like production`)
-      : t("注塑要先开模，几周起：两周内来不及", "The mould takes weeks: too late for two weeks")
+      : t("注塑要先开模，几周起：两周内来不及", "The mold takes weeks: too late for two weeks")
   const best = procOf(tr.best).short
   const u = yuan(unitCost(s.assume[s.proc], s.q))
   return t(`${qty(s.q)} 件用${zl(name)}：每件 ${u}，是${zl(zr(best))}的 ${times(tr.ratio)} 倍`, `${name} for ${qty(s.q)}: ${u} each, ${times(tr.ratio)}× ${best}`)
@@ -496,7 +496,7 @@ export class ProcessScene extends LessonScene<CostState> {
     cup.translate(-40, 0, 52 + open)
     this.rig.add(face(cup, this.v.kit, { role: "modelDark", edges: false }))
     this.rig.add(this.box(150, 110, 4, V(0, 0, -6)))
-    this.caption(t("硅胶模：约浇 20 件就要换新的", "Silicone mould: replaced after about 20 castings"), V(0, -58, 0))
+    this.caption(t("硅胶模：约浇 20 件就要换新的", "Silicone mold: replaced after about 20 castings"), V(0, -58, 0))
   }
 
   private moulding(k: number) {

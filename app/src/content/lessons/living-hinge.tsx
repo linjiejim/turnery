@@ -73,7 +73,7 @@ function HingePanel({ s }: { s: HingeState }) {
   if (s.step === 3)
     return (
       <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">
-        <SceneChip>{t("俯视 · 模具打开时的样子", "Top view · as moulded")}</SceneChip>
+        <SceneChip>{t("俯视 · 模具打开时的样子", "Top view · as molded")}</SceneChip>
         <SceneChip tone="primary">{s.fill <= 0 ? t("还没注射", "Not filled yet") : s.fill < 1.2 ? t("注射中", "Filling") : t("蓝色：已充满", "Blue: filled")}</SceneChip>
       </div>
     )
@@ -107,7 +107,7 @@ function HingePanel({ s }: { s: HingeState }) {
                 {t(`长度 ${s.L.toFixed(1)} mm（约 1.5）`, `Length ${s.L.toFixed(1)} mm (about 1.5)`)}
               </CheckRow>
               <CheckRow ok={s.gate === "base"}>{t("熔体横穿铰链", "Melt flows across the hinge")}</CheckRow>
-              <CheckRow ok={s.flexed}>{t("出模后趁热折过", "Flexed warm, out of the mould")}</CheckRow>
+              <CheckRow ok={s.flexed}>{t("出模后趁热折过", "Flexed warm, out of the mold")}</CheckRow>
             </div>
           )}
         </div>
@@ -122,7 +122,7 @@ const STEPS: StepDef<HingeState, LivingHingeScene>[] = [
     label: t("活动铰链", "Living hinge"),
     say: t(
       "药盒、翻盖瓶盖，盒子和盖子是同一个注塑件，中间连着一层很薄的塑料，这就是活动铰链。它省掉了销轴和一道装配，代价是每开合一次，这层薄膜都要被狠狠弯一次。",
-      "Pill boxes and flip-top caps: the box and its lid are one moulding, joined by a very thin strip of plastic. That's a living hinge. It saves a pin and an assembly step; the price is that the strip gets bent hard every time the lid opens or closes.",
+      "Pill boxes and flip-top caps: the box and its lid are one molding, joined by a very thin strip of plastic. That's a living hinge. It saves a pin and an assembly step; the price is that the strip gets bent hard every time the lid opens or closes.",
     ),
     // 「每开合一次」 about three quarters in.
     show: ({ c, at }) => at(0.73, () => c.foldTo(Math.PI)),
@@ -144,7 +144,7 @@ const STEPS: StepDef<HingeState, LivingHingeScene>[] = [
         <p>常见的还有洗发水瓶的翻盖、工具盒里的小格子。</p>
       </>,
       <>
-        <p>The box is moulded open: the two halves lie side by side, rims up, with the hinge between the two rims. Closing it folds that strip through 180°.</p>
+        <p>The box is molded open: the two halves lie side by side, rims up, with the hinge between the two rims. Closing it folds that strip through 180°.</p>
         <p>Flip-top shampoo caps and the little compartments in a tackle box work the same way.</p>
       </>,
     ),
@@ -337,21 +337,21 @@ const STEPS: StepDef<HingeState, LivingHingeScene>[] = [
     ),
   },
   {
-    title: t("出模就趁热折几下", "Flex it warm, straight out of the mould"),
+    title: t("出模就趁热折几下", "Flex it warm, straight out of the mold"),
     label: t("趁热折", "Flex warm"),
     say: t(
       "刚出模、还温热的时候，把铰链折几下。薄膜被冷拉，分子顺着弯折方向排开，取向定下来，寿命高得多。",
-      "Fold the hinge a few times straight out of the mould, while it's still warm. The strip is cold-drawn, the molecules line up across the fold, the orientation sets, and it lasts far longer.",
+      "Fold the hinge a few times straight out of the mold, while it's still warm. The strip is cold-drawn, the molecules line up across the fold, the orientation sets, and it lasts far longer.",
     ),
     // 「把铰链折几下」 about a quarter in.
     show: ({ c, at }) => at(0.22, () => c.flexWarm()),
     params: ({ s, c }) => (
       <div className="mt-2 space-y-2">
         <div className="flex items-center gap-3">
-          <span className="text-small font-medium">{t("出模后", "Out of the mould")}</span>
+          <span className="text-small font-medium">{t("出模后", "Out of the mold")}</span>
           <Segmented
             size="sm"
-            aria-label={t("出模后", "Out of the mould")}
+            aria-label={t("出模后", "Out of the mold")}
             value={s.flexed ? "warm" : "skip"}
             onValueChange={(v) => c.setFlex(v === "warm")}
             options={[
@@ -362,7 +362,7 @@ const STEPS: StepDef<HingeState, LivingHingeScene>[] = [
         </div>
         {s.flexSkipped && (
           <Hint tone="warning">
-            {t("没趁热折：取向没在出模时定下来，寿命要短得多。这一步是工艺，模型里看不出来，只能写进说明。", "Not flexed warm: the orientation didn't set out of the mould, and it dies far sooner. This is a process step the model can't show; it has to be written into the notes.")}
+            {t("没趁热折：取向没在出模时定下来，寿命要短得多。这一步是工艺，模型里看不出来，只能写进说明。", "Not flexed warm: the orientation didn't set out of the mold, and it dies far sooner. This is a process step the model can't show; it has to be written into the notes.")}
           </Hint>
         )}
       </div>
@@ -374,17 +374,17 @@ const STEPS: StepDef<HingeState, LivingHingeScene>[] = [
       </>,
       <>
         <p>Cold drawing means pulling the strip past its yield point so the molecules line up across the fold. PP and PE flex again and again after it; rigid plastics whiten and crack once past yield (the Material step).</p>
-        <p>None of this is in the model: write “flex it warm out of the mould” into the notes for the agent or the moulder.</p>
+        <p>None of this is in the model: write “flex it warm out of the mold” into the notes for the agent or the molder.</p>
       </>,
     ),
-    task: { label: t("把「出模后」换成「不折」，比一比", "Switch “Out of the mould” to “Leave it” and compare"), done: (s) => s.triedSkip },
+    task: { label: t("把「出模后」换成「不折」，比一比", "Switch “Out of the mold” to “Leave it” and compare"), done: (s) => s.triedSkip },
   },
   {
     title: t("厚度和长度照指南定", "Size it by the guides"),
     label: t("厚度", "Thickness"),
     say: t(
       "厚度各家指南说法不一，常见约 0.2 到 0.4 mm，长约 1.5 mm，都是经验值。太薄，料挤不过去，会缺料、会撕；太厚，拉得更狠，取向也差，寿命短。先从薄的做，以后要改厚，模具上去掉一点钢料就行。",
-      "Guides disagree on thickness: commonly about 0.2 to 0.4 mm, about 1.5 mm long, all rules of thumb. Too thin, and the melt can't get through: short shots and tearing. Too thick, and it stretches harder, orients worse and dies early. Start thin: making it thicker later only means cutting a little steel out of the mould.",
+      "Guides disagree on thickness: commonly about 0.2 to 0.4 mm, about 1.5 mm long, all rules of thumb. Too thin, and the melt can't get through: short shots and tearing. Too thick, and it stretches harder, orients worse and dies early. Start thin: making it thicker later only means cutting a little steel out of the mold.",
     ),
     // 「太薄」, 「太厚」, then back to thin as 「先从薄的做」 is said.
     show: ({ c, at }) => {
@@ -427,9 +427,9 @@ const STEPS: StepDef<HingeState, LivingHingeScene>[] = [
       <>
         <p>
           The numbers: Protolabs suggests about 0.3 mm thick and 1.5 mm long; one PP hinge design guide says start at 0.20–0.25 mm and go up to 0.38 mm if needed; Fictiv says 0.2–0.5 mm. Go by your resin
-          supplier's and moulder's data.
+          supplier's and molder's data.
         </p>
-        <p>Start thin because making the hinge thicker later means removing steel from the mould, which is easy; making it thinner means adding steel back, which is much harder.</p>
+        <p>Start thin because making the hinge thicker later means removing steel from the mold, which is easy; making it thinner means adding steel back, which is much harder.</p>
       </>,
     ),
     task: {
@@ -468,20 +468,20 @@ const IDEA: Idea = byLocale(
   {
     order: [
       "Material first: PP (first choice) or PE; if the housing has to be ABS or PC, give the lid a pin hinge",
-      "Build it as it sits in the mould, open: the box and the lid side by side, rims up, the hinge between the two rims",
+      "Build it as it sits in the mold, open: the box and the lid side by side, rims up, the hinge between the two rims",
       "The hinge is a thin strip: about 0.3 thick and 1.5 long, with thickness and length as parameters",
       "Estimate the outer strain when it closes with π·t ÷ 2L, and don't let thickness or length drift towards more strain",
-      "Write into the notes: gate at the end farthest from the hinge so the melt crosses it; flex it warm out of the mould",
+      "Write into the notes: gate at the end farthest from the hinge so the melt crosses it; flex it warm out of the mold",
     ],
     prompt:
-      "Build a one-piece moulded PP box with a living hinge, modelled as it sits in the mould, open (Z up). The box: an open box 40×28×10, rim up (+Z), walls and floor 1.4 thick, R3 on the four vertical corners, centered in X, running from −28 to 0 in Y. The lid is the same size, also rim up, beside it along +Y with a 1.5 gap between them. In the gap add a living hinge: a thin strip joining the two rims, 32 wide (centered in X), 1.5 long (the gap) and 0.3 thick, its top face flush with the rims. Box, hinge and lid are one solid. Make the hinge thickness T and length L parameters. No other fillets. When it's built, measure the hinge's thickness and length, and work out the outer strain when it closes 180° as π×T÷(2×L). In the part notes write: material PP; gate at the end of the box farthest from the hinge (y = −28) so the melt crosses the hinge, with no weld line on it; flex the hinge a few times while warm, straight out of the mould.",
+      "Build a one-piece molded PP box with a living hinge, modeled as it sits in the mold, open (Z up). The box: an open box 40×28×10, rim up (+Z), walls and floor 1.4 thick, R3 on the four vertical corners, centered in X, running from −28 to 0 in Y. The lid is the same size, also rim up, beside it along +Y with a 1.5 gap between them. In the gap add a living hinge: a thin strip joining the two rims, 32 wide (centered in X), 1.5 long (the gap) and 0.3 thick, its top face flush with the rims. Box, hinge and lid are one solid. Make the hinge thickness T and length L parameters. No other fillets. When it's built, measure the hinge's thickness and length, and work out the outer strain when it closes 180° as π×T÷(2×L). In the part notes write: material PP; gate at the end of the box farthest from the hinge (y = −28) so the melt crosses the hinge, with no weld line on it; flex the hinge a few times while warm, straight out of the mold.",
     check: [
       "Is it one solid? Box, hinge and lid joined, not three parts put together",
       "Is it PP or PE? Not ABS or PC with a thinner hinge to make do: closing still means well over 10% strain",
       "Does the hinge measure 0.3 thick? Thicker isn't stronger: strain goes with thickness, twice as thick is stretched twice as hard",
       "Is the hinge 1.5 long? Too short concentrates the bend and the strain; too long and the lid wobbles and misaligns",
       "Is the strain worked out right? About 31% at 0.3 thick and 1.5 long; set T to 0.6 and it should double",
-      "Do the notes give the gate position and “flex it warm out of the mould”? A side gate sends the melt along the hinge; gates at both ends leave a weld line on it",
+      "Do the notes give the gate position and “flex it warm out of the mold”? A side gate sends the melt along the hinge; gates at both ends leave a weld line on it",
     ],
   },
 )
@@ -502,7 +502,7 @@ const lesson: LessonDef<HingeState, LivingHingeScene> = {
     [
       "Folded 180°, the outer strain is ≈ π·t ÷ 2L: tens of percent at usual sizes, far beyond what rigid plastics allow",
       "Use PP (first choice) or PE only; ABS, PC and PS whiten and crack, so give those a pin hinge",
-      "Gate so the melt crosses the hinge with no weld line on it, flex it warm out of the mould, and take the thickness (about 0.2–0.4 mm) from your resin supplier's and moulder's guides",
+      "Gate so the melt crosses the hinge with no weld line on it, flex it warm out of the mold, and take the thickness (about 0.2–0.4 mm) from your resin supplier's and molder's guides",
     ],
   ),
   next: {

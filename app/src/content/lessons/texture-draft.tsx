@@ -170,7 +170,7 @@ const STEPS: StepDef<TexState, TextureDraftScene>[] = [
     label: t("微倒扣", "Micro undercut"),
     say: t(
       "这是侧壁的截面，横向放大了 10 倍，钢面是纹理的反形。拔模 1.5°，比凸起侧坡的斜角小，开模时钢得从凸起上犁过去。加到 4°，钢一动就离开了纹理。",
-      "This is a section through the side wall, magnified 10× across; the steel carries the texture's negative. At 1.5° the draft is shallower than the bumps' flanks, so on opening the steel has to plough over them. At 4°, the steel clears the texture from its first move.",
+      "This is a section through the side wall, magnified 10× across; the steel carries the texture's negative. At 1.5° the draft is shallower than the bumps' flanks, so on opening the steel has to plow over them. At 4°, the steel clears the texture from its first move.",
     ),
     // The steel pulls off as 「开模时」 is said; the draft turns to 4° and it pulls again at 「加到 4°」.
     show: ({ c, at }) => {

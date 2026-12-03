@@ -400,7 +400,7 @@ const STEPS: StepDef<GapState, GapFlushScene>[] = [
     label: t("统计叠加", "RSS"),
     say: t(
       "四环同时走到极限的概率极小：误差有正有负，会抵消一部分。统计算法把公差平方相加再开方，叫 RSS，这里是正负 0.34。装 1000 台，最窄的一台也有 0.17。前提是每一环都居中，整批偏向一边，它就不准了。",
-      "All four links at their limits at once is very unlikely: errors go both ways and partly cancel. The statistical method squares the tolerances, adds them and takes the root, RSS, here plus or minus 0.34. Assemble 1000, and even the narrowest has 0.17. That assumes every link is centred; if the whole batch leans one way, it's wrong.",
+      "All four links at their limits at once is very unlikely: errors go both ways and partly cancel. The statistical method squares the tolerances, adds them and takes the root, RSS, here plus or minus 0.34. Assemble 1000, and even the narrowest has 0.17. That assumes every link is centered; if the whole batch leans one way, it's wrong.",
     ),
     // 「统计算法」 about a third in, 「最窄的一台」 two thirds.
     show: ({ c, at }) => {
@@ -415,7 +415,7 @@ const STEPS: StepDef<GapState, GapFlushScene>[] = [
         <div className="mt-2 space-y-2">
           <ParamSlider
             className="px-0"
-            label={t("装配偏向一边", "Assembly off-centre")}
+            label={t("装配偏向一边", "Assembly off-center")}
             value={s.bias}
             min={0}
             max={0.3}
@@ -427,7 +427,7 @@ const STEPS: StepDef<GapState, GapFlushScene>[] = [
             <Hint tone="warning">
               {t(
                 `RSS 还按居中算，说缝隙在 ${(s.nominal - st.rss).toFixed(2)}–${(s.nominal + st.rss).toFixed(2)}；可整批往一边偏了 ${s.bias.toFixed(2)}，实际有 ${sim.clash} 台缝隙小于 0，装不进去。`,
-                `RSS still assumes a centred process and says ${(s.nominal - st.rss).toFixed(2)}–${(s.nominal + st.rss).toFixed(2)}; but the batch has shifted ${s.bias.toFixed(2)}, and ${sim.clash} units have a gap below 0 and won't go in.`,
+                `RSS still assumes a centered process and says ${(s.nominal - st.rss).toFixed(2)}–${(s.nominal + st.rss).toFixed(2)}; but the batch has shifted ${s.bias.toFixed(2)}, and ${sim.clash} units have a gap below 0 and won't go in.`,
               )}
             </Hint>
           ) : s.bias > 0.005 ? (
@@ -481,7 +481,7 @@ const STEPS: StepDef<GapState, GapFlushScene>[] = [
     },
     note: t(
       "RSS 的前提：各环互相独立、接近正态分布、而且居中。环数少、加工总偏向一边时，统计结果偏乐观；有的公司会把 RSS 结果再放大约 1.5 倍留余量。",
-      "RSS assumes the links are independent, roughly normal and centred. With few links, or a process that runs off-centre, it is optimistic; some companies multiply the RSS result by about 1.5 for margin.",
+      "RSS assumes the links are independent, roughly normal and centered. With few links, or a process that runs off-center, it is optimistic; some companies multiply the RSS result by about 1.5 for margin.",
     ),
     noteTitle: t("什么时候不准", "When it misleads"),
   },
@@ -622,7 +622,7 @@ const STEPS: StepDef<GapState, GapFlushScene>[] = [
     label: t("设计台阶", "Designed step"),
     say: t(
       "段差在 0 上下波动：有的面盖凸出，有的凹下，凸出的边会挂手，看着翘边。干脆让面盖故意低一点，台阶比波动大，就不会反向。再在两条边上各做一个小倒角，接缝成了一条阴影线，零点几毫米的变化就不显眼了。",
-      "The flush wanders either side of 0: some covers stand proud and some sit low, and a proud edge catches fingers and looks lifted. So sit the cover a little low on purpose, with a step bigger than the variation, and it never reverses. Then a small chamfer on both edges turns the seam into a shadow line, and a few tenths of a millimetre stop showing.",
+      "The flush wanders either side of 0: some covers stand proud and some sit low, and a proud edge catches fingers and looks lifted. So sit the cover a little low on purpose, with a step bigger than the variation, and it never reverses. Then a small chamfer on both edges turns the seam into a shadow line, and a few tenths of a millimeter stop showing.",
     ),
     // 「故意低一点」 a little before halfway, 「小倒角」 three quarters.
     show: ({ c, at }) => {
@@ -679,7 +679,7 @@ const STEPS: StepDef<GapState, GapFlushScene>[] = [
         <p>台阶的大小看段差的波动：这里段差只有两环（柱高和面盖厚度），最坏 ±0.18，统计 ±0.13，台阶大过它，方向就不会反。阴影线的倒角也一样，要和缝隙的波动一起定。</p>
       </>,
       <>
-        <p>An average flush of zero means roughly half proud and half low. Holding a moulded part to ±0.02 for a true flush is often impossible, or very expensive.</p>
+        <p>An average flush of zero means roughly half proud and half low. Holding a molded part to ±0.02 for a true flush is often impossible, or very expensive.</p>
         <p>
           Size the step from the flush variation: here the flush has just two links (boss height and cover thickness), ±0.18 worst case and ±0.13 statistically, and a step bigger than that never reverses. The
           shadow-line chamfer is sized the same way, together with the gap's variation.
@@ -728,13 +728,13 @@ const IDEA: Idea = byLocale(
       "Make the flush a one-way designed step, bigger than the flush variation; chamfer both edges into a shadow line",
     ],
     prompt:
-      "Build a two-part housing, Z up, origin at the centre of the base's bottom face. The base is 112×72×30 overall (along X, Y, Z), with 2 mm side walls and a 6 mm thick top plate with an opening in it. The cover is 100×60 and 3 thick and sits in the opening with a 0.5 nominal gap all round, so the opening is 101×61. Two screw bosses in the base sit on the X axis, 88 apart; the cover is held by two screws through holes a size bigger than the screws, which only clamp. Under the cover's +X edge, a locating rib bears on the opening wall. The cover's top sits 0.2 below the base's top, and the top edges of the cover and the opening get a 0.3 chamfer. Make the gap, step and chamfer parameters gap, step and chamfer. When you're done, measure the gap on all four sides and the height difference between the cover's top and the base's.",
+      "Build a two-part housing, Z up, origin at the center of the base's bottom face. The base is 112×72×30 overall (along X, Y, Z), with 2 mm side walls and a 6 mm thick top plate with an opening in it. The cover is 100×60 and 3 thick and sits in the opening with a 0.5 nominal gap all round, so the opening is 101×61. Two screw bosses in the base sit on the X axis, 88 apart; the cover is held by two screws through holes a size bigger than the screws, which only clamp. Under the cover's +X edge, a locating rib bears on the opening wall. The cover's top sits 0.2 below the base's top, and the top edges of the cover and the opening get a 0.3 chamfer. Make the gap, step and chamfer parameters gap, step and chamfer. When you're done, measure the gap on all four sides and the height difference between the cover's top and the base's.",
     check: [
       "Is the gap 0.5 on all four sides, and the cover's top 0.2 below the base's? Have it measured, don't go by a screenshot",
       "Which way does the step go: the cover below the base, not the other way round. A nominal flush of 0 means about half proud and half low",
       "What locates the cover: the rib on the opening wall, with screw holes bigger than the screws. If the screw holes locate it, the screws' clearance is in the chain",
       "Are both edges chamfered: the cover's top edge and the opening's?",
-      "When you ask for a tolerance analysis, check which kind it is: worst case adds, RSS takes the root sum of squares. Four links of ±0.10: worst case ±0.40, RSS ±0.20; RSS assumes independent, centred links",
+      "When you ask for a tolerance analysis, check which kind it is: worst case adds, RSS takes the root sum of squares. Four links of ±0.10: worst case ±0.40, RSS ±0.20; RSS assumes independent, centered links",
       "Out of spec? Tighten the link that owns most of the variance: with one link at ±0.30 and three at ±0.08 to ±0.10, taking the three small ones to 0 only brings RSS from ±0.34 to ±0.30",
     ],
   },

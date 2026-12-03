@@ -141,7 +141,7 @@ function Panel({ s }: { s: ReachState }) {
 
 /** The screen centre's height above the floor. */
 function ScreenHeight({ s, c }: { s: ReachState; c: ReachVisionScene }) {
-  return <ParamSlider className="px-0" label={t("屏幕中心离地", "Screen centre from floor")} value={mm(s.screen[1])} min={400} max={1900} step={5} onChange={(v) => c.setScreenZ(v)} />
+  return <ParamSlider className="px-0" label={t("屏幕中心离地", "Screen center from floor")} value={mm(s.screen[1])} min={400} max={1900} step={5} onChange={(v) => c.setScreenZ(v)} />
 }
 
 /** A control's distance forward from the seat back. */
@@ -266,7 +266,7 @@ const STEPS: StepDef<ReachState, ReachVisionScene>[] = [
         answer={1}
         explain={t(
           "美军人机标准 MIL-STD-1472G 把正常视线定在水平以下约 15°。所以显示屏中心通常放在眼睛以下；放得比眼睛高，要一直抬头。",
-          "MIL-STD-1472G, the U.S. military human engineering standard, puts the normal line of sight about 15° below horizontal. That's why a screen's centre usually goes below the eyes; above them, you keep your head tilted back.",
+          "MIL-STD-1472G, the U.S. military human engineering standard, puts the normal line of sight about 15° below horizontal. That's why a screen's center usually goes below the eyes; above them, you keep your head tilted back.",
         )}
         onReveal={() => c.reveal()}
       />
@@ -277,7 +277,7 @@ const STEPS: StepDef<ReachState, ReachVisionScene>[] = [
     label: t("视距", "Distance"),
     say: t(
       "屏幕放远了，人会往前探；放近了，又要往后仰。电脑屏幕的建议是：中心在水平视线以下 15° 到 20°，离眼睛 50 到 100 厘米，顶边不高于眼睛。",
-      "Put a screen too far away and people crane forward; too close and they lean back. The advice for computer screens: the centre 15° to 20° below horizontal eye level, 50 to 100 cm from the eyes, and the top no higher than the eyes.",
+      "Put a screen too far away and people crane forward; too close and they lean back. The advice for computer screens: the center 15° to 20° below horizontal eye level, 50 to 100 cm from the eyes, and the top no higher than the eyes.",
     ),
     // Too far on 「放远了」, then into OSHA's band as its numbers are said.
     show: ({ c, at }) => {
@@ -514,15 +514,15 @@ const IDEA: Idea = byLocale(
       "First decide who the users are and pick that population's body data; seat the mannequin with the seat at popliteal height",
       "Set up both ends: the 5th-percentile woman and the 95th-percentile man",
       "From the eye, draw the horizontal and the normal line of sight (about 15° below), and mark the optimum zone (15° either side of it)",
-      "Place the screen: centre 15–20° below horizontal eye level, 50–100 cm away, top no higher than the eyes",
+      "Place the screen: center 15–20° below horizontal eye level, 50–100 cm away, top no higher than the eyes",
       "From the elbow and shoulder, draw the normal working area and the maximum reach, for the 5th-percentile woman",
       "Put frequent controls in the normal area, and keep occasional ones within the maximum",
       "Check sight again with the 95th-percentile man; when one position can't suit both ends, make it adjustable",
     ],
     prompt:
-      "Build a layout check for a seated console, seen in side view on the XZ plane: Z up, the floor on XY, the person facing +X. Put in two sets of body reference points, each with the seat at that person's popliteal height, heights measured from the floor: the 5th-percentile woman, eye 1047, shoulder 867, upper arm 283, forearm–hand 401, arm 661; the 95th-percentile man, eye 1330, shoulder 1124, upper arm 364, forearm–hand 519, arm 850. The upper arm hangs naturally, so the elbow point is one upper-arm length straight below the shoulder point. Make the fore–aft positions of the eye and shoulder points parameters, to fill in from the real seat. On the console go three things: a screen 530 wide and 310 tall, facing the eyes; a frequently used button; an occasionally used knob. Requirements: the screen centre 0–30° below horizontal eye level and 500–1000 mm from the eye for both people, ideally 15–20° below, with its top no higher than the eyes; the button within 401 of the 5th-percentile woman's elbow; the knob within 661 of her shoulder. Make the positions of all three parameters. When you're done, measure for each person the sight angle, the eye-to-screen-centre distance, the button-to-elbow and knob-to-shoulder distances; if no single screen position suits both people, make the stand height-adjustable and give the height for each.",
+      "Build a layout check for a seated console, seen in side view on the XZ plane: Z up, the floor on XY, the person facing +X. Put in two sets of body reference points, each with the seat at that person's popliteal height, heights measured from the floor: the 5th-percentile woman, eye 1047, shoulder 867, upper arm 283, forearm–hand 401, arm 661; the 95th-percentile man, eye 1330, shoulder 1124, upper arm 364, forearm–hand 519, arm 850. The upper arm hangs naturally, so the elbow point is one upper-arm length straight below the shoulder point. Make the fore–aft positions of the eye and shoulder points parameters, to fill in from the real seat. On the console go three things: a screen 530 wide and 310 tall, facing the eyes; a frequently used button; an occasionally used knob. Requirements: the screen center 0–30° below horizontal eye level and 500–1000 mm from the eye for both people, ideally 15–20° below, with its top no higher than the eyes; the button within 401 of the 5th-percentile woman's elbow; the knob within 661 of her shoulder. Make the positions of all three parameters. When you're done, measure for each person the sight angle, the eye-to-screen-center distance, the button-to-elbow and knob-to-shoulder distances; if no single screen position suits both people, make the stand height-adjustable and give the height for each.",
     check: [
-      "Is the screen centre below horizontal eye level? The normal line of sight is about 15° below; above the eyes, people keep their heads tilted back",
+      "Is the screen center below horizontal eye level? The normal line of sight is about 15° below; above the eyes, people keep their heads tilted back",
       "Were the sight angle and distance measured for each person? Seated, the two ends' eyes are almost 30 cm apart in height: one person isn't enough",
       "Is the frequent control in the normal area of the forearm about the elbow? Where only the straight arm reaches is wrong; guard against accidental presses with covers, travel or confirmation, not distance",
       "Was reach checked with the 5th-percentile woman? Placed for the 50th-percentile man, half of people stretch",
@@ -546,7 +546,7 @@ const lesson: LessonDef<ReachState, ReachVisionScene> = {
       "可达按小个子定，视线两头都检查；一个位置满足不了所有人时，做成可调",
     ],
     [
-      "The normal line of sight is about 15° below horizontal, and the 15° either side of it is most comfortable for the eyes alone; put a screen's centre 15–20° below, 50–100 cm away",
+      "The normal line of sight is about 15° below horizontal, and the 15° either side of it is most comfortable for the eyes alone; put a screen's center 15–20° below, 50–100 cm away",
       "Put frequent controls in the normal area of the forearm swung about the elbow, and keep occasional ones within the straight arm's maximum reach",
       "Size reach to small people and check sight lines at both ends; when no one position suits everyone, make it adjustable",
     ],

@@ -253,7 +253,7 @@ const STEPS: StepDef<SealState, SealsScene>[] = [
       "槽在 CAD 里通常是一次旋转切除或沿路径的扫描切除。把线径、槽深、槽宽做成参数，换圈时一起改。",
       "In CAD the groove is usually one revolved cut, or a swept cut along a path. Make cord, depth and width parameters so they change together when you change the ring.",
     ),
-    noteTitle: t("建模", "Modelling"),
+    noteTitle: t("建模", "Modeling"),
     terms: ["cut", "sweep"],
   },
   {

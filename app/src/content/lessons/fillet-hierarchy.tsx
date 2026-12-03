@@ -201,7 +201,7 @@ const STEPS: StepDef<HierState, HierScene>[] = [
       </>,
       <>
         <p>The highlighted face is that corner patch, and its shape is decided by the three radii.</p>
-        <p>Think of a fillet as a ball rolling along the edge. With all three radii equal, the ball reaches the corner touching all three faces at once; its centre stays put, and what it sweeps is one eighth of a sphere.</p>
+        <p>Think of a fillet as a ball rolling along the edge. With all three radii equal, the ball reaches the corner touching all three faces at once; its center stays put, and what it sweeps is one eighth of a sphere.</p>
       </>,
     ),
     task: {
@@ -218,7 +218,7 @@ const STEPS: StepDef<HierState, HierScene>[] = [
         answer={0}
         explain={t(
           "圆角可以想成一个球沿着边滚过去。三个半径相等时，在角上球同时贴着三个面，球心不动，留下的就是八分之一个球面。",
-          "Think of a fillet as a ball rolling along the edge. With all three radii equal, at the corner the ball touches all three faces at once and its centre stays put, leaving one eighth of a sphere.",
+          "Think of a fillet as a ball rolling along the edge. With all three radii equal, at the corner the ball touches all three faces at once and its center stays put, leaving one eighth of a sphere.",
         )}
         onReveal={() => c.setAll(14)}
       />
@@ -259,7 +259,7 @@ const STEPS: StepDef<HierState, HierScene>[] = [
           The dominant radius here is on the vertical edges, because they set the outline from above. The bottom is the smallest, because it sits on the table, and a big one would shrink the footprint and open a gap
           underneath. Make a lower level as big as the dominant one, or bigger, and the ranking turns upside down: the whole thing looks soft.
         </p>
-        <p>There's no standard for how much smaller; here, practise with at least 1.5× between levels. A fixed ratio such as the golden ratio is no rule either: what matters is that the levels are clearly apart.</p>
+        <p>There's no standard for how much smaller; here, practice with at least 1.5× between levels. A fixed ratio such as the golden ratio is no rule either: what matters is that the levels are clearly apart.</p>
       </>
     ),
     task: {
@@ -288,7 +288,7 @@ const STEPS: StepDef<HierState, HierScene>[] = [
         <p>SOLIDWORKS 帮助的建议正是这样：先加大圆角，再加小圆角；几个圆角汇到一个顶点时，先做大的。</p>
       </>,
       <>
-        <p>At the corner the top fillet turns round the vertical one, and the radius of that turn is the vertical radius. A bigger top fillet is like a big ball trying to go round a tight bend: the path of its centre loops back on itself.</p>
+        <p>At the corner the top fillet turns round the vertical one, and the radius of that turn is the vertical radius. A bigger top fillet is like a big ball trying to go round a tight bend: the path of its center loops back on itself.</p>
         <p>That is exactly what the SOLIDWORKS help recommends: add larger fillets before smaller ones, and when several fillets converge at a vertex, create the larger ones first.</p>
       </>,
     ),
@@ -306,7 +306,7 @@ const STEPS: StepDef<HierState, HierScene>[] = [
         answer={1}
         explain={t(
           "半径 20 的球要绕一个半径 10 的弯，球心的轨迹会自己打结。内核要么报错，要么把打结的部分剪掉，角上留下一道尖的折痕。",
-          "A ball of radius 20 trying to go round a bend of radius 10: the path of its centre would loop back on itself. The kernel either fails or trims off the loop, leaving a sharp crease at the corner.",
+          "A ball of radius 20 trying to go round a bend of radius 10: the path of its center would loop back on itself. The kernel either fails or trims off the loop, leaving a sharp crease at the corner.",
         )}
         onReveal={() => c.setRadii({ rv: 10, rt: 20 })}
       />

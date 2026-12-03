@@ -606,7 +606,7 @@ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.4 ), scuff * 0.5 );`,
     this.micro.add(label(t("塑料件", "Plastic part"), V(X0 - W / 2, -0.3, H * SV + 5), plain))
     this.micro.add(label(t("型腔钢", "Cavity steel"), V(X0 + W / 2, -0.3, H * SV + 5), plain))
     // Judged from the steepest flank (what the readout says), not from how much red happens to show.
-    if (rubs && s.pull > 0) this.micro.add(label(t("钢要犁过凸起：纹理被刮掉", "The steel ploughs over the bumps: the grain is scraped off"), V(X0 - 6, -0.3, 30), "border-destructive text-destructive font-sans"))
+    if (rubs && s.pull > 0) this.micro.add(label(t("钢要犁过凸起：纹理被刮掉", "The steel plows over the bumps: the grain is scraped off"), V(X0 - 6, -0.3, 30), "border-destructive text-destructive font-sans"))
     else if (s.pull >= 1) this.micro.add(label(t("一动就离开，干净脱模", "Clear from the first move: a clean release"), V(X0 - 6, -0.3, 30), "border-success text-success font-sans"))
   }
 

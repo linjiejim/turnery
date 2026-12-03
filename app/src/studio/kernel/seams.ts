@@ -1147,7 +1147,7 @@ function seamDetails(r: SeamReport): string {
 const skippedLine = (skipped: string[]) =>
   ta(
     `面数超过 ${MAX_PART_FACES}、没有逐面分析的零件：${skipped.join("、")}。它们和旁边零件的贴合用 check 的 gap、interference 核对。`,
-    `Over ${MAX_PART_FACES} faces, not analyzed face by face: ${skipped.join(", ")}. Check how they meet their neighbours with check's gap and interference.`,
+    `Over ${MAX_PART_FACES} faces, not analyzed face by face: ${skipped.join(", ")}. Check how they meet their neighbors with check's gap and interference.`,
   )
 
 /** Human/agent-readable seam review report for `inspect({ what: "seams" })`. */

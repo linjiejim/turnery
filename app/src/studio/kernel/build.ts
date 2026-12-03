@@ -281,7 +281,7 @@ export type BuildHooks = { deferChecks?: boolean; progress?: (p: BuildProgress) 
 /** A rebuild ended early because the host asked it to (another part was opened, or the person cancelled). */
 export class BuildStopped extends Error {
   constructor() {
-    super(ta("加载已取消", "Loading was cancelled"))
+    super(ta("加载已取消", "Loading was canceled"))
     this.name = "BuildStopped"
   }
 }

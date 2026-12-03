@@ -47,7 +47,7 @@ const card: CardDef = {
         </ul>,
         <ul>
           <li>Discover: spend time with the people affected, watch and listen, and find out what the problem really is instead of assuming it. Hand over: field notes, users' own words, opportunities.</li>
-          <li>Define: distil what you found into the one problem to solve, framing the challenge in a new way. Hand over: a problem statement and a design brief.</li>
+          <li>Define: distill what you found into the one problem to solve, framing the challenge in a new way. Hand over: a problem statement and a design brief.</li>
           <li>Develop: generate many answers to that problem, borrow ideas from elsewhere, and co-design with different people. Hand over: sketches, concepts, rough prototypes.</li>
           <li>Deliver: test at small scale, drop what doesn't work and improve what does. Hand over: a validated design and the material engineering needs.</li>
         </ul>,
@@ -109,7 +109,7 @@ const card: CardDef = {
           </li>
           <li>
             Concluding, when a prototype test shows that users' real trouble isn't the problem you defined, that the process has reached Deliver and you must finish as planned, or that the earlier research was all wrong and the project
-            should be cancelled. This is normal: go back to Discover or Define and rethink the problem. The earlier you go back, the less it costs.
+            should be canceled. This is normal: go back to Discover or Define and rethink the problem. The earlier you go back, the less it costs.
           </li>
         </ul>,
       ),

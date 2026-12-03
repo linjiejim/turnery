@@ -246,7 +246,7 @@ export const TEARDOWN_IDEAS: Record<string, Idea> = {
         "Drill Ø2.4 clearance holes up through the bosses from the bottom; fillet the boss roots R0.4 last",
       ],
       prompt:
-        "Build the bottom case of a thermo-hygrometer, Z up, with every size a parameter: on the Top plane, sketch a 68 × 52 rectangle with R10 corners centred on the origin and extrude it 11 up; the top face is the parting face where the lid closes on it. Draft the outer faces 1° with the neutral plane on the top face, z = 11, so the outline stays 68 × 52 there and shrinks downward. Then shell it with 1.8 walls, removing the top face. On the floor, add four screw bosses 6 across, up to z = 10.8, about 3 mm away from the walls, not touching them; run a rib from each boss to the two nearest walls, 60% of the wall thick and 5.2 tall. Drill a Ø2.4 hole up through each boss from the bottom, and fillet the boss roots R0.4 last. The order is extrude, draft, shell, bosses, ribs, holes, fillet.",
+        "Build the bottom case of a thermo-hygrometer, Z up, with every size a parameter: on the Top plane, sketch a 68 × 52 rectangle with R10 corners centered on the origin and extrude it 11 up; the top face is the parting face where the lid closes on it. Draft the outer faces 1° with the neutral plane on the top face, z = 11, so the outline stays 68 × 52 there and shrinks downward. Then shell it with 1.8 walls, removing the top face. On the floor, add four screw bosses 6 across, up to z = 10.8, about 3 mm away from the walls, not touching them; run a rib from each boss to the two nearest walls, 60% of the wall thick and 5.2 tall. Drill a Ø2.4 hole up through each boss from the bottom, and fillet the boss roots R0.4 last. The order is extrude, draft, shell, bosses, ribs, holes, fillet.",
       check: [
         "Measure the outline at the top: still 68 × 52, smaller at the bottom. With the neutral plane at the bottom, the outline at the parting face changes and no longer meets the lid",
         "Section it and measure: walls and floor are 1.8, and the inner walls have the 1° draft too. Shelling before the draft means picking both rings of faces, which is easy to get wrong, and the walls end up uneven",
@@ -327,12 +327,12 @@ export const TEARDOWN_IDEAS: Record<string, Idea> = {
         "Fillet the base edge R4: before the shell, and larger than the wall",
         "Cut a flat for the button where the thumb bulges (only above z = 80)",
         "Shell it: 2 walls, only the top face removed, so the handle is a cup open at the top",
-        "Cut an overmould recess front and back, as deep as the soft layer (1.2), with a vertical step at its edge",
+        "Cut an overmold recess front and back, as deep as the soft layer (1.2), with a vertical step at its edge",
         "Drill a Ø5 hole in the middle of the button area, through the front wall only",
         "The charging recess at the base, Ø9 × 12: first grow a cup inside the cavity, then cut the recess into it",
       ],
       prompt:
-        "Build an electric toothbrush handle, Z up, 190 long, with every size a parameter: sketch six elliptical sections along Z from 0 to 190, nearly round at the base, wide side to side and flat front to back through the grip, bulging forward a little where the thumb goes, with roughly even spacing, and loft them into one smooth solid. Fillet the base edge R4. Cut a flat for the button where the thumb bulges: the flat is 10.8 from the centre line and only cuts above z = 80, so its ends run out smoothly into the surface. Shell it with 2 walls, removing only the top face. Cut a recess parallel to the outer surface at the button on the front and at the grip on the back, 1.2 deep, with a vertical step at its edge. Drill a Ø5 hole in the middle of the button's recess, through the front wall only, its edge at least 2 from the recess edge. At the base, make a charging recess 9 across and 12 deep: first grow a cup inside the cavity, then cut the recess into the cup, with 2 walls and floor, so the handle is never cut through.",
+        "Build an electric toothbrush handle, Z up, 190 long, with every size a parameter: sketch six elliptical sections along Z from 0 to 190, nearly round at the base, wide side to side and flat front to back through the grip, bulging forward a little where the thumb goes, with roughly even spacing, and loft them into one smooth solid. Fillet the base edge R4. Cut a flat for the button where the thumb bulges: the flat is 10.8 from the center line and only cuts above z = 80, so its ends run out smoothly into the surface. Shell it with 2 walls, removing only the top face. Cut a recess parallel to the outer surface at the button on the front and at the grip on the back, 1.2 deep, with a vertical step at its edge. Drill a Ø5 hole in the middle of the button's recess, through the front wall only, its edge at least 2 from the recess edge. At the base, make a charging recess 9 across and 12 deep: first grow a cup inside the cavity, then cut the recess into the cup, with 2 walls and floor, so the handle is never cut through.",
       check: [
         "The handle has one opening, at the top: the base, the recesses and the charging recess don't reach the cavity. Cutting a 12 deep recess straight into the floor goes through",
         "The inside of the base corner is a concentric fillet: R4 is larger than the wall and comes before the shell; a fillet smaller than the wall leaves a sharp inside corner, the first place to crack in a drop",
@@ -363,17 +363,17 @@ export const TEARDOWN_IDEAS: Record<string, Idea> = {
     },
     {
       order: [
-        "Settle the centre of mass first: the heaviest parts lowest (die-cast base plus steel weight plate), the pole set behind the base's centre",
+        "Settle the center of mass first: the heaviest parts lowest (die-cast base plus steel weight plate), the pole set behind the base's center",
         "Base: 3 walls everywhere, a socket that takes the pole 20 deep, equal to its diameter, and a cable hole at the back",
-        "Pole: a Ø20 aluminium tube, pushed into the socket and screwed from below, hollow for the cable",
+        "Pole: a Ø20 aluminum tube, pushed into the socket and screwed from below, hollow for the cable",
         "Damped hinge (bought in: only its envelope and interfaces) at the top of the pole, leaving one rotation about its axis, limited to −25° to 60°",
-        "Head: an aluminium extrusion that is also the heat sink, the LED board and a PC diffuser, turning together about the hinge",
+        "Head: an aluminum extrusion that is also the heat sink, the LED board and a PC diffuser, turning together about the hinge",
         "The weight plate screwed to bosses inside the base; the non-slip pad last, over the screws",
       ],
       prompt:
-        "Build a desk lamp assembly, Z up: one assembly file, a file per part, one shared parameter table. The parts, in assembly order: 1) the base, die-cast zinc, 3 walls everywhere, with a socket behind its centre that takes the pole 20 deep, equal to the pole's diameter, a cable hole at the back and three bosses inside; 2) the pole, an aluminium tube 20 across, pushed to the bottom of the socket; 3) the damped hinge module, bought in, modelled only as its envelope and mounting interfaces, at the top of the pole, with a hollow axle; 4) the head: an aluminium extrusion with 5 fins on top, an LED board inside against its roof and a PC diffuser clipped underneath, turning together about the hinge axis from −25° to 60°; 5) a 6 mm steel weight plate screwed to the base's bosses with three screws; 6) a non-slip pad covering the whole underside and those three screws. Pick sensible values for any size I haven't given, make them parameters and list them. When it's built, check for interference, once with the head at −25° and once at 60°, and compute where the whole lamp's centre of mass is.",
+        "Build a desk lamp assembly, Z up: one assembly file, a file per part, one shared parameter table. The parts, in assembly order: 1) the base, die-cast zinc, 3 walls everywhere, with a socket behind its center that takes the pole 20 deep, equal to the pole's diameter, a cable hole at the back and three bosses inside; 2) the pole, an aluminum tube 20 across, pushed to the bottom of the socket; 3) the damped hinge module, bought in, modeled only as its envelope and mounting interfaces, at the top of the pole, with a hollow axle; 4) the head: an aluminum extrusion with 5 fins on top, an LED board inside against its roof and a PC diffuser clipped underneath, turning together about the hinge axis from −25° to 60°; 5) a 6 mm steel weight plate screwed to the base's bosses with three screws; 6) a non-slip pad covering the whole underside and those three screws. Pick sensible values for any size I haven't given, make them parameters and list them. When it's built, check for interference, once with the head at −25° and once at 60°, and compute where the whole lamp's center of mass is.",
       check: [
-        "The centre of mass falls inside the base, even with the head reaching furthest out; lower and further back is steadier",
+        "The center of mass falls inside the base, even with the head reaching furthest out; lower and further back is steadier",
         "At −25° and 60° the head clears the pole and the hinge mount (check interference in motion too)",
         "The socket is as deep as the pole is wide and the pole goes to the bottom; the cable runs from the hole through the pole into the hinge's hollow axle without hitting anything",
         "The hinge leaves one rotation: the head is held between two lugs along the axis and doesn't wobble",
@@ -439,14 +439,14 @@ export const TEARDOWN_IDEAS: Record<string, Idea> = {
     {
       order: [
         "Box: three knuckles grown out of the outside of the back wall, one piece with the box; knuckle holes Ø2, an interference fit on the pin",
-        "Lid: two knuckles in the gaps between the box's three, 0.4 axial clearance between neighbours; knuckle holes Ø2.2, 0.2 larger than the pin",
+        "Lid: two knuckles in the gaps between the box's three, 0.4 axial clearance between neighbors; knuckle holes Ø2.2, 0.2 larger than the pin",
         "A Ø2 × 48 pin pushed in from the side through all five knuckles; its axis outside the back wall, on the line where box and lid meet",
         "The lid keeps one freedom, turning about the pin, from 0° to 110°",
       ],
       prompt:
-        "Build a small hinged box assembly, Z up: one assembly file, three parts, one shared parameter table. Three knuckles grow out of the outside of the box's back wall, one piece with the box; the lid has two knuckles at its back edge that sit in the gaps between the box's three, with 0.4 mm of axial clearance between neighbours. A pin, 2 across and 48 long, goes in from the side through all five knuckles, its axis outside the back wall, exactly on the line where box and lid meet. The box's knuckle holes are Ø2, an interference fit on the pin; the lid's are Ø2.2, 0.2 larger, so the lid turns. The lid turns about the pin from 0° to 110°. When it's built, check for interference, then again with the lid at 110°.",
+        "Build a small hinged box assembly, Z up: one assembly file, three parts, one shared parameter table. Three knuckles grow out of the outside of the box's back wall, one piece with the box; the lid has two knuckles at its back edge that sit in the gaps between the box's three, with 0.4 mm of axial clearance between neighbors. A pin, 2 across and 48 long, goes in from the side through all five knuckles, its axis outside the back wall, exactly on the line where box and lid meet. The box's knuckle holes are Ø2, an interference fit on the pin; the lid's are Ø2.2, 0.2 larger, so the lid turns. The lid turns about the pin from 0° to 110°. When it's built, check for interference, then again with the lid at 110°.",
       check: [
-        "The five knuckles alternate on one axis with 0.4 between neighbours and don't interfere; with too big a gap the lid slides along the axis",
+        "The five knuckles alternate on one axis with 0.4 between neighbors and don't interfere; with too big a gap the lid slides along the axis",
         "The holes are the right way round: Ø2 interference on the box, Ø2.2 clearance on the lid. Swapped, the lid won't turn and the pin slides out",
         "The pin is coaxial with all five holes, and 48 is long enough to go through them",
         "At 110° the lid's back edge clears the box: the axis must be on the parting line, outside the back wall",

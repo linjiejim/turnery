@@ -110,7 +110,7 @@ describe("cancelling a load", () => {
     expect(await engine.cancelLoading()).toBe(true)
     const r = await opening
     expect(r).toMatchObject({ ok: false, cancelled: true })
-    expect(r.text).toMatch(/取消|cancelled/i)
+    expect(r.text).toMatch(/取消|canceled/i)
     expect(kernel.stopped).toEqual(["/p/big.turnery.json"])
     const s = engine.snapshot()
     expect(s.active).toBe("/p/a.turnery.json")
