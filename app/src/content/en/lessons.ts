@@ -2,7 +2,7 @@ import type { LessonMeta } from "@/content/lessons/types"
 
 /**
  * The interactive lessons' title and one-line gist in English, by lesson id (content/lessons/index.ts
- * keeps the Chinese). Only these two: the lessons themselves are still in Chinese.
+ * keeps the Chinese). The lessons' own text carries both languages in place (t(…) in each lesson file).
  */
 export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
   // T0

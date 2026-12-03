@@ -66,8 +66,8 @@ const fixed = Object.keys(meta.staticPages("zh"))
 const pages = [
   ...Object.entries(meta.staticPages("zh")).map(([p, m]) => ({ path: p, ...m, lang: "zh", twin: enPath(p) })),
   ...fixed.map((p) => ({ path: enPath(p), ...meta.staticPages("en")[p], lang: "en", twin: p })),
-  // Lessons, cards and teardowns: English titles from the catalog (their bodies are still Chinese, and
-  // their descriptions say so), each paired with its Chinese page.
+  // Lessons, cards and teardowns: English titles and summaries from the catalog, each paired with its
+  // Chinese page.
   ...meta.chapterPaths().flatMap((p) => twins(p, (lang) => meta.chapterPageMeta(p.slice("/learn/".length), lang))),
   ...meta.lessonPaths().flatMap((p) => twins(p, (lang) => meta.lessonPageMeta(p.slice("/learn/lesson/".length), lang))),
   ...Object.values(models).flatMap((m) => twins(`/learn/teardown/${m.id}`, (lang) => meta.teardownPageMeta(lang === "en" ? modelsEn[m.id] : m, lang))),
