@@ -2187,6 +2187,8 @@ export class Engine {
             ? ["iso", "front"]
             : ["iso", "front", "top", "right"]
     const closeUp = ta("特写：", "Close-up: ")
+    // names: one per shot, for the files the command line writes (turnery look / call look).
+    const names: string[] = views.map((v) => (VIEW_DIR[v] ? v : "iso"))
     const shots: LookShot[] = views.map((v) =>
       focus
         ? { label: `${closeUp}${focus.name} · ${viewLabel(v) ?? v}`, dir: VIEW_DIR[v] ?? VIEW_DIR.iso, box: focus.box, padding: FOCUS_PADDING }
@@ -2198,6 +2200,7 @@ export class Engine {
       // Never exactly along Z: the snapshotter's up vector is +Z.
       const dir: V3 = Math.abs(f[2]) > 0.9999 ? [0, -1e-4 * Math.sign(f[2] || 1), f[2]] : f
       shots.push({ label: `${closeUp}${focus.name} · ${ta("正对着看", "looking straight at them")}`, dir, box: focus.box, padding: FOCUS_PADDING })
+      names.push("facing")
     }
     const dir = input.dir as number[] | undefined
     if (dir) {
@@ -2205,13 +2208,17 @@ export class Engine {
       if (!l) return fail(ta("dir 不能是 [0, 0, 0]", "dir can’t be [0, 0, 0]"))
       const label = ta(`从 (${dir.join(", ")}) 方向看${focus ? `（特写：${focus.name}）` : ""}`, `From direction (${dir.join(", ")})${focus ? ` (close-up: ${focus.name})` : ""}`)
       shots.push({ label, dir: [dir[0] / l, dir[1] / l, dir[2] / l], box: focus?.box, padding: focus ? FOCUS_PADDING : undefined })
+      names.push("dir")
     }
     let auto: Box | null = null
     // The last change's close-up is framed where the parts are assembled: not while they are pulled apart.
     if (!focus && !explode) {
       auto = autoFocus(display)
       const f = doc.tree.features[display.index]
-      if (auto) shots.push({ label: ta(`特写：${f ? displayName(doc.tree, f) : "最后一步"}（自动）`, `Close-up: ${f ? displayName(doc.tree, f) : "the last step"} (automatic)`), dir: VIEW_DIR.iso, box: auto, padding: FOCUS_PADDING })
+      if (auto) {
+        shots.push({ label: ta(`特写：${f ? displayName(doc.tree, f) : "最后一步"}（自动）`, `Close-up: ${f ? displayName(doc.tree, f) : "the last step"} (automatic)`), dir: VIEW_DIR.iso, box: auto, padding: FOCUS_PADDING })
+        names.push("closeup")
+      }
     }
 
     const pins = input.notes === false ? [] : doc.notes.notes.filter((n) => n.status === "open" && pinned(n)).map((n) => ({ n: n.n, point: n.point, ...(n.part ? { part: n.part } : {}) }))
@@ -2255,7 +2262,7 @@ export class Engine {
       )
     }
     if (auto) lines.push(ta("最后一步的改动只占整件的一小块，已自动加了一张特写。", "The last step changed only a small area of the model: a close-up was added automatically."))
-    return { ok: true, text: lines.join("\n"), images }
+    return { ok: true, text: lines.join("\n"), images, imageNames: names }
   }
 
   /** The box `look` frames for a feature id, a part (or reference body) by name, or a face selector. */

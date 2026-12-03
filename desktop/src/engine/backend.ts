@@ -31,6 +31,8 @@ export type ConnectOptions = {
   /** The build output folder (has kernel/kernel-thread.mjs). */
   distDir: URL
   log?: (msg: string) => void
+  /** Who the app takes these calls to be (its window, its last part); default: this process only. */
+  session?: string
 }
 
 async function alive(info: EngineInfo | null): Promise<EngineInfo | null> {
@@ -122,10 +124,12 @@ export async function connect(opts: ConnectOptions): Promise<Backend> {
  * asked, and moves from a headless engine to the app as soon as one appears.
  */
 export class Link {
-  readonly session = `s-${process.pid}-${randomBytes(3).toString("hex")}`
+  readonly session: string
   private backend: Promise<Backend> | null = null
 
-  constructor(private opts: ConnectOptions) {}
+  constructor(private opts: ConnectOptions) {
+    this.session = opts.session ?? `s-${process.pid}-${randomBytes(3).toString("hex")}`
+  }
 
   private async get(): Promise<Backend> {
     this.backend ??= connect(this.opts).catch((e) => {

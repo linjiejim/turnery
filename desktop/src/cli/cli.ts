@@ -1,21 +1,26 @@
 // `turnery`: the command line. `turnery mcp` is the MCP server; the rest call the
 // same engine commands from a shell or a script. Talks to the running app
 // when there is one (the person sees the change), otherwise runs in-process.
+// An agent gets the same tools and results here as over MCP: both go through
+// engine/agent-call.ts (CONTRIBUTING.md, "MCP and the command line"; scripts/parity.mjs).
 import "../lang-boot"
 import { spawn } from "node:child_process"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync } from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import { runAssistant } from "../../../app/src/desktop/core/assistant"
 import { keyEnvOf, languageModel, presetOf, PRESETS } from "../../../app/src/desktop/core/providers"
 import { currentModel, listModels, setKey, useModel } from "../engine/models"
-import { COMMANDS, agentCommands, inputJsonSchema } from "../../../app/src/desktop/core/catalog"
+import { COMMANDS } from "../../../app/src/desktop/core/catalog"
 import { byAgentLang, ta } from "../../../app/src/lib/agent-lang"
 import { normalizePartPath, partName } from "../../../app/src/desktop/core/engine"
 import type { CommandResult } from "../../../app/src/desktop/core/protocol"
-import { Link, runningApp } from "../engine/backend"
+import { agentLink, agentTools, callAgentTool, needsWindow } from "../engine/agent-call"
+import { type Link, runningApp } from "../engine/backend"
 import { readAppInfo } from "../engine/home"
-import { agentSetup } from "../main/setup"
+import { agentSetup, linkOnPath, onPath } from "../main/setup"
 import { runMcp } from "../mcp/server"
+import { cliSession, type Flags, isParamArg, parseArgs, parseInput, saveImages } from "./args"
 
 declare const __TURNERY_VERSION__: string
 
@@ -26,20 +31,28 @@ const HELP_ZH = `turnery ${__TURNERY_VERSION__}：让 coding agent 在 Turnery �
 用法：
   turnery mcp                         MCP 服务（stdio），给 Claude Code、Codex 等 agent 用
   turnery setup                       打印接入各个 agent 的命令
+  turnery setup --link [目录]         把 turnery 链接进 PATH（缺省 /usr/local/bin，写不了就 ~/.local/bin）
   turnery open [零件]                 打开 Turnery App（并打开这个零件）
   turnery status                      App 是否在运行、打开了哪些零件
-  turnery tools [--json]              列出所有命令和它们的参数
-  turnery call <命令> [参数]          调一个命令。参数写 JSON，或 key=value（值按 JSON 解析）
-  turnery check <零件> [JSON]         重建并核对需求（不需要窗口）
-  turnery export <零件> [输出文件]    导出 .step / .stl / .3mf / .py / .json（缺省写到 exports/，可加 --open）
-  turnery look <零件> [-o 目录]       渲染视图 PNG（需要 App，会自动启动）
+  turnery tools [命令] [--json]       列出所有命令；写命令名看它的完整说明和参数
+  turnery call <命令> [参数]          调一个命令，和 MCP 工具一样（App 没运行就启动它）。返回的图存成 PNG（-o 目录，缺省临时目录），路径在输出里
+  turnery check <零件> [参数]         重建并核对需求（不需要窗口）；有 ✗ 时退出码为 1
+  turnery export <零件> [输出文件] [参数]  导出 .step / .stl / .3mf / .py / .json（缺省写到 exports/，可加 --open）
+  turnery look <零件> [参数] [-o 目录]  渲染视图 PNG，参数同 look 命令（views、focus、section…）；缺省存到当前目录
   turnery ask "<一句话>"              让内置助手来做（用 turnery model 选好的模型）；核对有 ✗ 时退出码为 1
   turnery model                       现在用哪个模型、key 从哪来、有哪些预设
   turnery model use <预设> [模型名]   选模型（--base-url <地址>、--vision / --no-vision）
   turnery model key <预设>            从标准输入读 key 存起来（空行 = 删掉）；也可以设环境变量 TURNERY_API_KEY_<预设>
 
+参数（call、check、export、look 都一样）：
+  '{"a":1}'       JSON
+  @文件           从文件读 JSON
+  -               从标准输入读 JSON
+  key=value       值按 JSON 解析，不是 JSON 就当文字；a.b=1 写嵌套。可以跟在上面三种后面，改其中的值
+
 选项：
-  --part <零件>   命令作用在哪个零件（缺省是 App 里当前的零件）
+  --part <零件>   命令作用在哪个零件。缺省：在这个文件夹里上次 open_part 的零件（同一个文件夹里的 turnery 算一个会话，和一个 MCP 连接一样；TURNERY_SESSION=<名字> 分开两个 agent）；没有 App 时每次运行都是单独的，要加 --part
+  -o <目录>       图片存到哪里
   --headless      App 没在运行时在后台启动它，不显示窗口（look 照常出图）；
                   turnery mcp --headless 让 agent 这样用
   --no-app        不连 App，在这个进程里起一个没有窗口的引擎（适合 CI；没有 look）
@@ -47,9 +60,13 @@ const HELP_ZH = `turnery ${__TURNERY_VERSION__}：让 coding agent 在 Turnery �
   --max-steps <n> ask：最多调多少次命令（缺省 30）
 
 例子：
+  turnery call guide                  第一次用先读建模说明
   turnery call open_part path=box create=true
   turnery call set_params '{"set":{"L":80,"W":50}}'
-  turnery check box '{"size":[80,50,30]}'
+  turnery call sketch @sketch.json --part box
+  turnery check box '{"items":[{"id":"size","said":"80×50×30","kind":"size","expect":[80,50,30]}]}'
+  turnery check box                   再量一遍零件里存着的核对项
+  turnery look box section.plane=XZ size=large -o shots
 `
 
 const HELP_EN = `turnery ${__TURNERY_VERSION__}: let coding agents build parametric parts in Turnery
@@ -57,20 +74,28 @@ const HELP_EN = `turnery ${__TURNERY_VERSION__}: let coding agents build paramet
 Usage:
   turnery mcp                         MCP server (stdio), for agents such as Claude Code and Codex
   turnery setup                       Print the commands that connect each agent
+  turnery setup --link [dir]          Link turnery into PATH (default /usr/local/bin, else ~/.local/bin)
   turnery open [part]                 Open the Turnery app (and open this part)
   turnery status                      Whether the app is running, and which parts are open
-  turnery tools [--json]              List every command and its parameters
-  turnery call <command> [params]     Call a command. Params as JSON, or key=value (values parsed as JSON)
-  turnery check <part> [JSON]         Rebuild and check the requirements (no window needed)
-  turnery export <part> [output]      Export .step / .stl / .3mf / .py / .json (defaults to exports/; --open launches slicer)
-  turnery look <part> [-o dir]        Render view PNGs (needs the app; starts it automatically)
+  turnery tools [command] [--json]    List every command; name one for its full description and parameters
+  turnery call <command> [params]     Call a command, the same as the MCP tool (starts the app when it isn't running). Images are saved as PNGs (-o dir, default a temporary folder); the paths are in the output
+  turnery check <part> [params]       Rebuild and check the requirements (no window needed); exit code 1 when one has ✗
+  turnery export <part> [output] [params]  Export .step / .stl / .3mf / .py / .json (defaults to exports/; --open launches slicer)
+  turnery look <part> [params] [-o dir]  Render view PNGs, with the look command's params (views, focus, section…); saved in the current folder by default
   turnery ask "<one sentence>"        Let the built-in assistant do it (with the model chosen with turnery model); exit code 1 when a check has ✗
   turnery model                       The model in use, where its key comes from, the presets
   turnery model use <preset> [model]  Choose a model (--base-url <url>, --vision / --no-vision)
   turnery model key <preset>          Read a key from standard input and store it (empty line = delete); or set the environment variable TURNERY_API_KEY_<preset>
 
+Params (the same for call, check, export and look):
+  '{"a":1}'       JSON
+  @file           JSON read from a file
+  -               JSON read from standard input
+  key=value       Values parsed as JSON, else kept as text; a.b=1 sets a nested value. May follow any of the three above to change single values
+
 Options:
-  --part <part>   The part the command acts on (default: the app's current part)
+  --part <part>   The part the command acts on. Default: the part last opened with open_part from this folder (runs from one folder are one session, like one MCP connection; TURNERY_SESSION=<name> keeps two agents apart); without the app, each run stands alone: pass --part
+  -o <dir>        Where images are saved
   --headless      If the app isn't running, start it in the background without a window (look still renders);
                   turnery mcp --headless makes the agent use it this way
   --no-app        Don't connect to the app; start an engine without a window in this process (for CI; no look)
@@ -78,9 +103,13 @@ Options:
   --max-steps <n> ask: the most commands to call (default 30)
 
 Examples:
+  turnery call guide                  Read the modeling guide the first time
   turnery call open_part path=box create=true
   turnery call set_params '{"set":{"L":80,"W":50}}'
-  turnery check box '{"size":[80,50,30]}'
+  turnery call sketch @sketch.json --part box
+  turnery check box '{"items":[{"id":"size","said":"80×50×30","kind":"size","expect":[80,50,30]}]}'
+  turnery check box                   Measure the checks saved in the part again
+  turnery look box section.plane=XZ size=large -o shots
 `
 
 const HELP = ta(HELP_ZH, HELP_EN)
@@ -88,62 +117,29 @@ const HELP = ta(HELP_ZH, HELP_EN)
 /** A description's first sentence, for `turnery tools`. */
 const firstSentence = (s: string) => byAgentLang(s.split("。")[0], s.split(/。|(?<!\b(?:e\.g|i\.e))\.(?=\s|$)/)[0])
 
-type Flags = { part?: string; headless: boolean; noApp: boolean; json: boolean; out?: string; format?: string; open: boolean; app?: string; baseUrl?: string; vision?: boolean; maxSteps?: number }
+const input = (args: string[]) => parseInput(args, ta)
 
-function parseArgs(argv: string[]) {
-  const flags: Flags = { headless: false, noApp: false, json: false, open: false }
-  const rest: string[] = []
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i]
-    if (a === "--part") flags.part = argv[++i]
-    else if (a === "--headless") flags.headless = true
-    else if (a === "--no-app") flags.noApp = true
-    else if (a === "--json") flags.json = true
-    else if (a === "-o" || a === "--out") flags.out = argv[++i]
-    else if (a === "-f" || a === "--format") flags.format = argv[++i]
-    else if (a === "--open") flags.open = true
-    else if (a === "--app" || a === "--slicer") flags.app = argv[++i]
-    else if (a === "--base-url") flags.baseUrl = argv[++i]
-    else if (a === "--vision") flags.vision = true
-    else if (a === "--no-vision") flags.vision = false
-    else if (a === "--max-steps") flags.maxSteps = Number(argv[++i])
-    else rest.push(a)
+/**
+ * A result on stdout: its text (with --json, the whole result). Its images go to PNG files in
+ * `-o dir` (else `dir`, else a new temporary folder), listed after the text (with --json, in `files`).
+ */
+function print(res: CommandResult & { files?: string[] }, flags: Flags, images: { stem: string; dir?: string } = { stem: "turnery" }) {
+  if (res.images?.length) {
+    const dir = path.resolve(flags.out ?? images.dir ?? mkdtempSync(path.join(os.tmpdir(), "turnery-")))
+    const files = saveImages(res.images, { dir, stem: images.stem, names: res.imageNames })
+    res.text += `\n${files.join("\n")}`
+    if (flags.json) res.files = files
   }
-  return { flags, rest }
-}
-
-/** `{"a":1}`, `-` (stdin), or `key=value key2.sub=[1,2]`. */
-function parseInput(args: string[]): Record<string, unknown> {
-  if (!args.length) return {}
-  if (args.length === 1 && args[0] === "-") return JSON.parse(readFileSync(0, "utf8"))
-  if (args.length === 1 && args[0].trim().startsWith("{")) return JSON.parse(args[0])
-  const out: Record<string, unknown> = {}
-  for (const a of args) {
-    const eq = a.indexOf("=")
-    if (eq < 1) throw new Error(ta(`参数要写成 key=value：${a}`, `Parameters must be written as key=value: ${a}`))
-    const keys = a.slice(0, eq).split(".")
-    const raw = a.slice(eq + 1)
-    let value: unknown
-    try {
-      value = JSON.parse(raw)
-    } catch {
-      value = raw
-    }
-    let o = out
-    for (const k of keys.slice(0, -1)) o = (o[k] ??= {}) as Record<string, unknown>
-    o[keys[keys.length - 1]] = value
-  }
-  return out
-}
-
-function print(res: CommandResult, flags: Flags) {
   if (flags.json) process.stdout.write(`${JSON.stringify(res)}\n`)
   else process.stdout.write(`${res.text}\n`)
   if (!res.ok) process.exitCode = 1
 }
 
+const stemOf = (part: string) => partName(normalizePartPath(part, process.cwd()))
+
+/** launch: start the app when it isn't running (as turnery mcp does); --headless always may. */
 async function withLink<T>(flags: Flags, launch: boolean, fn: (link: Link) => Promise<T>) {
-  const link = new Link({ noApp: flags.noApp, hidden: flags.headless, launch: !flags.noApp && (launch || flags.headless), fallback: true, distDir, log: (m) => process.stderr.write(`${m}\n`) })
+  const link = agentLink({ noApp: flags.noApp, hidden: flags.headless, launch: launch || flags.headless, session: cliSession(process.cwd()), distDir, log: (m) => process.stderr.write(`${m}\n`) })
   try {
     return await fn(link)
   } finally {
@@ -154,7 +150,7 @@ async function withLink<T>(flags: Flags, launch: boolean, fn: (link: Link) => Pr
 const ctxOf = (flags: Flags) => ({ cwd: process.cwd(), part: flags.part })
 
 async function main() {
-  const { flags, rest } = parseArgs(process.argv.slice(2))
+  const { flags, rest } = parseArgs(process.argv.slice(2), ta)
   const [cmd, ...args] = rest
   if (flags.headless) process.env.TURNERY_HEADLESS = "1"
   if (flags.noApp) process.env.TURNERY_NO_APP = "1"
@@ -173,11 +169,36 @@ async function main() {
     case "mcp":
       return runMcp(distDir)
     case "setup": {
-      const s = agentSetup(process.env.TURNERY_BIN || process.argv[1])
+      const bin = process.env.TURNERY_BIN || process.argv[1]
+      const pathEnv = process.env.PATH ?? ""
+      if (flags.link) {
+        if (!process.env.TURNERY_BIN) throw new Error(ta("要用 turnery 可执行文件来链接（Turnery.app/Contents/Resources/bin/turnery），不是 cli.mjs。", "Link with the turnery executable (Turnery.app/Contents/Resources/bin/turnery), not cli.mjs."))
+        const res = linkOnPath(bin, { dir: args[0], home: os.homedir(), pathEnv })
+        if (res.status === "loop") throw new Error(ta(`${res.link} 是一个指向自己的坏链接：先删掉它，再运行 turnery setup --link`, `${res.link} is a broken link to itself: remove it, then run turnery setup --link again`))
+        if (res.status === "taken") throw new Error(ta(`${res.link} 已经有一个文件，不是链接：没有动它。换个目录：turnery setup --link <目录>`, `${res.link} is already a file, not a link: left it alone. Choose another folder: turnery setup --link <dir>`))
+        process.stdout.write(
+          res.status === "same"
+            ? ta(`${res.link} 已经指向 ${res.target}。\n`, `${res.link} already points to ${res.target}.\n`)
+            : ta(`已链接：${res.link} → ${res.target}${res.old ? `（原来指向 ${res.old}）` : ""}\n`, `Linked: ${res.link} → ${res.target}${res.old ? ` (it pointed to ${res.old})` : ""}\n`),
+        )
+        if (!res.onPath)
+          process.stdout.write(
+            ta(
+              `${res.dir} 不在 PATH 里：把下面这行加进 ~/.zshrc（或你的 shell 配置），新开的终端就能直接用 turnery：\n  export PATH="${res.dir}:$PATH"\n`,
+              `${res.dir} isn't on PATH: add this line to ~/.zshrc (or your shell's config) and new terminals can run turnery directly:\n  export PATH="${res.dir}:$PATH"\n`,
+            ),
+          )
+        return
+      }
+      const s = agentSetup(bin)
+      const linked = onPath(bin, pathEnv)
+      const cli = linked
+        ? ta(`命令行（用 skills + 命令行的 agent）：turnery 已经在 PATH 里（${linked}）。\n`, `Command line (for agents that use skills and a shell): turnery is on PATH (${linked}).\n`)
+        : ta(`命令行（用 skills + 命令行的 agent）：把 turnery 放进 PATH：\n  ${s.cli}\n`, `Command line (for agents that use skills and a shell): put turnery on PATH:\n  ${s.cli}\n`)
       process.stdout.write(
         ta(
-          `Claude Code：\n  ${s.claude}\n\nCodex：\n  ${s.codex}\n\n其他 agent（mcpServers JSON）：\n${s.json}\n`,
-          `Claude Code:\n  ${s.claude}\n\nCodex:\n  ${s.codex}\n\nOther agents (mcpServers JSON):\n${s.json}\n`,
+          `Claude Code：\n  ${s.claude}\n\nCodex：\n  ${s.codex}\n\n其他 agent（mcpServers JSON）：\n${s.json}\n\n${cli}`,
+          `Claude Code:\n  ${s.claude}\n\nCodex:\n  ${s.codex}\n\nOther agents (mcpServers JSON):\n${s.json}\n\n${cli}`,
         ),
       )
       return
@@ -206,58 +227,62 @@ async function main() {
       return
     }
     case "tools": {
-      const list = agentCommands()
-      if (flags.json) process.stdout.write(`${JSON.stringify(list.map((c) => ({ name: c.name, description: c.description, inputSchema: inputJsonSchema(c) })), null, 2)}\n`)
-      else for (const c of list) process.stdout.write(`${c.name.padEnd(18)}${firstSentence(c.description)}\n`)
+      const list = agentTools()
+      const [name] = args
+      if (name) {
+        const tool = list.find((t) => t.name === name)
+        if (!tool) throw new Error(ta(`没有这个命令：${name}（turnery tools 看有哪些）`, `No such command: ${name} (turnery tools lists them)`))
+        if (flags.json) process.stdout.write(`${JSON.stringify(tool, null, 2)}\n`)
+        else process.stdout.write(`${tool.name}\n\n${tool.description}\n\n${ta("参数（JSON Schema）：", "Parameters (JSON Schema):")}\n${JSON.stringify(tool.inputSchema, null, 2)}\n`)
+        return
+      }
+      if (flags.json) process.stdout.write(`${JSON.stringify(list, null, 2)}\n`)
+      else {
+        for (const c of list) process.stdout.write(`${c.name.padEnd(18)}${firstSentence(c.description)}\n`)
+        process.stdout.write(ta("\nturnery tools <命令> 看完整说明和参数；第一次用先 turnery call guide。\n", "\nturnery tools <command> shows the full description and parameters; the first time, read turnery call guide.\n"))
+      }
       return
     }
     case "call": {
-      const [name, ...params] = args
+      const [name, ...rest] = args
       if (!name) throw new Error(ta("要写命令名：turnery call <命令> [参数]（turnery tools 看有哪些）", "Name a command: turnery call <command> [params] (turnery tools lists them)"))
       if (!COMMANDS.some((c) => c.name === name)) throw new Error(ta(`没有这个命令：${name}（turnery tools 看有哪些）`, `No such command: ${name} (turnery tools lists them)`))
-      const input = parseInput(params)
-      await withLink(flags, name === "look" || name === "request_pick", async (link) => print(await link.call(name, input, ctxOf(flags)), flags))
+      const params = input(rest)
+      const stem = flags.part ? stemOf(flags.part) : name
+      // Like turnery mcp: uses the app, starting it when it isn't running.
+      await withLink(flags, true, async (link) => print(await callAgentTool(link, name, params, ctxOf(flags)), flags, { stem }))
       return
     }
     case "check": {
-      const [part, json] = args
-      if (!part) throw new Error(ta("要写零件：turnery check <零件> [JSON]", "Name a part: turnery check <part> [JSON]"))
-      const input = json ? JSON.parse(json) : {}
-      await withLink(flags, false, async (link) => print(await link.call("check", input, { cwd: process.cwd(), part }), flags))
+      const [part, ...rest] = args
+      if (!part) throw new Error(ta("要写零件：turnery check <零件> [参数]", "Name a part: turnery check <part> [params]"))
+      const params = input(rest)
+      await withLink(flags, false, async (link) => {
+        const res = await callAgentTool(link, "check", params, { cwd: process.cwd(), part })
+        print(res, flags)
+        // For scripts and CI: a requirement not met fails the command (call check returns what MCP does).
+        if (/^✗/m.test(res.text)) process.exitCode = 1
+      })
       return
     }
     case "export": {
-      const [part, out] = args
-      if (!part || (!out && !flags.format && !flags.open))
-        throw new Error(ta("用法：turnery export <零件> <输出文件>（或加 --format <格式> / --open 存进 exports/）", "Usage: turnery export <part> <output file> (or pass --format <fmt> / --open to write into exports/)"))
-      const input: Record<string, unknown> = {}
-      if (out) input.path = out
-      if (flags.format) input.format = flags.format
-      if (flags.open) input.open = true
-      if (flags.app) input.app = flags.app
-      await withLink(flags, false, async (link) => print(await link.call("export", input, { cwd: process.cwd(), part }), flags))
+      const [part, ...more] = args
+      const [out, rest] = isParamArg(more[0]) ? [undefined, more] : [more[0], more.slice(1)]
+      const params = part ? input(rest) : {}
+      if (out) params.path = out
+      if (flags.format) params.format = flags.format
+      if (flags.open) params.open = true
+      if (flags.app) params.app = flags.app
+      if (!part || (!params.path && !params.format && !params.open))
+        throw new Error(ta("用法：turnery export <零件> <输出文件> [参数]（或加 --format <格式> / --open 存进 exports/）", "Usage: turnery export <part> <output file> [params] (or pass --format <fmt> / --open to write into exports/)"))
+      await withLink(flags, needsWindow("export", params), async (link) => print(await callAgentTool(link, "export", params, { cwd: process.cwd(), part }), flags))
       return
     }
     case "look": {
-      const [part] = args
-      if (!part) throw new Error(ta("用法：turnery look <零件> [-o 目录]", "Usage: turnery look <part> [-o dir]"))
-      await withLink(flags, true, async (link) => {
-        const res = await link.call("look", {}, { cwd: process.cwd(), part })
-        if (res.images?.length) {
-          const dir = path.resolve(flags.out ?? ".")
-          mkdirSync(dir, { recursive: true })
-          const name = partName(normalizePartPath(part, process.cwd()))
-          const views = ["iso", "front", "top", "right"]
-          const files = res.images.map((img, i) => {
-            const file = path.join(dir, `${name}-${views[i] ?? i}.png`)
-            writeFileSync(file, Buffer.from(img.replace(/^data:image\/png;base64,/, ""), "base64"))
-            return file
-          })
-          res.text += `\n${files.join("\n")}`
-          delete res.images
-        }
-        print(res, flags)
-      })
+      const [part, ...rest] = args
+      if (!part) throw new Error(ta("用法：turnery look <零件> [参数] [-o 目录]", "Usage: turnery look <part> [params] [-o dir]"))
+      const params = input(rest)
+      await withLink(flags, true, async (link) => print(await callAgentTool(link, "look", params, { cwd: process.cwd(), part }), flags, { stem: stemOf(part), dir: "." }))
       return
     }
     case "model": {
@@ -307,7 +332,7 @@ async function main() {
       if (!chosen) throw new Error(ta("还没有选模型：turnery model use deepseek（或别的预设，turnery model 看有哪些）", "No model chosen yet: turnery model use deepseek (or another preset; turnery model lists them)"))
       const resolved = languageModel(chosen.config, chosen.key)
       if ("error" in resolved) throw new Error(resolved.error)
-      await withLink(flags, !flags.noApp, async (link) => {
+      await withLink(flags, true, async (link) => {
         const cwd = process.cwd()
         const part = flags.part ? normalizePartPath(flags.part, cwd) : undefined
         const engine = { run: (name: string, input: unknown, ctx: { part?: string }) => link.call(name, input, { cwd, part: ctx.part, actor: "assistant" }) }
@@ -345,6 +370,12 @@ async function main() {
       throw new Error(ta(`没有这个子命令：${cmd}（turnery help 看用法）`, `No such subcommand: ${cmd} (turnery help shows the usage)`))
   }
 }
+
+// A reader that stops early (turnery tools | head) is not an error.
+process.stdout.on("error", (e: NodeJS.ErrnoException) => {
+  if (e.code !== "EPIPE") throw e
+  process.exit(process.exitCode ?? 0)
+})
 
 main().catch((e) => {
   process.stderr.write(`turnery: ${(e as Error).message}\n`)

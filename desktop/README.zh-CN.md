@@ -123,6 +123,14 @@ Claude Code 也可以装插件，除了 MCP 服务还带一个 `build-part` skil
 
 从源码跑时，把路径换成 `desktop/bin/turnery`。其他支持 MCP 的 agent 写进它们的 `mcpServers` 配置（`command` + `args: ["mcp"]`）。
 
+不用 MCP、靠 skills + 命令行干活的 agent 用命令行，工具和 MCP 一样（见[命令行](#命令行)）。先把它放进 PATH，运行一次：
+
+```bash
+/Applications/Turnery.app/Contents/Resources/bin/turnery setup --link
+```
+
+能写 `/usr/local/bin` 就链接到那里，否则放进 `~/.local/bin`（这个目录不在 PATH 里会提示）；`--link <目录>` 自己选。只会替换旧的链接，不会覆盖文件。
+
 然后对 agent 说，例如：「用 turnery 建一个 80×50×30 的盒子，壁厚 2，外圆角 R4，四角 M3 螺纹孔，建完核对尺寸再看一眼。」
 
 ## 怎么工作
@@ -166,22 +174,32 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 ```bash
 turnery help
+turnery tools                                          # MCP 的工具；turnery tools look 看一个的完整说明和参数 schema
+turnery call guide                                     # MCP 放在 instructions 里的建模说明
 turnery call open_part path=box create=true
 turnery call set_params '{"set":{"L":80,"W":50}}'
-turnery check box '{"size":[80,50,30],"solids":1}'     # 不需要窗口
+turnery call sketch @sketch.json --part box            # 参数从文件读；- 从标准输入读
+turnery check box '{"items":[{"id":"size","said":"80×50×30","kind":"size","expect":[80,50,30]}]}'
+turnery check box                                      # 再量一遍存着的核对项；不需要窗口，有 ✗ 时退出码为 1
 turnery export box out/box.step
 turnery look box -o shots/                             # 需要窗口，会自动打开 App
+turnery look box section.plane=XZ size=large -o shots/ # look 的参数都能用
 turnery setup                                          # 打印接入各个 agent 的命令
 ```
 
+- **和 MCP 一样**：`turnery call <工具>` 收的参数、打印的文字和 MCP 工具一样；失败时退出码为 1。和 `turnery mcp` 一样，App 在运行就用它，没运行就启动它（不抢焦点）；`check` 和 `export` 则不开窗口直接算（`export` 导出 png 时会启动 App）。图片存成 PNG（`-o <目录>`，不写就新建一个临时目录；`turnery look` 缺省存到当前目录），按视图命名（`box-iso.png`、`box-closeup.png`…），路径列在文字后面。`--json` 打印完整结果，带图片和 `files`。
+- **参数**（`call`、`check`、`export`、`look` 都一样）：JSON（`'{"a":1}'`）、`@文件`、`-`（标准输入），或 `key=value`（值按 JSON 解析，不是 JSON 就当文字；`a.b=1` 写嵌套）。`key=value` 可以跟在前三种后面，改其中的值。
+- **作用在哪个零件**：同一个文件夹里跑的 `turnery` 算一个会话，和一个 MCP 连接一样：发到同一个窗口，作用在上次 `open_part` 的零件上。`--part <文件>` 指定零件；两个 agent 在同一个文件夹里干活时，各自设 `TURNERY_SESSION=<名字>` 分开。没有 App 时（`--no-app`，或者 App 启动不了），每次运行都是单独的，每次都要加 `--part`。
 - `--headless`：App 没运行时在后台启动它，不显示窗口（见上面的无窗口模式）。
-- `--no-app`：不连 App，在自己的进程里算（适合 CI 和脚本，这时要用 `--part` 指定零件；没有 `look`）。MCP 用环境变量 `TURNERY_NO_APP=1`。以前的 `--headless` 就是这个意思，0.5.0 起改名。
+- `--no-app`：不连 App，在自己的进程里算（适合 CI 和脚本，这时要用 `--part` 指定零件；没有 `look`）。环境变量 `TURNERY_NO_APP=1`、`TURNERY_HEADLESS=1` 对 MCP 和命令行都一样。`--no-app` 就是以前的 `--headless`，0.5.0 起改名。
 
 ## 开发
 
 ```bash
 cd app && npx vitest run src/tests/unit/desktop.test.ts   # 引擎的单元测试（真内核）
 cd desktop && npm run check                               # 主进程、引擎、MCP、CLI 的类型检查
+npm test                                                   # 单元测试：更新、命令行参数、setup --link
+npm run build && npm run parity                            # MCP 和命令行列出的工具、返回的结果一样
 node scripts/smoke-mcp.mjs                                 # 用官方 MCP 客户端走一遍（无窗口）
 node scripts/smoke-mcp.mjs --app                           # 连正在运行的 App，含 look 和 show
 TURNERY_HOME=/tmp/turnery-dev npm start                         # 和装好的 Turnery 互不影响（单实例锁、~/.turnery 都换成这个目录）

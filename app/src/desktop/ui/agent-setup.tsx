@@ -29,16 +29,22 @@ export function AgentSetupDialog({ open, onOpenChange }: { open: boolean; onOpen
               <Section title={t("其他支持 MCP 的 agent", "Other agents that support MCP")} hint={t("Cursor、Claude Desktop 等，写进它们的 MCP 配置：", "Cursor, Claude Desktop and others: add this to their MCP config:")}>
                 <Command text={setup.json} />
               </Section>
+              <Section
+                title={t("用 skills + 命令行的 agent", "Agents that use skills and a shell")}
+                hint={t("同一个程序也是命令行工具，工具和 MCP 一样（turnery tools、turnery call）。运行一次，把 turnery 放进 PATH：", "The same program is also a command-line tool, with the same tools as MCP (turnery tools, turnery call). Run once to put turnery on PATH:")}
+              >
+                <Command text={setup.cli} />
+              </Section>
               <Section title={t("然后对 agent 说", "Then tell the agent")} hint={t("例如：", "For example:")}>
                 <Command text={EXAMPLE_ASK} />
               </Section>
               <p className="text-small text-muted-foreground">
-                {t("同一个程序也是命令行工具：", "The same program is also a command-line tool: ")}
-                <code className="font-mono text-small">{setup.bin} help</code>
                 {t(
-                  "。窗口没开时 agent 也能建模、核对、导出，用到看图或点选时会自动打开 Turnery。",
-                  ". Without the window open, the agent can still model, check and export; Turnery opens by itself when it needs to look at the model or ask you to pick.",
+                  "窗口没开时 agent 也能建模、核对、导出，用到看图或点选时会自动打开 Turnery。命令行用法：",
+                  "Without the window open, the agent can still model, check and export; Turnery opens by itself when it needs to look at the model or ask you to pick. Command-line usage: ",
                 )}
+                <code className="font-mono text-small">{setup.bin} help</code>
+                {t("。", ".")}
               </p>
             </>
           ) : (
