@@ -35,7 +35,7 @@ With Claude Code or Codex connected, Turnery calls no model and needs no API key
 
 ## The course
 
-[turnery.linjiejim.com](https://turnery.linjiejim.com/en/learn) teaches how parametric modeling thinks, not where to click in one program: 57 interactive 3D lessons, 24 cards, 12 teardowns of real parts and a command atlas across 8 CAD packages. Each lesson plays like a film you can pause; push a parameter too far and you see how the part breaks, and why. Free, in the browser, nothing to install.
+[turnery.linjiejim.com](https://turnery.linjiejim.com/en/learn) teaches how parametric modeling thinks, not where to click in one program: 57 interactive 3D lessons, 24 cards, 12 teardowns of real parts and a command atlas across 8 CAD packages. Each lesson plays like a narrated film you can pause; push a parameter too far and you see how the part breaks, and why. Free, in the browser, nothing to install.
 
 ![A lesson: the draft angle pushed too far, the extrude fails and says why](docs/media/course-lesson-en.png)
 

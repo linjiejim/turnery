@@ -85,6 +85,15 @@ test.describe("播放式：互动课", () => {
     await expect(page.getByRole("group", { name: "播放" }).getByRole("button", { name: "打开配音" })).toBeVisible({ timeout: 30_000 })
   })
 
+  test("English pages play the English narration", async ({ page }) => {
+    await page.goto(`/en${LESSON}`)
+    const bar = page.getByRole("group", { name: "Playback" })
+    await expect(bar.getByRole("button", { name: "Mute" })).toBeVisible({ timeout: 30_000 })
+    const clip = page.waitForRequest(/\/voice\/lesson\/sketch-to-solid\/01-[0-9a-f]+\.en\.mp3$/)
+    await page.getByRole("button", { name: "Play: build it step by step" }).click()
+    await clip
+  })
+
   test("调一调：拔模角太大，拉伸失败并说明为什么", async ({ page }) => {
     await page.goto(LESSON)
     const bar = page.getByRole("group", { name: "播放" })
@@ -129,8 +138,8 @@ test.describe("播放式：互动课", () => {
   test("英文版：播放条、解读和思路卡都是英文", async ({ page }) => {
     await page.goto(`/en${LESSON}`)
     await expect(page.getByRole("button", { name: "Play: build it step by step" })).toBeVisible({ timeout: 30_000 })
-    // No English narration yet.
-    await expect(page.getByRole("button", { name: "Mute" })).toHaveCount(0)
+    // English has its own narration, so the bar offers to mute it.
+    await expect(page.getByRole("group", { name: "Playback" }).getByRole("button", { name: "Mute" })).toBeVisible()
     const aside = page.getByRole("complementary", { name: "This step" })
     await expect(aside.getByText("Step 1 of 8", { exact: true })).toBeVisible()
     expect(await aside.innerText(), "the step has no Chinese left").not.toMatch(CJK)

@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A box-shaped product's edges fall into about three groups. The four vertical edges set the outline seen from above; the top loop is what people see and touch most; the bottom loop sits on the table. Fillets are set group by group, not edge by edge.",
+   "file": "01-3393f109.en.mp3",
+   "duration": 15.35
+  },
+  {
+   "text": "At each corner three edges meet: one vertical edge and two top edges. With all three edges rounded, the corner needs one more face to join the three fillets. When the three radii are equal, that face is one eighth of a sphere.",
+   "file": "02-17c0cf41.en.mp3",
+   "duration": 14.1
+  },
+  {
+   "text": "All three at R12: the highlights are the same width, and nothing leads. Take the vertical edges to just R14, and it's too little, it looks like a slip. Pick one dominant radius: vertical R24, the top a size down at R8, the bottom smallest at R3.",
+   "file": "03-1789b4c2.en.mp3",
+   "duration": 19.55
+  },
+  {
+   "text": "The vertical edges go first; the top fillet then rolls along its loop and, at the corner, turns round the vertical fillet. The vertical one is bigger, so it can make the turn, and the corner is a piece of a torus. The other way round, vertical R10 and top R20, the top can't make such a tight turn: the software fails, or leaves a crease at the corner.",
+   "file": "04-65e9b7f6.en.mp3",
+   "duration": 24.59
+  },
+  {
+   "text": "Sometimes the top really should be bigger than the vertical edges, say a soft, generous round all along the top. Then don't rely on order: use a corner blend, which steps back from the vertex and joins the three fillets with a new face.",
+   "file": "05-7eea8e56.en.mp3",
+   "duration": 14.57
+  },
+  {
+   "text": "Corners are where highlights go wrong most easily. Turn on zebra stripes: at a crease the stripes break and jump; on a smooth corner they carry on round it.",
+   "file": "06-7f8c89ee.en.mp3",
+   "duration": 9.91
+  }
+ ]
+}

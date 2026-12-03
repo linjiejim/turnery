@@ -1,0 +1,45 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "These six surfaces should close up into a housing. The thick red lines are naked edges: edges on one surface only, joined to nothing. There are five: the front wall is short, the right wall pokes through the top, the top's back edge falls just short, the left wall is 0.004 mm off, and the bottom is missing.",
+   "file": "01-71f52b8d.en.mp3",
+   "duration": 22.05
+  },
+  {
+   "text": "When joining, two edges closer than the tolerance count as one. At 0.01 mm, the left wall's 0.004 mm gap closes. At 1 mm, the 0.8 mm gap “closes” too. But the gap is still there, only hidden.",
+   "file": "02-cb8dd44b.en.mp3",
+   "duration": 18.25
+  },
+  {
+   "text": "The front wall stops 0.8 mm below the top: the two don't intersect, so there's nothing to trim along. Extend the wall up through the top, then trim it with the top, and its edge lands exactly on the top. Extend it too little, and there's still nothing to trim.",
+   "file": "03-23be085b.en.mp3",
+   "duration": 16.23
+  },
+  {
+   "text": "The right wall is too tall and pokes through the top. Trim it with the top, and the intersection becomes its new top edge. A trim has to keep the correct piece: keep the wrong one, and all that's left is the strip above, with the whole side open below.",
+   "file": "04-ac3768c0.en.mp3",
+   "duration": 14.26
+  },
+  {
+   "text": "The top's back edge is only 0.4 mm short, the two edges nearly on top of each other: this calls for a match. The back wall stays put and the top's edge is pulled onto it, for position continuity, or G0. The corner here is sharp: ask for tangency, G1, and the top rolls over.",
+   "file": "05-21698d04.en.mp3",
+   "duration": 20.5
+  },
+  {
+   "text": "The opening at the bottom has all four edges in one plane, so it can be capped with a flat face. A cap only fills planar openings: lift even one corner, and the edges no longer bound a plane, so there's no cap.",
+   "file": "06-eb77821b.en.mp3",
+   "duration": 12.8
+  },
+  {
+   "text": "Every gap is within the tolerance now. Joined, the surfaces make a closed polysurface, which is a solid, and it has a volume. With even one naked edge left, it's just a set of open surfaces, with no volume.",
+   "file": "07-2497769c.en.mp3",
+   "duration": 14.13
+  },
+  {
+   "text": "Split cuts the top along a curve into two pieces and keeps both: it's still a closed solid. Trim throws one piece away and leaves a hole, and the volume is gone. The hole isn't planar, so a cap can't fill it either.",
+   "file": "08-c08ca73a.en.mp3",
+   "duration": 13.0
+  }
+ ]
+}

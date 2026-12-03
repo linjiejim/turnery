@@ -1,0 +1,20 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Three knuckles grow out of the outside of the back wall, molded in one shot with the body. The knuckle holes are drawn at the pin's nominal size, Ø2, with an interference tolerance, so once the pin is pressed in it stays put.",
+   "file": "01-430c70b3.en.mp3",
+   "duration": 14.06
+  },
+  {
+   "text": "Its two knuckles fit into the gaps between the body's three knuckles. The knuckle holes are Ø2.2, 0.2 larger than the pin, so the lid can turn about the pin.",
+   "file": "02-cc4189f0.en.mp3",
+   "duration": 9.81
+  },
+  {
+   "text": "Goes in last, from the side, through all five knuckles. To take the box apart, push the pin out along its axis and the lid comes off.",
+   "file": "03-664dd621.en.mp3",
+   "duration": 9.72
+  }
+ ]
+}

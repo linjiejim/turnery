@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A NURBS curve is set by a row of control points. The curve doesn't pass through the inner points; they only pull it along. The ends are clamped: the curve starts at the first point, ends at the last, and is tangent there to the first and last legs of the control polygon.",
+   "file": "01-4cf6ab5c.en.mp3",
+   "duration": 14.71
+  },
+  {
+   "text": "The curve is made of spans joined end to end; the small ticks mark where they meet. Each control point only acts on the spans near it, at most 4 on a degree 3 curve: degree plus one. Lift a middle point and the rest stays put; with too few points, the whole curve moves.",
+   "file": "02-c1ef4068.en.mp3",
+   "duration": 16.63
+  },
+  {
+   "text": "Degree is the polynomial degree of each span. At degree 5 the curve is smoother and further from the control polygon, but each point reaches wider. Degree 1 is a polyline, and at degree 2 the curvature jumps at the knots; from degree 3 it's continuous, which is why 3 is the usual choice.",
+   "file": "03-421871c8.en.mp3",
+   "duration": 19.53
+  },
+  {
+   "text": "The boundaries between spans are knots, and in order they make up the knot vector. Spans equal points minus degree, so degree 3 needs at least 4 points. With exactly 4 there's a single span: a Bézier curve. Any fewer, and there's no degree 3 curve.",
+   "file": "04-a6a24b3b.en.mp3",
+   "duration": 18.06
+  },
+  {
+   "text": "Edit points sit on the curve: drag one, and the curve passes where you put it. The price is that the control points are solved again: those beside it move the other way, and the curve dips on both sides in small ripples. So reshape with control points, and use edit points when the curve must pass through a set position.",
+   "file": "05-fd971e83.en.mp3",
+   "duration": 19.39
+  },
+  {
+   "text": "The R in NURBS means rational: each control point can carry a weight. Above 1 the curve is pulled toward the point; below 1 it's pushed away. Degree 2, three points and a middle weight of 0.707 make an exact quarter circle. Take the weight to an extreme, and the bend crowds into a near-sharp corner.",
+   "file": "06-8a35562d.en.mp3",
+   "duration": 22.45
+  }
+ ]
+}

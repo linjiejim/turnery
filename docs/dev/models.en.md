@@ -67,7 +67,7 @@ Files go in `models/assemblies/<id>.py`; see `assemblies/enclosure.py` and `hing
 
 ## Narration and English
 
-- Teardowns have narration too: one clip per feature's `why` in a part, and per part's `note` in an assembly. After changing the text and baking again, run `python3 scripts/voice/build.py teardown <id>` in `app/`; `src/tests/unit/voice.test.ts` checks that every clip matches. It needs the maintainer's MiniMax key, which external contributors don't: on pull requests from forks CI only warns, and a maintainer rebuilds it before merging.
+- Teardowns have narration too: one clip per feature's `why` in a part, and per part's `note` in an assembly. After changing the text and baking again, run `python3 scripts/voice/build.py teardown <id>` in `app/` (and `--lang en teardown <id>` when the English in `teardown-text.ts` changes); `src/tests/unit/voice.test.ts` checks that every clip matches. It needs the maintainer's MiniMax key, which external contributors don't: on pull requests from forks CI only warns, and a maintainer rebuilds it before merging.
 - The English pages' text is in `app/src/content/en/teardown-text.ts`: features' titles, whys, summaries, parameter labels and failure explanations, and an assembly's part names and notes. New baked text needs its English there; `src/tests/unit/i18n-teardowns.test.ts` checks it against every baked model.
 
 ## How a face's state is decided

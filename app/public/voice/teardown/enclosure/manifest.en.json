@@ -1,0 +1,45 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "The wall is 1.8 thick everywhere. The screw bosses' outer diameter is about 2.5 times the hole diameter, with ribs on two sides tying them to the side walls; the ribs are 60% of the wall thickness, so no sink marks show on the other side.",
+   "file": "01-16a2d2bb.en.mp3",
+   "duration": 15.76
+  },
+  {
+   "text": "Sits in the battery holder on the back of the circuit board. Its size is standard, so you use the manufacturer's STEP file instead of drawing it yourself.",
+   "file": "02-9ac70ed6.en.mp3",
+   "duration": 8.51
+  },
+  {
+   "text": "The board is clamped between the upper and lower sets of screw bosses, with its four holes concentric with the bosses. Its outline is 1.2 smaller than the case's cavity on each side, which leaves assembly clearance.",
+   "file": "03-072d304c.en.mp3",
+   "duration": 12.41
+  },
+  {
+   "text": "For a bought-in part, an envelope built from the datasheet is enough: the outline, the thickness and where the FPC cable comes out are what the mechanical design really cares about.",
+   "file": "04-dac84762.en.mp3",
+   "duration": 10.05
+  },
+  {
+   "text": "Attached from the inside of the top case, 2 mm larger than the window on each side; the overlap carries the glue. Its cosmetic face points outward and must not have ejector pin marks.",
+   "file": "05-8165c722.en.mp3",
+   "duration": 10.92
+  },
+  {
+   "text": "The parting line sits at the seam between the two cases (z = 11), so the cosmetic faces carry no parting line. The screw bosses grow down from the top wall, and the self-tapping screws are driven in from the bottom.",
+   "file": "06-750a6294.en.mp3",
+   "duration": 13.34
+  },
+  {
+   "text": "Goes in from the bottom, through the bottom case and the circuit board, and into the top case's bosses. Those bosses have only a Ø1.8 pilot hole, smaller than the screw, so the screw taps its own thread as it goes in; the thread engagement is about 3 mm.",
+   "file": "07-d0eb4417.en.mp3",
+   "duration": 17.3
+  },
+  {
+   "text": "The feet cover the screw heads exactly: one part does two jobs, keeping the case from sliding and hiding the screws. Each foot has a shallow recess on its upper side to clear the screw head.",
+   "file": "08-a456f989.en.mp3",
+   "duration": 12.48
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Cups, bottles, shafts: for revolved parts like these you draw only half the cross-section, on the Front plane, from the centerline out to the outer profile. The edge on the centerline is where the axis goes; the revolve makes the other half.",
+   "file": "01-2cef43ee.en.mp3",
+   "duration": 16.16
+  },
+  {
+   "text": "A revolve turns the profile about the axis. Every angle it passes leaves a copy of the profile behind, and at 360° they close up into a solid. Each point of the profile traces a circle: the farther from the axis, the bigger the circle.",
+   "file": "02-f133db8d.en.mp3",
+   "duration": 16.2
+  },
+  {
+   "text": "The angle can be less than 360°. The solid reaches as far as the revolve goes, and the start and the end each leave a flat section the same shape as the sketch. The half-round of a door handle or a fan-shaped duct comes from revolving only part of the way.",
+   "file": "03-ff6acf85.en.mp3",
+   "duration": 16.31
+  },
+  {
+   "text": "The profile can't cross the axis. If part of it is on the other side, it runs into what the rest of it sweeps out as it turns: the geometry self-intersects, and no solid can be made. When a revolve fails, first check whether the profile crosses the axis.",
+   "file": "04-0218953a.en.mp3",
+   "duration": 16.85
+  },
+  {
+   "text": "The axis can also sit some distance away from the profile. Then the middle stays empty and you get a ring: a washer, a tire, a pipe elbow. However far the profile's inner edge is from the axis, that is the radius of the hole.",
+   "file": "05-a32715df.en.mp3",
+   "duration": 14.04
+  }
+ ]
+}

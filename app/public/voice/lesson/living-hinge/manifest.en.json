@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Pill boxes and flip-top caps: the box and its lid are one moulding, joined by a very thin strip of plastic. That's a living hinge. It saves a pin and an assembly step; the price is that the strip gets bent hard every time the lid opens or closes.",
+   "file": "01-f66b0149.en.mp3",
+   "duration": 16.53
+  },
+  {
+   "text": "Closed, the strip bends into a semicircle: the outside stretches, the inside is squashed. The outer strain is about π times the thickness, divided by twice the length. A hinge 0.3 mm thick and 1.5 mm long stretches about 31% on the outside. By the rule of thumb for snap-fits, PC flexed again and again allows only about 2.4%.",
+   "file": "02-ea037ff2.en.mp3",
+   "duration": 26.83
+  },
+  {
+   "text": "So a living hinge is made in PP, or else PE. They're cold-drawn the first time they fold: the molecules line up across the fold, and from then on it opens and closes again and again, far past yield, without breaking. In ABS, which takes only a few percent, it whitens on the first fold and cracks a few folds later.",
+   "file": "03-6cd3d266.en.mp3",
+   "duration": 20.82
+  },
+  {
+   "text": "A hinge's life comes from molecular orientation, so the gate has to send the melt across the hinge. Gate it from the side and the melt runs along the hinge, so it splits along the fold. Gate both ends and the two fronts meet on the hinge, leaving a weld line that cracks on the first fold. Gate the far end of the base, and the melt crosses the strip in one go, with the orientation across the fold.",
+   "file": "04-a9e1ca2e.en.mp3",
+   "duration": 23.93
+  },
+  {
+   "text": "Fold the hinge a few times straight out of the mould, while it's still warm. The strip is cold-drawn, the molecules line up across the fold, the orientation sets, and it lasts far longer.",
+   "file": "05-164521e3.en.mp3",
+   "duration": 10.79
+  },
+  {
+   "text": "Guides disagree on thickness: commonly about 0.2 to 0.4 mm, about 1.5 mm long, all rules of thumb. Too thin, and the melt can't get through: short shots and tearing. Too thick, and it stretches harder, orients worse and dies early. Start thin: making it thicker later only means cutting a little steel out of the mould.",
+   "file": "06-e6a9f2fc.en.mp3",
+   "duration": 25.22
+  }
+ ]
+}

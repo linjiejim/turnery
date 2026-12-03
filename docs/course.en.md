@@ -26,7 +26,7 @@ It does not walk you through a particular program. Where to click and what the m
 Lessons and teardowns share one play bar:
 
 - One idea per step. The view turns to where it matters and the change plays out; each segment of the bar has a short label, so the bar reads as the outline of the lesson (for a teardown, the modeling order).
-- Chinese has voice-over, with subtitles above the bar that follow it sentence by sentence; English has no voice-over yet and shows the whole paragraph.
+- Both languages have voice-over, with subtitles above the bar that follow it sentence by sentence; muted or paused, the bar shows the whole paragraph.
 - Pause and you can change this step's parameters. Push one too far and you see how it breaks, and why.
 - Each ends with an idea card: the order to build in, what to tell the agent, and what to check in what comes back.
 

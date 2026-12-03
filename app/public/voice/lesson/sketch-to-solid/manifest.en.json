@@ -1,0 +1,45 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Modeling starts with where to draw. Every part comes with an origin and three datum planes; with Z up, the flat one is the Top plane, XY, and the sketch goes on it.",
+   "file": "01-c18d2ee1.en.mp3",
+   "duration": 10.63
+  },
+  {
+   "text": "Starting a sketch turns the view to face its plane (SOLIDWORKS calls it “Normal To”). A sketch is all 2D lines, and you judge them best face-on.",
+   "file": "02-6886e1ba.en.mp3",
+   "duration": 9.91
+  },
+  {
+   "text": "Draw a rectangle: the software adds horizontal and vertical constraints, so it stays a rectangle. Its position and size aren't set, 4 degrees of freedom are left, and the blue lines can still be dragged.",
+   "file": "03-59c8deb6.en.mp3",
+   "duration": 12.87
+  },
+  {
+   "text": "Constraints set relationships, not values. Make the rectangle symmetric about the origin, and its center is pinned there: the degrees of freedom drop from 4 to 2, leaving width and height.",
+   "file": "04-e1af20f5.en.mp3",
+   "duration": 11.02
+  },
+  {
+   "text": "Dimensions set sizes. Width 60 and height 40 pin the last two degrees of freedom: at 0 the lines turn black, and the sketch is “fully defined”. These are the numbers to spell out when you ask an agent.",
+   "file": "05-48e9ec35.en.mp3",
+   "duration": 12.67
+  },
+  {
+   "text": "Leave the sketch, and Extrude pushes the profile out along the plane's normal, here to 20 mm. The highlighted faces are the ones this step made.",
+   "file": "06-2eaf9942.en.mp3",
+   "duration": 11.49
+  },
+  {
+   "text": "Same profile, different options, a different solid: “Symmetric” uses the sketch plane as the mid-plane with the same total depth; a draft angle tilts the walls so a molded part releases. Tilt them until they meet before the far end, and the extrude fails.",
+   "file": "07-53764554.en.mp3",
+   "duration": 17.13
+  },
+  {
+   "text": "In the feature tree, Extrude1 hangs under Sketch1: the extrude uses the sketch's profile. Change the width to 90, and the extrude widens by itself, keeping its depth and options. That is what parametric means.",
+   "file": "08-cf9f7eea.en.mp3",
+   "duration": 14.86
+  }
+ ]
+}

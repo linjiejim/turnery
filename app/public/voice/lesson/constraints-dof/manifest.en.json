@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Every point in a sketch can move across and up or down in its plane: 2 degrees of freedom. This quadrilateral has 4 corners and no constraints yet, so 8 degrees of freedom in all: drag any corner and the shape follows.",
+   "file": "01-6093114b.en.mp3",
+   "duration": 12.6
+  },
+  {
+   "text": "Geometric constraints set relationships and carry no values. Each time you add one, the solver moves the shape to satisfy it, and the degrees of freedom drop by 1: bottom horizontal, left vertical, top parallel to bottom, right perpendicular. With all four it must be a rectangle, with 4 degrees of freedom left for position and size; add “right vertical” now and it is redundant.",
+   "file": "02-4f1e9cb7.en.mp3",
+   "duration": 23.8
+  },
+  {
+   "text": "Position needs constraining too. Make the lower-left corner coincident with the origin, and the 2 degrees of freedom across and up or down go at once, leaving width and height. Now the sketch has an anchor; tied to neither the origin nor other geometry, a sketch is always under-defined, and can get dragged away when the model changes.",
+   "file": "03-5c5b2968.en.mp3",
+   "duration": 20.0
+  },
+  {
+   "text": "The width and height that are left go to dimensions: width 60, height 40. The DOF reaches 0, the lines turn black, and the sketch is fully defined: it won't drag. The height could be “left equals bottom” instead, but not both at once: they settle the same degree of freedom.",
+   "file": "04-74c3d52b.en.mp3",
+   "duration": 18.07
+  },
+  {
+   "text": "Add a constraint to a fully defined sketch and it is over-defined. Dimension the top as 60 and it says what the others already say: redundant. Make it 70 and it contradicts the bottom's 60, so the solve fails. Deleting one resolves it, and the one you delete decides which design intent survives.",
+   "file": "05-2bf41a57.en.mp3",
+   "duration": 19.35
+  },
+  {
+   "text": "One 60 × 40 rectangle, three fully defined ways to constrain it, and the difference shows when a dimension changes. Located by its corner, it widens only to the right; symmetric about the origin, half each way; height following width, both grow in proportion. Choose by what should stay put when it changes.",
+   "file": "06-c3520c15.en.mp3",
+   "duration": 20.0
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A mouse takes shape in the top view first: narrow at the front, where the fingers spread over the two buttons, and wide at the back, where it carries the palm. The outline is one closed spline, symmetric left to right, so either hand can use it. A spline is smoother than arcs joined end to end: its curvature changes continuously, so the highlights along the sides don't break.",
+   "file": "01-bc746974.en.mp3",
+   "duration": 22.92
+  },
+  {
+   "text": "In the side view, draw a spine: low at the front, rising to its highest under the hollow of the palm, then dropping away at the back. The high point sits a little behind the middle, so the hollow of your palm settles over it. This one line sets the stance of the whole mouse and matters more than any fillet.",
+   "file": "02-6c8b0e58.en.mp3",
+   "duration": 17.34
+  },
+  {
+   "text": "Extrude the outline up into a blank and draft its sides at the same time: the higher, the further in. In the mold the shell comes up out of the cavity, and as long as its sides lean in a little, they don't scrape when the mold opens. That's why the parting line runs along the bottom edge: it's the widest point of the whole shape.",
+   "file": "03-9fd07ee3.en.mp3",
+   "duration": 18.24
+  },
+  {
+   "text": "Take 8 places along the spine and draw a side-to-side arc at each, the top of each arc at the spine's height; loft the arcs into one top surface and use it to cut off the top of the blank. The whole top is one continuous surface from the buttons to the palm rest, so when it's split into parts later, the surfaces on either side of each seam still line up.",
+   "file": "04-ab1b1486.en.mp3",
+   "duration": 23.36
+  },
+  {
+   "text": "Shell it with the bottom face removed: the top and the sides all move inward by the same wall thickness. An injection-molded part wants an even wall: thick spots cool slowly and sink marks appear on the surface, and on a mouse's glossy top they show the most, under your hand and under the light. The draft came before the shell, so the inner walls carry the same draft and the core can come out downward.",
+   "file": "05-446deb89.en.mp3",
+   "duration": 24.87
+  },
+  {
+   "text": "Where the top meets the sides there's a sharp ridge all the way round, and only now does it get its fillet: the big surfaces are settled, and the fillet just makes the transition. R8 on the outside, R8 minus the wall thickness on the inside: the two arcs share a center, so the wall at the shoulder is as thick as everywhere else.",
+   "file": "06-97da2b1a.en.mp3",
+   "duration": 19.93
+  },
+  {
+   "text": "Draw the split line in the top view and cut straight down: a gap down the middle separates the left and right buttons, and one across separates the buttons from the palm rest, so the shell becomes three parts. The cross gap sits in front of the high point, where the fingers end and the palm begins, so you neither feel it nor catch on it; its ends curve forward, the way the fingers spread. The gaps are cut vertically, so their walls run in the mold's opening direction and each of the three parts can still come out of its mold.",
+   "file": "07-0cbc384c.en.mp3",
+   "duration": 30.04
+  },
+  {
+   "text": "Two screw bosses under the palm rest grow from the inside of the shell down to 3 mm above the parting plane, and self-tapping screws come up into them through the bottom case. The bosses taper, thick at the root and thin at the tip, with about 0.5° of draft per side, so the core can pull out of them. Each boss reaches up to the outer surface, so it grows into one piece with the shell.",
+   "file": "08-82a813bd.en.mp3",
+   "duration": 23.93
+  },
+  {
+   "text": "Under each button a plunger sits right over a micro switch on the board, so pressing the button presses the switch. A rib along the underside of each button makes it move down as a whole instead of bending; on the palm rest, a cross rib ties the two screw bosses together. The ribs are 60% of the wall thickness, so no sink marks show on the other side.",
+   "file": "09-c851fed6.en.mp3",
+   "duration": 21.39
+  }
+ ]
+}

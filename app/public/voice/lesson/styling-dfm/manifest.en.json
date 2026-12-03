@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "This is the top cover of a handheld; the blue outer layer is the Class-A surface from design. The inside is a quick shell from engineering. Three checks come next: draft, wall thickness and undercuts. There is one rule: the Class-A surface can't change, so every fix goes on the inside or into the mold.",
+   "file": "01-579c668d.en.mp3",
+   "duration": 19.41
+  },
+  {
+   "text": "Draft analysis colors by the pull direction. The outer walls have 6° and show green; the inner walls were shelled straight, 0°, and show orange. The outside can't change, so the inner walls get 1.5° of draft, widening toward the opening. Lean them the wrong way, and the core can't come out.",
+   "file": "02-18119312.en.mp3",
+   "duration": 19.18
+  },
+  {
+   "text": "The thumb pad rises 3.5 mm on the outside while the inside stays flat: that patch is 5.5 mm thick. Thick areas cool last and shrink the most, pulling a sink mark right where the thumb rests. Core it out from the inside, and the wall is back to 2 mm. Core it too deep, and the top gets so thin it may not fill, and it's weak.",
+   "file": "03-eb33bb84.en.mp3",
+   "duration": 21.45
+  },
+  {
+   "text": "The tuck-under around the bottom edge makes the part look slimmer. With the parting line on the bottom edge, the cavity pulls upward, but the tucked faces point down, blocked by the part itself: an undercut. Move the parting line up to the character line, and that band is formed by the core: no undercut. Go past it, and the wall above the crease becomes an undercut instead.",
+   "file": "04-899fd986.en.mp3",
+   "duration": 22.38
+  },
+  {
+   "text": "All three fixes are on the inside or in the mold; the Class-A surface hasn't changed anywhere. One fix can move another check: shift the parting line, and which faces go with the core changes too. So run all three again, and it's done only when they all pass.",
+   "file": "05-b4443559.en.mp3",
+   "duration": 15.54
+  }
+ ]
+}

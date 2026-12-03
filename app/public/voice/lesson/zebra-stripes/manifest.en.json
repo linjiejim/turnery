@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "This is the shoulder of a housing: a top face, a side face and a fillet between them, and shaded, it looks smooth. Zebra stripes draw the reflections of a row of parallel light tubes in black and white. Reflections are extremely sensitive to changes in curvature: what the shaded view hides, the stripes show at a glance.",
+   "file": "01-9d3af6e5.en.mp3",
+   "duration": 20.73
+  },
+  {
+   "text": "First, G0: the top and the side only meet at an edge, a sharp one. The normal changes abruptly there, the reflection jumps with it, and the stripes break and shift at the edge.",
+   "file": "02-314249ab.en.mp3",
+   "duration": 12.55
+  },
+  {
+   "text": "Roll it with a constant-radius fillet and it's G1: the normal is continuous, and the stripes connect. But at the fillet's edges the curvature jumps from 0 to one over the radius, and the stripes kink at each of them.",
+   "file": "03-b9a225d8.en.mp3",
+   "duration": 14.09
+  },
+  {
+   "text": "Now a curvature-continuous G2 blend: the curvature rises gradually from 0 and falls back to 0. The stripes flow smoothly from the top onto the side, changing width gradually, with no kinks.",
+   "file": "04-d42a7934.en.mp3",
+   "duration": 12.4
+  },
+  {
+   "text": "A blind test: three samples, shuffled. Pick the G2 one from the stripes alone. Broken stripes are G0, connected but kinked are G1, and only stripes that change width gradually and flow all the way are G2.",
+   "file": "05-e4472bb6.en.mp3",
+   "duration": 15.46
+  },
+  {
+   "text": "A constant-radius fillet has an arc for its section, so it's only G1. Make the radius bigger, and the kinks are still there, just moved. Switch to a G2 blend and they go, at the price of a transition about 1.5 times as long.",
+   "file": "06-b19630ad.en.mp3",
+   "duration": 15.44
+  },
+  {
+   "text": "On a car body or an appliance housing, these highlight lines are what people see. The stripes move with the view, so when you check, turn it through several angles and let the stripes sweep across every seam. Smooth from one angle doesn't count.",
+   "file": "07-1e22be24.en.mp3",
+   "duration": 15.33
+  }
+ ]
+}

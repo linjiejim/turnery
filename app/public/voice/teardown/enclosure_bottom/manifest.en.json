@@ -1,0 +1,45 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "The outline is drawn as a rounded rectangle, so the four large vertical corner rounds are already in the sketch and need no fillet of their own. Sketch fillets are more robust than solid fillets: the draft and shell that follow work on a clean shape.",
+   "file": "01-92c30062.en.mp3",
+   "duration": 13.88
+  },
+  {
+   "text": "Extrude it to 11 mm; the top face is the parting plane between the top and bottom cases. The top case also grows upward from this face, so the two parts line up here.",
+   "file": "02-d2b99c45.en.mp3",
+   "duration": 10.75
+  },
+  {
+   "text": "The outer walls draw in by 1° going down. The neutral plane is on the parting plane at z = 11, so the outline there stays 68 × 52 and meets the top case exactly; it gets smaller toward the bottom, so the part comes out of the cavity as soon as the mold opens. The four corner rounds are drafted too, which makes them conical faces.",
+   "file": "03-5cb41e08.en.mp3",
+   "duration": 22.76
+  },
+  {
+   "text": "Shell it with the top face removed; the floor is as thick as the side walls. Because the draft comes before the shell, the inner walls are offset from the outer ones and carry the same 1°, so the core pulls out just as well.",
+   "file": "04-a011c688.en.mp3",
+   "duration": 13.82
+  },
+  {
+   "text": "Four screw bosses rise from the floor to z = 10.8, and the circuit board rests on their tops. The bosses stand about 3 mm from the side walls, which leaves room for the screwdriver and the battery holder.",
+   "file": "05-7a43b4c0.en.mp3",
+   "duration": 12.93
+  },
+  {
+   "text": "Each screw boss gets a rib to each of the two nearest side walls, so driving the screw doesn't push the boss crooked. The ribs are 60% of the wall thickness, so where a rib meets the wall it isn't thick enough to sink. The ribs are lower than the bosses, leaving room above them for the components on the board.",
+   "file": "06-9290bebb.en.mp3",
+   "duration": 18.04
+  },
+  {
+   "text": "The holes go from the bottom face all the way through the screw bosses. Self-tapping screws come in from the bottom, pass through the circuit board and screw into the top case's bosses; on the bottom case these are only clearance holes, slightly larger than the M2 screws.",
+   "file": "07-617d60ca.en.mp3",
+   "duration": 14.42
+  },
+  {
+   "text": "A small fillet where the bosses meet the floor keeps stress from concentrating in a sharp corner and helps the plastic flow. The fillet goes last: the ribs and holes are settled, and it only dresses the intersection edges.",
+   "file": "08-0f5b872a.en.mp3",
+   "duration": 13.19
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "The same tray, 100 × 60 × 30 mm, can be made several ways. It can be printed layer by layer, milled from a solid block, or filled into a mould. Sheet bent to shape works too, but only for a tray of one thickness, without the screw bosses.",
+   "file": "01-444b2c60.en.mp3",
+   "duration": 17.08
+  },
+  {
+   "text": "Every process costs money in two parts: one-off costs, and what each part costs. Unit cost is the one-off cost divided by the quantity, plus the per-part cost. Make a mould for a single part, and the whole fifty-thousand-yuan mould sits on that one part. The more you make, the thinner it spreads: at 100,000 parts, a moulded part costs 4.5 yuan.",
+   "file": "02-e5f7fe00.en.mp3",
+   "duration": 23.8
+  },
+  {
+   "text": "Where two curves cross is the break-even point. Below it, pick the lower one-off cost; above it, the lower per-part cost. On these assumptions, casting and moulding cross at 566 parts, and past it the mould pays off.",
+   "file": "03-15ba94a8.en.mp3",
+   "duration": 15.31
+  },
+  {
+   "text": "The prices here are illustrative; real quotes can differ several times over. Cut the mould from 50,000 to 25,000 yuan, and the break-even comes forward from 566 to 281 parts. At 300 parts, the mould is now the cheaper choice. So don't memorise numbers: take the quotes and work it out.",
+   "file": "04-4142e7d7.en.mp3",
+   "duration": 19.25
+  },
+  {
+   "text": "Cost is only one side; geometry often rules processes out first. Sheet metal is a sheet of one thickness, bent, and it can't make screw bosses. Redesign the tray as a bent part of one thickness, with press-in standoffs for the bosses, and sheet metal joins the race: at 200 parts it's the cheapest.",
+   "file": "05-2fffeca7.en.mp3",
+   "duration": 19.66
+  },
+  {
+   "text": "Material and lead time rule processes out too. Say you need 10 appearance models that feel like production ABS, within two weeks. FDM is cheapest, but its layer lines and material don't feel like production; a mould takes weeks, too late. Casting imitates ABS and delivers in a week or two: just right.",
+   "file": "06-29496653.en.mp3",
+   "duration": 19.45
+  }
+ ]
+}

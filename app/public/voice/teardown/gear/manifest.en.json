@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Every circle on a gear comes from the module and the number of teeth: the pitch circle is d = m × z, the tip circle lies one m outside it, and the root circle 1.25 m inside it. The sketch draws only the root circle; the other circles are construction lines, kept as references for drawing the tooth later.",
+   "file": "01-968219b1.en.mp3",
+   "duration": 19.61
+  },
+  {
+   "text": "Extrude the root cylinder first: it's the gear blank. The teeth are added onto it later, one by one.",
+   "file": "02-25a969d6.en.mp3",
+   "duration": 6.71
+  },
+  {
+   "text": "The sketch sits on the top face of the root cylinder. The tooth flank is an involute: the path traced by the end of a string as you unwind it, kept taut, from the base circle. When two teeth mesh, this curve keeps the transmission ratio constant at every moment. Here a spline runs through 8 points between the base circle and the tip circle, and the other flank is a mirror of it.",
+   "file": "03-1e2829ac.en.mp3",
+   "duration": 23.88
+  },
+  {
+   "text": "Extrude the tooth profile down from the top face by one face width, merging it with the blank. The tooth's foot deliberately reaches a little inside the root circle: the two solids overlap, which makes the merge reliable.",
+   "file": "04-64502508.en.mp3",
+   "duration": 13.76
+  },
+  {
+   "text": "Copy the first tooth around the center axis into z teeth, equally spaced. To change the number of teeth you only change the pattern's count; the tooth profile and the circles are recomputed to follow.",
+   "file": "05-a3c971fe.en.mp3",
+   "duration": 11.11
+  },
+  {
+   "text": "The bore diameter is 0.4 × the pitch diameter, rounded, so it's a derived dimension too: as the gear grows, the bore grows with it, and the rim always keeps enough thickness.",
+   "file": "06-c9a27f75.en.mp3",
+   "duration": 10.93
+  },
+  {
+   "text": "The bore chamfer makes it easier to press the gear onto the shaft. Chamfering both ends of the tooth tips removes the sharp edges, so they don't scratch anything during assembly and are less likely to chip. The chamfers go last: they only dress the edges and don't change any dimensional relationship.",
+   "file": "07-a8ab91b0.en.mp3",
+   "duration": 16.37
+  }
+ ]
+}

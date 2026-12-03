@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Top face A and face B, which turns down from it, meet at a seam. Matching changes only B, placing its rows one at a time from the seam outward. Row 0 goes onto A's edge: that's G0, yet the seam still shows a crease. Row 1 lines up with A's last two rows: G1. Row 2 then follows how A bends: G2.",
+   "file": "01-94d09847.en.mp3",
+   "duration": 23.99
+  },
+  {
+   "text": "With the control points placed, check it with reflections. Under zebra stripes, at G0 the stripes are offset at the seam; at G1 they join, but kink; only at G2 do they flow smoothly across.",
+   "file": "02-2d61cfa3.en.mp3",
+   "duration": 13.69
+  },
+  {
+   "text": "A match isn't forever. Move one point in master A's second-to-last row, and the seam drops straight back to G0, with the stripes offset again. Change the master, and B has to be matched again, then checked again.",
+   "file": "03-bf18c0a9.en.mp3",
+   "duration": 13.57
+  },
+  {
+   "text": "Matching reshapes B. G2 takes the three rows counted from the seam; at degree 3, B has only 4 rows, so just the outermost is its own and the whole face is rewritten. Raise it to degree 5, with 6 rows, and the change stays mostly near the seam.",
+   "file": "04-7ae2aafb.en.mp3",
+   "duration": 16.82
+  },
+  {
+   "text": "In a match, the face that stays put is the master, and the other adapts to it. Try B as the master: now top face A is the one rewritten, its highlights shift, and every face joined to A has to be redone. So make the signed-off large face A the master, and let the small transition face adapt.",
+   "file": "05-850e8b34.en.mp3",
+   "duration": 18.83
+  }
+ ]
+}

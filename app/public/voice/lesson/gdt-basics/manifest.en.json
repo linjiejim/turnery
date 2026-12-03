@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A size tolerance controls only size. Whether the top is flat, the left face square, the hole in place: that takes geometric tolerances. Each requirement goes in a frame, left to right: symbol, tolerance value, datum letters.",
+   "file": "01-9b76eed5.en.mp3",
+   "duration": 16.79
+  },
+  {
+   "text": "Flatness: two parallel planes 0.05 apart, with the whole top face between them. A bulge over 0.05 fails. The planes may tilt with the face, so a tilt of the whole face doesn't count.",
+   "file": "02-1889737d.en.mp3",
+   "duration": 13.67
+  },
+  {
+   "text": "Perpendicularity is also two parallel planes 0.05 apart, but square to the bottom face, A. Face B may shift but not lean: tip its top edge out 0.08, and however flat it is, it fails.",
+   "file": "03-f67c5241.en.mp3",
+   "duration": 15.65
+  },
+  {
+   "text": "The boxed 30 and 25 are theoretically exact: they only say where the hole belongs, with no tolerance. Ø0.1 is a cylindrical zone that the whole axis must lie in. Off by more than its radius, 0.05, in any direction, it fails.",
+   "file": "04-4e645cd5.en.mp3",
+   "duration": 18.02
+  },
+  {
+   "text": "The order of A, B and C in the frame is the setup order: A flat on the surface plate, three points; then B, two; last C, one. Face B leans a little: seat B first, the part tilts, and the same hole measures out of tolerance.",
+   "file": "05-f7c277e0.en.mp3",
+   "duration": 17.29
+  },
+  {
+   "text": "The plate must be 19.9 to 20.1 thick. This one is bent 0.15 but measures 20.00 everywhere. GB defaults to the independency principle: only local thickness counts, so it passes. ASME defaults to the envelope principle: it must fit between planes 20.1 apart, so it fails.",
+   "file": "06-db7b81bc.en.mp3",
+   "duration": 21.17
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "This panel is arched along all four edges, and its middle rises another 4 mm. The same shape can be built from curves with five commands. The blue lines are the curves each command uses; give it too few, and the surface strays from the design intent.",
+   "file": "01-cb39c5c0.en.mp3",
+   "duration": 16.41
+  },
+  {
+   "text": "A command only knows the curves you give it. Raise the crown in the middle from 4 to 12 mm, and the network and the loft, which use the middle curve, rise with it. Edge curves uses only the four edges: its middle doesn't move, a full 12 mm off.",
+   "file": "02-ec396694.en.mp3",
+   "duration": 15.6
+  },
+  {
+   "text": "Handed a set of curves, look at how they relate before you pick a command. Spaced sections take a loft, a section and a path a sweep, curves crossing both ways a network, edges in a loop edge curves. Pick wrong, and you either get no surface as intended or lose some of the curves.",
+   "file": "03-9c8cc8b2.en.mp3",
+   "duration": 19.8
+  },
+  {
+   "text": "Edge curves needs edges joined end to end in a loop. Leave a gap at a corner, and the boundary isn't closed: no surface. Shrink one edge to a point, and the four-sided patch degenerates into a triangle: its structure lines crowd into that point, a singularity.",
+   "file": "04-b516c543.en.mp3",
+   "duration": 17.42
+  },
+  {
+   "text": "A loft joins the sections in the order you pick them, start to start and end to end. Pick them out of order, and the surface folds back; if one section runs the other way, it twists. Flip that one, and the surface runs smooth.",
+   "file": "05-4842f5d7.en.mp3",
+   "duration": 14.1
+  },
+  {
+   "text": "Are more sections more accurate? Measured sections always carry errors of a few tenths of a millimetre, and a loft must pass through every one. Pack them close, and the errors become ripples that bend the zebra stripes. Few, clean sections make a smooth surface.",
+   "file": "06-219fc5b9.en.mp3",
+   "duration": 15.24
+  }
+ ]
+}

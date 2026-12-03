@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "No machine can make a hole exactly 20 mm. Ø20H7 on a drawing means any diameter from 20.000 to 20.021 mm passes. That permitted range is the tolerance; outside it, the hole is out of tolerance and rejected.",
+   "file": "01-20ef7fdf.en.mp3",
+   "duration": 17.55
+  },
+  {
+   "text": "The number sets how wide the band is, and the letter where it sits: the fundamental deviation. Holes take capital letters, shafts lowercase. A g band lies below the zero line, so the shaft is under 20; h sits right on it. k and p lie above it, and a p6 shaft is already thicker than the hole.",
+   "file": "02-6af68630.en.mp3",
+   "duration": 19.49
+  },
+  {
+   "text": "Compare the hole's band with the shaft's, and the fit follows. Hole band entirely above the shaft's: a clearance fit, it pushes right in. Bands overlapping: a transition fit. Hole band below: an interference fit. The shaft is bigger than the hole, won't go in by hand, and has to be pressed.",
+   "file": "03-2a746a39.en.mp3",
+   "duration": 17.74
+  },
+  {
+   "text": "Hole H7 with shaft k6: the two bands overlap. Pick any pair of good parts from one batch, and it may push right in, or the shaft may be bigger than the hole and stick. So transition fits go where location must be accurate but the parts must still come apart.",
+   "file": "04-746f01a0.en.mp3",
+   "duration": 16.84
+  },
+  {
+   "text": "Hole basis: every hole is H, and the shaft's letter sets the fit. Shaft basis is the other way round: every shaft is h, and the hole's letter changes. Hole H7 with shaft g6 and hole G7 with shaft h6 have exactly the same clearance. GB prefers hole basis: fewer tools and gauges to keep for holes.",
+   "file": "05-49f6141f.en.mp3",
+   "duration": 24.38
+  }
+ ]
+}

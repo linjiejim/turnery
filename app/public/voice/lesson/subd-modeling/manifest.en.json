@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "SubD starts from a coarse polygon mesh, the control cage. Each subdivision splits every quad into four, and the mesh gets denser and rounder. Subdivided infinitely, it becomes a smooth limit surface, which always lies inside the cage.",
+   "file": "01-8634b748.en.mp3",
+   "duration": 15.05
+  },
+  {
+   "text": "SubD has no sketches: you push and pull the cage. Pull the top up, pull it right three times, pull the end down, and there's a handle. Move the arch's two middle top faces down for a dip; push them past the underside and the surface goes through itself.",
+   "file": "02-0c9bffdc.en.mp3",
+   "duration": 15.3
+  },
+  {
+   "text": "Subdivision smooths everything, even the handle's two feet, which no longer sit flat. Add a support loop beside the edge and it tightens; the closer the loop, the crisper the edge. For a truly sharp edge, crease the edges round each foot.",
+   "file": "03-2e4f9ea4.en.mp3",
+   "duration": 15.61
+  },
+  {
+   "text": "The number of edges at a vertex is its valence. Valence 4 is regular; any other is a star point, the orange dots. The curvature generally breaks there, and the zebra stripes twist a little. Triangles and n-gons make star points too: keep them out of the highlights.",
+   "file": "04-e369baae.en.mp3",
+   "duration": 16.13
+  },
+  {
+   "text": "Shells, fillets, draft and drawings all need a NURBS solid. In the conversion, each face of the cage becomes one four-sided patch. Regular regions come out G2; the patches touching a star point can only be approximated, so keep later fillets and shells off them.",
+   "file": "05-0498e938.en.mp3",
+   "duration": 18.07
+  }
+ ]
+}

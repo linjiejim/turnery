@@ -1,11 +1,11 @@
 import * as React from "react"
-import { isEn } from "@/lib/i18n"
+import { locale } from "@/lib/i18n"
 import type { Playback } from "./use-playback"
 
 /**
  * Narration for a played lesson or teardown (docs/specs/2026-11-30-lesson-playback.md → 配音): one
  * clip per step, the step's words spoken by MiniMax (scripts/voice/build.py writes them to
- * public/voice/<kind>/<id>/). Chinese only for now; English pages play without a voice.
+ * public/voice/<kind>/<id>/), in the page's language: manifest.zh.json or manifest.en.json.
  */
 export type Clip = { url: string; duration: number }
 
@@ -17,16 +17,15 @@ const MUTED = "turnery:voice-muted"
 export const AFTER_CLIP = 0.8
 
 /**
- * The clips for these steps' words, or null while loading, without narration, or in English. A clip
+ * The clips for these steps' words, or null while loading or without narration. A clip
  * whose words no longer match the step's is left out (its step falls back to reading time), so a stale
  * build never says something the page doesn't.
  */
 export function useVoice(kind: "lesson" | "teardown", id: string, words: (string | undefined)[]): (Clip | null)[] | null {
   const [manifest, setManifest] = React.useState<{ id: string; m: Manifest } | null>(null)
   React.useEffect(() => {
-    if (isEn) return
     let alive = true
-    fetch(`${base}/${kind}/${id}/manifest.zh.json`)
+    fetch(`${base}/${kind}/${id}/manifest.${locale}.json`)
       .then((r) => (r.ok ? (r.json() as Promise<Manifest>) : null))
       .then((m) => alive && m && setManifest({ id, m }))
       .catch(() => {})

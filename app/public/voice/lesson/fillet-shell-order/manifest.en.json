@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "The same box, built twice: 60 × 40 × 30 overall, R4 outside fillets, 2.5 walls, open at the top. A fillets, then shells; B shells, then fillets. Finished, they look almost the same from outside.",
+   "file": "01-3353ec4b.en.mp3",
+   "duration": 18.05
+  },
+  {
+   "text": "A fillets the solid block first, then shells it. The shell offsets every face inward by the wall thickness, and the fillets go with them, into concentric inside fillets: 4 minus 2.5, a radius of 1.5.",
+   "file": "02-479a88c6.en.mp3",
+   "duration": 15.04
+  },
+  {
+   "text": "B shells first, while every edge is still sharp, so the inside corners come out sharp too. The outside fillets added afterwards only cut the outside; the sharp corners inside stay sharp.",
+   "file": "03-71455e55.en.mp3",
+   "duration": 12.66
+  },
+  {
+   "text": "Cut both at half height and magnify a corner. A's inside and outside arcs share a center, and the wall is 2.5 everywhere; B's inside corner is sharp, and the wall at the corner is down to about 1.9.",
+   "file": "04-a2c515e3.en.mp3",
+   "duration": 15.96
+  },
+  {
+   "text": "Fillet first, and the inside radius is the outside fillet minus the wall. An R2 fillet is smaller than the wall: the radius is negative and the inside corner goes sharp. Make both 4 and the radius is 0: the shell fails.",
+   "file": "05-380ab259.en.mp3",
+   "duration": 14.52
+  },
+  {
+   "text": "Shell first, and the danger is a big fillet on a thin wall. With R8 and a 1.5 wall, the fillet cuts right through the corner from outside, and the kernel can't build it. With the same numbers, A, filleted first, still builds.",
+   "file": "06-c7ac2b42.en.mp3",
+   "duration": 16.07
+  }
+ ]
+}

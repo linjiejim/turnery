@@ -1,0 +1,25 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Both versions start from the same sketch: a 60 × 40 rectangle on the top plane, centered on the origin.",
+   "file": "01-48027dd9.en.mp3",
+   "duration": 7.2
+  },
+  {
+   "text": "Extrude it into a solid block. Up to here A and B are identical; they part ways at the next step.",
+   "file": "02-78bce2fa.en.mp3",
+   "duration": 6.26
+  },
+  {
+   "text": "Version A fillets the solid block first: the four vertical edges and the four bottom edges, leaving the top loop for the opening. Filleting a solid block is the easy case: there's no wall thickness to worry about.",
+   "file": "03-853b6abd.en.mp3",
+   "duration": 12.88
+  },
+  {
+   "text": "The shell offsets every face inward by the wall thickness, and the outer fillets become concentric inner fillets of radius “r − t”. So A's inside corners are round, and the wall at the corners is as thick as on the flat sides. Compare version B: its inside corners are sharp, and the wall is thinner at the corners.",
+   "file": "04-97aad3ab.en.mp3",
+   "duration": 20.68
+  }
+ ]
+}

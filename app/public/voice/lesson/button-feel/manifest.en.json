@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A silicone key, cut in half: the key sits on a conical skirt, the web, with a carbon pill under it and contacts on the board. Press it steadily to the bottom and let go: the force at every point, joined up, is the force–travel curve.",
+   "file": "01-9d9e833a.en.mp3",
+   "duration": 16.75
+  },
+  {
+   "text": "The force rises to a peak, F1; then the web buckles, and the force actually falls. The force when the pill touches the contacts is F2. Let go, and the key comes back along the lower return curve, pushing with less force than it took.",
+   "file": "02-b1a99c7b.en.mp3",
+   "duration": 14.76
+  },
+  {
+   "text": "The snap ratio is how much the force drops after the peak: F1 minus F2, over F1. This key's web is too thick: only 20%, and it feels mushy. Thin the wall to 0.6 mm and it's back near 50%, inside the usual 40 to 60%.",
+   "file": "03-84f715a5.en.mp3",
+   "duration": 19.15
+  },
+  {
+   "text": "A thicker or steeper web gives a higher F1. This key is heavy and too snappy: ease the angle and it gets lighter, but it's still too snappy; thicken the web a little, and F1 is back near 140 gf with a snap ratio of about 50%.",
+   "file": "04-39c145ec.en.mp3",
+   "duration": 17.34
+  },
+  {
+   "text": "A higher snap ratio isn't always better. With a web too thin and too steep, the force after the peak falls below zero: let go, and the key stays down. Thicken the web and ease the angle, the return force is above zero again, and the key comes back.",
+   "file": "05-ae40a9cf.en.mp3",
+   "duration": 15.2
+  }
+ ]
+}

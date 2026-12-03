@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "This curve was traced from a sample part: 46 points, each a few tenths of a millimetre off. It passes through every one of them and looks smooth to the eye. Turn on the curvature comb: the teeth switch sides 30 times, 30 inflections the design never had.",
+   "file": "01-199404fd.en.mp3",
+   "duration": 16.07
+  },
+  {
+   "text": "Rebuilding fits a new curve, with the point count and degree you give, to the original. Start with 4 points: too few to follow the shape, the deviation is about 3 mm, far past the 0.5 mm tolerance. Add them one at a time: at 8 points the deviation is back within tolerance.",
+   "file": "02-3c4e9ad4.en.mp3",
+   "duration": 19.48
+  },
+  {
+   "text": "Within tolerance, are more points better? The deviation keeps falling, but the curve gains spare freedom and starts following the errors in the traced points. At 30 points the deviation is about 0.1 mm, yet the comb wobbles again, with a string of inflections.",
+   "file": "03-dc959d44.en.mp3",
+   "duration": 17.13
+  },
+  {
+   "text": "A good curve is within tolerance, with the fewest points and no extra inflections. Coming down from 30 points, degree 3 is right at 8; at 7 the deviation is over. Keep those 7 points at degree 5, and it is back within tolerance.",
+   "file": "04-4b54bcfc.en.mp3",
+   "duration": 15.73
+  },
+  {
+   "text": "The other way is to give only a tolerance and let the software choose the point count. Set it from the data's accuracy: these traced points are off by about 0.3 mm. At 0.5 mm, 8 points do; tighten it to 0.1 mm and it takes 30, and the curve is tracing the noise again.",
+   "file": "05-8d4c69cc.en.mp3",
+   "duration": 21.17
+  }
+ ]
+}

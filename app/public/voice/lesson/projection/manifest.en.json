@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Drawings use orthographic projection: parallel lines strike a plane at right angles and flatten the part into a picture. GB uses first angle: the outline lands on the faces behind, below and to the right of the part.",
+   "file": "01-db465fd0.en.mp3",
+   "duration": 13.22
+  },
+  {
+   "text": "Hidden outlines are thin dashed lines, visible ones thick solid lines. From the front, the base hides its through hole, so the front view shows two vertical dashed lines; only the top view looks down it and draws a circle.",
+   "file": "02-0f414a24.en.mp3",
+   "duration": 14.2
+  },
+  {
+   "text": "The three faces don't fit on one sheet, so the box is unfolded: the front view stays, the other two swing 90° about the edges they share with it. In first angle, the top view lands below the front view, the left view to its right.",
+   "file": "03-c7e5a1cd.en.mp3",
+   "duration": 13.57
+  },
+  {
+   "text": "Unfolded, front and top have their lengths aligned, front and left their heights level, top and left their widths equal. Move the hole right: the front and top views change together, the left view doesn't.",
+   "file": "04-55368690.en.mp3",
+   "duration": 12.23
+  },
+  {
+   "text": "The American ASME standards use third angle: the top view goes above the front view, the right view to its right. Each view is the same, only placed differently, so the sheet carries a projection symbol to tell them apart.",
+   "file": "05-c5269496.en.mp3",
+   "duration": 13.96
+  },
+  {
+   "text": "Given a drawing, read the projection symbol first, then find the top view: below the front view in first angle, above it in third. Then check it: it lines up with the front view, and the hole is a circle.",
+   "file": "06-8691254a.en.mp3",
+   "duration": 12.75
+  }
+ ]
+}

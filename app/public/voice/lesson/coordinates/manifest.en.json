@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Every part has its own coordinate system: an origin and three perpendicular axes, X red, Y green, Z blue. The right-hand rule decides which way Z points: thumb along X, index finger along Y, and your middle finger points along Z.",
+   "file": "01-ac719bdf.en.mp3",
+   "duration": 16.86
+  },
+  {
+   "text": "Looking at 3D takes three moves: orbit turns around a center, pan moves that center, zoom goes closer or farther. The camera moves, the part doesn't. Move the center far off and then orbit, and the part swings out of view; bring the center back onto the part.",
+   "file": "02-1e95930b.en.mp3",
+   "duration": 17.54
+  },
+  {
+   "text": "The view cube pins down the common directions: six straight-on views, front, back, left, right, top and bottom, plus isometric. A view is named for where you stand: the right view looks back from the plus X side, straight at every face that points plus X.",
+   "file": "03-fde2b874.en.mp3",
+   "duration": 18.21
+  },
+  {
+   "text": "The part has a blind hole you can't see from isometric. Each straight-on view faces one set of faces pointing the same way, so try them in turn: not in the front view, not in the top view; the left view faces the minus X side, and there it is.",
+   "file": "04-77909bed.en.mp3",
+   "duration": 15.61
+  },
+  {
+   "text": "Which axis counts as up depends on the software: Onshape, Fusion and NX are Z-up by default, SOLIDWORKS is Y-up. Switch to Y-up: the part stays put, the axes turn 90°, and the horizontal Top plane changes from XY to XZ.",
+   "file": "05-af620ef9.en.mp3",
+   "duration": 15.87
+  },
+  {
+   "text": "Bring a part from a Z-up package into a Y-up one as it is: the numbers don't change, but the +Z that pointed up now points to the front, so the part lies down. Pick the up axis when you import, or turn it 90° about X, and it stands up again.",
+   "file": "06-bb688f56.en.mp3",
+   "duration": 16.61
+  }
+ ]
+}

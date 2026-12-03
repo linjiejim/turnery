@@ -1,0 +1,45 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Draw six oval sections along the handle: almost round at the bottom, so it sits on the charger whichever way it faces; wide and flat in the grip, so the moment you hold it you know which way the bristles face; and at the thumb the front bulges out a little more, leaving room for the button. Change the section and the feel changes, which works better than adding a pattern to the surface.",
+   "file": "01-f423927d.en.mp3",
+   "duration": 21.73
+  },
+  {
+   "text": "Loft the six sections into one smooth solid. The sides are a single continuous surface from bottom to top with no seam, so there's no edge to feel in the hand.",
+   "file": "02-9841350d.en.mp3",
+   "duration": 10.52
+  },
+  {
+   "text": "Round the bottom edge with R4. The fillet comes before the shell, so the shell offsets it into a concentric inner fillet and the wall at the bottom corner is as thick as the sides.",
+   "file": "03-d5635561.en.mp3",
+   "duration": 12.33
+  },
+  {
+   "text": "Cut straight across the thumb bulge to get a flat for the button. A flat makes the button easy to find and press, and it makes the edge of the overmold a curve on a plane, which is easy to tool. The cut only reaches z ≥ 80: the grip below is fatter and mustn't be shaved off with it, and the cut sits where the flat's top and bottom ends die out on the curved surface by themselves, with no step.",
+   "file": "04-e9d2807d.en.mp3",
+   "duration": 24.31
+  },
+  {
+   "text": "Shell it with the top face open. The motor, battery and circuit board are built as one chassis that slides in from the top, and a seal ring and a top cap close it. The handle itself is a cup open only at the top, with no seam at the bottom or along the sides.",
+   "file": "05-b8a7d26d.en.mp3",
+   "duration": 17.82
+  },
+  {
+   "text": "At the button on the front and over the grip at the back, cut a shallow pocket that follows the outer surface; in the second shot TPE fills it, flush with the hard plastic. The pocket's edge is a vertical step all the way round: the mold clamps on the hard plastic just outside it, so the TPE can't flow out, and the TPE's edge is thick enough not to peel up.",
+   "file": "06-31b2030b.en.mp3",
+   "duration": 21.56
+  },
+  {
+   "text": "Drill a hole in the middle of the button's overmold area, through the hard wall that's left. The TPE covers the hole completely, so the button is a TPE membrane and your finger presses the switch underneath through it. From outside there's no hole to see, and water can't get in. The hole's edge stays 2 mm from the pocket's edge: a sealing land where the TPE bonds to the hard plastic.",
+   "file": "07-4216a8c5.en.mp3",
+   "duration": 23.39
+  },
+  {
+   "text": "Cut a recess in the bottom that sits over the charger's post; the coil wraps around the recess and charges inductively through the plastic, so the handle needs no metal contacts. The recess reaches into the handle, so first grow a cup inside the cavity, then cut the recess inside the cup: the cup's wall and top are one wall thickness too, and the handle stays sealed.",
+   "file": "08-4ab4cab6.en.mp3",
+   "duration": 20.97
+  }
+ ]
+}

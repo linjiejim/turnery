@@ -65,7 +65,7 @@ def build(p, r):
 
 ## 配音和英文
 
-- 拆解也有配音：零件每个特征的 `why`、装配里每个零件的 `note` 各一段。改了文字、重新烘焙后，在 `app/` 里跑 `python3 scripts/voice/build.py teardown <id>`，`src/tests/unit/voice.test.ts` 会检查每段对得上。生成配音要维护者的 MiniMax key，外部贡献者不需要：从 fork 提的 PR 里只是警告，合并前由维护者重新生成。
+- 拆解也有配音：零件每个特征的 `why`、装配里每个零件的 `note` 各一段。改了文字、重新烘焙后，在 `app/` 里跑 `python3 scripts/voice/build.py teardown <id>`，改了英文（`teardown-text.ts`）再加跑 `--lang en`，`src/tests/unit/voice.test.ts` 会检查每段对得上。生成配音要维护者的 MiniMax key，外部贡献者不需要：从 fork 提的 PR 里只是警告，合并前由维护者重新生成。
 - 英文页面的文字在 `app/src/content/en/teardown-text.ts`：特征的标题、为什么、摘要、参数名和失败说明，装配的零件名和说明。烘焙出新的文字要在这里补上英文，`src/tests/unit/i18n-teardowns.test.ts` 会对着每个烘焙结果检查。
 
 ## 面状态怎么判定

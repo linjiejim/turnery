@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "The bright band on the top face is the reflection of a long softbox above and behind. Roughness is how uneven the surface is at a microscopic scale. The smoother it is, the crisper the reflection, like a mirror. The rougher it is, the more the light spreads, until the reflection is a broad, soft glow.",
+   "file": "01-86c7787a.en.mp3",
+   "duration": 21.29
+  },
+  {
+   "text": "Metalness sets the highlight's color. In non-metals such as plastic and paint, the color is in the diffuse light underneath, and the highlight on the surface is white. Metals have no diffuse light, and the highlight itself carries the color. Real materials are almost always metalness 0 or 1.",
+   "file": "02-625c4181.en.mp3",
+   "duration": 18.41
+  },
+  {
+   "text": "Gloss, matte and texture on a molded part are all copies of the mold steel's surface. A mirror-polished mold gives gloss, a roughened one matte, and an etched pattern texture. Soft-touch doesn't come from the mold: it's a soft coating sprayed on, or a layer of soft rubber molded over.",
+   "file": "03-bc24de2f.en.mp3",
+   "duration": 17.63
+  },
+  {
+   "text": "Metal surfaces come from finishing. Anodizing grows a hard film out of the aluminum surface that can be dyed; steel can't do it. Brushing draws fine parallel lines, and the highlight stretches into a band at right angles to them. Paint is a colored base coat under a clear coat, and the aluminum flakes in metallic paint sparkle.",
+   "file": "04-a5923c9f.en.mp3",
+   "duration": 19.56
+  },
+  {
+   "text": "The top face is handled every day, so here come two fingerprints, a few fine scratches and a shallow dent. A glossy face is a mirror, and all of it shows. Dark matte fears fingerprints too: the oil film shines on it. Texture scatters the light, and small flaws blend in.",
+   "file": "05-f6c6e269.en.mp3",
+   "duration": 18.02
+  }
+ ]
+}

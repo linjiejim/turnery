@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Cut a surface through a point in different directions, and the cuts bend by different amounts. The most and least curved directions are at right angles: they are the principal directions, and their curvatures the principal curvatures. On a cylinder one is an arc and the other a straight line; on a saddle the two bend opposite ways.",
+   "file": "01-8f7ddb50.en.mp3",
+   "duration": 18.96
+  },
+  {
+   "text": "Multiply the two principal curvatures and you get the Gaussian curvature. A dome bends the same way in both directions: positive; a saddle bends both ways: negative. A cylinder looks curved, but it's straight along its axis, so its Gaussian curvature is 0.",
+   "file": "02-1cad44fc.en.mp3",
+   "duration": 16.5
+  },
+  {
+   "text": "Mean curvature is the average of the two principal curvatures: how much it bends, and which way. Its sign follows the normal: with the normal pointing in, a convex surface reads as concave. A saddle's two cancel to about 0, so read it together with the Gaussian map.",
+   "file": "03-596ba490.en.mp3",
+   "duration": 17.05
+  },
+  {
+   "text": "This gently domed panel hides a dent 0.3 mm deep, and in the shaded view you can hardly see it. Switch to mean curvature: with the colour range too wide, it still fades away; narrow the range, and it shows up as a patch of the opposite colour.",
+   "file": "04-1af78c56.en.mp3",
+   "duration": 14.64
+  },
+  {
+   "text": "A surface with zero Gaussian curvature everywhere is developable. Cylinders and cones are, and they unroll flat without stretching. A sphere isn't: pressed flat, its rim must stretch about 9%, and thin sheet tears or wrinkles.",
+   "file": "05-462cce4d.en.mp3",
+   "duration": 17.87
+  },
+  {
+   "text": "Draft analysis colours each point by the pull direction. With the parting line at the bottom, the band below the widest line tucks in: an undercut. Move the parting line up to the widest line and the undercut goes, but the vertical sides still lack draft; slope them a little, and there's enough draft everywhere.",
+   "file": "06-41d61e25.en.mp3",
+   "duration": 17.75
+  }
+ ]
+}

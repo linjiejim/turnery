@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A fillet replaces the sharp edge between two faces with a rounded face. You pick the edges first, then give a radius: here three edges share one radius and make one feature. Where the vertical edge meets the top edges, a blend face forms at the corner.",
+   "file": "01-cbea074b.en.mp3",
+   "duration": 16.4
+  },
+  {
+   "text": "A fillet uses up a strip as wide as its radius on each of the two faces it joins. Fillet the front and back long edges together, and the top face is only 30 mm wide: once the two strips add up to more than 30, the fillet doesn't fit and the feature fails.",
+   "file": "02-1427664c.en.mp3",
+   "duration": 16.86
+  },
+  {
+   "text": "A chamfer cuts the edge into a bevel, most often defined as distance × distance: how far it sets back on each of the two faces. Equal distances give a 45° bevel; with unequal ones, you have to know which distance is measured on which face.",
+   "file": "03-24c8b3b3.en.mp3",
+   "duration": 15.75
+  },
+  {
+   "text": "Only the front top edge is filleted; look at its profile on the left end, where the short lines are the surface normals. On the fillet they turn smoothly all the way round: it's tangent to its neighbors, which is called G1 continuity. On a chamfer they jump at two edges: the faces only meet, which is called G0.",
+   "file": "04-6f56fc8d.en.mp3",
+   "duration": 20.2
+  },
+  {
+   "text": "The hole should sit 12 mm from the front edge. Fillet first and dimension the hole from the fillet's tangent edge, and the hole moves whenever the fillet changes; delete the fillet, and the hole loses its reference and fails. Put the fillet last, reference the original edge, and changing the fillet leaves the hole alone.",
+   "file": "05-3a52ed8b.en.mp3",
+   "duration": 18.37
+  }
+ ]
+}

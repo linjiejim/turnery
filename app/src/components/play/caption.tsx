@@ -8,7 +8,7 @@ import type { Clip } from "./use-voice"
 /**
  * The step's words over the play bar, like subtitles (docs/specs/2026-11-30-lesson-playback.md → 字幕).
  * Playing with narration: the line being said, following the voice. Paused, stepping by hand, or with
- * nothing to follow (English has no voice yet): the step's words whole, to read; on a narrow screen
+ * nothing to follow (muted, or a clip not built yet): the step's words whole, to read; on a narrow screen
  * those go below the view instead (`followsVoice` tells the page when), where they don't cover it.
  */
 export function Caption({

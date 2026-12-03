@@ -1,0 +1,45 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "The keycap's base is an 18 × 18 square: the 19.05 pitch of a 1u key position, minus the gaps on either side.",
+   "file": "01-efc825fa.en.mp3",
+   "duration": 9.83
+  },
+  {
+   "text": "The top is drawn on a plane 8 mm above the base, a size smaller than the base. One sketch large, one small: the loft in the next step joins them.",
+   "file": "02-3f2b1925.en.mp3",
+   "duration": 10.42
+  },
+  {
+   "text": "The loft joins the base and the top with four sloped sides. The slope itself is a generous draft angle: when the keycap is ejected from the mold, its sides don't rub against the mold.",
+   "file": "03-f381607b.en.mp3",
+   "duration": 11.13
+  },
+  {
+   "text": "A large sphere cuts a shallow dish into the top, so your fingertip lands right in the middle. The dish's opening is fixed at Ø11; the larger the sphere's radius, the shallower the dish: R25 gives a depth of 0.6, R50 only 0.3.",
+   "file": "04-3db371cd.en.mp3",
+   "duration": 17.29
+  },
+  {
+   "text": "The shell opens from the bottom face, and the top wall is offset downward along with the spherical surface, so even under the dish the top wall is one even wall thickness. Uneven walls are the worst thing for a molded part: thick spots cool slowly, and the surface sinks into dimples.",
+   "file": "05-d1855771.en.mp3",
+   "duration": 17.92
+  },
+  {
+   "text": "The stem's section is a Ø5.5 circle minus a cross-shaped hole. The 4 × 1.17 cross matches the cross-shaped tip of an MX switch stem; a slight interference is enough to hold it tight.",
+   "file": "06-a010ef0f.en.mp3",
+   "duration": 12.99
+  },
+  {
+   "text": "The stem grows upward until it reaches the underside of the top wall. In CAD you'd usually pick the “up to next” end condition; here the height of the lowest point of that underside is computed, and the stem goes 0.3 further, into the top wall. The effect is the same, and the dimension is written out plainly.",
+   "file": "07-1a911a3f.en.mp3",
+   "duration": 19.32
+  },
+  {
+   "text": "Last, put a small fillet on the four edges of the top so they don't feel sharp. Because it's last, changing the dish or the wall thickness earlier won't touch it.",
+   "file": "08-1be3c5d9.en.mp3",
+   "duration": 8.69
+  }
+ ]
+}

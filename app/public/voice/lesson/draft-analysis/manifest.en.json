@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A molded part takes shape between two steel mold halves: the cavity forms the outside, the core forms the inside. Once it cools, the halves part along one straight line, the pull direction, and every face has to release along it.",
+   "file": "01-b6062ec1.en.mp3",
+   "duration": 14.04
+  },
+  {
+   "text": "Draft analysis colors every face by its angle to the pull direction. The side walls are vertical for now: they'd rub against the steel all the way out, so they show orange. The faces inside point down: that's negative draft, released by the core, and not an error.",
+   "file": "02-643c2335.en.mp3",
+   "duration": 17.36
+  },
+  {
+   "text": "Give the walls a slight taper, and the part breaks free of the steel the moment the mold opens: the outer walls narrow toward the top, the inside widens toward the opening. With zero draft, or draft the wrong way, the part gets scuffed or stuck in the mold.",
+   "file": "03-d807b7bb.en.mp3",
+   "duration": 15.96
+  },
+  {
+   "text": "Cosmetic faces are often textured, and the texture scrapes along the steel as the mold opens, so it needs more draft. 2° is plenty for a smooth face; switch to a light texture and the outer walls turn orange, until the draft reaches 3°.",
+   "file": "04-fb72a637.en.mp3",
+   "duration": 16.14
+  },
+  {
+   "text": "The line on the part where the two halves meet is the parting line. It has to run where positive draft meets negative draft: here, the outer edge of the rim. Put it higher, and the strip of outer wall below it belongs to the core: an undercut.",
+   "file": "05-05abf358.en.mp3",
+   "duration": 15.0
+  },
+  {
+   "text": "Cut a window in a side wall, and the steel filling it catches on the top edge going up, and on the bottom edge going down: neither half can release it. That's an undercut. A slide that backs out sideways first lets the mold open.",
+   "file": "06-8ebee7f8.en.mp3",
+   "duration": 12.86
+  },
+  {
+   "text": "Cut it open and look at the walls. Thick spots solidify last and shrink the most, pulling a dent into the surface: a sink mark. So the screw boss is hollow, its wall no more than 60% of the main wall, and strength comes from ribs, not thickness.",
+   "file": "07-8c0c8b98.en.mp3",
+   "duration": 15.38
+  }
+ ]
+}
