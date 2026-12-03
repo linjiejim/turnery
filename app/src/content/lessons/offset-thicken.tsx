@@ -36,11 +36,11 @@ function FoldHint({ s }: { s: OffsetState }) {
       {s.dir === "in"
         ? t(
             `失败：壁厚 ${d} mm 大于左肩最紧处的半径 ${R} mm。朝圆心偏移，半径成了 ${R} − ${d}，小于 0：内表面在那里折回来、自己交叉，加厚做不出来。`,
-            `Failed: the ${d} mm wall is more than the ${R} mm radius at the tightest point of the left shoulder. Towards the centre the radius becomes ${R} − ${d}, below 0: the inside folds back and crosses itself there, and the thicken can't be built.`,
+            `Failed: the ${d} mm wall is more than the ${R} mm radius at the tightest point of the left shoulder. Towards the center the radius becomes ${R} − ${d}, below 0: the inside folds back and crosses itself there, and the thicken can't be built.`,
           )
         : t(
             `失败：壁厚 ${d} mm 大于凹槽的半径 ${R} mm。凹槽的圆心在外面，向外偏移正朝着它，半径成了负数，偏出来的面自己交叉。`,
-            `Failed: the ${d} mm wall is more than the groove's ${R} mm radius. The groove's centre is outside, so an outward offset heads straight for it, the radius goes negative, and the offset crosses itself.`,
+            `Failed: the ${d} mm wall is more than the groove's ${R} mm radius. The groove's center is outside, so an outward offset heads straight for it, the radius goes negative, and the offset crosses itself.`,
           )}
     </Hint>
   )
@@ -172,7 +172,7 @@ const STEPS: StepDef<OffsetState, OffsetScene>[] = [
     label: t("曲率半径", "Radius"),
     say: t(
       "圆弧朝圆心那边偏移，半径就少一个壁厚；背着圆心偏，半径变大。所以要看偏移那一侧最小的半径。左肩前端只有 1.5 mm，壁厚加到 2.5 mm，那里就打结了。",
-      "Offset an arc towards its centre and its radius shrinks by the wall; away from the centre, it grows. So watch the smallest radius on the side you offset to. The left shoulder is only 1.5 mm at the front: at a 2.5 mm wall, it ties a knot.",
+      "Offset an arc towards its center and its radius shrinks by the wall; away from the center, it grows. So watch the smallest radius on the side you offset to. The left shoulder is only 1.5 mm at the front: at a 2.5 mm wall, it ties a knot.",
     ),
     // 「壁厚加到 2.5 mm」 starts about three quarters in (by the clip).
     show: ({ c, at }) => at(0.77, () => c.thickenTo(2.5)),
@@ -188,9 +188,9 @@ const STEPS: StepDef<OffsetState, OffsetScene>[] = [
         <p>剖面上标出了每段圆弧的半径，灰色的是背着圆心的弧，偏多少都没事。向内偏时左肩最紧，而且越往前越紧。直线和平面的曲率是 0，偏多远都不会打结。</p>
       </>,
       <>
-        <p>As formulas: towards the centre, the radius becomes R − d; away from it, R + d. When R − d drops below 0, the points travel past the centre along their normals and the offset runs backwards.</p>
+        <p>As formulas: towards the center, the radius becomes R − d; away from it, R + d. When R − d drops below 0, the points travel past the center along their normals and the offset runs backwards.</p>
         <p>
-          The section is labelled with every arc's radius; the grey ones curve away from the offset and never mind how far it goes. Offsetting inward, the left shoulder is the tightest, and tighter still towards
+          The section is labeled with every arc's radius; the gray ones curve away from the offset and never mind how far it goes. Offsetting inward, the left shoulder is the tightest, and tighter still towards
           the front. Lines and planes have zero curvature: they never knot, however far you offset.
         </p>
       </>,
@@ -206,7 +206,7 @@ const STEPS: StepDef<OffsetState, OffsetScene>[] = [
         answer={1}
         explain={t(
           "R − d 成了负数：点沿法向走过了圆心，偏移曲线倒着走了一段，和两边交叉成一个小环。曲面偏移出来的面会自己穿过自己。",
-          "R − d has gone negative: the points travel past the centre along their normals, so the offset runs backwards for a stretch and crosses the curve on either side, making a small loop. The offset surface passes through itself.",
+          "R − d has gone negative: the points travel past the center along their normals, so the offset runs backwards for a stretch and crosses the curve on either side, making a small loop. The offset surface passes through itself.",
         )}
         onReveal={() => c.thickenTo(2.5, 900, true)}
       />
@@ -217,7 +217,7 @@ const STEPS: StepDef<OffsetState, OffsetScene>[] = [
     label: t("自交", "Self-intersection"),
     say: t(
       "放大左肩看：内侧曲线走过了圆心，掉头和自己交叉，绕出一个小环，形状像燕尾。肩部越往后越松，把剖面往后挪，到半径大过壁厚的地方，环就没了。",
-      "Close up on the left shoulder: past the centre, the inside curve turns back and crosses itself, a small loop shaped like a swallowtail. The shoulder loosens towards the back: slide the section back to where the radius beats the wall, and the loop is gone.",
+      "Close up on the left shoulder: past the center, the inside curve turns back and crosses itself, a small loop shaped like a swallowtail. The shoulder loosens towards the back: slide the section back to where the radius beats the wall, and the loop is gone.",
     ),
     // 「把剖面往后挪」 two thirds in; the loop goes during 「到半径大过壁厚的地方」 (by the clip).
     show: ({ c, at }) => at(0.68, () => c.cutTo(CLEAN_CUT, 3000)),
@@ -244,7 +244,7 @@ const STEPS: StepDef<OffsetState, OffsetScene>[] = [
     label: t("偏移方向", "Direction"),
     say: t(
       "同样 3 mm 的壁，向内在左肩打结；换成向外，情况反过来。凸的肩部背着圆心偏，半径变大，没事。中间凹槽半径 5 mm，圆心在外面，壁厚一过 5 mm，凹槽就打结。",
-      "With the same 3 mm wall, inward knots at the left shoulder; switch to outward and it turns around. The convex shoulders offset away from their centres and grow: fine. The 5 mm groove in the middle has its centre outside, and past a 5 mm wall it knots.",
+      "With the same 3 mm wall, inward knots at the left shoulder; switch to outward and it turns around. The convex shoulders offset away from their centers and grow: fine. The 5 mm groove in the middle has its center outside, and past a 5 mm wall it knots.",
     ),
     show: ({ c, at }) => {
       // 「换成向外」 a fifth in, 「壁厚一过 5 mm」 at four fifths (by the clip).
@@ -265,7 +265,7 @@ const STEPS: StepDef<OffsetState, OffsetScene>[] = [
       </>,
       <>
         <p>
-          There is only one rule: on the side you offset towards (the side the centre of curvature is on), the smallest radius of curvature must be larger than the offset distance. Inward, watch the convex
+          There is only one rule: on the side you offset towards (the side the center of curvature is on), the smallest radius of curvature must be larger than the offset distance. Inward, watch the convex
           fillets; outward, the concave spots.
         </p>
         <p>
@@ -357,10 +357,10 @@ const STEPS: StepDef<OffsetState, OffsetScene>[] = [
       </>,
       <>
         <p>1. Make the outside shoulder radius larger. The look gets softer, so agree it with the designer.</p>
-        <p>2. Make the wall thinner, if the structure and the moulding or printing process allow it.</p>
+        <p>2. Make the wall thinner, if the structure and the molding or printing process allow it.</p>
         <p>
           3. Build the inside on its own: offset the main faces without their fillets, then give the inside its own small fillet. Inside and outside are no longer concentric and the corner gets a little
-          thicker (about 2.9 mm at the front corner for a 2.5 mm wall), but the solid is valid. Moulded parts want an even wall, so measure how much thicker it gets.
+          thicker (about 2.9 mm at the front corner for a 2.5 mm wall), but the solid is valid. Molded parts want an even wall, so measure how much thicker it gets.
         </p>
         <p>Loosening the thicken tolerance until the command goes through isn't a fix: the self-intersecting surface stays in the model, and the fillets, draft and drawings after it will suffer.</p>
       </>,
@@ -426,7 +426,7 @@ const lesson: LessonDef<OffsetState, OffsetScene> = {
       "修法：外侧半径做大、壁厚减薄，或内表面单独构建；动手前先用最小半径分析查一遍",
     ],
     [
-      "An offset moves every point the same distance along its normal; offset towards the centre of curvature and the radius becomes R − d",
+      "An offset moves every point the same distance along its normal; offset towards the center of curvature and the radius becomes R − d",
       "The smallest radius on the side you offset towards must exceed the offset distance, or the offset intersects itself; failed shells fail for the same reason",
       "Fixes: a larger radius outside, a thinner wall, or an inside built on its own. Check with a minimum-radius analysis before you start",
     ],

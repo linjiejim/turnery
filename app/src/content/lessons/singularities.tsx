@@ -218,7 +218,7 @@ const STEPS: StepDef<SingState, SingScene>[] = [
       </>,
       <>
         <p>The bundle of lines on top is the normal each meridian brings into the pole. They don't coincide, so the point has no single tangent plane. Zebra stripes show reflections, reflections follow the normal, and where the normals scatter the stripes twist together.</p>
-        <p>Trimming only draws a boundary on the surface; underneath is still the whole four-sided patch, and the grey is the part trimmed away. The isoparms run parallel and never converge, so the normal and curvature are defined everywhere.</p>
+        <p>Trimming only draws a boundary on the surface; underneath is still the whole four-sided patch, and the gray is the part trimmed away. The isoparms run parallel and never converge, so the normal and curvature are defined everywhere.</p>
       </>,
     ),
     task: { label: t("想自己试：在斑马纹下，两种顶面都看一遍", "If you like: look at both tops with zebra stripes"), done: (s) => s.zebraPole && s.zebraQuad },
@@ -353,7 +353,7 @@ const STEPS: StepDef<SingState, SingScene>[] = [
           An offset moves every point of a surface the same distance along its normal. An ordinary point has one normal and lands on one point; the degenerate point has many, each meridian pushes it somewhere
           else, and that edge of the offset no longer shrinks to a point.
         </p>
-        <p>Shell and thicken are offsets underneath, and the ball centre of a constant-radius fillet lies on the offsets of the two faces. That's why these features fail most often near a singular point.</p>
+        <p>Shell and thicken are offsets underneath, and the ball center of a constant-radius fillet lies on the offsets of the two faces. That's why these features fail most often near a singular point.</p>
       </>,
     ),
     task: { label: t("想自己试：换成三块四边面，再看偏移面合不合得上", "If you like: switch to three four-sided patches and see whether the offset closes"), done: (s) => s.offsetClosed },
@@ -390,7 +390,7 @@ const STEPS: StepDef<SingState, SingScene>[] = [
           The middle, where three patches meet, is a special point too: three edges meet there, just like a SubD star point, and it's usually only G1. But each patch is a regular four-sided surface, which is far
           easier to control than a degenerate point.
         </p>
-        <p>The trimmed way: underneath is one whole four-sided patch, the grey is what's trimmed away, and the three edges are only trim boundaries; the isoparms still run parallel and never converge.</p>
+        <p>The trimmed way: underneath is one whole four-sided patch, the gray is what's trimmed away, and the three edges are only trim boundaries; the isoparms still run parallel and never converge.</p>
       </>,
     ),
     task: { label: t("想自己试：三种角片来回切，比一比等参线和偏移", "If you like: switch between the three corners and compare the isoparms and the offset"), done: (s) => s.seenSplit && s.seenTrim },
@@ -426,10 +426,10 @@ const IDEA: Idea = byLocale(
       "Check the singular points with isoparms and zebra stripes before you offset, shell or fillet",
     ],
     prompt:
-      "Build a rounded-square domed lid. On the Top plane XY (Z up), draw the outline: a 60×60 rounded square, symmetric about the origin, its sides and corners one smooth curve, between a square and a circle. The side wall is vertical, from Z = 0; the top is a dome, highest at the centre at Z = 28, coming down to Z of about 11 to 15 at the outline (lower at the corners, higher at the middle of each side), smooth everywhere. Make the top one four-sided patch laid over the whole outline and trimmed by it; don't loft meridians into the centre and collapse them to a pole. Then remove the bottom face and shell the whole thing 2 mm inward. When done, tell me how many edges the top surface has and whether any has length 0, then cut a section through the centre of the top and check for gaps or self-intersections there after the shell.",
+      "Build a rounded-square domed lid. On the Top plane XY (Z up), draw the outline: a 60×60 rounded square, symmetric about the origin, its sides and corners one smooth curve, between a square and a circle. The side wall is vertical, from Z = 0; the top is a dome, highest at the center at Z = 28, coming down to Z of about 11 to 15 at the outline (lower at the corners, higher at the middle of each side), smooth everywhere. Make the top one four-sided patch laid over the whole outline and trimmed by it; don't loft meridians into the center and collapse them to a pole. Then remove the bottom face and shell the whole thing 2 mm inward. When done, tell me how many edges the top surface has and whether any has length 0, then cut a section through the center of the top and check for gaps or self-intersections there after the shell.",
     check: [
-      "Is the top a trimmed four-sided patch? Ask how many edges it has and whether any is a degenerate edge of length 0; turn on the isoparms and see whether the meridians crowd into one point at the centre",
-      "Poles are only safe on the axis of a revolved shape: if a shape that isn't revolved collapses to a pole, look at the centre with zebra stripes for a knot or a point",
+      "Is the top a trimmed four-sided patch? Ask how many edges it has and whether any is a degenerate edge of length 0; turn on the isoparms and see whether the meridians crowd into one point at the center",
+      "Poles are only safe on the axis of a revolved shape: if a shape that isn't revolved collapses to a pole, look at the center with zebra stripes for a knot or a point",
       "The flaw is in the surface's structure, not the display quality: a finer display mesh isn't a fix, and a fillet on the singular point to hide it is one of the things most likely to fail",
       "Where three rounded edges meet: is the corner three four-sided patches, or one larger four-sided patch trimmed? A three-sided patch with a degenerate point, or a little hole left open, doesn't make a good closed solid",
       "After an offset or a shell, cut through the singular points: any gaps or self-intersections, and is the wall even?",
@@ -458,7 +458,7 @@ const lesson: LessonDef<SingState, SingScene> = {
   ),
   next: {
     to: "/learn/lesson/subd-modeling",
-    label: t("SubD 推拉造型与转 NURBS", "SubD push-pull modelling and conversion to NURBS"),
+    label: t("SubD 推拉造型与转 NURBS", "SubD push-pull modeling and conversion to NURBS"),
     text: t("SubD 里的星形点是另一种特殊点：转成 NURBS 后，它们周围同样要小心。", "Star points in SubD are another kind of special point, and after conversion to NURBS they need the same care."),
   },
   overlay: ({ s }) => (

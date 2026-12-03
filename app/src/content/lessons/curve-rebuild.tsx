@@ -191,7 +191,7 @@ const STEPS: StepDef<RebuildState, RebuildScene>[] = [
     label: t("曲率梳", "Comb"),
     say: t(
       "这条曲线照着样件描了 46 个点，每个点都有零点几毫米的误差。曲线穿过了每一个点，肉眼看着很顺。打开曲率梳，梳齿来回换边 30 次，也就是 30 个拐点，设计里本来一个都没有。",
-      "This curve was traced from a sample part: 46 points, each a few tenths of a millimetre off. It passes through every one of them and looks smooth to the eye. Turn on the curvature comb: the teeth switch sides 30 times, 30 inflections the design never had.",
+      "This curve was traced from a sample part: 46 points, each a few tenths of a millimeter off. It passes through every one of them and looks smooth to the eye. Turn on the curvature comb: the teeth switch sides 30 times, 30 inflections the design never had.",
     ),
     // 「打开曲率梳」 is said about halfway.
     show: ({ c, at }) => at(0.5, () => c.revealComb()),
@@ -304,7 +304,7 @@ const STEPS: StepDef<RebuildState, RebuildScene>[] = [
         answer={1}
         explain={t(
           "点越多，曲线越能贴住原始数据，包括里面的误差。偏差降到了零点一毫米左右，代价是一串拐点：这就是「点越多越抖」。",
-          "The more points, the more closely the curve can follow the original data, errors and all. The deviation falls to about a tenth of a millimetre, at the price of a string of inflections: more points, more wiggles.",
+          "The more points, the more closely the curve can follow the original data, errors and all. The deviation falls to about a tenth of a millimeter, at the price of a string of inflections: more points, more wiggles.",
         )}
         onReveal={() => c.setCount(WIGGLY)}
       />

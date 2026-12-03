@@ -629,7 +629,7 @@ Z up, millimeters. Selectors become build123d filters by meaning; “made by a f
     "",
     "",
     "def on_face(face, flat, offset=0):",
-    '    """Sketch plane on a face: `flat` when the face is parallel to the datum; an inclined face gets its own (origin at its centre, x level, y up the slope)."""',
+    '    """Sketch plane on a face: `flat` when the face is parallel to the datum; an inclined face gets its own (origin at its center, x level, y up the slope)."""',
     "    n = face.normal_at()",
     "    if abs(n.dot(flat.z_dir)) > 0.9999:",
     "        return flat",

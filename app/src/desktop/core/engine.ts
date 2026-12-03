@@ -220,7 +220,7 @@ const WINDOW_OK = new Set(["undo", "redo"])
 
 const fail = (text: string): CommandResult => ({ ok: false, text: `✗ ${text}` })
 /** The person cancelled loading the part this needed (or opened another): not an error of the command. */
-const cancelled = (): CommandResult => ({ ...fail(ta("用户取消了加载。", "The user cancelled loading.")), cancelled: true })
+const cancelled = (): CommandResult => ({ ...fail(ta("用户取消了加载。", "The user canceled loading.")), cancelled: true })
 const clip = (s: string, n = 30) => (s.length > n ? `${s.slice(0, n)}…` : s)
 /** A count in English: "1 note", "2 notes". */
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -234,7 +234,7 @@ const kindWord = (path: string) => (isAssembly(path) ? ta("装配", "assembly") 
 const issuesText = (issues: { path: PropertyKey[]; message: string }[]) => issues.map((i) => `${i.path.join(".") || ta("（根）", "(root)")} ${i.message}`).join(ta("；", "; "))
 const shadowWarning = (names: string[]) => ta(`⚠ 参数 ${names.join("、")} 在共享参数文件里也有，以共享的为准`, `⚠ Parameters ${names.join(", ")} are also in the shared parameter file: the shared values win`)
 /** doc.error after a build threw (cleared by the next build that works), in either language. */
-const CANCELLED = ["已取消加载", "Loading was cancelled"]
+const CANCELLED = ["已取消加载", "Loading was canceled"]
 const LOAD_FAILED = ["加载失败：", "Failed to load: ", ...CANCELLED]
 
 export function partName(path: string) {
@@ -1889,7 +1889,7 @@ export class Engine {
     } catch (e) {
       doc.error =
         e instanceof BuildStopped
-          ? ta("已取消加载。再打开这个零件会接着加载。", "Loading was cancelled. Open the part again to carry on.")
+          ? ta("已取消加载。再打开这个零件会接着加载。", "Loading was canceled. Open the part again to carry on.")
           : ta(`加载失败：${(e as Error)?.message ?? e}`, `Failed to load: ${(e as Error)?.message ?? e}`)
       throw e
     } finally {

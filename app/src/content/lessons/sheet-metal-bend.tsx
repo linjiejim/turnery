@@ -140,7 +140,7 @@ const STEPS: StepDef<SheetState, SheetScene>[] = [
           <Hint tone="warning">
             {t(
               `开裂：R ${fmt(s.R)} 小于料厚 ${fmt(s.T)}，外侧伸长太多。把 R 加大到至少 ${fmt(s.T)}。这是经验值：软钢、软铝大致如此，硬的材料要更大。`,
-              `Cracked: R ${fmt(s.R)} is under the ${fmt(s.T)} thickness, and the outside stretches too far. Make R at least ${fmt(s.T)}. That's a rule of thumb: roughly right for mild steel and soft aluminium, more for harder materials.`,
+              `Cracked: R ${fmt(s.R)} is under the ${fmt(s.T)} thickness, and the outside stretches too far. Make R at least ${fmt(s.T)}. That's a rule of thumb: roughly right for mild steel and soft aluminum, more for harder materials.`,
             )}
           </Hint>
         )}
@@ -209,7 +209,7 @@ const STEPS: StepDef<SheetState, SheetScene>[] = [
       </>,
       <>
         <p>The neutral axis has radius R + K·T and turns through θ degrees, so its arc length is the formula above. a and b measure the two straight legs, up to the bend tangent lines.</p>
-        <p>A K that's a little off moves the flat length by only tenths of a millimetre, but sheet metal tolerances are about that tight. So use your supplier's measured K rather than a casual 0.5.</p>
+        <p>A K that's a little off moves the flat length by only tenths of a millimeter, but sheet metal tolerances are about that tight. So use your supplier's measured K rather than a casual 0.5.</p>
       </>,
     ),
     task: { label: t("想自己试：把 K 调到 0.5，看展开长怎么变", "If you like: set K to 0.5 and see how the flat length changes"), done: (s) => s.kHigh },
@@ -443,11 +443,11 @@ const IDEA: Idea = byLocale(
       "Unfold it: check the flat length and export the flat pattern for laser cutting",
     ],
     prompt:
-      "Build a sheet metal L bracket: thickness 1.5, inside bend radius 2, K-factor 0.4, bent 90°. The base plate is 70 wide, with a straight length of 40 from its edge to where the bend starts. The middle 40 of that edge is bent up into a flange with a straight length of 25. Cut a relief at each end of the flange, 1.5 wide, running 2.25 past where the bend starts. Put a Ø6 through hole on the base plate's centre line, its edge 10 from where the bend starts. Use sheet metal features; if sheet metal isn't supported, approximate it with a constant-thickness profile extruded, with an inside fillet of R2 and an outside fillet of R3.5 at the bend. When you're done, tell me the flat length worked out along the neutral axis, and if sheet metal is supported, export the flat pattern.",
+      "Build a sheet metal L bracket: thickness 1.5, inside bend radius 2, K-factor 0.4, bent 90°. The base plate is 70 wide, with a straight length of 40 from its edge to where the bend starts. The middle 40 of that edge is bent up into a flange with a straight length of 25. Cut a relief at each end of the flange, 1.5 wide, running 2.25 past where the bend starts. Put a Ø6 through hole on the base plate's center line, its edge 10 from where the bend starts. Use sheet metal features; if sheet metal isn't supported, approximate it with a constant-thickness profile extruded, with an inside fillet of R2 and an outside fillet of R3.5 at the bend. When you're done, tell me the flat length worked out along the neutral axis, and if sheet metal is supported, export the flat pattern.",
     check: [
       "The flat length: have it name the K-factor and formula it used, and check it yourself with BA = π × (R + K × T) × θ / 180. This one is 69.08; along the inside arc it would be 68.14, along the outside 70.50, and both are wrong",
       "The K-factor is the distance from the neutral axis to the inside surface divided by the thickness, at most 0.5; taking it for the springback angle or R/T means it's mixed up",
-      "Is it really one thickness throughout? Approximated by an extrude, the R2 inside fillet and the R3.5 outside fillet must share a centre; with any other outside fillet, the bend isn't the same thickness",
+      "Is it really one thickness throughout? Approximated by an extrude, the R2 inside fillet and the R3.5 outside fillet must share a center; with any other outside fillet, the bend isn't the same thickness",
       "The flange covers only part of the edge: are there reliefs at both ends? Without them the ends tear or bulge",
       "Inside radius no less than the thickness, straight flange no shorter than 4 times the thickness, holes far enough from the bend (4T, or 2.5T + R): all rules of thumb, so go by your supplier's DFM report before ordering",
     ],

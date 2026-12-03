@@ -208,7 +208,7 @@ const STEPS: StepDef<TrimState, TrimStitchScene>[] = [
       </>,
       <>
         <p>
-          Joining doesn&apos;t change the geometry; it only records that two edges are one. So the tolerance is set before you model and kept throughout; Rhino&apos;s millimetre templates usually use 0.001 mm or 0.01
+          Joining doesn&apos;t change the geometry; it only records that two edges are one. So the tolerance is set before you model and kept throughout; Rhino&apos;s millimeter templates usually use 0.001 mm or 0.01
           mm.
         </p>
         <p>
@@ -450,7 +450,7 @@ const STEPS: StepDef<TrimState, TrimStitchScene>[] = [
             <Hint tone="warning">
               {t(
                 `失败：公差 ${fmtTol(s.tol)} mm 比左壁那 ${LEFT_OFF} mm 的偏差还小，左壁的几条边又成了外露边缘。组合出来是开放的多重曲面，没有体积。组合要用建模时定的公差。`,
-                `Failed: a ${fmtTol(s.tol)} mm tolerance is smaller than the left wall's ${LEFT_OFF} mm offset, so the left wall's edges are naked again. The join gives an open polysurface with no volume. Join at the tolerance you modelled at.`,
+                `Failed: a ${fmtTol(s.tol)} mm tolerance is smaller than the left wall's ${LEFT_OFF} mm offset, so the left wall's edges are naked again. The join gives an open polysurface with no volume. Join at the tolerance you modeled at.`,
               )}
             </Hint>
           )}
@@ -516,7 +516,7 @@ const STEPS: StepDef<TrimState, TrimStitchScene>[] = [
       </>,
       <>
         <p>Closed or not depends only on naked edges. The edge a split adds has a face on both sides; after a trim, the edge around the cut has a face on one side only.</p>
-        <p>Splits are used to mark out colours, materials or button areas. If you really want a hole, fill it afterwards with a patch or a filled surface, or cut the solid with a boolean.</p>
+        <p>Splits are used to mark out colors, materials or button areas. If you really want a hole, fill it afterwards with a patch or a filled surface, or cut the solid with a boolean.</p>
       </>,
     ),
     task: { label: t("想自己试：分割和修剪都试一次", "If you like: try both split and trim"), done: (s) => s.triedSplit && s.triedCutTrim },
@@ -554,9 +554,9 @@ const IDEA: Idea = byLocale(
   {
     order: [
       "Show the naked edges first, and find each gap, overlap and opening",
-      "Set the join tolerance before modelling (0.01 mm here) and keep it",
-      "Too short: extend it through the neighbouring surface, then trim it with that surface",
-      "Too long: trim it with the neighbouring surface, keeping the side you want",
+      "Set the join tolerance before modeling (0.01 mm here) and keep it",
+      "Too short: extend it through the neighboring surface, then trim it with that surface",
+      "Too long: trim it with the neighboring surface, keeping the side you want",
       "Nearly there: match the edge over; where surfaces meet at a corner, position (G0) is all it needs",
       "Cap the planar opening, then join everything into a solid: no naked edges, and a volume",
       "To mark out an area, split; don't trim",
@@ -590,7 +590,7 @@ const lesson: LessonDef<TrimState, TrimStitchScene> = {
     ],
     [
       "A closed solid has no naked edges: show them, then find each gap, overlap and opening",
-      "The tolerance only absorbs tiny errors and is set before modelling; raising it just hides gaps, and they cause trouble downstream",
+      "The tolerance only absorbs tiny errors and is set before modeling; raising it just hides gaps, and they cause trouble downstream",
       "Too short: extend and trim; too long: trim; nearly there: match; planar hole: cap. Split keeps both pieces; trim leaves a hole",
     ],
   ),

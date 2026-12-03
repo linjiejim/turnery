@@ -141,7 +141,7 @@ const card: CardDef = {
     ),
     caption: t(
       "按两把尺子给方法定位。越往上越接近真实行为，越往右越能回答「有多少」。灰色的一类本卡不展开。",
-      "Each method placed on two scales. The higher, the closer to real behavior; qualitative methods on the left answer “why”, quantitative ones on the right answer “how many”. The grey group isn't covered in this card.",
+      "Each method placed on two scales. The higher, the closer to real behavior; qualitative methods on the left answer “why”, quantitative ones on the right answer “how many”. The gray group isn't covered in this card.",
     ),
     after: 0,
   },

@@ -119,7 +119,7 @@ export function partsFor(d: Design): PartSpec[] {
     name: t("前壳", "Front housing"),
     material: d.mono ? "PP" : "PC + TPE",
     plastic: true,
-    how: d.mono ? t("整件 PP，握持纹理直接做在模具上", "All PP, with the grip texture moulded in") : t("PC 上包了一圈 TPE 软胶，分不开", "TPE overmoulded on PC: they can't be separated"),
+    how: d.mono ? t("整件 PP，握持纹理直接做在模具上", "All PP, with the grip texture molded in") : t("PC 上包了一圈 TPE 软胶，分不开", "TPE overmolded on PC: they can't be separated"),
     tools: [],
     fasteners: [],
     glued: 0,

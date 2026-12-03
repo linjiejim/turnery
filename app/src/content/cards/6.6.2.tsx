@@ -77,8 +77,8 @@ const card: CardDef = {
         </>,
         <>
           <p>
-            CCC is China Compulsory Certification. A product on the catalogue must be certified by a certification body designated by CNCA, China's certification authority, and carry the mark before it can leave the factory, be sold or be
-            imported. The catalogue is organized by product category, such as household appliances, electronics and children's products.
+            CCC is China Compulsory Certification. A product on the catalog must be certified by a certification body designated by CNCA, China's certification authority, and carry the mark before it can leave the factory, be sold or be
+            imported. The catalog is organized by product category, such as household appliances, electronics and children's products.
           </p>
           <p>
             CE is the EU market's marking, required only for product categories whose EU laws call for it, such as toys, electrical equipment and machinery. The manufacturer is responsible: assess the product against the applicable laws,
@@ -247,7 +247,7 @@ const card: CardDef = {
             <br />
             CE
           </>,
-          "Needed only for products in the catalogue or in scope of the laws",
+          "Needed only for products in the catalog or in scope of the laws",
           "Rating plate, label position, manual",
         ],
       ],
@@ -268,7 +268,7 @@ const card: CardDef = {
     [
       "Confirm the product category and target markets first, then list the laws and standards that apply; method standards say how to test, product standards how much to withstand",
       "Drops: IEC 60068-2-31; water and dust: the IP code of IEC 60529; children's products: the small-parts rule. They decide wall thickness, sealing and part sizes",
-      "CCC is China's compulsory certification for catalogued products; CE is the manufacturer's statement of EU conformity; standards change, so check they're current",
+      "CCC is China's compulsory certification for cataloged products; CE is the manufacturer's statement of EU conformity; standards change, so check they're current",
     ],
   ),
   sources: [

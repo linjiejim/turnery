@@ -152,7 +152,7 @@ function StarControls(ctx: Ctx) {
         <Hint tone="warning">
           {t(
             `失败：拱顶一个四边面切成了两个三角面，多出 ${more} 个星形点：对角线两端变成 5 价，两个三角面细分后，中心各是一个 3 价点。它们正在拱顶的高光上，斑马纹在那里扭。把它改回四边面；非要有，就挪到底下、拐角这些不显眼的地方。`,
-            `Failed: a quad on the arch's top was cut into two triangles, giving ${more} more star points: the diagonal's two ends become valence 5, and once subdivided, each triangle's centre is a valence-3 point. They sit right in the highlight on top, and the zebra stripes twist there. Make it a quad again; if one has to stay, move it underneath or into a corner, out of sight.`,
+            `Failed: a quad on the arch's top was cut into two triangles, giving ${more} more star points: the diagonal's two ends become valence 5, and once subdivided, each triangle's center is a valence-3 point. They sit right in the highlight on top, and the zebra stripes twist there. Make it a quad again; if one has to stay, move it underneath or into a corner, out of sight.`,
           )}
         </Hint>
       )}
@@ -160,7 +160,7 @@ function StarControls(ctx: Ctx) {
         <Hint tone="warning">
           {t(
             `失败：拱顶两个四边面并成了一个六边面，多出 ${more} 个星形点：删掉的那条边两端变成 3 价，六边面细分后，中心是一个 6 价点。它们正在拱顶的高光上，斑马纹在那里扭。把它切回四边面。`,
-            `Failed: two quads on the arch's top were merged into one hexagon, giving ${more} more star points: the removed edge's two ends become valence 3, and once subdivided, the hexagon's centre is a valence-6 point. They sit right in the highlight on top, and the zebra stripes twist there. Cut it back into quads.`,
+            `Failed: two quads on the arch's top were merged into one hexagon, giving ${more} more star points: the removed edge's two ends become valence 3, and once subdivided, the hexagon's center is a valence-6 point. They sit right in the highlight on top, and the zebra stripes twist there. Cut it back into quads.`,
           )}
         </Hint>
       )}
@@ -214,7 +214,7 @@ const STEPS: StepDef<SubdState, SubdScene>[] = [
         <p>所以 SubD 不精确到尺寸：极限曲面比控制笼小一圈，形状靠推拉控制笼来定。要精确的尺寸、孔和配合，转成 NURBS 以后再做。</p>
       </>,
       <>
-        <p>Subdivision follows the Catmull–Clark rules: each new point is a weighted average of its neighbours. In regular regions, where every vertex has four edges, the limit surface is exactly a bicubic B-spline surface, curvature-continuous.</p>
+        <p>Subdivision follows the Catmull–Clark rules: each new point is a weighted average of its neighbors. In regular regions, where every vertex has four edges, the limit surface is exactly a bicubic B-spline surface, curvature-continuous.</p>
         <p>
           That&apos;s why SubD isn&apos;t dimensionally exact: the limit surface comes out a size smaller than the cage, and you shape it by pushing and pulling the cage. Exact sizes, holes and fits come
           after converting to NURBS.
@@ -345,7 +345,7 @@ const STEPS: StepDef<SubdState, SubdScene>[] = [
           This handle&apos;s star points are at its corners, under the arch and on its feet, none on the most visible part, the top.
         </p>
         <p>
-          Subdivide a triangle or an n-gon once and its centre becomes a vertex of valence 3 or n: another star point. When modelling, put star points in gentle, inconspicuous areas, away from
+          Subdivide a triangle or an n-gon once and its center becomes a vertex of valence 3 or n: another star point. When modeling, put star points in gentle, inconspicuous areas, away from
           highlights and from places that will be filleted or split.
         </p>
       </>,
@@ -432,10 +432,10 @@ const IDEA: Idea = byLocale(
       "Convert to a NURBS solid, check the patches touching star points first, then add fillets, shells and drawings",
     ],
     prompt:
-      "Model an arched handle in SubD: Z up, both feet on the Top plane (XY), the length along X, symmetric about the YZ plane. Start the cage from a 16 × 16 × 14 mm block centred at X = −20; extrude its top face up 16 mm, then extrude the +X-facing side face at the top in three segments of 12, 12 and 16 mm; finally extrude the bottom face at the far end down 14 mm, back to XY. The arch's cage is 16 mm thick: if you push a face in later, don't push it past the face opposite. Quads only in the cage: no triangles or n-gons. Crease the edges round both feet so they are flat. Keep the star points at the corners, under the arch and on the feet, none on the arch's top. Subdivide 3 levels, then convert to a NURBS solid. When you're done, tell me how many faces the cage has, how many star points there are and where, and how many NURBS patches touch a star point; show me the zebra stripes and measure the overall size.",
+      "Model an arched handle in SubD: Z up, both feet on the Top plane (XY), the length along X, symmetric about the YZ plane. Start the cage from a 16 × 16 × 14 mm block centered at X = −20; extrude its top face up 16 mm, then extrude the +X-facing side face at the top in three segments of 12, 12 and 16 mm; finally extrude the bottom face at the far end down 14 mm, back to XY. The arch's cage is 16 mm thick: if you push a face in later, don't push it past the face opposite. Quads only in the cage: no triangles or n-gons. Crease the edges round both feet so they are flat. Keep the star points at the corners, under the arch and on the feet, none on the arch's top. Subdivide 3 levels, then convert to a NURBS solid. When you're done, tell me how many faces the cage has, how many star points there are and where, and how many NURBS patches touch a star point; show me the zebra stripes and measure the overall size.",
     check: [
       "Was it made by pushing and pulling a cage: a few dozen quads setting the form, subdivision doing the smoothing? Not a sketch extruded and filleted",
-      "Count the star points and see where they are: vertices that aren't valence 4, plus the centres of triangles and n-gons. They belong at the corners and under the arch, somewhere gentle and out of sight, not in the highlight on top",
+      "Count the star points and see where they are: vertices that aren't valence 4, plus the centers of triangles and n-gons. They belong at the corners and under the arch, somewhere gentle and out of sight, not in the highlight on top",
       "Orbit under zebra stripes: smooth stripes over the top. Where they twist or crease, look for a triangle, an n-gon or a star point there",
       "Are the edges that must be crisp held? Do the feet have creases or support loops, and do they sit flat? Points on a crease aren't star points",
       "Has anything pushed through itself? Press the arch's top further than its thickness and the cage and the surface cross themselves, and it won't become a solid",

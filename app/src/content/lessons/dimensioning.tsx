@@ -394,7 +394,7 @@ const STEPS: StepDef<DimState, DimensioningScene>[] = [
           Every dimension is ±{TOL}. The strip below draws each feature's worst-case error relative to the left end face, {MAG}× larger; the worst case is every dimension erring the same way.
         </p>
         <p>
-          In a chain, each dimension only ties two neighbouring features: neighbours are close to right, and the farther from the start, the worse it gets. Baseline dimensioning is the other way round: each feature is
+          In a chain, each dimension only ties two neighboring features: neighbors are close to right, and the farther from the start, the worse it gets. Baseline dimensioning is the other way round: each feature is
           accurate relative to the datum, but the distance between two features is a difference, and its error is the sum of two.
         </p>
         <p>So first ask which dimension matters for assembly. If the holes must line up with two pins on another part, give the hole spacing directly; don't leave it to be worked out from others.</p>

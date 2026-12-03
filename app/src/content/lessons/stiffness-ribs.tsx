@@ -531,13 +531,13 @@ const IDEA: Idea = byLocale(
       "Still not enough? Add more ribs, at least 2 walls apart",
     ],
     prompt:
-      "Build a molded ABS panel: 160×80 on the XY plane, the origin at the center of the top face, the top facing +Z, a 2 wall (toward −Z). In use it rests on supports at x = ±75 and is pressed toward −Z in the middle, so the ribs run along X, with the span. On the back (−Z) add 3 ribs with center lines at y = −36, 0 and 36, from x = −69 to 69; 6 tall (3 times the wall), 1 thick at the root (50 % of the wall), 1° of draft on both faces so the tip narrows. Make the wall, rib height, rib thickness, draft and rib count parameters, with the height and thickness written as the wall times a ratio. Don't thicken the plate, and no ribs across. When it's built, measure the root thickness, tip thickness and height of a rib, and the gap between two neighbours.",
+      "Build a molded ABS panel: 160×80 on the XY plane, the origin at the center of the top face, the top facing +Z, a 2 wall (toward −Z). In use it rests on supports at x = ±75 and is pressed toward −Z in the middle, so the ribs run along X, with the span. On the back (−Z) add 3 ribs with center lines at y = −36, 0 and 36, from x = −69 to 69; 6 tall (3 times the wall), 1 thick at the root (50 % of the wall), 1° of draft on both faces so the tip narrows. Make the wall, rib height, rib thickness, draft and rib count parameters, with the height and thickness written as the wall times a ratio. Don't thicken the plate, and no ribs across. When it's built, measure the root thickness, tip thickness and height of a rib, and the gap between two neighbors.",
     check: [
       "Rib direction: do they run along X, with the span? Ribs across add no stiffness this way, only mass",
       "Is the rib thickness a share of the wall? 50 % is 1, not 2 like the plate; over 60 % and the front sinks",
       "Is any rib taller than 3 walls (6 here)? For stiffness, add ribs rather than making one taller and thicker",
       "Do the ribs have draft, and which way? The tip should be narrower than the root; measure what's left (about 0.79 here)",
-      "Is the gap between neighbouring ribs at least 2 walls (4 here)?",
+      "Is the gap between neighboring ribs at least 2 walls (4 here)?",
       "Was the plate thickened on the side? 2 to 3 is about 3.4 times stiffer, but 50 % heavier and slower to cool",
     ],
   },
@@ -558,7 +558,7 @@ const lesson: LessonDef<RibState, StiffnessScene> = {
     ],
     [
       "Bending stiffness goes with E·I, and a plate's I = b·t³/12: double the wall and it is 8 times stiffer for twice the mass",
-      "Ribs put material far from the neutral axis, buying a lot of stiffness for little material; run them with the bending, and favour height over thickness",
+      "Ribs put material far from the neutral axis, buying a lot of stiffness for little material; run them with the bending, and favor height over thickness",
       "Molded ribs: about 40–60 % of the wall thick, usually no taller than 3 walls, drafted, at least 2 walls apart",
     ],
   ),

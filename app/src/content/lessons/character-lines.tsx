@@ -106,7 +106,7 @@ const STEPS: StepDef<LineState, LineScene>[] = [
       </>,
       <>
         <p>The fold across a washing machine's front panel and the wheel-arch line on a car body are character lines too. This panel has a dark paint finish, with a long strip lamp in front of it parallel to the line, so its reflection on the surface is a line as well.</p>
-        <p>Without a crease the normal changes slowly over the large surface, and the highlight is a broad band; with the crease, the change of normal is packed into a few millimetres, and the highlight gathers onto the line.</p>
+        <p>Without a crease the normal changes slowly over the large surface, and the highlight is a broad band; with the crease, the change of normal is packed into a few millimeters, and the highlight gathers onto the line.</p>
       </>,
     ),
     task: { label: t("可以自己把灯管上下移动 25° 以上，看高光怎么走", "If you like, move the lamp up or down by 25° or more and watch the highlight travel"), done: (s) => s.lightSpan !== null && s.lightSpan[1] - s.lightSpan[0] >= 25 },
@@ -147,7 +147,7 @@ const STEPS: StepDef<LineState, LineScene>[] = [
       </>,
       <>
         <p>Hard (G0): the normal turns through the whole crease angle at once on the line, with no directions in between; the faces on either side point differently, one bright, one dark.</p>
-        <p>Soft: the crease is a small round (R6 here), and the normal turns continuously through the whole angle within a few millimetres, so some point always faces just right to reflect the lamp into your eye.</p>
+        <p>Soft: the crease is a small round (R6 here), and the normal turns continuously through the whole angle within a few millimeters, so some point always faces just right to reflect the lamp into your eye.</p>
         <p>Fading: the highlight on the line thins with the crease angle, and at some point leaves the line, sliding onto the surface or vanishing. Step 5 looks at it closely.</p>
       </>,
     ),
@@ -345,7 +345,7 @@ const STEPS: StepDef<LineState, LineScene>[] = [
     label: t("视角检查", "Views"),
     say: t(
       "看车的人会走动，视线忽高忽低，灯光也在变。特征线把法向的变化挤在几毫米里，换个角度，线上照样有高光；大面上的高光却跟着视角跑。检查特征线，要多换几个视角和灯光。",
-      "People looking at a car move about, their eyes higher and lower, and the light changes. A character line packs the change of normal into a few millimetres, so from another angle it still has its highlight, while highlights on the big surfaces wander with the view. Check a character line from several views and lights.",
+      "People looking at a car move about, their eyes higher and lower, and the light changes. A character line packs the change of normal into a few millimeters, so from another angle it still has its highlight, while highlights on the big surfaces wander with the view. Check a character line from several views and lights.",
     ),
     // From higher, from lower, then back: the line keeps its light, the ceiling lamp's highlight on the face moves.
     show: ({ c, at }) => {
@@ -464,7 +464,7 @@ const lesson: LessonDef<LineState, LineScene> = {
   next: {
     to: "/learn/lesson/proportion-scale",
     label: t("比例、体块与尺度", "Proportion, massing and scale"),
-    text: t("从线回到整体：主次体块、视觉重心，以及放到真实尺寸下看。", "From lines back to the whole: primary and secondary masses, the visual centre of mass, and judging at real size."),
+    text: t("从线回到整体：主次体块、视觉重心，以及放到真实尺寸下看。", "From lines back to the whole: primary and secondary masses, the visual center of mass, and judging at real size."),
   },
   overlay: ({ s }) => (
     <div className="pointer-events-none absolute left-3 top-3 flex gap-2">

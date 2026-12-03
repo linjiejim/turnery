@@ -1,4 +1,4 @@
-Turnery 课程内容许可 · Content licence
+Turnery 课程内容许可 · Content license
 
 Copyright (c) 2026 linjiejim
 
@@ -6,8 +6,8 @@ Copyright (c) 2026 linjiejim
 代码按 MIT 许可发布，见 LICENSE。第三方组件见 THIRD_PARTY.md。
 
 The teaching content in this repository is licensed under the Creative
-Commons Attribution 4.0 International licence (CC BY 4.0). The code is under
-the MIT licence (see LICENSE). Third-party components: see THIRD_PARTY.md.
+Commons Attribution 4.0 International license (CC BY 4.0). The code is under
+the MIT license (see LICENSE). Third-party components: see THIRD_PARTY.md.
 
 许可协议正文 · Legal code
   https://creativecommons.org/licenses/by/4.0/legalcode
@@ -78,7 +78,7 @@ the code is MIT and the prose written for learners is CC BY 4.0.
   内容来自 Turnery（linjiejim），https://turnery.linjiejim.com ，
   按 CC BY 4.0 许可使用，有删改。
 
-When you reuse or adapt the text, credit the source, name the licence and
+When you reuse or adapt the text, credit the source, name the license and
 say whether you changed it, e.g.:
 
   From Turnery by linjiejim, https://turnery.linjiejim.com,
@@ -94,7 +94,7 @@ say whether you changed it, e.g.:
 - 文中提到的软件名称（SOLIDWORKS、Fusion、Onshape、Creo、NX、Rhino、
   FreeCAD 等）是各自所有者的商标。
 
-- Third-party components, fonts and libraries keep their own licences (see
+- Third-party components, fonts and libraries keep their own licenses (see
   THIRD_PARTY.md).
 - Quoted standards and excerpts from external sources remain with their
   authors and are used as short citations with the sources given.

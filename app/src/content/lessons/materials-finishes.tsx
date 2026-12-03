@@ -203,7 +203,7 @@ const STEPS: StepDef<FinishState, FinishScene>[] = [
       </>,
       <>
         <p>
-          Whether a surface is glossy shows in how crisp its reflection is and how sharp the reflection's edges are, not in how bright it is. So review a finish in a room with softboxes: in an even grey
+          Whether a surface is glossy shows in how crisp its reflection is and how sharp the reflection's edges are, not in how bright it is. So review a finish in a room with softboxes: in an even gray
           surround, differences in roughness don't show.
         </p>
         <p>
@@ -440,8 +440,8 @@ const STEPS: StepDef<FinishState, FinishScene>[] = [
                 value={s.tone}
                 onValueChange={(v: Tone) => c.setTone(v)}
                 options={[
-                  { value: "dark", label: t("深灰", "Dark grey") },
-                  { value: "mid", label: t("中灰", "Mid grey") },
+                  { value: "dark", label: t("深灰", "Dark gray") },
+                  { value: "mid", label: t("中灰", "Mid gray") },
                 ]}
               />
             </div>
@@ -525,7 +525,7 @@ const IDEA: Idea = byLocale(
       "In renders, use metalness 0 or 1 and a roughness that fits the surface; look at the reflections under softboxes, and look again at the handled faces with fingerprints and scratches",
     ],
     prompt:
-      "Build the housing of a small handheld product (like a power bank) as a solid, Z up. On the Top plane (XY), sketch a rectangle symmetric about the origin, 110 long along X and 64 wide along Y, with R16 corners, and extrude it 20 toward +Z. Round the top edge all round with R6 and the bottom edge with R1.5. Make the length, width, height and the three radii parameters. Set the appearance to dark grey, matte. Also write a CMF note: injection-molded PC/ABS in dark grey; the top and sides are held in the hand, so give them a fine leather grain etched into the mold, no gloss; for renders, metalness 0 and roughness about 0.6 (a rule of thumb). When you're done, measure the overall size and send me a screenshot from above at an angle.",
+      "Build the housing of a small handheld product (like a power bank) as a solid, Z up. On the Top plane (XY), sketch a rectangle symmetric about the origin, 110 long along X and 64 wide along Y, with R16 corners, and extrude it 20 toward +Z. Round the top edge all round with R6 and the bottom edge with R1.5. Make the length, width, height and the three radii parameters. Set the appearance to dark gray, matte. Also write a CMF note: injection-molded PC/ABS in dark gray; the top and sides are held in the hand, so give them a fine leather grain etched into the mold, no gloss; for renders, metalness 0 and roughness about 0.6 (a rule of thumb). When you're done, measure the overall size and send me a screenshot from above at an angle.",
     check: [
       "Is it 110×64×20 with R16 corners and an R6 top edge? Have it measured, don't go by a screenshot",
       "Do the material and process go together? “Anodized stainless steel” is wrong: anodizing is for aluminum (and titanium and magnesium alloys); stainless steel is usually colored with a PVD coating or paint",

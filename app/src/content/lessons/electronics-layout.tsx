@@ -339,7 +339,7 @@ const STEPS: StepDef<ElecState, ElectronicsLayoutScene>[] = [
       </>,
       <>
         <p>Espressif's hardware design guidelines for its modules ask for at least 15 mm of clearance from metal all round an on-board antenna, and that still applies once it's inside the housing. A pouch cell's foil, the USB shell and metal screws all count.</p>
-        <p>A pouch cell looks wrapped in plastic, but the laminate has an aluminium foil layer. Metal too close to the antenna blocks it and detunes it, and both range and signal strength suffer.</p>
+        <p>A pouch cell looks wrapped in plastic, but the laminate has an aluminum foil layer. Metal too close to the antenna blocks it and detunes it, and both range and signal strength suffer.</p>
       </>,
     ),
     task: { label: t("自己拖电池上的圆点，把它挪出天线净空区", "Drag the dot on the battery yourself, out of the antenna keep-out"), done: (s) => s.battMoved && battOk(s.batt) },
@@ -450,7 +450,7 @@ const STEPS: StepDef<ElecState, ElectronicsLayoutScene>[] = [
         <p>插到底时，包胶差不多要贴到插座口。要么把插座顶到外表面，让包胶不用进墙；要么让开孔放得进包胶。</p>
       </>,
       <>
-        <p>A USB-C plug is a 6.65 mm long metal shell with a moulded plastic body behind it, the overmold. The USB-IF specification only limits the overmold's maximum size, and cables vary within it, so size the opening for the biggest.</p>
+        <p>A USB-C plug is a 6.65 mm long metal shell with a molded plastic body behind it, the overmold. The USB-IF specification only limits the overmold's maximum size, and cables vary within it, so size the opening for the biggest.</p>
         <p>Fully plugged in, the overmold comes almost up to the receptacle's mouth. Either bring the receptacle out to the surface, so the overmold needn't enter the wall, or make the opening big enough for the overmold.</p>
       </>,
     ),
@@ -519,7 +519,7 @@ const STEPS: StepDef<ElecState, ElectronicsLayoutScene>[] = [
     ),
     note: t(
       "这里的各项公差是示意值，真实数值看板厂、贴片厂和模厂的能力。插头本身（金属头 ±0.03 mm）由插座导正，这里不计。",
-      "The tolerances here are illustrative; real values come from your board house, assembler and moulder. The plug itself (shell ±0.03 mm) is centred by the receptacle and isn't counted.",
+      "The tolerances here are illustrative; real values come from your board house, assembler and molder. The plug itself (shell ±0.03 mm) is centered by the receptacle and isn't counted.",
     ),
     noteTitle: t("示意数值", "Illustrative numbers"),
   },

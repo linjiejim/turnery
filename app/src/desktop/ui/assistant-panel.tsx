@@ -541,7 +541,7 @@ function PermissionRow({ id, card, live }: { id: string; card: PermissionCard; l
         </div>
       ) : (
         <p className="mt-1 text-caption text-faint-foreground">
-          {chosen ? t(`你选了：${choiceLabel(chosen.label)}`, `You chose: ${chosen.label}`) : t("没有回答，已取消", "Not answered; cancelled")}
+          {chosen ? t(`你选了：${choiceLabel(chosen.label)}`, `You chose: ${chosen.label}`) : t("没有回答，已取消", "Not answered; canceled")}
         </p>
       )}
     </div>

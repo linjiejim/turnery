@@ -364,8 +364,8 @@ const STEPS: StepDef<MatchState, SurfaceMatchingScene>[] = [
       </>,
       <>
         <p>
-          Some change at the seam is unavoidable: row 0 has to move onto A&apos;s edge. What matters is the half away from the seam, which should keep B&apos;s own shape. The colours show how far B
-          moved from its own shape; the translucent grey is B before matching.
+          Some change at the seam is unavoidable: row 0 has to move onto A&apos;s edge. What matters is the half away from the seam, which should keep B&apos;s own shape. The colors show how far B
+          moved from its own shape; the translucent gray is B before matching.
         </p>
         <p>Adding isoparms (inserting knots) near the seam works like raising the degree: more rows beside the seam, so the three the match takes are packed close to it.</p>
       </>,

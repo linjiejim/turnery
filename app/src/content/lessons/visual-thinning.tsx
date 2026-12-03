@@ -121,11 +121,11 @@ function ShellColour({ s, c }: { s: ThinState; c: ThinScene }) {
       <span className="text-small font-medium">{t("下壳", "Lower shell")}</span>
       <Segmented
         size="sm"
-        aria-label={t("下壳颜色", "Lower shell colour")}
+        aria-label={t("下壳颜色", "Lower shell color")}
         value={s.dark ? "dark" : "light"}
         onValueChange={(v) => c.setShape({ dark: v === "dark" })}
         options={[
-          { value: "light", label: t("同色", "Same colour") },
+          { value: "light", label: t("同色", "Same color") },
           { value: "dark", label: t("深色", "Dark") },
         ]}
       />
@@ -206,7 +206,7 @@ const STEPS: StepDef<ThinState, ThinScene>[] = [
           Someone seated at the desk has their eyes about 450 mm above the desktop and about 600 mm in front of the product's front edge (estimated from typical seated eye heights and desk heights), looking down at
           about 36°. Standing at a counter, the eyes are higher, looking down at about 52°, and the side looks only about 22 mm.
         </p>
-        <p>“How thick it looks” measures this: from the edge of the top down to the lowest point of the outline, as a height in the picture, converted to millimetres at the distance of the front edge.</p>
+        <p>“How thick it looks” measures this: from the edge of the top down to the lowest point of the outline, as a height in the picture, converted to millimeters at the distance of the front edge.</p>
       </>,
     ),
     task: { label: t("想自己试：三个视点都看一遍", "If you like: look from all three eye points"), done: (s) => s.seenViews.length >= 3 },
@@ -239,7 +239,7 @@ const STEPS: StepDef<ThinState, ThinScene>[] = [
                   )
                 : t(
                     "颜色和分型线不改形状，轮廓的读数就不动，变的只是亮面有多高。",
-                    "Colour and the parting line don't change the shape, so the outline reading doesn't move; only the height of the bright band changes.",
+                    "Color and the parting line don't change the shape, so the outline reading doesn't move; only the height of the bright band changes.",
                   )}
             </Hint>
           )}
@@ -252,7 +252,7 @@ const STEPS: StepDef<ThinState, ThinScene>[] = [
         <p>顶边做 R12 大圆角，轮廓也只薄了不到 1 mm，原因在第 4 步。</p>
       </>,
       <>
-        <p>The outline is set by the shape. Colour and the parting line don't change the shape; they only change which part of the side is bright. The “bright band” is the part of the side that faces you, catches the overhead light and is in the light colour.</p>
+        <p>The outline is set by the shape. Color and the parting line don't change the shape; they only change which part of the side is bright. The “bright band” is the part of the side that faces you, catches the overhead light and is in the light color.</p>
         <p>A large R12 round on the top edge also takes less than 1 mm off the outline; step 4 shows why.</p>
       </>,
     ),
@@ -267,7 +267,7 @@ const STEPS: StepDef<ThinState, ThinScene>[] = [
         answer={0}
         explain={t(
           "收进去的下壳朝下、背着光，从上往下看又被压扁，轮廓少了约 7 mm。深色和分型线根本不改轮廓；R12 圆角只有上半段读作顶面，轮廓只薄了不到 1 mm。",
-          "The tucked lower shell faces down, away from the light, and is squashed when seen from above: the outline loses about 7 mm. Colour and the parting line don't change the outline at all; on an R12 round only the upper half reads as top, so the outline gets less than 1 mm thinner.",
+          "The tucked lower shell faces down, away from the light, and is squashed when seen from above: the outline loses about 7 mm. Color and the parting line don't change the outline at all; on an R12 round only the upper half reads as top, so the outline gets less than 1 mm thinner.",
         )}
         onReveal={() => c.setPreset("tuck")}
       />
@@ -387,7 +387,7 @@ const STEPS: StepDef<ThinState, ThinScene>[] = [
           <span className="text-small font-medium">{t("桌面", "Desk")}</span>
           <Segmented
             size="sm"
-            aria-label={t("桌面颜色", "Desk colour")}
+            aria-label={t("桌面颜色", "Desk color")}
             value={s.darkTable ? "dark" : "light"}
             onValueChange={(v) => c.setDarkTable(v === "dark")}
             options={[
@@ -409,7 +409,7 @@ const STEPS: StepDef<ThinState, ThinScene>[] = [
     ),
     body: byLocale(
       <p>轮廓只有改形状才会变。深色下壳是在形状之外，再减掉一段亮面；它要和背景、阴影连成一片才「消失」，而桌面是什么颜色，由用户决定。</p>,
-      <p>Only a change of shape moves the outline. A dark lower shell takes some bright band off on top of that; it only “disappears” when it merges with the background and the shadow, and the colour of the desk is the user's choice.</p>,
+      <p>Only a change of shape moves the outline. A dark lower shell takes some bright band off on top of that; it only “disappears” when it merges with the background and the shadow, and the color of the desk is the user's choice.</p>,
     ),
     task: {
       label: t("想自己试：下壳改深色，浅色和深色桌面都换一下", "If you like: make the lower shell dark, and switch between a light and a dark desk"),
@@ -447,8 +447,8 @@ const STEPS: StepDef<ThinState, ThinScene>[] = [
         <p>上下壳不同色时，颜色的分界就在分型线上：分型线离开转折处，侧面就是一深一浅两条带。</p>
       </>,
       <>
-        <p>On the crease, three things become one line: the gap between the shells, the light/shadow boundary, and the colour boundary (when the shells differ in colour).</p>
-        <p>When the shells differ in colour, the colour changes at the parting line: lift it off the crease, and the side becomes a dark band and a light one.</p>
+        <p>On the crease, three things become one line: the gap between the shells, the light/shadow boundary, and the color boundary (when the shells differ in color).</p>
+        <p>When the shells differ in color, the color changes at the parting line: lift it off the crease, and the side becomes a dark band and a light one.</p>
       </>,
     ),
     extra: ({ s, c }) => (

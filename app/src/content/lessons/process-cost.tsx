@@ -43,8 +43,8 @@ const HOW: Record<ProcId, string> = {
   sla: t("光把液态树脂逐层固化，零件倒挂在平台上长出来", "Light cures liquid resin layer by layer; the part hangs from the platform"),
   sls: t("激光把尼龙粉逐层烧结，零件埋在粉里，不用支撑", "A laser sinters nylon powder layer by layer; the part sits in powder, no supports"),
   cnc: t("刀具从整块料里铣掉不要的部分", "A cutter mills away everything that isn't the part"),
-  urethane: t("先做一个母模，翻出硅胶模，再把聚氨酯浇进去", "Make a master, cast a silicone mould around it, then pour polyurethane in"),
-  injection: t("熔融塑料高压注进钢模，冷却后开模顶出", "Molten plastic is injected into a steel mould, cooled, then ejected"),
+  urethane: t("先做一个母模，翻出硅胶模，再把聚氨酯浇进去", "Make a master, cast a silicone mold around it, then pour polyurethane in"),
+  injection: t("熔融塑料高压注进钢模，冷却后开模顶出", "Molten plastic is injected into a steel mold, cooled, then ejected"),
   sheet: t("激光切出平板展开料，再折弯成形", "A flat blank is laser cut, then bent to shape"),
 }
 
@@ -193,7 +193,7 @@ function Assumptions({ s, c }: { s: CostState; c: ProcessScene }) {
       {big && (
         <ParamSlider
           className="px-0"
-          label={t("模具费（千元）", "Mould cost (¥ thousand)")}
+          label={t("模具费（千元）", "Mold cost (¥ thousand)")}
           unit=""
           value={a.tool / 1000}
           min={RANGES.toolBig.min / 1000}
@@ -203,10 +203,10 @@ function Assumptions({ s, c }: { s: CostState; c: ProcessScene }) {
         />
       )}
       {tooling && !big && (
-        <ParamSlider className="px-0" label={t("每副硅胶模", "Each silicone mould")} unit="¥" value={a.tool} min={RANGES.tool.min} max={RANGES.tool.max} step={RANGES.tool.step} onChange={(v) => c.setAssume(s.proc, { tool: v })} />
+        <ParamSlider className="px-0" label={t("每副硅胶模", "Each silicone mold")} unit="¥" value={a.tool} min={RANGES.tool.min} max={RANGES.tool.max} step={RANGES.tool.step} onChange={(v) => c.setAssume(s.proc, { tool: v })} />
       )}
-      {s.proc === "urethane" && <ParamSlider className="px-0" label={t("每副硅胶模能浇的件数", "Castings per silicone mould")} unit={t("件", "pcs")} value={a.life} min={RANGES.life.min} max={RANGES.life.max} step={RANGES.life.step} onChange={(v) => c.setAssume(s.proc, { life: v })} />}
-      <ParamSlider className="px-0" label={t("每件费用（材料、机时、人工）", "Per-part cost (material, machine time, labour)")} unit="¥" value={a.part} min={RANGES.part.min} max={RANGES.part.max} step={RANGES.part.step} onChange={(v) => c.setAssume(s.proc, { part: v })} />
+      {s.proc === "urethane" && <ParamSlider className="px-0" label={t("每副硅胶模能浇的件数", "Castings per silicone mold")} unit={t("件", "pcs")} value={a.life} min={RANGES.life.min} max={RANGES.life.max} step={RANGES.life.step} onChange={(v) => c.setAssume(s.proc, { life: v })} />}
+      <ParamSlider className="px-0" label={t("每件费用（材料、机时、人工）", "Per-part cost (material, machine time, labor)")} unit="¥" value={a.part} min={RANGES.part.min} max={RANGES.part.max} step={RANGES.part.step} onChange={(v) => c.setAssume(s.proc, { part: v })} />
       <Button size="sm" variant="ghost" onClick={() => c.resetAssume()}>
         <RotateCcw />
         {t("恢复默认假设", "Reset assumptions")}
@@ -235,11 +235,11 @@ function TroubleHint({ s }: { s: CostState }) {
         {tr.need === "feel"
           ? t(
               `${zr(name)}这类打印只能用各自的线材、树脂或粉末，做出来的手感不像量产件。要像量产的 ABS：复模的聚氨酯能仿，注塑和 CNC 用的就是量产材料。`,
-              `Printing like ${name} only uses its own filament, resin or powder, so the part doesn't feel like production. To feel like production ABS: casting's polyurethane imitates it, and moulding and CNC use production materials.`,
+              `Printing like ${name} only uses its own filament, resin or powder, so the part doesn't feel like production. To feel like production ABS: casting's polyurethane imitates it, and molding and CNC use production materials.`,
             )
           : t(
               "注塑要先开模，几周起，两周内交不了货。打印一两天，复模首批大约一到两周。",
-              "Injection moulding needs its mould made first, several weeks, so it can't deliver within two weeks. Printing takes a day or two, first castings about one to two weeks.",
+              "Injection molding needs its mold made first, several weeks, so it can't deliver within two weeks. Printing takes a day or two, first castings about one to two weeks.",
             )}
       </Hint>
     )
@@ -257,7 +257,7 @@ function TroubleHint({ s }: { s: CostState }) {
           )
         : t(
             `${zr(name)}每件的材料、机时和人工就要 ${yuan(a.part)}，数量再多也摊不掉；${zr(best)}这时每件只要 ${yuan(unitCost(s.assume[tr.best], s.q))}。数量大，就选每件费用低的。`,
-            `${name} needs ${yuan(a.part)} of material, machine time and labour for every part, and no quantity spreads that away; ${best} costs ${yuan(unitCost(s.assume[tr.best], s.q))} each here. For many parts, pick a low per-part cost.`,
+            `${name} needs ${yuan(a.part)} of material, machine time and labor for every part, and no quantity spreads that away; ${best} costs ${yuan(unitCost(s.assume[tr.best], s.q))} each here. For many parts, pick a low per-part cost.`,
           )}
     </Hint>
   )
@@ -326,7 +326,7 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
     label: t("工艺", "Processes"),
     say: t(
       "同一个托盘，100 × 60 × 30 mm，有好几种做法。可以一层层打印，可以从整块料里铣出来，也可以灌进模具。用板材折也行，但只能折出等壁厚、没有螺丝柱的托盘。",
-      "The same tray, 100 × 60 × 30 mm, can be made several ways. It can be printed layer by layer, milled from a solid block, or filled into a mould. Sheet bent to shape works too, but only for a tray of one thickness, without the screw bosses.",
+      "The same tray, 100 × 60 × 30 mm, can be made several ways. It can be printed layer by layer, milled from a solid block, or filled into a mold. Sheet bent to shape works too, but only for a tray of one thickness, without the screw bosses.",
     ),
     // Each process as it's named: printed, milled, moulded, bent.
     show: ({ c, at }) => {
@@ -352,7 +352,7 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
           <li>Additive: built up layer by layer, as in FDM, SLA and SLS 3D printing.</li>
           <li>Subtractive: everything else milled away from a solid block, as in CNC machining.</li>
           <li>Forming: sheet cut flat and bent, as in sheet metal.</li>
-          <li>Moulding and casting: material filled into a cavity, as in urethane casting in a silicone mould, or injection moulding in a steel one.</li>
+          <li>Molding and casting: material filled into a cavity, as in urethane casting in a silicone mold, or injection molding in a steel one.</li>
         </ul>
       </>,
     ),
@@ -363,7 +363,7 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
     label: t("单件成本", "Unit cost"),
     say: t(
       "每种工艺的钱分两块：一次性的，和每做一件都要花的。单件成本，等于一次性费用除以数量，再加每件费用。只做 1 件就开模，五万元的模具全压在这一件上。数量越多摊得越薄，到 10 万件，注塑每件只要 4.5 元。",
-      "Every process costs money in two parts: one-off costs, and what each part costs. Unit cost is the one-off cost divided by the quantity, plus the per-part cost. Make a mould for a single part, and the whole fifty-thousand-yuan mould sits on that one part. The more you make, the thinner it spreads: at 100,000 parts, a moulded part costs 4.5 yuan.",
+      "Every process costs money in two parts: one-off costs, and what each part costs. Unit cost is the one-off cost divided by the quantity, plus the per-part cost. Make a mold for a single part, and the whole fifty-thousand-yuan mold sits on that one part. The more you make, the thinner it spreads: at 100,000 parts, a molded part costs 4.5 yuan.",
     ),
     // A mould for one part (flagged), then the quantity runs to 100,000 under the same mould.
     show: ({ c, at }) => {
@@ -384,20 +384,20 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
         <p>常见的误解是「注塑便宜，因为材料便宜」。其实材料并不便宜多少：模具这笔一次性费用被大量零件摊薄，每件的周期又短、废料少，单价才低。</p>
       </>,
       <>
-        <p>One-off costs are programming, fixtures, a master pattern, a mould: paid once before work starts. Per-part costs are material, machine time and labour, paid for every part. Printing has almost no one-off cost, so its unit cost is a flat line; an injection mould is expensive, but each part costs a few yuan.</p>
-        <p>A common mistake is “moulding is cheap because its material is cheap”. The material isn't much cheaper: the one-off mould cost is spread over many parts, and each part takes a short cycle with little waste. That's what makes the unit cost low.</p>
+        <p>One-off costs are programming, fixtures, a master pattern, a mold: paid once before work starts. Per-part costs are material, machine time and labor, paid for every part. Printing has almost no one-off cost, so its unit cost is a flat line; an injection mold is expensive, but each part costs a few yuan.</p>
+        <p>A common mistake is “molding is cheap because its material is cheap”. The material isn't much cheaper: the one-off mold cost is spread over many parts, and each part takes a short cycle with little waste. That's what makes the unit cost low.</p>
       </>,
     ),
     task: { label: t("把数量从 1 拖到 10 万，看最便宜的工艺怎么换手", "Drag the quantity from 1 to 100,000 and watch the cheapest process change hands"), done: (s) => s.winners.length >= 3 },
     extra: ({ s }) => (
       <>
         <Predict
-          question={t("只做 1 件，注塑这一件要多少钱？", "Make just one. What does that single moulded part cost?")}
-          options={byLocale(["和打印差不多，一两百元", "一两千元", "五万多元：整副模具都摊在这一件上"], ["About the same as printing, a couple of hundred yuan", "One or two thousand yuan", "Over fifty thousand yuan: the whole mould is on that one part"])}
+          question={t("只做 1 件，注塑这一件要多少钱？", "Make just one. What does that single molded part cost?")}
+          options={byLocale(["和打印差不多，一两百元", "一两千元", "五万多元：整副模具都摊在这一件上"], ["About the same as printing, a couple of hundred yuan", "One or two thousand yuan", "Over fifty thousand yuan: the whole mold is on that one part"])}
           answer={2}
           explain={t(
             `按这里的假设，模具 ${yuan(s.assume.injection.tool)} 加每件 ${yuan(s.assume.injection.part)}：做 1 件就是 ${yuan(unitCost(s.assume.injection, 1))}。做 10 万件，每件只摊 ${yuan(s.assume.injection.tool / Q_MAX)}。`,
-            `With these assumptions, a ${yuan(s.assume.injection.tool)} mould plus ${yuan(s.assume.injection.part)} a part: one part costs ${yuan(unitCost(s.assume.injection, 1))}. Over 100,000 parts the mould adds only ${yuan(s.assume.injection.tool / Q_MAX)} each.`,
+            `With these assumptions, a ${yuan(s.assume.injection.tool)} mold plus ${yuan(s.assume.injection.part)} a part: one part costs ${yuan(unitCost(s.assume.injection, 1))}. Over 100,000 parts the mold adds only ${yuan(s.assume.injection.tool / Q_MAX)} each.`,
           )}
         />
         <Hint>
@@ -414,7 +414,7 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
     label: t("平衡点", "Break-even"),
     say: t(
       "两条曲线的交点叫平衡点。比它少，选一次性费用低的；比它多，选每件费用低的。按这里的假设，复模和注塑在 566 件交叉，过了它，开模更划算。",
-      "Where two curves cross is the break-even point. Below it, pick the lower one-off cost; above it, the lower per-part cost. On these assumptions, casting and moulding cross at 566 parts, and past it the mould pays off.",
+      "Where two curves cross is the break-even point. Below it, pick the lower one-off cost; above it, the lower per-part cost. On these assumptions, casting and molding cross at 566 parts, and past it the mold pays off.",
     ),
     // The view follows the cheapest: casting until the crossing, the mould from 566 on.
     show: ({ c, at }) => at(0.4, () => c.sweepQ(566, 4500)),
@@ -438,10 +438,10 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
         <p>When both processes are “one-off + per part”, the break-even can be worked out directly:</p>
         <p className="text-center font-mono">Q* = (F₂ − F₁) ÷ (v₁ − v₂)</p>
         <p>F is the one-off cost and v the per-part cost. Say A is ¥2,000 one-off and ¥30 a part, B ¥20,000 one-off and ¥6 a part: (20,000 − 2,000) ÷ (30 − 6) = 750. Below 750 parts choose A, above it B.</p>
-        <p>A silicone mould has to be replaced every 20 or so castings, so casting's curve is a sawtooth, and you compare quantity by quantity. The circles mark where the cheapest process changes hands.</p>
+        <p>A silicone mold has to be replaced every 20 or so castings, so casting's curve is a sawtooth, and you compare quantity by quantity. The circles mark where the cheapest process changes hands.</p>
       </>,
     ),
-    task: { label: t("把数量拖到复模和注塑的平衡点附近", "Drag the quantity to near the break-even between casting and moulding"), done: (s) => s.atBreak },
+    task: { label: t("把数量拖到复模和注塑的平衡点附近", "Drag the quantity to near the break-even between casting and molding"), done: (s) => s.atBreak },
     extra: ({ s }) => {
       const be = pairBreakEven(s.assume.urethane, s.assume.injection)
       const perMould = Math.round(s.assume.urethane.tool / s.assume.urethane.life)
@@ -450,7 +450,7 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
         <Hint>
           {t(
             `复模和注塑在约 ${qty(be)} 件交叉。用公式估：(${qty(s.assume.injection.tool)} − ${qty(s.assume.urethane.setup)}) ÷ (${s.assume.urethane.part} + ${perMould} − ${s.assume.injection.part}) ≈ ${qty(est)}，硅胶模的钱按每件摊。`,
-            `Casting and moulding cross at about ${qty(be)} parts. By the formula: (${qty(s.assume.injection.tool)} − ${qty(s.assume.urethane.setup)}) ÷ (${s.assume.urethane.part} + ${perMould} − ${s.assume.injection.part}) ≈ ${qty(est)}, counting the silicone moulds per part.`,
+            `Casting and molding cross at about ${qty(be)} parts. By the formula: (${qty(s.assume.injection.tool)} − ${qty(s.assume.urethane.setup)}) ÷ (${s.assume.urethane.part} + ${perMould} − ${s.assume.injection.part}) ≈ ${qty(est)}, counting the silicone molds per part.`,
           )}
         </Hint>
       ) : null
@@ -461,7 +461,7 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
     label: t("报价", "Quotes"),
     say: t(
       "图上的价格都是示意值，真实报价能差好几倍。模具费从五万降到两万五，平衡点就从 566 件提前到 281 件。这时做 300 件，开模反倒更便宜。所以别背数字，拿到报价自己算。",
-      "The prices here are illustrative; real quotes can differ several times over. Cut the mould from 50,000 to 25,000 yuan, and the break-even comes forward from 566 to 281 parts. At 300 parts, the mould is now the cheaper choice. So don't memorise numbers: take the quotes and work it out.",
+      "The prices here are illustrative; real quotes can differ several times over. Cut the mold from 50,000 to 25,000 yuan, and the break-even comes forward from 566 to 281 parts. At 300 parts, the mold is now the cheaper choice. So don't memorize numbers: take the quotes and work it out.",
     ),
     // 300 parts in a 50,000 mould is flagged; the cheaper mould clears it.
     show: ({ c, at }) => at(0.28, () => c.mouldTo(25000, 1800)),
@@ -472,7 +472,7 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
         <>
           <ParamSlider
             className="mt-2 px-0"
-            label={t("注塑模具费（千元）", "Mould cost (¥ thousand)")}
+            label={t("注塑模具费（千元）", "Mold cost (¥ thousand)")}
             unit=""
             value={s.assume.injection.tool / 1000}
             min={RANGES.toolBig.min / 1000}
@@ -480,9 +480,9 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
             step={RANGES.toolBig.step / 1000}
             onChange={(v) => c.setAssume("injection", { tool: v * 1000 })}
           />
-          <ParamSlider className="px-0" label={t("每副硅胶模能浇的件数", "Castings per silicone mould")} unit={t("件", "pcs")} value={u.life} min={RANGES.life.min} max={RANGES.life.max} step={RANGES.life.step} onChange={(v) => c.setAssume("urethane", { life: v })} />
+          <ParamSlider className="px-0" label={t("每副硅胶模能浇的件数", "Castings per silicone mold")} unit={t("件", "pcs")} value={u.life} min={RANGES.life.min} max={RANGES.life.max} step={RANGES.life.step} onChange={(v) => c.setAssume("urethane", { life: v })} />
           <div className="mt-1 text-small">
-            {t("注塑和复模的平衡点：", "Moulding–casting break-even: ")}
+            {t("注塑和复模的平衡点：", "Molding–casting break-even: ")}
             <span className="font-mono font-medium tabular">{be === null ? t("10 万件内不交叉", "no crossing below 100,000") : t(`${qty(be)} 件`, `${qty(be)} parts`)}</span>
           </div>
           <CostChart s={s} c={c} />
@@ -492,7 +492,7 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
             <Hint tone="warning">
               {t(
                 `硅胶模只能浇 ${u.life} 件，复模每件要多摊 ${yuan(u.tool / u.life)} 的模具钱，在哪个数量都不是最便宜的。`,
-                `A silicone mould that lasts only ${u.life} castings adds ${yuan(u.tool / u.life)} of mould to every part: casting is never the cheapest, at any quantity.`,
+                `A silicone mold that lasts only ${u.life} castings adds ${yuan(u.tool / u.life)} of mold to every part: casting is never the cheapest, at any quantity.`,
               )}
             </Hint>
           )}
@@ -505,23 +505,23 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
         <p>硅胶模能浇几件也是一个假设。它浇得越少，复模每件摊的模具钱越多，平衡点越早；少到一定程度，复模就在哪个数量都不划算了。</p>
       </>,
       <>
-        <p>Real quotes vary widely with part size, material, batch, supplier and region; the same mould can be quoted several times higher by one shop than another. So don't memorise numbers, learn to work them out: take the quotes, put them in the formula, find your own break-even.</p>
-        <p>How many castings a silicone mould lasts is an assumption too. The fewer, the more mould money each cast part carries and the sooner the break-even; too few, and casting doesn't pay at any quantity.</p>
+        <p>Real quotes vary widely with part size, material, batch, supplier and region; the same mold can be quoted several times higher by one shop than another. So don't memorize numbers, learn to work them out: take the quotes, put them in the formula, find your own break-even.</p>
+        <p>How many castings a silicone mold lasts is an assumption too. The fewer, the more mold money each cast part carries and the sooner the break-even; too few, and casting doesn't pay at any quantity.</p>
       </>,
     ),
     task: {
-      label: t("改假设，把注塑和复模的平衡点推到 1,000 件以上", "Change the assumptions to push the moulding–casting break-even past 1,000 parts"),
+      label: t("改假设，把注塑和复模的平衡点推到 1,000 件以上", "Change the assumptions to push the molding–casting break-even past 1,000 parts"),
       done: (s) => (pairBreakEven(s.assume.urethane, s.assume.injection) ?? Infinity) > 1000,
     },
     extra: ({ s, c }) => (
       <>
         <Predict
-          question={t("注塑模具从 ¥50,000 降到 ¥25,000（比如改用铝模），和复模的平衡点会怎样？", "The mould drops from ¥50,000 to ¥25,000 (say, an aluminium tool). What happens to the break-even with casting?")}
+          question={t("注塑模具从 ¥50,000 降到 ¥25,000（比如改用铝模），和复模的平衡点会怎样？", "The mold drops from ¥50,000 to ¥25,000 (say, an aluminum tool). What happens to the break-even with casting?")}
           options={byLocale(["不变", "提前到大约一半的数量", "推后到大约两倍"], ["It doesn't move", "It comes forward to about half the quantity", "It moves back to about double"])}
           answer={1}
           explain={t(
             "平衡点 ≈ 一次性费用之差 ÷ 每件费用之差。模具费几乎就是全部的差，减半，平衡点也差不多减半。铝模便宜、做得快，但寿命比钢模短。",
-            "Break-even ≈ difference in one-off cost ÷ difference in per-part cost. The mould is nearly all of that difference, so halve it and the break-even roughly halves. Aluminium tools are cheaper and quicker, but don't last as long as steel.",
+            "Break-even ≈ difference in one-off cost ÷ difference in per-part cost. The mold is nearly all of that difference, so halve it and the break-even roughly halves. Aluminum tools are cheaper and quicker, but don't last as long as steel.",
           )}
           onReveal={() => c.setAssume("injection", { tool: 25000 })}
         />
@@ -532,7 +532,7 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
             value={s.proc === "urethane" ? "urethane" : "injection"}
             onValueChange={(v) => c.pick(v as ProcId)}
             options={[
-              { value: "injection", label: t("注塑", "Moulding") },
+              { value: "injection", label: t("注塑", "Molding") },
               { value: "urethane", label: t("真空复模", "Casting") },
             ]}
           />
@@ -585,7 +585,7 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
       </>,
       <>
         <ul className="list-disc space-y-1 pl-5">
-          <li>Moulding wants draft, even walls and as few undercuts as possible.</li>
+          <li>Molding wants draft, even walls and as few undercuts as possible.</li>
           <li>CNC can't reach everywhere, and inside corners keep the cutter's radius.</li>
           <li>Sheet metal is bent parts of one thickness.</li>
           <li>Printing makes almost any shape, internal channels included.</li>
@@ -600,7 +600,7 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
     label: t("材料交期", "Material, time"),
     say: t(
       "材料和交期也会排除工艺。比如 10 件外观样机，要手感像量产的 ABS，两周内要。FDM 最便宜，可层线和材料都不像量产件；注塑开模要几周，赶不上。复模能仿 ABS，一两周出件，正合适。",
-      "Material and lead time rule processes out too. Say you need 10 appearance models that feel like production ABS, within two weeks. FDM is cheapest, but its layer lines and material don't feel like production; a mould takes weeks, too late. Casting imitates ABS and delivers in a week or two: just right.",
+      "Material and lead time rule processes out too. Say you need 10 appearance models that feel like production ABS, within two weeks. FDM is cheapest, but its layer lines and material don't feel like production; a mold takes weeks, too late. Casting imitates ABS and delivers in a week or two: just right.",
     ),
     // The requirements as they're named; the cheapest (FDM) and the mould are flagged in turn; casting is the pick.
     show: ({ c, at }) => {
@@ -627,18 +627,18 @@ const STEPS: StepDef<CostState, ProcessScene>[] = [
         <li>交期：打印一两天；复模首批大约一到两周；注塑要先开模，几周起。</li>
       </ul>,
       <ul className="list-disc space-y-1 pl-5">
-        <li>Material: each printer uses its own filament, resin or powder; casting uses polyurethanes that imitate ABS, PC or rubber; moulding and CNC use real production materials, and CNC does metals too; sheet metal is metal sheet.</li>
-        <li>Tolerance: by Hubs' (Protolabs') default standards, moulding ±0.25 mm; CNC metal parts ±0.15 mm in the 30–120 mm range; FDM ±0.5 % but no tighter than ±0.5 mm; SLS ±0.3 % but no tighter than ±0.3 mm. Tighter costs extra.</li>
-        <li>Lead time: printing a day or two; first castings in about one to two weeks; moulding needs the mould made first, several weeks.</li>
+        <li>Material: each printer uses its own filament, resin or powder; casting uses polyurethanes that imitate ABS, PC or rubber; molding and CNC use real production materials, and CNC does metals too; sheet metal is metal sheet.</li>
+        <li>Tolerance: by Hubs' (Protolabs') default standards, molding ±0.25 mm; CNC metal parts ±0.15 mm in the 30–120 mm range; FDM ±0.5 % but no tighter than ±0.5 mm; SLS ±0.3 % but no tighter than ±0.3 mm. Tighter costs extra.</li>
+        <li>Lead time: printing a day or two; first castings in about one to two weeks; molding needs the mold made first, several weeks.</li>
       </ul>,
     ),
     task: {
-      label: t("打开「两周内」，把数量拖到 1,000 件，再点注塑：按钱算它最便宜，可来不及", "Turn on “Within two weeks”, drag the quantity to 1,000, then click Moulding: cheapest on cost, but too late"),
+      label: t("打开「两周内」，把数量拖到 1,000 件，再点注塑：按钱算它最便宜，可来不及", "Turn on “Within two weeks”, drag the quantity to 1,000, then click Molding: cheapest on cost, but too late"),
       done: (s) => s.needs.includes("soon") && s.q >= 1000 && s.proc === "injection",
     },
     note: t(
       "公差取自 Hubs 的 Manufacturing Standards（打印、CNC 按 ISO 2768、注塑、钣金）。硅胶模寿命多数复模厂给的是 15–25 件左右，随几何和材料变化。上万件时钣金也会改用冲压模具，单价再降一截。",
-      "Tolerances are from Hubs' Manufacturing Standards (printing, CNC to ISO 2768, moulding, sheet metal). Most casting shops quote a silicone mould life of roughly 15–25 parts, depending on geometry and material. At tens of thousands, sheet metal also moves to stamping dies and the unit cost drops again.",
+      "Tolerances are from Hubs' Manufacturing Standards (printing, CNC to ISO 2768, molding, sheet metal). Most casting shops quote a silicone mold life of roughly 15–25 parts, depending on geometry and material. At tens of thousands, sheet metal also moves to stamping dies and the unit cost drops again.",
     ),
     noteTitle: t("出处", "Sources"),
   },
@@ -674,14 +674,14 @@ const IDEA: Idea = byLocale(
       "Redo it with real quotes; switch processes past a break-even, and reshape the part to the new process's rules",
     ],
     prompt:
-      "Build a small tray: 100×60×30 mm overall, the four vertical outside edges rounded R6, walls and floor both 2.5 mm thick, open at the top. Put the bottom on the Top plane (XY, Z up), the outline symmetric about the origin, the long side along X. Inside, two solid screw bosses, 7 in diameter and 20 high from the bottom, centred at X = ±32, Y = 0. Make length, width, height and wall thickness parameters. Measure the overall size and wall thickness when done.\n\nThen choose a process for 500 parts from these quotes: FDM ¥180 a part; urethane casting ¥800 one-off, ¥800 per silicone mould good for 20 castings, ¥50 a part; injection moulding a ¥50,000 mould, ¥4 a part. Work out unit cost as one-off ÷ quantity + per-part cost, counting every silicone mould actually needed. List the unit cost of all three at 10, 100, 500, 1,000 and 10,000 parts, give the casting–moulding break-even, and say which to choose for 500.",
+      "Build a small tray: 100×60×30 mm overall, the four vertical outside edges rounded R6, walls and floor both 2.5 mm thick, open at the top. Put the bottom on the Top plane (XY, Z up), the outline symmetric about the origin, the long side along X. Inside, two solid screw bosses, 7 in diameter and 20 high from the bottom, centered at X = ±32, Y = 0. Make length, width, height and wall thickness parameters. Measure the overall size and wall thickness when done.\n\nThen choose a process for 500 parts from these quotes: FDM ¥180 a part; urethane casting ¥800 one-off, ¥800 per silicone mold good for 20 castings, ¥50 a part; injection molding a ¥50,000 mold, ¥4 a part. Work out unit cost as one-off ÷ quantity + per-part cost, counting every silicone mold actually needed. List the unit cost of all three at 10, 100, 500, 1,000 and 10,000 parts, give the casting–molding break-even, and say which to choose for 500.",
     check: [
       "Overall 100×60×30 and a 2.5 wall, measured; the two bosses at X = ±32, 20 high",
       "The working is shown, not just the answer. Check it on easy numbers first: A ¥2,000 one-off and ¥30 a part, B ¥20,000 and ¥6: the break-even should be 750",
-      "A silicone mould is replaced every 20 castings, so 500 parts need 25: check that it didn't count only one, which makes casting look far too cheap",
-      "At 500 parts, casting about ¥92 and moulding about ¥104: casting it is; they cross at about 566. Far off from that means a mistake",
-      "Moulding is cheap at volume because the mould is spread over tens of thousands of parts and each cycle is short, not because its material is cheaper",
-      "The cheapest isn't always usable: 20 appearance models that feel like production ABS within two weeks means casting; FDM doesn't feel right, and a mould takes weeks",
+      "A silicone mold is replaced every 20 castings, so 500 parts need 25: check that it didn't count only one, which makes casting look far too cheap",
+      "At 500 parts, casting about ¥92 and molding about ¥104: casting it is; they cross at about 566. Far off from that means a mistake",
+      "Molding is cheap at volume because the mold is spread over tens of thousands of parts and each cycle is short, not because its material is cheaper",
+      "The cheapest isn't always usable: 20 appearance models that feel like production ABS within two weeks means casting; FDM doesn't feel right, and a mold takes weeks",
     ],
   },
 )
@@ -707,7 +707,7 @@ function Overlay({ s }: { s: CostState }) {
 const lesson: LessonDef<CostState, ProcessScene> = {
   id: "process-cost",
   codes: ["4.0.1"],
-  title: t("增材、减材、钣金成形、注塑总览：按数量选工艺", "Additive, subtractive, sheet metal and moulding: choosing a process by quantity"),
+  title: t("增材、减材、钣金成形、注塑总览：按数量选工艺", "Additive, subtractive, sheet metal and molding: choosing a process by quantity"),
   create: (v, emit) => new ProcessScene(v, emit),
   steps: STEPS,
   idea: IDEA,
@@ -719,7 +719,7 @@ const lesson: LessonDef<CostState, ProcessScene> = {
     ],
     [
       "Unit cost = one-off cost ÷ quantity + per-part cost; the bigger the quantity, the less the one-off cost matters",
-      "Break-even = difference in one-off cost ÷ difference in per-part cost; printing, casting and moulding roughly take over from one another as quantity grows",
+      "Break-even = difference in one-off cost ÷ difference in per-part cost; printing, casting and molding roughly take over from one another as quantity grows",
       "Cost is only one side: material, geometry, tolerance and lead time often rule processes out first",
     ],
   ),

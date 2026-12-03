@@ -173,7 +173,7 @@ function PullParams({ s, c }: Ctx) {
         <Hint tone="warning">
           {t(
             `拉过头了：被拉的控制点走得比编辑点还远，两旁的反向走，曲线两侧各凹下 ${r.dip.toFixed(1)} mm，起了波纹。大改形状拖控制点；编辑点只用来让曲线经过某个确定的位置。`,
-            `Pulled too far: the control point behind it travels further than the edit point, its neighbours go the other way, and the curve dips ${r.dip.toFixed(1)} mm on each side in ripples. Reshape with control points; use edit points only to make the curve pass through a set position.`,
+            `Pulled too far: the control point behind it travels further than the edit point, its neighbors go the other way, and the curve dips ${r.dip.toFixed(1)} mm on each side in ripples. Reshape with control points; use edit points only to make the curve pass through a set position.`,
           )}
         </Hint>
       )}
@@ -441,7 +441,7 @@ const STEPS: StepDef<NurbsState, NurbsScene>[] = [
       <>
         <p>
           Rhino gives each control point an edit point (the diamonds), placed at the average of nearby knots (a Greville point). Drag one edit point and all the others have to stay where they are,
-          so the software solves a set of equations for every control point: the one behind the edit point travels further than the edit point did, and its neighbours swing the other way in
+          so the software solves a set of equations for every control point: the one behind the edit point travels further than the edit point did, and its neighbors swing the other way in
           turn, less the further away they are.
         </p>
         <p>Dragging a control point doesn't do that: its effect on the curve is never negative, so the curve only moves the way you pull, it just doesn't pass where you put the point.</p>
@@ -459,7 +459,7 @@ const STEPS: StepDef<NurbsState, NurbsScene>[] = [
           answer={1}
           explain={t(
             "其余编辑点要留在原地，只能反算一组控制点来满足。影响随距离衰减，相邻的点还会反向移动。带光环的是动过的控制点。",
-            "The other edit points have to stay where they are, so a whole set of control points is solved for. The effect fades with distance, and neighbouring points move the opposite way. The control points with a ring around them are the ones that moved.",
+            "The other edit points have to stay where they are, so a whole set of control points is solved for. The effect fades with distance, and neighboring points move the opposite way. The control points with a ring around them are the ones that moved.",
           )}
           onReveal={() => c.pullTo(20)}
         />
@@ -570,7 +570,7 @@ const IDEA: Idea = byLocale(
       "Check the curvature comb last: no extra inflections, no steps",
     ],
     prompt:
-      "On the Top plane (XY, Z up), draw two curves. First: an open degree 3 NURBS curve, clamped at both ends, with uniform knots; 10 control points (control points, not points the curve must pass through) evenly spaced along X from −110 to 110, with Y values −15, 24, 40, 19, −20, −40, −22, 17, 40, 25 in that order. Second: a quarter arc of radius 70 centred on the origin, from (70, 0) to (0, 70), made as an exact arc: a rational degree 2 curve with control points (70, 0), (70, 70), (0, 70) and a weight of 0.707 on the middle one, not a spline that approximates it. When you're done, report each curve's degree, control point count and span count, and show the curvature combs.",
+      "On the Top plane (XY, Z up), draw two curves. First: an open degree 3 NURBS curve, clamped at both ends, with uniform knots; 10 control points (control points, not points the curve must pass through) evenly spaced along X from −110 to 110, with Y values −15, 24, 40, 19, −20, −40, −22, 17, 40, 25 in that order. Second: a quarter arc of radius 70 centered on the origin, from (70, 0) to (0, 70), made as an exact arc: a rational degree 2 curve with control points (70, 0), (70, 70), (0, 70) and a weight of 0.707 on the middle one, not a spline that approximates it. When you're done, report each curve's degree, control point count and span count, and show the curvature combs.",
     check: [
       "Does the curve pass through only the first and last points? The inner control points should sit off it. If it runs through every point given, the control points were taken as fit points (points the curve must pass through)",
       "Spans = control points − degree: 10 points at degree 3 is 7 spans. The knot vector has 14 values (points + degree + 1); don't count those as spans",

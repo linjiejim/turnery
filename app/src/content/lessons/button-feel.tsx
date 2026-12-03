@@ -296,8 +296,8 @@ const STEPS: StepDef<DomeState, ButtonFeelScene>[] = [
         <p>曲线的横轴是行程，按下去多少毫米；纵轴是力，常用 gf（克力）做单位，1 gf 约 0.0098 N。</p>
       </>,
       <>
-        <p>The silicone keys on remote controls and calculators are built like this. In the view, grey is silicone, blue is the web's section, and the black disc under the key is the carbon pill.</p>
-        <p>The curve's horizontal axis is travel, how many millimetres the key has gone down; the vertical axis is force, usually in gf (gram-force), where 1 gf is about 0.0098 N.</p>
+        <p>The silicone keys on remote controls and calculators are built like this. In the view, gray is silicone, blue is the web's section, and the black disc under the key is the carbon pill.</p>
+        <p>The curve's horizontal axis is travel, how many millimeters the key has gone down; the vertical axis is force, usually in gf (gram-force), where 1 gf is about 0.0098 N.</p>
       </>,
     ),
     task: { label: t("自己拖住按键上的圆点，按到底再松开", "Drag the dot on the key down yourself, all the way, then let go"), done: (s) => s.pressedOnce && s.releasedOnce },
@@ -486,12 +486,12 @@ const IDEA: Idea = byLocale(
     order: [
       "On the Front plane, sketch half the section: the mat, the web, the key and the stem under it as one closed outline",
       "Dimension the web by its slope length, its wall thickness and its angle to the mat, and make all three parameters",
-      "Revolve it about the vertical axis; make the carbon pill a separate body, centred under the key",
+      "Revolve it about the vertical axis; make the carbon pill a separate body, centered under the key",
       "Measure the gap from the pill to the contacts as assembled: it's the travel before contact, and the key should pass its peak before the circuit closes",
       "The feel can't be measured in CAD: make samples, test the force–travel curve on a machine, then come back to the thickness and angle",
     ],
     prompt:
-      "Build a silicone keypad key to sample and test for feel. On the Front plane (XZ, Z up), sketch half the section and revolve it 360° about the Z axis. The mat is 0.8 mm thick; the key is 6.8 mm across and 4.2 mm tall, with a 0.6 mm chamfer on its top edge; from the key's lower edge a conical web runs down to the mat, 2.0 mm long along its slope, 0.6 mm thick and at 40° to the mat; from the centre of the key's underside a short stem 3 mm across runs down 0.3 mm, with a conductive carbon pill 2.8 mm across and 0.4 mm thick under it, as a separate body. With the mat on the circuit board, the bottom of the pill is about 1.3 mm above the contacts. Make the web's thickness T, angle A and slope length L parameters. Aim for the rule-of-thumb feel: F1 about 130 gf and a snap ratio of 40–60%, to be confirmed by testing samples. When it's done, cut it open and measure the web's thickness and angle and the gap from the pill to the contacts.",
+      "Build a silicone keypad key to sample and test for feel. On the Front plane (XZ, Z up), sketch half the section and revolve it 360° about the Z axis. The mat is 0.8 mm thick; the key is 6.8 mm across and 4.2 mm tall, with a 0.6 mm chamfer on its top edge; from the key's lower edge a conical web runs down to the mat, 2.0 mm long along its slope, 0.6 mm thick and at 40° to the mat; from the center of the key's underside a short stem 3 mm across runs down 0.3 mm, with a conductive carbon pill 2.8 mm across and 0.4 mm thick under it, as a separate body. With the mat on the circuit board, the bottom of the pill is about 1.3 mm above the contacts. Make the web's thickness T, angle A and slope length L parameters. Aim for the rule-of-thumb feel: F1 about 130 gf and a snap ratio of 40–60%, to be confirmed by testing samples. When it's done, cut it open and measure the web's thickness and angle and the gap from the pill to the contacts.",
     check: [
       "Are the web's thickness, angle and slope length parameters? Change the thickness: does the section follow and the model rebuild?",
       "Cut it open and measure: is the web an even 0.6 mm thick, at 40° to the mat? Is the pill about 1.3 mm above the contacts?",

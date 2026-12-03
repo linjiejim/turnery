@@ -301,7 +301,7 @@ const STEPS: StepDef<SfcState, SurfaceFromCurvesScene>[] = [
       <>
         <p>
           The panel is 120 × 80 mm, like a car roof or a lid. The blue lines are the input curves each command uses; the thin lines are the result's structure lines (isoparms), which show where
-          the surface's control points sit; the translucent grey is the design intent, shown only when the result strays from it.
+          the surface's control points sit; the translucent gray is the design intent, shown only when the result strays from it.
         </p>
         <p>Structure lines follow the input curves: a loft's sit on its sections, a network's on the curves in both directions. Reading them tells you roughly how a surface was built.</p>
       </>,
@@ -487,7 +487,7 @@ const STEPS: StepDef<SfcState, SurfaceFromCurvesScene>[] = [
         <p>闭合的截面（圆、矩形）也一样，看的是每条的起点，也就是接缝：起点错开，侧面也会扭。</p>
       </>,
       <>
-        <p>The dot marks each section's start, the arrow its direction. A loft joins matching points on neighbouring sections: the order decides which sections are neighbours, the direction which end joins which.</p>
+        <p>The dot marks each section's start, the arrow its direction. A loft joins matching points on neighboring sections: the order decides which sections are neighbors, the direction which end joins which.</p>
         <p>Closed sections (circles, rectangles) work the same way through each one's start point, the seam: start points out of line twist the sides as well.</p>
       </>,
     ),
@@ -527,7 +527,7 @@ const STEPS: StepDef<SfcState, SurfaceFromCurvesScene>[] = [
     label: t("截面数量", "Section count"),
     say: t(
       "截面越多越准吗？测量来的截面总带着零点几毫米的误差，放样又必须穿过每一条。截面一密，误差就变成波纹，斑马纹跟着扭。少而干净的截面，面才光顺。",
-      "Are more sections more accurate? Measured sections always carry errors of a few tenths of a millimetre, and a loft must pass through every one. Pack them close, and the errors become ripples that bend the zebra stripes. Few, clean sections make a smooth surface.",
+      "Are more sections more accurate? Measured sections always carry errors of a few tenths of a millimeter, and a loft must pass through every one. Pack them close, and the errors become ripples that bend the zebra stripes. Few, clean sections make a smooth surface.",
     ),
     // 「截面一密」 is said about halfway.
     show: ({ c, at }) => at(0.5, () => c.setMany(true)),
@@ -641,7 +641,7 @@ const lesson: LessonDef<SfcState, SurfaceFromCurvesScene> = {
   next: {
     to: "/learn/lesson/surface-matching",
     label: t("曲面连续性与匹配", "Surface continuity and matching"),
-    text: t("面建好了，下一步让相邻的面接得光顺。", "With the surfaces built, the next step is making neighbours meet smoothly."),
+    text: t("面建好了，下一步让相邻的面接得光顺。", "With the surfaces built, the next step is making neighbors meet smoothly."),
   },
   overlay: ({ s }) => (
     <div className="pointer-events-none absolute left-3 top-3 flex gap-2">

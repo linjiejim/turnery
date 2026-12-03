@@ -463,7 +463,7 @@ export class LivingHingeScene extends LessonScene<HingeState> {
     }
     if (s.step === 2 && FLEXES(s.material) && s.cycles > 0) n.add(label(t(`开合 ${s.cycles} 次：完好`, `${s.cycles} cycles: intact`), V(0, 0, H + 6), GOOD))
     if (s.step === 4) {
-      if (s.flexed) n.add(label(t("出模后折过：分子沿弯折方向拉开", "Flexed out of the mould: molecules drawn out across the fold"), V(-WX / 2 + 6, s.L / 2, H + 1.5), GOOD))
+      if (s.flexed) n.add(label(t("出模后折过：分子沿弯折方向拉开", "Flexed out of the mold: molecules drawn out across the fold"), V(-WX / 2 + 6, s.L / 2, H + 1.5), GOOD))
       if (s.flexSkipped) n.add(label(t("没趁热折：取向没定型，寿命短得多", "Not flexed warm: the orientation never set, and it dies far sooner"), V(-WX / 2 + 6, s.L / 2, H + 1.5), WARN))
     }
     if (s.step === 5) {

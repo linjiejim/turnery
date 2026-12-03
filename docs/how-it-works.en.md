@@ -91,7 +91,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 The same commands work from a terminal: `turnery check`, `turnery export`, `turnery look`, and `turnery ask "make the walls 3 mm and check again" --part box` to put the built-in assistant to work.
 
-## Turnery and its neighbours
+## Turnery and its neighbors
 
 Giving a coding agent CAD skills is a busy field, and several projects do parts of it well. As of November 2026:
 
@@ -114,4 +114,4 @@ What we have not found elsewhere in one tool: semantic selectors, a persistent r
 
 ## The name
 
-A turnery is a turner's workshop, where stock is held on an axis and shaped cut by cut; a turn is also one round of an agent. The mark is a lowercase t pulled out to a thickness, with one bevelled cut on top: a sketch extruded into a solid, the first step of parametric modeling.
+A turnery is a turner's workshop, where stock is held on an axis and shaped cut by cut; a turn is also one round of an agent. The mark is a lowercase t pulled out to a thickness, with one beveled cut on top: a sketch extruded into a solid, the first step of parametric modeling.

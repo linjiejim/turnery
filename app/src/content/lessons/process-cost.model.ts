@@ -17,8 +17,8 @@ export const PROCS: { id: ProcId; name: string; short: string; family: "add" | "
   { id: "sla", name: t("SLA 光固化打印", "SLA printing"), short: "SLA", family: "add", tone: "text-muted-foreground", dash: "6 3" },
   { id: "sls", name: t("SLS 粉末烧结打印", "SLS printing"), short: "SLS", family: "add", tone: "text-muted-foreground", dash: "2 3" },
   { id: "cnc", name: t("CNC 加工", "CNC machining"), short: "CNC", family: "sub", tone: "text-foreground" },
-  { id: "urethane", name: t("真空复模（硅胶模浇注）", "Urethane casting (silicone mould)"), short: t("复模", "Casting"), family: "mould", tone: "text-scene-good" },
-  { id: "injection", name: t("注塑", "Injection moulding"), short: t("注塑", "Moulding"), family: "mould", tone: "text-primary" },
+  { id: "urethane", name: t("真空复模（硅胶模浇注）", "Urethane casting (silicone mold)"), short: t("复模", "Casting"), family: "mould", tone: "text-scene-good" },
+  { id: "injection", name: t("注塑", "Injection molding"), short: t("注塑", "Molding"), family: "mould", tone: "text-primary" },
   { id: "sheet", name: t("钣金（激光切割 + 折弯）", "Sheet metal (laser cut + bend)"), short: t("钣金", "Sheet"), family: "form", tone: "text-scene-modified" },
 ]
 

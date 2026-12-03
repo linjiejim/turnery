@@ -140,7 +140,7 @@ const STEPS: StepDef<SectionState, SectionViewsScene>[] = [
   },
   {
     title: t("剖在中心线上", "Cut on the center line"),
-    label: t("中心线", "Centre line"),
+    label: t("中心线", "Center line"),
     say: t(
       "平面离孔的中心还差 3 mm，切到的只是孔的一条弦：孔看起来只有 8 mm 宽，比 Ø10 窄。剖切平面要放在孔的中心线上，或零件的对称面上，量出来才是真实大小。",
       "The plane is still 3 mm off the hole's center, so it only cuts a chord: the hole looks just 8 mm wide, narrower than its Ø10. Put the cutting plane on the hole's center line, or on the part's plane of symmetry, and what you measure is the true size.",

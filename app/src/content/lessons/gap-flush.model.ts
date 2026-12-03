@@ -33,7 +33,7 @@ export type Setup = {
 }
 
 export const CONTRIBS: { id: ContribId; name: string; what: string }[] = [
-  { id: "size", name: t("零件尺寸", "Part size"), what: t("面盖外形和厚度（模具缩水的波动）", "Cover outline and thickness (mould shrinkage varies)") },
+  { id: "size", name: t("零件尺寸", "Part size"), what: t("面盖外形和厚度（模具缩水的波动）", "Cover outline and thickness (mold shrinkage varies)") },
   { id: "hole", name: t("孔位", "Hole position"), what: t("面盖上螺丝孔的位置", "Where the screw hole is on the cover") },
   { id: "boss", name: t("柱位", "Boss position"), what: t("底壳螺丝柱的位置和高度", "Where the base's screw boss is, and its height") },
   { id: "fixture", name: t("装配夹具", "Assembly fixture"), what: t("拧螺丝前面盖在孔隙里放得多准", "How precisely the cover sits in the screw clearance before screwing") },

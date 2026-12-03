@@ -299,7 +299,7 @@ export class PropScene extends LessonScene<PropState> {
     this.marks.add(line(ring, kit.sketch))
     this.marks.add(line([c.clone().add(new THREE.Vector3(-r * 1.8, 0, 0)), c.clone().add(new THREE.Vector3(r * 1.8, 0, 0))], kit.sketch))
     this.marks.add(line([c.clone().add(new THREE.Vector3(0, 0, -r * 1.8)), c.clone().add(new THREE.Vector3(0, 0, r * 1.8))], kit.sketch))
-    const lb = label(t("视觉重心", "Visual centre of mass"), c.clone().add(new THREE.Vector3(r * 2.4, 0, r * 1.2)), "border-primary text-primary font-sans")
+    const lb = label(t("视觉重心", "Visual center of mass"), c.clone().add(new THREE.Vector3(r * 2.4, 0, r * 1.2)), "border-primary text-primary font-sans")
     lb.center.set(0, 1)
     this.marks.add(lb)
     // Plumb line and the base edges.

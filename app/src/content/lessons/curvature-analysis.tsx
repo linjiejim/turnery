@@ -87,10 +87,10 @@ function RangeSwitch({ s, c }: Ctx) {
   return (
     <div className="mt-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="text-small font-medium">{t("色谱范围", "Colour range")}</span>
+        <span className="text-small font-medium">{t("色谱范围", "Color range")}</span>
         <Segmented
           size="sm"
-          aria-label={t("色谱范围", "Colour range")}
+          aria-label={t("色谱范围", "Color range")}
           value={String(s.range)}
           onValueChange={(v) => c.setRange(Number(v))}
           options={RANGES.map((r) => ({ value: String(r), label: `±1/${r}` }))}
@@ -99,7 +99,7 @@ function RangeSwitch({ s, c }: Ctx) {
       <p className="mt-1 text-caption text-muted-foreground">
         {t(
           "曲率到这么大就是色谱两端最深的颜色，单位 /mm；高斯曲率按它的平方。",
-          "Curvature this large gets the deepest colour at either end, in /mm; Gaussian curvature uses its square.",
+          "Curvature this large gets the deepest color at either end, in /mm; Gaussian curvature uses its square.",
         )}
       </p>
     </div>
@@ -291,17 +291,17 @@ const STEPS: StepDef<CurvState, CurvatureAnalysisScene>[] = [
       </>,
       <>
         <p>
-          Mean curvature H = (k1 + k2) / 2. Here it is coloured with convex as positive. Gaussian curvature tells you what kind of shape it is; mean curvature tells you how much it bends
-          and which way: convex, concave, or cancelling out.
+          Mean curvature H = (k1 + k2) / 2. Here it is colored with convex as positive. Gaussian curvature tells you what kind of shape it is; mean curvature tells you how much it bends
+          and which way: convex, concave, or canceling out.
         </p>
-        <p>A surface's normal comes from its parameter directions and doesn't have to point out. When it points in, the mean curvature map flips its colours everywhere; the Gaussian map stays the same.</p>
+        <p>A surface's normal comes from its parameter directions and doesn't have to point out. When it points in, the mean curvature map flips its colors everywhere; the Gaussian map stays the same.</p>
       </>,
     ),
     task: { label: t("可以用平均曲率看看马鞍面和圆柱面", "Look at the saddle and the cylinder in mean curvature, if you like"), done: (s) => s.seenMean.includes("saddle") && s.seenMean.includes("cylinder") },
     extra: (ctx) => (
       <>
         <Predict
-          question={t("马鞍面中心的平均曲率是多少？", "What is the mean curvature at the centre of the saddle?")}
+          question={t("马鞍面中心的平均曲率是多少？", "What is the mean curvature at the center of the saddle?")}
           options={byLocale(["很大的正值", "接近 0：两个方向一正一负，抵消了", "很大的负值"], ["Large and positive", "Close to 0: one direction is positive, the other negative, and they cancel", "Large and negative"])}
           answer={1}
           explain={t(
@@ -323,7 +323,7 @@ const STEPS: StepDef<CurvState, CurvatureAnalysisScene>[] = [
     label: t("找凹坑", "Find a dent"),
     say: t(
       "这块微凸的面板上，藏着一个 0.3 mm 深的浅凹，着色下几乎看不出来。换成平均曲率着色，色谱范围太宽时，它还是淡得看不见；范围收窄，它就显成一块颜色相反的斑。",
-      "This gently domed panel hides a dent 0.3 mm deep, and in the shaded view you can hardly see it. Switch to mean curvature: with the colour range too wide, it still fades away; narrow the range, and it shows up as a patch of the opposite colour.",
+      "This gently domed panel hides a dent 0.3 mm deep, and in the shaded view you can hardly see it. Switch to mean curvature: with the color range too wide, it still fades away; narrow the range, and it shows up as a patch of the opposite color.",
     ),
     show: ({ c, at }) => {
       at(0.46, () => {
@@ -342,7 +342,7 @@ const STEPS: StepDef<CurvState, CurvatureAnalysisScene>[] = [
           <Hint tone="warning">
             {t(
               "色谱范围太宽：凹坑的曲率变化只占色谱的一小段，颜色和周围差不多，看不出来。范围要按想找的东西来设。",
-              "Colour range too wide: the dent's change of curvature covers only a sliver of the scale, so it's coloured much like the rest and you can't see it. Set the range for what you're looking for.",
+              "Color range too wide: the dent's change of curvature covers only a sliver of the scale, so it's colored much like the rest and you can't see it. Set the range for what you're looking for.",
             )}
           </Hint>
         )}
@@ -350,7 +350,7 @@ const STEPS: StepDef<CurvState, CurvatureAnalysisScene>[] = [
           <Hint>
             {t(
               "范围很窄：面板本身的曲率已经到了色谱一头，颜色只分得出正负、分不出多少。面上细小的起伏，也会显成一块块颜色。",
-              "A very narrow range: the panel's own curvature already reaches one end of the scale, so the colours only tell the sign, not how much. Any slight unevenness shows up as patches of colour too.",
+              "A very narrow range: the panel's own curvature already reaches one end of the scale, so the colors only tell the sign, not how much. Any slight unevenness shows up as patches of color too.",
             )}
           </Hint>
         )}
@@ -365,9 +365,9 @@ const STEPS: StepDef<CurvState, CurvatureAnalysisScene>[] = [
         <p>检查外观件时，曲率着色和斑马纹要一起用。</p>
       </>,
       <>
-        <p>Mean curvature turns negative (concave) in the dent; Gaussian curvature is positive at its centre (a bowl) and negative in a ring around it, the saddle-shaped transition.</p>
+        <p>Mean curvature turns negative (concave) in the dent; Gaussian curvature is positive at its center (a bowl) and negative in a ring around it, the saddle-shaped transition.</p>
         <p>
-          The curvature at the two ends of the scale decides how sensitive the colours are. The panel itself is about 1/600, the dent's centre about −1/150. With a range of ±1/10 both sit in
+          The curvature at the two ends of the scale decides how sensitive the colors are. The panel itself is about 1/600, the dent's center about −1/150. With a range of ±1/10 both sit in
           the middle of the scale and look alike; at ±1/2000 the whole panel is already at one end. A range set by the largest curvature on the surface can be stretched wide by one small
           fillet or crease.
         </p>
@@ -388,7 +388,7 @@ const STEPS: StepDef<CurvState, CurvatureAnalysisScene>[] = [
           <Hint>
             {t(
               "找到了。浅凹在着色里只是一点点明暗变化，曲率着色却把它变成一块颜色反过来的斑。",
-              "Found it. In the shaded view a shallow dent is a barely visible change in shading; a curvature map turns it into a patch of opposite colour.",
+              "Found it. In the shaded view a shallow dent is a barely visible change in shading; a curvature map turns it into a patch of opposite color.",
             )}
           </Hint>
         )}
@@ -426,7 +426,7 @@ const STEPS: StepDef<CurvState, CurvatureAnalysisScene>[] = [
           <Hint tone="warning">
             {t(
               `摊不平：从中心量出去的距离保持不变，外圈就比球面上那一圈长，边缘得拉长 ${(CAP_MAX_STRETCH * 100).toFixed(1)}%。纸和薄板会撕开或起皱，只能靠冲压、加热拉伸这类让材料变形的办法。`,
-              `It won't lie flat: keep the distances from the centre, and the outer circle is longer than the same circle on the sphere, so the rim has to stretch ${(CAP_MAX_STRETCH * 100).toFixed(1)}%. Paper and thin sheet tear or wrinkle; only pressing, or heating and stretching, makes the material change shape to fit.`,
+              `It won't lie flat: keep the distances from the center, and the outer circle is longer than the same circle on the sphere, so the rim has to stretch ${(CAP_MAX_STRETCH * 100).toFixed(1)}%. Paper and thin sheet tear or wrinkle; only pressing, or heating and stretching, makes the material change shape to fit.`,
             )}
           </Hint>
         )}
@@ -444,7 +444,7 @@ const STEPS: StepDef<CurvState, CurvatureAnalysisScene>[] = [
           Rolled and bent sheet metal, cardboard boxes and flat-pack, bent plywood, film wraps and coverings all rely on this. A surface with non-zero Gaussian curvature has to stretch or
           shrink to lie flat: sheet metal is pressed, film is heated and stretched, fabric gets darts.
         </p>
-        <p>This piece of sphere has a radius of 60 mm and reaches 42 mm out from its centre. The flatter the sphere, the less it has to stretch, but as long as the Gaussian curvature isn't 0, it never gets to none.</p>
+        <p>This piece of sphere has a radius of 60 mm and reaches 42 mm out from its center. The flatter the sphere, the less it has to stretch, but as long as the Gaussian curvature isn't 0, it never gets to none.</p>
       </>,
     ),
     task: {
@@ -461,7 +461,7 @@ const STEPS: StepDef<CurvState, CurvatureAnalysisScene>[] = [
         answer={1}
         explain={t(
           "保持从中心量出去的距离，摊平后的外圈比球面上的那一圈长，边缘就得被拉长。这片球面的边缘要拉长约 9%。",
-          "Keep the distances measured out from the centre and the outer circle on the flat is longer than the same circle on the sphere, so the rim must stretch. For this piece, about 9%.",
+          "Keep the distances measured out from the center and the outer circle on the flat is longer than the same circle on the sphere, so the rim must stretch. For this piece, about 9%.",
         )}
         onReveal={() => c.playUnroll("sphere")}
       />
@@ -472,7 +472,7 @@ const STEPS: StepDef<CurvState, CurvatureAnalysisScene>[] = [
     label: t("拔模分析", "Draft"),
     say: t(
       "拔模分析按开模方向，给每一点上色。分型线在底部时，最宽处以下往里收的一圈是倒扣。分型线移到最宽处，倒扣没了，竖直的侧面还缺拔模；给侧面加一点斜度，拔模才处处够。",
-      "Draft analysis colours each point by the pull direction. With the parting line at the bottom, the band below the widest line tucks in: an undercut. Move the parting line up to the widest line and the undercut goes, but the vertical sides still lack draft; slope them a little, and there's enough draft everywhere.",
+      "Draft analysis colors each point by the pull direction. With the parting line at the bottom, the band below the widest line tucks in: an undercut. Move the parting line up to the widest line and the undercut goes, but the vertical sides still lack draft; slope them a little, and there's enough draft everywhere.",
     ),
     show: ({ c, at }) => {
       at(0.5, () => c.partingTo(BODY.zw))
@@ -526,7 +526,7 @@ const STEPS: StepDef<CurvState, CurvatureAnalysisScene>[] = [
       </>,
       <>
         <p>
-          Curvature analysis checks the shape; draft analysis checks whether it will come out of the mold, colouring each point by the angle between its normal and the pull direction.
+          Curvature analysis checks the shape; draft analysis checks whether it will come out of the mold, coloring each point by the angle between its normal and the pull direction.
           On a styled surface the draft changes continuously, so the result is a set of regions rather than whole faces.
         </p>
         <p>
@@ -576,16 +576,16 @@ const IDEA: Idea = byLocale(
       "Draw the plan outline and the sides: the sides lean in by 1.5° above and below the widest line, and close into a dome on top",
       "Once built, run a draft analysis first: minimum 1°, and clear every undercut and every patch short of draft",
       "Then a curvature analysis: make sure the normal points out; Gaussian curvature tells the kind of shape, mean curvature how much and which way it bends",
-      "Set the colour range for the face you're looking at, and look for patches of the opposite colour: shallow dents, sink marks",
+      "Set the color range for the face you're looking at, and look for patches of the opposite color: shallow dents, sink marks",
       "For a face to be covered by one flat sheet or film, check that its Gaussian curvature is 0 everywhere",
     ],
     prompt:
-      "Build the outer surface of a mouse-shaped housing, the outer surface only, not thickened. The bottom sits on the Top plane XY, Z up, and the mold opens along Z. The plan outline is centred on the origin, a soft rounded rectangle (a superellipse, exponent about 2.6), 120 mm long (along X) and 76 mm wide (along Y) at its widest. The sides flare out gradually from the bottom edge and are widest 8 mm above the bottom; above and below that widest line the sides each lean in by 1.5°, meeting in a crease on the widest line, and the parting line goes on that crease. Above it, close into a dome with its top 29 mm high, smooth and without dents. Make the widest line's height 8 and the side slope 1.5° parameters. When done, run a draft analysis: pull direction +Z, faces above the parting line releasing upward with the cavity and those below downward with the core, minimum draft 1°, and report what share of the side area is undercut and what share is short of draft. Then look at the top in mean and in Gaussian curvature: make sure the normal points out first, and set the colour range by the top's own curvature, so the crease at the parting line doesn't stretch it wide.",
+      "Build the outer surface of a mouse-shaped housing, the outer surface only, not thickened. The bottom sits on the Top plane XY, Z up, and the mold opens along Z. The plan outline is centered on the origin, a soft rounded rectangle (a superellipse, exponent about 2.6), 120 mm long (along X) and 76 mm wide (along Y) at its widest. The sides flare out gradually from the bottom edge and are widest 8 mm above the bottom; above and below that widest line the sides each lean in by 1.5°, meeting in a crease on the widest line, and the parting line goes on that crease. Above it, close into a dome with its top 29 mm high, smooth and without dents. Make the widest line's height 8 and the side slope 1.5° parameters. When done, run a draft analysis: pull direction +Z, faces above the parting line releasing upward with the cavity and those below downward with the core, minimum draft 1°, and report what share of the side area is undercut and what share is short of draft. Then look at the top in mean and in Gaussian curvature: make sure the normal points out first, and set the color range by the top's own curvature, so the crease at the parting line doesn't stretch it wide.",
     check: [
       "Are the undercut and the low draft all gone? Have it report the areas, don't go by a screenshot. The parting line must sit right on the widest line at 8 mm: too low or too high, the band in between becomes an undercut",
       "Do the sides really have the 1.5° slope? A vertical band near the widest line is short of draft even with the parting line in the right place",
       "In the mean curvature map, does the convex top read as concave? Then check the normal first: the sign of mean curvature follows the normal; Gaussian curvature doesn't",
-      "Is the colour range right? Too wide, and a shallow dent looks like the rest; too narrow, and the whole face sits at one end of the scale, showing only the sign",
+      "Is the color range right? Too wide, and a shallow dent looks like the rest; too narrow, and the whole face sits at one end of the scale, showing only the sign",
       "Look for shallow dents in a mean curvature map: they hardly show in the shaded view, and a draft analysis only looks at slope and barely notices them",
       "How to read Gaussian curvature: a dome is positive, a saddle negative, and cylinders and cones look curved but are 0. A face to be wrapped in one piece of film or sheet metal needs 0 everywhere to go on without stretching; where it isn't, the material wrinkles or thins",
     ],
@@ -614,7 +614,7 @@ const lesson: LessonDef<CurvState, CurvatureAnalysisScene> = {
     [
       "k1 and k2 are the most and least curved directions at a point; Gaussian K = k1·k2 tells the kind of shape, mean H = (k1 + k2) / 2 how much and which way it bends, its sign following the normal",
       "K > 0 is a dome, K < 0 a saddle, K = 0 developable: it bends from a flat sheet without stretching",
-      "Curvature maps find dents your eye misses, with a colour range set for what you're looking for; draft analysis colours by the pull direction: put the parting line at the widest line and give the sides some slope",
+      "Curvature maps find dents your eye misses, with a color range set for what you're looking for; draft analysis colors by the pull direction: put the parting line at the widest line and give the sides some slope",
     ],
   ),
   next: {
