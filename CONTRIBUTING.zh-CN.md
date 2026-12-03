@@ -121,6 +121,7 @@ node .github/scripts/pr-assets.mjs 12 before.png after.png demo.mp4   # 12 是 P
 - 参考 `sketch-to-solid`（播放式的样板）和 `revolve`（场景最简洁）。
 - 播放式，4–8 步，一步一个概念：
   - 每步自动转到关键视角，把变化演出来，一两句解读（中文配音，`scripts/voice/build.py`）。
+    生成配音要维护者的 MiniMax key，你不需要。从 fork 提的 PR 里，配音没有或对不上只是警告，合并前由维护者重新生成。
   - 暂停就能调这一步的参数，调过头就看到它怎么坏。
   - 易错处先猜再看。
 - 最后是思路卡，不出题：按什么顺序建、怎么对 agent 说、拿到结果验收什么。

@@ -71,7 +71,11 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+      # A pull request from a fork can't rebuild the narration (it takes the maintainer's MiniMax key), so
+      # narration that is out of date is only a warning there; a maintainer rebuilds it before merging.
       - run: npm run check
+        env:
+          TURNERY_VOICE_CHECK: ${{ github.event.pull_request.head.repo.fork && 'warn' || '' }}
 
   e2e:
     needs: scope

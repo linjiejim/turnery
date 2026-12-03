@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Questions and show-and-tell · 提问和分享
+    url: https://github.com/linjiejim/turnery/discussions
+    about: How do I…, what you built with Turnery, ideas still taking shape · 怎么用、你用 Turnery 做了什么、还没成形的想法。
   - name: Contributing · 贡献说明
     url: https://github.com/linjiejim/turnery/blob/main/CONTRIBUTING.md
     about: How to run it, write a lesson, and cite sources for content fixes · 怎么跑起来、怎么写一节课、内容纠错怎么给出处。
