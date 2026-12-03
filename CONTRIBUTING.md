@@ -78,7 +78,7 @@ npm run e2e         # Playwright, when you changed something on screen
 
 ```bash
 cd desktop
-npm run check && npm test && npm run build
+npm run check && npm test && npm run build && npm run parity
 ```
 
 CI runs the same steps; all of them have to pass.
@@ -112,6 +112,16 @@ The script commits the files to `refs/pr-assets/pr-12` in this repository and pr
 - It needs push access to this repository. From a fork, drag the images into the pull request's text box on GitHub as usual.
 - Claude cloud sessions can only push `refs/heads/*`. When the push is refused, the script pushes a temporary branch `pr-assets-inbox/<PR number>-<random>` instead, and the [PR assets inbox](.github/workflows/pr-assets-inbox.yml) workflow moves the files to `refs/pr-assets/pr-<PR number>` and deletes the branch. CI ignores these branches. The printed links work as soon as the push is done, and after the move.
 - To list what a PR has uploaded: `git fetch origin refs/pr-assets/pr-12 && git ls-tree -r --name-only FETCH_HEAD`.
+
+## MCP and the command line
+
+An agent reaches Turnery over MCP (`turnery mcp`) or through the command line (`turnery tools`, `turnery call`), and both give it the same thing:
+
+- A new tool goes in the command table (`app/src/desktop/core/catalog.ts`); MCP and the command line both list it from there. Never add a tool to only one of them.
+- Whatever happens around a call (when to start the app, which calls need the window, a note added to the result) goes in `desktop/src/engine/agent-call.ts`, which both use. `desktop/src/mcp/server.ts` and `desktop/src/cli/cli.ts` only put the result in their own form.
+- What MCP carries that a shell can't, the command line turns into files or text: images become PNG files listed after the text, the MCP instructions are `turnery call guide`.
+- The shortcuts (`check`, `export`, `look`) take the tool's full parameters, written the same way as for `call`.
+- `npm run parity` (in `desktop/`, and in CI) drives the built `turnery` both ways and fails when the tool lists, the guide or the results differ.
 
 ## Two languages
 

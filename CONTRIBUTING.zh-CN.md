@@ -74,7 +74,7 @@ npm run e2e         # Playwright，改了界面时跑
 
 ```bash
 cd desktop
-npm run check && npm test && npm run build
+npm run check && npm test && npm run build && npm run parity
 ```
 
 这些都要通过；CI 也跑同样的步骤。
@@ -144,6 +144,16 @@ cd models && ../.venv/bin/python -m turnerybake <id>    # 只烘焙一个模型
 - 每个特征前写 `# @step <id>`，每个特征后调用一次 `r.solid` 或 `r.sketch`。
 - 失败的参数组合是教学内容，给它写好 `failures` 解释。
 - 改了模型就重新烘焙，把 `app/public/models/<id>/` 的变化一起提交。
+
+## MCP 和命令行
+
+agent 可以通过 MCP（`turnery mcp`）或命令行（`turnery tools`、`turnery call`）用 Turnery，两边拿到的东西要一样：
+
+- 新工具写进命令表（`app/src/desktop/core/catalog.ts`），MCP 和命令行都从那里列出。不要只加到其中一边。
+- 调用前后的处理（什么时候启动 App、哪些调用要窗口、给结果加的提示）写在两边共用的 `desktop/src/engine/agent-call.ts`。`desktop/src/mcp/server.ts` 和 `desktop/src/cli/cli.ts` 只负责把结果换成各自的形式。
+- MCP 能带、shell 带不了的，命令行换成文件或文字：图片存成 PNG，路径列在文字后面；MCP 的 instructions 就是 `turnery call guide`。
+- 快捷命令（`check`、`export`、`look`）收工具的全部参数，写法和 `call` 一样。
+- `npm run parity`（在 `desktop/` 里跑，CI 也跑）用构建好的 `turnery` 两边各调一遍，工具列表、建模说明或结果不一样就失败。
 
 ## 设计规则
 

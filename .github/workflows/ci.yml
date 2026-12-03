@@ -118,8 +118,8 @@ jobs:
             app/test-results/
           retention-days: 14
 
-  # Turnery (desktop/): release notes for its version, type check, the updater's tests, and a build of the
-  # bundles and the window.
+  # Turnery (desktop/): release notes for its version, type check, unit tests, a build of the bundles and
+  # the window, and that MCP and the command line give an agent the same tools and results.
   desktop:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -145,4 +145,8 @@ jobs:
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       - run: npm run check && npm test && node scripts/build.mjs
+        working-directory: desktop
+      # The built turnery mcp and turnery CLI, without a window (CONTRIBUTING.md, "MCP and the command line").
+      - name: MCP and CLI parity
+        run: node scripts/parity.mjs
         working-directory: desktop

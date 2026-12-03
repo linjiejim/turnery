@@ -16,6 +16,7 @@
     "check": "../app/node_modules/.bin/tsc -p tsconfig.json --noEmit",
     "smoke": "node scripts/smoke-mcp.mjs",
     "test": "node --test src/*/*.test.ts",
+    "parity": "node scripts/parity.mjs",
     "icons": "node scripts/icons.mjs",
     "dist": "node scripts/build.mjs && electron-builder --mac dir --publish never && node scripts/release.mjs"
   },
