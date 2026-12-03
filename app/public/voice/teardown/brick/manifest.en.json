@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "The outline isn't typed in as fixed numbers; it's computed from the stud count: side length = 8 × count − 0.2. The 0.2 is the gap left between two bricks side by side, 0.1 off each side. Change the count later and the size follows on its own.",
+   "file": "01-455857a7.en.mp3",
+   "duration": 21.01
+  },
+  {
+   "text": "Extrude the rectangle into a solid brick. The 9.6 height is a standard brick's: three plates stacked make exactly one brick.",
+   "file": "02-9d493d8f.en.mp3",
+   "duration": 8.57
+  },
+  {
+   "text": "Pick the bottom face as the opening; every other face is offset inward by the wall thickness. The shell comes before the studs: the brick is still a simple box, which is when a shell is most reliable, and studs added afterwards don't get hollowed out.",
+   "file": "03-9160b122.en.mp3",
+   "duration": 15.39
+  },
+  {
+   "text": "Make just one stud first, in the pattern's first position. The pattern copies this “seed” feature, so changing the stud diameter later means changing it in this one place.",
+   "file": "04-93c1b162.en.mp3",
+   "duration": 10.76
+  },
+  {
+   "text": "A rectangular pattern fills the top with studs at a pitch of 8; the count in each direction is the stud count from the parameters. The pattern spreads out symmetrically from the brick's center, so the studs are always centered.",
+   "file": "05-b7a43842.en.mp3",
+   "duration": 13.0
+  },
+  {
+   "text": "The tube stands right in the middle of four studs. Its outer diameter, 6.51, presses against all four studs around it at once, and that's what holds the brick tight. A brick with a single row of studs has no room for a hollow tube, so it gets thin solid pins between the studs instead; a 1×1 brick needs nothing at all.",
+   "file": "06-9ec48435.en.mp3",
+   "duration": 20.31
+  },
+  {
+   "text": "A small fillet on the studs' top edges keeps them from scratching your fingers as you put bricks together and pull them apart, and helps them line up. The fillet comes last, so changing the pattern count earlier doesn't make it lose its edges.",
+   "file": "07-82203d24.en.mp3",
+   "duration": 13.97
+  }
+ ]
+}

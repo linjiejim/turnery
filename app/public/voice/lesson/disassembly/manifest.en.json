@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A small speaker has reached the end of its life, and repairing or recycling it starts with taking it apart. The battery sits inside the rear housing: until that's off, it won't come out. Strip it from the back label down, part by part; the panel counts the steps, the tools and the glued joints.",
+   "file": "01-93fffd9b.en.mp3",
+   "duration": 16.65
+  },
+  {
+   "text": "The worst of it is the glue and the materials that won't separate. The label, the battery and the grille are glued, so they have to be pried off; the battery needs heat first, and a punctured pouch can catch fire. The front is PC with a band of soft TPE moulded on: the two plastics are fused and can't be separated.",
+   "file": "02-eea85d26.en.mp3",
+   "duration": 19.3
+  },
+  {
+   "text": "The screws come in three heads: Torx on the back, small Phillips on the board, larger Phillips on the driver, and each needs its own screwdriver. Make them one type, and one screwdriver takes it all apart; assembly on the line gets easier too.",
+   "file": "03-c14b7fd9.en.mp3",
+   "duration": 14.71
+  },
+  {
+   "text": "Then replace the glue and the solder: the battery sits in a snap bracket and comes out with a pull tab; the speaker wires get a plug, and the grille snaps on. No heat, no soldering iron, and the glued joints go from 3 to 0.",
+   "file": "04-9fdd2bd1.en.mp3",
+   "duration": 14.82
+  },
+  {
+   "text": "The housings use three plastics, and the front's PC and TPE are fused together: a recycler can only treat it as mixed plastic, to be downcycled or burned. Make both housings PP and get the grip from a texture in the mould, with no soft overmould.",
+   "file": "05-8c3c2e3c.en.mp3",
+   "duration": 17.41
+  },
+  {
+   "text": "Unmarked, a housing that comes off can't be told apart from other plastics, so it goes to mixed waste. Mould a material mark inside it, PP between angle brackets, and whoever sorts it knows at a glance which pile it belongs in.",
+   "file": "06-bd35d11f.en.mp3",
+   "duration": 14.38
+  },
+  {
+   "text": "Last, the sorting. In the original, the label, the unidentifiable rear housing and the inseparable front, three parts, end up as mixed waste; after the redesign, every plastic part goes to one single-plastic stream. Batteries are always collected separately: in a shredding line they start fires.",
+   "file": "07-083dd7f7.en.mp3",
+   "duration": 20.18
+  }
+ ]
+}

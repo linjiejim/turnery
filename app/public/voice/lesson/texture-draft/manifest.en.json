@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "The leather and sand grains on a show face are called texture. They're made on the mold steel first, then copied onto every molded part. A smooth wall releases with 1° of draft; give it a texture, and the same 1° isn't enough.",
+   "file": "01-aa64b61f.en.mp3",
+   "duration": 14.91
+  },
+  {
+   "text": "This is a section through the side wall, magnified 10× across; the steel carries the texture's negative. At 1.5° the draft is shallower than the bumps' flanks, so on opening the steel has to plough over them. At 4°, the steel clears the texture from its first move.",
+   "file": "02-d76a2691.en.mp3",
+   "duration": 16.69
+  },
+  {
+   "text": "The rule of thumb: 1° of side-wall draft for every 12.5 to 15 µm of texture depth. At 50 µm that's 3.3 to 4°. Deepen the texture, and the same draft falls short again.",
+   "file": "03-0ebbed75.en.mp3",
+   "duration": 13.09
+  },
+  {
+   "text": "A 75 µm texture with only 2° of draft: open the mold. The steel scrapes all the way along, flattening and polishing the bumps into shiny streaks that run with the pull direction: drag marks. Add draft to 6°, mold another, and the texture comes out intact.",
+   "file": "04-e3820c7f.en.mp3",
+   "duration": 17.15
+  },
+  {
+   "text": "Plastic shrinks as it cools: the outer walls pull away from the cavity, which helps release, but the inner walls grip the core. Put the same texture on the inner walls and 4° isn't enough; the rule of thumb is 2 to 3 times the draft. So keep texture on the show faces, on the cavity side.",
+   "file": "05-7b2d6ace.en.mp3",
+   "duration": 17.31
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "For a revolved part you draw only half the section; the revolve makes the other half. The section is drawn on the back of the mug, the side away from the handle, so the revolve's seam ends up there, clear of the handle.",
+   "file": "01-2060c09e.en.mp3",
+   "duration": 12.38
+  },
+  {
+   "text": "First you get a solid “blank”. Every later feature adds to it or cuts from it, like a piece of bar stock on a lathe.",
+   "file": "02-338b588c.en.mp3",
+   "duration": 6.89
+  },
+  {
+   "text": "Fillet the outer bottom edge before the shell: the shell offsets it inward into a concentric inner fillet, so the wall at the corner is as thick as everywhere else.",
+   "file": "03-0389b67b.en.mp3",
+   "duration": 9.6
+  },
+  {
+   "text": "The shell turns the solid into a thin-walled part with an even wall: the selected top face is opened, and every other face is offset inward by the wall thickness. Note that the kernel counts the ring-shaped face at the rim as the top face, “changed”, not as a new face.",
+   "file": "04-cd366caa.en.mp3",
+   "duration": 16.3
+  },
+  {
+   "text": "The edges your lips touch must be smooth. This fillet depends only on the rim, so it goes before the handle: changing the handle later won't touch it.",
+   "file": "05-c3cd0afc.en.mp3",
+   "duration": 8.92
+  },
+  {
+   "text": "The path is drawn on the body's plane of symmetry, so the handle comes out symmetric left to right on its own. Both ends reach into the wall, so the swept handle can join the body as one solid.",
+   "file": "06-bcd993c9.en.mp3",
+   "duration": 10.44
+  },
+  {
+   "text": "The section is drawn on the plane normal to the path at its start. An ellipse is easier to grip than a circle: the narrow side rests against your fingers, and the wide side takes the load.",
+   "file": "07-9132ca58.en.mp3",
+   "duration": 10.47
+  },
+  {
+   "text": "Moving the section along the path makes the handle, and at the same time it's merged with the body into one solid. The merge opens the handle's way into the wall, so the wall shows as “changed”.",
+   "file": "08-48cedc07.en.mp3",
+   "duration": 11.2
+  },
+  {
+   "text": "The fillet at the handle's root comes last: it uses the intersection edges that only exist after the merge; placed any earlier, it would have no edge to pick. With the fillet last, changes to earlier features are unlikely to break it.",
+   "file": "09-a04d55fc.en.mp3",
+   "duration": 13.71
+  }
+ ]
+}

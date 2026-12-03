@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A cantilever beam with a hook on its end stands on part A. Part B comes down, and its edge rides the hook's slope and pushes the beam aside. Past the tip, the beam springs back and the hook holds B. Once assembled the beam is unloaded: what you size is that one moment of assembly.",
+   "file": "01-95b0bed1.en.mp3",
+   "duration": 19.98
+  },
+  {
+   "text": "The hook is pushed aside by its depth y. The root strain is about 1.5 times the thickness t times y, divided by the square of the length L. The shorter and thicker the beam, the higher the strain. Past the material's permissible strain, the root may whiten, crack, or not spring back. Lengthen the beam to 14 mm, and the strain is back within the limit.",
+   "file": "02-336b3b9a.en.mp3",
+   "duration": 21.92
+  },
+  {
+   "text": "The root is where the strain peaks, so its inside corners need rounding. A sharp corner concentrates stress: the real strain is far above the formula's, and cracks usually start there. As a rule of thumb, make the radius at least 0.38 mm, often about half the beam's thickness.",
+   "file": "03-125416d4.en.mp3",
+   "duration": 19.03
+  },
+  {
+   "text": "In a constant-section beam the strain piles up at the root and the upper half hardly works. Deepen the hook to 2 mm, and this beam is over the limit. Let the thickness fall to half at the hook: the strain spreads more evenly, the root strain drops to about 61%, and it passes again.",
+   "file": "04-c5c8219b.en.mp3",
+   "duration": 16.13
+  },
+  {
+   "text": "Permissible strain depends on the material and on the use. These are rule-of-thumb values from a design guide: a PC/ABS blend allows about 2.5% when assembled once, and only about 60% of that when taken apart often, which this beam exceeds. Switch to PC: about 4% once, still 2.4% at 60%, and it passes again.",
+   "file": "05-269761dd.en.mp3",
+   "duration": 24.12
+  },
+  {
+   "text": "The lead angle sets the force to put it together, the return angle the force to pull it apart, and the larger the angle, the larger the force. With the friction assumed here, past about 59° it self-locks. A 90° return won't pull off: the hook has to be pushed back. At 45° it comes off with a pull. A lead angle that large won't go on at all.",
+   "file": "06-84e9c768.en.mp3",
+   "duration": 23.84
+  },
+  {
+   "text": "The face under the hook looks down, and right below it is the base: the cavity can't pull it out upward, and a core moving down is blocked by the base. That's an undercut. The usual answer is a window in the base right under the hook: a core comes up through it to form the hook from below, and drops back the way it came. Only where a window can't go do you use a slide.",
+   "file": "07-2d98ac66.en.mp3",
+   "duration": 22.51
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A row of holes, a ring of bolt holes, a pair of symmetric lugs: none of them is drawn one at a time. You make one, and the software copies it by a rule. The one being copied is the seed, and every instance references it.",
+   "file": "01-46be8e2b.en.mp3",
+   "duration": 14.48
+  },
+  {
+   "text": "A linear pattern needs three things: a direction, a count and a spacing. The count includes the seed: 5 holes have only 4 gaps, so the first and last centers are 4 × 22 = 88 mm apart. Too many, and holes run off the plate.",
+   "file": "02-c72f96e2.en.mp3",
+   "duration": 18.3
+  },
+  {
+   "text": "The same 5 holes, two ways to say it: by spacing holds the pitch, by total length holds the first and last. Shrink the plate from 120 to 80, and by spacing the last two holes run off the edge; switch to total length, and the holes close up with the plate.",
+   "file": "03-d5f78af9.en.mp3",
+   "duration": 18.54
+  },
+  {
+   "text": "The instances reference the seed: change its diameter from 10 to 14, and all 5 holes change. If one position shouldn't have a hole, skip that instance in the pattern instead of deleting and redrawing.",
+   "file": "04-404ff513.en.mp3",
+   "duration": 12.26
+  },
+  {
+   "text": "A flange's bolt holes are spaced evenly around its central axis. Over a full turn the spacing is 360° divided by the count: 6 holes, 60° apart. Over less than a full turn the first and last sit at the two ends, and the spacing is the total angle divided by the count minus one.",
+   "file": "05-5c3fa108.en.mp3",
+   "duration": 19.18
+  },
+  {
+   "text": "A symmetric part is modeled by half, then mirrored about the plane in the middle. The mirrored half follows: move this boss and make it taller, and the other side changes to match. Put the mirror plane off center, and the halves no longer line up.",
+   "file": "06-aa15c4e9.en.mp3",
+   "duration": 15.12
+  }
+ ]
+}

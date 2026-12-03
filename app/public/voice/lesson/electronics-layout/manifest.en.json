@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "The board is located by four bosses. If the holes and the bosses are spaced too differently, the screws won't go in. Once the board is down, the connector, button and LED are fixed, and every opening in the housing follows them.",
+   "file": "01-15a9ca1c.en.mp3",
+   "duration": 13.22
+  },
+  {
+   "text": "Antennas hate metal and need clear space around them: here 15 mm, as the module maker's guide asks. A pouch cell's foil is metal too, and inside the keep-out it weakens the signal. So the battery moves to the other end, and a plastic rib, not a screw, holds up the antenna end.",
+   "file": "02-102b70a3.en.mp3",
+   "duration": 19.03
+  },
+  {
+   "text": "Pouch cells swell with age: 8 to 10% more thickness is the usual rule of thumb, and 10% is used here. The bay is 6.4 mm, so a new 5.9 mm cell lifts the board once it swells. Choose by the swollen thickness: 5.8 mm at most.",
+   "file": "03-b3da083f.en.mp3",
+   "duration": 18.86
+  },
+  {
+   "text": "Behind a USB-C plug's metal shell is a plastic overmold, which the spec limits to 12.35 × 6.5 mm at most. The receptacle sits back inside the wall: cut the opening for the receptacle, and the overmold hits the wall before the plug seats. Cut it for the overmold.",
+   "file": "04-bfb6a14a.en.mp3",
+   "duration": 18.77
+  },
+  {
+   "text": "The receptacle never sits exactly in the middle of the opening: the board can shift, the receptacle is placed with some error, and the opening's position has a tolerance. Worst case, they all push the same way: with the illustrative values here, 0.35 mm each way. The opening must be at least that much bigger than the overmold on every side.",
+   "file": "05-a24388fa.en.mp3",
+   "duration": 23.58
+  },
+  {
+   "text": "All of them hitting their limits at once is unlikely. A root-sum-square estimate asks for only 0.21 mm a side, a tighter, neater gap. The price: now and then a unit lands off to one side and the plug won't seat.",
+   "file": "06-b07a9d0f.en.mp3",
+   "duration": 15.87
+  }
+ ]
+}

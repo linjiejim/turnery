@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "One mouse, two patch layouts. On the left, A wraps the top and the edge in one big surface, and the side wall trims the outline out of it. On the right, B first sets a few large, simple primaries, then joins them with transitions. The thin lines are isoparms: A's are cut off at random by the trim edge, B's follow the form.",
+   "file": "01-98adf4a4.en.mp3",
+   "duration": 22.69
+  },
+  {
+   "text": "Switch to zebra stripes and look at the reflections. On B the stripes run steadily over the primaries and turn smoothly across the transitions. A is a single surface that must be both the gentle top and the sharp turn at the edge; short of control points, its stripes wriggle and bunch up, then break off at the trim edge.",
+   "file": "02-8b1c5d1d.en.mp3",
+   "duration": 19.88
+  },
+  {
+   "text": "Sort B's patches into three layers. The primaries are the largest and gentlest, and set the volume. The transitions are the bands that join them. The smallest layer is fillets and corner patches, where three transitions meet at each corner. Each patch does one job.",
+   "file": "03-023123d5.en.mp3",
+   "duration": 16.52
+  },
+  {
+   "text": "Build it layer by layer. Layer one is the primaries alone, made larger than they end up, meeting at sharp edges. Layer two joins them with transitions and trims the primaries back. Layer three fills in the corners. Change a primary, and every later layer rebuilds with it.",
+   "file": "04-fdf1f688.en.mp3",
+   "duration": 16.6
+  },
+  {
+   "text": "Primaries set the volume; transitions set the character. A wide transition makes the edge look soft and full; a narrow one, crisp and taut. But it can't be wider than the plan corners' radius, or the surface folds over at the corners. Within that range the stripes stay connected, because the transitions are G2 to both sides.",
+   "file": "05-b5bda185.en.mp3",
+   "duration": 22.06
+  }
+ ]
+}

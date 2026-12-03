@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A perspective drawing starts with the horizon line: it is the height of your eye. With your eye below the box, you see its underside; level with it, neither top nor bottom shows; above it, you see the top.",
+   "file": "01-a1dfc8ac.en.mp3",
+   "duration": 13.03
+  },
+  {
+   "text": "A set of parallel edges meets at one point in the picture: the vanishing point. For horizontal edges, it always lies on the horizon. The box has two sets of horizontal edges, so two vanishing points: two-point perspective. Turn one face square to you, and only one is left: one-point perspective.",
+   "file": "02-58232f39.en.mp3",
+   "duration": 20.03
+  },
+  {
+   "text": "The wider the lens, the closer your eye has to be, and the closer the two vanishing points come. Too close, and the box's nearest corner is drawn sharper than a right angle, and it looks distorted. In a sketch, keep the vanishing points far apart, often off the page.",
+   "file": "03-4c170df0.en.mp3",
+   "duration": 16.6
+  },
+  {
+   "text": "With a level gaze the picture is upright, so vertical edges stay vertical in the drawing. Look down at the box and the picture tilts with you: the horizon moves up the picture, and the verticals meet at a third vanishing point below your feet. Product sketches mostly use two-point perspective, with the verticals drawn vertical.",
+   "file": "04-bdc1c65b.en.mp3",
+   "duration": 19.7
+  },
+  {
+   "text": "The end of a cylinder is a circle, and in perspective it's an ellipse. Hang the ellipse crooked, and the end looks cut at a slant. There is one rule: the ellipse's minor axis lies on the cylinder's axis. So draw the axis first, then hang the ellipse on it.",
+   "file": "05-ec25e64f.en.mp3",
+   "duration": 16.28
+  },
+  {
+   "text": "Five equal rings sit on a column. The nearer a ring is to the horizon, the flatter its ellipse, and right on the horizon it shrinks to a straight line; the further away, the rounder. Drawing them backwards is the most common mistake.",
+   "file": "06-d760bdd1.en.mp3",
+   "duration": 14.46
+  }
+ ]
+}

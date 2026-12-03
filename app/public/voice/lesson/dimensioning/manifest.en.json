@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A drawing is what the shop makes the part from. Every feature needs a size and a location: the size says how big it is, the location says where. Give a hole's diameter but not its position, and the shop can't tell where to drill.",
+   "file": "01-6f58e1f0.en.mp3",
+   "duration": 14.41
+  },
+  {
+   "text": "The overall length 80 is given in both the front and the top view. The values agree, so it looks fine. But when the design changes to 85 and only one gets updated, the two disagree. So give each dimension once.",
+   "file": "02-e97bebc0.en.mp3",
+   "duration": 13.84
+  },
+  {
+   "text": "Step 30, right-hand section 50 and overall length 80 join end to end into a closed dimension chain. If each may be 0.1 off and 30 and 50 both come out over, the overall length is 80.2, out of tolerance. Leave one link open, as a reference dimension in parentheses.",
+   "file": "03-70b32006.en.mp3",
+   "duration": 19.73
+  },
+  {
+   "text": "Chain dimensioning goes one after another, and the errors add up: the right end can be off by 0.4. Baseline dimensioning measures everything from the left end, each off by only 0.1, but the hole spacing is a difference, off by 0.2. Whatever has to fit, dimension directly.",
+   "file": "04-ea184e41.en.mp3",
+   "duration": 20.3
+  },
+  {
+   "text": "Every dimension is here, but some sit on hidden lines. The hole diameter goes to the top view, where the hole is a circle, and the positions follow; the base thickness goes in the front view, where the step shows.",
+   "file": "05-2e12a670.en.mp3",
+   "duration": 12.82
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Measure one dimension across a large group and you get a distribution: many in the middle, few at either end. A percentile is a position: the 5th percentile is the value 5% of people are smaller than. Women's 5th-percentile hand breadth is about 72 mm, men's 95th about 96.",
+   "file": "01-5fb815c3.en.mp3",
+   "duration": 20.25
+  },
+  {
+   "text": "The crate's hand hole is sized for the “average man's hand”: men's 50th percentile, 88 mm across. But average means half are bigger: the half of men whose hands are wider than 88 can't get in.",
+   "file": "02-380cc671.en.mp3",
+   "duration": 13.11
+  },
+  {
+   "text": "Clearances like a hand hole or a doorway have to let the big people through: size them to the larger group's 95th percentile. Open the hole to 96 mm and over 95% of men get in. Size it for small hands instead, and the big hands are all shut out.",
+   "file": "03-3f73f777.en.mp3",
+   "duration": 17.92
+  },
+  {
+   "text": "Reach works the other way round. Put a button where a big person just reaches it, and a small person can't. Size it to the smaller group's 5th percentile: if the small reach it, the big do too.",
+   "file": "04-a6aba5ef.en.mp3",
+   "duration": 11.48
+  },
+  {
+   "text": "A strap across the hand is limited at both ends: narrower than the hand, it pinches; much wider, it slips. One size suits only a band in the middle, and big hands don't fit. Several sizes, or an adjustable strap, cover women's 5th percentile to men's 95th.",
+   "file": "05-703978ee.en.mp3",
+   "duration": 19.61
+  },
+  {
+   "text": "In 1952, a U.S. Air Force report took 10 dimensions of 4,063 airmen. Keep only the middle 30% on each, filter one dimension at a time, and in the end not one is left. Where several dimensions act together, as in a seat, make it adjustable.",
+   "file": "06-bf7027a5.en.mp3",
+   "duration": 18.26
+  }
+ ]
+}

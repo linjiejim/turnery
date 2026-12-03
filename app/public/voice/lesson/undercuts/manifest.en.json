@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "As the mold opens, the cavity goes up and the core drops away. Every face has to be seen from one of the two sides, or the steel that formed it can't pull out. A face hidden from both above and below is an undercut, shown here in red.",
+   "file": "01-435bfdc8.en.mp3",
+   "duration": 14.85
+  },
+  {
+   "text": "The big shape decides the pull direction. Tilt it a little, and the vertical walls on one side lean the wrong way and become undercuts too. This box opens downward, so it can only be pulled along Z.",
+   "file": "02-6645b170.en.mp3",
+   "duration": 12.21
+  },
+  {
+   "text": "The side hole runs straight through sideways: pulled either way along Z, its top and bottom edges are in the way. A slide backs out sideways before the mold opens and clears the hole. Its stroke has to beat the hole's depth by two or three millimeters, or it hooks the part.",
+   "file": "03-5fc0ff45.en.mp3",
+   "duration": 15.65
+  },
+  {
+   "text": "The catch is on the inside of the wall, where a slide can't reach. A lifter sits in the core and slides inward as it rises with the ejection, clearing the catch. Make its angle too small, and it moves in less than the catch is deep: the part can't come off.",
+   "file": "04-b484fb66.en.mp3",
+   "duration": 15.02
+  },
+  {
+   "text": "The lip along the inside of the opening is only 1.2 mm deep, shallow enough to try a bump-off. A stiff material won't flex: ejection scuffs or even cracks it. In a flexible one, the part stretches over the core and springs back.",
+   "file": "05-7fe4d378.en.mp3",
+   "duration": 15.3
+  },
+  {
+   "text": "Now add up all three: mechanisms add mold cost and upkeep, and lengthen the cycle. Make the hole a notch that runs out to the bottom edge, shut off the catch through a window above it, and neither a slide nor a lifter is needed. Design out the undercuts you can before they reach the mold.",
+   "file": "06-cb0b5c83.en.mp3",
+   "duration": 17.63
+  }
+ ]
+}

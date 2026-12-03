@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "This cover plate is 80 × 40 and 5 mm thick, with two holes for M5 bolts. It can be dimensioned from both ends, from the left end, or symmetric about its center: all three draw the same plate, and each sketch is fully defined. They differ only when a dimension changes: what follows, and what stays put.",
+   "file": "01-663a6ce5.en.mp3",
+   "duration": 19.39
+  },
+  {
+   "text": "Change the length from 80 to 120. Measured from both ends, the holes move out with the ends and the pitch becomes 80; from the left end, the holes stay put and the plate grows only to the right; symmetric, the pitch stays 40 and each end grows by 20. One change, three results.",
+   "file": "02-b266941a.en.mp3",
+   "duration": 18.69
+  },
+  {
+   "text": "The cover is bolted onto a base whose two tapped holes are 40 apart: the pitch must be 40, and the cover must sit centered. At a length of 120, measured from both ends the holes miss, measured from the left end the plate sits off to one side, and only the symmetric scheme meets both.",
+   "file": "03-63b34f14.en.mp3",
+   "duration": 19.22
+  },
+  {
+   "text": "The base changes, and its tapped holes are now 50 apart. Measured from the left end, you change the pitch and also work out that the left hole is now 35 from the left end: two numbers. Symmetric, only the pitch changes: one number. A number that will change should be a dimension of its own.",
+   "file": "04-a4aba1dd.en.mp3",
+   "duration": 19.37
+  },
+  {
+   "text": "Both holes take the same bolt, so they should be the same size. Switch to M6 bolts, and the hole becomes Ø6.6: with each sized on its own, only the first one changes, the second stays Ø5.5, and the bolt won't go through. Tie them with an equal constraint, change one, and the other follows.",
+   "file": "05-57633087.en.mp3",
+   "duration": 20.87
+  },
+  {
+   "text": "Once it's dimensioned, push it bigger and smaller and see where it breaks. Measured from the left end, the right hole stays 60 from that end, so at a length of 62 it cuts through the end face; in the symmetric scheme the holes move in with the plate, and nothing breaks until about 45.",
+   "file": "06-0762333d.en.mp3",
+   "duration": 17.38
+  }
+ ]
+}

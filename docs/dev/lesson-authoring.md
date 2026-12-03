@@ -9,7 +9,7 @@ Turnery 的每节互动课由两个文件组成，放在 `app/src/content/lesson
 | `<id>.scene.ts` | 场景控制器：继承 `LessonScene<S>`（`scene.ts`），拥有 3D 场景和课程状态 |
 | `<id>.tsx` | 课程定义 `LessonDef<S, C>`（`types.ts`）：步骤、解读、演示、参数、试一试、思路卡 |
 
-互动课是**播放式**的（`docs/specs/2026-11-30-lesson-playback.md`）：3D 视图加一条播放条，一步步自动转视角、演出变化、配一两句解读（中文配音，字幕在播放条上方）；暂停就能调这一步的参数；最后是思路卡（怎么建、怎么对 agent 说、怎么验收）。没有小测。
+互动课是**播放式**的（`docs/specs/2026-11-30-lesson-playback.md`）：3D 视图加一条播放条，一步步自动转视角、演出变化、配一两句解读（中英文配音，字幕在播放条上方）；暂停就能调这一步的参数；最后是思路卡（怎么建、怎么对 agent 说、怎么验收）。没有小测。
 
 参考实现：`sketch-to-solid.scene.ts` + `sketch-to-solid.tsx`（播放式的样板），`revolve.scene.ts` + `revolve.tsx`（场景和拖拽写法最简洁）。
 
@@ -91,7 +91,7 @@ npx playwright test -g <id>       # 这节课的冒烟测试
 
 - 每一步不做试一试也要能往下播：下一步的 `enter(step)` 照常进入。
 - 视口每一步都要画出东西（不能整块空白），整个过程不能有未捕获的异常或 `console.error`。
-- 播放式的课要有配音：`set -a; source ~/.config/letpot-film/minimax.env; set +a` 之后 `python3 scripts/voice/build.py lesson <id>`（在 `app/` 里跑），文件进 `public/voice/lesson/<id>/`。改了 `say` 要重跑，`src/tests/unit/voice.test.ts` 会检查每段对得上。生成完听一遍：数字、单位、英文词念得对不对；念错的符号加到脚本的 `SPOKEN` 表里。生成配音要维护者的 MiniMax key，外部贡献者不需要：从 fork 提的 PR 里配音对不上只是警告，合并前由维护者重新生成。
+- 播放式的课要有配音：`set -a; source ~/.config/letpot-film/minimax.env; set +a` 之后 `python3 scripts/voice/build.py lesson <id>`（中文）和 `python3 scripts/voice/build.py --lang en lesson <id>`（英文，念 `say` 的英文那半），在 `app/` 里跑，文件进 `public/voice/lesson/<id>/`。改了 `say` 的哪种语言就重跑哪种，`src/tests/unit/voice.test.ts` 会检查每段对得上。生成完听一遍：数字、单位、英文词念得对不对；念错的符号加到脚本的 `SPOKEN` 表里。生成配音要维护者的 MiniMax key，外部贡献者不需要：从 fork 提的 PR 里配音对不上只是警告，合并前由维护者重新生成。
 - 上线前在 `app/src/content/en/lessons.ts` 写上这节课的英文标题和一句话简介，`src/tests/unit/i18n-curriculum.test.ts` 会检查。
 
 怎么跑见根目录 [`CONTRIBUTING.zh-CN.md`](../../CONTRIBUTING.zh-CN.md) 的「冒烟测试」一节。

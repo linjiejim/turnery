@@ -1,0 +1,45 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "This ABS plate is 2 mm thick, resting on supports 150 mm apart. Press 10 N on the middle, about a firm push with one finger, and it bends 5.7 mm. Bending stiffness goes with the cube of the thickness: at 4 mm, only an eighth of the bending is left.",
+   "file": "01-e439cfa3.en.mp3",
+   "duration": 18.79
+  },
+  {
+   "text": "Thickening alone, it takes 3.6 mm to get the bending under 1 mm: nearly 80% more mass. A molded part likes thickness even less: cooling time grows roughly with the square of the wall, and thick spots sink and warp.",
+   "file": "02-ce98dc6a.en.mp3",
+   "duration": 16.17
+  },
+  {
+   "text": "Another way: keep the wall at 2 mm and add 3 ribs on the back along the span, 6 mm tall. The bending drops to 0.72 mm for only 12% more mass, where thickening took nearly 80%. Ribs put material far from the neutral axis, where it adds the most stiffness.",
+   "file": "03-8cc4fb1c.en.mp3",
+   "duration": 19.82
+  },
+  {
+   "text": "Ribs only help when they run the way the part bends. Turn these 3 ribs through 90° so they lie across: seen along the span, they're a row of separate lumps. The bending goes back to about the plain plate's, only heavier.",
+   "file": "04-476d9b0a.en.mp3",
+   "duration": 13.5
+  },
+  {
+   "text": "Same extra material: should a rib get thicker or taller? Three ribs 3 mm tall bend 2.45 mm. Double their thickness and it only drops to 1.62 mm; double their height and it drops to 0.72 mm. Height pushes the material further from the neutral axis.",
+   "file": "05-965424a6.en.mp3",
+   "duration": 18.82
+  },
+  {
+   "text": "Where a rib meets the plate is the thickest spot: with the rib as thick as the wall, the largest circle that fits there is 25% wider than the wall. It cools last and, shrinking, pulls a dent into the front: a sink mark. The rule of thumb is a rib 40 to 60% of the wall: at 1 mm, only 6% more.",
+   "file": "06-d5ec4a0e.en.mp3",
+   "duration": 22.02
+  },
+  {
+   "text": "A rib needs draft to come out of the mold, commonly 0.5° to 1° a side. So the taller it is, the thinner its tip: at 15 mm the tip is under half the root, hard to fill and vent, and apt to stick. As a rule of thumb, keep a rib under 3 times the wall.",
+   "file": "07-909e793e.en.mp3",
+   "duration": 18.31
+  },
+  {
+   "text": "For more stiffness, add more short, thin ribs rather than making one taller and thicker. Just not too close: between two ribs is a blade of steel in the mold. Leave less than 2 walls between them, and that blade is too thin to cool well.",
+   "file": "08-2adec994.en.mp3",
+   "duration": 13.89
+  }
+ ]
+}

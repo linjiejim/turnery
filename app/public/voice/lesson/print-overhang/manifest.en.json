@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "An FDM printer builds molten plastic up one layer at a time. Every layer has to land on something: the build plate, the layer below, or supports. At the left arm's first layer there's nothing underneath, and the extruded lines sag.",
+   "file": "01-eac3ea72.en.mp3",
+   "duration": 15.58
+  },
+  {
+   "text": "The overhang angle is how far a face leans from vertical: a vertical wall is 0°, a flat face pointing down is 90°. The usual rule of thumb for FDM is 45°, and the slope on the right sits right on it. Any flatter, and most of each new layer hangs in the air: it needs support.",
+   "file": "02-5d136882.en.mp3",
+   "duration": 18.71
+  },
+  {
+   "text": "A flat face held at both ends can be bridged: the strands are drawn straight across from one end to the other. Put a post under the end of the left arm, and it becomes a bridge. Too long a span sags in the middle; a common rule of thumb is about 10 mm.",
+   "file": "03-a633c743.en.mp3",
+   "duration": 16.78
+  },
+  {
+   "text": "Place the same part differently, and different faces point down. Tilted, it needs support in several places; upside down, the cross bar sits on the plate and needs none at all.",
+   "file": "04-b4f05ad3.en.mp3",
+   "duration": 10.88
+  },
+  {
+   "text": "A printed part is weakest between its layers. Upside down needs no support, but when the upright is pulled, the pull runs straight across the layer lines, and it can split along one. On its side, the layers run along the upright, and it still needs no support.",
+   "file": "05-dfedcd86.en.mp3",
+   "duration": 16.16
+  },
+  {
+   "text": "Better still, design the supports out: turn flat overhanging faces into slopes or chamfers of about 45°. Give the left arm a 45° slope too, and the part prints upright without support.",
+   "file": "06-d392a622.en.mp3",
+   "duration": 12.77
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "An electric kettle is a few masses: the body is the primary one, the base, lid, handle and spout are secondary, and the knob and switch are details. Squint so you see only the outline: with the details gone, it should still read as a kettle. If it doesn't, no amount of detail will save it.",
+   "file": "01-641707c1.en.mp3",
+   "duration": 18.67
+  },
+  {
+   "text": "Secondary masses should be a size smaller than the primary one. Make the base and lid too thick, and the outline reads as three stacked blocks: clumsy, and you can't tell which one is the kettle. Bring them back so the body clearly dominates, and the levels separate.",
+   "file": "02-06798693.en.mp3",
+   "duration": 16.61
+  },
+  {
+   "text": "Treat the front outline as a thin, even plate: its centre of mass is the visual centre. Dark looks heavier, so here dark parts count 1.5 times. Make the handle bigger and the centre shifts towards it; a bigger spout on the other side pulls it back.",
+   "file": "03-48c0e0d8.en.mp3",
+   "duration": 16.84
+  },
+  {
+   "text": "The lower the visual centre and the more squarely over the base, the steadier it looks. The two slanted lines are the tipping angles: the bigger, the steadier. Make the kettle tall and wider at the top, and it looks top-heavy; narrow it towards the top and thicken the dark base, and the centre comes down.",
+   "file": "04-30238a03.en.mp3",
+   "duration": 19.68
+  },
+  {
+   "text": "The same form is a spice shaker at 5 cm and a floor-standing urn at 50 cm. People judge size from familiar things beside it, like this real-size hand. So judge proportions at real size.",
+   "file": "05-c7bded91.en.mp3",
+   "duration": 12.89
+  },
+  {
+   "text": "Four fingers go through the handle, so its opening needs at least a hand's breadth, about 85 mm, and that doesn't scale with the product. Scale the whole kettle down and the handle soon won't take a hand; keep just the handle at hand size, and the small kettle's proportions change completely.",
+   "file": "06-a6fb59e3.en.mp3",
+   "duration": 18.98
+  }
+ ]
+}

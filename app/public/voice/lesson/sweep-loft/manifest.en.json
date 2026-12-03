@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A sweep needs two things: a closed profile and a path. The profile travels along the path, and the space it passes through becomes the solid. Handles, pipes and cables are built this way.",
+   "file": "01-757939e2.en.mp3",
+   "duration": 13.44
+  },
+  {
+   "text": "The path is an ordinary sketch, here on the Front plane: straight lines joined by arcs. The profile sits at the start of the path, perpendicular to it. Change the path, and the sweep recomputes.",
+   "file": "02-80f75e19.en.mp3",
+   "duration": 13.72
+  },
+  {
+   "text": "The part of the profile on the inside of a bend travels less than the path does, and the tighter the bend, the more it's squeezed. Once the path's bend radius is smaller than the profile radius, the inside folds onto itself. That's a self-intersection, and the sweep fails.",
+   "file": "03-c6df3360.en.mp3",
+   "duration": 16.07
+  },
+  {
+   "text": "A loft needs no path, only two or more profiles; the software builds the transition surfaces between them. This is a square-to-round: a 40 × 40 square at the bottom and a ⌀40 circle at the top, 60 mm apart.",
+   "file": "04-1436e070.en.mp3",
+   "duration": 15.69
+  },
+  {
+   "text": "A loft joins the points of each profile one to one, counting from each profile's start point. Line the start points up and the sides run straight; offset them, and the connecting lines wind up at a slant: the loft twists.",
+   "file": "05-e3554561.en.mp3",
+   "duration": 14.2
+  },
+  {
+   "text": "Profiles only control the ends; the software interpolates the middle. A guide curve passes through every profile, and the sides have to follow it: bow it out, and the sides bulge. If the guide curve misses a profile, the loft fails.",
+   "file": "06-518f5376.en.mp3",
+   "duration": 15.19
+  }
+ ]
+}

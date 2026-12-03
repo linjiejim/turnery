@@ -9,7 +9,7 @@ Every interactive lesson in Turnery is two files in `app/src/content/lessons/`:
 | `<id>.scene.ts` | The scene controller: extends `LessonScene<S>` (`scene.ts`) and owns the 3D scene and the lesson's state |
 | `<id>.tsx` | The lesson definition `LessonDef<S, C>` (`types.ts`): steps, narration, what each step acts out, parameters, things to try, and the idea card |
 
-Lessons are **played** (`docs/specs/2026-11-30-lesson-playback.md`, in Chinese): a 3D view and a play bar. Step by step, the camera turns, the change is acted out, and a sentence or two of narration explains it (spoken in Chinese, with subtitles above the play bar). Pause, and you can turn this step's parameters. At the end comes the idea card: how to build it, what to tell an agent, how to check the result. There is no quiz.
+Lessons are **played** (`docs/specs/2026-11-30-lesson-playback.md`, in Chinese): a 3D view and a play bar. Step by step, the camera turns, the change is acted out, and a sentence or two of narration explains it (spoken in Chinese or English, with subtitles above the play bar). Pause, and you can turn this step's parameters. At the end comes the idea card: how to build it, what to tell an agent, how to check the result. There is no quiz.
 
 Reference implementations: `sketch-to-solid.scene.ts` + `sketch-to-solid.tsx` (the model for a played lesson), `revolve.scene.ts` + `revolve.tsx` (the most concise scene and dragging code).
 
@@ -93,7 +93,7 @@ A lesson registered in `lessons/index.ts` joins the smoke test automatically (`a
 
 - Every step has to play on even if the learner skips “Try it”: the next step's `enter(step)` enters as usual.
 - The viewport has to draw something at every step (never an empty block), and there can be no uncaught exception or `console.error` along the way.
-- A played lesson needs narration: after `set -a; source ~/.config/letpot-film/minimax.env; set +a`, run `python3 scripts/voice/build.py lesson <id>` (in `app/`); the files go into `public/voice/lesson/<id>/`. Rerun it when you change a `say`; `src/tests/unit/voice.test.ts` checks that every clip matches. Once it's generated, listen through it: are numbers, units and English words read correctly? Add symbols it misreads to the script's `SPOKEN` table. The script needs the maintainer's MiniMax key. External contributors don't need one: CI only warns about narration on pull requests from forks, and a maintainer rebuilds it before merging.
+- A played lesson needs narration: after `set -a; source ~/.config/letpot-film/minimax.env; set +a`, run `python3 scripts/voice/build.py lesson <id>` for Chinese and `python3 scripts/voice/build.py --lang en lesson <id>` for English (the English half of each `say`), in `app/`; the files go into `public/voice/lesson/<id>/`. Rerun the language whose `say` you changed; `src/tests/unit/voice.test.ts` checks that every clip matches. Once it's generated, listen through it: are numbers, units and English words read correctly? Add symbols it misreads to the script's `SPOKEN` table. The script needs the maintainer's MiniMax key. External contributors don't need one: CI only warns about narration on pull requests from forks, and a maintainer rebuilds it before merging.
 - Before it ships, give the lesson its English title and one-line gist in `app/src/content/en/lessons.ts`; `src/tests/unit/i18n-curriculum.test.ts` checks for them.
 
 How to run them: the “End-to-end tests” section of [`CONTRIBUTING.md`](../../CONTRIBUTING.md#end-to-end-tests) at the root.

@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A new part starts with an origin and three mutually perpendicular datum planes. With Z up, the flat one is the Top plane, XY; the one facing the front is the Front plane, XZ; the one facing right is the Right plane, YZ. Changing the model never moves them: they're the steadiest references.",
+   "file": "01-f3f9d80a.en.mp3",
+   "duration": 22.03
+  },
+  {
+   "text": "The most common new datum plane is an offset plane: parallel to a reference, a set distance away. Here Plane1 is pushed 30 mm up from the Top plane, to draw a cross-section 30 mm above the base.",
+   "file": "02-7e08719d.en.mp3",
+   "duration": 14.45
+  },
+  {
+   "text": "A circle drawn on Plane1 is Sketch1. What the sketch remembers is “on Plane1”, not a height. Move Plane1 up another 20 mm, and the sketch goes with it, and the features built from it are recomputed.",
+   "file": "03-e09a69b0.en.mp3",
+   "duration": 14.73
+  },
+  {
+   "text": "An angled hole or rib needs an angled datum plane: pick an axis, then give an angle to a reference plane. Here Plane2 passes through the X axis at 30° to the Top plane. Whenever you give an angle, say which axis it turns about and which face it's measured from.",
+   "file": "04-8dd5c7dd.en.mp3",
+   "duration": 18.26
+  },
+  {
+   "text": "A part that's symmetric left to right wants a plane that always stays in the middle. Pick the two end faces, and a mid-plane is built halfway between them; the boss is mirrored about it. Widen the block from 60 to 80 mm: the mid-plane stays centered. A plane at a fixed offset would be off center.",
+   "file": "05-386e337e.en.mp3",
+   "duration": 18.89
+  }
+ ]
+}

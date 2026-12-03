@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Design hands over one whole form: hollow, with a circuit board to go inside. A closed hollow shell can't be molded in one shot: once the core is in, it can't come out. So it is split into a top and a bottom shell, each open on one side and molded on its own.",
+   "file": "01-9512d615.en.mp3",
+   "duration": 17.36
+  },
+  {
+   "text": "Each shell is molded on its own, pulled along Z. Walking out from the rim, faces first release toward the rim; past the widest point they switch direction. Split too high, and the whole groove falls into the bottom shell: its recess becomes an undercut, and that shell needs one more parting line. Split on the widest section, and both shells come out clean.",
+   "file": "02-dc68ea26.en.mp3",
+   "duration": 21.29
+  },
+  {
+   "text": "There's always a gap between two shells, often with a slight mismatch. Across the shoulder's highlight, a dark line cuts the bright band: as visible as it gets; on the side wall, it still shows. Hidden in the groove's shadow, it almost disappears.",
+   "file": "03-739e44cc.en.mp3",
+   "duration": 15.11
+  },
+  {
+   "text": "Cut through the rim and look. With a plain butt joint, only the screws locate the shells: any warp shows as a step, and you can see straight inside through the gap. Add a lip: a raised rim inside the bottom shell fits up into the top shell, the shells locate each other, and the line of sight is blocked.",
+   "file": "04-71003ee9.en.mp3",
+   "duration": 19.61
+  },
+  {
+   "text": "Leave clearance between the lip and the top shell: commonly 0.05 to 0.1 mm per side, and 0.1 to 0.2 mm at the top. With none at the side, tolerances add up and the top shell won't go down. With none at the top, a lip a little too tall bottoms out first, and the rims outside can't close.",
+   "file": "05-ff8d2134.en.mp3",
+   "duration": 21.73
+  },
+  {
+   "text": "The screws come in from the hidden bottom face, through clearance holes in the bottom shell, into long bosses in the top shell. Bosses and lip all run along Z: assembly follows the pull direction, one straight motion. Screw from the top, and the heads end up on the cosmetic surface.",
+   "file": "06-d685cd0e.en.mp3",
+   "duration": 16.21
+  }
+ ]
+}

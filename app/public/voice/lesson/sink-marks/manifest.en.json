@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "This is a piece of a molded housing: the wall is 2.5 mm, and the face pointing up is the show face. On the back are two ribs and a screw boss. How thick a spot is, is the largest circle that fits in it. In the plain wall, that's the wall thickness; at the T where a rib meets the wall, the circle is 25% bigger.",
+   "file": "01-f8e6c9e7.en.mp3",
+   "duration": 22.74
+  },
+  {
+   "text": "A row of parallel light tubes hangs above the front, and the glossy face mirrors them as straight lines. In CAD this face is flat. As the part cools in the mold, the thick roots shrink last and pull the still-soft surface in. Opposite each rib and the boss, the reflections kink: that's a sink mark.",
+   "file": "02-243efb6b.en.mp3",
+   "duration": 18.72
+  },
+  {
+   "text": "Molding design guides give a rule of thumb: make a rib 40 to 60% as thick as the wall. Take it down to half, and the root is barely thicker than the wall: the reflections straighten. Go to the low end behind gloss; thinner than 40%, and the rib is hard to fill and too flexible.",
+   "file": "03-7d85b09b.en.mp3",
+   "duration": 17.71
+  },
+  {
+   "text": "The boss is solid: 8 mm thick at the root, more than three times the wall. The dent opposite it is the deepest, and thinner ribs can't help it. Core out the middle, and make the boss wall about 60% of the wall, like a rib. Cored out, the front keeps only a faint ring.",
+   "file": "04-45e2d211.en.mp3",
+   "duration": 17.04
+  },
+  {
+   "text": "The ribs and boss are back to their original thickness, sink marks and all. A glossy face is a mirror: a dent bends the reflections, and a dark color shows it even more. Make it matte and the reflections spread; make it textured, and the same dent all but disappears. It's just as deep, though: get the wall even first, and don't count on the finish to hide it.",
+   "file": "05-c7ca04bb.en.mp3",
+   "duration": 21.29
+  }
+ ]
+}

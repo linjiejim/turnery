@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A free part can move along X, Y and Z, and turn about each of those axes: 6 degrees of freedom. So an assembly fixes one part first as its reference, here the base. Fix none, and the whole assembly can drift away as one.",
+   "file": "01-b2805edb.en.mp3",
+   "duration": 16.72
+  },
+  {
+   "text": "Concentric puts the pin's axis on the hole's axis. The arm can't shift sideways or tilt, which takes away 4; it can still slide along the axis and turn about it. Mates don't check for collisions: slide too far, and the arm goes into the base.",
+   "file": "02-b607f182.en.mp3",
+   "duration": 14.25
+  },
+  {
+   "text": "Add coincident: the arm's bottom face sits on the base's top face. Sliding along the axis is gone and only turning about the pin is left: a hinge. Face to face solves two ways round; pick the wrong one, and the arm flips over into the base.",
+   "file": "03-9d3357b8.en.mp3",
+   "duration": 22.64
+  },
+  {
+   "text": "To hold it at an angle, add an angle mate: the arm's side face at 40° to the base's front face. The degrees of freedom drop to 0, fully defined, and the arrows are gone. Change that angle and the arm turns with it: that's how a mechanism is driven.",
+   "file": "04-82423783.en.mp3",
+   "duration": 15.17
+  },
+  {
+   "text": "Add a mate once it's fully defined, and it only competes with one already there. Add parallel: it wants 0°, the angle mate wants 40°, they conflict, and that's over-defined. When the two happen to agree it's redundant: no error now, but change the angle and they conflict.",
+   "file": "05-970654ec.en.mp3",
+   "duration": 17.81
+  },
+  {
+   "text": "Mates record relationships: move the base's hole, and the arm follows it. Lock takes away all 6 at once, but only remembers where the two parts sit relative to each other. Move the hole again, and the arm stays put, its pin buried in the base.",
+   "file": "06-5c1b0170.en.mp3",
+   "duration": 15.68
+  }
+ ]
+}

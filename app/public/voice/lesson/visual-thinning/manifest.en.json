@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "This router is really 36 mm tall. Renders are often shot at eye level, which shows the side at its largest. Seated at a desk, the user looks down on it: the side is squashed and looks only about 29 mm. Judge thickness from the user's eye.",
+   "file": "01-de481cf7.en.mp3",
+   "duration": 16.34
+  },
+  {
+   "text": "The real height stays the same; only the side changes. A dark lower shell or a lower parting line doesn't move the outline at all. Tuck the lower shell in by 12 mm, and the outline loses about 7 mm.",
+   "file": "02-a74bfdfb.en.mp3",
+   "duration": 12.55
+  },
+  {
+   "text": "Look at the sight lines from the side. Tucked in, the lower shell faces down, away from the light, and runs nearly along the line of sight, so it's squashed flat. Tuck it in more steeply than the sight line, and it hides entirely behind the upper shell, leaving only a strip of shadow on the desk.",
+   "file": "03-4fa4629a.en.mp3",
+   "duration": 17.92
+  },
+  {
+   "text": "On a rounded top edge, only the upper half looks like top. Even at 10 mm, the outline gets less than 1 mm thinner. A 45° chamfer faces up into the light along its whole width, reads as top, and takes 8 mm off the outline.",
+   "file": "04-99205a28.en.mp3",
+   "duration": 16.66
+  },
+  {
+   "text": "Make the lower shell dark, and the outline doesn't move at all; only the bright band changes. On a light desk it's a dark stripe you can see; only on a dark desk does it merge with the shadow.",
+   "file": "05-ea59c029.en.mp3",
+   "duration": 11.3
+  },
+  {
+   "text": "The parting line is a thin gap, and the eye takes it for an edge. Move it to the middle of the side, and the side is cut into two bands. Put it on the crease where the lower shell tucks in, and it merges with the light/shadow boundary into one line.",
+   "file": "06-73ecafcd.en.mp3",
+   "duration": 14.85
+  },
+  {
+   "text": "Actually making the product thinner costs room in proportion. Tuck the lower shell in steeply and chamfer the top edge: it looks 40% thinner and keeps 96% of the room. Tuck too much, or start the tuck too high, and the room drops under 90%.",
+   "file": "07-964af442.en.mp3",
+   "duration": 16.43
+  }
+ ]
+}

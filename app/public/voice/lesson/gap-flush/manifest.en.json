@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "The cover sits in the base's opening, and the seam has two measures: the gap, the distance between the edges, and the flush, the height difference between the surfaces. On the drawing the gap is 0.5 mm and the flush 0; but every dimension varies within its tolerance, so no two units come out the same. Wide on one side and narrow on the other, the cover looks crooked.",
+   "file": "01-f505384e.en.mp3",
+   "duration": 23.05
+  },
+  {
+   "text": "A gap is not one dimension: from the base's opening, to the screw boss, the screw's clearance in its hole, the cover's hole, and on to the cover's edge, that string is the tolerance chain. The worst case assumes every link hits its limit at once and adds the tolerances: 0.56. That's more than the 0.5 nominal gap: the cover hits the base and won't go in.",
+   "file": "02-eb06665e.en.mp3",
+   "duration": 24.78
+  },
+  {
+   "text": "All four links at their limits at once is very unlikely: errors go both ways and partly cancel. The statistical method squares the tolerances, adds them and takes the root, RSS, here plus or minus 0.34. Assemble 1000, and even the narrowest has 0.17. That assumes every link is centred; if the whole batch leans one way, it's wrong.",
+   "file": "03-27a77773.en.mp3",
+   "duration": 24.7
+  },
+  {
+   "text": "The target is a gap of 0.5 plus or minus 0.2, and RSS is now plus or minus 0.34: too much. Tighten the three small links, all the way to 0.02, and it only drops to 0.3. RSS adds squares, so the biggest link rules: take the fixture from 0.3 to 0.1, and it drops to 0.18.",
+   "file": "04-10502741.en.mp3",
+   "duration": 26.19
+  },
+  {
+   "text": "The other way is a shorter chain. A locating rib under the cover's edge bears right on the inside of the base's opening; the screw holes are opened up and only clamp. Two links are left: not one tolerance tightened, yet the gap is far steadier. Give the rib too much clearance, and it no longer locates.",
+   "file": "05-14d1a314.en.mp3",
+   "duration": 18.04
+  },
+  {
+   "text": "The flush wanders either side of 0: some covers stand proud and some sit low, and a proud edge catches fingers and looks lifted. So sit the cover a little low on purpose, with a step bigger than the variation, and it never reverses. Then a small chamfer on both edges turns the seam into a shadow line, and a few tenths of a millimetre stop showing.",
+   "file": "06-05a95af0.en.mp3",
+   "duration": 22.47
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "This dome is one surface, its meridians lofted from the edge up to the top. A NURBS surface has four edges; here the whole top edge has shrunk into one point, called the pole.",
+   "file": "01-b166075a.en.mp3",
+   "duration": 9.93
+  },
+  {
+   "text": "Near the pole every meridian squeezes into the same point from its own direction, so the normal and curvature there are ill-defined, and the zebra stripes twist into a knot. Make the top one four-sided patch trimmed by the outline, and the stripes flow evenly over it.",
+   "file": "02-07c1a707.en.mp3",
+   "duration": 15.91
+  },
+  {
+   "text": "Switch to round and the dome becomes a revolved shape: every meridian identical, the pole right on the axis. There's a single normal there, and the stripes are concentric circles. So at the tip of a sphere or a revolved part, a pole is safe to use.",
+   "file": "03-0419e9a9.en.mp3",
+   "duration": 17.5
+  },
+  {
+   "text": "Back to the rounded square. The ring of control points next to the pole sets the tangent plane there; when the ring is uneven, the pole is pulled into a point. Flatten it and the point goes, but the stripes still twist a little: it isn't revolved, so the curvature is still ill-defined.",
+   "file": "04-ebf9cea5.en.mp3",
+   "duration": 16.87
+  },
+  {
+   "text": "At a box corner three rounded edges meet, and a three-sided patch has to fill the gap. The quick way shrinks one edge of a four-sided patch to a point: the isoparms all crowd into that degenerate point, and the zebra stripes come to a point there.",
+   "file": "05-f6513da5.en.mp3",
+   "duration": 13.87
+  },
+  {
+   "text": "The row of control points next to the degenerate point isn't in one plane, so each meridian comes in from its own direction and the point has no single normal. Offset it 3 mm inward and the point is pushed out into a curve: the offset can't close. Shells and thickens fail here more than anywhere.",
+   "file": "06-391963cb.en.mp3",
+   "duration": 18.99
+  },
+  {
+   "text": "Two common fixes: split it into three four-sided patches that meet in the middle, or lay one larger four-sided patch over it and trim it to the three edges. Either way every point has a single normal, and the offset closes.",
+   "file": "07-bf6e3588.en.mp3",
+   "duration": 14.53
+  }
+ ]
+}

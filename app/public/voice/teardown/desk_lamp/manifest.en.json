@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "The heaviest part of the lamp. Zinc alloy has a density of 6.6, close to steel's, and it can still be die cast with the socket, screw bosses and cable channel in one piece. The wall is 3 thick everywhere, and the socket holds the arm 20 deep, as deep as the arm is wide.",
+   "file": "01-c5e24f80.en.mp3",
+   "duration": 17.49
+  },
+  {
+   "text": "A length of extruded aluminum tube, simply cut to length: no mold needed. It's hollow, so the cable runs inside. Its lower end goes into the base's socket and is locked with a screw from below.",
+   "file": "02-e37b46ce.en.mp3",
+   "duration": 11.11
+  },
+  {
+   "text": "Leaves the back of the base, with a strain-relief grommet held in the exit hole, so a tug on the cable doesn't reach the solder joints inside. It runs up inside the arm, turns through one cheek of the hinge into the hollow axle, and ends on the axis.",
+   "file": "03-2894c085.en.mp3",
+   "duration": 14.88
+  },
+  {
+   "text": "A bought-in torque hinge: its seat plugs into the top of the arm, two cheeks clamp the head's lug, and disc springs and a nut press the friction washers together. The tighter the nut, the stiffer it turns. The axle is hollow, and the cable runs through it.",
+   "file": "04-dab0d529.en.mp3",
+   "duration": 15.8
+  },
+  {
+   "text": "The aluminum extrusion is both housing and heat sink, with 5 fins on top; the aluminum LED board is mounted against the extrusion's inner top face with a thermal pad in between; a PC diffuser clips in underneath and evens out the bright spots of the individual LEDs. The three are assembled into one unit that turns about the hinge together.",
+   "file": "05-f7eeafd9.en.mp3",
+   "duration": 20.91
+  },
+  {
+   "text": "A 6 mm steel plate, fixed with three screws to the screw bosses inside the base. Steel is cheaper than zinc, and at the very bottom it pulls the lamp's center of mass down.",
+   "file": "06-441bae25.en.mp3",
+   "duration": 10.7
+  },
+  {
+   "text": "Covers the whole bottom and hides the weight plate's three screws; it keeps the lamp from sliding and the desk from getting scratched.",
+   "file": "07-d610217e.en.mp3",
+   "duration": 6.73
+  }
+ ]
+}

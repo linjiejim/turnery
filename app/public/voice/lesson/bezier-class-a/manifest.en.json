@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "This is a gently crowned panel, and the dashed lines are its control net: 6 columns by 4 rows. It's a Bézier patch: one span each way, so every control point acts on the whole patch. Pull one point and the whole patch moves; pull it too far, and the curvature comb flips sides.",
+   "file": "01-831b9d29.en.mp3",
+   "duration": 18.87
+  },
+  {
+   "text": "The same 6 columns can be read as several spans: degree 3 with 3 spans, or degree 2 with 4. The blue lines are the knot lines between spans. At degree 3 the curvature is continuous across them, and only the comb's envelope kinks; at degree 2 the curvature jumps there, which is only G1.",
+   "file": "02-c829c2c6.en.mp3",
+   "duration": 20.25
+  },
+  {
+   "text": "Degree elevation adds one to the degree and a row of points each way, and the surface doesn't change at all. The extra points are for the seams: G2 on two opposite edges takes 6 rows, degree 5; G3 takes 8 rows, degree 7. Too few rows, and the two edges fight over the same points.",
+   "file": "03-c4318e98.en.mp3",
+   "duration": 23.4
+  },
+  {
+   "text": "On a Class-A surface the control net itself has to look good: each row keeps turning the same way, evenly spaced. This row has been knocked out of shape: the highlights wobble in the middle, the comb rises and falls, and near the end it flips sides. Smooth it out, and the comb is left with one smooth peak.",
+   "file": "04-0eb2ba82.en.mp3",
+   "duration": 18.85
+  },
+  {
+   "text": "A large surface is pieced together from patches. How continuous a seam can be depends on the rows of points on each side: two for G1, three for G2, four for G3. Watch the comb at the seam: at G1 the teeth jump, at G2 they join but the envelope kinks, and at G3 even the kink is gone.",
+   "file": "05-614cf418.en.mp3",
+   "duration": 19.99
+  },
+  {
+   "text": "Class-A is the top grade of appearance surface: a standard, not a file format. Compare three samples: sample 1 has many spans and many points; sample 3's net folds back and its highlights wobble; sample 2 is a single span with a smooth net, the closest to Class-A.",
+   "file": "06-516b3acf.en.mp3",
+   "duration": 18.77
+  }
+ ]
+}

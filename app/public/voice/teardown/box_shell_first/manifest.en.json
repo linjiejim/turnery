@@ -1,0 +1,25 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Both versions start from the same sketch: a 60 × 40 rectangle on the top plane, centered on the origin.",
+   "file": "01-48027dd9.en.mp3",
+   "duration": 7.2
+  },
+  {
+   "text": "Extrude it into a solid block. Up to here A and B are identical; they part ways at the next step.",
+   "file": "02-78bce2fa.en.mp3",
+   "duration": 6.26
+  },
+  {
+   "text": "Version B shells first. At this point every edge of the box is sharp, so the cavity's corners are sharp too. Compare version A: it filleted first, so after the shell its inside corners are concentric fillets.",
+   "file": "03-327567cb.en.mp3",
+   "duration": 12.71
+  },
+  {
+   "text": "Then fillet the four outer vertical edges and the four bottom edges. The inside corners stay sharp, so the wall is thinner at the corners than on the flat sides: only “r − 1.41 × (r − t)” is left at the vertical edges, and only “r − 1.73 × (r − t)” at the bottom corners where three edges meet. A doesn't have this problem: its wall is the same thickness everywhere.",
+   "file": "04-01ba9079.en.mp3",
+   "duration": 25.74
+  }
+ ]
+}

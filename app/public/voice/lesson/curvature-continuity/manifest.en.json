@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Curvature is one over the radius: the tighter the bend, the larger it is, and a straight line has none. A curvature comb stands teeth along the curve, each as long as the curvature there. Pull a control point too far and the teeth switch sides: the curve now has an inflection point.",
+   "file": "01-10be18f5.en.mp3",
+   "duration": 16.71
+  },
+  {
+   "text": "Now join curve B. Their ends meet: that's G0, positional continuity, and all it promises is that they touch. The teeth on either side of the joint point different ways: there's a corner here, and on a surface it becomes a crease.",
+   "file": "02-3110465c.en.mp3",
+   "duration": 16.01
+  },
+  {
+   "text": "G1, tangent continuity: when the joint and the first control point on each side lie on one line, the tangents agree. But G1 doesn't care how tightly each side bends: the curvatures differ, and the teeth at the joint are long on one side, short on the other. On a shiny surface, that jump is a kink in the highlight.",
+   "file": "03-8925f38d.en.mp3",
+   "duration": 20.26
+  },
+  {
+   "text": "G2, curvature continuity: on top of G1, the curvature is equal on both sides too, so the teeth at the joint match and the envelope joins up. That takes the third control point from the end. When A moves, B's first three points adjust to keep it G2.",
+   "file": "04-10e84bc7.en.mp3",
+   "duration": 15.71
+  },
+  {
+   "text": "The most common counterexample is a rounded rectangle: straight lines joined by quarter circles. A line's curvature is 0 and an arc's is one over its radius, so it jumps at the tangent point: only G1. The smaller the radius, the bigger the jump.",
+   "file": "05-286656ac.en.mp3",
+   "duration": 15.94
+  },
+  {
+   "text": "Switch to a G2 blend: the curvature rises gradually from 0 and falls back to 0, the comb has no step, and the highlight doesn't kink at the tangent point. The price: it starts bending farther back, each corner takes more of the side, and on a short side it won't fit.",
+   "file": "06-49c00086.en.mp3",
+   "duration": 16.38
+  }
+ ]
+}

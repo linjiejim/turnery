@@ -1,0 +1,45 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A sheet metal part is one sheet of constant thickness: its flat shape is cut first, then bent on a press brake. So build it with sheet metal features, where every bend keeps its radius and thickness; a shape cut out of a solid won't unfold.",
+   "file": "01-78650c94.en.mp3",
+   "duration": 14.61
+  },
+  {
+   "text": "In a bend, the inside is squeezed shorter and the outside stretched longer. A layer in between keeps its length: the neutral axis, and the flat length is measured along it. It sits toward the inside, K × T from the inside surface; K is the K-factor, at most 0.5.",
+   "file": "02-1cef3432.en.mp3",
+   "duration": 18.26
+  },
+  {
+   "text": "The smaller the inside bend radius R, the harder the outside is stretched. As a rule of thumb, R is at least one thickness, and more for harder materials; any smaller, and the outside cracks.",
+   "file": "03-933ef09b.en.mp3",
+   "duration": 13.29
+  },
+  {
+   "text": "The arc length of the neutral axis through the bend is the bend allowance, BA; the flat length is the two straight legs plus BA. Work it out along the inside or the outside arc, and the flat comes out short or long. Only along the neutral axis does the bent part come out to size.",
+   "file": "04-8706ef4b.en.mp3",
+   "duration": 16.88
+  },
+  {
+   "text": "What a sheet metal part finally goes out as is its flat pattern. Unfolding keeps the neutral axis's length: the bend lies flat as a strip BA wide, with the bend line down its middle for the press brake to line up on.",
+   "file": "05-746a7e51.en.mp3",
+   "duration": 13.11
+  },
+  {
+   "text": "When the flange takes only the middle of an edge, the ends of the bend are joined to sheet that doesn't bend, and they tear or bulge. Cut a relief at each end of the bend to set it apart from the sheet beside it.",
+   "file": "06-710d1d39.en.mp3",
+   "duration": 11.28
+  },
+  {
+   "text": "Too short a flange can't span the V-die as it bends: the bend comes out inaccurate, or can't be made at all. A common rule of thumb is a straight length of at least 4 times the thickness: here 1.5 thick, so 6 mm.",
+   "file": "07-09ddd22e.en.mp3",
+   "duration": 15.56
+  },
+  {
+   "text": "A hole too close to a bend gets pulled into an oval when it's bent. Suppliers' rules of thumb differ: one wants 4 times the thickness, another 2.5 times the thickness plus R. Go by your supplier's.",
+   "file": "08-19d2f0a0.en.mp3",
+   "duration": 12.25
+  }
+ ]
+}

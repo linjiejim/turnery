@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Here is a round box with a lid, cut in half: a groove runs round the flange, and the O-ring sits in it. The lid comes down and squashes the ring. Rubber keeps trying to spring back, so it keeps pushing on the lid and the groove bottom, and the fluid can't get past.",
+   "file": "01-1dd0e6b0.en.mp3",
+   "duration": 15.54
+  },
+  {
+   "text": "Squeeze is the cord diameter minus the groove depth, divided by the cord. Dig the groove too deep and the ring only touches the lid: squeezed by under 0.2 mm, it soon loses its spring and starts to leak. A common rule of thumb for face seals is 20 to 30%: for a 3.53 mm ring, a groove about 2.65 mm deep.",
+   "file": "02-68e7356f.en.mp3",
+   "duration": 23.29
+  },
+  {
+   "text": "Rubber hardly compresses: squashed, it only gets wider, so the groove must be wider than the ring. Gland fill is the ring's cross-section over the groove's. Make the groove too narrow and the ring has nowhere to go: the lid won't come down. The rule of thumb is 60 to 85%.",
+   "file": "03-b396b65e.en.mp3",
+   "duration": 17.27
+  },
+  {
+   "text": "Heated, rubber expands more than most plastics and metals, and the wrong oil or solvent makes it swell too. This groove is 95% full: grown 10%, the ring no longer fits, pushes the lid open and gets squeezed into the gap and bitten. Widen the groove to keep the fill within 85%, and there's still room after it grows.",
+   "file": "04-0846d8e2.en.mp3",
+   "duration": 20.36
+  },
+  {
+   "text": "So far the lid was rigid. A plastic lid, pushed up by the ring all the way round, bows between two screws: the squeeze is lightest there, and that's where leaks often start. Add screws, thicken the lid or add ribs, so even the weakest spot is squeezed enough.",
+   "file": "05-e84b3cb8.en.mp3",
+   "duration": 17.01
+  },
+  {
+   "text": "How well an enclosure keeps out dust and water is given as an IP rating: the first digit is for dust, the second for water. A second digit of 4 holds off splashing; 7 survives a short time under water. A rating isn't calculated: you test prototypes to the standard, ideally ones that have been aged and dropped.",
+   "file": "06-a202a881.en.mp3",
+   "duration": 19.61
+  }
+ ]
+}

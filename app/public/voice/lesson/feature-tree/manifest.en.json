@@ -1,0 +1,30 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A parametric model isn't a shape but a list of features run in order: extrude a block, then a hole, a fillet, and last a chamfer. Change a parameter, and the software reruns the list from the top.",
+   "file": "01-9e41b653.en.mp3",
+   "duration": 11.8
+  },
+  {
+   "text": "The rollback bar stops the tree at a row: the features below it are skipped for now, and the model goes back to how it was then. Nothing is deleted; they just gray out in the tree, and drag the bar back and they count again.",
+   "file": "02-b17c6daa.en.mp3",
+   "duration": 12.6
+  },
+  {
+   "text": "The arrows on the right of the tree are references: Hole1 sits on Extrude1's top face, and Chamfer1 uses an edge that Fillet1 made. Suppress Fillet1, and Chamfer1 can't find that edge, so it fails and turns red; Hole1 doesn't reference Fillet1 and is fine.",
+   "file": "03-126a4ba4.en.mp3",
+   "duration": 18.48
+  },
+  {
+   "text": "The software remembers which edge the chamfer uses by a number, say Edge7. Make the extrude 20 mm thick or less, and the hole breaks through the bottom: a new loop of edges appears and the numbers shift. Edge7 is now the edge at the left end, and the chamfer quietly jumps there, with no error.",
+   "file": "04-6439a5b1.en.mp3",
+   "duration": 18.21
+  },
+  {
+   "text": "The cure is a reference that states the design intent: point the chamfer at where the right end face meets the fillet face, and it stays at the right end however thick the block is. Datum planes, sketches, or naming which feature's which face all hold up better than an edge number. Put fillets and chamfers last, so nothing references their edges.",
+   "file": "05-badd9adc.en.mp3",
+   "duration": 21.51
+  }
+ ]
+}
