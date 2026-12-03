@@ -51,7 +51,7 @@ Pages 不能配响应头，所以原来在服务器上做的事要么交给 Page
 
 - 这一页的 `<title>` 和 description
 - canonical 链接
-- Open Graph / Twitter 标签：绝对地址，分享图是 `/og.png`，1200×630
+- Open Graph / Twitter 标签：绝对地址，分享图中文页是 `/og.png`、英文页是 `/og-en.png`（由 `docs/brand/social-card.html` 生成），都是 1200×630
 
 | 文件 | 页面 |
 | --- | --- |

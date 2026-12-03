@@ -50,7 +50,16 @@ const { localizeIndex } = await load("src/content/en/teardowns.ts")
 const { SITE_URL } = await load("src/lib/site.ts")
 const models = JSON.parse(await readFile(path.join(dist, "models", "index.json"), "utf8"))
 
-const OG_IMAGE = { path: "/og.png", width: 1200, height: 630, alt: { zh: "Turnery：看懂每一个特征是怎么长出来的。图中马克杯的把手由扫掠生成", en: "Turnery: see how every feature takes shape. The mug’s handle is a sweep" } }
+// The link-preview image, one per language. The English one is made from docs/brand/social-card.html.
+const OG_IMAGE = {
+  path: { zh: "/og.png", en: "/og-en.png" },
+  width: 1200,
+  height: 630,
+  alt: {
+    zh: "Turnery：看懂每一个特征是怎么长出来的。图中马克杯的把手由扫掠生成",
+    en: "Turnery: your agent builds, the kernel checks, you steer. A sensor enclosure beside its check list, one check flagged",
+  },
+}
 
 /** The English address of a Chinese page: / → /en, /learn → /en/learn. */
 const enPath = (p) => (p === "/" ? "/en" : `/en${p}`)
@@ -109,7 +118,7 @@ function render(page) {
   const zhUrl = page.twin ? absolute(en ? page.twin : page.path) : null
   const enUrl = page.twin ? absolute(en ? page.path : page.twin) : null
   const url = absolute(page.path)
-  const image = absolute(OG_IMAGE.path)
+  const image = absolute(OG_IMAGE.path[page.lang])
   const tags = [
     `<meta name="description" content="${esc(page.description)}" />`,
     `<link rel="canonical" href="${url}" />`,
