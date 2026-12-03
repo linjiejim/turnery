@@ -124,17 +124,17 @@ The interface exists in Chinese and English: the website's English pages are und
 
 ## Write a lesson
 
-Full guide (Chinese): [`docs/dev/lesson-authoring.md`](docs/dev/lesson-authoring.md). In short:
+Full guide: [`docs/dev/lesson-authoring.en.md`](docs/dev/lesson-authoring.en.md). In short:
 
 - A lesson is two files in `app/src/content/lessons/`: `<id>.scene.ts`, the scene controller, and `<id>.tsx`, the steps (label, narration, the change to act out, the parameters to turn), and the idea card.
 - Start from `sketch-to-solid` (the model played lesson) or `revolve` (the simplest scene).
-- Lessons play like a film you can stop: 4–8 steps, one concept each; every step turns the camera to what matters, acts its change out and says why in a sentence or two (Chinese narration, `scripts/voice/build.py`). Paused, the step's parameters can be turned, and turning one too far shows how it fails.
+- Lessons play like a film you can stop: 4–8 steps, one concept each; every step turns the camera to what matters, acts its change out and says why in a sentence or two (narration by `scripts/voice/build.py`, which needs the maintainer's MiniMax key: on pull requests from forks CI only warns about narration, and a maintainer rebuilds it before merging). Paused, the step's parameters can be turned, and turning one too far shows how it fails.
 - An idea card at the end instead of a quiz: the order to build it in, what to ask an agent, what to check in what comes back.
 - In dev mode open `/learn/lesson/<file name>`; register it in `lessons/index.ts` (and its English title in `content/en/lessons.ts`) before it ships.
 
 ## Write a teardown model
 
-Full guide (Chinese): [`docs/dev/models.md`](docs/dev/models.md).
+Full guide: [`docs/dev/models.en.md`](docs/dev/models.en.md).
 
 Models are written in [build123d](https://github.com/gumyr/build123d) under `models/parts/<id>.py` or `models/assemblies/<id>.py`, and baked offline into GLB by `turnerybake`:
 

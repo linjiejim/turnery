@@ -1,5 +1,7 @@
 # 写一个拆解模型
 
+简体中文 · [English](models.en.md)
+
 案例拆解页上的几何不是手画的，而是 `models/` 里的 build123d 代码在 OpenCascade 内核里算出来的。烘焙器（`models/turnerybake`）把每个特征之后的零件状态导出成 GLB，并标出每个面是这一步**新生成**、**修改**还是**没变**。
 
 ## 环境
@@ -60,6 +62,11 @@ def build(p, r):
 - 爆炸偏移沿真实的拆卸方向，装配顺序是拆卸的逆序。
 - 零件可以用 `model="<零件模型 id>"` 链接到自己的特征树拆解。
 - 保留了自由度的零件写 `motion`（目前支持绕轴转动），页面上会出现对应的滑杆。
+
+## 配音和英文
+
+- 拆解也有配音：零件每个特征的 `why`、装配里每个零件的 `note` 各一段。改了文字、重新烘焙后，在 `app/` 里跑 `python3 scripts/voice/build.py teardown <id>`，`src/tests/unit/voice.test.ts` 会检查每段对得上。生成配音要维护者的 MiniMax key，外部贡献者不需要：从 fork 提的 PR 里只是警告，合并前由维护者重新生成。
+- 英文页面的文字在 `app/src/content/en/teardown-text.ts`：特征的标题、为什么、摘要、参数名和失败说明，装配的零件名和说明。烘焙出新的文字要在这里补上英文，`src/tests/unit/i18n-teardowns.test.ts` 会对着每个烘焙结果检查。
 
 ## 面状态怎么判定
 

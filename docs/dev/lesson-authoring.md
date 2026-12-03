@@ -1,5 +1,7 @@
 # 写一节互动课
 
+简体中文 · [English](lesson-authoring.en.md)
+
 Turnery 的每节互动课由两个文件组成，放在 `app/src/content/lessons/`：
 
 | 文件 | 内容 |
@@ -89,7 +91,8 @@ npx playwright test -g <id>       # 这节课的冒烟测试
 
 - 每一步不做试一试也要能往下播：下一步的 `enter(step)` 照常进入。
 - 视口每一步都要画出东西（不能整块空白），整个过程不能有未捕获的异常或 `console.error`。
-- 播放式的课要有配音：`set -a; source ~/.config/letpot-film/minimax.env; set +a` 之后 `python3 scripts/voice/build.py lesson <id>`（在 `app/` 里跑），文件进 `public/voice/lesson/<id>/`。改了 `say` 要重跑，`src/tests/unit/voice.test.ts` 会检查每段对得上。生成完听一遍：数字、单位、英文词念得对不对；念错的符号加到脚本的 `SPOKEN` 表里。
+- 播放式的课要有配音：`set -a; source ~/.config/letpot-film/minimax.env; set +a` 之后 `python3 scripts/voice/build.py lesson <id>`（在 `app/` 里跑），文件进 `public/voice/lesson/<id>/`。改了 `say` 要重跑，`src/tests/unit/voice.test.ts` 会检查每段对得上。生成完听一遍：数字、单位、英文词念得对不对；念错的符号加到脚本的 `SPOKEN` 表里。生成配音要维护者的 MiniMax key，外部贡献者不需要：从 fork 提的 PR 里配音对不上只是警告，合并前由维护者重新生成。
+- 上线前在 `app/src/content/en/lessons.ts` 写上这节课的英文标题和一句话简介，`src/tests/unit/i18n-curriculum.test.ts` 会检查。
 
 怎么跑见根目录 [`CONTRIBUTING.zh-CN.md`](../../CONTRIBUTING.zh-CN.md) 的「冒烟测试」一节。
 

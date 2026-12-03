@@ -2,7 +2,58 @@
 
 [简体中文](how-it-works.md) · English
 
-The [README](../README.en.md) says why Turnery is built this way. This page says how it fits together, which tools the agent has, and how it differs from similar projects. Every tool's parameters, the CLI, packaging and releases: [`desktop/README.md`](../desktop/README.md).
+This page says why Turnery is built this way, how it fits together, which tools the agent has, and how it differs from similar projects. The short version is the [README](../README.md). Every tool's parameters, the CLI, packaging and releases: [`desktop/README.md`](../desktop/README.md).
+
+## Why
+
+Learning CAD is mostly learning where the buttons are: which menu, whether you pick the face or the command first, what each field in the dialog means. Every package has its own, and you learn it again when you switch. Yet what you want to say was never a click order. It is an idea: how big the box is, how thick the walls are, where the holes go, and what should follow when a size changes.
+
+Agents can do the clicking now, but the problem has only changed shape. Ask a model for a part and you get a mesh, which you can't edit, only regenerate and hope the rest stays the same; or a script, which you can edit if you read the code, while nothing tells you the holes are still where you asked. Between you and the agent, something is missing: a thing both of you can read and change, with someone measuring whether it does what you asked.
+
+Turnery gives your time back to the idea:
+
+- **You own the intent and the judgment:** what you want, what is wrong, which way to change it.
+- **The agent does the work:** it turns a sentence into sketches, extrusions, shells and holes, one step at a time.
+- **The kernel owns the facts:** sizes, wall thickness and hole positions are measured by OpenCascade, not claimed by the agent.
+
+And the whole thing stays live. The model previews in real time and a changed parameter shows at once; when something is off, you write a line on that face, and the agent's next turn knows exactly where you mean.
+
+## The idea
+
+### What you get is a feature tree, not a mesh or a script
+
+| You get | What happens when you say "make the walls 3 mm" |
+| --- | --- |
+| A mesh (text-to-3D) | Nothing to edit. Generate again and hope the rest stays the same. |
+| A script (OpenSCAD, CadQuery…) | Editable, if you read the code and it still runs. Nothing tells you the holes are still where you asked. |
+| **A Turnery feature tree** | Change `t` from 2 to 3. Everything that referenced it follows, and the check "2 mm walls" turns red because that is not what you asked for. |
+
+The feature tree is one JSON file: named parameters, and ordered features that each say why they exist. It diffs, it goes in git, and you can open it a month later and change the wall thickness.
+
+```json
+{
+  "id": "posts",
+  "name": "螺丝柱",
+  "intent": "柱子从内底一直长到内顶:分型后下半段装热熔螺母,上半段让螺钉穿过。改总高时柱子跟着变",
+  "op": "extrude",
+  "sketch": "sk_posts",
+  "until": "next"
+}
+```
+
+The example was built in Chinese, so its names are too. The `intent` reads: "the posts run from the floor to the ceiling; after the split the lower half takes the insert and the screw passes through the upper half. They follow the overall height." Set `H` from 28 to 40 and the posts grow to 36 mm on their own, because the feature says "until the next face", not "24 mm".
+
+### Whether it meets the request is measured by the kernel
+
+Every number you give becomes a check: outer size, wall thickness, hole count and diameter, whether parts touch, clearance to an imported board. After every change the kernel measures them again. The agent does not have to trust its own arithmetic, and neither do you.
+
+![The Turnery window: with the walls changed to 3 mm, the check list flags "2 mm walls"](media/window-check-en.png)
+
+### When words are not enough, point
+
+Click a face and write "make the USB-C opening 1 mm wider". The agent's next call sees the note with the face, the feature it came from and a selector that picks exactly that face. The other way round, when the agent is not sure which face you mean, it asks you to click it.
+
+![Leaving the agent a note on the front wall](media/window-note-en.png)
 
 ## Structure
 

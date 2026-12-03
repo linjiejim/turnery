@@ -1,0 +1,45 @@
+<!doctype html>
+<!--
+  The English link-preview image (app/public/og-en.png, 1200×630) and the GitHub social preview
+  (1280×640, uploaded in the repository's settings), from the real window in docs/media/window-check-en.png.
+  From app/:
+    npx playwright screenshot --viewport-size=1200,630 "file://$PWD/../docs/brand/social-card.html?w=1200&h=630&url=turnery.linjiejim.com/en" public/og-en.png
+    npx playwright screenshot --viewport-size=1280,640 "file://$PWD/../docs/brand/social-card.html" /tmp/github-social-preview.png
+-->
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Plex; src: url(../../.deck/themes/turnery/fonts/ibm-plex-sans-latin-wght-normal.woff2) format("woff2"); font-weight: 100 700; }
+@font-face { font-family: PlexMono; src: url(../../.deck/themes/turnery/fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); font-weight: 500; }
+:root { --w: 1280px; --h: 640px; --blue: #2759e0; --ink: #141414; --mute: #5c5c5c; }
+html, body { margin: 0; }
+body { width: var(--w); height: var(--h); overflow: hidden; background: #fff; font-family: Plex, system-ui, sans-serif; color: var(--ink); position: relative; }
+.grid { position: absolute; inset: 0; background-image: linear-gradient(#f0f0f0 1px, transparent 1px), linear-gradient(90deg, #f0f0f0 1px, transparent 1px); background-size: 32px 32px; }
+.text { position: absolute; left: 72px; top: 64px; width: 470px; bottom: 56px; display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; letter-spacing: -0.01em; }
+.brand img { width: 44px; height: 44px; }
+h1 { font-size: 50px; line-height: 1.12; font-weight: 600; letter-spacing: -0.02em; margin: 52px 0 0; }
+h1 .b { color: var(--blue); }
+p { font-size: 22px; line-height: 1.45; color: var(--mute); margin: 26px 0 0; }
+.url { margin-top: auto; font-family: PlexMono, monospace; font-size: 20px; color: var(--blue); }
+/* Crops of the 1800×1119 screenshot: the model (400,270)–(1260,940) and the check list (1337,77)–(1789,367). */
+.shot, .checks { position: absolute; border: 1px solid #dcdcdc; overflow: hidden; background: #fff url(../media/window-check-en.png) no-repeat; }
+.shot { right: 40px; top: 40px; width: 620px; height: 483px; border-radius: 14px; background-size: 1297.7px 806.7px; background-position: -288.4px -194.6px; box-shadow: 0 24px 60px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06); }
+.checks { right: 16px; bottom: 28px; width: 372px; height: 239px; border-radius: 12px; background-size: 1481.4px 921px; background-position: -1100.4px -63.4px; box-shadow: 0 18px 44px rgba(0,0,0,.18), 0 2px 6px rgba(0,0,0,.06); }
+</style></head>
+<body>
+<div class="grid"></div>
+<div class="shot"></div>
+<div class="checks"></div>
+<div class="text">
+  <div class="brand"><img src="../../desktop/resources/logo/turnery-mark.svg" alt="">Turnery</div>
+  <h1>Your agent builds.<br>The kernel <span class="b">checks</span>.<br>You steer.</h1>
+  <p>Open-source parametric CAD for Claude Code, Codex and any MCP agent. Plus a free course on how parts are modeled.</p>
+  <div class="url" id="url">github.com/linjiejim/turnery</div>
+</div>
+<script>
+const q = new URLSearchParams(location.search)
+if (q.get("w")) document.documentElement.style.setProperty("--w", q.get("w") + "px")
+if (q.get("h")) document.documentElement.style.setProperty("--h", q.get("h") + "px")
+if (q.get("url")) document.getElementById("url").textContent = q.get("url")
+</script>
+</body></html>

@@ -14,9 +14,9 @@ import { locale, type Locale } from "@/lib/i18n"
  * that never run JavaScript. Keep this module free of heavy imports: it is
  * loaded by Node at build time.
  *
- * Every function takes the language (default: the page's). The fixed pages exist in both, and the
- * build writes an English copy of each under /en. Lessons, cards and teardowns have English titles
- * (content/en/*) but their text is still Chinese, so only their Chinese pages are prerendered.
+ * Every function takes the language (default: the page's). Every page exists in both, and the build
+ * writes an English copy of each under /en; lessons, cards and teardowns take their English titles and
+ * summaries from the catalog (content/en/*).
  */
 export type PageMeta = {
   /** Page name; null on the home page, which shows the site name alone. */
@@ -113,7 +113,7 @@ export function lessonPageMeta(id: string, lang: Locale = locale): PageMeta | un
   if (!l) return undefined
   const en = english?.lessons[l.id]
   return lang === "en"
-    ? { title: en?.title ?? l.title, description: `Interactive lesson, about ${l.minutes} min (in Chinese). ${en?.gist ?? l.gist}` }
+    ? { title: en?.title ?? l.title, description: `Interactive lesson, about ${l.minutes} min. ${en?.gist ?? l.gist}` }
     : { title: l.title, description: `互动课，约 ${l.minutes} 分钟。${l.gist}` }
 }
 
@@ -125,7 +125,7 @@ export function cardPageMeta(code: string, lang: Locale = locale): PageMeta | un
       for (const l of m.lessons) {
         if (l.id !== code) continue
         const en = english?.curriculum.lessons[l.id]
-        return lang === "en" ? { title: `${en?.title ?? l.title} · Card`, description: `Card ${l.id} (in Chinese): ${en?.goal ?? l.goal}.` } : { title: `${l.title} · 图文卡`, description: `图文卡 ${l.id}：${l.goal}。` }
+        return lang === "en" ? { title: `${en?.title ?? l.title} · Card`, description: `Card ${l.id}: ${en?.goal ?? l.goal}.` } : { title: `${l.title} · 图文卡`, description: `图文卡 ${l.id}：${l.goal}。` }
       }
   return undefined
 }
@@ -137,7 +137,7 @@ export function teardownPageMeta(m: Pick<ModelIndexEntry, "kind" | "title" | "su
   if (lang === "en")
     return {
       title: `${m.title} · Teardown`,
-      description: `${m.title}, ${m.kind === "assembly" ? "an assembly taken apart" : "rebuilt feature by feature"} (in Chinese): ${m.subtitle}.`,
+      description: `${m.title}, ${m.kind === "assembly" ? "an assembly taken apart" : "rebuilt feature by feature"}: ${m.subtitle}.`,
     }
   const what = m.kind === "assembly" ? "装配拆解" : "按特征树重建"
   return {
