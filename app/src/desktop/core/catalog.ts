@@ -232,6 +232,12 @@ function build(): CommandSpec[] {
               "Draw the clay model (plain white), not the parts' color and finish (to look at shape or compare light and shade)",
             ),
           ),
+        explode: z
+          .number()
+          .min(0)
+          .max(1)
+          .optional()
+          .describe(ta("把装配的零件分开看，0–1，和 export、窗口里的爆炸一样", "Pull an assembly's parts apart, 0–1, the same as export's and the window's explode")),
       }),
     },
     {
@@ -318,7 +324,12 @@ function build(): CommandSpec[] {
         dir: z.array(z.number()).length(3).optional().describe(ta("出图方向（零件→眼睛），代替 view", "The direction to draw from (part → eye), instead of view")),
         projection: z.enum(["perspective", "orthographic"]).optional(),
         style: z.enum(["shaded", "lines", "xray"]).optional().describe(ta("png 样式", "png style")),
-        explode: z.number().min(0).max(1).optional(),
+        explode: z
+          .number()
+          .min(0)
+          .max(1)
+          .optional()
+          .describe(ta("爆炸图：零件沿贴合方向分开，0–1", "Exploded view: parts pulled apart along their mates, 0–1")),
         hide: z.array(z.string()).optional().describe(ta("去掉的零件", "Parts to leave out")),
         labels: z
           .union([z.enum(["none", "numbers", "names"]), z.record(z.string(), z.string())])
@@ -754,6 +765,7 @@ ${promptSections("zh")}
 - 一次放一排：to.face 选中几个不同轴（或不共面）的面，就放几个，零件名带 #1、#2…。例如 M3 内六角螺钉进盖子的 4 个过孔：mates = [{type:"coaxial", face:{kind:"cylinder"}, to:{part:"盖子", face:{kind:"cylinder", radius:1.7}}}, {type:"contact", face:{normal:"-Z", extreme:"+Z"}, to:{part:"盖子", face:{normal:"+Z", extreme:"+Z"}}}]（先同轴、再贴合）。
 - 盖子：contact 底面贴盒口，再用两条 flush 把两个侧面对齐，位置就定了。
 - 结果里写「没有完全做到」时，说明前面的贴合不让它这样动：换顺序，或用 rotate 先转到大致方向。
+- 爆炸图（窗口里的爆炸、look 和 export 的 explode）按贴合分开：coaxial 沿轴线，contact、flush 沿法向离开对面那件；贴在会动的零件上的跟着它走（盖子上的螺钉比盖子升得高）。没有贴合的零件从最大那件离它最近的一侧出去。方向不对时在 component 上写 explode（例如 "-Y"）。
 - 3D 打印件拧螺丝：塑料上打 hole 的 standard（fit: "insert"）热熔螺母孔，装配里放 standard type: "insert"；或者 fit: "tap" 让螺丝自攻。
 
 ## 螺纹
@@ -841,6 +853,7 @@ Most parts are 3D printed: two flat faces held by screws (into heat-set inserts)
 - A row at once: when to.face selects several faces on different axes (or not coplanar), that many are placed, and the part names get #1, #2…. For example, M3 socket head screws into the lid's 4 clearance holes: mates = [{type:"coaxial", face:{kind:"cylinder"}, to:{part:"Lid", face:{kind:"cylinder", radius:1.7}}}, {type:"contact", face:{normal:"-Z", extreme:"+Z"}, to:{part:"Lid", face:{normal:"+Z", extreme:"+Z"}}}] (coaxial first, then contact).
 - A lid: contact puts its bottom face on the box's rim, then two flush mates align two side faces, and its position is fixed.
 - When the result says a mate "isn't fully met", the earlier mates don't let it move that way: change the order, or first turn it to roughly the right orientation with rotate.
+- The exploded view (the window's explode, look's and export's explode) follows the mates: along the axis of a coaxial, away from the other part's face for contact and flush; a part mated to a part that moves goes with it (screws in a lid rise above the lid). A part with no mates leaves through the nearest side of the biggest part. If a direction is wrong, write explode on the component (e.g. "-Y").
 - Screws into 3D printed parts: in the plastic, make a heat-set insert hole with hole's standard (fit: "insert") and place a standard type: "insert" in the assembly; or use fit: "tap" so the screw taps its own thread.
 
 ## Threads

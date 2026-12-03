@@ -151,6 +151,8 @@ export type LookRequest = {
   size?: "normal" | "large"
   /** Without the parts' colours and finishes (a white model). */
   plain?: boolean
+  /** 0–1 of each part's explode distance, as the window's explode and `export`. */
+  explode?: number
   /** Not views to look at: one picture to keep (`export` to .png), drawn as asked. */
   figure?: FigureRequest
 }

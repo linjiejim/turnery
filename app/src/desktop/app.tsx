@@ -69,7 +69,7 @@ export function DesktopApp() {
   React.useEffect(
     () =>
       turnery.onLook(async (req) =>
-        req.figure ? [figurePicture(req.display, req.figure) ?? ""] : req.shots ? renderShots(req.display, req.shots, { highlight: req.highlight, pins: req.pins, section: req.section, hide: req.hide, size: req.size, plain: req.plain }) : renderViews(req.display, req.views, req.highlight, { pins: req.pins }),
+        req.figure ? [figurePicture(req.display, req.figure) ?? ""] : req.shots ? renderShots(req.display, req.shots, { highlight: req.highlight, pins: req.pins, section: req.section, hide: req.hide, size: req.size, plain: req.plain, explode: req.explode }) : renderViews(req.display, req.views, req.highlight, { pins: req.pins }),
       ),
     [],
   )

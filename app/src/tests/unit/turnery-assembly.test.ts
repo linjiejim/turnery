@@ -45,10 +45,11 @@ describe("new parts in one file", () => {
     expect(rep.features[7].summary).toMatch(/盒体、盖板/)
     expect(rep.parts?.map((p) => p.name)).toEqual(["盒体", "盖板"])
     expect(rep.parts?.[1].size).toEqual([80, 50, 7])
-    // The bigger part stays, the lid moves up.
+    // The bigger part stays, the lid moves straight up, at least the smallest gap clear of the box.
     const d = k.display()
     expect(d.parts?.[0].explode).toEqual([0, 0, 0])
-    expect(d.parts?.[1].explode[2]).toBeGreaterThan(15)
+    expect(d.parts?.[1].explode.slice(0, 2)).toEqual([0, 0])
+    expect(d.parts?.[1].explode[2]).toBeGreaterThanOrEqual(15)
     k.dispose()
   })
 
