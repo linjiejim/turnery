@@ -4,6 +4,18 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.19.0 · 2026-12-03
+
+### New
+
+- **The agent can look at an exploded assembly.** “Look at model” takes an explode amount (0–1), so the agent sees the parts pulled apart without exporting a file.
+- **Pick the way a part comes out.** When its mates point the wrong way, a component can name its exploded direction (+X … −Z).
+- Website: every lesson and teardown in the course now has English voice-over too, with subtitles that follow it.
+
+### Fixed
+
+- **Exploded views pull parts apart the way they go together.** Each part moves out along its mates (pots lift out of their holes, a lid lifts off its box) instead of flying away from the middle, and a part that sits on another goes further. The window, exported pictures and “Look at model” show the same exploded view.
+
 ## 0.18.0 · 2026-12-03
 
 ### New
