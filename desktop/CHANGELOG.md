@@ -4,6 +4,27 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.20.0 · 2026-12-05
+
+### New
+
+- **Engineering drawings for assemblies, page by page.** The first page has the overall views and the overall size; after it comes one page per part file, with that part's own dimensions and how many the assembly uses. A page is drawn when you turn to it, the sheet shows how far it has got, and Print / Save as PDF puts every page on a sheet of its own.
+- **Pick Codex's model, reasoning and permissions before you say anything.** They sit in one row under the message box, and the choices Codex offered last time are there as soon as the app opens.
+- **How long each answer took** shows after its tokens (“1m 23s”) and stays with the conversation.
+- **The command line works the way MCP does.** `turnery call` starts the app when it needs to, calls that return pictures save them as PNG files, parameters can come from a file (`@file`), stdin or `key=value`, and `turnery setup --link` puts `turnery` on your PATH.
+
+### Improved
+
+- **The left panel's top row:** the name right after the window buttons (at the very left in full screen), Open and Hide left panel at the right end. New part is on ⌘N and the File menu.
+- **Drawings stay readable.** Dimensions no longer cross or sit on top of each other; any that don't fit are left out and counted on the sheet. A 125-part assembly's drawing comes up about twice as fast.
+
+### Fixed
+
+- **Zooming on big models.** Home and the exploded view framed a model several meters long and then jumped back in, and the wheel couldn't zoom out past 6 m. Zoom and clipping now follow the model's size, and the ground grid grows with it.
+- Print on the drawing sheet did nothing in the desktop app.
+- Send and Stop no longer touch the message box's border.
+- English text uses American spelling throughout.
+
 ## 0.19.0 · 2026-12-03
 
 ### New
