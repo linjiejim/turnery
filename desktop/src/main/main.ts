@@ -407,7 +407,12 @@ async function openForUser(from: Workspace | null, file: string, create = false)
     (from && (from.engine.empty || !from.engine.projectRoot || inside(from.engine.projectRoot, canonical(path.dirname(p)))) ? from : (emptyWorkspace() ?? newWorkspace()))
   present(ws)
   const res = await ws.engine.openForUser(p, create)
-  if (!res.ok && !res.cancelled) void dialog.showMessageBox({ type: "warning", message: tm("打不开这个零件", "Can’t open this part"), detail: res.text.replace(/^✗ /, "") })
+  if (!res.ok && !res.cancelled) {
+    const detail = res.text.replace(/^✗ /, "")
+    // Headless, nobody is at a window: a dialog would jump in front of whatever the person is doing.
+    if (headless) process.stderr.write(`[turnery] ${tm("打不开这个零件", "Can’t open this part")}: ${detail}\n`)
+    else void dialog.showMessageBox({ type: "warning", message: tm("打不开这个零件", "Can’t open this part"), detail })
+  }
   refreshMenu()
   return res.ok
 }
