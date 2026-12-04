@@ -2,7 +2,7 @@
 // shapes are the ones codex-acp 2.10 sent in a real run (2026-11-24).
 import { describe, expect, it, vi } from "vitest"
 import { readUIMessageStream, type UIMessage, type UIMessageChunk } from "ai"
-import { agent, methods, ndJsonStream, type SessionUpdate } from "@agentclientprotocol/sdk"
+import { agent, methods, ndJsonStream, type SessionConfigOption, type SessionUpdate } from "@agentclientprotocol/sdk"
 import { AgentTurn, APPROVAL_ELSEWHERE_MS, ownCommand, turnUsage, type PermissionCard } from "@/desktop/core/acp-stream"
 import { AGENTS, AgentClient, pickOptions, unseenHistory, versionAtLeast, type AgentProcess } from "@/desktop/core/agents"
 
@@ -205,15 +205,21 @@ describe("an agent waiting for an approval that went elsewhere", () => {
 type Peer = { notify: (m: string, p: unknown) => Promise<void>; request: (m: string, p: unknown) => Promise<unknown> }
 
 /** An ACP agent in the test process: by default a prompt asks for a permission and says what it got. */
-function fakeAgent(prompt?: (text: string, peer: Peer, seen: { cancels: number; cancelled: Promise<void> }) => Promise<{ stopReason: "end_turn" | "cancelled" }>) {
+function fakeAgent(prompt?: (text: string, peer: Peer, seen: { cancels: number; cancelled: Promise<void> }) => Promise<{ stopReason: "end_turn" | "cancelled" }>, sessionOptions?: SessionConfigOption[]) {
   const c2a = new TransformStream<Uint8Array, Uint8Array>()
   const a2c = new TransformStream<Uint8Array, Uint8Array>()
   let onCancel = () => {}
-  const seen: { prompts: string[]; outcomes: unknown[]; cancels: number; cancelled: Promise<void> } = { prompts: [], outcomes: [], cancels: 0, cancelled: new Promise((r) => (onCancel = r)) }
-  const options = [{ id: "mode", name: "Mode", type: "select" as const, currentValue: "read-only", options: [{ value: "read-only", name: "Read-only" }, { value: "agent-full-access", name: "Full access" }] }]
+  const seen: { prompts: string[]; outcomes: unknown[]; cancels: number; cancelled: Promise<void>; set: { configId: string; value: string }[] } = { prompts: [], outcomes: [], cancels: 0, cancelled: new Promise((r) => (onCancel = r)), set: [] }
+  let options: SessionConfigOption[] = sessionOptions ?? [{ id: "mode", name: "Mode", type: "select" as const, currentValue: "read-only", options: [{ value: "read-only", name: "Read-only" }, { value: "agent-full-access", name: "Full access" }] }]
   const app = agent({ name: "fake" })
     .onRequest(methods.agent.initialize, () => ({ protocolVersion: 1, agentInfo: { name: "fake", version: "9.9.9" }, agentCapabilities: { sessionCapabilities: {} } }))
     .onRequest(methods.agent.session.new, () => ({ sessionId: "s1", configOptions: options }))
+    .onRequest(methods.agent.session.setConfigOption, ({ params }) => {
+      const value = String((params as { value: unknown }).value)
+      seen.set.push({ configId: params.configId, value })
+      options = options.map((o) => (o.id === params.configId ? ({ ...o, currentValue: value } as SessionConfigOption) : o))
+      return { configOptions: options }
+    })
     .onRequest(methods.agent.session.prompt, async ({ params, client: peer }) => {
       const text = params.prompt.map((b) => (b.type === "text" ? b.text : "")).join("")
       seen.prompts.push(text)
@@ -337,6 +343,61 @@ describe("a stopped turn still finishing", () => {
     const words = (cs: UIMessageChunk[]) => cs.flatMap((c) => (c.type === "text-delta" ? [c.delta] : [])).join("")
     expect(words(a)).toBe("旧的尾巴")
     expect(words(b)).toBe("新的回答")
+    client.dispose()
+  })
+})
+
+describe("the agent's choices before this run of the app has a session", () => {
+  const offered: SessionConfigOption[] = [
+    { id: "model", name: "Model", type: "select", currentValue: "gpt-6.1-sol", options: [{ value: "gpt-6.2-astra", name: "6.2 Astra" }, { value: "gpt-6.1-sol", name: "6.1 Sol" }] },
+    { id: "reasoning_effort", name: "Reasoning effort", type: "select", currentValue: "low", options: [{ value: "low", name: "Low" }, { value: "high", name: "High" }] },
+    { id: "fast-mode", name: "Fast mode", type: "select", currentValue: "on", options: [{ value: "on", name: "On" }] },
+    {
+      id: "mode",
+      name: "Mode",
+      type: "select",
+      currentValue: "read-only",
+      options: [
+        { value: "read-only", name: "Read-only" },
+        { value: "workspace-write", name: "Workspace access" },
+        { value: "agent-full-access", name: "Full access" },
+      ],
+    },
+  ]
+
+  it("are the ones kept from the last run, offered without starting the agent", () => {
+    const launch = vi.fn(async (): Promise<AgentProcess> => {
+      throw new Error("not started")
+    })
+    const client = new AgentClient(AGENTS.codex, launch, { version: "0", offered })
+    const o = client.options("c-1", { model: "gpt-6.2-astra" })
+    expect(o.map((x) => x.id)).toEqual(["model", "reasoning_effort", "mode"])
+    expect(o.map((x) => x.value)).toEqual(["gpt-6.2-astra", "low", "read-only"])
+    expect(o[2].choices.map((c) => c.value)).not.toContain("agent-full-access")
+    expect(launch).not.toHaveBeenCalled()
+    // Never had a session, or kept in a shape it can't read: nothing offered, nothing thrown.
+    expect(new AgentClient(AGENTS.codex, launch, { version: "0" }).options("c-1", {})).toEqual([])
+    expect(new AgentClient(AGENTS.codex, launch, { version: "0", offered: { model: "x" } as never }).options("c-1", {})).toEqual([])
+    expect(new AgentClient(AGENTS.codex, launch, { version: "0", offered: [{ id: "model", type: "select" }] as never }).options("c-1", {})).toEqual([])
+  })
+
+  it("picked before the session starts, they're applied once it does; what it offers is kept for the next run", async () => {
+    const { proc, seen } = fakeAgent(async () => ({ stopReason: "end_turn" }), offered)
+    const kept: SessionConfigOption[][] = []
+    const client = new AgentClient(AGENTS.codex, async () => proc, { version: "0", onOffered: (o) => kept.push(o) })
+    // Nothing yet: this run hasn't had a session, and none was kept.
+    expect(client.options("c-1", {})).toEqual([])
+    await client.turn({ chat: "c-1", cwd: "/tmp/p", text: "做个盒子", earlier: [], lang: "zh", defaults: { mode: "workspace-write", reasoning_effort: "high" }, emit: () => {}, card: () => {}, signal: new AbortController().signal })
+    expect(seen.set).toEqual([
+      { configId: "reasoning_effort", value: "high" },
+      { configId: "mode", value: "workspace-write" },
+    ])
+    // Only what the window offers is kept, with the values the session ended up with.
+    const last = kept.at(-1)!
+    expect(last.map((o) => o.id)).toEqual(["model", "reasoning_effort", "mode"])
+    expect(last.map((o) => String(o.currentValue))).toEqual(["gpt-6.1-sol", "high", "workspace-write"])
+    // Another conversation of this run, before it has a session of its own, offers them too.
+    expect(client.options("c-2", { mode: "workspace-write" }).map((o) => o.value)).toEqual(["gpt-6.1-sol", "high", "workspace-write"])
     client.dispose()
   })
 })

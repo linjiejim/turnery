@@ -61,7 +61,7 @@ import type { TurnUsage } from "../core/assistant"
 import type { AgentInfo, AgentOption, AgentsState, ModelSettings } from "../core/protocol"
 import type { AgentNotice, PermissionCard } from "../core/acp-stream"
 import { activity } from "../assistant-activity"
-import { answerBlocks, conversationImages, imageId, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
+import { answerBlocks, conversationImages, durationWords, imageId, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
 import { useAssistant, type Assistant } from "../use-assistant"
 import { ModelSettingsDialog } from "./model-settings"
 import { ago, commandLabel, useNow } from "./words"
@@ -112,13 +112,14 @@ export function AssistantPanel() {
         }}
       >
         <div className="relative">
+          {/* A block: inline, the line's descent under it made this box taller and put the button on the border. */}
           <Textarea
             rows={3}
             value={text}
             disabled={!usable}
             aria-label={agent ? t(`对 ${agent.name} 说`, `Message ${agent.name}`) : t("对助手说", "Message the assistant")}
             placeholder={usable ? t("例如：把壁厚改成 3，再核对一遍", "For example: make the walls 3 mm thick, then check again") : agent ? t(`先把 ${agent.name} 装好、登录`, `Install and sign in to ${agent.name} first`) : t("先配置模型", "Set up a model first")}
-            className="resize-none pr-11"
+            className="block resize-none pr-12"
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -127,7 +128,7 @@ export function AssistantPanel() {
               }
             }}
           />
-          <div className="absolute right-1.5 bottom-1.5">
+          <div className="absolute right-2 bottom-2 flex">
             {chat.busy ? (
               <IconButton label={t("停止", "Stop")} variant="secondary" size="icon-sm" onClick={() => void chat.stop()}>
                 <Square />
@@ -139,15 +140,21 @@ export function AssistantPanel() {
             )}
           </div>
         </div>
-        <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1">
+        {/* One row whatever the width: the choices' labels are cut short before anything wraps. */}
+        <div className="mt-1.5 flex min-w-0 items-center gap-1">
           <button
             type="button"
-            className="flex max-w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              "flex min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+              // Just the agent's name beside its choices: that stays whole, the choices give way.
+              agent && !agent.problem && "shrink-0",
+            )}
             onClick={() => setSettingsOpen(true)}
           >
             <Settings2 className="size-3.5 shrink-0" />
+            {/* Until it's known who answers (the agent's check takes a moment), no name: not the built-in model's for a second, then Codex. */}
             <span className="truncate">
-              {agent ? (agent.problem ? t(`${agent.name} · 还不能用`, `${agent.name} · not ready`) : agent.name) : current ? `${current.name} · ${current.model || current.defaultModel || t("还没填模型名", "No model name yet")}` : t("配置模型", "Set up model")}
+              {!agents ? "\u00a0" : agent ? (agent.problem ? t(`${agent.name} · 还不能用`, `${agent.name} · not ready`) : agent.name) : current ? `${current.name} · ${current.model || current.defaultModel || t("还没填模型名", "No model name yet")}` : t("配置模型", "Set up model")}
             </span>
           </button>
           {agent && !agent.problem && <AgentOptions chat={chat} agent={agent} />}
@@ -175,11 +182,16 @@ function AgentOptions({ chat, agent }: { chat: Assistant; agent: AgentInfo }) {
   const label: Record<string, string> = { model: t("模型", "Model"), reasoning_effort: t("推理强度", "Reasoning"), mode: t("权限", "Permissions") }
   return (
     <>
-      {options.map((o) => (
+      {options.map((o, i) => (
         <Select
           key={o.id}
           aria-label={label[o.id] ?? o.name}
-          className="h-6 w-auto max-w-40 gap-1 border-0 bg-transparent px-1.5 text-caption text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
+          className={cn(
+            "h-6 w-auto gap-1 border-0 bg-transparent px-1.5 text-caption text-muted-foreground shadow-none hover:bg-accent hover:text-foreground [&>svg]:size-3.5 [&>svg]:shrink-0",
+            // Too narrow for all of them: the last one (permissions, the longest label) gives way
+            // first; the short ones before it keep their words unless they'd take over a third.
+            i === options.length - 1 ? "max-w-40" : "max-w-[30%] shrink-0",
+          )}
           disabled={chat.busy}
           value={o.value}
           onValueChange={(v) => {
@@ -378,7 +390,7 @@ const Message = React.memo(function Message({ message, live }: { message: UIMess
         {message.parts.map((p, i) => (p.type === "text" ? <span key={i}>{p.text}</span> : null))}
       </div>
     )
-  const usage = (message.metadata as { usage?: TurnUsage } | undefined)?.usage
+  const meta = message.metadata as { usage?: TurnUsage; durationMs?: number } | undefined
   return (
     <div className="flex flex-col gap-2">
       {answerBlocks(message.parts).map((b) => {
@@ -393,7 +405,7 @@ const Message = React.memo(function Message({ message, live }: { message: UIMess
             return <NoticeRow key={b.key} notice={b.notice} live={live} />
         }
       })}
-      {usage && !live && <UsageLine usage={usage} />}
+      {meta && !live && <UsageLine usage={meta.usage} durationMs={meta.durationMs} />}
     </div>
   )
 })
@@ -718,9 +730,12 @@ function ImageViewer({ images, shown, onShow }: { images: ReturnType<typeof conv
   )
 }
 
-/** Tokens the turn used, short; the exact counts and the cached share on hover (and for screen readers). */
-function UsageLine({ usage }: { usage: TurnUsage }) {
-  const words = usageWords(usage)
+/**
+ * Tokens the turn used, short, and how long it took; the exact counts and the cached share on hover
+ * (and for screen readers).
+ */
+function UsageLine({ usage, durationMs }: { usage?: TurnUsage; durationMs?: number }) {
+  const words = usageWords(usage, durationMs)
   if (!words) return null
   return (
     <Tooltip content={words.detail} side="bottom">
@@ -736,12 +751,12 @@ function UsageLine({ usage }: { usage: TurnUsage }) {
 function TurnStatus({ chat }: { chat: Assistant }) {
   const [start] = React.useState(() => Date.now())
   const now = useNow(1000)
-  const seconds = Math.round((now - start) / 1000)
+  // Said the way the answer's line will say it once it's done.
   return (
     <div role="status" className="mt-3 flex items-center gap-2 text-small text-muted-foreground">
       <Spinner className="size-3.5" />
       <span className="truncate">{activity(chat)}…</span>
-      {seconds >= 3 && <span className="ml-auto shrink-0 text-caption text-faint-foreground tabular">{t(`${seconds} 秒`, `${seconds} s`)}</span>}
+      {now - start >= 2500 && <span className="ml-auto shrink-0 text-caption text-faint-foreground tabular">{durationWords(now - start)}</span>}
     </div>
   )
 }

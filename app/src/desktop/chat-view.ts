@@ -106,17 +106,49 @@ export function tokenCount(n: number) {
 }
 const trim1 = (x: number) => x.toFixed(1).replace(/\.0$/, "")
 
-/** The token line under an answer, and what hovering it says. Null when nothing was reported. */
-export function usageWords(u: TurnUsage) {
-  if (!u.input && !u.output) return null
+/** How long a turn took: 不到 1 秒 · 45 秒 · 1 分 23 秒 · 1 小时 5 分 (<1s · 45s · 1m 23s · 1h 5m). */
+export function durationWords(ms: number) {
+  const s = Math.round(ms / 1000)
+  if (s < 1) return t("不到 1 秒", "<1s")
+  if (s < 60) return t(`${s} 秒`, `${s}s`)
+  const m = Math.floor(s / 60)
+  if (m < 60) return t(`${m} 分 ${s % 60} 秒`, `${m}m ${s % 60}s`)
+  return t(`${Math.floor(m / 60)} 小时 ${m % 60} 分`, `${Math.floor(m / 60)}h ${m % 60}m`)
+}
+
+/**
+ * The line under an answer: the turn's tokens and how long it took, and what hovering it says.
+ * Null when neither was recorded (answers saved before the time was kept have tokens only).
+ */
+export function usageWords(u: TurnUsage | undefined, durationMs?: number) {
   const full = (n: number) => n.toLocaleString("en-US")
-  const share = u.input ? Math.round((u.cached / u.input) * 100) : 0
-  const line = t(`输入 ${tokenCount(u.input)} · 输出 ${tokenCount(u.output)}`, `${tokenCount(u.input)} in · ${tokenCount(u.output)} out`)
-  const cached = u.cached ? t(`，其中缓存 ${full(u.cached)}（${share}%）`, `, ${full(u.cached)} of them cached (${share}%)`) : ""
-  const reasoning = u.reasoning ? t(`，其中推理 ${full(u.reasoning)}`, `, ${full(u.reasoning)} of them reasoning`) : ""
-  const detail = t(
-    `这一轮每次调用模型加起来的 tokens（每次都带上整段对话，所以输入会很大）。输入 ${full(u.input)}${cached}；输出 ${full(u.output)}${reasoning}。`,
-    `Tokens summed over every model call in this turn (each call sends the whole conversation, so the input adds up). Input ${full(u.input)}${cached}; output ${full(u.output)}${reasoning}.`,
-  )
-  return { line, detail }
+  const parts: { line: string; detail: string }[] = []
+  if (u && (u.input || u.output)) {
+    const share = u.input ? Math.round((u.cached / u.input) * 100) : 0
+    const cached = u.cached ? t(`，其中缓存 ${full(u.cached)}（${share}%）`, `, ${full(u.cached)} of them cached (${share}%)`) : ""
+    const reasoning = u.reasoning ? t(`，其中推理 ${full(u.reasoning)}`, `, ${full(u.reasoning)} of them reasoning`) : ""
+    parts.push({
+      line: t(`输入 ${tokenCount(u.input)} · 输出 ${tokenCount(u.output)}`, `${tokenCount(u.input)} in · ${tokenCount(u.output)} out`),
+      detail: t(
+        `这一轮每次调用模型加起来的 tokens（每次都带上整段对话，所以输入会很大）。输入 ${full(u.input)}${cached}；输出 ${full(u.output)}${reasoning}。`,
+        `Tokens summed over every model call in this turn (each call sends the whole conversation, so the input adds up). Input ${full(u.input)}${cached}; output ${full(u.output)}${reasoning}.`,
+      ),
+    })
+  }
+  if (typeof durationMs === "number" && Number.isFinite(durationMs) && durationMs >= 0) {
+    const took = durationWords(durationMs)
+    parts.push({ line: took, detail: t(`从发出到答完用了 ${took}。`, `From sending to the end of the answer: ${took}.`) })
+  }
+  if (!parts.length) return null
+  return { line: parts.map((p) => p.line).join(" · "), detail: parts.map((p) => p.detail).join(t("", " ")) }
+}
+
+/**
+ * The end of a turn as the window receives it, with how long the turn took since the message was
+ * sent (an agent starting up included): it rides on the answer's metadata and is saved with it.
+ */
+export function withDuration<C extends { type: string }>(chunk: C, durationMs: number): C {
+  if (chunk.type !== "finish") return chunk
+  const meta = (chunk as { messageMetadata?: unknown }).messageMetadata
+  return { ...chunk, messageMetadata: { ...(meta && typeof meta === "object" ? meta : {}), durationMs } }
 }

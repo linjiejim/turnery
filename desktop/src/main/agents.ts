@@ -8,7 +8,7 @@ import os from "node:os"
 import path from "node:path"
 import { Readable, Writable } from "node:stream"
 import { webContents, type IpcMain, type IpcMainInvokeEvent, type WebContents } from "electron"
-import { AGENTS, AgentClient, versionAtLeast, type AgentId, type AgentOption, type AgentProcess, type EarlierMessage } from "../../../app/src/desktop/core/agents"
+import { AGENTS, AgentClient, versionAtLeast, type AgentClientOptions, type AgentId, type AgentOption, type AgentProcess, type EarlierMessage } from "../../../app/src/desktop/core/agents"
 import type { AgentMeta } from "../../../app/src/desktop/core/acp-stream"
 import type { Engine } from "../../../app/src/desktop/core/engine"
 import type { AgentInfo, AgentsState } from "../../../app/src/desktop/core/protocol"
@@ -19,7 +19,13 @@ declare const __TURNERY_VERSION__: string
 
 // ------------------------------------------------------------------ settings
 
-type Stored = { use?: "builtin" | AgentId; agents?: Partial<Record<AgentId, { path?: string; options?: Record<string, string> }>> }
+/**
+ * `options`: the person's choices (model, reasoning, permissions), the defaults of every new session.
+ * `offered`: what the agent's last session offered for them, so the chat window can offer them as
+ * soon as it opens, before this run of the app has started a session.
+ */
+type Stored = { use?: "builtin" | AgentId; agents?: Partial<Record<AgentId, { path?: string; options?: Record<string, string>; offered?: Offered }>> }
+type Offered = NonNullable<AgentClientOptions["offered"]>
 const FILE = () => path.join(HOME, "agents.json")
 
 function read(): Stored {
@@ -41,6 +47,18 @@ export const agentInUse = (): AgentId | null => {
   return u && u !== "builtin" && u in AGENTS ? u : null
 }
 const savedOptions = (id: AgentId) => read().agents?.[id]?.options ?? {}
+
+/** Keeps what the agent's session offered (written only when it changed). */
+function keepOffered(id: AgentId, offered: Offered, log: (m: string) => void) {
+  const s = read()
+  if (JSON.stringify(s.agents?.[id]?.offered) === JSON.stringify(offered)) return
+  s.agents = { ...s.agents, [id]: { ...s.agents?.[id], offered } }
+  try {
+    write(s)
+  } catch (e) {
+    log(`couldn't keep ${id}'s options: ${(e as Error).message}`)
+  }
+}
 
 // ----------------------------------------------------------- finding the agent
 
@@ -130,7 +148,7 @@ function clientOf(id: AgentId, dist: string, log: (m: string) => void) {
       }
       return proc
     },
-    { version: __TURNERY_VERSION__, log },
+    { version: __TURNERY_VERSION__, log, offered: read().agents?.[id]?.offered, onOffered: (o) => keepOffered(id, o, log) },
   )
   clients.set(id, c)
   return c
