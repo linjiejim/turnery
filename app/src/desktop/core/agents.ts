@@ -81,6 +81,15 @@ export type AgentProcess = {
 
 export type { AgentOption }
 
+/**
+ * What to keep of a session's options for the next start of the app: only the ones the window
+ * offers. The window can offer them before any conversation has a session (spec 2026-12-05, 4).
+ */
+export function offeredOptions(spec: AgentSpec, options: SessionConfigOption[] | null | undefined): SessionConfigOption[] {
+  if (!Array.isArray(options)) return []
+  return options.filter((o) => o && spec.options.includes(o.id) && o.type === "select" && Array.isArray(o.options))
+}
+
 export function pickOptions(spec: AgentSpec, options: SessionConfigOption[] | null | undefined, defaults: Record<string, string>): AgentOption[] {
   const out: AgentOption[] = []
   for (const id of spec.options) {
@@ -131,6 +140,15 @@ export type TurnInput = {
 
 type Conn = { proc: AgentProcess; connection: ClientConnection; init: InitializeResponse }
 
+export type AgentClientOptions = {
+  version: string
+  log?: (msg: string) => void
+  /** The options a session offered in an earlier run of the app, as `onOffered` passed them on. */
+  offered?: SessionConfigOption[] | null
+  /** A session offered (other) options: keep them, to offer before the next run's first session. */
+  onOffered?: (options: SessionConfigOption[]) => void
+}
+
 export type AgentStatus = { account: string | null; signedIn: boolean | null; version: string | null }
 
 /** What the session hasn't seen of the conversation, as text in front of what the person says now. */
@@ -171,17 +189,32 @@ export class AgentClient {
   private permSeq = 0
   private account: string | null = null
   private signedIn: boolean | null = null
-  /** The options the last session offered: what the window shows before a conversation has one. */
-  lastOptions: SessionConfigOption[] | null = null
+  /**
+   * The options the last session offered: what the window shows before a conversation has one.
+   * Starts from the ones kept from an earlier run (`opts.offered`), so the window can offer them
+   * right away, without starting a session for it.
+   */
+  private lastOptions: SessionConfigOption[] | null
 
   readonly spec: AgentSpec
   private launch: () => Promise<AgentProcess>
-  private opts: { version: string; log?: (msg: string) => void }
+  private opts: AgentClientOptions
 
-  constructor(spec: AgentSpec, launch: () => Promise<AgentProcess>, opts: { version: string; log?: (msg: string) => void }) {
+  constructor(spec: AgentSpec, launch: () => Promise<AgentProcess>, opts: AgentClientOptions) {
     this.spec = spec
     this.launch = launch
     this.opts = opts
+    const kept = offeredOptions(spec, opts.offered)
+    this.lastOptions = kept.length ? kept : null
+  }
+
+  /** A session offered these: remembered here, and passed on to be kept for the next run. */
+  private offered(options: SessionConfigOption[] | null | undefined) {
+    const keep = offeredOptions(this.spec, options)
+    // A session that reported none (a resumed one may not) leaves the last ones in place.
+    if (!keep.length) return
+    this.lastOptions = keep
+    this.opts.onOffered?.(keep)
   }
 
   private log(msg: string) {
@@ -256,7 +289,7 @@ export class AgentClient {
     for (const s of this.sessions.values()) if (s.id === n.sessionId) {
       if (n.update.sessionUpdate === "config_option_update") {
         s.options = n.update.configOptions
-        this.lastOptions = n.update.configOptions
+        this.offered(n.update.configOptions)
       }
       s.turn?.update(n.update)
     }
@@ -348,7 +381,7 @@ export class AgentClient {
     }
     const session: Session = { id: id as string, cwd: input.cwd, options, turn: null, card: null }
     this.sessions.set(input.chat, session)
-    this.lastOptions = options
+    this.offered(options)
     // The person's choices, model first: the other options may depend on it.
     for (const o of pickOptions(this.spec, options, { ...this.spec.defaults, ...input.defaults })) {
       const now = options.find((x) => x.id === o.id)
@@ -361,7 +394,7 @@ export class AgentClient {
     try {
       const res = await conn.connection.agent.request(methods.agent.session.setConfigOption, { sessionId: session.id, configId: id, value })
       session.options = res.configOptions
-      this.lastOptions = res.configOptions
+      this.offered(res.configOptions)
     } catch (e) {
       this.log(`set ${id}=${value} failed: ${reason(e)}`)
     }

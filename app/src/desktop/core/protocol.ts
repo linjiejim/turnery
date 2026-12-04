@@ -5,6 +5,7 @@ import type { ChatRecord, ChatSummary } from "./chats"
 import type { PickInfo } from "../../studio/annotations"
 import type { Tree } from "../../studio/dsl"
 import type { BuildReport, BuildProgress, DisplayData } from "../../studio/kernel/build"
+import type { DrawingRequest } from "../../studio/kernel/drawing"
 import type { MeasureTarget } from "../../studio/kernel/measure"
 import type { LookSection, LookShot } from "../../studio/look-plan"
 
@@ -193,7 +194,8 @@ export type KernelCall =
   | { op: "faceEdges"; hash: number; before: number }
   | { op: "measure"; targets: MeasureTarget[] }
   | { op: "dims" }
-  | { op: "drawing"; iso: boolean }
+  /** `page`, `views`: one of an assembly's later pages, only some views (kernel/drawing.ts). */
+  | ({ op: "drawing"; iso: boolean } & DrawingRequest)
   | { op: "export"; format: "step" | "stl" | "3mf"; index?: number }
 
 export type AgentSetup = {
@@ -252,6 +254,8 @@ export interface TurneryBridge {
   /** `use`: who answers, "builtin" or an agent id. `agent` + `path`: where that agent's program is ("" or null: find it). */
   saveAgents(input: { use?: string; agent?: string; path?: string | null }): Promise<AgentsState>
   /** The chosen agent's options for this conversation (model, reasoning, permissions). */
+  /** Who answers in the chat window ("builtin" or an agent's id), read from the settings without checking the agent. */
+  agentUse?(): Promise<string>
   agentOptions(chat: string): Promise<AgentOption[]>
   setAgentOption(chat: string, option: string, value: string): Promise<AgentOption[]>
   /** Who answers changed (in this window or another): every chat window shows the same. */
@@ -287,6 +291,13 @@ export interface TurneryBridge {
   onNotice(cb: (notice: Notice) => void): () => void
   /** Quit, put the downloaded version in place, start again. */
   restartToUpdate(): Promise<void>
+  /**
+   * The window in and out of full screen (the traffic lights go away there, so the top row stops making
+   * room for them): told at once, then on every change. The website's workbench never is.
+   */
+  onFullScreen?(cb: (on: boolean) => void): () => void
+  /** The page's zoom (⌘+ / ⌘−) as a factor: the traffic lights don't scale with it, so the row beside them works out its padding. */
+  zoomFactor?(): number
   platform: string
   /** The app's version (desktop/package.json). Only the desktop app has one: the website's workbench leaves it out. */
   version?: string

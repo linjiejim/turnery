@@ -3,7 +3,7 @@ import type { Tree } from "./dsl"
 import type { PickInfo } from "./annotations"
 import type { BuildReport, DisplayData } from "./kernel/build"
 import type { Dim } from "./kernel/dims"
-import type { DrawingData } from "./kernel/drawing"
+import type { DrawingData, DrawingRequest } from "./kernel/drawing"
 import type { MeasureResult, MeasureTarget } from "./kernel/measure"
 import type { Pin } from "./look"
 import type { Check } from "./dsl"
@@ -44,7 +44,8 @@ export type Studio = {
   locate: (kind: "face" | "edge", selector: unknown) => Promise<number[] | null>
   /** What step `index` starts from: the body before it. */
   stepInput: (index: number) => Promise<DisplayData | null>
-  drawing: (iso: boolean) => Promise<DrawingData | null>
+  /** A drawing's views; `req`: one of an assembly's later pages, only some views (kernel/drawing.ts). */
+  drawing: (iso: boolean, req?: DrawingRequest) => Promise<DrawingData | null>
   locateBefore: (kind: "face" | "edge", selector: unknown, before: number) => Promise<number[] | null>
   selectorFor: (kind: "face" | "edge", hashes: number[], before: number) => Promise<{ selector: Record<string, unknown>; count: number } | null>
   faceEdges: (hash: number, before: number) => Promise<number[]>

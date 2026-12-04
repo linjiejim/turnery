@@ -4,6 +4,7 @@
 import { getOC } from "replicad"
 import type { Tree } from "../../studio/dsl"
 import { Kernel, type BuildHooks, type BuildReport, type ComponentSource, type ContextSource, type StepStore } from "../../studio/kernel/build"
+import type { DrawingRequest } from "../../studio/kernel/drawing"
 import type { MeasureSpec } from "../../studio/kernel/measure"
 import type { KernelHost } from "./engine"
 import type { KernelPhase, V3 } from "./protocol"
@@ -40,6 +41,8 @@ export class DirectKernel implements KernelHost {
   async use(slot: string) {
     let k = this.slots.get(slot)
     const fresh = !k
+    // The part left keeps its build (switching back is quick), not the kernels of its drawing's pages.
+    if (k !== this.k) this.k.releaseDrawings()
     if (k) this.slots.delete(slot)
     else k = new Kernel(false, this.store)
     this.slots.set(slot, k)
@@ -88,8 +91,8 @@ export class DirectKernel implements KernelHost {
   async dimensions() {
     return this.k.dimensions()
   }
-  async drawing(withIso: boolean) {
-    return this.k.drawing(withIso)
+  async drawing(withIso: boolean, req?: DrawingRequest) {
+    return this.k.drawing(withIso, req)
   }
   async setAssets(list: { name: string; bytes: Uint8Array | null; error?: string }[]) {
     this.k.setAssets(list)

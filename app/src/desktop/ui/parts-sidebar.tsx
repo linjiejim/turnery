@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
-import { Boxes, ChevronDown, ChevronRight, CircleAlert, Ellipsis, Eye, EyeOff, FolderOpen, PanelLeft, Plus, X } from "lucide-react"
+import { Boxes, ChevronDown, ChevronRight, CircleAlert, Ellipsis, Eye, EyeOff, FolderOpen, PanelLeft, X } from "lucide-react"
 import { TurneryWordmark } from "@/components/turnery-mark"
 import { WORD_VIEWBOX } from "@/components/turnery-mark-paths"
 import { cn } from "@/lib/utils"
@@ -18,6 +18,7 @@ import { turnery } from "../bridge"
 import type { PartSummary, ProjectFile, Snapshot } from "../core/protocol"
 import { LEFT, STRUCTURE, type Panels } from "../panels"
 import { fileStem } from "./words"
+import { useTopInset } from "../use-full-screen"
 
 /**
  * A part of the open file: in an assembly, a component (`own` when it comes from a part file of its own,
@@ -92,7 +93,7 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const mac = turnery.platform === "darwin"
+  const inset = useTopInset()
   const instances = structure?.items ?? NO_ITEMS
   const project = snapshot?.project ?? null
   const parts = snapshot?.parts ?? []
@@ -137,21 +138,34 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
         onValueChange={(w) => onPanels(leftWidth(w), false)}
         onValueCommit={(w) => onPanels(leftWidth(w))}
       />
-      {/* The top of the window: on a Mac the traffic lights sit here, and the row drags the window. */}
-      {head ?? <div className={cn("flex h-12 shrink-0 items-center gap-1 pr-1.5 select-none [-webkit-app-region:drag]", mac ? "pl-22" : "pl-2.5")}>
-        <button
-          type="button"
-          title={t("回到首页（⇧⌘H）", "Back to start (⇧⌘H)")}
-          aria-label={t("回到首页（⇧⌘H）", "Back to start (⇧⌘H)")}
-          className="flex min-w-0 items-center rounded-md px-1.5 py-1 text-foreground outline-none [-webkit-app-region:no-drag] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-          onClick={() => void turnery.call("close_project", {})}
-        >
-          {/* Just the name, no mark (its "t" would stand beside the name's own). Smaller when the panel is narrow. */}
-          <TurneryWordmark className="w-auto shrink-0" style={{ height: wordmarkHeight(width - (mac ? 88 : 10) - 50) }} />
-        </button>
-        <IconButton label={t("收起左栏（⌘B）", "Hide left panel (⌘B)")} size="icon-sm" className="ml-auto text-muted-foreground [-webkit-app-region:no-drag]" onClick={onCollapse}>
-          <PanelLeft />
-        </IconButton>
+      {/*
+        The top of the window, and it drags the window: on a Mac the traffic lights first (not in full screen,
+        where they're gone), the name (back to the start page), and at the right end 打开 and 收起左栏. No
+        新建 here: parts are mostly made by the agent (⌘N and the File menu still make one).
+      */}
+      {head ?? <div className="flex h-12 shrink-0 items-center gap-0.5 pr-1.5 select-none [-webkit-app-region:drag]" style={{ paddingLeft: inset }}>
+        {/* Just the name, no mark (its "t" would stand beside the name's own). Smaller when the panel is narrow, and gone when there's no room. */}
+        {wordmarkRoom(width, inset) >= WORDMARK_MIN && (
+          <button
+            type="button"
+            title={t("回到首页（⇧⌘H）", "Back to start (⇧⌘H)")}
+            aria-label={t("回到首页（⇧⌘H）", "Back to start (⇧⌘H)")}
+            className="flex min-w-0 items-center rounded-md px-0.5 py-1 text-foreground outline-none [-webkit-app-region:no-drag] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => void turnery.call("close_project", {})}
+          >
+            <TurneryWordmark className="w-auto shrink-0" style={{ height: wordmarkHeight(wordmarkRoom(width, inset)) }} />
+          </button>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]">
+          {!tools && (
+            <IconButton label={t("打开（⌘O）", "Open (⌘O)")} size="icon-sm" className="text-muted-foreground" onClick={() => void turnery.openPart()}>
+              <FolderOpen />
+            </IconButton>
+          )}
+          <IconButton label={t("收起左栏（⌘B）", "Hide left panel (⌘B)")} size="icon-sm" className="text-muted-foreground" onClick={onCollapse}>
+            <PanelLeft />
+          </IconButton>
+        </div>
       </div>}
       <div className="mx-2 mb-2 flex items-center gap-0.5">
         <div className="relative min-w-0 flex-1">
@@ -159,16 +173,7 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
             onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setQuery("") } }} />
           {query && <IconButton label={t("清空搜索", "Clear search")} size="icon-sm" className="absolute top-1 right-1" onClick={() => setQuery("")}><X /></IconButton>}
         </div>
-        {tools ?? (
-          <>
-            <IconButton label={t("新建零件（⌘N）", "New part (⌘N)")} size="icon-sm" className="text-muted-foreground" onClick={() => void turnery.newPart()}>
-              <Plus />
-            </IconButton>
-            <IconButton label={t("打开（⌘O）", "Open (⌘O)")} size="icon-sm" className="text-muted-foreground" onClick={() => void turnery.openPart()}>
-              <FolderOpen />
-            </IconButton>
-          </>
-        )}
+        {tools}
       </div>
       <SectionTitle
         title={t("文件", "Files")}
@@ -586,6 +591,10 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
 /** The wordmark's height in the room it has: 18 px, down to 12 px when the panel is narrow. */
 const [, , WORD_W, WORD_H] = WORD_VIEWBOX.split(" ").map(Number)
 const wordmarkHeight = (room: number) => Math.max(12, Math.min(18, (room * WORD_H) / WORD_W))
+/** The narrowest the name is drawn (12 px high); with less room the head shows only its buttons. */
+const WORDMARK_MIN = Math.ceil((12 * WORD_W) / WORD_H)
+/** Width left for the name in the panel's head: after the inset (past the lights), 打开 and 收起左栏 (28 px each), the gaps and the padding. */
+const wordmarkRoom = (width: number, inset: number) => width - inset - 2 * 28 - 16
 
 const rowClass = (active: boolean) => cn("group relative flex items-center rounded-md", active ? "bg-selected" : "hover:bg-accent")
 const buttonClass = "flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"

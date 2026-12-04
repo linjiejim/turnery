@@ -32,7 +32,7 @@ import {
   viewLabel,
 } from "../../studio/look-plan"
 import type { Dim } from "../../studio/kernel/dims"
-import type { DrawingData } from "../../studio/kernel/drawing"
+import type { DrawingData, DrawingRequest, ViewName } from "../../studio/kernel/drawing"
 import { InputError } from "../../studio/kernel/errors"
 import type { MeasureResult, MeasureSpec } from "../../studio/kernel/measure"
 import { STARTERS } from "../../studio/starters"
@@ -111,7 +111,8 @@ export interface KernelHost {
   faceEdges(hash: number, before: number): Promise<number[]>
   measure(targets: MeasureSpec[]): Promise<MeasureResult | null>
   dimensions(): Promise<Dim[]>
-  drawing(withIso: boolean): Promise<DrawingData | null>
+  /** `req`: one of an assembly's later pages, only some views (kernel/drawing.ts). */
+  drawing(withIso: boolean, req?: DrawingRequest): Promise<DrawingData | null>
   exportBody(format: "step" | "stl" | "3mf", index?: number): Promise<Uint8Array | null>
   /** Show a source-validated portable mesh before preparing native components. `root`: the project folder that keeps it (its cache). */
   preparePreview?(path: string, tree: Tree, assets: ComponentSource["assets"], components: ComponentSource[], context: ContextSource | null, root?: string | null): Promise<void>
@@ -2065,7 +2066,7 @@ export class Engine {
         case "dims":
           return k.dimensions()
         case "drawing":
-          return k.drawing(call.iso)
+          return k.drawing(call.iso, drawingRequest(call))
         case "export":
           return k.exportBody(call.format, call.index)
       }
@@ -2693,3 +2694,11 @@ export function assetPath(dir: string, file: string) {
   const f = file.trim().replace(/\\/g, "/")
   return /^([A-Za-z]:)?\//.test(f) ? f : `${dir.replace(/[\\/]+$/, "")}/${f.replace(/^\.\//, "")}`
 }
+
+/** The page and views a window's drawing call asks for, as they came over IPC: only well-formed ones go on. */
+function drawingRequest({ page, views }: DrawingRequest): DrawingRequest {
+  const known = Array.isArray(views) ? VIEW_NAMES.filter((v) => views.includes(v)) : null
+  return { ...(typeof page === "string" ? { page } : {}), ...(known ? { views: known } : {}) }
+}
+/** The views a drawing has (kernel/drawing.ts `VIEWS`, which brings the CAD kernel with it). */
+const VIEW_NAMES: readonly ViewName[] = ["front", "top", "left", "iso"]

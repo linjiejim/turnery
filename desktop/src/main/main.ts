@@ -65,8 +65,12 @@ const pendingOpen: string[] = [...filesIn(process.argv)]
 // Finder: double-clicking an .turnery.json, or dropping it on the dock icon. Can come before `ready`.
 app.on("open-file", (e, file) => {
   e.preventDefault()
-  if (engineReady) void openForUser(focused(), file)
-  else pendingOpen.push(file)
+  if (engineReady) {
+    // The person opening a file: the windows come up (as a second `turnery open` brings them), so what
+    // they opened, or why it couldn't be, is in front of them.
+    leaveHeadless()
+    void openForUser(focused(), file)
+  } else pendingOpen.push(file)
 })
 
 let engineReady = false
@@ -248,6 +252,9 @@ function createWindow(ws: Workspace, mode: "focus" | "inactive") {
     if (mode === "inactive") w.showInactive()
     else w.show()
   })
+  // In full screen the traffic lights are gone: the window's top row moves its first button to the edge.
+  w.on("enter-full-screen", () => w.webContents.send("turnery:fullscreen", true))
+  w.on("leave-full-screen", () => w.webContents.send("turnery:fullscreen", false))
   // The title says which project this window is (the page's own <title> would make every window 「Turnery」).
   w.on("page-title-updated", (e) => e.preventDefault())
   w.webContents.on("did-finish-load", () => {
@@ -404,7 +411,12 @@ async function openForUser(from: Workspace | null, file: string, create = false)
     (from && (from.engine.empty || !from.engine.projectRoot || inside(from.engine.projectRoot, canonical(path.dirname(p)))) ? from : (emptyWorkspace() ?? newWorkspace()))
   present(ws)
   const res = await ws.engine.openForUser(p, create)
-  if (!res.ok && !res.cancelled) void dialog.showMessageBox({ type: "warning", message: tm("打不开这个零件", "Can’t open this part"), detail: res.text.replace(/^✗ /, "") })
+  if (!res.ok && !res.cancelled) {
+    const detail = res.text.replace(/^✗ /, "")
+    // Headless, nobody is at a window: a dialog would jump in front of whatever the person is doing.
+    if (headless) process.stderr.write(`[turnery] ${tm("打不开这个零件", "Can’t open this part")}: ${detail}\n`)
+    else void dialog.showMessageBox({ type: "warning", message: tm("打不开这个零件", "Can’t open this part"), detail })
+  }
   refreshMenu()
   return res.ok
 }
@@ -817,6 +829,7 @@ function wireIpc() {
   ipcMain.handle("turnery:copy", (_e, text: string) => clipboard.writeText(String(text)))
   ipcMain.handle("turnery:update", () => updater.status())
   ipcMain.handle("turnery:restart-to-update", () => updater.restart())
+  ipcMain.handle("turnery:fullscreen", (e) => BrowserWindow.fromWebContents(e.sender)?.isFullScreen() ?? false)
   ipcMain.on("turnery:renderer-ready", (e) => workspaces.find((w) => w.win?.webContents === e.sender)?.markReady())
   ipcMain.on("turnery:look-done", (e, id: number, res: { images?: string[]; error?: string }) => {
     const ws = workspaces.find((w) => w.win?.webContents === e.sender)

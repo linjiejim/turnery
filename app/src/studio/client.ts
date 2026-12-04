@@ -5,7 +5,7 @@ import type { Tree } from "./dsl"
 import type { PickInfo } from "./annotations"
 import type { BuildReport, ComponentSource, ContextSource, DisplayData } from "./kernel/build"
 import type { Dim } from "./kernel/dims"
-import type { DrawingData } from "./kernel/drawing"
+import type { DrawingData, DrawingRequest } from "./kernel/drawing"
 import type { AssetSource, RebuildOptions, WorkerMessage, WorkerRequest } from "./worker"
 import type { Look, Appearance } from "./appearance"
 
@@ -124,8 +124,8 @@ export class KernelClient implements KernelPort {
     return this.call("dimensions", { type: "dimensions" })
   }
 
-  drawing(iso: boolean): Promise<DrawingData | null> {
-    return this.call("drawing", { type: "drawing", iso })
+  drawing(iso: boolean, req?: DrawingRequest): Promise<DrawingData | null> {
+    return this.call("drawing", { type: "drawing", iso, req })
   }
 
   exportBody(format: "step" | "stl" | "3mf", index?: number): Promise<Blob | null> {

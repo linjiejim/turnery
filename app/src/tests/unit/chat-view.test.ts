@@ -1,7 +1,7 @@
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 import type { UIMessage } from "ai"
-import { answerBlocks, conversationImages, tokenCount, toolSummary, usageWords } from "@/desktop/chat-view"
+import { answerBlocks, conversationImages, durationWords, tokenCount, toolSummary, usageWords, withDuration } from "@/desktop/chat-view"
 import { codeFile, localFile } from "@/lib/file-links"
 import { turnUsage } from "@/desktop/core/acp-stream"
 import { revealTarget } from "@/desktop/core/reveal"
@@ -102,6 +102,46 @@ describe("the token line", () => {
     expect(w?.detail).toContain("2,460,880（98%）")
     expect(w?.detail).toContain("推理 12,000")
     expect(usageWords({ input: 0, cached: 0, output: 0, reasoning: 0 })).toBeNull()
+  })
+
+  it("says how long the turn took, in minutes and seconds (seconds alone under a minute)", () => {
+    expect([0, 400, 999, 1_000, 12_400, 59_499, 59_500, 60_000, 83_000, 3_599_000, 3_600_000, 3_900_000].map(durationWords)).toEqual([
+      "不到 1 秒",
+      "不到 1 秒",
+      "1 秒",
+      "1 秒",
+      "12 秒",
+      "59 秒",
+      "1 分 0 秒",
+      "1 分 0 秒",
+      "1 分 23 秒",
+      "59 分 59 秒",
+      "1 小时 0 分",
+      "1 小时 5 分",
+    ])
+  })
+
+  it("puts the time after the tokens; either one alone when the other wasn't recorded", () => {
+    const u = { input: 251_400, cached: 230_000, output: 4_120, reasoning: 0 }
+    const w = usageWords(u, 83_000)
+    expect(w?.line).toBe("输入 251k · 输出 4.1k · 1 分 23 秒")
+    expect(w?.detail).toContain("251,400")
+    expect(w?.detail).toContain("用了 1 分 23 秒")
+    // Saved before the time was kept: tokens only, as before.
+    expect(usageWords(u)?.line).toBe("输入 251k · 输出 4.1k")
+    // The agent reported no tokens: the time alone.
+    expect(usageWords(undefined, 12_400)?.line).toBe("12 秒")
+    expect(usageWords({ input: 0, cached: 0, output: 0, reasoning: 0 }, 5_000)?.line).toBe("5 秒")
+    expect(usageWords(undefined)).toBeNull()
+    expect(usageWords(undefined, Number.NaN)).toBeNull()
+  })
+
+  it("the end of the turn carries its time next to what the answer already had; other chunks pass as they are", () => {
+    const finish = { type: "finish", messageMetadata: { usage: { input: 1, output: 2, cached: 0, reasoning: 0 }, agent: { id: "codex", session: "s1" } } }
+    expect(withDuration(finish, 83_000)).toEqual({ type: "finish", messageMetadata: { ...finish.messageMetadata, durationMs: 83_000 } })
+    expect(withDuration({ type: "finish" }, 900)).toEqual({ type: "finish", messageMetadata: { durationMs: 900 } })
+    const text = { type: "text-delta", id: "t1", delta: "hi" }
+    expect(withDuration(text, 900)).toBe(text)
   })
 
   it("counts Codex's input as uncached + cache read + cache write (codex-acp reports them apart)", () => {

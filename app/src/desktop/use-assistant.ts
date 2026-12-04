@@ -5,6 +5,7 @@ import { trimMessages } from "@/studio/trim"
 import { locale, t } from "@/lib/i18n"
 import { turnery } from "./bridge"
 import { chatTitle, forStorage, newChatId, type ChatSummary } from "./core/chats"
+import { withDuration } from "./chat-view"
 
 /** Tool calls allowed per message before the loop stops and says so (the engine-side limit). */
 export const MAX_STEPS = 30
@@ -18,6 +19,8 @@ function ipcTransport(): ChatTransport<UIMessage> {
   return {
     sendMessages: async ({ messages, abortSignal, body }) => {
       const id = `t-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+      // The answer says how long the person waited for it: from here to its end.
+      const sent = Date.now()
       let off = () => {}
       const stream = new ReadableStream<UIMessageChunk>({
         start(controller) {
@@ -31,7 +34,7 @@ function ipcTransport(): ChatTransport<UIMessage> {
           off = turnery.onAssistant((from, chunk) => {
             if (from !== id || closed) return
             if (chunk === null) close()
-            else controller.enqueue(chunk as UIMessageChunk)
+            else controller.enqueue(withDuration(chunk as UIMessageChunk, Date.now() - sent))
           })
           abortSignal?.addEventListener("abort", () => {
             void turnery.assistantStop(id)

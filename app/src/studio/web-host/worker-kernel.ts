@@ -6,6 +6,7 @@ import type { KernelPhase } from "@/desktop/core/protocol"
 import type { KernelClient } from "../client"
 import type { Tree } from "../dsl"
 import type { BuildReport, ComponentSource, ContextSource } from "../kernel/build"
+import type { DrawingRequest } from "../kernel/drawing"
 import type { MeasureSpec } from "../kernel/measure"
 
 type V3 = [number, number, number]
@@ -83,8 +84,8 @@ export class WorkerKernelHost implements KernelHost {
   async dimensions() {
     return (await this.ready()).dimensions()
   }
-  async drawing(withIso: boolean) {
-    return (await this.ready()).drawing(withIso)
+  async drawing(withIso: boolean, req?: DrawingRequest) {
+    return (await this.ready()).drawing(withIso, req)
   }
   async exportBody(format: "step" | "stl" | "3mf", index?: number) {
     const blob = await (await this.ready()).exportBody(format, index)

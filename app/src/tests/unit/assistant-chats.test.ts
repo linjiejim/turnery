@@ -30,6 +30,12 @@ describe("saved conversations", () => {
     expect(JSON.stringify(kept)).not.toContain("base64")
   })
 
+  it("keep each answer's tokens and how long it took (shown again when the chat is reopened)", () => {
+    const meta = { usage: usageOf({ inputTokens: 10, outputTokens: 2 }), durationMs: 83_000 }
+    const [kept] = forStorage([{ ...answer([{ type: "text", text: "好" }]), metadata: meta }])
+    expect(kept.metadata).toEqual(meta)
+  })
+
   it("get ids the store accepts", () => {
     expect(newChatId()).toMatch(/^c-[a-z0-9]{6,32}$/)
   })

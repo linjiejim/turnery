@@ -8,7 +8,7 @@ import type { Tree } from "../../../app/src/studio/dsl"
 import type { Appearance, Look } from "../../../app/src/studio/appearance"
 import type { BuildReport, BuildProgress, DisplayData, ComponentSource, ContextSource } from "../../../app/src/studio/kernel/build"
 import type { Dim } from "../../../app/src/studio/kernel/dims"
-import type { DrawingData } from "../../../app/src/studio/kernel/drawing"
+import type { DrawingData, DrawingRequest } from "../../../app/src/studio/kernel/drawing"
 import type { MeasureResult, MeasureSpec } from "../../../app/src/studio/kernel/measure"
 import type { PickInfo } from "../../../app/src/studio/annotations"
 import type { KernelReply, KernelRequest, KernelThreadData } from "./kernel-thread"
@@ -454,8 +454,8 @@ export class ThreadKernel implements KernelHost {
   dimensions() {
     return this.call<Dim[]>("dimensions", [])
   }
-  drawing(withIso: boolean) {
-    return this.call<DrawingData | null>("drawing", [withIso])
+  drawing(withIso: boolean, req?: DrawingRequest) {
+    return this.call<DrawingData | null>("drawing", [withIso, req])
   }
   exportBody(format: "step" | "stl" | "3mf", index?: number) {
     return this.call<Uint8Array | null>("exportBody", [format, index])

@@ -1,5 +1,5 @@
 // The window's only door to the engine: a small typed API on `window.turnery`.
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron"
+import { contextBridge, ipcRenderer, webFrame, type IpcRendererEvent } from "electron"
 import type { TurneryBridge, EngineEvent, LookRequest, MenuAction, Notice, UpdateStatus } from "../../../app/src/desktop/core/protocol"
 
 declare const __TURNERY_VERSION__: string
@@ -41,6 +41,7 @@ const bridge: TurneryBridge = {
   assistantSend: (id, messages, lang, chat) => ipcRenderer.invoke("turnery:assistant-send", id, messages, lang, chat),
   agents: (check) => ipcRenderer.invoke("turnery:agents", check),
   saveAgents: (input) => ipcRenderer.invoke("turnery:agents-save", input),
+  agentUse: () => ipcRenderer.invoke("turnery:agent-use"),
   agentOptions: (chat) => ipcRenderer.invoke("turnery:agent-options", chat),
   setAgentOption: (chat, option, value) => ipcRenderer.invoke("turnery:agent-option", chat, option, value),
   answerPermission: (id, optionId) => ipcRenderer.invoke("turnery:agent-permission", id, optionId),
@@ -72,6 +73,12 @@ const bridge: TurneryBridge = {
   onUpdate: (cb) => listen<[UpdateStatus]>("turnery:update", cb),
   onNotice: (cb) => listen<[Notice]>("turnery:notice", cb),
   restartToUpdate: () => ipcRenderer.invoke("turnery:restart-to-update"),
+  onFullScreen: (cb) => {
+    const off = listen<[boolean]>("turnery:fullscreen", cb)
+    void ipcRenderer.invoke("turnery:fullscreen").then((on: boolean) => cb(on))
+    return off
+  },
+  zoomFactor: () => webFrame.getZoomFactor(),
   platform: process.platform,
   // package.json's, built in (scripts/build.mjs): the same as app.getVersion(), which the preload can't call.
   version: __TURNERY_VERSION__,

@@ -10,7 +10,7 @@ import type { PickInfo } from "@/studio/annotations"
 import { EMPTY_TREE, type Tree } from "@/studio/dsl"
 import type { DisplayData } from "@/studio/kernel/build"
 import type { Dim } from "@/studio/kernel/dims"
-import type { DrawingData } from "@/studio/kernel/drawing"
+import type { DrawingData, DrawingRequest } from "@/studio/kernel/drawing"
 import type { MeasureResult, MeasureTarget } from "@/studio/kernel/measure"
 import type { Pin } from "@/studio/look"
 import type { Annotations, Focus, Note } from "@/studio/use-annotations"
@@ -199,7 +199,7 @@ export function useDesktopStudio(doc: DocState | null, snapshot: Snapshot | null
       [kernel],
     ),
     faceEdges: React.useCallback(async (hash: number, before: number) => (await kernel<number[]>({ op: "faceEdges", hash, before })) ?? [], [kernel]),
-    drawing: React.useCallback(async (iso: boolean) => kernel<DrawingData | null>({ op: "drawing", iso }), [kernel]),
+    drawing: React.useCallback(async (iso: boolean, req?: DrawingRequest) => kernel<DrawingData | null>({ op: "drawing", iso, ...req }), [kernel]),
     measure: React.useCallback(
       async (targets: MeasureTarget[]) => (path && !at ? ((await turnery.kernel(path, { op: "measure", targets })) as MeasureResult | null) : null),
       [path, at],

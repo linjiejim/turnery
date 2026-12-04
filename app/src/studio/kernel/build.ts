@@ -52,7 +52,7 @@ import { analyzeSeams, formatSeamsReport, type SeamPart } from "./seams"
 import { pathPoints, planeFace, ribTool, splineBeziers, tapered, thinProfile, untilNext } from "./features2"
 import { axisSide, polesAtCurveEnds, reach } from "./revolve-profile"
 import { stepAscii, zipStore } from "../zip"
-import { makeDrawing, MESH_DRAWING_TRIANGLES, type DrawingData } from "./drawing"
+import { DrawingJob, MESH_DRAWING_TRIANGLES, PRINCIPAL, type DrawingData, type DrawingPage, type DrawingRequest, type ViewName } from "./drawing"
 import { METRIC, standardHole } from "../holes"
 import { cutThreads, DEPTH, type ThreadJob } from "./thread"
 import { applyMate, applyRigid, axisAngle, FREE, IDENTITY, rotation, type Freedom, type MateGeo, type MateKind, type Rigid } from "./mates"
@@ -561,6 +561,29 @@ export class Kernel {
   setComponents(list: ComponentSource[]) {
     this.componentsGiven = true
     this.components = new Map(list.map((c) => [c.file, { source: c, key: componentKey(c) }]))
+    // A component file changed (or went): the drawing pages built from the old content go, kernels and all;
+    // the others (by content, sub-assemblies' parts too) stay.
+    if (!this.pages.size) return
+    const now = new Set<string>()
+    const reach = (l: ComponentSource[]) => l.forEach((c) => (now.add(componentKey(c)), reach(c.components ?? [])))
+    reach(list)
+    for (const [key, page] of this.pages)
+      if (!now.has(key)) {
+        page.dispose()
+        this.pages.delete(key)
+      }
+  }
+
+  /** Let go of the drawing pages' kernels (this model isn't the one shown any more). */
+  releaseDrawings() {
+    this.dropPages()
+  }
+
+  /** An assembly's later drawing pages, by component content: each holds the kernel its part was built in (the last few kept). */
+  private pages: Pages = new Map()
+  private dropPages() {
+    for (const p of this.pages.values()) p.dispose()
+    this.pages.clear()
   }
 
   /**
@@ -1304,21 +1327,48 @@ export class Kernel {
   }
 
   /**
-   * An engineering drawing of the latest body (kernel/drawing.ts). Text has
-   * thousands of edges and is a note on a drawing anyway: the views are made
-   * from the body before the first lettering feature.
+   * An engineering drawing of the latest body (kernel/drawing.ts), or of one of an assembly's
+   * components (`req.page`, from the first page's `pages`), only the views asked for (`req.views`;
+   * the sheet asks one at a time to show its progress). Text has thousands of edges and is a note on
+   * a drawing anyway: the views are made from the body before the first lettering feature.
+   *
+   * An assembly's own drawing is its overall views with its overall size (where its parts sit is no
+   * size of any part); each part file it places gets a page of its own, made when asked for.
    */
-  drawing(withIso: boolean): DrawingData | null {
+  drawing(withIso: boolean, req: DrawingRequest = {}): DrawingData | null {
+    const names = req.views ?? (withIso ? [...PRINCIPAL, "iso" as const] : PRINCIPAL)
+    if (req.page) return pageDrawing(this.pages, this.components, req.page.split(PAGE_SEP), names)
+    const made = this.drawingJob()
+    if (!made) return null
+    const data = made.job.data(names)
+    return made.pages ? { ...data, pages: made.pages } : data
+  }
+
+  /** The open model's drawing, made once per build (its views are kept as they're made). */
+  private drawn: { step: Step; text: boolean; job: DrawingJob; pages?: DrawingPage[] } | null = null
+  drawingJob(): { job: DrawingJob; pages?: DrawingPage[] } | null {
     const cut = this.tree.features.findIndex((f) => this.lettering(f))
     const until = cut >= 0 ? cut : this.steps.length
     const step = this.lastBuilt(until)
     if (!step?.body) return null
+    // The same body, and still (or still not) lettered after it: the 「文字见模型」 note follows the tree.
+    if (this.drawn?.step === step && this.drawn.text === cut >= 0) return this.drawn
+    const assembly = this.tree.features.some((f) => f.op === "component")
     const before = new Set(this.tree.features.slice(0, until).map((f) => f.id))
-    const dims = this.dimensions().filter((d) => before.has(d.feature))
+    const dims = assembly ? [] : this.dimensions().filter((d) => before.has(d.feature))
     // A big model (an assembly of many parts): the views come from its mesh, in seconds rather than minutes.
     this.meshed(step)
     const big = step.mesh && step.mesh.triangles.length / 3 > MESH_DRAWING_TRIANGLES
-    return makeDrawing(step.body, step.origins, dims, withIso, cut >= 0 ? ta("文字见模型", "For the text, see the model") : undefined, big ? { mesh: step.mesh!, edges: step.edges } : undefined)
+    const job = new DrawingJob({
+      body: step.body,
+      bounds: boundsOf(step.body),
+      dims,
+      note: cut >= 0 ? ta("文字见模型", "For the text, see the model") : undefined,
+      mesh: big ? { mesh: step.mesh!, edges: step.edges } : undefined,
+      overview: assembly,
+    })
+    this.drawn = { step, text: cut >= 0, job, ...(assembly ? { pages: drawingPages(this.tree, this.components, step.parts ?? []) } : {}) }
+    return this.drawn
   }
 
   /** A step's body meshed, once: assemblies place their parts' meshes rather than meshing the whole again. */
@@ -1492,6 +1542,8 @@ export class Kernel {
   dispose() {
     this.disposeFrom(0)
     this.checked = null
+    this.drawn = null
+    this.dropPages()
     for (const shape of this.parsed.values()) shape.delete()
     this.parsed.clear()
     this.context.forEach((r) => r.shape.delete())
@@ -1507,6 +1559,8 @@ export class Kernel {
   }
 
   private disposeFrom(i: number) {
+    // The drawing made from a step that goes holds its body and mesh: let go of it too.
+    if (this.drawn && this.steps.indexOf(this.drawn.step) >= i) this.drawn = null
     for (const s of this.steps.slice(i)) {
       // A step brought back from the store frees only what it loaded (reading it just to free it would be silly).
       const kept = KEPT.get(s)
@@ -3054,6 +3108,100 @@ function buildComponent(src: ComponentSource): Built {
     BUILT.delete(k)
   }
   return built
+}
+
+/** Between the files of a page's id: a part inside a sub-assembly is reached through it. */
+const PAGE_SEP = "\n"
+const isAssemblyFile = (file: string) => /\.(turnery|arbor)-asm\.json$/i.test(file)
+const sourcesOf = (list: ComponentSource[] = []) => new Map(list.map((c) => [c.file, { source: c, key: componentKey(c) }]))
+
+/**
+ * An assembly's pages after its first: one per distinct component file (the same content placed from
+ * two folders is one), sub-assemblies' parts too, in the order they first come. `parts`: what the
+ * assembly placed (copies made by a mate onto several faces count); inside a sub-assembly each
+ * feature counts once per copy of the sub-assembly.
+ */
+function drawingPages(tree: Tree, components: Map<string, { source: ComponentSource; key: string }>, parts: Part[]): DrawingPage[] {
+  const pages = new Map<string, DrawingPage>()
+  const walk = (t: Tree, comps: Map<string, { source: ComponentSource; key: string }>, path: string[], times: number, placed: Part[] | null) => {
+    // Inside a sub-assembly (nothing placed to count): a suppressed component, or one under a suppressed step, isn't in it.
+    const off = placed ? null : suppressedOf(t)
+    for (const f of t.features) {
+      if (f.op !== "component" || !f.file || off?.has(f.id)) continue
+      const got = comps.get(f.file)
+      if (!got || got.source.error) continue
+      const copies = placed ? new Set(placed.filter((p) => p.component === f.id).map((p) => p.explodeHint?.group ?? f.id)).size : 1
+      if (!copies) continue
+      const kind = got.source.bytes !== undefined ? "step" : isAssemblyFile(f.file) ? "assembly" : "part"
+      const page = pages.get(got.key)
+      if (page) page.count += copies * times
+      else pages.set(got.key, { id: [...path, f.file].join(PAGE_SEP), name: componentName(f), count: copies * times, kind })
+      if (kind === "assembly" && got.source.tree) walk(got.source.tree, sourcesOf(got.source.components), [...path, f.file], copies * times, null)
+    }
+  }
+  walk(tree, components, [], 1, parts)
+  return [...pages.values()]
+}
+
+/** Component pages being drawn, by content: each holds the kernel its part was built in. */
+type Pages = Map<string, { job: DrawingJob | null; dispose: () => void }>
+const MAX_PAGES = 4
+
+/**
+ * A component's page: the drawing of its file as if it were open, its own dimensions with it (built
+ * again in a kernel of its own: a component's build keeps only its shape). A STEP file's: its views
+ * and overall size.
+ */
+function pageDrawing(pages: Pages, components: Map<string, { source: ComponentSource; key: string }>, path: string[], names: ViewName[]): DrawingData | null {
+  let comps = components
+  let got: { source: ComponentSource; key: string } | undefined
+  for (const file of path) {
+    got = comps.get(file)
+    if (!got) return null
+    comps = sourcesOf(got.source.components)
+  }
+  if (!got || got.source.error) return null
+  const { source, key } = got
+  let page = pages.get(key)
+  if (page) {
+    pages.delete(key)
+    pages.set(key, page)
+  } else {
+    page = source.bytes !== undefined ? stepPage(source) : partPage(source)
+    pages.set(key, page)
+    for (const [k, p] of pages) {
+      if (pages.size <= MAX_PAGES) break
+      p.dispose()
+      pages.delete(k)
+    }
+  }
+  return page.job?.data(names) ?? null
+}
+
+function partPage(source: ComponentSource): { job: DrawingJob | null; dispose: () => void } {
+  const sub = new Kernel(true)
+  try {
+    sub.setAssets(source.assets ?? [])
+    sub.setComponents(source.components ?? [])
+    sub.rebuild(source.tree ?? EMPTY_TREE)
+    return { job: sub.drawingJob()?.job ?? null, dispose: () => sub.dispose() }
+  } catch (e) {
+    sub.dispose()
+    throw e
+  }
+}
+
+function stepPage(source: ComponentSource): { job: DrawingJob | null; dispose: () => void } {
+  const built = buildComponent(source)
+  if (!built.parts.length) return { job: null, dispose: () => {} }
+  // Its own compound: the cache may drop (and free) the built shapes while this page is still open.
+  const body = compoundOf(built.parts.map((p) => p.shape))
+  const display = assemblyDisplay(built.parts.map((p) => p.shape))
+  const big = display.mesh.triangles.length / 3 > MESH_DRAWING_TRIANGLES
+  const box = built.parts.map((p) => boundsOf(p.shape))
+  const bounds: [V3, V3] = [[0, 1, 2].map((k) => Math.min(...box.map((b) => b[0][k]))) as V3, [0, 1, 2].map((k) => Math.max(...box.map((b) => b[1][k]))) as V3]
+  const note = ta("外购件（STEP）：只标外形尺寸", "Bought-in part (STEP): overall size only")
+  return { job: new DrawingJob({ body, bounds, dims: [], note, mesh: big ? display : undefined, overview: true }), dispose: () => body.delete() }
 }
 
 /** Portable OCCT geometry for a component worker/cache; no session-specific face hashes. */

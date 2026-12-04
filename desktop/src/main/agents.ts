@@ -3,12 +3,12 @@
 // turns there. The agent signs in and keeps its credentials itself, as in a terminal: nothing
 // here reads, stores or passes on a token (docs/specs/2026-11-24-turnery-local-agents.md).
 import { execFile, spawn } from "node:child_process"
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { Readable, Writable } from "node:stream"
 import { webContents, type IpcMain, type IpcMainInvokeEvent, type WebContents } from "electron"
-import { AGENTS, AgentClient, versionAtLeast, type AgentId, type AgentOption, type AgentProcess, type EarlierMessage } from "../../../app/src/desktop/core/agents"
+import { AGENTS, AgentClient, versionAtLeast, type AgentClientOptions, type AgentId, type AgentOption, type AgentProcess, type EarlierMessage } from "../../../app/src/desktop/core/agents"
 import type { AgentMeta } from "../../../app/src/desktop/core/acp-stream"
 import type { Engine } from "../../../app/src/desktop/core/engine"
 import type { AgentInfo, AgentsState } from "../../../app/src/desktop/core/protocol"
@@ -19,7 +19,13 @@ declare const __TURNERY_VERSION__: string
 
 // ------------------------------------------------------------------ settings
 
-type Stored = { use?: "builtin" | AgentId; agents?: Partial<Record<AgentId, { path?: string; options?: Record<string, string> }>> }
+/**
+ * `options`: the person's choices (model, reasoning, permissions), the defaults of every new session.
+ * `offered`: what the agent's last session offered for them, so the chat window can offer them as
+ * soon as it opens, before this run of the app has started a session.
+ */
+type Stored = { use?: "builtin" | AgentId; agents?: Partial<Record<AgentId, { path?: string; options?: Record<string, string>; offered?: Offered }>> }
+type Offered = NonNullable<AgentClientOptions["offered"]>
 const FILE = () => path.join(HOME, "agents.json")
 
 function read(): Stored {
@@ -32,7 +38,10 @@ function read(): Stored {
 }
 function write(s: Stored) {
   mkdirSync(HOME, { recursive: true })
-  writeFileSync(FILE(), `${JSON.stringify(s, null, 2)}\n`)
+  // Whole or not at all: a half-written file would read as {} and lose who answers and the person's choices.
+  const tmp = `${FILE()}.${process.pid}.tmp`
+  writeFileSync(tmp, `${JSON.stringify(s, null, 2)}\n`)
+  renameSync(tmp, FILE())
 }
 
 /** Who answers in the chat window: the built-in assistant or an outside agent. */
@@ -41,6 +50,20 @@ export const agentInUse = (): AgentId | null => {
   return u && u !== "builtin" && u in AGENTS ? u : null
 }
 const savedOptions = (id: AgentId) => read().agents?.[id]?.options ?? {}
+
+/** Keeps what the agent's session offered (written only when it changed). */
+function keepOffered(id: AgentId, offered: Offered, log: (m: string) => void) {
+  const s = read()
+  // What's chosen now changes with every pick; only the choices themselves are worth a write.
+  const choices = (o: Offered | undefined) => JSON.stringify(o?.map(({ currentValue: _, ...rest }) => rest))
+  if (choices(s.agents?.[id]?.offered) === choices(offered)) return
+  s.agents = { ...s.agents, [id]: { ...s.agents?.[id], offered } }
+  try {
+    write(s)
+  } catch (e) {
+    log(`couldn't keep ${id}'s options: ${(e as Error).message}`)
+  }
+}
 
 // ----------------------------------------------------------- finding the agent
 
@@ -130,7 +153,7 @@ function clientOf(id: AgentId, dist: string, log: (m: string) => void) {
       }
       return proc
     },
-    { version: __TURNERY_VERSION__, log },
+    { version: __TURNERY_VERSION__, log, offered: read().agents?.[id]?.offered, onOffered: (o) => keepOffered(id, o, log) },
   )
   clients.set(id, c)
   return c
@@ -270,6 +293,7 @@ export function wireAgents(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) =
     for (const wc of webContents.getAllWebContents()) if (!wc.isDestroyed()) wc.send("turnery:agents-changed", now)
     return now
   })
+  ipcMain.handle("turnery:agent-use", () => agentInUse() ?? "builtin")
   ipcMain.handle("turnery:agent-options", (e, chat: string): AgentOption[] => {
     const id = agentInUse()
     if (!id) return []
