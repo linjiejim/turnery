@@ -15,7 +15,7 @@ export type Panels = {
   structureFolded: boolean
 }
 
-export const LEFT = { min: 180, max: 400, initial: 240 }
+export const LEFT = { min: 180, max: 400, initial: 224 }
 export const RIGHT = { min: 300, max: 560, initial: 380 }
 export const STRUCTURE = { min: 96, initial: 300 }
 /** The closed right panel: a column of icons. */

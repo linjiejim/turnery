@@ -47,7 +47,7 @@ export function TitleBar({
       {sidebar === null ? (
         <TurneryWordmark className="mx-1 h-[18px]" />
       ) : (
-        // Where 收起左栏 is in the panel's head: showing and hiding the panel is one button that stays put.
+        // Right after the traffic lights (or the window's edge in full screen), where the panel's name would start.
         !sidebar && (
           <IconButton label={t("展开左栏（⌘B）", "Show left panel (⌘B)")} size="icon-sm" className={cn("text-muted-foreground", noDrag)} onClick={onSidebar}>
             <PanelLeft />

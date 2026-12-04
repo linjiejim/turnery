@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
-import { Boxes, ChevronDown, ChevronRight, CircleAlert, Ellipsis, Eye, EyeOff, FolderOpen, PanelLeft, Plus, X } from "lucide-react"
+import { Boxes, ChevronDown, ChevronRight, CircleAlert, Ellipsis, Eye, EyeOff, FolderOpen, PanelLeft, X } from "lucide-react"
 import { TurneryWordmark } from "@/components/turnery-mark"
 import { WORD_VIEWBOX } from "@/components/turnery-mark-paths"
 import { cn } from "@/lib/utils"
@@ -140,13 +140,10 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
       />
       {/*
         The top of the window, and it drags the window: on a Mac the traffic lights first (not in full screen,
-        where they're gone), then 收起左栏 where 展开左栏 sits in the top bar when the panel is closed, the
-        name (back to the start page), and at the right end 新建 and 打开.
+        where they're gone), the name (back to the start page), and at the right end 打开 and 收起左栏. No
+        新建 here: parts are mostly made by the agent (⌘N and the File menu still make one).
       */}
-      {head ?? <div className="flex h-12 shrink-0 items-center gap-1 pr-1.5 select-none [-webkit-app-region:drag]" style={{ paddingLeft: inset }}>
-        <IconButton label={t("收起左栏（⌘B）", "Hide left panel (⌘B)")} size="icon-sm" className="shrink-0 text-muted-foreground [-webkit-app-region:no-drag]" onClick={onCollapse}>
-          <PanelLeft />
-        </IconButton>
+      {head ?? <div className="flex h-12 shrink-0 items-center gap-0.5 pr-1.5 select-none [-webkit-app-region:drag]" style={{ paddingLeft: inset }}>
         {/* Just the name, no mark (its "t" would stand beside the name's own). Smaller when the panel is narrow, and gone when there's no room. */}
         {wordmarkRoom(width, inset) >= WORDMARK_MIN && (
           <button
@@ -159,16 +156,16 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
             <TurneryWordmark className="w-auto shrink-0" style={{ height: wordmarkHeight(wordmarkRoom(width, inset)) }} />
           </button>
         )}
-        {!tools && (
-          <div className="ml-auto flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]">
-            <IconButton label={t("新建零件（⌘N）", "New part (⌘N)")} size="icon-sm" className="text-muted-foreground" onClick={() => void turnery.newPart()}>
-              <Plus />
-            </IconButton>
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]">
+          {!tools && (
             <IconButton label={t("打开（⌘O）", "Open (⌘O)")} size="icon-sm" className="text-muted-foreground" onClick={() => void turnery.openPart()}>
               <FolderOpen />
             </IconButton>
-          </div>
-        )}
+          )}
+          <IconButton label={t("收起左栏（⌘B）", "Hide left panel (⌘B)")} size="icon-sm" className="text-muted-foreground" onClick={onCollapse}>
+            <PanelLeft />
+          </IconButton>
+        </div>
       </div>}
       <div className="mx-2 mb-2 flex items-center gap-0.5">
         <div className="relative min-w-0 flex-1">
@@ -596,8 +593,8 @@ const [, , WORD_W, WORD_H] = WORD_VIEWBOX.split(" ").map(Number)
 const wordmarkHeight = (room: number) => Math.max(12, Math.min(18, (room * WORD_H) / WORD_W))
 /** The narrowest the name is drawn (12 px high); with less room the head shows only its buttons. */
 const WORDMARK_MIN = Math.ceil((12 * WORD_W) / WORD_H)
-/** Width left for the name in the panel's head: after the inset (past the lights), 收起左栏, 新建 and 打开 (28 px each), the gaps and the padding. */
-const wordmarkRoom = (width: number, inset: number) => width - inset - 3 * 28 - 20
+/** Width left for the name in the panel's head: after the inset (past the lights), 打开 and 收起左栏 (28 px each), the gaps and the padding. */
+const wordmarkRoom = (width: number, inset: number) => width - inset - 2 * 28 - 16
 
 const rowClass = (active: boolean) => cn("group relative flex items-center rounded-md", active ? "bg-selected" : "hover:bg-accent")
 const buttonClass = "flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
