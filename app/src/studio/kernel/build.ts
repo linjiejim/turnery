@@ -560,7 +560,18 @@ export class Kernel {
   /** The host hands over what an assembly's `component` features read. Call before `rebuild`. */
   setComponents(list: ComponentSource[]) {
     this.componentsGiven = true
+    const before = new Set([...this.components.values()].map((c) => c.key))
     this.components = new Map(list.map((c) => [c.file, { source: c, key: componentKey(c) }]))
+    // A component file changed (or went): the drawing pages built from the old ones go, kernels and all.
+    const now = new Set([...this.components.values()].map((c) => c.key))
+    if (before.size !== now.size || [...before].some((k) => !now.has(k))) this.dropPages()
+  }
+
+  /** An assembly's later drawing pages, by component content: each holds the kernel its part was built in (the last few kept). */
+  private pages: Pages = new Map()
+  private dropPages() {
+    for (const p of this.pages.values()) p.dispose()
+    this.pages.clear()
   }
 
   /**
@@ -1314,7 +1325,7 @@ export class Kernel {
    */
   drawing(withIso: boolean, req: DrawingRequest = {}): DrawingData | null {
     const names = req.views ?? (withIso ? [...PRINCIPAL, "iso" as const] : PRINCIPAL)
-    if (req.page) return pageDrawing(this.components, req.page.split(PAGE_SEP), names)
+    if (req.page) return pageDrawing(this.pages, this.components, req.page.split(PAGE_SEP), names)
     const made = this.drawingJob()
     if (!made) return null
     const data = made.job.data(names)
@@ -1519,6 +1530,7 @@ export class Kernel {
     this.disposeFrom(0)
     this.checked = null
     this.drawn = null
+    this.dropPages()
     for (const shape of this.parsed.values()) shape.delete()
     this.parsed.clear()
     this.context.forEach((r) => r.shape.delete())
@@ -1534,6 +1546,8 @@ export class Kernel {
   }
 
   private disposeFrom(i: number) {
+    // The drawing made from a step that goes holds its body and mesh: let go of it too.
+    if (this.drawn && this.steps.indexOf(this.drawn.step) >= i) this.drawn = null
     for (const s of this.steps.slice(i)) {
       // A step brought back from the store frees only what it loaded (reading it just to free it would be silly).
       const kept = KEPT.get(s)
@@ -3097,8 +3111,10 @@ const sourcesOf = (list: ComponentSource[] = []) => new Map(list.map((c) => [c.f
 function drawingPages(tree: Tree, components: Map<string, { source: ComponentSource; key: string }>, parts: Part[]): DrawingPage[] {
   const pages = new Map<string, DrawingPage>()
   const walk = (t: Tree, comps: Map<string, { source: ComponentSource; key: string }>, path: string[], times: number, placed: Part[] | null) => {
+    // Inside a sub-assembly (nothing placed to count): a suppressed component, or one under a suppressed step, isn't in it.
+    const off = placed ? null : suppressedOf(t)
     for (const f of t.features) {
-      if (f.op !== "component" || !f.file) continue
+      if (f.op !== "component" || !f.file || off?.has(f.id)) continue
       const got = comps.get(f.file)
       if (!got || got.source.error) continue
       const copies = placed ? new Set(placed.filter((p) => p.component === f.id).map((p) => p.explodeHint?.group ?? f.id)).size : 1
@@ -3115,7 +3131,7 @@ function drawingPages(tree: Tree, components: Map<string, { source: ComponentSou
 }
 
 /** Component pages being drawn, by content: each holds the kernel its part was built in. */
-const PAGES = new Map<string, { job: DrawingJob | null; dispose: () => void }>()
+type Pages = Map<string, { job: DrawingJob | null; dispose: () => void }>
 const MAX_PAGES = 4
 
 /**
@@ -3123,7 +3139,7 @@ const MAX_PAGES = 4
  * again in a kernel of its own: a component's build keeps only its shape). A STEP file's: its views
  * and overall size.
  */
-function pageDrawing(components: Map<string, { source: ComponentSource; key: string }>, path: string[], names: ViewName[]): DrawingData | null {
+function pageDrawing(pages: Pages, components: Map<string, { source: ComponentSource; key: string }>, path: string[], names: ViewName[]): DrawingData | null {
   let comps = components
   let got: { source: ComponentSource; key: string } | undefined
   for (const file of path) {
@@ -3133,17 +3149,17 @@ function pageDrawing(components: Map<string, { source: ComponentSource; key: str
   }
   if (!got || got.source.error) return null
   const { source, key } = got
-  let page = PAGES.get(key)
+  let page = pages.get(key)
   if (page) {
-    PAGES.delete(key)
-    PAGES.set(key, page)
+    pages.delete(key)
+    pages.set(key, page)
   } else {
     page = source.bytes !== undefined ? stepPage(source) : partPage(source)
-    PAGES.set(key, page)
-    for (const [k, p] of PAGES) {
-      if (PAGES.size <= MAX_PAGES) break
+    pages.set(key, page)
+    for (const [k, p] of pages) {
+      if (pages.size <= MAX_PAGES) break
       p.dispose()
-      PAGES.delete(k)
+      pages.delete(k)
     }
   }
   return page.job?.data(names) ?? null

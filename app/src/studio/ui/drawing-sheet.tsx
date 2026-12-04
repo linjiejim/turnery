@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
 import { StateView } from "@/components/ui/state"
 import { Switch } from "@/components/ui/switch"
+import { notify } from "@/components/ui/toast"
 import { t } from "@/lib/i18n"
 import { PRINCIPAL, type DrawingPage, type SheetView, type ViewName } from "../kernel/drawing"
 import { ARROW, FONT, layoutSheet, MARGIN, NOTE_LINE, TITLE, toPaper, type PlacedDim, type SheetLayout, type V2, type ViewLayout } from "../drawing-layout"
@@ -112,6 +113,13 @@ export function DrawingSheet({ studio, title }: { studio: Studio; title: string 
   const [drawn, setDrawn] = React.useState<Drawn>(() => ({ report, pages: new Map(), list: [], listed: false }))
   // A rebuild throws the pages away (the list stays up until the new one comes, so the pager doesn't flicker).
   if (drawn.report !== report) setDrawn({ report, pages: new Map(), list: drawn.list, listed: false })
+  // The print run below checks it's still printing what it started on (a rebuild makes a new `drawn`).
+  const drawnNow = React.useRef(drawn)
+  React.useLayoutEffect(() => {
+    drawnNow.current = drawn
+  }, [drawn])
+  // Closing the sheet stops a print run that's still drawing pages (no dialog for a sheet that's gone).
+  React.useEffect(() => () => stopPrint.current?.(), [])
   const at = [drawn, page, iso, retry]
   const error = failed && failed.at.every((x, i) => x === at[i]) ? failed.message : null
 
@@ -173,34 +181,48 @@ export function DrawingSheet({ studio, title }: { studio: Studio; title: string 
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
 
-  /** Every page, each on a sheet of its own: the pages not drawn yet are drawn first. */
+  /**
+   * Every page, each on a sheet of its own: the pages not drawn yet are drawn first. All of one model:
+   * a rebuild while it runs (or the sheet closing) stops it. A page that can't be drawn is left out and said.
+   */
   const print = async () => {
     if (printing) return stopPrint.current?.()
     const run = { live: true }
-    const live = () => run.live
+    const live = () => run.live && drawnNow.current === drawn
     stopPrint.current = () => {
       run.live = false
       stopPrint.current = null
       setPrinting(null)
     }
     const ids = [OVERALL, ...pages.map((p) => p.id)]
+    const missed: string[] = []
     try {
       for (const [i, id] of ids.entries()) {
-        setPrinting({ done: i, total: ids.length, label: i === 0 ? title : pages[i - 1].name })
-        if (!complete(drawn.pages.get(id), iso)) await fill(drawing, drawn, id, iso, () => {}, live)
+        const label = i === 0 ? title : pages[i - 1].name
+        setPrinting({ done: i, total: ids.length, label })
+        try {
+          if (!complete(drawn.pages.get(id), iso)) await fill(drawing, drawn, id, iso, () => {}, live)
+        } catch {
+          missed.push(label)
+        }
         if (!live()) return
       }
-      const sheets = ids.flatMap((id, i) => {
+      const kept = ids.flatMap((id, i) => {
         const p = drawn.pages.get(id)
-        if (!p || p.empty || !complete(p, iso)) return []
-        const lay = layoutOf(p, iso, names)
-        return [{ size: lay.sheet.name, svg: markup(<SheetSvg layout={lay} {...meta(i)} />) }]
+        return p && !p.empty && complete(p, iso) ? [{ p, i }] : []
       })
+      // Numbered as printed: a page left out leaves no gap in 「第 k 页 共 n 页」.
+      const sheets = kept.map(({ p, i }, k) => {
+        const lay = layoutOf(p, iso, names)
+        const m = meta(i)
+        return { size: lay.sheet.name, svg: markup(<SheetSvg layout={lay} {...m} page={m.page && kept.length > 1 ? ([k + 1, kept.length] as V2) : undefined} />) }
+      })
+      if (missed.length) notify(t(`${missed.length} 页没有画出来，打印里没有它们：${missed.join("、")}`, `${missed.length} page(s) couldn’t be drawn and are left out: ${missed.join(", ")}`))
       printSheets(sheets, t(`${title} 工程图`, `${title} drawing`))
     } catch (e) {
-      setFailed({ at, message: String((e as Error)?.message ?? e) })
+      notify(t(`没能打印：${String((e as Error)?.message ?? e)}`, `Couldn’t print: ${String((e as Error)?.message ?? e)}`))
     } finally {
-      if (live()) stopPrint.current?.()
+      if (run.live) stopPrint.current?.()
     }
   }
 
@@ -307,9 +329,14 @@ function markup(node: React.ReactNode): string {
 }
 
 /** Each sheet on a page of its own, the page the size of its paper, printed from a frame of this window (the app opens no windows). */
+/** The frame the last print went through: a new print takes its place (its dialog never came back, say). */
+let printFrame: HTMLIFrameElement | null = null
+
 function printSheets(sheets: { size: string; svg: string }[], title: string) {
   if (!sheets.length) return
+  printFrame?.remove()
   const frame = document.createElement("iframe")
+  printFrame = frame
   frame.setAttribute("aria-hidden", "true")
   frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0"
   document.body.appendChild(frame)
@@ -326,13 +353,19 @@ function printSheets(sheets: { size: string; svg: string }[], title: string) {
   )
   doc.close()
   const win = frame.contentWindow!
-  const done = () => setTimeout(() => frame.remove(), 1000)
+  const done = () =>
+    setTimeout(() => {
+      frame.remove()
+      if (printFrame === frame) printFrame = null
+    }, 1000)
   win.addEventListener("afterprint", done, { once: true })
   // Fonts first, or the words print in the fallback face.
-  void (doc.fonts?.ready ?? Promise.resolve()).then(() => {
-    win.focus()
-    win.print()
-  })
+  void (doc.fonts?.ready ?? Promise.resolve())
+    .then(() => {
+      win.focus()
+      win.print()
+    })
+    .catch(done)
 }
 
 type SheetProps = { layout: SheetLayout; title: string; count?: number; no: string; page?: V2; date: string; className?: string }

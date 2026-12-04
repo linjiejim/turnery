@@ -590,8 +590,23 @@ function trySheet(sheet: Sheet, s: number, views: SheetView[], front: SheetView 
   const F = box(front)
   const T = box(top)
   const Lv = box(left)
-  const gapX = left ? Math.max(F.r + Lv.l + VIEW_GAP, 12) : 0
-  const gapY = top ? Math.max(F.b + T.t + VIEW_GAP, 12) : 0
+  let gapX = left ? Math.max(F.r + Lv.l + VIEW_GAP, 12) : 0
+  let gapY = top ? Math.max(F.b + T.t + VIEW_GAP, 12) : 0
+  // The top view (under the front) and the left view (beside it) only meet at a corner, but their
+  // dimensions can: the top view's on its right against the left view's below it. Then move one of them
+  // clear, whichever takes less paper: the top view down, or the left view across.
+  if (top && left) {
+    const topRight = T.w + T.r
+    const leftStart = F.w + gapX - Lv.l
+    const leftBottom = Lv.h + Lv.b
+    const topStart = F.h + gapY - T.t
+    if (topRight + VIEW_GAP > leftStart && leftBottom + VIEW_GAP > topStart) {
+      const down = leftBottom + VIEW_GAP - topStart
+      const across = topRight + VIEW_GAP - leftStart
+      if (down <= across) gapY += down
+      else gapX += across
+    }
+  }
   // Relative to the group's top-left: the front view's outline.
   const fx = Math.max(F.l, T.l)
   const fy = Math.max(F.t, Lv.t)

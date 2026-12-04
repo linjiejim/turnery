@@ -508,6 +508,32 @@ describe("an assembly's drawing", () => {
     k.dispose()
   })
 
+  it("gives a sub-assembly's parts pages too, but not one it has suppressed", () => {
+    const sub = {
+      params: {},
+      features: [
+        { id: "p", op: "component", name: "立柱", file: "post.turnery.json", at: [0, 0, 0] },
+        { id: "q", op: "component", name: "备用底板", file: "plate.turnery.json", at: [0, 0, 40], suppressed: true },
+      ],
+    } as unknown as Tree
+    const k = new Kernel()
+    k.setComponents([
+      { file: "plate.turnery.json", tree: plate },
+      { file: "column.turnery-asm.json", tree: sub, components: [{ file: "post.turnery.json", tree: post }, { file: "plate.turnery.json", tree: plate }] },
+    ])
+    k.rebuild({ params: {}, features: [
+      { id: "a", op: "component", name: "底板", file: "plate.turnery.json", at: [0, 0, 0] },
+      { id: "s", op: "component", name: "立柱组", file: "column.turnery-asm.json", at: [0, 0, 10] },
+    ] } as unknown as Tree)
+    const pages = k.drawing(false)!.pages!
+    expect(pages.map((p) => [p.name, p.count])).toEqual([["底板", 1], ["立柱组", 1], ["立柱", 1]])
+    // A component file changing lets go of the pages built from the old ones (their kernels with them).
+    expect(k.drawing(false, { page: "plate.turnery.json" })).not.toBeNull()
+    k.setComponents([{ file: "plate.turnery.json", tree: post }])
+    expect((k as unknown as { pages: Map<string, unknown> }).pages.size).toBe(0)
+    k.dispose()
+  })
+
   it("keeps a part's drawing to its views and dimensions, a view at a time, the same as all at once", () => {
     const k = new Kernel()
     k.rebuild(plate)

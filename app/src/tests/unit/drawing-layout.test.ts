@@ -221,3 +221,21 @@ describe("lengths off the part", () => {
     expect(clashes(placed)).toEqual([])
   })
 })
+
+describe("views next to each other", () => {
+  it("keeps the top view's right-hand dimensions off the left view's bottom rows", () => {
+    const front = view("front", 100, 40)
+    const top = view("top", 100, 60, [
+      length([100, 0], [100, 30], [5, 0], "30"),
+      length([100, 0], [100, 45], [5, 0], "45"),
+      length([100, 0], [100, 60], [5, 0], "60"),
+    ])
+    const left = view("left", 60, 40, [
+      length([0, 0], [52, 0], [0, -5], "52"),
+      length([5, 0], [45, 0], [0, -5], "40"),
+      length([10, 0], [60, 0], [0, -5], "50"),
+    ])
+    const l = layoutSheet([front, top, left], OPTS)
+    expect(clashes(all(l))).toEqual([])
+  })
+})

@@ -32,7 +32,7 @@ import {
   viewLabel,
 } from "../../studio/look-plan"
 import type { Dim } from "../../studio/kernel/dims"
-import type { DrawingData, DrawingRequest } from "../../studio/kernel/drawing"
+import type { DrawingData, DrawingRequest, ViewName } from "../../studio/kernel/drawing"
 import { InputError } from "../../studio/kernel/errors"
 import type { MeasureResult, MeasureSpec } from "../../studio/kernel/measure"
 import { STARTERS } from "../../studio/starters"
@@ -2697,5 +2697,8 @@ export function assetPath(dir: string, file: string) {
 
 /** The page and views a window's drawing call asks for, as they came over IPC: only well-formed ones go on. */
 function drawingRequest({ page, views }: DrawingRequest): DrawingRequest {
-  return { ...(typeof page === "string" ? { page } : {}), ...(Array.isArray(views) ? { views } : {}) }
+  const known = Array.isArray(views) ? VIEW_NAMES.filter((v) => views.includes(v)) : null
+  return { ...(typeof page === "string" ? { page } : {}), ...(known ? { views: known } : {}) }
 }
+/** The views a drawing has (kernel/drawing.ts `VIEWS`, which brings the CAD kernel with it). */
+const VIEW_NAMES: readonly ViewName[] = ["front", "top", "left", "iso"]
