@@ -252,6 +252,8 @@ export interface TurneryBridge {
   /** `use`: who answers, "builtin" or an agent id. `agent` + `path`: where that agent's program is ("" or null: find it). */
   saveAgents(input: { use?: string; agent?: string; path?: string | null }): Promise<AgentsState>
   /** The chosen agent's options for this conversation (model, reasoning, permissions). */
+  /** Who answers in the chat window ("builtin" or an agent's id), read from the settings without checking the agent. */
+  agentUse?(): Promise<string>
   agentOptions(chat: string): Promise<AgentOption[]>
   setAgentOption(chat: string, option: string, value: string): Promise<AgentOption[]>
   /** Who answers changed (in this window or another): every chat window shows the same. */
@@ -292,6 +294,8 @@ export interface TurneryBridge {
    * room for them): told at once, then on every change. The website's workbench never is.
    */
   onFullScreen?(cb: (on: boolean) => void): () => void
+  /** The page's zoom (⌘+ / ⌘−) as a factor: the traffic lights don't scale with it, so the row beside them works out its padding. */
+  zoomFactor?(): number
   platform: string
   /** The app's version (desktop/package.json). Only the desktop app has one: the website's workbench leaves it out. */
   version?: string

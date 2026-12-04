@@ -268,22 +268,30 @@ export class Viewer {
     const o = this.ortho
     const half = cam.position.distanceTo(this.controls.target) * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
     o.quaternion.copy(cam.quaternion)
-    o.position.copy(cam.position).addScaledVector(this.forward(), -ORTHO_BACK)
+    // Further back for a scene bigger than that, so the camera never stands inside what it shows.
+    const back = Math.max(ORTHO_BACK, 2 * this.reach.radius)
+    o.position.copy(cam.position).addScaledVector(this.forward(), -back)
     o.top = half
     o.bottom = -half
     o.right = half * cam.aspect
     o.left = -o.right
     o.near = 1
-    o.far = ORTHO_BACK + cam.far
+    o.far = back + cam.far
     o.updateProjectionMatrix()
     o.updateMatrixWorld()
     this.orthoStale = false
   }
 
-  /** The clipping planes for where the camera is now, around what the view shows (`reach`). */
+  /** The clipping planes for where the camera is now, around what the view shows (`reach`) and the ground grid. */
   private clip() {
     const cam = this.camera
-    const [near, far] = viewClip(cam.position.distanceTo(this.reach.center), this.reach.radius)
+    let [near, far] = viewClip(cam.position.distanceTo(this.reach.center), this.reach.radius)
+    // The grid is centred on the origin, its corners half × √2 out (metres under a car body).
+    const half = this.grid?.visible ? (this.grid.userData.half as number | undefined) : undefined
+    if (half) {
+      const [n, f] = viewClip(cam.position.length(), half * Math.SQRT2)
+      if (f > far) [near, far] = [n, f]
+    }
     if (near === cam.near && far === cam.far) return
     cam.near = near
     cam.far = far

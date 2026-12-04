@@ -75,9 +75,12 @@ export function AssistantPanel() {
   const { draft: text, setDraft: setText } = chat
   const [settings, setSettings] = React.useState<ModelSettings | null>(null)
   const [agents, setAgents] = React.useState<AgentsState | null>(null)
+  /** Who answers, known at once (the full state waits for the agent's check, which takes seconds). */
+  const [use, setUse] = React.useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   React.useEffect(() => {
     void turnery.models().then(setSettings)
+    void turnery.agentUse?.().then(setUse)
     void turnery.agents().then(setAgents)
     // Changed in another window too: a send goes to whoever answers now, so this window shows that.
     return turnery.onAgentsChanged(setAgents)
@@ -152,9 +155,9 @@ export function AssistantPanel() {
             onClick={() => setSettingsOpen(true)}
           >
             <Settings2 className="size-3.5 shrink-0" />
-            {/* Until it's known who answers (the agent's check takes a moment), no name: not the built-in model's for a second, then Codex. */}
+            {/* Until it's known that an outside agent answers and how it is, no name: not the built-in model's for a second, then Codex. */}
             <span className="truncate">
-              {!agents ? "\u00a0" : agent ? (agent.problem ? t(`${agent.name} · 还不能用`, `${agent.name} · not ready`) : agent.name) : current ? `${current.name} · ${current.model || current.defaultModel || t("还没填模型名", "No model name yet")}` : t("配置模型", "Set up model")}
+              {!agents && use !== "builtin" ? "\u00a0" : agent ? (agent.problem ? t(`${agent.name} · 还不能用`, `${agent.name} · not ready`) : agent.name) : current ? `${current.name} · ${current.model || current.defaultModel || t("还没填模型名", "No model name yet")}` : t("配置模型", "Set up model")}
             </span>
           </button>
           {agent && !agent.problem && <AgentOptions chat={chat} agent={agent} />}

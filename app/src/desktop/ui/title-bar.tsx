@@ -10,7 +10,7 @@ import { turnery } from "../bridge"
 import type { DocState, PickRequest, Snapshot, UpdateStatus } from "../core/protocol"
 import { TurneryWordmark } from "@/components/turnery-mark"
 import { ago, commandLabel, useNow } from "./words"
-import { EDGE_INSET, LIGHTS_INSET, useTrafficLights } from "../use-full-screen"
+import { useTopInset } from "../use-full-screen"
 
 /**
  * The window's top bar, beside the left panel (which has the brand, and on macOS the traffic lights, at its
@@ -41,9 +41,9 @@ export function TitleBar({
   const context = doc?.context
   const noDrag = "[-webkit-app-region:no-drag]"
   // With the left panel open the traffic lights are over it; otherwise over this bar (not in full screen, where they're gone).
-  const lights = useTrafficLights() && !sidebar
+  const inset = useTopInset()
   return (
-    <header className={cn("flex h-12 shrink-0 items-center gap-1 border-b pr-2 select-none [-webkit-app-region:drag]", sidebar ? "pl-3" : lights ? LIGHTS_INSET : EDGE_INSET)}>
+    <header className="flex h-12 shrink-0 items-center gap-1 border-b pr-2 select-none [-webkit-app-region:drag]" style={{ paddingLeft: sidebar ? 12 : inset }}>
       {sidebar === null ? (
         <TurneryWordmark className="mx-1 h-[18px]" />
       ) : (

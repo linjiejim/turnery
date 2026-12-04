@@ -65,8 +65,12 @@ const pendingOpen: string[] = [...filesIn(process.argv)]
 // Finder: double-clicking an .turnery.json, or dropping it on the dock icon. Can come before `ready`.
 app.on("open-file", (e, file) => {
   e.preventDefault()
-  if (engineReady) void openForUser(focused(), file)
-  else pendingOpen.push(file)
+  if (engineReady) {
+    // The person opening a file: the windows come up (as a second `turnery open` brings them), so what
+    // they opened, or why it couldn't be, is in front of them.
+    leaveHeadless()
+    void openForUser(focused(), file)
+  } else pendingOpen.push(file)
 })
 
 let engineReady = false

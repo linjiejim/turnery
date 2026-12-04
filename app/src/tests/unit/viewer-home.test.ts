@@ -202,3 +202,21 @@ it("ground grid: ±200 mm in 10 mm squares under a part; metres in round squares
   expect([1, 2, 5].some((m) => Number.isInteger(Math.log10(step / m)))).toBe(true)
   expect(half / step).toBeLessThanOrEqual(30)
 })
+
+it("the ground grid under a car body isn't cut off by the far plane either", () => {
+  const v = orbitingViewer()
+  const body = new THREE.Box3(new THREE.Vector3(-300, -960, 0), new THREE.Vector3(5300, 960, 1500))
+  const [half] = gridFor(5300)
+  Object.assign(v, { grid: { visible: true, userData: { half } } })
+  v.homeBox = () => body
+  void v.home()
+  v.tweens.tick(performance.now() + 60_000)
+  ;(v as unknown as { clip: () => void }).clip()
+  const farCorner = Math.max(...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([x, y]) => v.camera.position.distanceTo(new THREE.Vector3(x * half, y * half, 0))))
+  expect(v.camera.far).toBeGreaterThan(farCorner)
+})
+
+it("a close-up of something small in a bigger part may come closer than the part's own limit", () => {
+  expect(zoomLimits(50)[0]).toBe(5)
+  expect(zoomLimits(50, 4)[0]).toBe(2)
+})

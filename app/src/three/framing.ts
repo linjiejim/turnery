@@ -38,7 +38,9 @@ export function viewClip(dist: number, radius: number): [near: number, far: numb
  * wheel stop zooming out on anything over a few metres).
  */
 export function zoomLimits(radius: number, framed = 0): [min: number, max: number] {
-  return [THREE.MathUtils.clamp(radius * 0.2, 1, 5), Math.max(6000, radius * 40, framed * 4)]
+  // A close-up of something small in a bigger model (a 1 mm hole) may come in closer than the model's own limit.
+  const close = framed > 0 ? Math.min(radius * 0.2, framed * 0.5) : radius * 0.2
+  return [THREE.MathUtils.clamp(close, 1, 5), Math.max(6000, radius * 40, framed * 4)]
 }
 
 /**
