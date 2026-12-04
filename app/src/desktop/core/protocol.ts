@@ -5,6 +5,7 @@ import type { ChatRecord, ChatSummary } from "./chats"
 import type { PickInfo } from "../../studio/annotations"
 import type { Tree } from "../../studio/dsl"
 import type { BuildReport, BuildProgress, DisplayData } from "../../studio/kernel/build"
+import type { DrawingRequest } from "../../studio/kernel/drawing"
 import type { MeasureTarget } from "../../studio/kernel/measure"
 import type { LookSection, LookShot } from "../../studio/look-plan"
 
@@ -193,7 +194,8 @@ export type KernelCall =
   | { op: "faceEdges"; hash: number; before: number }
   | { op: "measure"; targets: MeasureTarget[] }
   | { op: "dims" }
-  | { op: "drawing"; iso: boolean }
+  /** `page`, `views`: one of an assembly's later pages, only some views (kernel/drawing.ts). */
+  | ({ op: "drawing"; iso: boolean } & DrawingRequest)
   | { op: "export"; format: "step" | "stl" | "3mf"; index?: number }
 
 export type AgentSetup = {

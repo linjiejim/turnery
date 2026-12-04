@@ -6,6 +6,7 @@ import { setOC } from "replicad"
 import type { Tree } from "./dsl"
 import { Kernel, type BuildReport, type ComponentSource, type ContextSource } from "./kernel/build"
 import { ensureFonts } from "./kernel/fonts"
+import type { DrawingRequest } from "./kernel/drawing"
 import type { MeasureSpec } from "./kernel/measure"
 import { loadKernelWasm, preferMirror } from "./kernel-wasm"
 
@@ -24,7 +25,7 @@ export type WorkerRequest =
   | { id: number; type: "locate"; kind: "face" | "edge"; selector: unknown; before?: number }
   | { id: number; type: "measure"; targets: MeasureSpec[] }
   | { id: number; type: "dimensions" }
-  | { id: number; type: "drawing"; iso: boolean }
+  | { id: number; type: "drawing"; iso: boolean; req?: DrawingRequest }
   | { id: number; type: "selectorFor"; kind: "face" | "edge"; hashes: number[]; before: number }
   | { id: number; type: "faceEdges"; hash: number; before: number }
 
@@ -140,7 +141,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
         result = k.dimensions()
         break
       case "drawing":
-        result = k.drawing(req.iso)
+        result = k.drawing(req.iso, req.req)
         break
       case "selectorFor":
         result = k.selectorFor(req.kind, req.hashes, req.before)

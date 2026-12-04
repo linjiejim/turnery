@@ -1,120 +1,273 @@
 import * as React from "react"
-import { Download, Printer } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { flushSync } from "react-dom"
+import { createRoot } from "react-dom/client"
+import { ChevronLeft, ChevronRight, Download, Printer } from "lucide-react"
+import { Button, IconButton } from "@/components/ui/button"
+import { Combobox } from "@/components/ui/combobox"
+import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
+import { StateView } from "@/components/ui/state"
 import { Switch } from "@/components/ui/switch"
 import { t } from "@/lib/i18n"
-import type { DrawingData, SheetDim, SheetView, ViewName } from "../kernel/drawing"
+import { PRINCIPAL, type DrawingPage, type SheetView, type ViewName } from "../kernel/drawing"
+import { ARROW, FONT, layoutSheet, MARGIN, NOTE_LINE, TITLE, toPaper, type PlacedDim, type SheetLayout, type V2, type ViewLayout } from "../drawing-layout"
 import type { Studio } from "../studio"
 
-type V2 = [number, number]
-
-/** Preferred scales (GB/T 14690), largest first. */
-const SCALES = [5, 2, 1, 1 / 2, 1 / 5, 1 / 10, 1 / 20]
-const SHEETS = [
-  { name: "A4", w: 297, h: 210 },
-  { name: "A3", w: 420, h: 297 },
-]
-const MARGIN = 10
-/** Room around each view for its dimensions, in paper mm. */
-const GAP = 24
-const TITLE = { w: 180, h: 28 }
 const LABEL: Record<ViewName, string> = { front: t("主视图", "Front view"), top: t("俯视图", "Top view"), left: t("左视图", "Left view"), iso: t("轴测图", "Isometric") }
 
-const w = (v: SheetView) => v.bbox[1][0] - v.bbox[0][0]
-const h = (v: SheetView) => v.bbox[1][1] - v.bbox[0][1]
 const scaleText = (s: number) => (s >= 1 ? `${s}:1` : `1:${Math.round(1 / s)}`)
 
-/** Paper size and scale: the biggest preferred scale that fits on A4, else A3. */
-function layout(d: DrawingData) {
-  const v = (n: ViewName) => d.views.find((x) => x.name === n)!
-  const [f, tp, l] = [v("front"), v("top"), v("left")]
-  for (const sheet of SHEETS)
-    for (const s of SCALES) {
-      const width = MARGIN * 2 + GAP * 3 + (w(f) + w(l)) * s
-      const height = MARGIN * 2 + GAP * 3 + (h(f) + h(tp)) * s + TITLE.h
-      if (width <= sheet.w && height <= sheet.h) return { sheet, s }
+/** The first page: the open model itself (an assembly's overall views). Later pages go by their id (kernel/drawing.ts). */
+const OVERALL = ""
+/** The page picker's value for the first page (an empty value reads as nothing picked). */
+const OVERALL_PICK = "@overall"
+
+/** What's been drawn of one page so far. `empty`: nothing solid there. */
+type PageData = { views: Partial<Record<ViewName, SheetView>>; note?: string; empty?: boolean }
+/** Everything drawn for one build of the model: thrown away when it rebuilds. */
+type Drawn = { report: unknown; pages: Map<string, PageData>; list: DrawingPage[]; listed: boolean }
+type Step = { done: number; total: number; label: string }
+
+const wanted = (iso: boolean): ViewName[] => (iso ? [...PRINCIPAL, "iso"] : PRINCIPAL)
+const complete = (p: PageData | undefined, iso: boolean) => !!p && (p.empty || wanted(iso).every((n) => p.views[n]))
+
+/**
+ * Draw what's missing of a page, a call per view (the sheet shows how far it's got): the first call
+ * builds the page (a part of an assembly is built again for its own dimensions) and says what it is.
+ */
+async function fill(drawing: Studio["drawing"], drawn: Drawn, id: string, iso: boolean, step: (s: Step) => void, live: () => boolean): Promise<void> {
+  let page = drawn.pages.get(id)
+  const missing = wanted(iso).filter((n) => !page?.views[n])
+  if (page?.empty || !missing.length) return
+  const total = missing.length + (page ? 0 : 1)
+  let done = 0
+  const req = id === OVERALL ? {} : { page: id }
+  if (!page) {
+    step({ done, total, label: id === OVERALL ? t("准备", "Preparing") : t("建零件", "Building the part") })
+    const d = await drawing(iso, { ...req, views: [] })
+    if (!live()) return
+    page = d ? { views: {}, ...(d.note ? { note: d.note } : {}) } : { views: {}, empty: true }
+    if (id === OVERALL) {
+      drawn.list = d?.pages ?? []
+      drawn.listed = true
     }
-  return { sheet: SHEETS[1], s: SCALES[SCALES.length - 1] }
+    drawn.pages.set(id, page)
+    done++
+    if (page.empty) return
+  }
+  for (const name of missing) {
+    step({ done, total, label: LABEL[name] })
+    const d = await drawing(iso, { ...req, views: [name] })
+    if (!live()) return
+    if (!d?.views[0]) {
+      page.empty = true
+      return
+    }
+    page.views[name] = d.views[0]
+    done++
+  }
+}
+
+/** What the model's pages are (the first page's first call, no views drawn), for turning to a later page first. */
+async function list(drawing: Studio["drawing"], drawn: Drawn): Promise<void> {
+  const d = await drawing(false, { views: [] })
+  drawn.list = d?.pages ?? []
+  drawn.listed = true
+  if (!drawn.pages.has(OVERALL)) drawn.pages.set(OVERALL, d ? { views: {}, ...(d.note ? { note: d.note } : {}) } : { views: {}, empty: true })
+}
+
+/** A page's layout: the scale and paper, where each view and dimension goes. */
+function layoutOf(page: PageData, iso: boolean, names: boolean): SheetLayout {
+  const views = wanted(iso).flatMap((n) => (page.views[n] ? [page.views[n]] : []))
+  return layoutSheet(views, {
+    names,
+    iso,
+    notes: page.note ? [page.note] : [],
+    omittedNote: (n) => t(`另有 ${n} 个尺寸这里放不下，没有标出；零件的 3D 视图里都有`, `${n} more dimension${n > 1 ? "s" : ""} didn’t fit and ${n > 1 ? "are" : "is"} left out; the part’s 3D view has them all`),
+  })
 }
 
 /**
- * The drawing sheet: first-angle views (top view under the front view, left
- * view to its right), hidden lines dashed, centre lines, dimensions, a title
- * block. Recomputed when the model changes while it is open.
+ * The drawing sheet: first-angle views (top view under the front view, left view to its right),
+ * hidden lines dashed, centre lines, dimensions placed so none crosses another (drawing-layout.ts),
+ * a title block. An assembly's sheet has pages: its overall views first, then one per part file it
+ * places, drawn when turned to. Recomputed when the model changes while it is open.
  */
 export function DrawingSheet({ studio, title }: { studio: Studio; title: string }) {
   const [iso, setIso] = React.useState(false)
   const [names, setNames] = React.useState(false)
-  const [data, setData] = React.useState<DrawingData | null | undefined>(undefined)
+  const [page, setPage] = React.useState(OVERALL)
+  const [step, setStep] = React.useState<Step | null>(null)
+  /** What went wrong, and for which drawing (a later one starts clean). */
+  const [failed, setFailed] = React.useState<{ at: unknown[]; message: string } | null>(null)
+  const [printing, setPrinting] = React.useState<Step | null>(null)
+  const [, bump] = React.useReducer((x: number) => x + 1, 0)
+  const [retry, again] = React.useReducer((x: number) => x + 1, 0)
   // The local date (sv-SE writes it as YYYY-MM-DD), not UTC: a sheet printed at 1 a.m. in China carries today.
   const [date] = React.useState(() => new Date().toLocaleDateString("sv-SE"))
   const svg = React.useRef<SVGSVGElement>(null)
+  const stopPrint = React.useRef<(() => void) | null>(null)
   const { report, drawing } = studio
+  // What's drawn so far, filled in place by the calls below (each followed by a re-render).
+  const [drawn, setDrawn] = React.useState<Drawn>(() => ({ report, pages: new Map(), list: [], listed: false }))
+  // A rebuild throws the pages away (the list stays up until the new one comes, so the pager doesn't flicker).
+  if (drawn.report !== report) setDrawn({ report, pages: new Map(), list: drawn.list, listed: false })
+  const at = [drawn, page, iso, retry]
+  const error = failed && failed.at.every((x, i) => x === at[i]) ? failed.message : null
+
   React.useEffect(() => {
+    if (drawn.report !== report) return
     let live = true
-    const timer = window.setTimeout(() => void drawing(iso).then((d) => live && setData(d)), 150)
+    const timer = window.setTimeout(() => {
+      // The first page's first call says what the later ones are.
+      const first = page === OVERALL || drawn.listed ? Promise.resolve() : list(drawing, drawn)
+      void first
+        .then(() => {
+          if (!live) return
+          // Turned to a page the model no longer has: back to the first.
+          if (page !== OVERALL && !drawn.list.some((p) => p.id === page)) return setPage(OVERALL)
+          return fill(drawing, drawn, page, iso, (s) => live && setStep(s), () => live)
+        })
+        .then(() => {
+          if (!live) return
+          setStep(null)
+          bump()
+        })
+        .catch((e: unknown) => {
+          if (!live) return
+          setStep(null)
+          setFailed({ at: [drawn, page, iso, retry], message: String((e as Error)?.message ?? e) })
+        })
+    }, 150)
     return () => {
       live = false
       window.clearTimeout(timer)
     }
-  }, [drawing, report, iso])
+  }, [drawn, report, drawing, iso, page, retry])
 
-  if (data === undefined)
-    return (
-      <div className="grid h-full place-items-center text-muted-foreground">
-        <Spinner className="size-5" />
-      </div>
-    )
-  if (data === null) return <p className="grid h-full place-items-center text-body text-muted-foreground">{t("还没有实体，建出零件后这里会出三视图。", "Nothing solid yet. Build a part and its three views show here.")}</p>
-
-  const { sheet, s } = layout(data)
-  const view = (n: ViewName) => data.views.find((x) => x.name === n)
-  const f = view("front")!
-  const x0 = MARGIN + GAP
-  const y0 = MARGIN + GAP
-  // Paper origin of each view's (minU, maxV) corner: 长对正、高平齐、宽相等.
-  const at: Partial<Record<ViewName, V2>> = {
-    front: [x0, y0],
-    left: [x0 + w(f) * s + GAP, y0],
-    top: [x0, y0 + h(f) * s + GAP],
-  }
-  const isoView = iso ? view("iso") : undefined
-  let isoScale = s
-  if (isoView) {
-    const room: V2 = [sheet.w - MARGIN - (x0 + w(f) * s + GAP), sheet.h - MARGIN - TITLE.h - 6 - (y0 + h(f) * s + GAP)]
-    isoScale = Math.min(s, room[0] / Math.max(1e-9, w(isoView)), room[1] / Math.max(1e-9, h(isoView))) * 0.9
-    at.iso = [x0 + w(f) * s + GAP, y0 + h(f) * s + GAP]
-  }
+  const d = drawn
+  const data = d.pages.get(page)
+  const ready = complete(data, iso)
+  const layout = React.useMemo(() => (data && ready && !data.empty ? layoutOf(data, iso, names) : null), [data, ready, iso, names])
+  const pages = d.list
+  const index = page === OVERALL ? 0 : pages.findIndex((p) => p.id === page) + 1
+  const info = index > 0 ? pages[index - 1] : null
   const no = `AR-${hash(JSON.stringify(studio.tree)).slice(0, 6).toUpperCase()}`
+  const meta = (i: number) => ({
+    title: i === 0 ? title : pages[i - 1].name,
+    count: i === 0 ? undefined : pages[i - 1].count,
+    no: pages.length ? `${no}-${String(i + 1).padStart(2, "0")}` : no,
+    page: pages.length ? ([i + 1, pages.length + 1] as V2) : undefined,
+    date,
+  })
+  const go = (i: number) => setPage(i <= 0 ? OVERALL : pages[Math.min(i, pages.length) - 1].id)
 
   const exportSvg = () => {
     if (!svg.current) return
     const blob = new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${svg.current.outerHTML}`], { type: "image/svg+xml" })
     const a = document.createElement("a")
     a.href = URL.createObjectURL(blob)
-    a.download = t(`${title || "turnery"}-工程图.svg`, `${title || "turnery"}-drawing.svg`)
+    const name = index > 0 && info ? `${title || "turnery"}-${info.name}` : title || "turnery"
+    a.download = t(`${name}-工程图.svg`, `${name}-drawing.svg`)
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
-  const print = () => {
-    if (!svg.current) return
-    const win = window.open("", "_blank")
-    if (!win) return
-    win.document.write(
-      `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(t(`${title} 工程图`, `${title} drawing`))}</title><style>@page{size:${sheet.name} landscape;margin:0}html,body{margin:0}svg{width:${sheet.w}mm;height:${sheet.h}mm;display:block}</style></head><body>${svg.current.outerHTML}</body></html>`,
-    )
-    win.document.close()
-    win.focus()
-    win.print()
+
+  /** Every page, each on a sheet of its own: the pages not drawn yet are drawn first. */
+  const print = async () => {
+    if (printing) return stopPrint.current?.()
+    const run = { live: true }
+    const live = () => run.live
+    stopPrint.current = () => {
+      run.live = false
+      stopPrint.current = null
+      setPrinting(null)
+    }
+    const ids = [OVERALL, ...pages.map((p) => p.id)]
+    try {
+      for (const [i, id] of ids.entries()) {
+        setPrinting({ done: i, total: ids.length, label: i === 0 ? title : pages[i - 1].name })
+        if (!complete(drawn.pages.get(id), iso)) await fill(drawing, drawn, id, iso, () => {}, live)
+        if (!live()) return
+      }
+      const sheets = ids.flatMap((id, i) => {
+        const p = drawn.pages.get(id)
+        if (!p || p.empty || !complete(p, iso)) return []
+        const lay = layoutOf(p, iso, names)
+        return [{ size: lay.sheet.name, svg: markup(<SheetSvg layout={lay} {...meta(i)} />) }]
+      })
+      printSheets(sheets, t(`${title} 工程图`, `${title} drawing`))
+    } catch (e) {
+      setFailed({ at, message: String((e as Error)?.message ?? e) })
+    } finally {
+      if (live()) stopPrint.current?.()
+    }
   }
+
+  const body = (() => {
+    if (error) return <StateView kind="error" className="h-full" title={t("工程图没有画出来", "The drawing couldn’t be made")} description={error} onRetry={again} />
+    if (!ready || !data)
+      return (
+        <div className="grid h-full place-items-center">
+          <div className="flex w-64 flex-col items-center gap-3 text-small text-muted-foreground" role="status">
+            <Spinner className="size-5" />
+            {step ? (
+              <>
+                <span>{t(`正在出图：${step.label}（${step.done + 1}/${step.total}）`, `Drawing: ${step.label} (${step.done + 1}/${step.total})`)}</span>
+                <Progress value={step.done} max={step.total} aria-label={t("出图进度", "Drawing progress")} />
+              </>
+            ) : (
+              <span>{t("正在出图", "Drawing")}</span>
+            )}
+          </div>
+        </div>
+      )
+    if (data.empty || !layout)
+      return (
+        <p className="grid h-full place-items-center text-body text-muted-foreground">
+          {page === OVERALL ? t("还没有实体，建出零件后这里会出三视图。", "Nothing solid yet. Build a part and its three views show here.") : t("这个零件还没有实体。", "This part has nothing solid yet.")}
+        </p>
+      )
+    return (
+      <div className="min-h-0 flex-1 overflow-auto bg-muted p-4">
+        <SheetSvg ref={svg} layout={layout} {...meta(index)} className="mx-auto h-auto max-h-full w-full max-w-[1200px] shadow-popover" />
+      </div>
+    )
+  })()
+
+  const options = [
+    { value: OVERALL_PICK, label: t(`1 · ${title}（总图）`, `1 · ${title} (overall)`) },
+    ...pages.map((p, i) => ({ value: p.id, label: `${i + 2} · ${p.name}`, hint: p.count > 1 ? `×${p.count}` : undefined })),
+  ]
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-b bg-background px-3 py-2 text-small">
-        <span className="text-muted-foreground">
-          {t(`${sheet.name} 横版 · 比例 ${scaleText(s)} · 第一角投影`, `${sheet.name} landscape · Scale ${scaleText(s)} · First-angle projection`)}
-        </span>
+        {pages.length > 0 && (
+          <div className="flex items-center gap-1">
+            <IconButton label={t("上一页", "Previous page")} size="icon-sm" disabled={index === 0} onClick={() => go(index - 1)}>
+              <ChevronLeft />
+            </IconButton>
+            <Combobox
+              className="w-56"
+              options={options}
+              value={page === OVERALL ? OVERALL_PICK : page}
+              onValueChange={(v) => setPage(v === OVERALL_PICK ? OVERALL : v)}
+              searchPlaceholder={t("找零件", "Find a part")}
+            />
+            <IconButton label={t("下一页", "Next page")} size="icon-sm" disabled={index >= pages.length} onClick={() => go(index + 1)}>
+              <ChevronRight />
+            </IconButton>
+            <span className="text-muted-foreground tabular-nums">{t(`第 ${index + 1} / ${pages.length + 1} 页`, `Page ${index + 1} of ${pages.length + 1}`)}</span>
+          </div>
+        )}
+        {layout && (
+          <span className="text-muted-foreground">
+            {t(`${layout.sheet.name} 横版 · 比例 ${scaleText(layout.s)} · 第一角投影`, `${layout.sheet.name} landscape · Scale ${scaleText(layout.s)} · First-angle projection`)}
+            {layout.omitted > 0 && t(` · 省略 ${layout.omitted} 个尺寸`, ` · ${layout.omitted} dimension${layout.omitted > 1 ? "s" : ""} left out`)}
+            {layout.isoLeftOut && t(" · 轴测图放不下", " · No room for the isometric view")}
+          </span>
+        )}
         <label className="ml-auto flex items-center gap-1.5">
           <Switch checked={names} onCheckedChange={setNames} aria-label={t("显示参数名", "Show parameter names")} />
           {t("显示参数名", "Show parameter names")}
@@ -123,51 +276,103 @@ export function DrawingSheet({ studio, title }: { studio: Studio; title: string 
           <Switch checked={iso} onCheckedChange={setIso} aria-label={t("轴测图", "Isometric")} />
           {t("轴测图", "Isometric")}
         </label>
-        <Button size="sm" variant="secondary" onClick={exportSvg}>
-          <Download /> {t("导出 SVG", "Export SVG")}
+        <Button size="sm" variant="secondary" onClick={exportSvg} disabled={!layout}>
+          <Download /> {pages.length ? t("导出本页 SVG", "Export page as SVG") : t("导出 SVG", "Export SVG")}
         </Button>
-        <Button size="sm" variant="secondary" onClick={print}>
-          <Printer /> {t("打印 / 存 PDF", "Print / save PDF")}
-        </Button>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto bg-muted p-4">
-        <svg
-          ref={svg}
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox={`0 0 ${sheet.w} ${sheet.h}`}
-          width={`${sheet.w}mm`}
-          height={`${sheet.h}mm`}
-          role="img"
-          aria-label={t(`${title} 工程图`, `${title} drawing`)}
-          className="mx-auto h-auto max-h-full w-full max-w-[1200px] shadow-popover"
-          fontFamily="'Noto Sans SC', 'PingFang SC', sans-serif"
-        >
-          {/* Paper is white in every theme: it is what gets printed and exported. */}
-          <rect width={sheet.w} height={sheet.h} fill="white" />
-          <rect x={5} y={5} width={sheet.w - 10} height={sheet.h - 10} fill="none" stroke="black" strokeWidth={0.7} />
-          {(Object.keys(at) as ViewName[]).map((n) => {
-            const v = view(n)
-            const o = at[n]
-            if (!v || !o) return null
-            const k = n === "iso" ? isoScale : s
-            return <ViewGroup key={n} v={v} origin={o} k={k} names={names} />
-          })}
-          {data.note && (
-            <text x={sheet.w - MARGIN - TITLE.w} y={sheet.h - MARGIN - TITLE.h - 3} fontSize={3}>
-              {t("注：", "Note: ")}
-              {data.note}
-            </text>
+        <Button size="sm" variant="secondary" onClick={() => void print()} disabled={!layout && !printing}>
+          {printing ? (
+            <>
+              <Spinner /> {t(`准备第 ${printing.done + 1}/${printing.total} 页 · 停止`, `Page ${printing.done + 1} of ${printing.total} · Stop`)}
+            </>
+          ) : (
+            <>
+              <Printer /> {pages.length ? t(`打印 / 存 PDF（${pages.length + 1} 页）`, `Print / save PDF (${pages.length + 1} pages)`) : t("打印 / 存 PDF", "Print / save PDF")}
+            </>
           )}
-          <TitleBlock x={sheet.w - MARGIN - TITLE.w} y={sheet.h - MARGIN - TITLE.h} title={title} scale={scaleText(s)} date={date} no={no} />
-        </svg>
+        </Button>
       </div>
+      {body}
     </div>
   )
 }
 
-/** One view at paper `origin` (its bbox's top-left), `k` paper mm per model mm. */
-function ViewGroup({ v, origin, k, names }: { v: SheetView; origin: V2; k: number; names: boolean }) {
-  const P = (u: number, vv: number): V2 => [origin[0] + (u - v.bbox[0][0]) * k, origin[1] + (v.bbox[1][1] - vv) * k]
+/** A sheet's SVG as text, rendered off the page. */
+function markup(node: React.ReactNode): string {
+  const div = document.createElement("div")
+  const root = createRoot(div)
+  flushSync(() => root.render(node))
+  const html = div.innerHTML
+  root.unmount()
+  return html
+}
+
+/** Each sheet on a page of its own, the page the size of its paper, printed from a frame of this window (the app opens no windows). */
+function printSheets(sheets: { size: string; svg: string }[], title: string) {
+  if (!sheets.length) return
+  const frame = document.createElement("iframe")
+  frame.setAttribute("aria-hidden", "true")
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0"
+  document.body.appendChild(frame)
+  const doc = frame.contentDocument!
+  const sizes = [...new Set(sheets.map((s) => s.size))]
+  doc.open()
+  doc.write(
+    `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>` +
+      `@page{size:${sheets[0].size} landscape;margin:0}` +
+      sizes.map((s) => `@page sheet-${s}{size:${s} landscape;margin:0}.sheet-${s}{page:sheet-${s}}`).join("") +
+      `html,body{margin:0}.sheet{break-after:page}.sheet:last-child{break-after:auto}svg{display:block}</style></head><body>` +
+      sheets.map((s) => `<div class="sheet sheet-${s.size}">${s.svg}</div>`).join("") +
+      `</body></html>`,
+  )
+  doc.close()
+  const win = frame.contentWindow!
+  const done = () => setTimeout(() => frame.remove(), 1000)
+  win.addEventListener("afterprint", done, { once: true })
+  // Fonts first, or the words print in the fallback face.
+  void (doc.fonts?.ready ?? Promise.resolve()).then(() => {
+    win.focus()
+    win.print()
+  })
+}
+
+type SheetProps = { layout: SheetLayout; title: string; count?: number; no: string; page?: V2; date: string; className?: string }
+
+/** One sheet as an SVG: views, dimensions, notes, title block. Paper is white in every theme: it is what gets printed and exported. */
+function SheetSvg({ layout, title, count, no, page, date, className, ref }: SheetProps & { ref?: React.Ref<SVGSVGElement> }) {
+  const { sheet, s } = layout
+  const notes = layout.notes
+  return (
+    <svg
+      ref={ref}
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox={`0 0 ${sheet.w} ${sheet.h}`}
+      width={`${sheet.w}mm`}
+      height={`${sheet.h}mm`}
+      role="img"
+      aria-label={t(`${title} 工程图`, `${title} drawing`)}
+      className={className}
+      fontFamily="'Noto Sans SC', 'PingFang SC', sans-serif"
+    >
+      <rect width={sheet.w} height={sheet.h} fill="white" />
+      <rect x={5} y={5} width={sheet.w - 10} height={sheet.h - 10} fill="none" stroke="black" strokeWidth={0.7} />
+      {layout.views.map((v) => (
+        <ViewLines key={v.view.name} v={v} />
+      ))}
+      {layout.views.flatMap((v) => v.dims.map((d, i) => <DimMark key={`${v.view.name}-${i}`} d={d} />))}
+      {notes.map((n, i) => (
+        <text key={i} x={sheet.w - MARGIN - TITLE.w} y={sheet.h - MARGIN - TITLE.h - 2.5 - (notes.length - 1 - i) * NOTE_LINE} fontSize={3}>
+          {t("注：", "Note: ")}
+          {n}
+        </text>
+      ))}
+      <TitleBlock x={sheet.w - MARGIN - TITLE.w} y={sheet.h - MARGIN - TITLE.h} title={title} scale={scaleText(s)} date={date} no={no} count={count} page={page} />
+    </svg>
+  )
+}
+
+/** One view's lines at its place on the paper. */
+function ViewLines({ v }: { v: ViewLayout }) {
+  const P = toPaper(v)
   const path = (segs: number[]) => {
     let d = ""
     for (let i = 0; i < segs.length; i += 4) {
@@ -177,96 +382,59 @@ function ViewGroup({ v, origin, k, names }: { v: SheetView; origin: V2; k: numbe
     }
     return d
   }
-  const labelAt = P((v.bbox[0][0] + v.bbox[1][0]) / 2, v.bbox[0][1])
+  const { view } = v
+  const label = P((view.bbox[0][0] + view.bbox[1][0]) / 2, view.bbox[0][1])
   return (
     <g>
-      <path d={path(v.hidden)} fill="none" stroke="black" strokeWidth={0.25} strokeDasharray="2.5 1" />
-      <path d={path(v.centre)} fill="none" stroke="black" strokeWidth={0.18} strokeDasharray="8 1.5 1 1.5" />
-      <path d={path(v.visible)} fill="none" stroke="black" strokeWidth={0.5} strokeLinecap="round" />
-      {v.dims.map((d, i) => (
-        <DimMark key={i} d={d} P={P} k={k} names={names} />
-      ))}
-      {v.name === "iso" && (
-        <text x={labelAt[0]} y={labelAt[1] + 6} fontSize={3} textAnchor="middle" fill="dimgray">
-          {LABEL[v.name]}
+      {view.hidden.length > 0 && <path d={path(view.hidden)} fill="none" stroke="black" strokeWidth={0.25} strokeDasharray="2.5 1" />}
+      {view.centre.length > 0 && <path d={path(view.centre)} fill="none" stroke="black" strokeWidth={0.18} strokeDasharray="8 1.5 1 1.5" />}
+      <path d={path(view.visible)} fill="none" stroke="black" strokeWidth={0.5} strokeLinecap="round" />
+      {view.name === "iso" && (
+        <text x={label[0]} y={label[1] + 6} fontSize={3} textAnchor="middle" fill="dimgray">
+          {LABEL[view.name]}
         </text>
       )}
     </g>
   )
 }
 
-/** A dimension on paper: extension lines, arrowed dimension line and value; leaders and pitch circles. */
-function DimMark({ d, P, k, names }: { d: SheetDim; P: (u: number, v: number) => V2; k: number; names: boolean }) {
-  const text = names ? d.text : d.plain
-  const g = d.geom
+const f2 = (x: number) => Math.round(x * 100) / 100
+const segPath = (segs: [V2, V2][]) => segs.map(([a, b]) => `M${f2(a[0])} ${f2(a[1])}L${f2(b[0])} ${f2(b[1])}`).join("")
+
+/** A dimension as placed: extension lines, dimension line with arrow heads, or a leader with its dot; the words. */
+function DimMark({ d }: { d: PlacedDim }) {
   const stroke = { stroke: "black", strokeWidth: 0.18, fill: "none" }
-  if (g.type === "circle") {
-    const c = P(g.c[0], g.c[1])
-    const r = g.r * k
-    return (
-      <g>
-        <circle cx={c[0]} cy={c[1]} r={r} {...stroke} strokeDasharray="8 1.5 1 1.5" />
-        <text x={c[0] + r * 0.72 + 1} y={c[1] - r * 0.72 - 1} fontSize={3}>
-          {text}
-        </text>
-      </g>
-    )
-  }
-  if (g.type === "leader") {
-    const a = P(g.at[0], g.at[1])
-    const len = Math.hypot(g.dir[0], g.dir[1]) || 1
-    const dir: V2 = [g.dir[0] / len, -g.dir[1] / len]
-    const b: V2 = [a[0] + dir[0] * 8, a[1] + dir[1] * 8]
-    const right = dir[0] >= 0
-    const c: V2 = [b[0] + (right ? 3 : -3), b[1]]
-    return (
-      <g>
-        <path d={`M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${c[0]} ${c[1]}`} {...stroke} />
-        <circle cx={a[0]} cy={a[1]} r={0.4} fill="black" />
-        <text x={c[0] + (right ? 0.8 : -0.8)} y={c[1] + 1} fontSize={3} textAnchor={right ? "start" : "end"}>
-          {text}
-        </text>
-      </g>
-    )
-  }
-  const a = P(g.a[0], g.a[1])
-  const b = P(g.b[0], g.b[1])
-  // Offset in paper mm: at least 7 mm off the part.
-  const ol = Math.hypot(g.offset[0], g.offset[1])
-  const on: V2 = ol > 1e-9 ? [g.offset[0] / ol, -g.offset[1] / ol] : [0, 0]
-  const off = Math.max(ol * k, ol > 1e-9 ? 7 : 0)
-  const a2: V2 = [a[0] + on[0] * off, a[1] + on[1] * off]
-  const b2: V2 = [b[0] + on[0] * off, b[1] + on[1] * off]
-  const L = Math.hypot(b2[0] - a2[0], b2[1] - a2[1])
-  if (L < 0.5) return null
-  const u: V2 = [(b2[0] - a2[0]) / L, (b2[1] - a2[1]) / L]
-  const n: V2 = [-u[1], u[0]]
-  const arrow = (p: V2, s: number) => `M${p[0]} ${p[1]}L${p[0] + s * u[0] * 2.5 + n[0] * 0.6} ${p[1] + s * u[1] * 2.5 + n[1] * 0.6}L${p[0] + s * u[0] * 2.5 - n[0] * 0.6} ${p[1] + s * u[1] * 2.5 - n[1] * 0.6}Z`
-  const over = 1.5
-  const mid: V2 = [(a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2]
-  let angle = (Math.atan2(u[1], u[0]) * 180) / Math.PI
-  if (angle > 90 || angle <= -90) angle += 180
+  const arrows = d.arrows
+    .map(({ tip, dir }) => {
+      const base: V2 = [tip[0] + dir[0] * ARROW, tip[1] + dir[1] * ARROW]
+      const n: V2 = [-dir[1] * 0.6, dir[0] * 0.6]
+      return `M${f2(tip[0])} ${f2(tip[1])}L${f2(base[0] + n[0])} ${f2(base[1] + n[1])}L${f2(base[0] - n[0])} ${f2(base[1] - n[1])}Z`
+    })
+    .join("")
+  const { at, angle, anchor } = d.label
   return (
     <g>
-      {off > 0 && <path d={`M${a[0] + on[0]}  ${a[1] + on[1]}L${a2[0] + on[0] * over} ${a2[1] + on[1] * over}M${b[0] + on[0]} ${b[1] + on[1]}L${b2[0] + on[0] * over} ${b2[1] + on[1] * over}`} {...stroke} />}
-      <path d={`M${a2[0]} ${a2[1]}L${b2[0]} ${b2[1]}`} {...stroke} />
-      <path d={`${arrow(a2, 1)}${arrow(b2, -1)}`} fill="black" />
-      <text x={mid[0]} y={mid[1]} fontSize={3} textAnchor="middle" transform={`rotate(${angle} ${mid[0]} ${mid[1]}) translate(0 -1)`}>
-        {text}
+      {d.circle && <circle cx={f2(d.circle.c[0])} cy={f2(d.circle.c[1])} r={f2(d.circle.r)} {...stroke} strokeDasharray="8 1.5 1 1.5" />}
+      {d.ext.length > 0 && <path d={segPath(d.ext)} {...stroke} />}
+      <path d={segPath(d.lines)} {...stroke} />
+      {arrows && <path d={arrows} fill="black" />}
+      {d.dot && <circle cx={f2(d.dot[0])} cy={f2(d.dot[1])} r={0.4} fill="black" />}
+      <text x={f2(at[0])} y={f2(at[1])} fontSize={FONT} textAnchor={anchor} transform={angle ? `rotate(${f2(angle)} ${f2(at[0])} ${f2(at[1])})` : undefined}>
+        {d.text}
       </text>
     </g>
   )
 }
 
-/** A simplified GB title block with the first-angle projection symbol. */
-function TitleBlock({ x, y, title, scale, date, no }: { x: number; y: number; title: string; scale: string; date: string; no: string }) {
+/** A simplified GB title block with the first-angle projection symbol; a part page's quantity, and the page number when there are pages. */
+function TitleBlock({ x, y, title, scale, date, no, count, page }: { x: number; y: number; title: string; scale: string; date: string; no: string; count?: number; page?: V2 }) {
   const cell = (cx: number, cy: number, cw: number, ch: number, label: string, value: string, big = false) => (
     <g>
       <rect x={x + cx} y={y + cy} width={cw} height={ch} fill="none" stroke="black" strokeWidth={0.35} />
       <text x={x + cx + 1.5} y={y + cy + 3.2} fontSize={2.2} fill="dimgray">
         {label}
       </text>
-      <text x={x + cx + cw / 2} y={y + cy + ch / 2 + (big ? 3 : 2)} fontSize={big ? 5 : 3.2} textAnchor="middle">
+      <text x={x + cx + cw / 2} y={y + cy + ch / 2 + (big ? 3 : 2)} fontSize={big ? (title.length > 14 ? 3.6 : 5) : 3.2} textAnchor="middle">
         {value}
       </text>
     </g>
@@ -278,9 +446,14 @@ function TitleBlock({ x, y, title, scale, date, no }: { x: number; y: number; ti
       {cell(0, 18, 40, 10, t("日期", "Date"), date)}
       {cell(40, 18, 40, 10, t("设计", "Drawn by"), "")}
       {cell(80, 0, 30, 9, t("比例", "Scale"), scale)}
-      {cell(80, 9, 30, 9, t("材料", "Material"), t("未注", "Not specified"))}
+      {count !== undefined ? cell(80, 9, 30, 9, t("数量", "Quantity"), String(count)) : cell(80, 9, 30, 9, t("材料", "Material"), t("未注", "Not specified"))}
       {cell(80, 18, 30, 10, t("单位", "Unit"), "mm")}
       {cell(110, 0, 70, 18, t("图号", "Drawing no."), no)}
+      {page && (
+        <text x={x + 178} y={y + 16.5} fontSize={2.2} textAnchor="end" fill="dimgray">
+          {t(`第 ${page[0]} 页 共 ${page[1]} 页`, `Sheet ${page[0]} of ${page[1]}`)}
+        </text>
+      )}
       <g transform={`translate(${x + 118} ${y + 19.5})`} stroke="black" strokeWidth={0.3} fill="none" aria-label={t("第一角投影", "First-angle projection")}>
         {/* First angle: the cone's end view sits to the right of its side view. */}
         <path d="M0 1L10 0L10 7L0 6Z" />

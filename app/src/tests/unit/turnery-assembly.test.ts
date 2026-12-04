@@ -455,3 +455,70 @@ describe("shared parameters and assemblies", () => {
     expect(built).not.toContain("L")
   })
 })
+
+describe("an assembly's drawing", () => {
+  /** A 40 × 30 × 10 plate with a ⌀6 hole through it, its width a parameter. */
+  const plate: Tree = {
+    params: { W: 40 },
+    features: [
+      { id: "sk", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: "W", h: 30 }] },
+      { id: "pl", op: "extrude", sketch: "sk", distance: 10 },
+      { id: "h", op: "hole", on: { plane: "XY", face: { normal: "+Z", extreme: "+Z" } }, at: [[10, 0]], d: 6 },
+    ],
+  } as unknown as Tree
+  const post: Tree = { params: {}, features: box(8, 8, 50) } as unknown as Tree
+  const asm: Tree = {
+    params: {},
+    features: [
+      { id: "a", op: "component", name: "底板", file: "plate.turnery.json", at: [0, 0, 0] },
+      { id: "b", op: "component", name: "底板2", file: "plate.turnery.json", at: [0, 0, 60] },
+      { id: "c", op: "component", name: "立柱", file: "post.turnery.json", at: [0, 0, 10] },
+    ],
+  } as unknown as Tree
+
+  it("puts the overall views and size on the first page, and a page per part file after it, drawn when asked", () => {
+    const k = new Kernel()
+    k.setComponents([
+      { file: "plate.turnery.json", tree: plate },
+      { file: "post.turnery.json", tree: post },
+    ])
+    k.rebuild(asm)
+    const first = k.drawing(false)!
+    // Where the parts sit is no size of anything: only the overall length, width and height.
+    const words = first.views.flatMap((v) => v.dims.map((d) => d.plain))
+    expect(words.sort()).toEqual(["30", "40", "70"])
+    expect(first.views.every((v) => v.dims.every((d) => d.overall))).toBe(true)
+    // Outlines only: no hidden lines, no centre lines on the overall views.
+    expect(first.views.every((v) => v.hidden.length === 0 && v.centre.length === 0)).toBe(true)
+    expect(first.pages).toEqual([
+      { id: "plate.turnery.json", name: "底板", count: 2, kind: "part" },
+      { id: "post.turnery.json", name: "立柱", count: 1, kind: "part" },
+    ])
+    // The plate's own page: its own dimensions (the parameter W, the hole), hidden lines and the hole's centre lines.
+    const page = k.drawing(false, { page: "plate.turnery.json" })!
+    const own = page.views.flatMap((v) => v.dims.map((d) => d.text))
+    expect(own).toContain("W = 40")
+    expect(own.some((x) => x.includes("⌀6"))).toBe(true)
+    expect(page.pages).toBeUndefined()
+    expect(page.views.find((v) => v.name === "top")!.centre.length).toBeGreaterThan(0)
+    // One view at a time, and nothing at all for a file the assembly doesn't place.
+    expect(k.drawing(false, { page: "plate.turnery.json", views: ["left"] })!.views.map((v) => v.name)).toEqual(["left"])
+    expect(k.drawing(false, { views: [] })!.views).toEqual([])
+    expect(k.drawing(false, { page: "nothing.turnery.json" })).toBeNull()
+    k.dispose()
+  })
+
+  it("keeps a part's drawing to its views and dimensions, a view at a time, the same as all at once", () => {
+    const k = new Kernel()
+    k.rebuild(plate)
+    const whole = k.drawing(true)!
+    expect(whole.pages).toBeUndefined()
+    const one = ["front", "top", "left", "iso"].map((n) => k.drawing(true, { views: [n as "front"] })!.views[0])
+    expect(one.map((v) => v.name)).toEqual(["front", "top", "left", "iso"])
+    expect(one.map((v) => v.dims.length)).toEqual(whole.views.map((v) => v.dims.length))
+    // A length that reads true in another view too says so, for when its own view has no room.
+    const dims = whole.views.flatMap((v) => v.dims)
+    expect(dims.some((d) => d.alt?.length)).toBe(true)
+    k.dispose()
+  })
+})
