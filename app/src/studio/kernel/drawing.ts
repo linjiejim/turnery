@@ -186,8 +186,9 @@ export class DrawingJob {
     const [[u0, v0], [u1, v1]] = box
     const pad = 0.08 * Math.max(u1 - u0, v1 - v0)
     const add = (size: number, a: V2, b: V2, offset: V2) => {
-      // Measured on mesh lines (chords within 0.05 mm of the curve): to a tenth, not 1620.98 for 1621.
-      const x = this.src.mesh ? Math.round(size * 10) / 10 : size
+      // Measured on drawn lines, where curves are chords (mesh lines or the exact edges discretized): to a
+      // tenth, not 1620.98 for 1621 or 1459.98 for a car whose lowest point is the bottom of a wheel.
+      const x = Math.round(size * 10) / 10
       if (x < 1e-6 || [...this.said].some((p) => p.replace(/^[⌀R]/, "") === fmt(x))) return
       out.push({ text: fmt(x), plain: fmt(x), geom: { type: "line", a, b, offset }, priority: 4, overall: true })
     }
