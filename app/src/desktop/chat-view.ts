@@ -2,7 +2,7 @@
 // join into one, what a tool row says, how the token count reads, which links point at files here.
 // No React here, so it can be tested on its own.
 import type { UIMessage } from "ai"
-import { t } from "@/lib/i18n"
+import { isEn, t } from "@/lib/i18n"
 import type { AgentNotice, PermissionCard } from "./core/acp-stream"
 import type { TurnUsage } from "./core/assistant"
 
@@ -140,7 +140,7 @@ export function usageWords(u: TurnUsage | undefined, durationMs?: number) {
     parts.push({ line: took, detail: t(`从发出到答完用了 ${took}。`, `From sending to the end of the answer: ${took}.`) })
   }
   if (!parts.length) return null
-  return { line: parts.map((p) => p.line).join(" · "), detail: parts.map((p) => p.detail).join(t("", " ")) }
+  return { line: parts.map((p) => p.line).join(" · "), detail: parts.map((p) => p.detail).join(isEn ? " " : "") }
 }
 
 /**
