@@ -72,6 +72,11 @@ const bridge: TurneryBridge = {
   onUpdate: (cb) => listen<[UpdateStatus]>("turnery:update", cb),
   onNotice: (cb) => listen<[Notice]>("turnery:notice", cb),
   restartToUpdate: () => ipcRenderer.invoke("turnery:restart-to-update"),
+  onFullScreen: (cb) => {
+    const off = listen<[boolean]>("turnery:fullscreen", cb)
+    void ipcRenderer.invoke("turnery:fullscreen").then((on: boolean) => cb(on))
+    return off
+  },
   platform: process.platform,
   // package.json's, built in (scripts/build.mjs): the same as app.getVersion(), which the preload can't call.
   version: __TURNERY_VERSION__,

@@ -287,6 +287,11 @@ export interface TurneryBridge {
   onNotice(cb: (notice: Notice) => void): () => void
   /** Quit, put the downloaded version in place, start again. */
   restartToUpdate(): Promise<void>
+  /**
+   * The window in and out of full screen (the traffic lights go away there, so the top row stops making
+   * room for them): told at once, then on every change. The website's workbench never is.
+   */
+  onFullScreen?(cb: (on: boolean) => void): () => void
   platform: string
   /** The app's version (desktop/package.json). Only the desktop app has one: the website's workbench leaves it out. */
   version?: string

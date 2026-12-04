@@ -10,6 +10,7 @@ import { turnery } from "../bridge"
 import type { DocState, PickRequest, Snapshot, UpdateStatus } from "../core/protocol"
 import { TurneryWordmark } from "@/components/turnery-mark"
 import { ago, commandLabel, useNow } from "./words"
+import { EDGE_INSET, LIGHTS_INSET, useTrafficLights } from "../use-full-screen"
 
 /**
  * The window's top bar, beside the left panel (which has the brand, and on macOS the traffic lights, at its
@@ -35,20 +36,20 @@ export function TitleBar({
   sidebar: boolean | null
   onSidebar: () => void
 }) {
-  const mac = turnery.platform === "darwin"
   const call = (name: string) => void turnery.call(name, {}, doc?.path)
   const project = snapshot?.project
   const context = doc?.context
   const noDrag = "[-webkit-app-region:no-drag]"
-  // With the left panel open the traffic lights are over it; otherwise they are over this bar.
-  const lights = mac && !sidebar
+  // With the left panel open the traffic lights are over it; otherwise over this bar (not in full screen, where they're gone).
+  const lights = useTrafficLights() && !sidebar
   return (
-    <header className={cn("flex h-12 shrink-0 items-center gap-1 border-b pr-2 pl-3 select-none [-webkit-app-region:drag]", lights && "pl-22")}>
+    <header className={cn("flex h-12 shrink-0 items-center gap-1 border-b pr-2 select-none [-webkit-app-region:drag]", sidebar ? "pl-3" : lights ? LIGHTS_INSET : EDGE_INSET)}>
       {sidebar === null ? (
-        <TurneryWordmark className="mr-1 h-[18px]" />
+        <TurneryWordmark className="mx-1 h-[18px]" />
       ) : (
+        // Where 收起左栏 is in the panel's head: showing and hiding the panel is one button that stays put.
         !sidebar && (
-          <IconButton label={t("展开左栏（⌘B）", "Show left panel (⌘B)")} size="icon-sm" className={cn("-ml-1 text-muted-foreground", noDrag)} onClick={onSidebar}>
+          <IconButton label={t("展开左栏（⌘B）", "Show left panel (⌘B)")} size="icon-sm" className={cn("text-muted-foreground", noDrag)} onClick={onSidebar}>
             <PanelLeft />
           </IconButton>
         )

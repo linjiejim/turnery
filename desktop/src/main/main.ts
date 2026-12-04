@@ -248,6 +248,9 @@ function createWindow(ws: Workspace, mode: "focus" | "inactive") {
     if (mode === "inactive") w.showInactive()
     else w.show()
   })
+  // In full screen the traffic lights are gone: the window's top row moves its first button to the edge.
+  w.on("enter-full-screen", () => w.webContents.send("turnery:fullscreen", true))
+  w.on("leave-full-screen", () => w.webContents.send("turnery:fullscreen", false))
   // The title says which project this window is (the page's own <title> would make every window 「Turnery」).
   w.on("page-title-updated", (e) => e.preventDefault())
   w.webContents.on("did-finish-load", () => {
@@ -817,6 +820,7 @@ function wireIpc() {
   ipcMain.handle("turnery:copy", (_e, text: string) => clipboard.writeText(String(text)))
   ipcMain.handle("turnery:update", () => updater.status())
   ipcMain.handle("turnery:restart-to-update", () => updater.restart())
+  ipcMain.handle("turnery:fullscreen", (e) => BrowserWindow.fromWebContents(e.sender)?.isFullScreen() ?? false)
   ipcMain.on("turnery:renderer-ready", (e) => workspaces.find((w) => w.win?.webContents === e.sender)?.markReady())
   ipcMain.on("turnery:look-done", (e, id: number, res: { images?: string[]; error?: string }) => {
     const ws = workspaces.find((w) => w.win?.webContents === e.sender)
