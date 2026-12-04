@@ -527,10 +527,37 @@ describe("an assembly's drawing", () => {
     ] } as unknown as Tree)
     const pages = k.drawing(false)!.pages!
     expect(pages.map((p) => [p.name, p.count])).toEqual([["底板", 1], ["立柱组", 1], ["立柱", 1]])
-    // A component file changing lets go of the pages built from the old ones (their kernels with them).
+    // A component file changing lets go of the pages built from its old content (their kernels with them); the others stay.
     expect(k.drawing(false, { page: "plate.turnery.json" })).not.toBeNull()
-    k.setComponents([{ file: "plate.turnery.json", tree: post }])
-    expect((k as unknown as { pages: Map<string, unknown> }).pages.size).toBe(0)
+    expect(k.drawing(false, { page: pages[2].id })).not.toBeNull()
+    const kept = () => (k as unknown as { pages: Map<string, unknown> }).pages.size
+    expect(kept()).toBe(2)
+    k.setComponents([
+      { file: "plate.turnery.json", tree: post },
+      { file: "column.turnery-asm.json", tree: sub, components: [{ file: "post.turnery.json", tree: post }] },
+    ])
+    expect(kept()).toBe(1)
+    k.releaseDrawings()
+    expect(kept()).toBe(0)
+    k.dispose()
+  })
+
+  it("says a part's overall size once: a 6.35 mm plate's own 6.35, not a second, rounded 6.4", () => {
+    const k = new Kernel()
+    k.rebuild({ params: {}, features: [
+      { id: "sk", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 40, h: 30 }] },
+      { id: "e", op: "extrude", sketch: "sk", distance: 6.35 },
+    ] } as unknown as Tree)
+    const words = k.drawing(false)!.views.flatMap((v) => v.dims.map((d) => d.plain))
+    expect(words).toContain("6.35")
+    expect(words).not.toContain("6.4")
+    // A wheel on its side: its height measured on the circle drawn as chords is a whole 660, not 659.98.
+    k.rebuild({ params: {}, features: [
+      { id: "sk", op: "sketch", on: { plane: "XZ" }, shapes: [{ type: "circle", d: 660 }] },
+      { id: "e", op: "extrude", sketch: "sk", distance: 240 },
+    ] } as unknown as Tree)
+    const wheel = k.drawing(false)!.views.flatMap((v) => v.dims.map((d) => d.plain))
+    expect(wheel.filter((w) => /\.\d/.test(w))).toEqual([])
     k.dispose()
   })
 

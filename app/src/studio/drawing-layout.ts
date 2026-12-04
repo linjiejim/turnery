@@ -590,6 +590,14 @@ function trySheet(sheet: Sheet, s: number, views: SheetView[], front: SheetView 
   const F = box(front)
   const T = box(top)
   const Lv = box(left)
+  /** The three views' width and height with their dimensions, for these gaps between them. */
+  function groupSize(gx: number, gy: number): V2 {
+    const fx = Math.max(F.l, T.l)
+    const fy = Math.max(F.t, Lv.t)
+    const w = Math.max(fx + F.w + F.r, left ? fx + F.w + gx + Lv.w + Lv.r : 0, top ? fx + T.w + T.r : 0)
+    const h = Math.max(fy + F.h + F.b, top ? fy + F.h + gy + T.h + T.b : 0, left ? fy + Lv.h + Lv.b : 0)
+    return [w, h]
+  }
   let gapX = left ? Math.max(F.r + Lv.l + VIEW_GAP, 12) : 0
   let gapY = top ? Math.max(F.b + T.t + VIEW_GAP, 12) : 0
   // The top view (under the front) and the left view (beside it) only meet at a corner, but their
@@ -603,7 +611,10 @@ function trySheet(sheet: Sheet, s: number, views: SheetView[], front: SheetView 
     if (topRight + VIEW_GAP > leftStart && leftBottom + VIEW_GAP > topStart) {
       const down = leftBottom + VIEW_GAP - topStart
       const across = topRight + VIEW_GAP - leftStart
-      if (down <= across) gapY += down
+      // The one that still fits the paper; both or neither, the smaller move.
+      const fitsDown = groupSize(gapX, gapY + down)[1] <= sheet.h - 2 * MARGIN
+      const fitsAcross = groupSize(gapX + across, gapY)[0] <= sheet.w - 2 * MARGIN
+      if (fitsDown !== fitsAcross ? fitsDown : down <= across) gapY += down
       else gapX += across
     }
   }
@@ -611,8 +622,7 @@ function trySheet(sheet: Sheet, s: number, views: SheetView[], front: SheetView 
   const fx = Math.max(F.l, T.l)
   const fy = Math.max(F.t, Lv.t)
   const at = { front: [fx, fy] as V2, left: [fx + F.w + gapX, fy] as V2, top: [fx, fy + F.h + gapY] as V2 }
-  const gw = Math.max(fx + F.w + F.r, left ? at.left[0] + Lv.w + Lv.r : 0, top ? fx + T.w + T.r : 0)
-  const gh = Math.max(fy + F.h + F.b, top ? at.top[1] + T.h + T.b : 0, left ? fy + Lv.h + Lv.b : 0)
+  const [gw, gh] = groupSize(gapX, gapY)
   const roomW = sheet.w - 2 * MARGIN
   const roomH = sheet.h - 2 * MARGIN
   if (!force && (gw > roomW || gh > roomH)) return null

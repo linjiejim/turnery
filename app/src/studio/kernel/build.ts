@@ -560,11 +560,23 @@ export class Kernel {
   /** The host hands over what an assembly's `component` features read. Call before `rebuild`. */
   setComponents(list: ComponentSource[]) {
     this.componentsGiven = true
-    const before = new Set([...this.components.values()].map((c) => c.key))
     this.components = new Map(list.map((c) => [c.file, { source: c, key: componentKey(c) }]))
-    // A component file changed (or went): the drawing pages built from the old ones go, kernels and all.
-    const now = new Set([...this.components.values()].map((c) => c.key))
-    if (before.size !== now.size || [...before].some((k) => !now.has(k))) this.dropPages()
+    // A component file changed (or went): the drawing pages built from the old content go, kernels and all;
+    // the others (by content, sub-assemblies' parts too) stay.
+    if (!this.pages.size) return
+    const now = new Set<string>()
+    const reach = (l: ComponentSource[]) => l.forEach((c) => (now.add(componentKey(c)), reach(c.components ?? [])))
+    reach(list)
+    for (const [key, page] of this.pages)
+      if (!now.has(key)) {
+        page.dispose()
+        this.pages.delete(key)
+      }
+  }
+
+  /** Let go of the drawing pages' kernels (this model isn't the one shown any more). */
+  releaseDrawings() {
+    this.dropPages()
   }
 
   /** An assembly's later drawing pages, by component content: each holds the kernel its part was built in (the last few kept). */
@@ -1333,13 +1345,14 @@ export class Kernel {
   }
 
   /** The open model's drawing, made once per build (its views are kept as they're made). */
-  private drawn: { step: Step; job: DrawingJob; pages?: DrawingPage[] } | null = null
+  private drawn: { step: Step; text: boolean; job: DrawingJob; pages?: DrawingPage[] } | null = null
   drawingJob(): { job: DrawingJob; pages?: DrawingPage[] } | null {
     const cut = this.tree.features.findIndex((f) => this.lettering(f))
     const until = cut >= 0 ? cut : this.steps.length
     const step = this.lastBuilt(until)
     if (!step?.body) return null
-    if (this.drawn?.step === step) return this.drawn
+    // The same body, and still (or still not) lettered after it: the 「文字见模型」 note follows the tree.
+    if (this.drawn?.step === step && this.drawn.text === cut >= 0) return this.drawn
     const assembly = this.tree.features.some((f) => f.op === "component")
     const before = new Set(this.tree.features.slice(0, until).map((f) => f.id))
     const dims = assembly ? [] : this.dimensions().filter((d) => before.has(d.feature))
@@ -1354,7 +1367,7 @@ export class Kernel {
       mesh: big ? { mesh: step.mesh!, edges: step.edges } : undefined,
       overview: assembly,
     })
-    this.drawn = { step, job, ...(assembly ? { pages: drawingPages(this.tree, this.components, step.parts ?? []) } : {}) }
+    this.drawn = { step, text: cut >= 0, job, ...(assembly ? { pages: drawingPages(this.tree, this.components, step.parts ?? []) } : {}) }
     return this.drawn
   }
 

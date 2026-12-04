@@ -47,16 +47,18 @@ async function fill(drawing: Studio["drawing"], drawn: Drawn, id: string, iso: b
     step({ done, total, label: id === OVERALL ? t("准备", "Preparing") : t("建零件", "Building the part") })
     const d = await drawing(iso, { ...req, views: [] })
     if (!live()) return
-    page = d ? { views: {}, ...(d.note ? { note: d.note } : {}) } : { views: {}, empty: true }
+    // Another run (printing while the person turns to this page) may have started it meanwhile: one page object, shared.
+    page = drawn.pages.get(id) ?? (d ? { views: {}, ...(d.note ? { note: d.note } : {}) } : { views: {}, empty: true })
     if (id === OVERALL) {
       drawn.list = d?.pages ?? []
       drawn.listed = true
     }
-    drawn.pages.set(id, page)
+    if (!drawn.pages.has(id)) drawn.pages.set(id, page)
     done++
     if (page.empty) return
   }
   for (const name of missing) {
+    if (page.views[name]) continue
     step({ done, total, label: LABEL[name] })
     const d = await drawing(iso, { ...req, views: [name] })
     if (!live()) return
@@ -365,7 +367,10 @@ function printSheets(sheets: { size: string; svg: string }[], title: string) {
       win.focus()
       win.print()
     })
-    .catch(done)
+    .catch((e: unknown) => {
+      done()
+      notify(t(`没能打印：${String((e as Error)?.message ?? e)}`, `Couldn’t print: ${String((e as Error)?.message ?? e)}`))
+    })
 }
 
 type SheetProps = { layout: SheetLayout; title: string; count?: number; no: string; page?: V2; date: string; className?: string }

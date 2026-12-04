@@ -41,6 +41,8 @@ export class DirectKernel implements KernelHost {
   async use(slot: string) {
     let k = this.slots.get(slot)
     const fresh = !k
+    // The part left keeps its build (switching back is quick), not the kernels of its drawing's pages.
+    if (k !== this.k) this.k.releaseDrawings()
     if (k) this.slots.delete(slot)
     else k = new Kernel(false, this.store)
     this.slots.set(slot, k)

@@ -186,10 +186,17 @@ export class DrawingJob {
     const [[u0, v0], [u1, v1]] = box
     const pad = 0.08 * Math.max(u1 - u0, v1 - v0)
     const add = (size: number, a: V2, b: V2, offset: V2) => {
-      // Measured on drawn lines, where curves are chords (mesh lines or the exact edges discretized): to a
-      // tenth, not 1620.98 for 1621 or 1459.98 for a car whose lowest point is the bottom of a wheel.
-      const x = Math.round(size * 10) / 10
-      if (x < 1e-6 || [...this.said].some((p) => p.replace(/^[⌀R]/, "") === fmt(x))) return
+      // Measured on drawn lines, where curves are chords: from a mesh, to a tenth (1621, not 1620.98); exact
+      // edges discretized, a tenth only when that close to one (1460 for a car standing on its wheels, not
+      // 1459.98), else as exact as it is (a 6.35 mm plate stays 6.35).
+      const tenth = Math.round(size * 10) / 10
+      const x = this.src.mesh || Math.abs(size - tenth) <= 0.03 ? tenth : size
+      // Already said by one of the part's own dimensions (6.35 stays 6.35, not a second 「6.4」): compared as numbers.
+      const said = [...this.said].some((p) => {
+        const n = Number(p.replace(/^[⌀R]/, ""))
+        return Number.isFinite(n) && Math.abs(n - size) <= 0.051
+      })
+      if (x < 1e-6 || said) return
       out.push({ text: fmt(x), plain: fmt(x), geom: { type: "line", a, b, offset }, priority: 4, overall: true })
     }
     if (name === "front") {
