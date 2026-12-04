@@ -1,5 +1,7 @@
 import * as THREE from "three"
 import { expect, it, vi } from "vitest"
+import { OrbitControls } from "three/addons/controls/OrbitControls.js"
+import { gridFor, viewClip, zoomLimits } from "@/three/framing"
 import { Tweens } from "@/three/tween"
 import { framing, shownBounds, VIEW_DIRS, Viewer } from "@/three/viewer"
 
@@ -95,6 +97,8 @@ function pannedViewer() {
     userDepth: 0,
     wanted: null,
     holdListeners: new Set(),
+    reach: new THREE.Sphere(new THREE.Vector3(), 0),
+    framed: 0,
     invalidate: () => {},
   })
   v.content.add(cube(10, [100, 0, 0]))
@@ -119,4 +123,82 @@ it("home on a page that frames its own steps: the first click goes through, and 
   settle()
   expect(v.held).toBe(true)
   expect(v.controls.target.distanceTo(new THREE.Vector3(100, 0, 0))).toBeLessThan(1e-6)
+})
+
+it("clipping planes: the usual 0.5 mm – 20 m for anything up to a few metres; further out for a scene that reaches further", () => {
+  expect(viewClip(400, 80)).toEqual([0.5, 20000])
+  expect(viewClip(12000, 3000)).toEqual([0.5, 20000])
+  // A 5.6 m car body seen from 30 m: nothing of it beyond the far plane, and the depth range keeps its ratio.
+  const [near, far] = viewClip(30000, 3000)
+  expect(far).toBeGreaterThan(33000)
+  expect(far / near).toBeCloseTo(20000 / 0.5)
+})
+
+it("zoom limits: close in on a small part, and always room to back off past the framing distance", () => {
+  expect(zoomLimits(2)).toEqual([1, 6000])
+  expect(zoomLimits(100)[0]).toBe(5)
+  const [, max] = zoomLimits(3000, 12000)
+  expect(max).toBeGreaterThanOrEqual(4 * 12000)
+})
+
+/** A viewer whose camera moves and whose controls are three's own (they clamp the distance on every update). */
+function orbitingViewer() {
+  const v = Object.create(Viewer.prototype) as Viewer
+  const camera = new THREE.PerspectiveCamera(28, 1.5, 0.5, 20000)
+  camera.up.set(0, 0, 1)
+  camera.position.set(500, -300, 250)
+  const controls = new OrbitControls(camera)
+  controls.minDistance = 5
+  controls.maxDistance = 6000
+  Object.assign(v, {
+    content: new THREE.Group(),
+    homeBox: null,
+    camera,
+    controls,
+    tweens: new Tweens(),
+    yieldsToUser: false,
+    held: false,
+    userDepth: 0,
+    wanted: null,
+    holdListeners: new Set(),
+    reach: new THREE.Sphere(new THREE.Vector3(), 0),
+    framed: 0,
+    invalidate: () => {},
+  })
+  return v
+}
+
+it("home on a 5.6 m car body: the camera stays where the framing put it, and the wheel can still back off", () => {
+  const v = orbitingViewer()
+  const body = new THREE.Box3(new THREE.Vector3(-300, -960, 0), new THREE.Vector3(5300, 960, 1500))
+  v.homeBox = () => body
+  void v.home()
+  v.tweens.tick(performance.now() + 60_000)
+  const framed = v.camera.position.distanceTo(v.controls.target)
+  expect(framed).toBeGreaterThan(6000)
+  // What the render loop does every frame: before, this pulled the camera back in to 6 m.
+  v.controls.update()
+  expect(v.camera.position.distanceTo(v.controls.target)).toBeCloseTo(framed, 3)
+  expect(v.controls.maxDistance).toBeGreaterThanOrEqual(2 * framed)
+  // Nothing of it beyond the far plane.
+  ;(v as unknown as { clip: () => void }).clip()
+  const sphere = body.getBoundingSphere(new THREE.Sphere())
+  expect(v.camera.far).toBeGreaterThan(v.camera.position.distanceTo(sphere.center) + sphere.radius)
+})
+
+it("a fly that ends further out than the controls allow (a camera kept from earlier): the limit makes room first", () => {
+  const v = orbitingViewer()
+  void v.flyTo(new THREE.Vector3(20000, -20000, 15000), new THREE.Vector3(), 0)
+  v.tweens.tick(performance.now() + 60_000)
+  v.controls.update()
+  expect(v.camera.position.length()).toBeCloseTo(new THREE.Vector3(20000, -20000, 15000).length(), 3)
+})
+
+it("ground grid: ±200 mm in 10 mm squares under a part; metres in round squares under a car body", () => {
+  expect(gridFor(80)).toEqual([200, 10])
+  const [half, step] = gridFor(5300)
+  expect(half).toBeGreaterThanOrEqual(5300)
+  expect(half % (step * 5)).toBe(0)
+  expect([1, 2, 5].some((m) => Number.isInteger(Math.log10(step / m)))).toBe(true)
+  expect(half / step).toBeLessThanOrEqual(30)
 })

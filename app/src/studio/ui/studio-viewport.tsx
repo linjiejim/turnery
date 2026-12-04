@@ -13,6 +13,7 @@ import { t } from "@/lib/i18n"
 import { Viewport } from "@/components/viewport"
 import { disposeObject, type Projection, type Viewer } from "@/three/viewer"
 import type { ViewStyle } from "@/three/materials"
+import { gridFor } from "@/three/framing"
 import { MoveGizmo } from "@/three/move-gizmo"
 import { ease } from "@/three/tween"
 import { circled, type PickInfo } from "../annotations"
@@ -420,6 +421,11 @@ export function StudioViewport({
     } else fittedSize.current = 0
     return stop
   }, [viewer, display, onPresented, coloured, viewKey, cameras])
+  // The ground grid under the model: ±200 mm for a part, out to metres under a car body.
+  const gridReach = display?.bbox ? Math.max(...display.bbox.flatMap((p) => [Math.abs(p[0]), Math.abs(p[1])])) : 0
+  React.useEffect(() => {
+    if (viewer) viewer.setGrid(...gridFor(gridReach))
+  }, [viewer, gridReach])
   React.useEffect(() => {
     viewRef.current = view
     if (!viewer || !display || !current.current) return

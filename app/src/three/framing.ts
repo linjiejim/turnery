@@ -16,6 +16,45 @@ export function clipRange(dist: number, radius: number): [near: number, far: num
   return [near, far]
 }
 
+/** The interactive view's clipping planes before anything sets them: what every model up to a few metres is drawn with. */
+const VIEW_NEAR = 0.5
+const VIEW_FAR = 20000
+
+/**
+ * The interactive view's clipping planes, for a camera `dist` away from the centre of what it shows
+ * (a sphere of `radius`): the usual 0.5 mm – 20 m, unless the scene reaches further (a car body seen
+ * from across the room), when the far plane goes past it and the near one follows so the depth
+ * buffer keeps the same precision.
+ */
+export function viewClip(dist: number, radius: number): [near: number, far: number] {
+  const far = Math.max(VIEW_FAR, (dist + radius) * 1.25 + 1)
+  return [Math.max(VIEW_NEAR, (far * VIEW_NEAR) / VIEW_FAR), far]
+}
+
+/**
+ * How close the orbit camera may come to its target and how far it may back off, for a scene of
+ * `radius` last framed from `framed` away: a few millimetres from a small part, and always well
+ * past the distance that frames everything (a hard cap below it made home jump back in and the
+ * wheel stop zooming out on anything over a few metres).
+ */
+export function zoomLimits(radius: number, framed = 0): [min: number, max: number] {
+  return [THREE.MathUtils.clamp(radius * 0.2, 1, 5), Math.max(6000, radius * 40, framed * 4)]
+}
+
+/**
+ * The ground grid for a model reaching `reach` mm from the origin in X or Y: ±200 mm in 10 mm squares
+ * for anything that fits, else squares of 1, 2 or 5 × 10ⁿ so a side has about 25 of them, and a
+ * whole number of major squares (every fifth line) from the middle out.
+ */
+export function gridFor(reach: number): [half: number, step: number] {
+  const want = Math.max(0, reach) * 1.3
+  if (want <= 200) return [200, 10]
+  const raw = want / 25
+  const pow = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 5, 10].map((m) => m * pow).find((s) => s >= raw)!
+  return [Math.ceil(want / (step * 5)) * step * 5, step]
+}
+
 /**
  * Point `camera` at `box` from direction `dir`, far enough back that the box's bounding sphere fills
  * the view with `padding` to spare, and put the clipping planes around `drawn`: the bounds of

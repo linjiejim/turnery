@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
+import { viewClip, zoomLimits } from "./framing"
 import { MaterialKit } from "./materials"
 import { onThemeChange, readSceneTokens, type SceneTokens } from "./tokens"
 import { Tweens, ease } from "./tween"
@@ -87,6 +88,13 @@ export class Viewer {
   private projectionMode: Projection = "perspective"
   /** The twin needs placing again (the camera moved, the view was resized). */
   private orthoStale = true
+  /**
+   * Round what the view shows (the content when it was last set, and every box framed since): the
+   * clipping planes and how far the wheel may zoom out follow its size.
+   */
+  private reach = new THREE.Sphere(new THREE.Vector3(), 0)
+  /** How far back the last framing stood. */
+  private framed = 0
   size = { w: 1, h: 1 }
 
   constructor(container: HTMLElement, opts: ViewerOptions = {}) {
@@ -141,8 +149,7 @@ export class Viewer {
     this.controls.rotateSpeed = 0.9
     this.controls.zoomToCursor = true
     this.controls.screenSpacePanning = true
-    this.controls.minDistance = 5
-    this.controls.maxDistance = 6000
+    this.limitZoom()
     this.controls.enabled = opts.interactive !== false
     this.controls.addEventListener("change", () => this.invalidate())
     // The person turning, panning or zooming: between start and end, a change is theirs.
@@ -213,6 +220,7 @@ export class Viewer {
   }
 
   renderNow() {
+    this.clip()
     this.orthoStale = true
     const eye = this.eye
     this.renderer.render(this.scene, eye)
@@ -272,6 +280,31 @@ export class Viewer {
     this.orthoStale = false
   }
 
+  /** The clipping planes for where the camera is now, around what the view shows (`reach`). */
+  private clip() {
+    const cam = this.camera
+    const [near, far] = viewClip(cam.position.distanceTo(this.reach.center), this.reach.radius)
+    if (near === cam.near && far === cam.far) return
+    cam.near = near
+    cam.far = far
+    cam.updateProjectionMatrix()
+  }
+
+  /** The wheel's limits for the size of what the view shows. */
+  private limitZoom() {
+    const [min, max] = zoomLimits(this.reach.radius, this.framed)
+    this.controls.minDistance = min
+    this.controls.maxDistance = max
+  }
+
+  /** What the view shows reaches round `box` too (a box being framed). */
+  private extendReach(box: THREE.Box3) {
+    const s = box.getBoundingSphere(new THREE.Sphere())
+    if (!Number.isFinite(s.radius) || s.radius < 0) return
+    if (this.reach.radius <= 0) this.reach.copy(s)
+    else this.reach.union(s)
+  }
+
   /** The way the camera looks, as a unit vector. */
   forward(out = new THREE.Vector3()) {
     return out.set(0, 0, -1).applyQuaternion(this.camera.quaternion)
@@ -305,12 +338,18 @@ export class Viewer {
   // ---------------------------------------------------------------- grid
 
   setGrid(half: number, step: number) {
-    if (this.grid) {
-      this.helpers.remove(this.grid)
-      disposeObject(this.grid)
+    const was = this.grid
+    if (was?.userData.half === half && was.userData.step === step) return
+    if (was) {
+      this.helpers.remove(was)
+      disposeObject(was)
+      // The axis lines' materials are the grid's own (the kit's are shared and stay).
+      for (const m of this.axisMats) m.dispose()
     }
     const g = new THREE.Group()
     g.name = "grid"
+    g.userData = { half, step }
+    g.visible = was?.visible ?? true
     const minor: number[] = []
     const major: number[] = []
     const n = Math.round(half / step)
@@ -446,6 +485,12 @@ export class Viewer {
     const toOff = pos.clone().sub(target)
     const toDist = toOff.length()
     const toDir = toOff.normalize()
+    // The controls clamp the distance on every update: a fly ending further out than they allow would be
+    // pulled back in mid-flight (and the view would land zoomed in, unable to back off).
+    if (toDist > this.controls.maxDistance) {
+      this.framed = Math.max(this.framed, toDist)
+      this.limitZoom()
+    }
     const q = new THREE.Quaternion().setFromUnitVectors(fromDir, toDir)
     const qk = new THREE.Quaternion()
     const id = new THREE.Quaternion()
@@ -471,6 +516,9 @@ export class Viewer {
     if (box.isEmpty()) return Promise.resolve()
     const dir = opts.dir ?? (opts.view ? VIEW_DIRS[opts.view] : this.camera.position.clone().sub(this.controls.target))
     const { pos, target } = framing(box, dir, this.camera, opts.padding)
+    this.extendReach(box)
+    this.framed = pos.distanceTo(target)
+    this.limitZoom()
     return this.flyTo(pos, target, opts.animate === false ? 0 : 800)
   }
 
@@ -535,6 +583,11 @@ export class Viewer {
       disposeObject(c)
     }
     if (objects.length) this.content.add(...objects)
+    // A new model: the reach starts again from it (a small part opened after a car gets its close zoom back).
+    this.reach.set(new THREE.Vector3(), 0)
+    const box = shownBounds(this.content)
+    if (!box.isEmpty()) this.extendReach(box)
+    this.limitZoom()
     this.invalidate()
   }
 
