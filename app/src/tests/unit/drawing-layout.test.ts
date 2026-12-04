@@ -239,3 +239,13 @@ describe("views next to each other", () => {
     expect(clashes(all(l))).toEqual([])
   })
 })
+
+describe("pitch circles", () => {
+  it("draws the pitch circle first: a hole on it, called out with a longer name, doesn't push it off the sheet", () => {
+    const pitch: SheetDim = { text: "⌀90（pcd）", plain: "⌀90", geom: { type: "circle", c: [60, 60], r: 45 }, priority: 1 }
+    const hole = (at: V2, dir: V2): SheetDim => ({ text: "⌀8（bolt）", plain: "⌀8", geom: { type: "leader", at, dir }, priority: 2 })
+    const plan = view("top", 120, 120, [hole([109, 60], [1, -1]), hole([60, 109], [1, 1]), pitch])
+    const { omitted } = placeDims([plan], 1, true)
+    expect(omitted).toBe(0)
+  })
+})

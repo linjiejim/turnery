@@ -315,7 +315,8 @@ test.describe("工作台", () => {
     await expect(sheet).toBeVisible()
     await expect(sheet.getByText("⌀90")).toBeVisible()
     await expect(sheet.getByText("第一角投影").first()).toBeVisible()
-    await expect(page.getByText(/A4 横版 · 比例 1:2/)).toBeVisible()
+    // The biggest preferred scale that fits with the dimensions where they go: the ⌀120 flange at full size.
+    await expect(page.getByText(/A4 横版 · 比例 1:1/)).toBeVisible()
     // Parameter names on: the pitch circle says which parameter it is.
     await page.getByRole("switch", { name: "显示参数名" }).click()
     await expect(sheet.getByText("⌀90（pcd）")).toBeVisible()

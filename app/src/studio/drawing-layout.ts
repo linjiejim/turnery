@@ -482,7 +482,10 @@ export function placeDims(views: SheetView[], k: number, names: boolean): { plac
   const first = chosen(lines, placers, names)
   // The chosen ones first, shortest nearest the outline; the rest after, where room is left (another view, the far side).
   const lengths = [...lines.filter((e) => first.has(e)).sort(byLength), ...lines.filter((e) => !first.has(e)).sort(byLength)]
-  const callouts = entries.filter((e) => e.options[0].geom.type !== "line").sort((a, b) => (b.dim.priority ?? 0) - (a.dim.priority ?? 0))
+  // Pitch circles before the other callouts: the circle itself is drawn where it is, and the words of a hole
+  // on it (「⌀8（bolt）」 with the names on) would otherwise sit across its line and leave it no room at all.
+  const isCircle = (e: Entry) => Number(e.options[0].geom.type === "circle")
+  const callouts = entries.filter((e) => e.options[0].geom.type !== "line").sort((a, b) => isCircle(b) - isCircle(a) || (b.dim.priority ?? 0) - (a.dim.priority ?? 0))
   let omitted = 0
   for (const e of lengths) {
     const tries = [false, true].flatMap((flip) => e.options.map((o) => ({ ...o, flip })))
