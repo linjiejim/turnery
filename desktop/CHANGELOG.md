@@ -4,6 +4,19 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.20.1 · 2026-12-05
+
+### New
+
+- **Send open notes right from chat.** When the current part or assembly has unresolved notes, they appear in a strip above the message box: click it to jump to the Notes tab, or click Send to ask the agent to work through them.
+
+### Fixed
+
+- Long text in the message box or note fields now scrolls inside the box instead of pushing the window layout out of shape.
+- Notes left on another part or assembly in the project are now surfaced to the agent on its next call (and when it reads notes), so they no longer go unseen while it works on a different file.
+- “Look at model” now frames only the parts that are shown; hidden parts no longer push the camera back and leave visible parts small in a corner.
+- Parts that only use a shared parameter file now list their shared parameters when the agent opens or edits them, instead of reporting no parameters.
+
 ## 0.20.0 · 2026-12-05
 
 ### New
