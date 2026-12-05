@@ -309,7 +309,7 @@ export function DesktopApp() {
   return (
     <WordsContext.Provider value={DESKTOP_WORDS}>
     <AssistantProvider project={snapshot?.project?.root ?? null} part={doc?.path ?? null}>
-    <div className="flex h-dvh bg-background">
+    <div className="flex h-dvh overflow-hidden bg-background">
       {/* The start page is just the start page: the sidebar comes with a project or an open file. It runs the
           window's full height, the brand and the traffic lights at its top; the bars sit beside it. */}
       {hasSidebar && panels.panels.left.open && (

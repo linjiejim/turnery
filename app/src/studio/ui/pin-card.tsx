@@ -61,7 +61,7 @@ export function PinNoteCard({
           <span className="min-w-0 truncate text-small text-muted-foreground">{note.about}</span>
         </div>
         <Textarea
-          className="mt-3 resize-none"
+          className="mt-3 max-h-48 resize-none overflow-y-auto"
           rows={3}
           autoFocus
           maxLength={600}

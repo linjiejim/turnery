@@ -317,7 +317,9 @@ describe("shared parameters and assemblies", () => {
     expect(open.ok, open.text).toBe(true)
     expect(open.text).toMatch(/在装配「pen」里编辑：装配里的其他零件（笔帽）/)
     const st = await run("get_state", {})
-    expect(st.text).toMatch(/共享参数文件：\.\.\/pen\.params\.json（D、L）/)
+    // The shared file and its values, once: on the parameters line.
+    expect(st.text).toMatch(/^共享参数（\.\.\/pen\.params\.json）：D = 10，L = 60$/m)
+    expect(st.text.match(/pen\.params\.json/g)).toHaveLength(1)
     const chk = await run("check", { items: [{ id: "top", said: "笔杆顶面贴着笔帽", kind: "gap", a: { face: { normal: "+Z" } }, b: { part: "笔帽" }, max: 0 }] })
     expect(chk.text).toMatch(/✓[^\n]*笔杆顶面贴着笔帽/)
     const m = await run("measure", { a: { part: "笔帽" } })
@@ -370,6 +372,21 @@ describe("shared parameters and assemblies", () => {
     const stop = await run("share_params", { stop: true })
     expect(stop.ok, stop.text).toBe(true)
     expect(JSON.parse(disk.get("/work/parts/cap.turnery.json") as string).params.D).toBe(12)
+  })
+
+  it("lists the shared parameters a part builds from in every reply, not just in get_state", async () => {
+    const { run } = await penWorkspace()
+    // Only shared values: not "参数：无".
+    const barrel = await run("open_part", { path: "parts/barrel.turnery.json" })
+    expect(barrel.text).toMatch(/共享参数（\.\.\/pen\.params\.json）：D = 10，L = 60/)
+    expect(barrel.text).not.toMatch(/参数：无/)
+    // Its own next to the shared ones, each on its own line.
+    const cap = await run("open_part", { path: "parts/cap.turnery.json" })
+    expect(cap.text).toMatch(/^参数：t = 1$/m)
+    expect(cap.text).toMatch(/^共享参数（\.\.\/pen\.params\.json）：D = 10，L = 60$/m)
+    // Nothing at all: still said.
+    const fresh = await run("open_part", { path: "parts/new.turnery.json", create: true })
+    expect(fresh.text).toMatch(/参数：无/)
   })
 
   it("leaves a shadowed own parameter alone on other edits, and won't write a shared file that no longer resolves", async () => {

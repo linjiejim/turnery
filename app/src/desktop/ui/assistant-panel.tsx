@@ -122,7 +122,7 @@ export function AssistantPanel() {
             disabled={!usable}
             aria-label={agent ? t(`对 ${agent.name} 说`, `Message ${agent.name}`) : t("对助手说", "Message the assistant")}
             placeholder={usable ? t("例如：把壁厚改成 3，再核对一遍", "For example: make the walls 3 mm thick, then check again") : agent ? t(`先把 ${agent.name} 装好、登录`, `Install and sign in to ${agent.name} first`) : t("先配置模型", "Set up a model first")}
-            className="block resize-none pr-12"
+            className="block max-h-[40vh] resize-none overflow-y-auto pr-12"
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

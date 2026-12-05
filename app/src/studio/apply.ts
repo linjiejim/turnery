@@ -389,10 +389,21 @@ function resultText(name: string, report: BuildReport, target?: string) {
   return lines.join("\n")
 }
 
-export function treeText(tree: Tree, report: BuildReport) {
+/**
+ * The feature tree and each step's result, as the agent reads it. `shared`: the parameter file the
+ * part uses (desktop), listed on a line of its own so a part with only shared values doesn't read
+ * as having none.
+ */
+export function treeText(tree: Tree, report: BuildReport, shared?: { file: string; params: Record<string, number | string> }) {
+  const value = ([k, v]: [string, number | string]) => `${k} = ${v}${typeof v === "string" ? ta(`（= ${r1(report.params[k] ?? NaN)}）`, ` (= ${r1(report.params[k] ?? NaN)})`) : ""}`
+  const sharedParams = Object.entries(shared?.params ?? {})
+  // An own value the shared file overrides isn't the one used (set_params warns about it): not listed.
   const params = Object.entries(tree.params)
-    .map(([k, v]) => `${k} = ${v}${typeof v === "string" ? ta(`（= ${r1(report.params[k] ?? NaN)}）`, ` (= ${r1(report.params[k] ?? NaN)})`) : ""}`)
+    .filter(([k]) => !shared || !(k in shared.params))
+    .map(value)
     .join(ta("，", ", "))
+  const sharedLine =
+    shared && sharedParams.length ? ta(`共享参数（${shared.file}）：${sharedParams.map(value).join("，")}`, `Shared parameters (${shared.file}): ${sharedParams.map(value).join(", ")}`) : ""
   const rows = tree.features.map((f, i) => {
     const r = report.features[i]
     const mark = r?.state === "ok" ? "✓" : r?.state === "error" ? "✗" : r?.state === "suppressed" ? "⊘" : "…"
@@ -405,7 +416,8 @@ export function treeText(tree: Tree, report: BuildReport) {
     )
   })
   return [
-    ta(`参数：${params || "无"}`, `Parameters: ${params || "none"}`),
+    ...(params || !sharedLine ? [ta(`参数：${params || "无"}`, `Parameters: ${params || "none"}`)] : []),
+    ...(sharedLine ? [sharedLine] : []),
     // Nothing builds while the table doesn't resolve (a file edited by hand): say why.
     ...(report.paramError ? [paramErrorLine(report.paramError)] : []),
     ...(rows.length ? rows : [ta("（特征树是空的）", "(The feature tree is empty)")]),

@@ -100,6 +100,66 @@ describe("notes about more than a spot", () => {
     expect(text).not.toMatch(/别的零件/)
   })
 
+  it("tells the agent about a note left on another file, once, and get_notes points to it", async () => {
+    const { engine, user } = await workspace()
+    const block = "/work/parts/block.turnery.json"
+    // The agent worked on the part, then moved on to the assembly; the part stays open in the window.
+    await engine.run("open_part", { path: "parts/block.turnery.json" }, AGENT)
+    await engine.run("open_part", { path: "box.turnery-asm.json" }, AGENT)
+    expect((await user("add_note", { text: "这一端开个挂绳孔" }, block)).ok).toBe(true)
+
+    // A call that fails on its input doesn't use the notice up: the next one still says it.
+    const failed = await engine.run("measure", { a: { feature: "没有这个特征" } }, AGENT)
+    expect(failed.ok).toBe(false)
+    const next = (await engine.run("get_state", {}, AGENT)).text
+    // The full path: open_part takes it as it is, whatever the agent's folder.
+    expect(next).toMatch(/◆ 别的文件上有你还没看过的备注：\/work\/parts\/block\.turnery\.json 上的 n1「这一端开个挂绳孔」。用 open_part 打开那个文件/)
+    // Said once.
+    expect((await engine.run("get_state", {}, AGENT)).text).not.toMatch(/还没看过的备注/)
+    // The built-in assistant keeps its own count.
+    expect((await engine.run("get_state", {}, { actor: "assistant", session: "a1", cwd: "/work" })).text).toMatch(/还没看过的备注/)
+
+    // get_notes on the assembly: nothing of its own, and where the open note is.
+    const notes = (await engine.run("get_notes", {}, AGENT)).text
+    expect(notes).toMatch(/没有未处理的备注。/)
+    expect(notes).toMatch(/别的文件上还有未处理的备注：\/work\/parts\/block\.turnery\.json（1 条：n1「这一端开个挂绳孔」）/)
+
+    // Once it is handled there, the assembly's get_notes no longer points to it.
+    await engine.run("open_part", { path: "parts/block.turnery.json" }, AGENT)
+    expect((await engine.run("resolve_note", { id: "n1", reply: "开好了" }, AGENT)).ok).toBe(true)
+    await engine.run("open_part", { path: "box.turnery-asm.json" }, AGENT)
+    expect((await engine.run("get_notes", {}, AGENT)).text).not.toMatch(/别的文件/)
+  })
+
+  it("editing a part inside its assembly, hears of new notes on that assembly too, and isn't told twice in get_notes", async () => {
+    const { engine, user } = await workspace()
+    const asm = "/work/box.turnery-asm.json"
+    await engine.run("open_part", { path: "box.turnery-asm.json" }, AGENT)
+    await engine.run("open_part", { path: "parts/block.turnery.json", context: "box.turnery-asm.json" }, AGENT)
+    // In the window, on the assembly: one on this part (by its component's name), one on the whole.
+    expect((await user("add_note", { text: "底座这块加厚", parts: ["block"], part: "block", point: [0, 0, 5] }, asm)).ok).toBe(true)
+    expect((await user("add_note", { text: "整体再矮一点" }, asm)).ok).toBe(true)
+
+    const next = (await engine.run("get_state", {}, AGENT)).text
+    expect(next).toMatch(/还没看过的备注：\/work\/box\.turnery-asm\.json 上的 n1「底座这块加厚」、n2「整体再矮一点」/)
+
+    const notes = (await engine.run("get_notes", {}, AGENT)).text
+    // The one on this part comes with the assembly's notes on it; the other one is pointed to.
+    expect(notes).toMatch(/装配「box」里关于这个零件的 1 条备注/)
+    expect(notes).toMatch(/别的文件上还有未处理的备注：\/work\/box\.turnery-asm\.json（1 条：n2「整体再矮一点」）/)
+  })
+
+  it("a note on this part read through its assembly in get_notes isn't announced again on the next call", async () => {
+    const { engine, user } = await workspace()
+    const asm = "/work/box.turnery-asm.json"
+    await engine.run("open_part", { path: "box.turnery-asm.json" }, AGENT)
+    await engine.run("open_part", { path: "parts/block.turnery.json", context: "box.turnery-asm.json" }, AGENT)
+    expect((await user("add_note", { text: "底座这块加厚", parts: ["block"], part: "block", point: [0, 0, 5] }, asm)).ok).toBe(true)
+    // First thing: get_notes, which shows it with the assembly's notes on this part.
+    expect((await engine.run("get_notes", {}, AGENT)).text).toMatch(/底座这块加厚/)
+    expect((await engine.run("get_state", {}, AGENT)).text).not.toMatch(/还没看过的备注/)
+  })
+
   it("moves an assembly's pictures with it when it is renamed", async () => {
     const { engine, user, disk } = await workspace()
     const asm = "/work/box.turnery-asm.json"

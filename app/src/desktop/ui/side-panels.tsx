@@ -149,7 +149,7 @@ function NoteText({ note, onSave, onDone }: { note: PartNote; onSave: (text: str
       autoFocus
       rows={2}
       maxLength={600}
-      className="min-w-0 flex-1 resize-none"
+      className="max-h-40 min-w-0 flex-1 resize-none overflow-y-auto"
       value={text}
       onChange={(e) => setText(e.target.value)}
       onFocus={(e) => e.currentTarget.select()}

@@ -58,6 +58,33 @@ export function gridFor(reach: number): [half: number, step: number] {
 }
 
 /**
+ * The bounds of what is drawn of `object`: `Box3.setFromObject`, but only over what is visible.
+ * three.js counts hidden objects too, so a part hidden in the assembly (or by look's `hide`)
+ * would still widen the picture and leave the parts that are drawn small in a corner.
+ */
+export function visibleBox(object: THREE.Object3D): THREE.Box3 {
+  const box = new THREE.Box3()
+  const one = new THREE.Box3()
+  object.updateWorldMatrix(true, true)
+  object.traverseVisible((o) => {
+    // Like three's own expandByObject: an object with bounds of its own (instanced, batched, skinned
+    // meshes) goes by those, anything else by its geometry's.
+    const own = o as THREE.Object3D & { boundingBox?: THREE.Box3 | null; computeBoundingBox?: () => void }
+    const geometry = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined
+    let b: THREE.Box3 | null = null
+    if (own.boundingBox !== undefined && own.computeBoundingBox) {
+      if (!own.boundingBox) own.computeBoundingBox()
+      b = own.boundingBox ?? null
+    } else if (geometry) {
+      if (!geometry.boundingBox) geometry.computeBoundingBox()
+      b = geometry.boundingBox
+    }
+    if (b && !b.isEmpty()) box.union(one.copy(b).applyMatrix4(o.matrixWorld))
+  })
+  return box
+}
+
+/**
  * Point `camera` at `box` from direction `dir`, far enough back that the box's bounding sphere fills
  * the view with `padding` to spare, and put the clipping planes around `drawn`: the bounds of
  * everything that will be rendered (the same box, unless the picture is a close-up of one part of

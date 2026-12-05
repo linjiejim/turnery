@@ -61,6 +61,7 @@ import {
   type LookRequest,
   type LoadState,
   type NoteAbout,
+  type PartNote,
   type PartSummary,
   type PickRequest,
   type ProjectFile,
@@ -579,7 +580,8 @@ export class Engine {
       await this.fileChanged(doc)
       // get_notes lists the new notes itself.
       const reader = readerOf(ctx.actor)
-      const notice = reader ? this.noticeFor(doc, reader, name === "get_notes") : ""
+      const elsewhere = reader && name !== "get_notes" ? this.newNotesElsewhere(doc, reader) : null
+      const notice = reader ? [this.noticeFor(doc, reader, name === "get_notes"), elsewhere?.text ?? ""].filter(Boolean).join("\n") : ""
       let res = await this.onDoc(doc, name, input, ctx)
       if (doc.conflict) {
         doc.conflict = false
@@ -591,7 +593,11 @@ export class Engine {
           )}`,
         }
       }
-      if (reader) this.markSeen(doc, reader)
+      if (reader) {
+        this.markSeen(doc, reader)
+        // Only now: a call that throws returns without the notice, and it comes again next time.
+        if (elsewhere) this.toldOf(elsewhere.list, reader)
+      }
       return notice ? { ...res, text: `${notice}\n\n${res.text}` } : res
     } catch (e) {
       if (e instanceof InputError) return fail(e.message)
@@ -620,6 +626,7 @@ export class Engine {
           ),
         )
     }
+    if (name === "inspect" && input.what === "tree") return { ok: true, text: treeText(doc.tree, await this.ensureKernel(doc), this.sharedOf(doc)) }
     if (STUDIO_TOOL_NAMES.has(name)) {
       await this.ensureKernel(doc)
       // With shared parameters merged in, so expressions that use them check out; saved without them.
@@ -640,7 +647,7 @@ export class Engine {
           return fail(ta(`模型已经是第 ${doc.rev} 版了（你基于第 ${base} 版）：先用 get_state 看最新的，再改。`, `The model is already at version ${doc.rev} (you based this on version ${base}): call get_state to see the latest, then change it.`))
         const group = name === "edit_tree" ? (input.group as string | undefined) : undefined
         await this.adopt(doc, await this.stripShared(doc, input.tree as Tree, ctx), ctx.actor, { group })
-        return { ok: this.allOk(doc), text: `${ta(`已替换特征树（第 ${doc.rev} 版）。`, `Replaced the feature tree (version ${doc.rev}).`)}\n${treeText(doc.tree, doc.report!)}` }
+        return { ok: this.allOk(doc), text: `${ta(`已替换特征树（第 ${doc.rev} 版）。`, `Replaced the feature tree (version ${doc.rev}).`)}\n${this.treeOut(doc)}` }
       }
       case "move_feature": {
         const by = input.by as number
@@ -648,7 +655,7 @@ export class Engine {
         for (let i = 0; i < Math.abs(by); i++) tree = moveFeature(tree, String(input.id), by < 0 ? -1 : 1)
         if (tree === doc.tree) return { ok: true, text: ta("顺序没变。", "The order didn’t change.") }
         await this.adopt(doc, tree, ctx.actor)
-        return { ok: this.allOk(doc), text: treeText(doc.tree, doc.report!) }
+        return { ok: this.allOk(doc), text: this.treeOut(doc) }
       }
       case "undo":
       case "redo":
@@ -677,7 +684,8 @@ export class Engine {
         const images = (await Promise.all(shown.map((n) => this.dataUrl(n.region!.image!)))).filter((x): x is string => !!x)
         const own = notesText(list, all, kindWord(doc.path))
         const attached = images.length ? ta(`附了 ${images.length} 张框选或画笔标注时的画面（按备注顺序）。`, `Attached ${plural(images.length, "picture")} of the view when an area was framed or drawn on (in note order).`) : ""
-        const text = [own, await this.contextNotes(doc, all), attached].filter(Boolean).join("\n\n")
+        const context = await this.contextNotes(doc, all, who)
+        const text = [own, context, this.notesElsewhereText(doc, who), attached].filter(Boolean).join("\n\n")
         return { ok: true, text, ...(images.length ? { images } : {}) }
       }
       case "resolve_note": {
@@ -796,7 +804,7 @@ export class Engine {
       const run = await executeTool(this.port(doc), eff, "set_params", own)
       if (run.tree !== eff) await this.adopt(doc, this.unshare(doc, run.tree), ctx.actor, { report: run.report })
       lines.push(run.output.text)
-    } else lines.push(treeText(doc.tree, doc.report!))
+    } else lines.push(this.treeOut(doc))
     const shadow = shadowed(doc.tree, doc.shared)
     if (shadow.length) lines.push(shadowWarning(shadow))
     const clash = sharedNameClash(doc.shared)
@@ -849,7 +857,7 @@ export class Engine {
       const summary = ta(`不再用共享参数文件 ${doc.tree.uses}（参数抄回零件里）`, `stopped using the shared parameter file ${doc.tree.uses} (parameters copied back into the part)`)
       await this.adopt(doc, { ...rest, params: kept, paramNotes: Object.keys(keptNotes).length ? keptNotes : undefined }, ctx.actor, { summary })
       const done = ta("已停用共享参数文件，共享参数的当前值抄回了零件自己的参数表。", "Stopped using the shared parameter file. The current values of the shared parameters were copied back into the part’s own parameter table.")
-      return { ok: this.allOk(doc), text: `${done}\n${treeText(doc.tree, doc.report!)}` }
+      return { ok: this.allOk(doc), text: `${done}\n${this.treeOut(doc)}` }
     }
     const file = input.file?.trim()
     if (!file) return fail(ta("file 写共享参数文件的路径，相对零件文件所在的文件夹，例如 pen.params.json", "file: the path of the shared parameter file, relative to the folder the part file is in, e.g. pen.params.json"))
@@ -881,7 +889,7 @@ export class Engine {
       `Now using the shared parameter file ${file} (${plural(count, "parameter")}). Other parts and assemblies that write the same uses (share_params) share these dimensions. Change them with set_params: it writes back to this file.`,
     )
     const clash = sharedNameClash(doc.shared)
-    return { ok: this.allOk(doc), text: `${using}${shadow.length ? `\n${shadowWarning(shadow)}` : ""}${clash ? `\n⚠ ${clash}` : ""}\n${treeText(doc.tree, doc.report!)}` }
+    return { ok: this.allOk(doc), text: `${using}${shadow.length ? `\n${shadowWarning(shadow)}` : ""}${clash ? `\n⚠ ${clash}` : ""}\n${this.treeOut(doc)}` }
   }
 
   /** A whole tree from the window (it shows shared parameters in the table): those go back to the shared file. */
@@ -989,7 +997,7 @@ export class Engine {
         )
       : ""
     const asmHint = isAssembly(path) && !doc.tree.features.length ? ta("\n这是空装配：用 component 放零件（file 写零件文件，rotate、at 摆位置）。", "\nThis is an empty assembly: place parts with component (file: the part file; rotate and at: where it goes).") : ""
-    return { ok: true, text: `${head}${ta(`。Turnery 窗口已切到这个${what}。`, `. The Turnery window now shows this ${what}.`)}${warn}${notes}${inCtx}${asmHint}\n${treeText(doc.tree, doc.report!)}` }
+    return { ok: true, text: `${head}${ta(`。Turnery 窗口已切到这个${what}。`, `. The Turnery window now shows this ${what}.`)}${warn}${notes}${inCtx}${asmHint}\n${this.treeOut(doc)}` }
   }
 
   private async listParts(): Promise<CommandResult> {
@@ -1536,7 +1544,7 @@ export class Engine {
     }
     await this.adopt(doc, entry.tree, ctx.actor, { summary, undoable: false })
     const note = kept.length ? ta(`\n⚠ ${kept.join("、")} 之后又被改过，没有${undo ? "改回去" : "重新写入"}。`, `\n⚠ ${kept.join(", ")} changed again after that: not ${undo ? "changed back" : "written again"}.`) : ""
-    return { ok: true, text: `${ta(`已${undo ? "撤销" : "重做"}：${entry.summary}`, `${undo ? "Undid" : "Redid"}: ${entry.summary}`)}${note}\n${treeText(doc.tree, doc.report!)}` }
+    return { ok: true, text: `${ta(`已${undo ? "撤销" : "重做"}：${entry.summary}`, `${undo ? "Undid" : "Redid"}: ${entry.summary}`)}${note}\n${this.treeOut(doc)}` }
   }
 
   /** Notes don't change the tree (no new version) but belong in the activity list: who wrote, handled or removed what. */
@@ -1577,22 +1585,83 @@ export class Engine {
    * Editing a part inside its assembly: the assembly's notes on this part (by the names its components
    * give it there), which the person may have written while looking at the whole.
    */
-  private async contextNotes(doc: Doc, all: boolean) {
+  private async contextNotes(doc: Doc, all: boolean, reader: Reader | null = null) {
     const asm = doc.context
     if (!asm) return ""
     const parsed = parseTree((await this.opts.files.read(asm)) ?? "")
     if (!parsed.ok) return ""
-    const names = parsed.tree.features.flatMap((f) => (f.op === "component" && f.file && this.partKey(besides(asm, f.file)) === doc.path ? [componentName(f)] : []))
-    if (!names.length) return ""
-    const mine = (n: string) => names.some((b) => n === b || n.startsWith(`${b}#`) || n.startsWith(`${b}/`))
+    const about = this.aboutPart(parsed.tree, asm, doc)
+    if (!about) return ""
     const file = this.docs.get(asm)?.notes ?? parseNotes(await this.opts.files.read(notesPath(asm)))
-    const list = file.notes.filter((n) => (all || n.status === "open") && ((n.part && mine(n.part)) || n.parts?.some(mine)))
+    const list = file.notes.filter((n) => (all || n.status === "open") && about(n))
     if (!list.length) return ""
+    // Read here: not news on the next call either.
+    const open = this.docs.get(asm)
+    if (open) this.toldOf([{ doc: open, notes: list }], reader)
     const head = ta(
       `装配「${partName(asm)}」里关于这个零件的 ${list.length} 条备注（记在装配上：处理完用 open_part 打开装配再 resolve_note；位置是装配里的坐标）：`,
       `${plural(list.length, "note")} about this part in the assembly “${partName(asm)}” (kept on the assembly: when done, open the assembly with open_part, then resolve_note; positions are in the assembly’s coordinates):`,
     )
     return `${head}\n\n${notesText(list, true, ta("装配", "assembly"))}`
+  }
+
+  /** Whether an assembly's note is about the part `doc`, by the names the assembly's components give it (none: null). */
+  private aboutPart(asmTree: Tree, asm: string, doc: Doc) {
+    const names = asmTree.features.flatMap((f) => (f.op === "component" && f.file && this.partKey(besides(asm, f.file)) === doc.path ? [componentName(f)] : []))
+    if (!names.length) return null
+    const mine = (n: string) => names.some((b) => n === b || n.startsWith(`${b}#`) || n.startsWith(`${b}/`))
+    return (n: PartNote) => Boolean((n.part && mine(n.part)) || n.parts?.some(mine))
+  }
+
+  /**
+   * Open notes on the project's other open files: the agent works on one file at a time, and a note
+   * left on another part would go unseen. With `fresh`, only the ones this reader hasn't been told of;
+   * without, the assembly the part is edited in leaves out its notes on this part (get_notes lists those).
+   */
+  private notesElsewhere(doc: Doc, reader: Reader | null, fresh = false) {
+    const root = this.project?.root
+    const out: { doc: Doc; notes: PartNote[] }[] = []
+    for (const d of this.docs.values()) {
+      if (d === doc || (root && !inside(root, d.path))) continue
+      const seen = reader ? d.seen[reader].note : 0
+      const listed = !fresh && d.path === doc.context ? this.aboutPart(d.tree, d.path, doc) : null
+      const notes = d.notes.notes.filter((n) => n.status === "open" && (!fresh || n.n > seen) && !listed?.(n))
+      if (notes.length) out.push({ doc: d, notes })
+    }
+    return out
+  }
+
+  /** The reader has now been told of these notes: the per-call notice doesn't repeat them. */
+  private toldOf(list: { doc: Doc; notes: PartNote[] }[], reader: Reader | null) {
+    if (!reader) return
+    for (const { doc, notes } of list) doc.seen[reader] = { ...doc.seen[reader], note: Math.max(doc.seen[reader].note, ...notes.map((n) => n.n)) }
+  }
+
+  /** For get_notes: which other files still have open notes, and how to read them (full paths: open_part takes them as they are). */
+  private notesElsewhereText(doc: Doc, reader: Reader | null) {
+    const list = this.notesElsewhere(doc, reader)
+    if (!list.length) return ""
+    this.toldOf(list, reader)
+    const items = list.map(({ doc: d, notes }) => ta(`${d.path}（${notes.length} 条：${notes.map((n) => `${n.id}「${clip(n.text)}」`).join("、")}）`, `${d.path} (${notes.map((n) => `${n.id} “${clip(n.text)}”`).join(", ")})`))
+    return ta(
+      `别的文件上还有未处理的备注：${items.join("；")}。用 open_part 打开那个文件，再用 get_notes 读详情。`,
+      `Other files have open notes: ${items.join("; ")}. Open that file with open_part, then read the details with get_notes.`,
+    )
+  }
+
+  /**
+   * For any call: notes on other files this reader hasn't heard of. Not "new": a file opened in the
+   * window may bring notes written long ago. Marked as told by the caller once the call went through.
+   */
+  private newNotesElsewhere(doc: Doc, reader: Reader) {
+    const list = this.notesElsewhere(doc, reader, true)
+    if (!list.length) return null
+    const items = list.map(({ doc: d, notes }) => ta(`${d.path} 上的 ${notes.map((n) => `${n.id}「${clip(n.text)}」`).join("、")}`, `${notes.map((n) => `${n.id} “${clip(n.text)}”`).join(", ")} on ${d.path}`))
+    const text = ta(
+      `◆ 别的文件上有你还没看过的备注：${items.join("；")}。用 open_part 打开那个文件，再用 get_notes 读详情。`,
+      `◆ Other files have notes you haven’t seen: ${items.join("; ")}. Open that file with open_part, then read the details with get_notes.`,
+    )
+    return { text, list }
   }
 
   /** Where a note's picture is, as the agent can open it. */
@@ -1905,6 +1974,17 @@ export class Engine {
     return effectiveTree(tree, doc.shared)
   }
 
+  /** The shared parameter file a part uses, as the tree text lists it (none, or one that failed to load: nothing). */
+  private sharedOf(doc: Doc) {
+    const sh = doc.shared
+    return sh && !sh.error ? { file: sh.file, params: sh.params } : undefined
+  }
+
+  /** The tree and each step's result, the way most commands end their reply. */
+  private treeOut(doc: Doc) {
+    return treeText(doc.tree, doc.report!, this.sharedOf(doc))
+  }
+
   /** The tree the window shows: shared parameters in the table, their notes saying where they come from. */
   private windowTree(doc: Doc): Tree {
     const sh = doc.shared
@@ -2093,9 +2173,10 @@ export class Engine {
     const open = doc.notes.notes.filter((n) => n.status === "open")
     const lines = [ta(`${isAssembly(doc.path) ? "装配" : "零件"}：${doc.path}（第 ${doc.rev} 版）`, `${isAssembly(doc.path) ? "Assembly" : "Part"}: ${doc.path} (version ${doc.rev})`)]
     if (doc.error) lines.push(`⚠ ${doc.error}`)
+    // A shared file that loads and has values is named on the parameters line below.
     if (doc.tree.uses) {
-      const names = Object.keys(doc.shared?.params ?? {})
-      lines.push(doc.shared?.error ? `⚠ ${doc.shared.error}` : ta(`共享参数文件：${doc.tree.uses}（${names.join("、") || "空"}）`, `Shared parameter file: ${doc.tree.uses} (${names.join(", ") || "empty"})`))
+      if (doc.shared?.error) lines.push(`⚠ ${doc.shared.error}`)
+      else if (!Object.keys(doc.shared?.params ?? {}).length) lines.push(ta(`共享参数文件：${doc.tree.uses}（空）`, `Shared parameter file: ${doc.tree.uses} (empty)`))
     }
     const shadow = shadowed(doc.tree, doc.shared)
     if (shadow.length) lines.push(shadowWarning(shadow))
@@ -2110,7 +2191,7 @@ export class Engine {
       lines.push(ta(`零件：${sized.map((p) => `${p.name}（${p.size}）`).join("、")}`, `Parts: ${sized.map((p) => `${p.name} (${p.size})`).join(", ")}`))
     }
     if (report.body) lines.push(await this.looksText(doc))
-    lines.push(treeText(this.effective(doc, doc.tree), report))
+    lines.push(treeText(doc.tree, report, this.sharedOf(doc)))
     lines.push(
       open.length
         ? ta(`未处理的备注 ${open.length} 条：${open.map((n) => `${n.id}「${clip(n.text)}」`).join("、")}（get_notes 看详情）`, `${plural(open.length, "open note")}: ${open.map((n) => `${n.id} “${clip(n.text)}”`).join(", ")} (get_notes for details)`)
@@ -2248,8 +2329,8 @@ export class Engine {
       )
     }
     if (whole) {
-      // Pulled apart, the whole picture frames the parts where they are drawn.
-      const apart = explode ? drawnBox(display, { explode, hidden: new Set((display.parts ?? []).flatMap((p, k) => (hide.includes(p.name) ? [k] : []))) }) : null
+      // The whole picture frames the parts that are drawn, where they are drawn: pulled apart, without hidden ones.
+      const apart = display.parts?.length ? drawnBox(display, { explode, hidden: new Set(display.parts.flatMap((p, k) => (hide.includes(p.name) ? [k] : []))) }) : null
       const drawn: Box = apart ? [apart.min.toArray(), apart.max.toArray()] : whole
       const scales = [...new Set(shots.map((s) => s.box ?? null))].map((b) => {
         const scale = scaleText(mmPerPixel(b ?? drawn, H, b ? FOCUS_PADDING : LOOK_PADDING))

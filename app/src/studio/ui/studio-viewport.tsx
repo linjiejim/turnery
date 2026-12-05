@@ -1292,7 +1292,7 @@ function AnnotationCard({
           {draft.where} · {draft.facts}
         </div>
         <Textarea
-          className="mt-3 resize-none"
+          className="mt-3 max-h-48 resize-none overflow-y-auto"
           rows={3}
           value={note}
           placeholder={draft.kind === "face" ? t("这里想怎么改？例如：开一个 ⌀8 的通孔", "What should change here? e.g. a ⌀8 through hole") : t("这条边想怎么改？例如：倒 R3 圆角", "What should change on this edge? e.g. an R3 fillet")}
