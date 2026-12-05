@@ -152,3 +152,20 @@ export function withDuration<C extends { type: string }>(chunk: C, durationMs: n
   const meta = (chunk as { messageMetadata?: unknown }).messageMetadata
   return { ...chunk, messageMetadata: { ...(meta && typeof meta === "object" ? meta : {}), durationMs } }
 }
+
+/**
+ * What the strip over the input sends when the person asks the agent to deal with their open notes:
+ * each note's id and words (the agent answers with resolve_note by id), and the file they're on.
+ */
+export function notesRequest(notes: { id: string; text: string }[], file: string) {
+  const clip = (s: string) => {
+    const one = s.replace(/\s+/g, " ").trim()
+    return one.length > 60 ? `${one.slice(0, 59)}…` : one
+  }
+  const zh = notes.map((n) => `${n.id}「${clip(n.text) || "只标了位置"}」`).join("、")
+  const en = notes.map((n) => `${n.id} “${clip(n.text) || "location only"}”`).join(", ")
+  return t(
+    `按「${file}」上未处理的 ${notes.length} 条备注改：${zh}。先用 get_notes 看位置和详情，改完逐条回复并标为已处理。`,
+    `Work through the ${notes.length === 1 ? "open note" : `${notes.length} open notes`} on “${file}”: ${en}. Read where they are with get_notes first, then reply to each and mark it resolved.`,
+  )
+}

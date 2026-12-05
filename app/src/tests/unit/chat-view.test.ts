@@ -1,7 +1,7 @@
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 import type { UIMessage } from "ai"
-import { answerBlocks, conversationImages, durationWords, tokenCount, toolSummary, usageWords, withDuration } from "@/desktop/chat-view"
+import { answerBlocks, conversationImages, durationWords, notesRequest, tokenCount, toolSummary, usageWords, withDuration } from "@/desktop/chat-view"
 import { codeFile, localFile } from "@/lib/file-links"
 import { turnUsage } from "@/desktop/core/acp-stream"
 import { revealTarget } from "@/desktop/core/reveal"
@@ -193,5 +193,16 @@ describe("showing a linked file in its folder", () => {
     expect(revealTarget("/Volumes/gone/x.3mf", at)).toBeNull()
     expect(revealTarget("bed.3mf", { ...at, root: null })).toBeNull()
     expect(revealTarget("  ", at)).toBeNull()
+  })
+})
+
+describe("sending the open notes to the agent", () => {
+  it("names the file and each note by id, one line per note's words", () => {
+    const text = notesRequest([{ id: "n1", text: "壁厚改成 3" }, { id: "n4", text: "  这里\n加圆角  " }, { id: "n5", text: "" }], "盒子")
+    expect(text).toBe("按「盒子」上未处理的 3 条备注改：n1「壁厚改成 3」、n4「这里 加圆角」、n5「只标了位置」。先用 get_notes 看位置和详情，改完逐条回复并标为已处理。")
+  })
+  it("cuts a long note short: the agent reads the whole one with get_notes", () => {
+    const text = notesRequest([{ id: "n2", text: "长".repeat(100) }], "盒子")
+    expect(text).toContain(`n2「${"长".repeat(59)}…」`)
   })
 })
