@@ -4,6 +4,12 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.21.1 · 2026-12-05
+
+### New
+
+- **Ten more templates.** A grid storage bin (Gridfinity-compatible), a spur gear pair, a phone stand, a fan guard, a barbed hose reducer, a 608 bearing block, a pegboard hook, a 2020 extrusion corner bracket, a snap-lid box and a name tag / key fob. “See all” on the welcome page says what each one is; open one and change its parameters. Each comes with checks for its dimensions and for printing, and says which way up it prints without supports.
+
 ## 0.21.0 · 2026-12-05
 
 ### New
