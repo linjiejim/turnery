@@ -22,7 +22,7 @@ import { readTreeFile } from "@/studio/import"
 import { PANEL_DEFAULT, PANEL_MIN, usePanelWidth } from "@/studio/ui/panel-width"
 import { AddFileMenu, NameDialog, NewProjectDialog, PickFileDialog, ProjectMenu, type ProjectActions } from "@/studio/ui/project-ui"
 import { CodePanel, ParamsPanel } from "@/studio/ui/side-panels"
-import type { Hover } from "@/studio/scene"
+import type { Hover, PartsView } from "@/studio/scene"
 import { STARTERS } from "@/studio/starters"
 import { StudioViewport, type ViewCamera } from "@/studio/ui/studio-viewport"
 import { ConnectorOverlay } from "@/studio/ui/connector-overlay"
@@ -30,6 +30,7 @@ import { DesktopBanner } from "@/studio/ui/desktop-banner"
 import { DrawingSheet } from "@/studio/ui/drawing-sheet"
 import { useReselect } from "@/studio/use-reselect"
 import { TreeOverlay, type TimelineControl } from "@/studio/ui/tree-overlay"
+import { AssemblyTimeline } from "@/studio/ui/assembly-timeline"
 import { useAnnotations } from "@/studio/use-annotations"
 import { useOtherTab, useWebHost, useWebStudio } from "@/studio/web-host/use-web-host"
 import { useWebStructure } from "@/studio/web-host/use-web-structure"
@@ -68,6 +69,8 @@ function Workbench({ host }: { host: WebHost }) {
   // Nothing to send notes to on the site: these only light up what a step or a check points at.
   const annotations = useAnnotations(studio)
   const [treeHover, setTreeHover] = React.useState<Hover | null>(null)
+  /** An assembly step shown on its timeline: its view, over the person's own (which comes back after). */
+  const [stage, setStage] = React.useState<PartsView | null>(null)
   const [stepSlot, setStepSlot] = React.useState<HTMLDivElement | null>(null)
   const reselect = useReselect(studio)
   /** 「工程图」: the drawing sheet over the 3D view; the side panel stays, so parameters can be changed while looking at it. */
@@ -495,8 +498,8 @@ function Workbench({ host }: { host: WebHost }) {
                 annotation={false}
                 busy={busy}
                 reselect={reselect}
-                parts={s.partsView}
-                onParts={s.setPartsView}
+                parts={stage ?? s.partsView}
+                onParts={stage ? undefined : s.setPartsView}
                 onPointFeature={s.pointFeature}
                 onSelectFeature={s.selectFeature}
                 selectedParts={s.selectedParts}
@@ -523,6 +526,7 @@ function Workbench({ host }: { host: WebHost }) {
                 detailsIn={stepSlot}
                 control={timeline}
               />
+              {assembly && doc && <AssemblyTimeline key={doc.path} studio={studio} onHover={setTreeHover} onView={setStage} busy={busy} />}
             </>
           ) : (
             <StateView

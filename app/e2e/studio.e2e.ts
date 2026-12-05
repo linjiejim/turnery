@@ -585,6 +585,14 @@ test.describe("工作台 · 项目和装配", () => {
     await expect(structure.getByText("cube")).toBeVisible({ timeout: 60_000 })
     await expectRendered(page.locator("canvas").first(), "/studio assembly")
 
+    // The assembly's timeline: its parts in the order they go in; a step shown says what goes in and where.
+    const steps = page.getByRole("navigation", { name: "装配步骤" })
+    await expect(steps.getByText("装配 2 步")).toBeVisible({ timeout: 60_000 })
+    await steps.getByRole("button", { name: /^第 2 步：cube/ }).click()
+    await expect(steps.getByRole("status")).toContainText("第 2 / 2 步 · 外购件")
+    await steps.getByRole("button", { name: "回到完整装配" }).click()
+    await expect(steps.getByRole("status")).toHaveCount(0)
+
     // The parts list of the assembly, downloaded.
     await page.getByRole("button", { name: "导出", exact: true }).click()
     const download = page.waitForEvent("download")

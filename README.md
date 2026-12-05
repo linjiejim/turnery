@@ -41,7 +41,7 @@ With Claude Code or Codex connected, Turnery calls no model and needs no API key
 
 ## Where it stands
 
-Moving fast. It handles parts and multi-part assemblies with shared parameters, standard fasteners, threads, STEP import, drawings and a timeline that replays the model. Not yet: Windows and Linux builds, a sketch constraint solver, motion in assemblies.
+Moving fast. It handles parts and multi-part assemblies with shared parameters, standard fasteners, threads, STEP import, drawings, a timeline that replays the model, and one that puts an assembly together step by step. Not yet: Windows and Linux builds, a sketch constraint solver, motion in assemblies.
 
 More: [how it works and why](docs/how-it-works.en.md) · [what is in the course](docs/course.en.md) · [every tool](desktop/README.md)
 
