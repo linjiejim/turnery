@@ -13,6 +13,7 @@ import { DrawingSheet } from "@/studio/ui/drawing-sheet"
 import { DESKTOP_WORDS, WordsContext } from "@/studio/ui/host-words"
 import { StudioViewport, type ViewCamera } from "@/studio/ui/studio-viewport"
 import { TreeOverlay } from "@/studio/ui/tree-overlay"
+import { AssemblyTimeline } from "@/studio/ui/assembly-timeline"
 import { useReselect } from "@/studio/use-reselect"
 import { turnery } from "./bridge"
 import type { DocState, PickRequest, ShowRequest, Snapshot } from "./core/protocol"
@@ -52,6 +53,8 @@ export function DesktopApp() {
   const notes = useDesktopNotes(studio, doc, pick)
   const reselect = useReselect(studio)
   const [partsView, setPartsView] = React.useState<PartsView>(NO_PARTS_VIEW)
+  /** An assembly step shown on its timeline: its view, over the person's own (which comes back after). */
+  const [stage, setStage] = React.useState<PartsView | null>(null)
   const [treeHover, setTreeHover] = React.useState<Hover | null>(null)
   const [stepSlot, setStepSlot] = React.useState<HTMLDivElement | null>(null)
   const [setupOpen, setSetupOpen] = React.useState(false)
@@ -379,8 +382,8 @@ export function DesktopApp() {
                 busy: t("模型还在加载，完成后即可选面和标注", "The model is still loading. You can pick faces and add notes once it’s done."),
               }}
               reselect={reselect}
-              parts={partsView}
-              onParts={setPartsView}
+              parts={stage ?? partsView}
+              onParts={stage ? undefined : setPartsView}
               selectionActions={selectionActions}
               sketch={sketchHost}
               onNoteSelection={() => noteOnParts(selectedNames)}
@@ -410,6 +413,7 @@ export function DesktopApp() {
               onDetails={onDetails}
               detailsIn={stepSlot}
             />
+            {assembly && <AssemblyTimeline key={doc.path} studio={studio} onHover={setTreeHover} onView={setStage} busy={Boolean(loading)} />}
             {sheet && (
               <div className="absolute inset-0 z-(--z-bench-cover) bg-background">
                 <DrawingSheet studio={studio} title={doc.name} />

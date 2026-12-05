@@ -391,7 +391,23 @@ export type DisplayData = {
    * `whole`: the part file's instance this piece belongs to (「外壳/上盖」→「外壳」, 「风扇组/风筒/前半」→
    * 「风扇组/风筒」), when the part was split into several: what a click in the view selects.
    */
-  parts?: { name: string; explode: V3; center: V3; hidden?: boolean; look?: Look; component?: string; sub?: string; whole?: string; here?: Appearance; under?: Look }[]
+  parts?: {
+    name: string
+    explode: V3
+    center: V3
+    hidden?: boolean
+    look?: Look
+    component?: string
+    sub?: string
+    whole?: string
+    here?: Appearance
+    under?: Look
+    /** In an assembly: which copy of its component (0 for the first; a mate onto 4 holes places 4). */
+    copy?: number
+    /** The way it comes out, from its mates or a written `explode` (signed); `axis`: a coaxial mate's, either way. */
+    exit?: V3
+    axis?: V3
+  }[]
   /** The whole body's look when it isn't split into parts. */
   look?: Look
   /** Reference bodies (`import`, desktop app): drawn see-through, not part of the model. */
@@ -945,12 +961,18 @@ export class Kernel {
           // The innermost file is the part itself: what it names inside (a split piece) comes off the end.
           const piece = p.trail?.at(-1)?.sub
           const whole = piece && p.name.endsWith(`/${piece}`) ? p.name.slice(0, -piece.length - 1) : undefined
+          // Which copy of its component it is, and the way its mates (or a written `explode`) say it
+          // comes out: the assembly timeline flies it in along that way (assembly-steps.ts).
+          const hint = p.explodeHint
+          const copy = hint?.group ? Number(hint.group.slice(hint.group.lastIndexOf("#") + 1)) : undefined
           return {
             name: p.name,
             explode: exploded[k],
             center: mul(add(a, b), 0.5),
             hidden: p.hidden,
             look: this.lookOf(p),
+            ...(copy !== undefined && Number.isFinite(copy) ? { copy } : {}),
+            ...(hint?.dir ? { exit: hint.dir } : hint?.axis ? { axis: hint.axis } : {}),
             ...(where ? { component: where.component, ...(where.sub ? { sub: where.sub } : {}), ...(whole ? { whole } : {}), ...this.layersOf(p) } : {}),
           }
         })
