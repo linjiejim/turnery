@@ -149,6 +149,17 @@ describe("notes about more than a spot", () => {
     expect(notes).toMatch(/别的文件上还有未处理的备注：\/work\/box\.turnery-asm\.json（1 条：n2「整体再矮一点」）/)
   })
 
+  it("a note on this part read through its assembly in get_notes isn't announced again on the next call", async () => {
+    const { engine, user } = await workspace()
+    const asm = "/work/box.turnery-asm.json"
+    await engine.run("open_part", { path: "box.turnery-asm.json" }, AGENT)
+    await engine.run("open_part", { path: "parts/block.turnery.json", context: "box.turnery-asm.json" }, AGENT)
+    expect((await user("add_note", { text: "底座这块加厚", parts: ["block"], part: "block", point: [0, 0, 5] }, asm)).ok).toBe(true)
+    // First thing: get_notes, which shows it with the assembly's notes on this part.
+    expect((await engine.run("get_notes", {}, AGENT)).text).toMatch(/底座这块加厚/)
+    expect((await engine.run("get_state", {}, AGENT)).text).not.toMatch(/还没看过的备注/)
+  })
+
   it("moves an assembly's pictures with it when it is renamed", async () => {
     const { engine, user, disk } = await workspace()
     const asm = "/work/box.turnery-asm.json"

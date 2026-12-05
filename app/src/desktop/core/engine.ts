@@ -684,7 +684,8 @@ export class Engine {
         const images = (await Promise.all(shown.map((n) => this.dataUrl(n.region!.image!)))).filter((x): x is string => !!x)
         const own = notesText(list, all, kindWord(doc.path))
         const attached = images.length ? ta(`附了 ${images.length} 张框选或画笔标注时的画面（按备注顺序）。`, `Attached ${plural(images.length, "picture")} of the view when an area was framed or drawn on (in note order).`) : ""
-        const text = [own, await this.contextNotes(doc, all), this.notesElsewhereText(doc, who), attached].filter(Boolean).join("\n\n")
+        const context = await this.contextNotes(doc, all, who)
+        const text = [own, context, this.notesElsewhereText(doc, who), attached].filter(Boolean).join("\n\n")
         return { ok: true, text, ...(images.length ? { images } : {}) }
       }
       case "resolve_note": {
@@ -1584,7 +1585,7 @@ export class Engine {
    * Editing a part inside its assembly: the assembly's notes on this part (by the names its components
    * give it there), which the person may have written while looking at the whole.
    */
-  private async contextNotes(doc: Doc, all: boolean) {
+  private async contextNotes(doc: Doc, all: boolean, reader: Reader | null = null) {
     const asm = doc.context
     if (!asm) return ""
     const parsed = parseTree((await this.opts.files.read(asm)) ?? "")
@@ -1594,6 +1595,9 @@ export class Engine {
     const file = this.docs.get(asm)?.notes ?? parseNotes(await this.opts.files.read(notesPath(asm)))
     const list = file.notes.filter((n) => (all || n.status === "open") && about(n))
     if (!list.length) return ""
+    // Read here: not news on the next call either.
+    const open = this.docs.get(asm)
+    if (open) this.toldOf([{ doc: open, notes: list }], reader)
     const head = ta(
       `装配「${partName(asm)}」里关于这个零件的 ${list.length} 条备注（记在装配上：处理完用 open_part 打开装配再 resolve_note；位置是装配里的坐标）：`,
       `${plural(list.length, "note")} about this part in the assembly “${partName(asm)}” (kept on the assembly: when done, open the assembly with open_part, then resolve_note; positions are in the assembly’s coordinates):`,
