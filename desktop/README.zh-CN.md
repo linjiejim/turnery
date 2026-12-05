@@ -57,7 +57,7 @@ npm start          # 打开 Turnery
 遇到安全漏洞或者会弄坏文件的 bug（不是为了新功能），一个 release 可以要求所有更旧的 App 先更新才能再用。从哪个版本算起写在 [`update-policy.json`](update-policy.json)：
 
 ```json
-{ "minimum": "0.21.0", "why": { "zh": "0.20.x 保存装配时可能把共用参数写坏。", "en": "0.20.x can damage shared parameters when it saves an assembly." } }
+{ "minimum": "1.4.0", "why": { "zh": "1.3.x 保存装配时可能把共用参数写坏。", "en": "1.3.x can damage shared parameters when it saves an assembly." } }
 ```
 
 - `minimum` 为 `0.0.0` 表示不要求。其他值不能高于这次发布的版本（否则 `release.mjs` 停下，`npm test` 也会拿提交的文件和 `package.json` 对一遍），`why` 中英文都要写：窗口里会显示它。

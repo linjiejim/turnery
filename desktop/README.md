@@ -57,7 +57,7 @@ Once installed, Turnery updates itself: it checks 15 seconds after launch and th
 For a security hole or a bug that damages files (not for new features), a release can require every older copy to update before it is used again. [`update-policy.json`](update-policy.json) says from which version:
 
 ```json
-{ "minimum": "0.21.0", "why": { "zh": "0.20.x 保存装配时可能把共用参数写坏。", "en": "0.20.x can damage shared parameters when it saves an assembly." } }
+{ "minimum": "1.4.0", "why": { "zh": "1.3.x 保存装配时可能把共用参数写坏。", "en": "1.3.x can damage shared parameters when it saves an assembly." } }
 ```
 
 - `minimum` `0.0.0` requires nothing. Any other value must be at or below the version being released (`release.mjs` stops otherwise, and `npm test` checks the committed file against `package.json`), and `why` needs both languages: the window shows it.
