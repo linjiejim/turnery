@@ -154,7 +154,7 @@ export function SketchLayer({
             <div className="text-body font-medium">{shape === "box" ? t("框选的区域", "Boxed area") : t("画笔圈出的地方", "Drawn area")}</div>
             <div className="mt-0.5 text-small text-muted-foreground">{covered}</div>
             <Textarea
-              className="mt-3 resize-none"
+              className="mt-3 max-h-48 resize-none overflow-y-auto"
               rows={3}
               autoFocus
               maxLength={600}

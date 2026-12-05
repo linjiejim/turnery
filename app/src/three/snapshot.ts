@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
-import { frameCamera } from "./framing"
+import { frameCamera, visibleBox } from "./framing"
 import { MaterialKit } from "./materials"
 import { readSceneTokens } from "./tokens"
 import { disposeObject } from "./viewer"
@@ -54,7 +54,9 @@ export class Snapshotter {
     this.holder.add(object)
     // The clipping planes go around the whole object even when `box` frames only part of it:
     // the rest is still in the picture, in front of and behind the part.
-    const own = new THREE.Box3().setFromObject(object)
+    // Only what is shown: a hidden part doesn't widen the picture (nothing shown: the whole object).
+    const shown = visibleBox(object)
+    const own = shown.isEmpty() ? new THREE.Box3().setFromObject(object) : shown
     frameCamera(this.camera, opts.box ?? own, opts.dir ?? new THREE.Vector3(1, -1.1, 0.85), opts.padding ?? 1.15, own)
     this.renderer.render(this.scene, this.camera)
     this.holder.remove(object)

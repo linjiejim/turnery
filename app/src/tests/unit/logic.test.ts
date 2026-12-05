@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import * as THREE from "three"
-import { clipRange, frameCamera } from "@/three/framing"
+import { clipRange, frameCamera, visibleBox } from "@/three/framing"
 import { filletCorner, intersect, offsetLine, type V2 } from "@/three/geom"
 import { variantKey, type BakedParam } from "@/three/baked"
 
@@ -99,6 +99,47 @@ describe("frameCamera", () => {
     expect(c.far).toBeGreaterThan(Math.max(...depths))
     // The camera sits inside the model's bounds here: the near plane stays close to it.
     expect(c.near).toBeLessThan(1)
+  })
+})
+
+describe("visibleBox", () => {
+  const cube = (x: number) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10))
+    m.position.set(x, 0, 0)
+    return m
+  }
+
+  it("frames only what is shown: a hidden part doesn't widen the picture", () => {
+    const group = new THREE.Group()
+    const far = cube(500)
+    group.add(cube(0), far)
+    far.visible = false
+    const box = visibleBox(group)
+    expect(box.min.x).toBeCloseTo(-5)
+    expect(box.max.x).toBeCloseTo(5)
+    // three.js's own bounds count the hidden part as well.
+    expect(new THREE.Box3().setFromObject(group).max.x).toBeCloseTo(505)
+  })
+
+  it("skips what sits inside a hidden group, and follows where things are moved", () => {
+    const group = new THREE.Group()
+    const hidden = new THREE.Group()
+    hidden.visible = false
+    hidden.add(cube(-300))
+    const shown = new THREE.Group()
+    shown.position.set(0, 0, 100)
+    shown.add(cube(20))
+    group.add(hidden, shown)
+    const box = visibleBox(group)
+    expect([box.min.x, box.max.x, box.min.z, box.max.z].map((v) => Math.round(v))).toEqual([15, 25, 95, 105])
+  })
+
+  it("is empty when nothing is shown", () => {
+    const group = new THREE.Group()
+    const c = cube(0)
+    c.visible = false
+    group.add(c)
+    expect(visibleBox(group).isEmpty()).toBe(true)
   })
 })
 

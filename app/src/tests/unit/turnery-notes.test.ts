@@ -100,6 +100,31 @@ describe("notes about more than a spot", () => {
     expect(text).not.toMatch(/别的零件/)
   })
 
+  it("tells the agent about a note left on another file, once, and get_notes points to it", async () => {
+    const { engine, user } = await workspace()
+    const block = "/work/parts/block.turnery.json"
+    // The agent worked on the part, then moved on to the assembly; the part stays open in the window.
+    await engine.run("open_part", { path: "parts/block.turnery.json" }, AGENT)
+    await engine.run("open_part", { path: "box.turnery-asm.json" }, AGENT)
+    expect((await user("add_note", { text: "这一端开个挂绳孔" }, block)).ok).toBe(true)
+
+    const next = (await engine.run("get_state", {}, AGENT)).text
+    expect(next).toMatch(/◆ 用户在别的文件上留了新备注：parts\/block\.turnery\.json 上的 n1「这一端开个挂绳孔」。用 open_part 打开那个文件/)
+    // Said once.
+    expect((await engine.run("get_state", {}, AGENT)).text).not.toMatch(/别的文件上留了新备注/)
+
+    // get_notes on the assembly: nothing of its own, and where the open note is.
+    const notes = (await engine.run("get_notes", {}, AGENT)).text
+    expect(notes).toMatch(/没有未处理的备注。/)
+    expect(notes).toMatch(/别的文件上还有未处理的备注：parts\/block\.turnery\.json（1 条：n1「这一端开个挂绳孔」）/)
+
+    // Once it is handled there, the assembly's get_notes no longer points to it.
+    await engine.run("open_part", { path: "parts/block.turnery.json" }, AGENT)
+    expect((await engine.run("resolve_note", { id: "n1", reply: "开好了" }, AGENT)).ok).toBe(true)
+    await engine.run("open_part", { path: "box.turnery-asm.json" }, AGENT)
+    expect((await engine.run("get_notes", {}, AGENT)).text).not.toMatch(/别的文件/)
+  })
+
   it("moves an assembly's pictures with it when it is renamed", async () => {
     const { engine, user, disk } = await workspace()
     const asm = "/work/box.turnery-asm.json"
