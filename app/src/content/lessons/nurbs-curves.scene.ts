@@ -14,7 +14,7 @@ import { comb, dotMesh, dragHandle, onTop, poly, styleHandle, thin } from "./nur
  * point count; read the knots; drag Rhino-style edit points (Greville points) and watch several
  * control points move; then a rational quadratic whose middle weight makes an exact quarter circle.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from the
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from the
  * standard curve, the played moves (`liftTo`, `showDegree`, `countTo`, `pullTo`, `weightTo`) tween under
  * the step's `gen`, and what goes too far is drawn as a failure: one point moving the whole curve, a
  * degree too low to be smooth, too few points for the degree, an edit point pulled into ripples, a

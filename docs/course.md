@@ -34,9 +34,8 @@
 
 ## 网站的技术取舍
 
-- **拆解的几何离线烘焙。** 实测 replicad（OpenCascade 的 WebAssembly 版）压缩后约 4.8 MB（brotli），内存会涨到约 1 GB，随机参数下约 30% 的组合会失败（`docs/research/notes/kernel_spike.md`）。所以拆解模型用 build123d 写一份，离线把每个特征、每组沙盒参数都算好，网页只下载看到的那一份 GLB。
+- **拆解的几何离线烘焙。** 实测 replicad（OpenCascade 的 WebAssembly 版）压缩后约 4.8 MB（brotli），内存会涨到约 1 GB，随机参数下约 30% 的组合会失败（[`spikes/replicad-kernel/`](../spikes/replicad-kernel) 里的测量脚本）。所以拆解模型用 build123d 写一份，离线把每个特征、每组沙盒参数都算好，网页只下载看到的那一份 GLB。
 - **只有工作台在浏览器里跑内核。** 内核放在 Web Worker 里，只在 `/studio` 加载；在中国大陆、香港、澳门和台湾先从 npmmirror 下载，并和网站自带的那份核对哈希（`docs/deploy.md`）。网站没有后端，是托管在 GitHub Pages 上的纯静态站。
 - **课程里的示意几何是程序化的。** 拉伸、旋转、圆角这些演示用 three.js 直接生成，参数一拖就变；草图约束课用 FreeCAD 的求解器 planegcs（WebAssembly）。
 - **设计系统** 基于 [jim-uiux](https://design.linjiejim.com)，强调色「工程蓝」，亮暗两套。
 
-当前进度、验证结果和已知局限见 [`docs/report.md`](report.md)。

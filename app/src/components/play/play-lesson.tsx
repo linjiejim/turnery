@@ -30,7 +30,7 @@ type AnyCtx = StepCtx<any, LessonController<any>>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
- * A played lesson (docs/specs/2026-11-30-lesson-playback.md): the lesson's scene with a play bar
+ * A played lesson (docs/dev/lesson-authoring.md): the lesson's scene with a play bar
  * over its bottom edge and the step's words as subtitles above it; beside it the step's parameters
  * (always there; touching them pauses), the knowledge behind it and, while paused, what to try. Each
  * step enters at its start and acts out its change; the last segment is the idea card, which ends the

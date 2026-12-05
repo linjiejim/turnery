@@ -15,7 +15,7 @@ import { CMF, Studio, type Softbox } from "./materials-finishes.studio"
  * focal length moves the camera too (a dolly zoom), so the product stays the same size and only
  * the perspective changes.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, the demo moves (`lampTo`, `envTo`, `focalTo`) are tweens tagged by what they turn, and one
  * from an earlier step (an older `gen`) never writes into this one; the learner's own setters and
  * drags stop the demo of the same quantity. Turned too far, the scene says so: a key beside the

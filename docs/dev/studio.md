@@ -2,7 +2,7 @@
 
 网页工作台在浏览器里手动建参数化零件：回滚、改参数、导出，课程的练习也在这里做。想让 agent 来建，用桌面版，它的窗口用的是同一套组件。网站没有后端，是纯静态站。
 
-方案见 `docs/specs/2026-11-05-ai-modeling.md`（最早的 AI 建模）和 `docs/specs/2026-11-22-web-without-chat.md`（网页去掉对话和分享，补上手动建特征）。这里讲代码怎么组织、怎么在本地跑、怎么评测。
+这里讲代码怎么组织、怎么在本地跑、怎么评测。
 
 ## 结构
 
@@ -134,7 +134,7 @@ npm run dev                       # 网站，http://localhost:5287
 
 ## 在模型上标注
 
-方案见 `docs/specs/2026-11-06-studio-annotations.md`。标注只在桌面版里有，标出来的东西变成给 agent 的备注；网页上没有标注（去掉对话以后没有可以发给的对象），单击就是查看与选择。
+标注只在桌面版里有，标出来的东西变成给 agent 的备注；网页上没有标注（去掉对话以后没有可以发给的对象），单击就是查看与选择。
 
 1. **点选**：单击视口（按下到抬起的位移小于 5px）。`studio-viewport.tsx` 用射线找光标下的面，再在屏幕空间找 8px 内、没被挡住的边（触屏 14px）。
 2. **描述**：内核的 `pick` 用网格里每个面、每条边的 hash 找回那个面或那条边，返回这些信息：
@@ -173,7 +173,7 @@ npm run dev                       # 网站，http://localhost:5287
   - 参数页顶部的「要求核对」是实时的，有不满足的会自动展开，指向一行时模型上高亮量的面和边。
   - agent 最后一步时满足、之后被人自己改参数改到不满足的，标黄色「已偏离」，不算错（`Studio.checkBaseline`）；其余不满足的是红色，桌面版可以「给 agent 留备注」。
   - 评测输出里多了一列：模型列了几项核对、最后是否都满足、有没有先 ✗ 再修好（caught）。
-- **工程图**（桌面版底栏「3D｜工程图」，网页工具栏「工程图」，`kernel/drawing.ts`、`drawing-layout.ts`、`ui/drawing-sheet.tsx`，方案见 `docs/specs/2026-12-05-workbench-polish.md`）：
+- **工程图**（桌面版底栏「3D｜工程图」，网页工具栏「工程图」，`kernel/drawing.ts`、`drawing-layout.ts`、`ui/drawing-sheet.tsx`）：
   - 内核用 OpenCascade 的消隐（`makeProjectedEdges`）出主视图（从 −Y 看）、俯视图（从 +Z 看）、左视图（从 −X 看），边离散成线段；三角面多的大模型（装配）改用网格出图（`hlr.ts`）。和看得见的线重合的虚线去掉；圆柱面画中心线（正对时十字，侧看时轴线）。
   - 一次只算一个视图（`DrawingJob`），页面一个个要，工具栏显示进度；算过的视图留着，切轴测图、翻回看过的页不再重算。
   - 尺寸用尺寸模型（`dims.ts`），每个尺寸放进最能看清它的那个视图，同样的字只标一次；总长、总宽、总高在画出来的视图上量，已有同值尺寸时不重复。
@@ -193,7 +193,7 @@ npm run dev                       # 网站，http://localhost:5287
 
 ## 手动建特征
 
-方案见 `docs/specs/2026-11-22-web-without-chat.md`。网页和桌面版共用：时间线最后的「＋」（`tree-overlay.tsx` 的 `NewStepMenu`）和步骤面板的「编辑」打开同一张表单（`ui/feature-form.tsx`），放在步骤详情的位置。
+网页和桌面版共用：时间线最后的「＋」（`tree-overlay.tsx` 的 `NewStepMenu`）和步骤面板的「编辑」打开同一张表单（`ui/feature-form.tsx`），放在步骤详情的位置。
 
 - **管哪些特征**：草图、拉伸（含「拉伸切除」）、旋转、放样、孔、圆角、倒角、抽壳、拔模、线性阵列、圆周阵列、镜像（`FORM_OPS`）。每种表单改哪些字段写在 `FORM_FIELDS`、`PLANE_FIELDS`、`SHAPE_FIELDS`；特征上别的字段（agent 写的 `until`、`thin`、圆弧折线……）原样保留，表单上写一句「原样保留」。扫掠、筋、螺纹、拆件、导入、装配零件没有表单，照常能改尺寸。`feature-forms.test.ts` 检查每道练习的参考答案都能用表单写出来。
 - **插在哪**：时间线回滚到某一步（或打开着某一步）时插在它后面，否则在最后；具体位置沿用 `applyEdit` 的规则（排在用到的特征后面、文字特征前面）。插在中间时视图回滚到新的这一步。
@@ -207,7 +207,7 @@ npm run dev                       # 网站，http://localhost:5287
 
 ## 导入
 
-方案见 `docs/specs/2026-11-07-studio-share.md`。分享链接 2026-11-22 去掉了，旧链接不迁移；导入和下面对别人的特征树的处理留着。
+网页上没有分享链接，别人的特征树靠导入。
 
 - 「导出与导入」菜单的「导入特征树（JSON）…」，或者把 `.json` 拖进 3D 视图。
 - `import.ts` 收两种：导出的特征树，或分享快照的原始 JSON（取其中的 `tree` 和 `title`）。同样过 `checkTree`；文件 ≤ 1 MB。
@@ -239,7 +239,7 @@ npm run dev                       # 网站，http://localhost:5287
   - 重叠的笔画在二维里保持分开：replicad 的二维合并对很多汉字会报错，有的不报错却悄悄丢掉笔画。拉伸成实体后，`build.ts` 的 `mergeOverlaps` 用一次 OpenCascade 三维布尔把它们合并起来（第一个实体作参数，其余都作工具），比两两合并快约 5 倍。
   - 所有轮廓都画成折线，离曲线 5 µm 以内，看不出来。在这个 wasm 版本里，和样条侧壁做布尔（合并笔画、凸字并到实体上）每个字会让堆涨几十 MB，而且不会回落；侧壁是平面就好得多，切和网格化也更快。
   - 折线在曲线内侧，「.」「:」这种小圆点的面积少约 1%；其余字符都在 0.3% 以内。
-  - 校验：`src/tests/unit/glyph-area.ts` 按非零规则在细网格上算出真实面积，单元测试拿刻出来的体积逐字对比。一次性扫过 ASCII 和 GB2312 一级字的结果写在 `docs/specs/2026-11-06-studio-tools.md`。
+  - 校验：`src/tests/unit/glyph-area.ts` 按非零规则在细网格上算出真实面积，单元测试拿刻出来的体积逐字对比。逐字扫过 ASCII 94 个和 GB2312 一级汉字 3755 个：全部能建，面积误差都在 1% 以内，大多在 0.3% 以内。
 - **镜像**：草图贴在背面、底面、左面这类朝向与基准面法向相反的面上时，从外面看草图的 x 是反的，内核会自动镜像文字，让它从外面看是正的。基准面平移到实体最外侧、与这类面重合时也一样。
 - **加载**：浏览器的 Worker 在重建前按需下载字体，下载失败时只有文字那一步报错。Node 里 `initNodeKernel` 会把两套字体都先加载好。
 - **耗时**（整次重建，Node 里量的）：一行英文凸字约 0.4 秒；刻五个笔画多的汉字约 0.95 秒，大头是实体和字之间的布尔。文字特征要放在最后。
@@ -249,7 +249,7 @@ npm run dev                       # 网站，http://localhost:5287
 ## 特征树格式
 
 - 参数：`{ "L": 80, "inner": "L - 2*t" }`，任何数值字段都可以写参数名或表达式。
-- 特征：`sketch`、`extrude`、`revolve`、`fillet`、`chamfer`、`shell`、`hole`、`linear_pattern`、`circular_pattern`、`mirror`、`sweep`、`loft`、`draft`、`rib`、`split`；还有只在桌面版 Turnery 里用的 `import`（读 STEP 文件，`tools.ts` 的 `DESKTOP_OPS`；网页内核遇到它会报错），见 `docs/specs/2026-11-07-turnery-desktop.md`。
+- 特征：`sketch`、`extrude`、`revolve`、`fillet`、`chamfer`、`shell`、`hole`、`linear_pattern`、`circular_pattern`、`mirror`、`sweep`、`loft`、`draft`、`rib`、`split`；还有只在桌面版 Turnery 里用的 `import`（读 STEP 文件，`tools.ts` 的 `DESKTOP_OPS`；网页内核遇到它会报错）。
 - 拉伸的几种写法（`kernel/features2.ts`）：
   - `distance`、`through`、`until` 三者正好写一个。`until: "next"`：拉得很长，加料时减去实体、切除时与实体求交，只留贴着草图平面的那几块，所以挡住它的面是斜的、弯的都行；`until: { face }`：平行的面就是算好的距离，斜面用 replicad 的 `extrudeUntil`。
   - `thin`：封闭轮廓用 `Drawing.offset` 偏出一圈（向外偏时凸角会变圆）；开放的线（草图图形 `path`，圆弧按 5 µm 离散）按折线偏移、端头平齐，`inside` 是线拐弯的那一侧。

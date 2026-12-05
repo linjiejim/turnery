@@ -12,7 +12,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 6.5.2 「刚度直觉：壁厚与筋」: stiffness goes with t³ → thickening costs mass → ribs instead → along
  * the bending → height beats thickness → moulded ribs: not too thick (sink), not too tall (draft thins the
- * tip), not too close (thin steel). Played step by step (docs/specs/2026-11-30-lesson-playback.md): each
+ * tip), not too close (thin steel). Played step by step (docs/dev/lesson-authoring.md): each
  * change is acted out, and turned past the rules of thumb from the original lesson's sources (rib 40–60 %
  * of the wall, at most 3 walls tall, at least 2 walls apart) or laid across, the scene says what goes wrong.
  */

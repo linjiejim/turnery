@@ -10,7 +10,7 @@ import type { ModelIndexEntry } from "@/three/model-index"
 import { t } from "@/lib/i18n"
 
 /**
- * The learning section's table of contents (docs/specs/2026-11-30-learn-section.md): one main line in
+ * The learning section's table of contents: one main line in
  * four stages and two electives, each stage a run of chapters (the curriculum's modules), each chapter
  * the lessons, teardowns and cards that open today, in outline order. The curriculum's codes and data
  * stay as they are; this is only how they are shown.

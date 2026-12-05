@@ -16,7 +16,7 @@ import { LessonScene } from "./scene"
  * Numbers: Parker O-Ring Handbook ORD 5700, Design Chart 4-3 (face seal
  * glands, liquids), squeeze section 3.6 and gland fill section 3.7.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch, the demo moves (closeLid, depthTo, widthTo, swellTo, screwsTo, showIp) are tweens that
  * check `gen` so a step left behind never writes into this one, and the learner's setters cancel the
  * demo of the same value. Turned too far the scene shows what goes wrong: a squeeze under 0.2 mm leaks,

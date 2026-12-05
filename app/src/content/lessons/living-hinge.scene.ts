@@ -14,7 +14,7 @@ import { LessonScene } from "./scene"
  * stretches by ε = t / (2r) = t·φ / (2L). Simplified on purpose: real webs
  * bend unevenly and PP goes far past yield, which is the point of PP.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch, the demo moves (foldTo, runCycles, playFill, flexWarm, thickTo) are tweens that check
  * `gen` so a step left behind never writes into this one, and the learner's setters cancel the demo of
  * the same value. Turned past the rules of thumb (a rigid plastic, a gate that sends the melt along the

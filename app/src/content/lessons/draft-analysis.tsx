@@ -8,7 +8,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 4.4.1 · 4.4.2 · 4.4.3 「注塑：拔模与分型线」: pull direction → draft analysis → draft angle → texture →
- * parting line → undercut → wall thickness, played step by step (docs/specs/2026-11-30-lesson-playback.md).
+ * parting line → undercut → wall thickness, played step by step (docs/dev/lesson-authoring.md).
  * Each step acts out its change on a small moulded cover; turned too far, the draft goes the wrong way,
  * a textured face runs short of draft, the parting line slides up the wall, the side window holds the
  * mould shut, or the boss grows thick enough to sink the top face, and the scene says so.

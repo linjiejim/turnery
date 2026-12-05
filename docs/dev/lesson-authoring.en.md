@@ -9,7 +9,7 @@ Every interactive lesson in Turnery is two files in `app/src/content/lessons/`:
 | `<id>.scene.ts` | The scene controller: extends `LessonScene<S>` (`scene.ts`) and owns the 3D scene and the lesson's state |
 | `<id>.tsx` | The lesson definition `LessonDef<S, C>` (`types.ts`): steps, narration, what each step acts out, parameters, things to try, and the idea card |
 
-Lessons are **played** (`docs/specs/2026-11-30-lesson-playback.md`, in Chinese): a 3D view and a play bar. Step by step, the camera turns, the change is acted out, and a sentence or two of narration explains it (spoken in Chinese or English, with subtitles above the play bar). Pause, and you can turn this step's parameters. At the end comes the idea card: how to build it, what to tell an agent, how to check the result. There is no quiz.
+Lessons are **played**: a 3D view and a play bar. Step by step, the camera turns, the change is acted out, and a sentence or two of narration explains it (spoken in Chinese or English, with subtitles above the play bar). Pause, and you can turn this step's parameters. At the end comes the idea card: how to build it, what to tell an agent, how to check the result. There is no quiz.
 
 Reference implementations: `sketch-to-solid.scene.ts` + `sketch-to-solid.tsx` (the model for a played lesson), `revolve.scene.ts` + `revolve.tsx` (the most concise scene and dragging code).
 

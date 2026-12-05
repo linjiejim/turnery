@@ -4,8 +4,6 @@
 OpenCascade（replicad-opencascadejs 1.1.0，wasm）跑在 Web Worker 里，three.js 渲染，
 时间线可拖动，每一步"新建 / 修改 / 未变"的面分三色显示，滑块改参数实时重建。
 
-调研结论见 `../../research_notes/3D 工业建模交互学习网站调研/kernel_spike.md`。
-
 ## 运行
 
 ```bash

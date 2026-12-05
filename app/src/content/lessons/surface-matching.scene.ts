@@ -16,7 +16,7 @@ import { bezierPatch, boundary, diverging, isoU, isoV, paintZebra, patchSurf, su
  * swapping the master shows why the important face should not be the one
  * that moves.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, so the lesson can jump back as well as on. The demos (`levelTo`, `pullTo`, `degreeTo`,
  * `masterTo`, `rematch(false)`) carry the step's `gen` and tick nothing off; the learner's own controls
  * stop a demo still moving the same thing. Each step draws its way of going wrong: a gap or a crease at

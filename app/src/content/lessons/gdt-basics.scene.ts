@@ -16,7 +16,7 @@ import { LessonScene } from "./scene"
  * values. The part is rebuilt from height functions on each change, so the
  * warped face, the leaning face and the shifted hole are real geometry.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch (the default bulge, lean, hole, setup and bend), so the lesson can jump back as well as
  * on; the `…To` methods and `setupAs` act a step out with tweens that stop writing once another step has
  * been entered (`gen`), and the learner's own setters cancel the demo of the same quantity. What the

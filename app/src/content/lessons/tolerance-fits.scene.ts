@@ -17,7 +17,7 @@ import { LessonScene } from "./scene"
  * Deviations from nominal are exaggerated 100× in 3D (1 µm shows as 0.1 mm
  * on the diameter); the numbers in the panel are the real ones.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, so the lesson can jump back as well as on. The demo methods (`sweepHole`, `showFit`,
  * `showPair`, `dropIn`, `press(false)`) tween with the step's `gen` and record nothing; the learner's
  * setters cancel the demo of the same quantity, record what was tried, and (from step 3 on) push the

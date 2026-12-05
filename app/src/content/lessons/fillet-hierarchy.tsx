@@ -13,7 +13,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 /**
  * 6.1.2 「圆角的层级与角落」: three edge groups → equal radii make a sphere → one dominant radius →
  * the biggest first (a torus; the other way round a crease) → a corner blend → checking it in zebra
- * stripes. Played step by step (docs/specs/2026-11-30-lesson-playback.md): the groups are filleted one
+ * stripes. Played step by step (docs/dev/lesson-authoring.md): the groups are filleted one
  * after another, the corner patch turns into a sphere, a flat set of radii and a nearly-equal pair are
  * shown before a clear ranking, the top outgrows the vertical edges and creases, a blend patch closes the
  * corner, and the stripes break at the crease and run on round the blend.

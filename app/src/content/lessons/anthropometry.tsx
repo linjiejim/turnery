@@ -34,7 +34,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 6.2.1 「人体尺寸与百分位」: distributions, percentiles, the average shuts out half, clearance for the
  * big and reach for the small, one size / sizes / adjustable, no average person. Played step by step
- * (docs/specs/2026-11-30-lesson-playback.md): each step acts out its case, the hand, the hole, the
+ * (docs/dev/lesson-authoring.md): each step acts out its case, the hand, the hole, the
  * button and the strap can be turned, and sizing from the wrong end shows who is left out.
  */
 

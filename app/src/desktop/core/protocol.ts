@@ -326,7 +326,7 @@ export type { BuildReport, DisplayData, PickInfo, Tree }
 export type ModelPreset = { id: string; name: string; defaultModel: string; defaultBaseURL: string; defaultVision: boolean; keyless: boolean; model: string; baseURL: string; vision: boolean | null; hasKey: boolean; keyNote: string }
 export type ModelSettings = { current: string | null; presets: ModelPreset[]; keysEncrypted: boolean }
 
-/** An outside coding agent the chat window can use (docs/specs/2026-11-24-turnery-local-agents.md). */
+/** An outside coding agent the chat window can use. */
 export type AgentInfo = {
   id: string
   name: string

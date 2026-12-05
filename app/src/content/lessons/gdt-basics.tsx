@@ -31,7 +31,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 3.2.2 「GD&T 入门：基准与公差带」: frames, flatness, perpendicularity, position, the datum frame, GB vs ASME.
- * Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step pushes the actual feature out
+ * Played step by step (docs/dev/lesson-authoring.md): each step pushes the actual feature out
  * of its zone (a bulge, a lean, an offset hole, B seated first, a bend judged by ASME), the numbers can be
  * turned, and the idea card says how to ask an agent for this plate and its frames.
  */

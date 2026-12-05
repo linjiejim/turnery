@@ -1,4 +1,4 @@
-// Turnery, part one of the agent-modelling spec (docs/specs/2026-11-07-turnery-agent-modeling.md):
+// Turnery agent modelling, observing:
 // seeing small things (look focus / section / auto close-up / scale), step diagnostics,
 // measuring between features and parts, and the position / gap checks.
 import { beforeAll, describe, expect, it } from "vitest"

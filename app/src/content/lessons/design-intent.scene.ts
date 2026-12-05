@@ -14,7 +14,7 @@ import { DEFAULT_DIMS, HOLE, L0, PITCH0, THICK, WIDTH, X0, fmt, measure, type Bo
  * swapped for one with a wider pitch, the bolts for M6, and finally the
  * length is pushed to its limits to see where each scheme breaks.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, so the lesson can jump back as well as on; the played methods (`showScheme`, `lengthTo`,
  * `dimTo`, `boltTo`) act a step out without counting as the learner's own tries, and the learner's
  * methods stop a demo still moving the same number.

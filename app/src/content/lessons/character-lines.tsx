@@ -11,7 +11,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 /**
  * 6.1.3 「特征线与高光」: what a character line is → three kinds of crease → the range of light it
  * catches → crease angle and radius → fading → checking it from other views, played step by step
- * (docs/specs/2026-11-30-lesson-playback.md). Turned too far, the scene says so: the lamp or the view
+ * (docs/dev/lesson-authoring.md). Turned too far, the scene says so: the lamp or the view
  * outside the range the line catches, a crease too shallow for a high and a low lamp, a fade too short
  * to read as dying away.
  */

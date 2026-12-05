@@ -1,7 +1,7 @@
 // Outside agents in the chat window, on the main-process side: finds the person's own agent
 // program, starts its ACP adapter (dist/agents/) with Electron's Node, and runs a conversation's
 // turns there. The agent signs in and keeps its credentials itself, as in a terminal: nothing
-// here reads, stores or passes on a token (docs/specs/2026-11-24-turnery-local-agents.md).
+// here reads, stores or passes on a token (desktop/README.md, "Outside agents in the chat window").
 import { execFile, spawn } from "node:child_process"
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import os from "node:os"

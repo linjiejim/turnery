@@ -38,7 +38,7 @@ npm start          # 打开 Turnery
 
 从 [GitHub Releases](https://github.com/linjiejim/turnery/releases/latest) 下载 `Turnery-<版本>-arm64.dmg`（Intel Mac 选 `x64`），把 Turnery 拖进「应用程序」。从 0.15.0 起 Turnery 已签名并经过 Apple 公证，第一次打开时 macOS 只弹一次「从互联网下载的 App」确认。
 
-装好以后 Turnery 会自己更新：启动 15 秒后检查一次，之后每 6 小时检查一次。下载好以后，标题栏出现「重启以更新到 x.y.z」；不点也没关系，下次退出 Turnery 时会换上新版本。怎么下载取决于这份 App 的代码签名（第一次检查时读出来，见 [spec](../docs/specs/2026-11-30-squirrel-delta-updates.md)）：
+装好以后 Turnery 会自己更新：启动 15 秒后检查一次，之后每 6 小时检查一次。下载好以后，标题栏出现「重启以更新到 x.y.z」；不点也没关系，下次退出 Turnery 时会换上新版本。怎么下载取决于这份 App 的代码签名（第一次检查时读出来）：
 
 - 有团队签名的 App 用 Electron 自带的更新器（Squirrel.Mac）。它读最新 release 里的 `turnery-feed-darwin-<架构>.json`；更新源里有从当前版本出发的增量包，就只下增量（只含改动，通常几 MB），没有或增量出了任何问题，就下完整 zip。下载断了，下次检查时接着下。新 App 的代码签名要满足当前 App 的签名要求才装；这样的 App 不会退回下面那种方式。
 - 其他 App（ad hoc 签名的，比如 0.14.x）读 `turnery-update.json`，下载这台机器对应的 zip，校验大小、SHA-256 和签名（公钥内置在 App 里，`desktop/src/update/public-key.ts`），解压到 App 旁边的隐藏文件夹 `.turnery-update/`。
@@ -133,6 +133,16 @@ Claude Code 也可以装插件，除了 MCP 服务还带一个 `build-part` skil
 
 然后对 agent 说，例如：「用 turnery 建一个 80×50×30 的盒子，壁厚 2，外圆角 R4，四角 M3 螺纹孔，建完核对尺寸再看一眼。」
 
+### 对话窗口里的外部 agent
+
+对话窗口可以交给用户自己装、自己登录的 agent。Turnery 启动它的 ACP 适配器，把 Turnery 的 MCP 服务交给它；从不替人登录，也不读、不存、不转发 agent 的凭证，凭证由 agent 自己管，和在终端里一样。
+
+| Agent | 官方怎么说 | Turnery 怎么做 |
+| --- | --- | --- |
+| Codex | 本机或开源应用可以用 Codex app-server 的登录，商业或托管服务不行（[Codex App Server](https://learn.chatgpt.com/docs/app-server)）。 | 用用户自己的 `codex`（`codex login` 登录），经 `@agentclientprotocol/codex-acp`（Apache-2.0）连接。Turnery 免费、开源、在用户本机运行。以后要是收费或托管，必须改用 Sign in with ChatGPT。 |
+| Claude Code | 在别的产品里运行它要同意 Commercial Terms；程序不能改、登录方式不能动，不能收集、保存或经手 claude.ai 的凭证（[Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)）。 | 还没接。要接的话：只用用户自己的、未修改的 `claude`，登录只走 Anthropic 自己的流程，功能名不用「Claude Code」。 |
+| 其他（OpenCode、Gemini CLI、Kimi、Qwen Code……） | 各自支持 ACP，各用各的登录。 | 接入前逐个查条款，在这里加一行。 |
+
 ## 怎么工作
 
 ```
@@ -166,7 +176,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 工具列表（MCP `tools/list`）里，选面、选边、基准面的写法每个工具只写一次（`$defs` + `$ref`），`set_tree` 只说明写法、由引擎校验：选择器里的 `not` 只写「字段和上面一样」，同一个工具里写了两遍的其他结构（路径和折线的点、距离的两端）也只写一次：整个列表约 6.8 万字符（最初约 24 万，0.5.1 是 8.7 万）。
 
-装配的写法和规则见 `docs/specs/2026-11-07-arbor-agent-modeling.md`。
+装配的写法和规则也在 MCP 的 instructions 里（「零件和装配」一节，`guide` 能读到）。
 
 完整的说明在 MCP 的 instructions 里（`guide` 也能读到），坐标约定和选择器写法和网页工作台的提示词是同一份。
 
@@ -224,7 +234,7 @@ python3 -I scripts/make-icons.py                           # 从标志生成 App
 ## 已知局限
 
 - 只有 macOS 包（arm64 和 x64）。
-- 没有「代码特征」：特征树表达不了的形状还做不了（规划见 `docs/specs/2026-11-07-arbor-desktop.md`）。
+- 没有「代码特征」：特征树表达不了的形状还做不了。
 - 贴合只用来摆放（按顺序算一次），不是约束求解，也没有运动；标准件只有公制粗牙 M2–M12，螺钉上的螺纹画成光杆。
 - 真实螺纹一个要几秒，面也多，放在最后；build123d 导出里省略螺纹（build123d 本身没有螺纹命令）。
 - 导入的 STEP 的面能选来测量、核对、贴草图和打孔（选择器里 `of` 写 import 的 id），但在窗口里还点不到，`extrude` 的 `until` 也还不能长到它的面；STEP 的面没有稳定的名字，只能按位置和朝向选。`mode: "cut"` 减去的是元件本身的外形，要留间隙得先在别处把它放大。

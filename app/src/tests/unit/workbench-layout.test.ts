@@ -1,4 +1,4 @@
-// The desktop window's side panels (docs/specs/2026-11-11-turnery-workbench-layout.md): their widths
+// The desktop window's side panels: their widths
 // as laid out (the conversation is the right panel's first tab); 后退 / 前进.
 import { describe, expect, it } from "vitest"
 import { LEFT, RAIL, RIGHT, VIEW_MIN, defaultPanels, panelWidths } from "@/desktop/panels"

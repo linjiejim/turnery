@@ -36,7 +36,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 3.1.3 「尺寸标注原则」: complete, no duplicates, no closed chains, chain vs baseline, the right view. Played
- * step by step (docs/specs/2026-11-30-lesson-playback.md): each step starts at its problem and fixes it;
+ * step by step (docs/dev/lesson-authoring.md): each step starts at its problem and fixes it;
  * a hole left unlocated, a revision that reaches only one copy, a closed chain's worst case, error piling
  * up along a chain and dimensions on hidden lines are drawn on the sheet; the idea card says how to ask an
  * agent for this drawing.

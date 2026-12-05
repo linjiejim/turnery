@@ -15,7 +15,7 @@ import { DARK, DESIGN, HAND_BREADTH, layout, LEVEL, measure, type Kettle, type M
  * beside it, and the whole product can be scaled from 5 cm to 50 cm, with
  * the handle either scaling too or keeping the size the hand needs.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from the design, `tweenTo` / `heightTo` act a change out (a tween from an earlier step, an older
  * `gen`, never writes into this one), and the learner's setters take over from the demo of the same
  * value. Turned too far, things fail in the scene: a knob bigger than the lid it sits on, secondary

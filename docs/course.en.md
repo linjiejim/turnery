@@ -34,9 +34,8 @@ Writing a lesson or a teardown: [`docs/dev/lesson-authoring.en.md`](dev/lesson-a
 
 ## Technical choices on the website
 
-- **Teardown geometry is baked offline.** Measured: replicad (OpenCascade compiled to WebAssembly) is about 4.8 MB compressed (brotli), memory grows to about 1 GB, and about 30% of random parameter combinations fail (`docs/research/notes/kernel_spike.md`). So teardown models are written once in build123d and every feature and every sandbox combination is computed offline; the page downloads only the GLB you are looking at.
+- **Teardown geometry is baked offline.** Measured: replicad (OpenCascade compiled to WebAssembly) is about 4.8 MB compressed (brotli), memory grows to about 1 GB, and about 30% of random parameter combinations fail (the measuring scripts in [`spikes/replicad-kernel/`](../spikes/replicad-kernel)). So teardown models are written once in build123d and every feature and every sandbox combination is computed offline; the page downloads only the GLB you are looking at.
 - **Only the workbench runs the kernel in the browser.** It runs in a Web Worker and loads only on `/studio`. In mainland China, Hong Kong, Macau and Taiwan it comes from npmmirror first and is checked against the hash of the bundled copy (`docs/deploy.md`). The site has no backend: it is a static site on GitHub Pages.
 - **Explanatory geometry in lessons is procedural.** Extrude, revolve and fillet demos are generated with three.js and follow a dragged parameter at once; the sketch-constraint lesson uses FreeCAD's solver planegcs (WebAssembly).
 - **The design system** is based on [jim-uiux](https://design.linjiejim.com), with an "engineering blue" accent, in light and dark.
 
-Progress, how it was verified and known limits: [`docs/report.md`](report.md) (in Chinese).

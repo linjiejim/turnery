@@ -11,7 +11,7 @@ import { LessonScene } from "./scene"
  * viewing zones (from the eye) and reach envelopes (from the elbow and the shoulder). A screen and two
  * controls are placed; colour says how comfortable each one is, for the person shown.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch (so it can jump back as well as on), the demo moves (`moveTo`, tagged per item and
  * guarded by `gen`) act each step out, and the learner's sliders and drag dots take over from a demo
  * of the same item. Placed too far, an item fails in the scene: a red label says why.

@@ -8,7 +8,7 @@ import { LessonScene } from "./scene"
 
 /**
  * 0.1.1 · 0.1.2 「坐标系与视图」: three labelled axes at the origin and an asymmetric L-block beside
- * them, played step by step (docs/specs/2026-11-30-lesson-playback.md). +Z is found by the right-hand
+ * them, played step by step (docs/dev/lesson-authoring.md). +Z is found by the right-hand
  * rule (a left-handed frame mirrors the part), the camera orbits / pans / zooms around a center (moved
  * off the part, a turn swings the part out of view), the standard views each face one set of faces,
  * the hole is found with them, and Z-up turns into Y-up (a part brought over as-is lies down).

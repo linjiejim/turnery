@@ -4,7 +4,7 @@ import { t } from "@/lib/i18n"
 
 /**
  * 思路卡: what a played lesson or teardown leaves you with, in place of a quiz
- * (docs/specs/2026-11-30-lesson-playback.md → 形式): the order the part is built in, how to ask an
+ * (docs/dev/lesson-authoring.md): the order the part is built in, how to ask an
  * agent for it, and what to check in what comes back.
  */
 export type Idea = {

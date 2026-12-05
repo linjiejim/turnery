@@ -13,7 +13,7 @@ import type { LessonDef, StepDef } from "./types"
  * coincident and angle mates taking them away one at a time, a parallel mate too many, and a lock
  * against mates when the base changes.
  *
- * Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step adds its mate and moves the
+ * Played step by step (docs/dev/lesson-authoring.md): each step adds its mate and moves the
  * arm along what is left, and each has a failure that is drawn: no part fixed (the base drifts), the arm
  * slid down the axis into the base, the coincident mate the wrong way round (the arm upside down in the
  * base), angle and parallel fighting over one rotation, and a lock left behind when the hole moves.

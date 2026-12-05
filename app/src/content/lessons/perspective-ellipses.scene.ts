@@ -21,7 +21,7 @@ import { LessonScene } from "./scene"
  * Every construction line is rebuilt from the real camera whenever it moves, so what is drawn is the
  * true perspective of what is rendered.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point from
  * scratch; the demo methods (`eyeTo`, `yawTo`, `lensTo`, `skewTo`) tween under the step's `gen`, so one from
  * an earlier step never writes into this one; the learner's own setters stop the demo of the same value.
  */

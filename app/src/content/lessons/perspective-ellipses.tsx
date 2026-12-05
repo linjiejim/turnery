@@ -27,7 +27,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 /**
  * 6.4.1 「透视与椭圆」: horizon = eye level → vanishing points on the horizon → how far apart they sit →
  * three-point → ellipses hung on their axis → ellipse degree vs distance from the horizon, played step
- * by step (docs/specs/2026-11-30-lesson-playback.md). Turned too far, the scene says so: a lens so wide
+ * by step (docs/dev/lesson-authoring.md). Turned too far, the scene says so: a lens so wide
  * the box's nearest corner is drawn sharper than a right angle, an ellipse hung crooked on its axis, ring
  * ellipses drawn backwards.
  */

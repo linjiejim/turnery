@@ -1,7 +1,7 @@
 import { expect, expectRendered, test } from "./fixtures"
 
 /**
- * Played lessons and teardowns (docs/specs/2026-11-30-lesson-playback.md), on the two samples:
+ * Played lessons and teardowns (docs/dev/lesson-authoring.md), on the two samples:
  * 「从草图到实体」 and the mug. Playing moves on by itself; turning the view goes on playing and the camera is the
  * learner's until handed back; touching a step's numbers pauses and says so; too far and it fails, with why; the idea
  * card ends it; reduced motion has no playing.

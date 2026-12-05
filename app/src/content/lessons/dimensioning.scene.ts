@@ -15,7 +15,7 @@ import { LessonScene } from "./scene"
  * edges, circles and centre lines to add a dimension in that view, and
  * clicks a dimension again to remove it.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): each step enters at its problem (dimensions
+ * Played (docs/dev/lesson-authoring.md): each step enters at its problem (dimensions
  * missing, duplicated, closed into a chain, chained so errors add up, in the wrong view) and the demo
  * methods below fix it. What goes wrong is drawn on the sheet: a question at a feature nobody sized or
  * located, a revision that changed only one copy, the worst case of a closed chain, the error a scheme

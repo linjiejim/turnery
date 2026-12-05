@@ -11,7 +11,7 @@ import { locale, setLocale, t } from "@/lib/i18n"
 
 /*
  * The learning section, the desktop app's page and the 404 inside jim-learn/kit's shell, the same frame as
- * Ohmwork and Headroom (docs/specs/2026-12-01-learn-kit-shell.md): the sidebar holds 继续学习, the section's
+ * Ohmwork and Headroom: the sidebar holds 继续学习, the section's
  * pages, 工作台 and 桌面版, then Turnery's own contents; ⌘K is Turnery's search; the language is the
  * router's basename (lib/i18n.ts), so the shell leaves links as they are and switches language Turnery's way.
  * Lessons and teardowns are wide pages: the sidebar folds away (from 1440 it starts open), their own bar has

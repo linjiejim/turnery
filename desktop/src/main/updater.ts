@@ -1,5 +1,4 @@
-// Self-update from GitHub Releases, one of two ways, chosen once from the running app's own signature
-// (docs/specs/2026-11-30-squirrel-delta-updates.md):
+// Self-update from GitHub Releases, one of two ways, chosen once from the running app's own signature:
 //
 // - Signed by a team: Electron's autoUpdater (Squirrel.Mac) reads this platform's turnery-feed-*.json.
 //   It downloads a delta from the running version when the feed offers one, the full zip otherwise

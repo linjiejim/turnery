@@ -10,7 +10,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 0.2.1 · 0.2.2 「正投影」: glass box, hidden lines, unfolding, the three rules, first vs third angle, reading
- * a sheet. Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step acts out its change;
+ * a sheet. Played step by step (docs/dev/lesson-authoring.md): each step acts out its change;
  * leaving out the dashed lines, sliding the top view out of line and a symbol that doesn't match the layout
  * are drawn as failures; the idea card says how to ask an agent for a three-view drawing.
  */

@@ -29,7 +29,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 3.2.1 「尺寸公差与配合」: tolerance bands, fundamental deviations, the three kinds of fit, hole basis
- * vs shaft basis. Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step acts out its
+ * vs shaft basis. Played step by step (docs/dev/lesson-authoring.md): each step acts out its
  * change on a Ø20 hole and shaft, its classes and actual sizes can be turned, and what goes wrong is
  * drawn: a hole out of its zone, a shaft class thicker than the hole, a pair that won't go in by hand.
  */

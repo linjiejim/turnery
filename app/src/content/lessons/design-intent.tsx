@@ -15,7 +15,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
  * changed the way real parts get changed. Design intent is what should
  * follow and what should stay put; the part's function decides it.
  *
- * Played step by step (docs/specs/2026-11-30-lesson-playback.md): the three schemes, the length
+ * Played step by step (docs/dev/lesson-authoring.md): the three schemes, the length
  * changed in each, the plate bolted onto a base where only the symmetric scheme fits and sits
  * centered, a new base that costs two edits or one, the bolts swapped with the holes tied or not,
  * and the length pushed until a hole breaks out. Each wrong scheme is drawn failing (bolts that miss

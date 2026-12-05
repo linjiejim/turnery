@@ -15,7 +15,7 @@ import { g2CornerBlend, sampleBezier } from "./curvature-continuity.bezier"
  * to flow. Zebra stripes are reflections of parallel light tubes: a shader
  * maps the reflected view direction to black-and-white bands.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch (the lesson jumps back as well as on), and the demo methods (`zebraOn`, `blendTo`,
  * `showSample`, `revealSample`, `radiusTo`, `orbit`) act a step out; tweens stop writing once another
  * step has been entered (`gen`), and the learner's own setters cancel the demo of the same quantity.

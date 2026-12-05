@@ -38,7 +38,7 @@ npm start          # opens Turnery
 
 Download `Turnery-<version>-arm64.dmg` from [GitHub Releases](https://github.com/linjiejim/turnery/releases/latest) (`x64` for an Intel Mac) and drag Turnery to Applications. Since 0.15.0 Turnery is signed and notarized, so macOS opens it after its usual “downloaded from the internet” prompt.
 
-Once installed, Turnery updates itself: it checks 15 seconds after launch and then every 6 hours. When the download is ready, the title bar shows “Restart to update to x.y.z” (重启以更新到 x.y.z). You don't have to click it: the new version goes in the next time you quit Turnery. How it downloads depends on the copy's code signature (read at the first check, [spec](../docs/specs/2026-11-30-squirrel-delta-updates.md)):
+Once installed, Turnery updates itself: it checks 15 seconds after launch and then every 6 hours. When the download is ready, the title bar shows “Restart to update to x.y.z” (重启以更新到 x.y.z). You don't have to click it: the new version goes in the next time you quit Turnery. How it downloads depends on the copy's code signature (read at the first check):
 
 - A copy signed by a team uses Electron's own updater (Squirrel.Mac). It reads `turnery-feed-darwin-<arch>.json` from the latest release; when the feed offers a delta from the running version it downloads only that (the changes, usually a few MB), and otherwise, or when anything about the delta fails, the full zip. An interrupted download resumes at the next check. It installs the new app only if its code signature satisfies the running one's; such a copy never falls back to the second way.
 - Any other copy (ad hoc, like the 0.14.x builds) reads `turnery-update.json`, downloads the zip for this machine, verifies its size, SHA-256 and signature (the public key is built into the app, `desktop/src/update/public-key.ts`), and unpacks it into a hidden folder `.turnery-update/` next to the app.
@@ -133,6 +133,16 @@ It links `turnery` into `/usr/local/bin` when you can write there, else `~/.loca
 
 Then tell the agent, for example: “Use turnery to build an 80×50×30 box, 2 mm walls, R4 outer fillets, M3 tapped holes in the four corners. Check the dimensions and take a look when you are done.”
 
+### Outside agents in the chat window
+
+The chat window can hand a conversation to an agent the person installed and signed in to themselves. Turnery starts that agent's ACP adapter and gives it Turnery's MCP server. It never signs anyone in, and never reads, stores or forwards an agent's credentials: the agent keeps them itself, as it does in a terminal.
+
+| Agent | What its maker allows | What Turnery does |
+| --- | --- | --- |
+| Codex | Local or open-source apps may use Codex app-server sign-in; commercial or hosted services may not ([Codex App Server](https://learn.chatgpt.com/docs/app-server)). | Runs the person's own `codex` (signed in with `codex login`) through `@agentclientprotocol/codex-acp` (Apache-2.0). Turnery is free, open source and runs on the person's computer. If Turnery were ever sold or hosted, it would have to switch to Sign in with ChatGPT. |
+| Claude Code | Running it inside another product needs the Commercial Terms; the program must stay unmodified, its sign-in untouched, and claude.ai credentials may not be collected, stored or passed through ([Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)). | Not offered yet. If added: only the person's own unmodified `claude`, sign-in only through Anthropic, and the feature isn't called “Claude Code”. |
+| Others (OpenCode, Gemini CLI, Kimi, Qwen Code…) | Each speaks ACP and signs in its own way. | Check each one's terms before adding it, and add a row here. |
+
 ## How it works
 
 ```
@@ -166,7 +176,7 @@ The result of every step flags common problems: new material that doesn't connec
 
 In the tool list (MCP `tools/list`), the schemas for selecting faces, edges and datum planes are written once per tool (`$defs` + `$ref`), and `set_tree` only describes its format and leaves validation to the engine. `not` in a selector only says “same fields as above”, and other structures that appear twice in one tool (the points of paths and polylines, the two ends of a distance) are also written once. The whole list is about 68,000 characters (about 240,000 at first, 87,000 in 0.5.1).
 
-How assemblies are written and the rules for them: `docs/specs/2026-11-07-arbor-agent-modeling.md` (in Chinese).
+How assemblies are written and the rules for them are in the MCP instructions too (the “Parts and assemblies” section; `guide` reads it).
 
 The full guide is in the MCP instructions (`guide` reads it too); the coordinate conventions and selector syntax are the same text as the web workbench's prompt.
 
@@ -225,7 +235,7 @@ Where the code is:
 
 - macOS packages only (arm64 and x64).
 - The window is in English and Chinese (the language menu in the title bar; the system language until you pick one). What the agent reads is still in Chinese: the guide, the tool descriptions and the kernel's messages. Tool names and fields are English.
-- No “code feature”: shapes the feature tree can't express can't be made yet (plans in `docs/specs/2026-11-07-arbor-desktop.md`, in Chinese).
+- No “code feature”: shapes the feature tree can't express can't be made yet.
 - Mates only place parts (computed once, in order). They are not a constraint solver, and there is no motion. Standard parts are metric coarse M2–M12 only, and screw threads are drawn as plain shanks.
 - A real thread takes a few seconds and adds many faces, so put it last. The build123d export leaves threads out (build123d has no thread command of its own).
 - Faces of an imported STEP can be selected to measure, check, sketch on and drill (put the import's id in `of` in the selector), but can't be clicked in the window yet, and `extrude`'s `until` can't grow up to them yet. STEP faces have no stable names, so they are selected by position and direction only. `mode: "cut"` subtracts the component's own shape; to leave a clearance, enlarge it somewhere else first.

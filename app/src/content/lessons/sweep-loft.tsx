@@ -8,7 +8,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 1.2.8 「扫掠与放样」: a profile along a path; profiles blended, their start points lined up, a guide curve
- * for the middle. Played step by step (docs/specs/2026-11-30-lesson-playback.md): the profile sweeps along,
+ * for the middle. Played step by step (docs/dev/lesson-authoring.md): the profile sweeps along,
  * the path changes and the sweep follows, the bend tightens until the inside folds onto itself, the loft
  * grows from square to round, the top start point turns and the sides twist, the guide curve bows the sides.
  * Pushed too far: a bend radius no bigger than the profile's fails the sweep, start points far apart all but

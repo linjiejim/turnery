@@ -25,7 +25,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 1.2.5 「阵列与镜像」: copy a seed feature by a rule — linear, circular, mirror. Played step by step
- * (docs/specs/2026-11-30-lesson-playback.md): the row grows from its seed, the plate shrinks under both
+ * (docs/dev/lesson-authoring.md): the row grows from its seed, the plate shrinks under both
  * ways of driving it, the seed grows and an instance is skipped, the ring fills in and opens up, and the
  * half bracket flips over its mirror plane. Pushed too far, holes fall off the plate, run into a slot or
  * cut the flange in two, and a mirror plane off the cut face leaves a gap or an overlap.

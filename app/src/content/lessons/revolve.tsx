@@ -10,7 +10,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 1.2.2 「旋转」: half profile + axis → solid of revolution. Played step by step
- * (docs/specs/2026-11-30-lesson-playback.md): the half profile is drawn from the axis out, the solid
+ * (docs/dev/lesson-authoring.md): the half profile is drawn from the axis out, the solid
  * grows to 360°, unwinds to 180°, the waist is pushed across the axis (no solid) and back, and the
  * profile moves off the axis into a ring. The angle, the waist and the distance to the axis can be
  * turned; a profile across the axis fails, and the idea card says how to ask an agent for this bottle.

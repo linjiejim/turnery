@@ -3,7 +3,7 @@
 // The person's own agent, as they installed and signed in to it: Turnery starts its ACP adapter,
 // hands it Turnery's MCP server and shows the turn in the chat window. Turnery never signs anyone
 // in and never reads, stores or forwards an agent's credentials: the agent does that itself, as it
-// does in a terminal (docs/specs/2026-11-24-turnery-local-agents.md, "合规边界").
+// does in a terminal (desktop/README.md, "Outside agents in the chat window").
 //
 // One adapter process for the app, one ACP session per conversation. Nothing here imports Electron.
 import { client, methods, ndJsonStream, PROTOCOL_VERSION, type ClientConnection, type InitializeResponse, type NewSessionRequest, type RequestPermissionRequest, type RequestPermissionResponse, type SessionConfigOption, type SessionNotification } from "@agentclientprotocol/sdk"

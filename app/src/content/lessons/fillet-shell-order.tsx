@@ -11,7 +11,7 @@ type Ctx = StepCtx<OrderState, FilletShellOrderScene>
 
 /**
  * 1.3.4 · 1.2.7 「先圆角还是先抽壳」: feature order changes the part. Played step by step
- * (docs/specs/2026-11-30-lesson-playback.md): the same box built both ways, each feature tree walked,
+ * (docs/dev/lesson-authoring.md): the same box built both ways, each feature tree walked,
  * the corners cut open and magnified, then each order pushed to where the kernel gives up (A when the
  * fillet equals the wall, B when the fillet cuts through the corner). The idea card agrees with the
  * box_fillet_first / box_shell_first teardowns' (content/ideas.ts).

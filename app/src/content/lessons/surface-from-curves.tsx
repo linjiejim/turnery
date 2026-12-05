@@ -27,7 +27,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 5.2.1 「由曲线生成曲面」: one crowned panel built five ways; which results listen to the middle curve;
  * reading a curve set to pick the command; edge curves need a closed loop; loft order and direction;
- * too many measured sections. Played step by step (docs/specs/2026-11-30-lesson-playback.md): the methods
+ * too many measured sections. Played step by step (docs/dev/lesson-authoring.md): the methods
  * take turns, the crown rises and edge curves stays put, the curve sets get their commands, a corner opens
  * and an edge shrinks to a point, the loft folds, twists and comes clean, nine sections ripple.
  * Pushed too far: a method that skips curves strays from the intent, a command that doesn't fit its curves

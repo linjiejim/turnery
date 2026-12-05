@@ -1,4 +1,4 @@
-// Notes beyond a clicked face or edge (docs/specs/2026-11-11-turnery-workbench-layout.md): on whole
+// Notes beyond a clicked face or edge: on whole
 // parts, on a step, on an area framed or drawn with its picture; changed words; an assembly's notes
 // read while editing one of its parts.
 import { beforeAll, describe, expect, it } from "vitest"

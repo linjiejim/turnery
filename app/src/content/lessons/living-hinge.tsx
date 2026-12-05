@@ -27,7 +27,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 6.5.4 「活动铰链」: a one-piece box → the strain when it closes (≈ π·t ÷ 2L) → PP/PE only → a gate
  * that sends the melt across the hinge → flex it warm → thickness and length by the guides. Played step
- * by step (docs/specs/2026-11-30-lesson-playback.md): each step acts out its change, and turned past the
+ * by step (docs/dev/lesson-authoring.md): each step acts out its change, and turned past the
  * rules of thumb (a rigid plastic, a gate along the hinge or at both ends, no warm flex, a web thinner or
  * thicker than every guide, a strip long enough for a rigid plastic) the scene says what goes wrong.
  */

@@ -14,7 +14,7 @@ import { LessonScene } from "./scene"
  * solid, and the exact cross-section is drawn on the plane with optional
  * 45° hatching. The learner clicks the hollow regions that take no hatching.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, the demo moves (`look`, `slideTo`, `growHatch`, `markHollow`, `markSymbol`) are tweens that
  * a later step or the learner's own hand cancels, and the wrong choices are drawn: a cut off the hole's
  * center reads a chord, hatching inside the hollows reads as solid, a cut through solid only shows nothing.

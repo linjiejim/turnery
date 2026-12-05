@@ -16,7 +16,7 @@ import { LessonScene } from "./scene"
  * right wall — so the top view lands below and the left view to the right.
  * Third angle projects onto the near faces: top above, right view right.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch, so the lesson can jump back as well as on; the played actions (`project`, `unfoldTo`,
  * `showRules`, `moveHoleTo`, `turnTo`…) act the step out, and what goes wrong when a number is pushed
  * too far is drawn: dashed lines left out, the top view out of line, a symbol that doesn't match.

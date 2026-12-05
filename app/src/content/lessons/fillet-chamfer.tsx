@@ -13,7 +13,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 1.2.6 「圆角与倒角」: pick edges, radius limits, chamfer, G1 vs G0, fillets go last.
  *
- * Played step by step (docs/specs/2026-11-30-lesson-playback.md): three edges are picked and given
+ * Played step by step (docs/dev/lesson-authoring.md): three edges are picked and given
  * one radius, the two long top edges are pushed past what the 30 mm top face holds (drawn failing:
  * the strips cross), the same edges become a chamfer and then an unequal one, the normals on the
  * profile turn smoothly on a fillet and jump on a chamfer, and a hole dimensioned from a fillet's

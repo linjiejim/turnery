@@ -5,8 +5,7 @@ import { CARDS } from "../src/content/cards/index"
 import { expect, MODELS, test } from "./fixtures"
 
 /**
- * The learning section (docs/specs/2026-11-30-learn-section.md) in jim-learn/kit's shell
- * (docs/specs/2026-12-01-learn-kit-shell.md): the sidebar with its pages and the contents, chapters,
+ * The learning section in jim-learn/kit's shell: the sidebar with its pages and the contents, chapters,
  * the lesson's foldable sidebar, ⌘K, the phone drawer, and every address from before it moving on.
  */
 type Page = import("@playwright/test").Page

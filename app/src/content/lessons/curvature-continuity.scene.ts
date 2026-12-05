@@ -14,7 +14,7 @@ import { addv, bezierSample, cross, dot, g2CornerBlend, length, sampleBezier, sc
  * MatchCrv); then a rounded rectangle with circular corners (G1) against
  * curvature-continuous blends (G2).
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch, so a learner can jump back as well as on; the demo methods (`bendTo`, `swing`,
  * `setMode`, `wiggleA`, `radiusTo`, `cornerTo`) act a step out with tweens that stop writing once
  * another step has been entered (`gen`), and the learner's own setters cancel the demo of the same

@@ -1,5 +1,5 @@
 // Delta updates for Electron's updater (Squirrel.Mac): a Sparkle BinaryDelta patch from the Turnery.app
-// of the previous release to this one (docs/specs/2026-11-30-squirrel-delta-updates.md). Squirrel applies
+// of the previous release to this one. Squirrel applies
 // it to the running copy and installs the result only if its code signature checks out, falling back
 // to the full zip otherwise.
 //

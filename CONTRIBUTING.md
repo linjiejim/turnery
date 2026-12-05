@@ -54,12 +54,9 @@ models/              build123d model sources and the baker turnerybake
 docs/
   how-it-works.en.md How the desktop app works, the tools, and similar projects
   course.en.md       The parts of the course and the website's technical choices
-  report.md          Progress report: what was built, how it was verified, limits, next steps
   media/             Images and the intro animation used by the README
-  film/              Sources of the intro animation and how to re-render it
   dev/               Writing lessons, models and the workbench
-  specs/             One spec per feature, with how it landed
-  research/          Research report and raw notes
+  research/          Research report (one of the sources behind the course)
   DESIGN.md          Design rules (based on jim-uiux)
   deploy.md          Deployment
 spikes/              Measurements of the in-browser OCCT kernel (replicad)
@@ -166,6 +163,18 @@ The interface is built on jim-uiux; this project's own conventions are in [`docs
 - **Type**: the type scale only (`text-caption` and up), nothing under 12px; weights 400 / 500 / 600.
 - **Popovers**: use the dialogs, drawers and popovers in `components/ui/`, never your own. Changes to `components/ui/` follow jim-uiux upstream: open an issue first.
 - **Coordinates**: Z is up; when you mention SOLIDWORKS, say that it defaults to Y up.
+
+## Issues, pull requests and docs: what goes where
+
+Features to build and things to discuss go in Issues, not in design documents in the repository. The process goes stale; Issues and pull requests carry their own dates and state, and closing one archives it. The docs in the repository should be right at any moment.
+
+- **Issue**: what to do, why, and how to tell it's done; the discussion and the decision go here too. Label it `discussion` while it isn't settled, and take the label off once it is.
+- **Pull request**: how it was done, how it was checked, and where it differs from the Issue. Write `Closes #N` in the description so merging closes the Issue. Small fixes don't need an Issue.
+- **Commit message**: why this change is made this way.
+- **Docs in the repository**: only what is true now: how to use it, how to contribute, how the code is laid out, the rules to keep. A pull request that changes behavior changes the docs in the same pull request.
+- **Code comments**: why the code is this way, said in the comment itself. To point at background, give the Issue or pull request number (`#123`) or a doc that describes how things are now (`docs/dev/`, a README), never a plan or a record of the process.
+
+Not in the repository: dated plans and progress, status lines such as "waiting to merge", branch names, who said what and when. A decision that constrains later code becomes a rule plus one sentence of why, in the doc it belongs to (for example, in [`desktop/README.md`](desktop/README.md) under "Outside agents", that Turnery never touches an agent's credentials).
 
 ## Commits
 

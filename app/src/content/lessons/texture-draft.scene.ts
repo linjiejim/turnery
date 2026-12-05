@@ -14,7 +14,7 @@ import { CMF, SOFTBOXES, Studio, contactShadow, grainTexture, greyTexture, hash2
  * undercuts with the texture simplified to a sine; opening the mould with too little draft drags
  * the steel over the grain and polishes shiny streaks into it.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): each step enters at its own starting point, rebuilt
+ * Played (docs/dev/lesson-authoring.md): each step enters at its own starting point, rebuilt
  * from the initial cover, and the demo methods (`showTexture`, `pullSteel`, `draftTo`, `eject`…) act it
  * out without counting as what the learner tried. The learner's own numbers land at once: the section
  * is shown pulled, the mould shown opened. What goes wrong is drawn: a call-out when the draft is short

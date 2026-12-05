@@ -13,7 +13,7 @@ import { BOX, buildBox, cornerKind, GROUPS, ZEBRA_FRAG, ZEBRA_VERT, type CornerK
  * stripes. Build order is fixed as in practice: vertical edges first, then
  * the top and bottom loops rolling round them.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, so the lesson can jump back as well as on; the played methods (`radiusTo`, `radiiTo`,
  * `focusOn`, `showMode`, `showZebra`) act a step out without counting as the learner's own tries, and the
  * learner's methods stop a demo still turning the same radius.

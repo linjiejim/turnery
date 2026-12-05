@@ -11,7 +11,7 @@ import { LessonScene } from "./scene"
  * from the baked build123d models box_fillet_first (A) and box_shell_first
  * (B). Geometry, face tags and failures are the real kernel's.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch (both feature trees, the section, the corner details, the default R4 / 2.5), so the lesson
  * can jump back as well as on; tweens stop writing once another step has been entered (`gen`). The cut
  * corners are magnified 4× beside the boxes (drawn from the lesson's own relations: A's inside fillet is

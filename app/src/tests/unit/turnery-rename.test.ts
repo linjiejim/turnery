@@ -1,4 +1,4 @@
-// Renaming from the window (docs/specs/2026-11-11-turnery-workbench-layout.md): a part in an
+// Renaming from the window: a part in an
 // assembly (its component's name), and a part or assembly file on disk, with everything that names it.
 import { beforeAll, describe, expect, it } from "vitest"
 import { DirectKernel } from "@/desktop/core/direct-kernel"

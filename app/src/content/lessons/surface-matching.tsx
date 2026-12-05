@@ -11,7 +11,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 /**
  * 5.2.2 「曲面连续性与匹配」: the rows that carry G0 / G1 / G2 → zebra stripes → a moved point breaks the
  * seam → matching reshapes B → which face is the master. Played step by step
- * (docs/specs/2026-11-30-lesson-playback.md): each step acts out its match, the level, the moved point,
+ * (docs/dev/lesson-authoring.md): each step acts out its match, the level, the moved point,
  * B's degree and the master can be turned, and each one's way of going wrong is drawn: a gap or a crease
  * short of G1, offset stripes, a seam broken by a moved point, a degree-3 B rewritten all over by a G2
  * match, the top face rewritten when B is the master.

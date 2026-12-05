@@ -27,7 +27,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 4.4.6 「卡扣」: how a cantilever snap goes together, its peak strain, the root fillet, a tapered arm,
  * the material's permissible strain, the lead and return angles, and the hook as an undercut. Played
- * step by step (docs/specs/2026-11-30-lesson-playback.md): each step acts out its change, its sizes can
+ * step by step (docs/dev/lesson-authoring.md): each step acts out its change, its sizes can
  * be turned, and what goes wrong is drawn: a root strained past the material's limit, a sharp root
  * corner, a lead angle that won't go on, a hook the mould can't let go of.
  */

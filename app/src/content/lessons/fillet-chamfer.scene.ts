@@ -11,7 +11,7 @@ import { LessonScene } from "./scene"
  * radius pushed until the fillet fails, a chamfer instead, tangency (G1)
  * against a corner (G0), and why fillets go last in the feature tree.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, so the lesson can jump back as well as on; the played methods (`pickEdge`, `radiusTo`,
  * `showMode`, `chamferTo`, `r4To`, `showFillet`, `showOrder`) act a step out without counting as the
  * learner's own tries, and the learner's methods stop a demo still moving the same number.

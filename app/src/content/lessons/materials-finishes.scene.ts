@@ -14,7 +14,7 @@ import { CMF, SOFTBOXES, Studio, contactShadow, grainTexture, greyTexture, hash2
  * fingerprint, a few fine scratches and a shallow dent; each finish shows them as it really would,
  * because the flaws only change roughness and shape, never the colour.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, the demo moves (`roughnessTo`, `metalnessTo`, `showFinish`…) are tweens tagged by what they
  * turn, and one from an earlier step (an older `gen`) never writes into this one; the learner's own
  * setters stop the demo of the same quantity. Turned too far, the scene says so: a metalness halfway

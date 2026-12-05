@@ -80,7 +80,7 @@ await mkdir(ocOut, { recursive: true })
 await cp(path.join(oc, "LICENSE"), path.join(ocOut, "LICENSE"))
 for (const f of ["replicad_single.js", "replicad_single.wasm"]) await cp(path.join(oc, "dist", f), path.join(ocOut, f))
 await writeFile(path.join(ocOut, "package.json"), `${JSON.stringify({ type: "module" })}\n`)
-// ACP adapters for the chat window's outside agents (docs/specs/2026-11-24-turnery-local-agents.md):
+// ACP adapters for the chat window's outside agents (desktop/README.md, "Outside agents in the chat window"):
 // codex-acp (Apache-2.0) ships as one bundled file. It runs the person's own `codex`, never a copy of ours.
 const agentsOut = path.join(dist, "agents")
 const codexAcp = path.join(root, "node_modules/@agentclientprotocol/codex-acp")

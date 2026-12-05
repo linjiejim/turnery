@@ -12,7 +12,7 @@ import { LessonScene } from "./scene"
  * a rib meets the wall and the sink mark over it, the tip a drafted rib narrows to, and the steel the
  * mould keeps between two ribs.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch, the demo moves (thickenTo, ribsTo, turn) are tweens that check `gen` so a step left
  * behind never writes into this one, and the learner's setters cancel the demo of the same value.
  * Turned past the rules of thumb (rib over 60 % or under 40 % of the wall, taller than 3 walls, closer

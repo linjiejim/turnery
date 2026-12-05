@@ -14,7 +14,7 @@ import { LessonScene } from "./scene"
  * test machine does, controlling travel) and the force–travel curve is drawn as it goes; the web's
  * thickness and angle change the curve. Forces come from the simplified model in button-feel.dome.ts.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): each step enters at its own starting web, rebuilt
+ * Played (docs/dev/lesson-authoring.md): each step enters at its own starting web, rebuilt
  * from scratch, and the demo methods (`demoPress`, `pressTo`, `letGo`, `shapeTo`) act it out without
  * counting as what the learner tried. What goes wrong is drawn over the key: a web that leaves the key
  * down (bistable), one with no drop after the peak (no click), and, from the snap-ratio step on, a feel

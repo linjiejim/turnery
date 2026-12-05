@@ -13,7 +13,7 @@ import { LessonScene } from "./scene"
  * orientation that needs a lot of support, a pull across the layers and a
  * chamfer too flat are each drawn failing.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch, so the lesson can jump back as well as on; demo tweens stop writing once another step
  * has been entered (`gen`), and the learner's own controls cancel the demo of the same quantity.
  */

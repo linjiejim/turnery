@@ -1,5 +1,5 @@
 /**
- * Addresses in the learning section (docs/specs/2026-11-30-learn-section.md). Everything the course
+ * Addresses in the learning section. Everything the course
  * opens lives under /learn; the kind is in the address, so a lesson and a teardown can share an id.
  * No imports: the build (scripts/prerender.mjs) and the router read this too.
  */

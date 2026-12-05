@@ -12,7 +12,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 1.1.3 · 1.2.1 「从草图到实体」: plane → sketch → constraints → dimensions →
  * extrude → options → change a parameter. The parametric loop in one lesson, played step by step
- * (docs/specs/2026-11-30-lesson-playback.md): each step acts out its change, its sizes can be turned,
+ * (docs/dev/lesson-authoring.md): each step acts out its change, its sizes can be turned,
  * a draft too big for the depth fails, and the idea card says how to ask an agent for this block.
  */
 const STEPS: StepDef<LessonState, SketchToSolid>[] = [

@@ -40,7 +40,7 @@ import { gridGeometry, isoCurves, noPick, orient, paintZebra, params, sampleGrid
  * primary surfaces, transitions and corner patches (B). Isoparms and zebra stripes compare them; B's
  * patches are sorted into layers, built layer by layer, and its transitions widened and narrowed.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from the defaults (the learner's own labels and what they tried stay), and the demo methods below
  * act each step out. Each step's way of going wrong is drawn: A's sparse net that can't make the edge,
  * B chopped into small pieces, a top so low the transitions don't fit, transitions wider than the corners.

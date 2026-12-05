@@ -11,7 +11,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 6.2.3 「按键手感：力–行程曲线」: press a rubber dome → read F1 / F2 → the snap ratio → tune the web's
- * thickness and angle → too snappy and it sticks. Played step by step (docs/specs/2026-11-30-lesson-playback.md):
+ * thickness and angle → too snappy and it sticks. Played step by step (docs/dev/lesson-authoring.md):
  * each step presses the key or changes its web, and the curve draws itself. What goes wrong is drawn over
  * the key: a web that leaves it down (bistable), one with no click, and a feel outside the usual ranges.
  */

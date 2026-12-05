@@ -1,5 +1,5 @@
 // The faces of an imported STEP (a reference body) can be measured against, checked against and
-// built on (docs/specs/2026-11-10-turnery-step-faces.md).
+// built on.
 import { beforeAll, describe, expect, it } from "vitest"
 import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine } from "@/desktop/core/engine"

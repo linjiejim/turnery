@@ -29,7 +29,7 @@ import {
  * left shoulder tightening towards the front) offset by a wall thickness. The section at the front
  * shows the offset curve and its swallowtail loops; the surface shows where the offset folds.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, so the lesson can jump back as well as on. The demos (`thickenTo`, `r0To`, `cutTo`,
  * `dirTo`, `analysisTo`, `separateTo`) carry the step's `gen` and tick nothing; the learner's own
  * controls stop a demo still moving the same number and tick the 试一试. Wherever the section's

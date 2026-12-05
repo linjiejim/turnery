@@ -12,7 +12,7 @@ import { LessonScene } from "./scene"
  * Monte Carlo run (gap-flush.model.ts), or is a worst case. Tolerances, the locating scheme, the
  * designed step and the shadow line all rebuild the parts.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, keeping only what the learner did. The played motions (`tolTo`, `stepTo`) move in a few
  * beats rather than every frame: each beat rebuilds the parts and re-runs the 1000 units. They are
  * tied to the step's `gen`, and a learner's own change of the same quantity cuts them short.

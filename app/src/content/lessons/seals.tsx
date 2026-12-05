@@ -31,7 +31,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 6.5.3 「密封与 O 形圈」: squeeze, gland fill, room for swell, a plastic lid between screws, IP codes.
- * Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step acts out its change on the
+ * Played step by step (docs/dev/lesson-authoring.md): each step acts out its change on the
  * cut-open box, and turned too far the scene shows how the seal fails (a groove too deep leaks, too
  * shallow or too narrow holds the lid up, too full has no room to swell, too few screws bow the lid).
  */

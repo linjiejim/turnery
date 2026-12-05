@@ -1,4 +1,4 @@
-// Turnery, part two of the agent-modelling spec (docs/specs/2026-11-07-turnery-agent-modeling.md):
+// Turnery agent modelling, assemblies:
 // new parts in one file, shared parameter files, assemblies of part files, editing a part
 // inside its assembly, and what an assembly exports.
 import { beforeAll, describe, expect, it, vi } from "vitest"

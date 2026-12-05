@@ -12,7 +12,7 @@ import { shortTitle } from "@/lib/learn-items"
 import { t } from "@/lib/i18n"
 
 /**
- * The learning section's contents (docs/specs/2026-11-30-learn-section.md), in the kit shell's sidebar
+ * The learning section's contents, in the kit shell's sidebar
  * under its pages (learn-shell.tsx): the main line and the electives, stage → chapter → item. Stages fold
  * (remembered); the current page's stage is always open and its chapter lists its items, each with its
  * kind and a tick when done. Rows are links, so they open in a new tab and prefetch like any other link,

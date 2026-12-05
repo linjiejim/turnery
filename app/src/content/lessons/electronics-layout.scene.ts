@@ -20,7 +20,7 @@ import { LessonScene } from "./scene"
  * thickness over some 500 cycles is the commonly quoted figure.
  * The tolerance contributions are illustrative defaults.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, so the lesson can jump back as well as on; the demo moves (`dropPcb`, `holeErrTo`, `battTo`,
  * `age`, `cellTo`, `openTo`, `marginTo`, `insert`) tween with the step's `gen`, and the learner's own
  * setters stop the demo's tween of the same quantity. Each step can be pushed until it breaks: holes off

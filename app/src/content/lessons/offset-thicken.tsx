@@ -11,7 +11,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 
 /**
  * 5.2.4 「偏移与加厚」: offset → the radius of curvature → the swallowtail → inward or outward → shells →
- * three fixes. Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step thickens, slides
+ * three fixes. Played step by step (docs/dev/lesson-authoring.md): each step thickens, slides
  * the section, flips the direction or tries a fix, and the wall can be turned at any time. A wall past
  * the smallest radius on the side it goes to (the left shoulder inward, the groove outward) crosses
  * itself, drawn in the section and labelled in the scene.
