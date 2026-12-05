@@ -1,0 +1,497 @@
+{
+  "params": {
+    "p": 25.4,
+    "pd": 5.8,
+    "bt": 6.35,
+    "gap": 0.5,
+    "drop": 8,
+    "lp": 5,
+    "w": 12,
+    "pt": 5,
+    "m": 8,
+    "L": 50,
+    "at": 8,
+    "tip": 12,
+    "r": 3,
+    "yc": "pd*sqrt(2)/4"
+  },
+  "paramNotes": {
+    "p": "孔距：上下两个孔的中心距，¼ 英寸洞洞板是 1 英寸（25.4）。公制洞洞板（比如 5 mm 孔、25 mm 孔距）把 p 改成 25、pd 改成 4.5 就能用；宜家 SKÅDIS 那种长条孔的板是另一套挂法，这个挂钩挂不上",
+    "pd": "栓子直径：比 ¼ 英寸（6.35）的孔小 0.55，每边留约 0.27 的间隙，打出来插得进也不晃；打出来太紧就改小",
+    "bt": "洞洞板厚：弯头勾在板背面，内侧离背板 bt + gap。¼ 英寸的板是 6.35，⅛ 英寸的薄板改成 3.2",
+    "gap": "弯头内侧和板背面之间的余量，也是弯头内角的圆角半径；别小于 0.3，否则弯头扫不出来",
+    "drop": "弯头往下伸多长：从上栓中心量到弯头末端",
+    "lp": "下栓长：它只挡着挂钩不让它转，比板薄一点，挂钩绕上栓转下来时好插进孔",
+    "w": "宽，沿 Y：背板、挂臂和钩尖一样宽；y = 0 那一面打印时贴平台",
+    "pt": "背板厚，沿 X；钩尖也是这么厚",
+    "m": "背板从下栓中心往下、从上栓中心往上各伸出多少；挂臂从背板最下面伸出",
+    "L": "挂臂伸出多远：从背板正面量到钩尖最外面",
+    "at": "挂臂厚，沿 Z：越厚越不容易被压弯",
+    "tip": "钩尖高：从挂臂上表面往上量，挂上去的东西不会往外滑掉",
+    "r": "挂臂两头内角和前下角的圆角半径；背板顶和钩尖顶用 min(r, 0.4pt)，两边的圆角碰不到一起",
+    "yc": "栓子中心离 y = 0 侧面多远，由公式算出：pd/2 · sin45°。比半径近，栓子贴平台的一侧被削平，剩下朝下的圆弧都不陡过 45°"
+  },
+  "features": [
+    {
+      "id": "sk_side",
+      "name": "侧面轮廓",
+      "intent": "挂在板上的样子画在前视面上：x = 0 是洞洞板正面，背板贴着它；下面的孔中心在原点，上面的孔在正上方 p。挂臂从背板最下面往 +X 伸出，末端往上翘成钩尖；背板、挂臂、钩尖的尺寸都是参数",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "-m"
+            ],
+            [
+              "pt+L",
+              "-m"
+            ],
+            [
+              "pt+L",
+              "at+tip-m"
+            ],
+            [
+              "L",
+              "at+tip-m"
+            ],
+            [
+              "L",
+              "at-m"
+            ],
+            [
+              "pt",
+              "at-m"
+            ],
+            [
+              "pt",
+              "p+m"
+            ],
+            [
+              0,
+              "p+m"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "背板和挂臂",
+      "intent": "从 y = 0 往 +Y 拉出宽 w。侧着打印时 y = 0 这一面贴平台，整个轮廓都是竖墙，不用支撑；打印层顺着挂臂走，挂上重物时挂臂弯曲的拉应力沿着层，不会把层和层之间拉开",
+      "op": "extrude",
+      "sketch": "sk_side",
+      "distance": "w",
+      "direction": "reverse"
+    },
+    {
+      "id": "fil_in",
+      "name": "挂臂内角圆角",
+      "intent": "挂臂根部和背板相接处受力最集中，倒圆把应力摊开；钩尖内角倒圆，挂绳子、带子不会被磨。侧着打印时它们是竖墙上的圆弧",
+      "op": "fillet",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "near": [
+            "(pt+L)/2",
+            "w/2",
+            "at-m"
+          ]
+        },
+        "parallel": "Y",
+        "expect": 2
+      },
+      "r": "r"
+    },
+    {
+      "id": "fil_tip",
+      "name": "钩尖顶圆角",
+      "intent": "钩尖顶的两条棱倒圆，不刮手，也不勾坏挂上去的东西；半径不超过 0.4pt，两边的圆角碰不到一起",
+      "op": "fillet",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "near": [
+            "L+pt/2",
+            "w/2",
+            "at+tip-m"
+          ]
+        },
+        "parallel": "Y",
+        "expect": 2
+      },
+      "r": "min(r,0.4*pt)"
+    },
+    {
+      "id": "fil_top",
+      "name": "背板顶圆角",
+      "intent": "背板顶的两条棱也倒圆，和钩尖一样",
+      "op": "fillet",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "parallel": "Y",
+        "expect": 2
+      },
+      "r": "min(r,0.4*pt)"
+    },
+    {
+      "id": "fil_nose",
+      "name": "挂臂前下角圆角",
+      "intent": "挂臂最前面的下角倒圆，人走过碰到不扎",
+      "op": "fillet",
+      "edges": {
+        "parallel": "Y",
+        "near": [
+          "pt+L",
+          "w/2",
+          "-m"
+        ],
+        "expect": 1
+      },
+      "r": "r"
+    },
+    {
+      "id": "sk_low",
+      "name": "下栓截面",
+      "intent": "在洞洞板正面（x = 0）画下栓的圆：圆心对着下面的孔，离 y = 0 侧面 yc",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pd",
+          "center": [
+            "yc",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "peg_low",
+      "name": "下栓",
+      "intent": "往板里（−X）伸 lp 的直栓：挂钩绕上栓转下来时插进下面的孔，之后挂钩转不动，也不会左右摆",
+      "op": "extrude",
+      "sketch": "sk_low",
+      "distance": "lp",
+      "direction": "reverse"
+    },
+    {
+      "id": "peg_up",
+      "name": "上栓弯钩",
+      "intent": "沿 L 形路径扫出圆栓：从背板里水平穿过上面的孔，在板背面后面拐弯往下，弯头内侧离板背面 gap，末端在上栓中心下面 drop。拐弯处中心线半径 pd/2 + gap，内角正好落在板背面上，不顶板。挂上重物时背板下端顶着板正面，弯头勾着板背面，挂钩拔不出来",
+      "op": "sweep",
+      "path": {
+        "on": {
+          "plane": "XZ",
+          "offset": "yc"
+        },
+        "points": [
+          [
+            "pt/2",
+            "p"
+          ],
+          [
+            "-(bt+gap+pd/2)",
+            "p"
+          ],
+          [
+            "-(bt+gap+pd/2)",
+            "p-drop"
+          ]
+        ],
+        "corner": "pd/2+gap"
+      },
+      "profile": {
+        "type": "circle",
+        "d": "pd"
+      }
+    },
+    {
+      "id": "sk_flat",
+      "name": "削平范围",
+      "intent": "y = 0 平面上一块矩形，盖住两根栓子伸到侧面外的部分",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "2*(bt+gap+pd)",
+          "h": "p+2*pd",
+          "center": [
+            0,
+            "p/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flat",
+      "name": "栓子削平",
+      "intent": "往 −Y 切掉栓子伸出 y = 0 的部分：栓子中心离这一面 yc，削平后贴平台的那一侧是平的，剩下朝下的圆弧最陡 45°，侧着打印不用支撑。挂上去后削平的一侧朝旁边，栓子仍是圆的一侧压在孔底",
+      "op": "extrude",
+      "sketch": "sk_flat",
+      "distance": "pd",
+      "mode": "cut"
+    },
+    {
+      "id": "ch_low",
+      "name": "下栓端倒角",
+      "intent": "下栓端头倒 0.5，插进孔时好对准",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "of": "peg_low",
+          "normal": "-X"
+        }
+      },
+      "d": 0.5
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外形 67.65 × 12 × 41.4",
+      "kind": "size",
+      "expect": [
+        67.65,
+        12,
+        41.4
+      ]
+    },
+    {
+      "id": "pegs",
+      "said": "两根栓子 ⌀5.8，比 6.35 的孔小 0.55",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pd/2",
+        "not": {
+          "at": {
+            "axis": "X",
+            "value": "-(bt+gap+pd/2)"
+          }
+        }
+      },
+      "count": 2,
+      "d": 5.8
+    },
+    {
+      "id": "pitch",
+      "said": "两根栓子相距 25.4（1 英寸），插进上下相邻的两个孔",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "peg_low",
+          "kind": "cylinder"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "peg_up",
+          "kind": "cylinder",
+          "near": [
+            "-bt/2",
+            "yc",
+            "p"
+          ]
+        }
+      },
+      "expect": 25.4
+    },
+    {
+      "id": "behind",
+      "said": "弯头勾到板背面：¼ 英寸（6.35）厚的板塞得进，最多留 0.5 的空",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "body",
+          "normal": "-X",
+          "near": [
+            0,
+            "w/2",
+            "p/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "peg_up",
+          "kind": "cylinder",
+          "near": [
+            "-(bt+gap)",
+            "yc",
+            "p-drop"
+          ]
+        }
+      },
+      "min": 6.35,
+      "max": 6.85
+    },
+    {
+      "id": "drop",
+      "said": "弯头伸到上栓中心下面 8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "peg_up",
+          "normal": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "peg_up",
+          "kind": "cylinder",
+          "near": [
+            "-bt/2",
+            "yc",
+            "p"
+          ]
+        }
+      },
+      "expect": 8
+    },
+    {
+      "id": "low_peg",
+      "said": "下栓长 5，只挡着挂钩不让它转",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "peg_low",
+          "normal": "-X"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "body",
+          "normal": "-X",
+          "near": [
+            0,
+            "w/2",
+            "p/2"
+          ]
+        }
+      },
+      "expect": 5
+    },
+    {
+      "id": "reach",
+      "said": "挂臂从背板伸出 50",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "near": [
+            "pt",
+            "w/2",
+            "p/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "extreme": "+X"
+        }
+      },
+      "expect": 50
+    },
+    {
+      "id": "tip",
+      "said": "钩尖比挂臂高出 12，东西挂上去不会滑掉",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "(pt+L)/2",
+            "w/2",
+            "at-m"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "L+pt/2",
+            "w/2",
+            "at+tip-m"
+          ]
+        }
+      },
+      "expect": 12
+    },
+    {
+      "id": "arm",
+      "said": "挂臂厚 8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "(pt+L)/2",
+            "w/2",
+            "at-m"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "expect": 8
+    },
+    {
+      "id": "plate",
+      "said": "背板厚 5",
+      "kind": "thickness",
+      "faces": {
+        "of": "body",
+        "normal": "-X",
+        "near": [
+          0,
+          "w/2",
+          "p/2"
+        ]
+      },
+      "expect": 5
+    },
+    {
+      "id": "overhang",
+      "said": "侧着打印（y = 0 的侧面贴平台），不加支撑",
+      "kind": "overhang",
+      "up": "+Y"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "侧面贴平台打印",
+      "kind": "bed",
+      "up": "+Y"
+    }
+  ],
+  "appearance": {
+    "color": "#c94f4f",
+    "finish": "matte"
+  }
+}

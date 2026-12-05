@@ -1,0 +1,337 @@
+{
+  "uses": "../snap-box.params.json",
+  "params": {
+    "g": "snap+sqrt(2)*fit",
+    "nw": 16,
+    "nd": 4,
+    "nr": "(nw^2/4+nd^2)/(2*nd)",
+    "cb": 0.5
+  },
+  "paramNotes": {
+    "g": "凹槽深（推导值）：过盈 snap 再加 √2 × fit。凹槽是凸筋的 V 形往外平移出来的，两个 45° 斜面之间正好处处隔 fit",
+    "nw": "开盖指扣在盒口处的宽",
+    "nd": "开盖指扣从盒口往下的深度；比裙边深 lh 浅，扣上盖子后裙边从里面把缺口堵上",
+    "nr": "指扣圆弧半径（推导值）：由宽 nw 和深 nd 算出来",
+    "cb": "盒底外缘和盒口外缘的倒角"
+  },
+  "features": [
+    {
+      "id": "sk_outer",
+      "name": "盒子外形",
+      "intent": "俯视的圆角矩形，中心在原点：内腔 L × W 每边加一个壁厚 t，四个竖角倒 r",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L+2*t",
+          "h": "W+2*t",
+          "r": "r"
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "盒体",
+      "intent": "拉出盒底厚 t 加内腔深 H 的实心块，后面再把内腔挖出来",
+      "op": "extrude",
+      "sketch": "sk_outer",
+      "distance": "H+t"
+    },
+    {
+      "id": "sk_cavity",
+      "name": "内腔轮廓",
+      "intent": "画在盒底上面（z = t）：L × W，角半径 r − t，和外形同心，四周壁厚一样",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "t"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L",
+          "h": "W",
+          "r": "r-t"
+        }
+      ]
+    },
+    {
+      "id": "cavity",
+      "name": "内腔",
+      "intent": "从盒底往上切穿盒口，留下厚 t 的盒底和四面盒壁",
+      "op": "extrude",
+      "sketch": "sk_cavity",
+      "distance": "H",
+      "mode": "cut"
+    },
+    {
+      "id": "foot",
+      "name": "底边倒角",
+      "intent": "盒底贴平台打印，外缘倒角抵消第一层的象脚",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "d": "cb"
+    },
+    {
+      "id": "rim",
+      "name": "盒口外缘倒角",
+      "intent": "盒口外缘和盖板下缘各倒一点，扣上后合成一道阴影线，两件差一点也看不出来",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "d": "cb"
+    },
+    {
+      "id": "sk_groove_lo",
+      "name": "凹槽下沿",
+      "intent": "凹槽下斜面收回内腔的那一圈：内腔轮廓往里缩 0.5，比 45° 斜面碰到内壁的地方再低一点，切的时候不留薄片",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "H+t-zb-g-0.5"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L-1",
+          "h": "W-1",
+          "r": "r-t-0.5"
+        }
+      ]
+    },
+    {
+      "id": "sk_groove",
+      "name": "凹槽最深处",
+      "intent": "卡扣中线的高度（盒口下 zb）：内腔轮廓往外放 g，就是凹槽在盒壁里最深的那一圈",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "H+t-zb"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L+2*g",
+          "h": "W+2*g",
+          "r": "r-t+g"
+        }
+      ]
+    },
+    {
+      "id": "sk_groove_hi",
+      "name": "凹槽上沿",
+      "intent": "和下沿对称，在中线上面同样远",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "H+t-zb+g+0.5"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L-1",
+          "h": "W-1",
+          "r": "r-t-0.5"
+        }
+      ]
+    },
+    {
+      "id": "groove",
+      "name": "卡扣凹槽",
+      "intent": "三圈轮廓直纹放样切掉，绕内壁一整圈切出 V 形凹槽：上下两个斜面都是 45°，正着打印时朝下的上斜面不用支撑；拔盖子时凸筋就顶在这个上斜面上。整圈都有槽，凸筋放在哪段、多长都能落进去",
+      "op": "loft",
+      "sketches": [
+        "sk_groove_lo",
+        "sk_groove",
+        "sk_groove_hi"
+      ],
+      "ruled": true,
+      "mode": "cut"
+    },
+    {
+      "id": "sk_notch",
+      "name": "指扣轮廓",
+      "intent": "在 +X 短边上画一个圆，圆弧最低点在盒口下 nd、盒口处宽 nw；画在内腔里离内壁 1 的地方，往外切穿盒壁",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "L/2-1"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*nr",
+          "center": [
+            0,
+            "H+t-nd+nr"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notch",
+      "name": "开盖指扣",
+      "intent": "短边盒口上切一个圆弧缺口，指尖伸进去往上顶盖板的边就能把盖子掀开；凸筋只在两条长边上，从短边掀最省力。缺口底是朝上的圆弧，打印不用支撑",
+      "op": "extrude",
+      "sketch": "sk_notch",
+      "distance": "t+2",
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "盒子 84 × 64 × 32",
+      "kind": "size",
+      "expect": [
+        84,
+        64,
+        32
+      ]
+    },
+    {
+      "id": "inside_l",
+      "said": "内腔长 80",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-L/2"
+          },
+          "near": [
+            "-L/2",
+            0,
+            "t+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "L/2"
+          },
+          "near": [
+            "L/2",
+            0,
+            "t+1"
+          ]
+        }
+      },
+      "expect": 80
+    },
+    {
+      "id": "inside_w",
+      "said": "内腔宽 60",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "-W/2"
+          },
+          "near": [
+            0,
+            "-W/2",
+            "t+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "W/2"
+          },
+          "near": [
+            0,
+            "W/2",
+            "t+1"
+          ]
+        }
+      },
+      "expect": 60
+    },
+    {
+      "id": "depth",
+      "said": "内腔深 30",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "t"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "expect": 30
+    },
+    {
+      "id": "wall",
+      "said": "盒壁厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Y",
+        "extreme": "+Y"
+      },
+      "expect": 2
+    },
+    {
+      "id": "floor",
+      "said": "盒底厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z",
+        "extreme": "-Z"
+      },
+      "expect": 2
+    },
+    {
+      "id": "overhang",
+      "said": "开口朝上打印，不加支撑（凹槽上斜面 45°）",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "盒底贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#7a9cc6",
+    "finish": "matte"
+  }
+}

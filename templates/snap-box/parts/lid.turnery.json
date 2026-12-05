@@ -1,0 +1,313 @@
+{
+  "uses": "../snap-box.params.json",
+  "params": {
+    "tl": 1.2,
+    "p": "fit+snap",
+    "bl": "L/2",
+    "cl": 0.5,
+    "li": 0.3
+  },
+  "paramNotes": {
+    "tl": "裙边厚：越薄越容易往里让、扣起来越软；1.2 是三道 0.4 的线宽，别再薄",
+    "p": "凸筋高出裙边多少（推导值）：先跨过间隙 fit，再伸进盒壁 snap",
+    "bl": "每条长边上凸筋的长度（推导值，内腔长的一半）；可以改成一个数，越长扣得越紧",
+    "cl": "盖板上下外缘的倒角",
+    "li": "裙边下端外缘的导向倒角，盖上时先对准盒口"
+  },
+  "features": [
+    {
+      "id": "sk_plate",
+      "name": "盖板轮廓",
+      "intent": "和盒子外形一样大、一样的圆角，扣上后四边和盒壁平齐；画在裙边上面（z = lh），盖板底面就是压在盒口上的面",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "lh"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L+2*t",
+          "h": "W+2*t",
+          "r": "r"
+        }
+      ]
+    },
+    {
+      "id": "plate",
+      "name": "盖板",
+      "intent": "往上拉出厚 t 的盖板；倒过来打印时它整面贴在平台上",
+      "op": "extrude",
+      "sketch": "sk_plate",
+      "distance": "t"
+    },
+    {
+      "id": "sk_lip",
+      "name": "裙边轮廓",
+      "intent": "盒子内腔每边缩进 fit 是裙边外圈，再往里 tl 是内圈；角半径跟着内腔的角一圈圈变小，四周间隙一样",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L-2*fit",
+          "h": "W-2*fit",
+          "r": "r-t-fit"
+        },
+        {
+          "type": "rect",
+          "w": "L-2*fit-2*tl",
+          "h": "W-2*fit-2*tl",
+          "r": "r-t-fit-tl",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "lip",
+      "name": "裙边",
+      "intent": "从 z = 0 往上长到盖板底面，一整圈不断开：盖子靠它对准盒口，卡扣凸筋也长在它外面；它往里弯一点，凸筋才过得去",
+      "op": "extrude",
+      "sketch": "sk_lip",
+      "distance": "lh"
+    },
+    {
+      "id": "ch_top",
+      "name": "盖顶倒角",
+      "intent": "倒过来打印时盖顶贴平台，外缘倒角抵消第一层的象脚",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "d": "cl"
+    },
+    {
+      "id": "ch_seam",
+      "name": "盖板下缘倒角",
+      "intent": "和盒口外缘的倒角合成一道阴影线；倒过来打印时这条边在最上面，不影响打印",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "lh"
+          },
+          "near": [
+            0,
+            "W/2+t-0.5",
+            "lh"
+          ]
+        },
+        "outer": true
+      },
+      "d": "cl"
+    },
+    {
+      "id": "ch_lip",
+      "name": "裙边导向倒角",
+      "intent": "裙边下端外缘倒一点，盖上时先滑进盒口对准，再往下按到凸筋",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        },
+        "outer": true
+      },
+      "d": "li"
+    },
+    {
+      "id": "sk_bead",
+      "name": "凸筋截面",
+      "intent": "+Y 长边裙边外面的三角形：尖顶高出裙边 p、在盖板下 zb，上下两边都是 45°，底边埋进裙边一半厚，长出来的料和裙边连成一体",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "W/2-fit-tl/2",
+              "lh-zb-p-tl/2"
+            ],
+            [
+              "W/2-fit+p",
+              "lh-zb"
+            ],
+            [
+              "W/2-fit-tl/2",
+              "lh-zb+p+tl/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bead",
+      "name": "卡扣凸筋",
+      "intent": "沿 X 两侧对称拉出长 bl 的一条 V 形凸筋，在长边中间：长边中段最容易弯，扣起来不费劲。下斜面是按下去时的导向，上斜面是拔盖子时顶住凹槽的那一面；倒过来打印时上斜面朝下正好 45°，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_bead",
+      "distance": "bl",
+      "direction": "both"
+    },
+    {
+      "id": "bead_mirror",
+      "name": "对边凸筋",
+      "intent": "以 XZ 面镜像到 −Y 长边，两边对称地卡住；短边不放凸筋，从带指扣的短边一掀就开",
+      "op": "mirror",
+      "plane": "XZ",
+      "features": [
+        "bead"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "盖子 84 × 64 × 8（含裙边）",
+      "kind": "size",
+      "expect": [
+        84,
+        64,
+        8
+      ]
+    },
+    {
+      "id": "top",
+      "said": "盖板厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z",
+        "extreme": "+Z"
+      },
+      "expect": 2
+    },
+    {
+      "id": "lip",
+      "said": "裙边厚 1.2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-X",
+        "at": {
+          "axis": "X",
+          "value": "-(L/2-fit)"
+        }
+      },
+      "expect": 1.2
+    },
+    {
+      "id": "lip_depth",
+      "said": "裙边伸进盒口 6",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "lh"
+          },
+          "near": [
+            0,
+            "W/2+t-0.5",
+            "lh"
+          ]
+        }
+      },
+      "expect": 6
+    },
+    {
+      "id": "bead",
+      "said": "凸筋高出裙边 0.6：间隙 0.2 加过盈 0.4",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "X",
+          "kind": "line",
+          "near": [
+            0,
+            "W/2-fit+p",
+            "lh-zb"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "W/2-fit"
+          }
+        }
+      },
+      "expect": 0.6
+    },
+    {
+      "id": "bead_at",
+      "said": "凸筋尖在盖板下 3，和盒壁上的凹槽对齐",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "X",
+          "kind": "line",
+          "near": [
+            0,
+            "W/2-fit+p",
+            "lh-zb"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "lh"
+          },
+          "near": [
+            0,
+            "W/2+t-0.5",
+            "lh"
+          ]
+        }
+      },
+      "expect": 3
+    },
+    {
+      "id": "overhang",
+      "said": "倒过来打印（盖顶贴平台），不加支撑（凸筋斜面 45°）",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "盖顶贴平台",
+      "kind": "bed",
+      "up": "-Z"
+    }
+  ],
+  "appearance": {
+    "color": "#e9e4d8",
+    "finish": "matte"
+  }
+}

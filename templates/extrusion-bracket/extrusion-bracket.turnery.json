@@ -1,0 +1,850 @@
+{
+  "params": {
+    "pw": 20,
+    "sw": 6.2,
+    "kc": 0.2,
+    "kw": "sw-2*kc",
+    "kd": 1.8,
+    "L": 40,
+    "t": 5,
+    "ri": 3,
+    "re": 2,
+    "g": 4,
+    "gl": 25,
+    "hd": 5.3,
+    "cd": 10,
+    "cbd": 1.5,
+    "h1": 14,
+    "hp": 16,
+    "n": 2,
+    "nl": 11
+  },
+  "paramNotes": {
+    "pw": "型材边长，也是角码的宽（沿 Y）。换 3030：pw 30、sw 8.2、hd 6.4（M6）、cd 11、kd 2、nl 12，L、h1、hp、gl 都放大一半；换 4040（8 系槽）：pw 40、sw 8.2、hd 8.4（M8）、cd 14、t 7、nl 16，L、h1、hp、gl 放大一倍",
+    "sw": "型材槽口宽：2020 是 6.2，3030 和 8 系 4040 是 8.2",
+    "kc": "定位键每边比槽口窄多少，留给打印误差；卡不进槽口就加大",
+    "kw": "定位键根部宽，由公式算出：槽口宽减去两边的余量",
+    "kd": "定位键伸进槽口多深：2020 槽口两边的唇厚约 1.8，别超过它；键两侧是 45° 斜面，顶上宽 kw − 2·kd，要留 0.8 以上。不要定位键就在特征树里压缩「横边定位键」「竖边定位键」两步",
+    "L": "每条边长，从外角（贴型材的那一面）量到端头",
+    "t": "两条边的板厚",
+    "ri": "内角圆角半径",
+    "re": "两个端头上棱的圆角半径",
+    "g": "加强筋厚，和 +Y 侧面平齐（打印时贴着平台）；别超过 pw/2 − cd/2，否则挡住螺栓头",
+    "gl": "加强筋两条直角边长，从内角沿两条边量；不超过 L − t",
+    "hd": "螺栓过孔直径：M5 用 5.3，M6 用 6.4，M8 用 8.4",
+    "cd": "螺栓头沉孔直径：M5 内六角圆柱头 ⌀8.5、半圆头 ⌀9.5，都放得进 10",
+    "cbd": "沉孔深：沉孔底下剩 t − cbd 厚，螺栓长取它再加 4–5，默认 3.5 + 4.5 → M5×8",
+    "h1": "第一个孔的中心离外角多远，也就是离另一根型材的面；太小两条边的螺栓头会撞在一起",
+    "hp": "同一条边上相邻两孔的间距，要大过 nl，两孔中间才留得下一段定位键",
+    "n": "每条边几个孔，至少 2（阵列的要求）；加孔时把 L 加长到 h1 + (n − 1)·hp + 10 以上。只要一个孔：在特征树里压缩「横边孔阵列」「竖边孔阵列」，再把 L 改短到 28 左右",
+    "nl": "每个孔底下定位键让开的长度：T 形螺母拧紧后颈部卡在槽口里，要放得下它（M5 2020 螺母长约 10）"
+  },
+  "features": [
+    {
+      "id": "sk_profile",
+      "name": "L 形侧面",
+      "intent": "装在两根型材夹角里的样子画在前视面上：竖边贴竖着那根型材的面（x = 0），横边压在横着那根型材的顶面（z = 0）。外角留直角，才能贴进两根型材的夹角；内角倒圆把应力摊开，两个端头倒圆不扎手。边长、板厚都是参数",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "L",
+              0
+            ],
+            {
+              "to": [
+                "L",
+                "t"
+              ],
+              "r": "re"
+            },
+            {
+              "to": [
+                "t",
+                "t"
+              ],
+              "r": "ri"
+            },
+            {
+              "to": [
+                "t",
+                "L"
+              ],
+              "r": "re"
+            },
+            [
+              0,
+              "L"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "角码",
+      "intent": "两侧对称拉出宽 pw，和型材一样宽；宽度中线 y = 0 正对型材的槽，孔和定位键都开在中线上",
+      "op": "extrude",
+      "sketch": "sk_profile",
+      "distance": "pw",
+      "direction": "both"
+    },
+    {
+      "id": "sk_gusset",
+      "name": "加强筋轮廓",
+      "intent": "内角里的直角三角形，两条直角边沿两条边各量 gl；画在 +Y 侧面（y = pw/2）上",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "pw/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "t",
+              "t+gl"
+            ],
+            [
+              "t",
+              "t"
+            ],
+            [
+              "t+gl",
+              "t"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gusset",
+      "name": "加强筋",
+      "intent": "三角筋撑住两条边，框架受力时直角不会被掰开。从 +Y 侧面往里长 g 厚、和侧面平齐：侧着打印时整片筋落在平台上，不用支撑；放在侧边不放中间，中线上的螺栓头和内六角扳手才伸得进去",
+      "op": "extrude",
+      "sketch": "sk_gusset",
+      "distance": "g"
+    },
+    {
+      "id": "sk_key_h",
+      "name": "横边定位键轮廓",
+      "intent": "横边底面中线上定位键的截面，画在外角那个面（x = 0）上：根部宽 kw，两侧 45° 斜面往下收 kd，顶上宽 kw − 2·kd",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-kw/2",
+              0
+            ],
+            [
+              "kw/2",
+              0
+            ],
+            [
+              "kw/2-kd",
+              "-kd"
+            ],
+            [
+              "-kw/2+kd",
+              "-kd"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key_h",
+      "name": "横边定位键",
+      "intent": "沿 +X 拉过整条横边，伸进横着那根型材的槽口：角码放上去自己就对正，拧螺栓时也不会转歪。两侧是 45° 斜面：侧着打印时朝下那一侧不用支撑，放进槽口时斜面也帮它导正",
+      "op": "extrude",
+      "sketch": "sk_key_h",
+      "distance": "L"
+    },
+    {
+      "id": "sk_key_v",
+      "name": "竖边定位键轮廓",
+      "intent": "竖边外侧定位键的截面，画在底面那个平面（z = 0）上，和横边的一样：根部宽 kw，两侧 45° 往外收 kd",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "-kw/2"
+            ],
+            [
+              0,
+              "kw/2"
+            ],
+            [
+              "-kd",
+              "kw/2-kd"
+            ],
+            [
+              "-kd",
+              "-kw/2+kd"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key_v",
+      "name": "竖边定位键",
+      "intent": "沿 +Z 拉过整条竖边，伸进竖着那根型材的槽口，和横边的键一样两侧 45°",
+      "op": "extrude",
+      "sketch": "sk_key_v",
+      "distance": "L"
+    },
+    {
+      "id": "holes_h",
+      "name": "横边螺栓孔",
+      "intent": "第一个过孔离外角 h1，M5 螺栓从上往下穿过去，拧进槽里的 T 形螺母；孔口在横边上面做 cd 的平底沉孔，螺栓头落在平面上，要的螺栓也短一截",
+      "op": "hole",
+      "on": {
+        "plane": "XY",
+        "offset": "t"
+      },
+      "at": [
+        [
+          "h1",
+          0
+        ]
+      ],
+      "d": "hd",
+      "cbore": {
+        "d": "cd",
+        "depth": "cbd"
+      }
+    },
+    {
+      "id": "sk_tear_h",
+      "name": "横边孔泪滴顶",
+      "intent": "侧着打印时孔是横的，孔顶那段圆弧朝下超过 45°；在 −Y 一侧（打印时朝上）补一个 45° 的尖顶，孔变成泪滴形",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "h1",
+              "-hd*sqrt(2)/2"
+            ],
+            [
+              "h1+hd*sqrt(2)/4",
+              "-hd*sqrt(2)/4"
+            ],
+            [
+              "h1-hd*sqrt(2)/4",
+              "-hd*sqrt(2)/4"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tear_h",
+      "name": "横边孔泪滴",
+      "intent": "尖顶从底面往上切穿横边，和圆孔在切点处相切接上",
+      "op": "extrude",
+      "sketch": "sk_tear_h",
+      "distance": "t",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_tear_ch",
+      "name": "横边沉孔泪滴顶",
+      "intent": "沉孔打印时也是横的，同样在 −Y 一侧补 45° 尖顶；画在沉孔底面上",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "t-cbd"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "h1",
+              "-cd*sqrt(2)/2"
+            ],
+            [
+              "h1+cd*sqrt(2)/4",
+              "-cd*sqrt(2)/4"
+            ],
+            [
+              "h1-cd*sqrt(2)/4",
+              "-cd*sqrt(2)/4"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tear_ch",
+      "name": "横边沉孔泪滴",
+      "intent": "尖顶只切沉孔那么深（cbd），沉孔底下的板不动",
+      "op": "extrude",
+      "sketch": "sk_tear_ch",
+      "distance": "cbd",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_nut_h",
+      "name": "横边螺母让位轮廓",
+      "intent": "以孔为中心、沿型材方向 nl 长的一段，横跨定位键",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "nl",
+          "h": "pw",
+          "center": [
+            "h1",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nut_h",
+      "name": "横边螺母让位",
+      "intent": "T 形螺母拧紧后颈部卡在槽口里，和定位键抢同一个地方；孔底下把定位键切掉 nl 长，螺栓才把角码压紧在型材面上，而不是顶在螺母上",
+      "op": "extrude",
+      "sketch": "sk_nut_h",
+      "distance": "kd",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "pat_h",
+      "name": "横边孔阵列",
+      "intent": "孔、两个泪滴尖顶和螺母让位一起沿 +X 复制成 n 组，间距 hp；只要一个孔就压缩这一步",
+      "op": "linear_pattern",
+      "features": [
+        "holes_h",
+        "tear_h",
+        "tear_ch",
+        "nut_h"
+      ],
+      "dir": "+X",
+      "count": "n",
+      "spacing": "hp"
+    },
+    {
+      "id": "holes_v",
+      "name": "竖边螺栓孔",
+      "intent": "第一个过孔离外角 h1，螺栓从内侧往 −X 穿进竖着那根型材的槽；沉孔开在竖边内侧，和横边一样",
+      "op": "hole",
+      "on": {
+        "plane": "YZ",
+        "offset": "t"
+      },
+      "at": [
+        [
+          0,
+          "h1"
+        ]
+      ],
+      "d": "hd",
+      "cbore": {
+        "d": "cd",
+        "depth": "cbd"
+      }
+    },
+    {
+      "id": "sk_tear_v",
+      "name": "竖边孔泪滴顶",
+      "intent": "竖边的孔打印时也是横的，同样在 −Y 一侧补 45° 尖顶",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-hd*sqrt(2)/2",
+              "h1"
+            ],
+            [
+              "-hd*sqrt(2)/4",
+              "h1+hd*sqrt(2)/4"
+            ],
+            [
+              "-hd*sqrt(2)/4",
+              "h1-hd*sqrt(2)/4"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tear_v",
+      "name": "竖边孔泪滴",
+      "intent": "尖顶从外侧面往里切穿竖边",
+      "op": "extrude",
+      "sketch": "sk_tear_v",
+      "distance": "t",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_tear_cv",
+      "name": "竖边沉孔泪滴顶",
+      "intent": "竖边沉孔的 45° 尖顶，画在沉孔底面上",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "t-cbd"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-cd*sqrt(2)/2",
+              "h1"
+            ],
+            [
+              "-cd*sqrt(2)/4",
+              "h1+cd*sqrt(2)/4"
+            ],
+            [
+              "-cd*sqrt(2)/4",
+              "h1-cd*sqrt(2)/4"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tear_cv",
+      "name": "竖边沉孔泪滴",
+      "intent": "尖顶只切沉孔那么深（cbd）",
+      "op": "extrude",
+      "sketch": "sk_tear_cv",
+      "distance": "cbd",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_nut_v",
+      "name": "竖边螺母让位轮廓",
+      "intent": "以孔为中心、沿竖着那根型材 nl 长的一段，横跨定位键",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "pw",
+          "h": "nl",
+          "center": [
+            0,
+            "h1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nut_v",
+      "name": "竖边螺母让位",
+      "intent": "和横边一样，在孔外侧把定位键切掉 nl 长，给 T 形螺母的颈部让位",
+      "op": "extrude",
+      "sketch": "sk_nut_v",
+      "distance": "kd",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "pat_v",
+      "name": "竖边孔阵列",
+      "intent": "孔、两个泪滴尖顶和螺母让位一起沿 +Z 复制成 n 组，间距 hp；只要一个孔就压缩这一步",
+      "op": "linear_pattern",
+      "features": [
+        "holes_v",
+        "tear_v",
+        "tear_cv",
+        "nut_v"
+      ],
+      "dir": "+Z",
+      "count": "n",
+      "spacing": "hp"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外形 41.8 × 20 × 41.8：两条边各 40，再加 1.8 的定位键",
+      "kind": "size",
+      "expect": [
+        41.8,
+        20,
+        41.8
+      ]
+    },
+    {
+      "id": "width",
+      "said": "和 2020 型材一样宽 20",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Y",
+        "extreme": "-Y"
+      },
+      "expect": 20
+    },
+    {
+      "id": "leg_h",
+      "said": "横边长 40，从外角量",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "near": [
+            0,
+            "-pw/4",
+            "L/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "near": [
+            "L",
+            "-pw/4",
+            "t/2"
+          ]
+        }
+      },
+      "expect": 40
+    },
+    {
+      "id": "leg_v",
+      "said": "竖边长 40，从外角量",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "near": [
+            "L/2",
+            "-pw/4",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "t/2",
+            "-pw/4",
+            "L"
+          ]
+        }
+      },
+      "expect": 40
+    },
+    {
+      "id": "thick",
+      "said": "板厚 5",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z",
+        "near": [
+          "L-re-2",
+          "-pw/4",
+          "t"
+        ]
+      },
+      "expect": 5
+    },
+    {
+      "id": "angle",
+      "said": "两条边成 90°，贴进两根型材的夹角",
+      "kind": "angle",
+      "a": {
+        "normal": "-X",
+        "near": [
+          0,
+          "-pw/4",
+          "L/2"
+        ]
+      },
+      "b": {
+        "normal": "-Z",
+        "near": [
+          "L/2",
+          "-pw/4",
+          0
+        ]
+      },
+      "expect": 90
+    },
+    {
+      "id": "holes",
+      "said": "每条边两个 M5 过孔 ⌀5.3",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "hd/2"
+      },
+      "count": 4,
+      "d": 5.3
+    },
+    {
+      "id": "heads",
+      "said": "螺栓头沉孔 ⌀10",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "cd/2"
+      },
+      "count": 4,
+      "d": 10
+    },
+    {
+      "id": "head_depth",
+      "said": "沉孔深 1.5，底下剩 3.5，用 M5×8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "L-re-2",
+            "-pw/4",
+            "t"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "h1+3.8",
+            0,
+            "t-cbd"
+          ]
+        }
+      },
+      "expect": 1.5
+    },
+    {
+      "id": "first",
+      "said": "第一个孔离另一根型材的面 14",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "near": [
+            0,
+            "-pw/4",
+            "L/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "hd/2",
+          "near": [
+            "h1",
+            0,
+            "t/2"
+          ]
+        }
+      },
+      "expect": 14
+    },
+    {
+      "id": "pitch",
+      "said": "两孔相距 16",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "hd/2",
+          "near": [
+            "h1",
+            0,
+            "t/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "hd/2",
+          "near": [
+            "h1+hp",
+            0,
+            "t/2"
+          ]
+        }
+      },
+      "expect": 16
+    },
+    {
+      "id": "key_w",
+      "said": "定位键宽 5.8，卡进 6.2 的槽口",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "X",
+          "near": [
+            "L-2",
+            "-kw/2",
+            0
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "X",
+          "near": [
+            "L-2",
+            "kw/2",
+            0
+          ]
+        }
+      },
+      "expect": 5.8
+    },
+    {
+      "id": "key_d",
+      "said": "定位键伸进槽口 1.8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "near": [
+            "L/2",
+            "-pw/4",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "near": [
+            "L-2",
+            0,
+            "-kd"
+          ]
+        }
+      },
+      "expect": 1.8
+    },
+    {
+      "id": "nut",
+      "said": "每个孔底下给 T 形螺母让开 11",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "near": [
+            "h1-nl/2",
+            0,
+            "-kd/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "near": [
+            "h1+nl/2",
+            0,
+            "-kd/2"
+          ]
+        }
+      },
+      "expect": 11
+    },
+    {
+      "id": "gusset",
+      "said": "加强筋厚 4",
+      "kind": "thickness",
+      "faces": {
+        "of": "gusset",
+        "normal": "-Y"
+      },
+      "expect": 4
+    },
+    {
+      "id": "gusset_l",
+      "said": "加强筋两条直角边各 25",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "L-re-2",
+            "-pw/4",
+            "t"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "t",
+            "pw/2-g/2",
+            "t+gl"
+          ]
+        }
+      },
+      "expect": 25
+    },
+    {
+      "id": "overhang",
+      "said": "侧着打印，不加支撑",
+      "kind": "overhang",
+      "up": "-Y"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "侧面贴平台打印",
+      "kind": "bed",
+      "up": "-Y"
+    }
+  ],
+  "appearance": {
+    "color": "#6a9a48",
+    "finish": "matte"
+  }
+}

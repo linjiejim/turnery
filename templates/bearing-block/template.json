@@ -1,0 +1,62 @@
+{
+  "title": {
+    "zh": "608 轴承座",
+    "en": "608 bearing block"
+  },
+  "summary": {
+    "zh": "把 608 轴承（滑板、3D 打印机上常见的那种）架在安装面上的立式轴承座：轴承压进座孔顶到挡肩，轴和安装面平行，两颗 M4 螺钉穿长孔固定，还能沿底座挪动对齐。轴承尺寸、压配余量、轴心高、底座和孔位都是参数，躺着打印不用支撑。",
+    "en": "A pillow block that holds a 608 ball bearing (the skateboard and 3D-printer kind) on a mounting surface: the bearing presses into the seat up to a shoulder, the shaft runs parallel to the surface, and two M4 screws through slots hold it down while letting it slide into line. Bearing size, press-fit allowance, shaft height, base and holes are all parameters, and it prints lying on its back without supports."
+  },
+  "try": {
+    "zh": "轴承压不进去？把 fit 从 0.1 改成 0.2：座孔变成 ⌀22.2，「608 轴承压进 ⌀22.1 的座孔：外径 22 加 0.1 压配余量」这项核对变红。",
+    "en": "Bearing won't go in? Change fit from 0.1 to 0.2: the seat becomes ⌀22.2 and the “608 bearing presses into a ⌀22.1 seat: 22 OD plus 0.1 press-fit allowance” check turns red."
+  },
+  "entry": "bearing-block.turnery.json",
+  "en": {
+    "轴承外径。608 是 22；625（16 × 5 × 5）和 688（16 × 8 × 5）都是 16": "Bearing outer diameter. 22 for a 608; 16 for both the 625 (16 × 5 × 5) and the 688 (16 × 8 × 5)",
+    "轴承宽，也是座孔深：压到底时轴承端面和座的端面平齐。608 是 7，625 和 688 是 5": "Bearing width, which is also the seat depth: pressed all the way in, the bearing is flush with the block's face. 7 for a 608, 5 for the 625 and 688",
+    "轴承内径，就是轴径。608 和 688 是 8，625 是 5；挡肩孔取 (od + bore)/2，跟着它变": "Bearing bore, i.e. the shaft diameter. 8 for the 608 and 688, 5 for the 625; the shoulder hole is (od + bore)/2 and follows it",
+    "座孔直径比轴承外径大多少。FDM 打出来的孔一般偏小一点，0.1 正好压紧；压不进去就加大（0.15、0.2），太松就减小（0、−0.1）": "How much larger the seat is than the bearing's outer diameter. FDM holes usually print a little small, so 0.1 gives a press fit; if the bearing won't go in, increase it (0.15, 0.2); if it is loose, decrease it (0, −0.1)",
+    "座孔外面一圈壁厚，座身外圆 ⌀ = od + 2 × wall": "Wall thickness around the seat; the housing's outer diameter is od + 2 × wall",
+    "轴心高：轴线离安装面（底面）多高；要比 od/2 + t 大一些，座孔下面才留得住料": "Shaft center height: how far the axis is above the mounting surface (the bottom face); keep it a little above od/2 + t so there is material under the seat",
+    "底座长，沿 X，和轴垂直": "Base length, along X, square to the shaft",
+    "底座宽，沿轴向 Y，也是整个座的宽；座孔深 bw，剩下的 W − bw 是挡肩厚": "Base width, along the shaft (Y), which is also the width of the whole block; the seat is bw deep and the remaining W − bw is the shoulder",
+    "底板厚": "Base plate thickness",
+    "两个安装孔的中心距": "Center distance of the two mounting holes",
+    "安装孔径，也是长孔宽（M4 螺钉用 4.4）": "Mounting hole diameter, which is also the slot width (4.4 for M4 screws)",
+    "长孔的调节行程：长孔比圆孔长出这么多，座能沿底座长向两边各挪 sl/2。至少 1；长孔顶上的尖顶离孔中心 sl/2 + 0.71 × hd，要比 W/2 小 1 以上": "Slot travel: how much longer each slot is than a round hole; the block can shift sl/2 each way along the base. At least 1; the peak on top of a slot is sl/2 + 0.71 × hd from its center and must stay more than 1 inside W/2",
+    "座身和底板之间内角的圆角半径": "Radius of the inner corners between the housing and the base plate",
+    "座孔口的倒角，轴承压进去时好对正": "Chamfer at the mouth of the seat, so the bearing lines up as it is pressed in",
+    "座身轮廓": "Block profile",
+    "装好的样子画在前视面上：底板长 L、厚 t 贴着安装面，中间立起宽 od + 2·wall 的座身，顶上是以轴心为圆心的半圆，轴心离底面 hc。座身两侧和底板的内角倒 rf 圆角。换轴承、改轴心高，座身跟着变粗、长高": "Drawn on the front plane as it stands when installed: a base plate L long and t thick on the mounting surface, with a housing od + 2·wall wide rising from the middle, topped by a half circle centered on the shaft axis, hc above the bottom. The inner corners between the housing and the base are rounded rf. Change the bearing or the shaft height and the housing grows wider or taller with it",
+    "座身": "Block",
+    "座孔圆": "Seat circle",
+    "轴承座孔": "Bearing seat",
+    "挡肩孔圆": "Shoulder hole circle",
+    "直径取轴承内外径的平均 (od + bore)/2：比轴大很多，也比转动的内圈大，挡肩只顶住不转的外圈，不蹭内圈；换轴承时自动跟着变": "Its diameter is the mean of the bearing's bore and outer diameter, (od + bore)/2: well clear of the shaft and larger than the turning inner ring, so the shoulder presses only on the still outer ring and never rubs the inner one; it follows when the bearing changes",
+    "挡肩孔": "Shoulder hole",
+    "穿透挡肩，轴从这里穿过去。孔比座孔小，打印时它在座孔下面，座孔底（挡肩面）朝上，不用支撑": "Through the shoulder, for the shaft to pass. It is smaller than the seat and lies under it when printing, so the seat's floor (the shoulder face) faces up and needs no supports",
+    "座孔口倒角": "Seat lead-in chamfer",
+    "座孔口倒一圈小斜边，轴承压进去时先对正；打印时这圈斜面朝上": "A small bevel round the seat's mouth so the bearing lines up before it is pressed in; it faces up when printing",
+    "安装长孔轮廓": "Mounting slot outlines",
+    "安装长孔": "Mounting slots",
+    "从底面往上切穿底板，两颗 M4 螺钉把座固定在安装面上；长孔在座身外面，螺钉头和扳手都够得着": "Cut up from the bottom face through the base plate, for two M4 screws that hold the block to the mounting surface; the slots lie outside the housing, so screw heads and tools can reach them",
+    "底座 64 × 14，总高 33": "Base 64 × 14, 33 tall overall",
+    "608 轴承压进 ⌀22.1 的座孔：外径 22 加 0.1 压配余量": "608 bearing presses into a ⌀22.1 seat: 22 OD plus 0.1 press-fit allowance",
+    "座孔深 7，轴承压到挡肩正好和端面平齐": "Seat 7 deep, so the bearing pressed to the shoulder is flush with the face",
+    "挡肩孔 ⌀15：8 mm 的轴穿过，挡肩只顶住轴承外圈": "Shoulder hole ⌀15: the 8 mm shaft passes through and the shoulder presses only on the bearing's outer ring",
+    "座孔外面包 4 厚的壁，座身外圆 ⌀30": "A 4 mm wall round the seat, housing ⌀30",
+    "轴心离安装面 18": "Shaft center 18 above the mounting surface",
+    "底板厚 5": "5 mm base plate",
+    "两个 M4 长孔，宽 4.4（每个长孔两头的圆弧各算一个）": "Two M4 slots 4.4 wide (each slot's two end arcs count as a hole each)",
+    "两孔中心距 48": "Holes 48 apart, center to center",
+    "长孔比圆孔长 4，座能沿底座长向两边各挪 2": "Slots 4 longer than a round hole, so the block can shift 2 each way along the base",
+    "躺着打印（挡肩那面贴平台、轴线竖直），不加支撑": "Prints lying on its back (shoulder face on the bed, axis vertical) without supports",
+    "0.4 喷嘴能打": "Prints with a 0.4 mm nozzle",
+    "挡肩那一面贴平台": "Shoulder face on the bed",
+    "轮廓沿轴向两边对称拉出 W，底座宽度的中线在 y = 0，两个安装孔都打在中线上。整个座是一个等截面的柱体：躺着打印时（+Y 面贴平台）所有侧面都是竖直的": "The profile extruded W along the shaft, symmetric about y = 0, the base's centerline, where both mounting holes sit. The whole block is a prism of constant section: printed lying on its back (the +Y face on the bed), all its sides are vertical",
+    "画在 −Y 端面上，圆心在轴心，直径 od + fit：比轴承外径大一点点，FDM 孔偏小，打出来正好压紧": "Drawn on the −Y face, centered on the shaft axis, od + fit across: a touch larger than the bearing, because FDM holes print small, so it comes out a press fit",
+    "从 −Y 端面往里切 bw 深，轴承压到底正好和端面平齐；剩下 W − bw 厚的料就是挡肩，轴承顶到它就停。打印时轴线竖直，座孔是一个直上直下的圆柱，最圆也最准": "Cut bw deep in from the −Y face, so the bearing pressed all the way in is flush with the face; the W − bw of material left is the shoulder the bearing stops against. Printed with the axis vertical, the seat is a straight upright cylinder, as round and true as the printer can make it",
+    "底板上两个沿 X 的长孔，中心距 hs，宽 hd，比圆孔长出 sl，装的时候座能沿底座挪动对齐轴线。打印时长孔是横着的，顶上那条直边会悬空；所以在 −Y 一侧（打印时朝上）从两头圆弧的 45° 切点各拉一条 45° 斜线，合成一个尖顶": "Two slots along X in the base plate, hs apart and hd wide, sl longer than a round hole, so the block can slide along the base to line up with the shaft. Printed, the slots lie horizontal and their straight top side would hang in the air; so on the −Y side (up when printing) a 45° line runs from each end arc's 45° tangent point, meeting in a peak"
+  }
+}
