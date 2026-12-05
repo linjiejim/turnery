@@ -1,0 +1,435 @@
+{
+  "params": {
+    "od": 22,
+    "bw": 7,
+    "bore": 8,
+    "fit": 0.1,
+    "wall": 4,
+    "hc": 18,
+    "L": 64,
+    "W": 14,
+    "t": 5,
+    "hs": 48,
+    "hd": 4.4,
+    "sl": 4,
+    "rf": 2,
+    "ch": 0.5
+  },
+  "paramNotes": {
+    "od": "轴承外径。608 是 22；625（16 × 5 × 5）和 688（16 × 8 × 5）都是 16",
+    "bw": "轴承宽，也是座孔深：压到底时轴承端面和座的端面平齐。608 是 7，625 和 688 是 5",
+    "bore": "轴承内径，就是轴径。608 和 688 是 8，625 是 5；挡肩孔取 (od + bore)/2，跟着它变",
+    "fit": "座孔直径比轴承外径大多少。FDM 打出来的孔一般偏小一点，0.1 正好压紧；压不进去就加大（0.15、0.2），太松就减小（0、−0.1）",
+    "wall": "座孔外面一圈壁厚，座身外圆 ⌀ = od + 2 × wall",
+    "hc": "轴心高：轴线离安装面（底面）多高；要比 od/2 + t 大一些，座孔下面才留得住料",
+    "L": "底座长，沿 X，和轴垂直",
+    "W": "底座宽，沿轴向 Y，也是整个座的宽；座孔深 bw，剩下的 W − bw 是挡肩厚",
+    "t": "底板厚",
+    "hs": "两个安装孔的中心距",
+    "hd": "安装孔径，也是长孔宽（M4 螺钉用 4.4）",
+    "sl": "长孔的调节行程：长孔比圆孔长出这么多，座能沿底座长向两边各挪 sl/2。至少 1；长孔顶上的尖顶离孔中心 sl/2 + 0.71 × hd，要比 W/2 小 1 以上",
+    "rf": "座身和底板之间内角的圆角半径",
+    "ch": "座孔口的倒角，轴承压进去时好对正"
+  },
+  "features": [
+    {
+      "id": "sk_body",
+      "name": "座身轮廓",
+      "intent": "装好的样子画在前视面上：底板长 L、厚 t 贴着安装面，中间立起宽 od + 2·wall 的座身，顶上是以轴心为圆心的半圆，轴心离底面 hc。座身两侧和底板的内角倒 rf 圆角。换轴承、改轴心高，座身跟着变粗、长高",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-L/2",
+              0
+            ],
+            [
+              "L/2",
+              0
+            ],
+            [
+              "L/2",
+              "t"
+            ],
+            {
+              "to": [
+                "od/2+wall",
+                "t"
+              ],
+              "r": "rf"
+            },
+            [
+              "od/2+wall",
+              "hc"
+            ],
+            {
+              "to": [
+                "-od/2-wall",
+                "hc"
+              ],
+              "via": [
+                0,
+                "hc+od/2+wall"
+              ]
+            },
+            {
+              "to": [
+                "-od/2-wall",
+                "t"
+              ],
+              "r": "rf"
+            },
+            [
+              "-L/2",
+              "t"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "座身",
+      "intent": "轮廓沿轴向两边对称拉出 W，底座宽度的中线在 y = 0，两个安装孔都打在中线上。整个座是一个等截面的柱体：躺着打印时（+Y 面贴平台）所有侧面都是竖直的",
+      "op": "extrude",
+      "sketch": "sk_body",
+      "distance": "W",
+      "direction": "both"
+    },
+    {
+      "id": "sk_seat",
+      "name": "座孔圆",
+      "intent": "画在 −Y 端面上，圆心在轴心，直径 od + fit：比轴承外径大一点点，FDM 孔偏小，打出来正好压紧",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-W/2"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "od+fit",
+          "center": [
+            0,
+            "hc"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat",
+      "name": "轴承座孔",
+      "intent": "从 −Y 端面往里切 bw 深，轴承压到底正好和端面平齐；剩下 W − bw 厚的料就是挡肩，轴承顶到它就停。打印时轴线竖直，座孔是一个直上直下的圆柱，最圆也最准",
+      "op": "extrude",
+      "sketch": "sk_seat",
+      "distance": "bw",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_lip",
+      "name": "挡肩孔圆",
+      "intent": "直径取轴承内外径的平均 (od + bore)/2：比轴大很多，也比转动的内圈大，挡肩只顶住不转的外圈，不蹭内圈；换轴承时自动跟着变",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-W/2"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "(od+bore)/2",
+          "center": [
+            0,
+            "hc"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lip_hole",
+      "name": "挡肩孔",
+      "intent": "穿透挡肩，轴从这里穿过去。孔比座孔小，打印时它在座孔下面，座孔底（挡肩面）朝上，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_lip",
+      "mode": "cut",
+      "direction": "reverse",
+      "through": true
+    },
+    {
+      "id": "lead_in",
+      "name": "座孔口倒角",
+      "intent": "座孔口倒一圈小斜边，轴承压进去时先对正；打印时这圈斜面朝上",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "-Y",
+        "radius": "(od+fit)/2",
+        "expect": 1
+      },
+      "d": "ch"
+    },
+    {
+      "id": "sk_slots",
+      "name": "安装长孔轮廓",
+      "intent": "底板上两个沿 X 的长孔，中心距 hs，宽 hd，比圆孔长出 sl，装的时候座能沿底座挪动对齐轴线。打印时长孔是横着的，顶上那条直边会悬空；所以在 −Y 一侧（打印时朝上）从两头圆弧的 45° 切点各拉一条 45° 斜线，合成一个尖顶",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "sl+hd",
+          "width": "hd",
+          "center": [
+            "-hs/2",
+            0
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-hs/2-sl/2-hd*sqrt(2)/4",
+              "-hd*sqrt(2)/4"
+            ],
+            [
+              "-hs/2",
+              "-sl/2-hd*sqrt(2)/2"
+            ],
+            [
+              "-hs/2+sl/2+hd*sqrt(2)/4",
+              "-hd*sqrt(2)/4"
+            ]
+          ]
+        },
+        {
+          "type": "slot",
+          "length": "sl+hd",
+          "width": "hd",
+          "center": [
+            "hs/2",
+            0
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "hs/2-sl/2-hd*sqrt(2)/4",
+              "-hd*sqrt(2)/4"
+            ],
+            [
+              "hs/2",
+              "-sl/2-hd*sqrt(2)/2"
+            ],
+            [
+              "hs/2+sl/2+hd*sqrt(2)/4",
+              "-hd*sqrt(2)/4"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slots",
+      "name": "安装长孔",
+      "intent": "从底面往上切穿底板，两颗 M4 螺钉把座固定在安装面上；长孔在座身外面，螺钉头和扳手都够得着",
+      "op": "extrude",
+      "sketch": "sk_slots",
+      "mode": "cut",
+      "through": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "底座 64 × 14，总高 33",
+      "kind": "size",
+      "expect": [
+        64,
+        14,
+        33
+      ]
+    },
+    {
+      "id": "seat",
+      "said": "608 轴承压进 ⌀22.1 的座孔：外径 22 加 0.1 压配余量",
+      "kind": "holes",
+      "faces": {
+        "of": "seat",
+        "kind": "cylinder"
+      },
+      "count": 1,
+      "d": 22.1
+    },
+    {
+      "id": "seat_depth",
+      "said": "座孔深 7，轴承压到挡肩正好和端面平齐",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Y",
+          "extreme": "-Y"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "seat",
+          "normal": "-Y"
+        }
+      },
+      "expect": 7
+    },
+    {
+      "id": "lip_hole",
+      "said": "挡肩孔 ⌀15：8 mm 的轴穿过，挡肩只顶住轴承外圈",
+      "kind": "holes",
+      "faces": {
+        "of": "lip_hole",
+        "kind": "cylinder"
+      },
+      "count": 1,
+      "d": 15
+    },
+    {
+      "id": "housing",
+      "said": "座孔外面包 4 厚的壁，座身外圆 ⌀30",
+      "kind": "holes",
+      "faces": {
+        "of": "body",
+        "kind": "cylinder",
+        "radius": "od/2+wall"
+      },
+      "count": 1,
+      "d": 30
+    },
+    {
+      "id": "height",
+      "said": "轴心离安装面 18",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "seat",
+          "kind": "cylinder"
+        }
+      },
+      "expect": 18
+    },
+    {
+      "id": "base",
+      "said": "底板厚 5",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z",
+        "near": [
+          "L/2-2",
+          0,
+          "t"
+        ]
+      },
+      "expect": 5
+    },
+    {
+      "id": "slots",
+      "said": "两个 M4 长孔，宽 4.4（每个长孔两头的圆弧各算一个）",
+      "kind": "holes",
+      "faces": {
+        "of": "slots",
+        "kind": "cylinder"
+      },
+      "count": 4,
+      "d": 4.4
+    },
+    {
+      "id": "pitch",
+      "said": "两孔中心距 48",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "slots",
+          "kind": "cylinder",
+          "near": [
+            "-hs/2-sl/2",
+            0,
+            "t/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "slots",
+          "kind": "cylinder",
+          "near": [
+            "hs/2-sl/2",
+            0,
+            "t/2"
+          ]
+        }
+      },
+      "expect": 48
+    },
+    {
+      "id": "travel",
+      "said": "长孔比圆孔长 4，座能沿底座长向两边各挪 2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "slots",
+          "kind": "cylinder",
+          "near": [
+            "hs/2-sl/2",
+            0,
+            "t/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "slots",
+          "kind": "cylinder",
+          "near": [
+            "hs/2+sl/2",
+            0,
+            "t/2"
+          ]
+        }
+      },
+      "expect": 4
+    },
+    {
+      "id": "overhang",
+      "said": "躺着打印（挡肩那面贴平台、轴线竖直），不加支撑",
+      "kind": "overhang",
+      "up": "-Y"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "挡肩那一面贴平台",
+      "kind": "bed",
+      "up": "-Y"
+    }
+  ],
+  "appearance": {
+    "color": "#7c6bb5",
+    "finish": "matte"
+  }
+}

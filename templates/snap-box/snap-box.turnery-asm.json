@@ -1,0 +1,157 @@
+{
+  "uses": "snap-box.params.json",
+  "params": {
+    "lift": 0
+  },
+  "paramNotes": {
+    "lift": "盒盖从扣好的位置提起多高：0 是扣上；改成 10 左右，盖子离开盒口，看得见裙边上的凸筋和盒壁里的凹槽"
+  },
+  "features": [
+    {
+      "id": "box",
+      "name": "盒身",
+      "intent": "盒身是装配的基准，底面中心在原点",
+      "op": "component",
+      "file": "parts/box.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "lid",
+      "name": "盒盖",
+      "intent": "盖板底面压在盒口上（盖子的 z = lh 对到盒口 H + t），裙边伸进盒口，两边的凸筋正好落进凹槽；lift 把它往上提",
+      "op": "component",
+      "file": "parts/lid.turnery.json",
+      "at": [
+        0,
+        0,
+        "H+t-lh+lift"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "扣上盖子：84 × 64 × 34",
+      "kind": "size",
+      "expect": [
+        84,
+        64,
+        34
+      ]
+    },
+    {
+      "id": "closed",
+      "said": "盖子扣到底，盖板压住盒口",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "H+t+lift"
+          },
+          "near": [
+            0,
+            "W/2+t-0.5",
+            "H+t+lift"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "H+t"
+          },
+          "near": [
+            0,
+            "W/2+1",
+            "H+t"
+          ]
+        }
+      },
+      "max": 0
+    },
+    {
+      "id": "fit",
+      "said": "裙边和盒壁之间每边留 0.2 打印间隙",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "-(L/2-fit)"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-L/2"
+          },
+          "near": [
+            "-L/2",
+            0,
+            "t+1"
+          ]
+        }
+      },
+      "min": 0.2
+    },
+    {
+      "id": "snap",
+      "said": "卡扣过盈 0.4：凸筋尖伸过盒子内壁 0.4",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "X",
+          "kind": "line",
+          "near": [
+            0,
+            "W/2+snap",
+            "H+t-zb+lift"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "W/2"
+          },
+          "near": [
+            0,
+            "W/2",
+            "t+1"
+          ]
+        }
+      },
+      "expect": 0.4
+    },
+    {
+      "id": "seated",
+      "said": "扣好时凸筋正好落进凹槽，盒盖和盒身不互相穿过",
+      "kind": "interference",
+      "ref": "盒身"
+    },
+    {
+      "id": "seam",
+      "said": "盖子靠裙边对准盒口，凸筋和凹槽之间也处处留出间隙，打印出来装得上",
+      "kind": "seam",
+      "parts": [
+        "盒身",
+        "盒盖"
+      ],
+      "min_clearance": 0.15
+    }
+  ]
+}

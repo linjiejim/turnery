@@ -1,0 +1,538 @@
+{
+  "params": {
+    "d1": 8,
+    "d2": 12,
+    "h1": 0.8,
+    "h2": 1,
+    "n1": 3,
+    "n2": 3,
+    "p": 4,
+    "land": 0.6,
+    "s": 2,
+    "w": 1.5,
+    "cd": 20,
+    "af": 18,
+    "ch": 5
+  },
+  "paramNotes": {
+    "d1": "A 端（上端）套的软管内径；倒刺根部就是这个直径",
+    "d2": "B 端（下端，打印时贴平台）套的软管内径",
+    "h1": "A 端倒刺高：倒刺顶比软管内径单边多出多少，越高越紧也越难套",
+    "h2": "B 端倒刺高；斜坡的角度 = atan(h2/(p-land))，要小于 45° 才不用支撑",
+    "n1": "A 端倒刺道数，至少 2",
+    "n2": "B 端倒刺道数，至少 2",
+    "p": "每道倒刺沿轴向的长度，两端一样",
+    "land": "倒刺顶上的一圈直边：尖棱打出来会变圆，留一段直边外径才准",
+    "s": "倒刺和中间六角之间的光杆长，软管口推到这里",
+    "w": "通孔壁厚：两端通孔直径 = 软管内径 − 2w",
+    "cd": "中间挡肩的外径，六角的六个角被它削圆；要比两端倒刺都大",
+    "af": "六角对边，套拔软管时手指或扳手捏住它；要比两端倒刺顶都大，又比 cd 小",
+    "ch": "六角直边段的高"
+  },
+  "features": [
+    {
+      "id": "sk_core",
+      "name": "主体半截面",
+      "intent": "站着打印的样子画在前视面上（x 是半径，y 是高）：B 端在下，从 z = 0 起是 d2 的光杆；中间挡肩下面是 45° 锥面，从 B 端光杆斜着长到 cd，打印时不用支撑；挡肩上面是平的，再往上是 d1 的光杆到顶。倒刺和通孔后面单独加，各段高度都由参数算出来",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "d2/2",
+              0
+            ],
+            [
+              "d2/2",
+              "n2*p+s"
+            ],
+            [
+              "cd/2",
+              "n2*p+s+(cd-d2)/2"
+            ],
+            [
+              "cd/2",
+              "n2*p+s+(cd-d2)/2+ch"
+            ],
+            [
+              "d1/2",
+              "n2*p+s+(cd-d2)/2+ch"
+            ],
+            [
+              "d1/2",
+              "n2*p+2*s+(cd-d2)/2+ch+n1*p"
+            ],
+            [
+              0,
+              "n2*p+2*s+(cd-d2)/2+ch+n1*p"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "name": "主体",
+      "intent": "半截面绕 Z 轴转一圈，得到实心的两段光杆和中间挡肩；倒刺数、节距改了，总长和挡肩的位置一起跟着变",
+      "op": "revolve",
+      "sketch": "sk_core",
+      "axis": "Z"
+    },
+    {
+      "id": "sk_barb_b",
+      "name": "B 端倒刺截面",
+      "intent": "最下面一道倒刺：从 d2 起一段缓坡升高 h2，顶上留 land 的直边，再直着落回 d2。软管从下往上套，顺着坡撑开，往外拔时卡在落回去的台阶上；这道台阶打印时朝上，可以是平的，缓坡朝下但不到 45°。截面往里伸进壁中半个壁厚，和主体牢牢接上",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "d2/2-w/2",
+              0
+            ],
+            [
+              "d2/2",
+              0
+            ],
+            [
+              "d2/2+h2",
+              "p-land"
+            ],
+            [
+              "d2/2+h2",
+              "p"
+            ],
+            [
+              "d2/2-w/2",
+              "p"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barb_b",
+      "name": "B 端倒刺",
+      "intent": "截面转一圈成最下面一道环形倒刺，加到主体上",
+      "op": "revolve",
+      "sketch": "sk_barb_b",
+      "axis": "Z"
+    },
+    {
+      "id": "barbs_b",
+      "name": "B 端一排倒刺",
+      "intent": "沿 +Z 每隔 p 复制，共 n2 道，一道接一道；改道数，B 端变长，挡肩和 A 端整体往上移",
+      "op": "linear_pattern",
+      "features": [
+        "barb_b"
+      ],
+      "dir": "+Z",
+      "count": "n2",
+      "spacing": "p"
+    },
+    {
+      "id": "sk_barb_a",
+      "name": "A 端倒刺截面",
+      "intent": "A 端打印时在上面，软管从上往下套，倒刺方向和 B 端相反：挡住软管的那一面朝下。所以这一面不做平台阶，而是 45° 锥面从 d1 斜着长到 d1 + 2h1，不用支撑也能打；顶上留 land 的直边，再顺着缓坡收回 d1。截面从 A 端光杆的上沿起，往里伸进壁中半个壁厚",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "d1/2-w/2",
+              "n2*p+2*s+(cd-d2)/2+ch"
+            ],
+            [
+              "d1/2",
+              "n2*p+2*s+(cd-d2)/2+ch"
+            ],
+            [
+              "d1/2+h1",
+              "n2*p+2*s+(cd-d2)/2+ch+h1"
+            ],
+            [
+              "d1/2+h1",
+              "n2*p+2*s+(cd-d2)/2+ch+h1+land"
+            ],
+            [
+              "d1/2",
+              "n2*p+2*s+(cd-d2)/2+ch+p"
+            ],
+            [
+              "d1/2-w/2",
+              "n2*p+2*s+(cd-d2)/2+ch+p"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barb_a",
+      "name": "A 端倒刺",
+      "intent": "截面转一圈成 A 端最下面一道倒刺，加到主体上",
+      "op": "revolve",
+      "sketch": "sk_barb_a",
+      "axis": "Z"
+    },
+    {
+      "id": "barbs_a",
+      "name": "A 端一排倒刺",
+      "intent": "沿 +Z 每隔 p 复制，共 n1 道，最上面一道的缓坡正好收到顶面；改道数，顶面跟着升降",
+      "op": "linear_pattern",
+      "features": [
+        "barb_a"
+      ],
+      "dir": "+Z",
+      "count": "n1",
+      "spacing": "p"
+    },
+    {
+      "id": "sk_bore_b",
+      "name": "B 端通孔截面",
+      "intent": "B 端通孔直径 d2 − 2w，从底面下面一点起到挡肩下沿；上头收成 45° 锥顶：大孔接小孔的地方朝下，平台阶会悬空，锥顶打印时不用支撑，水流也顺",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "-w"
+            ],
+            [
+              "d2/2-w",
+              "-w"
+            ],
+            [
+              "d2/2-w",
+              "n2*p+s"
+            ],
+            [
+              0,
+              "n2*p+s+d2/2-w"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore_b",
+      "name": "B 端通孔",
+      "intent": "转一圈切掉，B 端光杆和倒刺根部的壁厚都是 w",
+      "op": "revolve",
+      "sketch": "sk_bore_b",
+      "axis": "Z",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_bore_a",
+      "name": "A 端通孔截面",
+      "intent": "A 端通孔直径 d1 − 2w，从挡肩下沿起一直通出顶面，和 B 端通孔的锥顶接上；d1 比 d2 大时这里的平底朝上，照样不用支撑",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "n2*p+s"
+            ],
+            [
+              "d1/2-w",
+              "n2*p+s"
+            ],
+            [
+              "d1/2-w",
+              "n2*p+2*s+(cd-d2)/2+ch+n1*p+w"
+            ],
+            [
+              0,
+              "n2*p+2*s+(cd-d2)/2+ch+n1*p+w"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore_a",
+      "name": "A 端通孔",
+      "intent": "转一圈切掉，两端通孔连成一条，A 端光杆的壁厚也是 w",
+      "op": "revolve",
+      "sketch": "sk_bore_a",
+      "axis": "Z",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_hex",
+      "name": "六角轮廓",
+      "intent": "大圆减去对边 af 的正六边形，剩下的一圈就是要切掉的；六边形的角朝 ±X，两个平面朝 ±Y。草图放在 B 端倒刺的上沿，只管中间挡肩这一段",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "n2*p"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*cd"
+        },
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": "af*2/sqrt(3)",
+          "rotate": 30,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "hex",
+      "name": "六角",
+      "intent": "切出六个竖直的平面，套拔软管时手指或扳手能捏住它使劲，不打滑；平面竖直，打印不用支撑。切的范围上下各多出一段光杆：光杆比六边形细，碰不到，切口的两头也就不会和挡肩的面重合",
+      "op": "extrude",
+      "sketch": "sk_hex",
+      "distance": "2*s+(cd-d2)/2+ch",
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "总长 37，中间挡肩 ⌀20、六角对边 18",
+      "kind": "size",
+      "expect": [
+        20,
+        18,
+        37
+      ]
+    },
+    {
+      "id": "hose_a",
+      "said": "A 端套内径 8 的软管",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "d1/2"
+      },
+      "count": 1,
+      "d": 8
+    },
+    {
+      "id": "barb_a",
+      "said": "A 端倒刺外径 9.6，撑紧 8 的软管",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "d1/2+h1"
+      },
+      "count": 1,
+      "d": 9.6
+    },
+    {
+      "id": "hose_b",
+      "said": "B 端套内径 12 的软管",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "d2/2"
+      },
+      "count": 1,
+      "d": 12
+    },
+    {
+      "id": "barb_b",
+      "said": "B 端倒刺外径 14，撑紧 12 的软管",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "d2/2+h2"
+      },
+      "count": 1,
+      "d": 14
+    },
+    {
+      "id": "bore_a",
+      "said": "A 端通孔 ⌀5",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "d1/2-w"
+      },
+      "count": 1,
+      "d": 5
+    },
+    {
+      "id": "bore_b",
+      "said": "B 端通孔 ⌀9",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "d2/2-w"
+      },
+      "count": 1,
+      "d": 9
+    },
+    {
+      "id": "wall_a",
+      "said": "壁厚 1.5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "d1/2",
+          "near": [
+            "d1/2",
+            0,
+            "n2*p+1.5*s+(cd-d2)/2+ch"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "d1/2-w",
+          "near": [
+            "d1/2-w",
+            0,
+            "n2*p+2*s+(cd-d2)/2+ch+n1*p"
+          ]
+        }
+      },
+      "expect": 1.5
+    },
+    {
+      "id": "wall_b",
+      "said": "壁厚 1.5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "d2/2",
+          "near": [
+            "d2/2",
+            0,
+            "n2*p+s/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "d2/2-w",
+          "near": [
+            "d2/2-w",
+            0,
+            0
+          ]
+        }
+      },
+      "expect": 1.5
+    },
+    {
+      "id": "barbs_a",
+      "said": "每端 3 道倒刺，每道长 4",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "b": {
+        "edge": {
+          "kind": "circle",
+          "radius": "d1/2",
+          "near": [
+            "d1/2",
+            0,
+            "n2*p+2*s+(cd-d2)/2+ch"
+          ]
+        }
+      },
+      "expect": 12
+    },
+    {
+      "id": "barbs_b",
+      "said": "每端 3 道倒刺，每道长 4",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "kind": "plane",
+          "near": [
+            "d2/2+h2/2",
+            0,
+            "n2*p"
+          ]
+        }
+      },
+      "expect": 12
+    },
+    {
+      "id": "hex",
+      "said": "中间六角对边 18，扳手能卡住",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Y"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Y"
+        }
+      },
+      "expect": 18
+    },
+    {
+      "id": "overhang",
+      "said": "站着打印（B 端贴平台），不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "B 端端面贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#4aa58f",
+    "finish": "matte"
+  }
+}

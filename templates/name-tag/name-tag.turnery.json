@@ -1,0 +1,309 @@
+{
+  "params": {
+    "L": 60,
+    "W": 22,
+    "t": 3,
+    "r": 4,
+    "ts": 13,
+    "th": 1,
+    "hd": 5,
+    "he": 7,
+    "rw": 1.5
+  },
+  "paramNotes": {
+    "L": "铭牌长，沿 X；字放不下（「字的右端离边框至少 2」变红）时先加长它",
+    "W": "铭牌宽，沿 Y",
+    "t": "底板厚。打双色时在 z = t 那一层换料：字和边框从这一层开始，换料以后打出来的就是它们",
+    "r": "四角圆角半径；要比 rw 大，边框内圈的圆角是 r − rw",
+    "ts": "字号：汉字高约等于它，大写字母约 0.73 倍。笔画最细处约 0.064 × ts，「匙」这类横画密的字更细；细过 0.8 时「0.4 喷嘴能打」那项变红，就加大 ts。字的内容不是参数：在特征树里点开「文字轮廓」草图，改文字图形里的字",
+    "th": "字和边框凸出板面的高度",
+    "hd": "钥匙圈孔直径",
+    "he": "钥匙圈孔中心离左端的距离；孔和左端之间留 he − hd/2 的料",
+    "rw": "边框宽。不要边框：在特征树里压缩「边框」，再删掉「边框宽 1.5」和「字的右端离边框至少 2」两项核对"
+  },
+  "features": [
+    {
+      "id": "sk_plate",
+      "name": "底板轮廓",
+      "intent": "长 L 宽 W 的圆角矩形，中心在原点；孔、字和边框都按它的尺寸定位，改 L、W 全都跟着走",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L",
+          "h": "W",
+          "r": "r"
+        }
+      ]
+    },
+    {
+      "id": "plate",
+      "name": "底板",
+      "intent": "拉出 t 厚：底面 z = 0 平放在打印平台上，顶面 z = t 是字和边框的起点",
+      "op": "extrude",
+      "sketch": "sk_plate",
+      "distance": "t"
+    },
+    {
+      "id": "sk_hole",
+      "name": "钥匙圈孔轮廓",
+      "intent": "左端一个圆，圆心离左端 he；孔和左端之间留 he − hd/2 的料挂钥匙圈",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "hd",
+          "center": [
+            "-L/2+he",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hole",
+      "name": "钥匙圈孔",
+      "intent": "切穿底板；平放打印时孔壁是竖直的，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_hole",
+      "mode": "cut",
+      "through": true
+    },
+    {
+      "id": "sk_rim",
+      "name": "边框轮廓",
+      "intent": "沿外缘一圈宽 rw 的环：外圈就是底板轮廓，内圈每边缩进 rw、圆角 r − rw，宽度处处一样",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "t"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L",
+          "h": "W",
+          "r": "r"
+        },
+        {
+          "type": "rect",
+          "w": "L-2*rw",
+          "h": "W-2*rw",
+          "r": "r-rw",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "rim",
+      "name": "边框",
+      "intent": "和字一样高 th，让铭牌看起来像一个框；和字在同一层换料，双色时一起变色。不要边框就压缩这一步",
+      "op": "extrude",
+      "sketch": "sk_rim",
+      "distance": "th"
+    },
+    {
+      "id": "sk_text",
+      "name": "文字轮廓",
+      "intent": "画在板面 z = t 上，字框中心放在孔右边到边框内侧这一段的正中；字的内容在这里改，字号是 ts",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "t"
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "我的车",
+          "size": "ts",
+          "center": [
+            "(he+hd/2-rw)/2",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "name": "凸字",
+      "intent": "从板面往上长 th：平放打印时字的侧壁是竖直的，不用支撑；在 z = t 换料就是双色字",
+      "op": "extrude",
+      "sketch": "sk_text",
+      "distance": "th"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "铭牌 60 × 22，连字高 4",
+      "kind": "size",
+      "expect": [
+        60,
+        22,
+        4
+      ]
+    },
+    {
+      "id": "plate",
+      "said": "底板厚 3",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "t"
+          },
+          "near": [
+            "-L/2+he-hd/2",
+            0,
+            "t"
+          ]
+        }
+      },
+      "expect": 3
+    },
+    {
+      "id": "hole",
+      "said": "钥匙圈孔 ⌀5",
+      "kind": "holes",
+      "faces": {
+        "of": "hole",
+        "kind": "cylinder"
+      },
+      "count": 1,
+      "d": 5
+    },
+    {
+      "id": "hole_pos",
+      "said": "孔中心离左端 7",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "hole",
+          "kind": "cylinder"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "extreme": "-X"
+        }
+      },
+      "expect": 7
+    },
+    {
+      "id": "text",
+      "said": "字凸出板面 1",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            "(he+hd/2-rw)/2",
+            0,
+            "t+th"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "t"
+          },
+          "near": [
+            "-L/2+he-hd/2",
+            0,
+            "t"
+          ]
+        }
+      },
+      "expect": 1
+    },
+    {
+      "id": "rim",
+      "said": "边框宽 1.5",
+      "kind": "thickness",
+      "faces": {
+        "of": "rim",
+        "normal": "-Y"
+      },
+      "expect": 1.5
+    },
+    {
+      "id": "text_rim",
+      "said": "字的右端离边框至少 2",
+      "kind": "gap",
+      "a": {
+        "feature": "text"
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "L/2-rw"
+          },
+          "near": [
+            "L/2-rw",
+            0,
+            "t+th/2"
+          ]
+        }
+      },
+      "min": 2
+    },
+    {
+      "id": "text_hole",
+      "said": "字离钥匙圈孔至少 2",
+      "kind": "gap",
+      "a": {
+        "feature": "text"
+      },
+      "b": {
+        "face": {
+          "of": "hole",
+          "kind": "cylinder"
+        }
+      },
+      "min": 2
+    },
+    {
+      "id": "overhang",
+      "said": "平放打印，底板贴平台，不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打，字的笔画不细于 0.8",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底面贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#2f6f8f",
+    "finish": "matte"
+  }
+}

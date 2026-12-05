@@ -1,0 +1,54 @@
+{
+  "title": {
+    "zh": "铭牌钥匙扣",
+    "en": "Name tag / key fob"
+  },
+  "summary": {
+    "zh": "一块圆角小牌：凸起的字、一圈和字一样高的边框、挂钥匙圈的孔。字和字号、板的长宽厚、孔径和孔位都能改；平放打印不用支撑，在 z = t 那一层换料就是双色。",
+    "en": "A small rounded tag: raised text, a rim as tall as the text and a hole for a key ring. The text and its size, the plate's length, width and thickness, and the hole's size and position can all be changed; it prints flat without supports, and a filament change at z = t makes it two-coloured."
+  },
+  "try": {
+    "zh": "把 ts 从 13 改成 12：字变小，最细的笔画只剩 0.77 mm，「0.4 喷嘴能打，字的笔画不细于 0.8」这项核对变红。",
+    "en": "Change ts from 13 to 12: the text gets smaller, its thinnest strokes drop to 0.77 mm and the “Prints with a 0.4 mm nozzle: no stroke thinner than 0.8” check turns red."
+  },
+  "entry": "name-tag.turnery.json",
+  "en": {
+    "铭牌长，沿 X；字放不下（「字的右端离边框至少 2」变红）时先加长它": "Tag length, along X; when the text doesn't fit (“Right end of the text at least 2 mm from the rim” turns red), lengthen this first",
+    "铭牌宽，沿 Y": "Tag width, along Y",
+    "底板厚。打双色时在 z = t 那一层换料：字和边框从这一层开始，换料以后打出来的就是它们": "Plate thickness. For two colours, change filament at the layer at z = t: the text and the rim start there, so everything printed after the change is them",
+    "四角圆角半径；要比 rw 大，边框内圈的圆角是 r − rw": "Corner radius; keep it larger than rw, since the rim's inner corners are r − rw",
+    "字号：汉字高约等于它，大写字母约 0.73 倍。笔画最细处约 0.064 × ts，「匙」这类横画密的字更细；细过 0.8 时「0.4 喷嘴能打」那项变红，就加大 ts。字的内容不是参数：在特征树里点开「文字轮廓」草图，改文字图形里的字": "Text size: a Chinese character is about this tall, a capital about 0.73 of it. The thinnest strokes are about 0.064 × ts, thinner in characters crowded with strokes; when they drop below 0.8 the “Prints with a 0.4 mm nozzle” check turns red, so make ts bigger. The text itself isn't a parameter: open the “Text outline” sketch in the feature tree and change the words in its text shape",
+    "字和边框凸出板面的高度": "How far the text and the rim stand up from the plate",
+    "钥匙圈孔直径": "Key ring hole diameter",
+    "钥匙圈孔中心离左端的距离；孔和左端之间留 he − hd/2 的料": "Key ring hole center from the left end; he − hd/2 of material is left between the hole and the end",
+    "边框宽。不要边框：在特征树里压缩「边框」，再删掉「边框宽 1.5」和「字的右端离边框至少 2」两项核对": "Rim width. For no rim, suppress “Rim” in the feature tree, then delete the two checks “1.5 mm rim” and “Right end of the text at least 2 mm from the rim”",
+    "底板轮廓": "Plate outline",
+    "长 L 宽 W 的圆角矩形，中心在原点；孔、字和边框都按它的尺寸定位，改 L、W 全都跟着走": "A rounded L × W rectangle centred on the origin; the hole, the text and the rim are placed from its size, so they all follow L and W",
+    "底板": "Plate",
+    "拉出 t 厚：底面 z = 0 平放在打印平台上，顶面 z = t 是字和边框的起点": "Extruded t thick: the bottom at z = 0 lies flat on the print bed, and the top at z = t is where the text and the rim start",
+    "钥匙圈孔轮廓": "Key ring hole outline",
+    "左端一个圆，圆心离左端 he；孔和左端之间留 he − hd/2 的料挂钥匙圈": "A circle at the left end, its center he from the end; he − hd/2 of material between the hole and the end holds the key ring",
+    "钥匙圈孔": "Key ring hole",
+    "切穿底板；平放打印时孔壁是竖直的，不用支撑": "Cut through the plate; printed flat, the hole's wall is vertical, so no supports",
+    "文字轮廓": "Text outline",
+    "画在板面 z = t 上，字框中心放在孔右边到边框内侧这一段的正中；字的内容在这里改，字号是 ts": "Drawn on the plate's top at z = t, the text box centred between the hole and the inside of the rim; change the words here, the size is ts",
+    "我的车": "MY CAR",
+    "凸字": "Raised text",
+    "从板面往上长 th：平放打印时字的侧壁是竖直的，不用支撑；在 z = t 换料就是双色字": "Grows th up from the plate: printed flat, the letters' sides are vertical, so no supports; a filament change at z = t makes the text a second colour",
+    "边框轮廓": "Rim outline",
+    "沿外缘一圈宽 rw 的环：外圈就是底板轮廓，内圈每边缩进 rw、圆角 r − rw，宽度处处一样": "A ring rw wide round the edge: the outside is the plate outline, the inside is rw in on every side with r − rw corners, so it is equally wide all round",
+    "边框": "Rim",
+    "和字一样高 th，让铭牌看起来像一个框；和字在同一层换料，双色时一起变色。不要边框就压缩这一步": "As tall as the text, th, so the tag reads as a frame; it starts on the same layer as the text, so in two colours it changes with it. Suppress this step for no rim",
+    "铭牌 60 × 22，连字高 4": "Tag 60 × 22, 4 mm tall with the text",
+    "底板厚 3": "3 mm plate",
+    "钥匙圈孔 ⌀5": "⌀5 key ring hole",
+    "孔中心离左端 7": "Hole center 7 mm from the left end",
+    "字凸出板面 1": "Text stands 1 mm above the plate",
+    "边框宽 1.5": "1.5 mm rim",
+    "字的右端离边框至少 2": "Right end of the text at least 2 mm from the rim",
+    "字离钥匙圈孔至少 2": "Text at least 2 mm from the key ring hole",
+    "平放打印，底板贴平台，不加支撑": "Prints flat, plate on the bed, without supports",
+    "0.4 喷嘴能打，字的笔画不细于 0.8": "Prints with a 0.4 mm nozzle: no stroke thinner than 0.8",
+    "底面贴平台": "Bottom face on the bed"
+  }
+}

@@ -1,0 +1,300 @@
+{
+  "uses": "../spur-gears.params.json",
+  "params": {
+    "z": "z1",
+    "ra": "m*(z+2)/2",
+    "rf": "m*(z-2.5)/2",
+    "rb": "m*z*cos(pa)/2",
+    "ta": "sqrt((ra/rb)^2-1)",
+    "psb": "90/z-90*bl/(pi*m*z)+tan(pa)*180/pi-pa",
+    "ri": "min(rb,rf)-m/2"
+  },
+  "paramNotes": {
+    "z": "这个齿轮的齿数（取共享参数 z1）",
+    "ra": "齿顶圆半径（推导值）：m(z+2)/2",
+    "rf": "齿根圆半径（推导值）：m(z−2.5)/2，比对面齿顶多留 0.25m 顶隙",
+    "rb": "基圆半径（推导值）：渐开线从这个圆上展开，m·z·cos(pa)/2",
+    "ta": "渐开线展到齿顶圆时的展开角（推导值，弧度）",
+    "psb": "一个齿在基圆上的半角（推导值，度）：分度圆上半个齿厚（减去一半齿侧间隙）加上渐开线函数 inv(pa)",
+    "ri": "齿形轮廓底边的半径（推导值）：比基圆和齿根圆都小半个模数，齿形伸进轮体里连成一体"
+  },
+  "features": [
+    {
+      "id": "sk_root",
+      "name": "齿根圆",
+      "intent": "齿根圆 ⌀m(z−2.5)，圆心在原点；轮齿长在它外面，模数或齿数一改它跟着变",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*rf"
+        }
+      ]
+    },
+    {
+      "id": "root",
+      "name": "轮体",
+      "intent": "齿根圆拉出齿宽 b 的圆柱：底面 z = 0 平贴打印平台，顶面在上",
+      "op": "extrude",
+      "sketch": "sk_root",
+      "distance": "b"
+    },
+    {
+      "id": "sk_tooth",
+      "name": "一个齿的齿形",
+      "intent": "朝 +X 的一个齿：两侧齿面是从基圆展开的渐开线，按渐开线公式每侧取 5 个点连成光滑样条，和理论曲线相差不到 0.01 mm；齿顶是 ⌀m(z+2) 的圆弧；基圆以下没有渐开线，齿面沿半径直线伸进轮体；齿厚按分度圆上半个齿距再减一半齿侧间隙 bl，所以一对齿轮啮合时两侧各留出间隙",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "ri*cos(psb)",
+              "-ri*sin(psb)"
+            ],
+            [
+              "rb*cos(psb)",
+              "-rb*sin(psb)"
+            ],
+            {
+              "spline": [
+                [
+                  "rb*(cos(ta*45/pi-psb)+ta/4*sin(ta*45/pi-psb))",
+                  "rb*(sin(ta*45/pi-psb)-ta/4*cos(ta*45/pi-psb))"
+                ],
+                [
+                  "rb*(cos(ta*90/pi-psb)+ta/2*sin(ta*90/pi-psb))",
+                  "rb*(sin(ta*90/pi-psb)-ta/2*cos(ta*90/pi-psb))"
+                ],
+                [
+                  "rb*(cos(ta*135/pi-psb)+ta*3/4*sin(ta*135/pi-psb))",
+                  "rb*(sin(ta*135/pi-psb)-ta*3/4*cos(ta*135/pi-psb))"
+                ],
+                [
+                  "rb*(cos(ta*180/pi-psb)+ta*sin(ta*180/pi-psb))",
+                  "rb*(sin(ta*180/pi-psb)-ta*cos(ta*180/pi-psb))"
+                ]
+              ]
+            },
+            {
+              "to": [
+                "rb*(cos(ta*180/pi-psb)+ta*sin(ta*180/pi-psb))",
+                "rb*(ta*cos(ta*180/pi-psb)-sin(ta*180/pi-psb))"
+              ],
+              "via": [
+                "ra",
+                0
+              ]
+            },
+            {
+              "spline": [
+                [
+                  "rb*(cos(ta*135/pi-psb)+ta*3/4*sin(ta*135/pi-psb))",
+                  "rb*(ta*3/4*cos(ta*135/pi-psb)-sin(ta*135/pi-psb))"
+                ],
+                [
+                  "rb*(cos(ta*90/pi-psb)+ta/2*sin(ta*90/pi-psb))",
+                  "rb*(ta/2*cos(ta*90/pi-psb)-sin(ta*90/pi-psb))"
+                ],
+                [
+                  "rb*(cos(ta*45/pi-psb)+ta/4*sin(ta*45/pi-psb))",
+                  "rb*(ta/4*cos(ta*45/pi-psb)-sin(ta*45/pi-psb))"
+                ],
+                [
+                  "rb*cos(psb)",
+                  "rb*sin(psb)"
+                ]
+              ]
+            },
+            [
+              "ri*cos(psb)",
+              "ri*sin(psb)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tooth",
+      "name": "第一个齿",
+      "intent": "齿形拉出和轮体一样的齿宽 b，并进轮体",
+      "op": "extrude",
+      "sketch": "sk_tooth",
+      "distance": "b"
+    },
+    {
+      "id": "teeth",
+      "name": "一圈轮齿",
+      "intent": "绕 Z 轴均匀阵列 z 个齿；齿数一改，整圈齿和齿顶圆、齿根圆一起变",
+      "op": "circular_pattern",
+      "features": [
+        "tooth"
+      ],
+      "axis": "Z",
+      "count": "z"
+    },
+    {
+      "id": "sk_tipch",
+      "name": "齿顶倒角截面",
+      "intent": "上下两个 45° 三角形，斜边从齿顶圆往里 ch 处起：转一圈切掉每个齿顶的上下棱，底面那条抵消第一层的象脚",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "ra-ch-1",
+              -1
+            ],
+            [
+              "ra+1",
+              -1
+            ],
+            [
+              "ra+1",
+              "ch+1"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "ra-ch-1",
+              "b+1"
+            ],
+            [
+              "ra+1",
+              "b-ch-1"
+            ],
+            [
+              "ra+1",
+              "b+1"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tipch",
+      "name": "齿顶倒角",
+      "intent": "截面绕 Z 轴转一圈切除，每个齿顶上下各倒 ch 的 45° 角；打印时底面这圈 45° 斜面不用支撑",
+      "op": "revolve",
+      "sketch": "sk_tipch",
+      "axis": "Z",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_bore",
+      "name": "轴孔轮廓",
+      "intent": "套在 ⌀shaft 轴上的圆孔，每边放 fit 的余量，圆心在齿轮中心",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "shaft+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "轴孔",
+      "intent": "从底到顶切通，轴孔和齿顶圆同心，所以装配里两个轴孔的距离就是中心距",
+      "op": "extrude",
+      "sketch": "sk_bore",
+      "distance": "b",
+      "mode": "cut"
+    },
+    {
+      "id": "ch_bore",
+      "name": "轴孔倒角",
+      "intent": "孔口上下各倒 0.4：套轴时好对准，底面那圈也抵消象脚，不让孔口缩小",
+      "op": "chamfer",
+      "edges": {
+        "of": "bore",
+        "kind": "circle",
+        "expect": 2
+      },
+      "d": 0.4
+    }
+  ],
+  "checks": [
+    {
+      "id": "tip",
+      "said": "小齿轮 15 齿，模数 2：齿顶圆 ⌀34",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "ra"
+      },
+      "count": 1,
+      "d": 34
+    },
+    {
+      "id": "root",
+      "said": "齿根圆 ⌀25：齿高 2.25 倍模数",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "rf"
+      },
+      "count": 1,
+      "d": 25
+    },
+    {
+      "id": "bore",
+      "said": "套 5 mm 的轴，轴孔每边放 0.15",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "shaft/2+fit"
+      },
+      "count": 1,
+      "d": 5.3
+    },
+    {
+      "id": "width",
+      "said": "齿宽 8",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z",
+        "extreme": "-Z"
+      },
+      "expect": 8
+    },
+    {
+      "id": "overhang",
+      "said": "平放打印（一面贴平台），不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "齿轮平面贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#e0893a",
+    "finish": "matte"
+  }
+}
