@@ -4,6 +4,23 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.21.0 · 2026-12-05
+
+### New
+
+- **Start from a template.** The welcome page has a row of templates: a sensor enclosure, a desk-edge cable clip, a windowsill hydroponic planter, a potentiometer knob, an L-shaped shelf bracket and a screw-top jar. Click one to copy it into a new project, then change its parameters or have your agent take it from there; “See all” says what each one is. Agents can list and open templates with the `template` tool.
+- **`.turnery` packages.** “Export package” in the export menu puts a part or assembly and every file it uses (parts, shared parameters, STEP models) into one file. Whoever gets it double-clicks it and has a new project. The whole package is checked before anything is written, and nothing is if any of it fails.
+- **OpenCode in the chat.** Choose OpenCode under “Who answers” to use the `opencode` installed on your Mac, with its model, reasoning effort and mode (build / plan only); it asks you before it edits files, runs commands or fetches pages.
+- **Show your agent a reference picture.** Drag a photo, sketch or screenshot into the chat, paste it, or pick it with the picture button: up to 6 per message, large ones scaled down.
+- **Keep talking while the agent works.** Codex and OpenCode read what you add right away, the built-in assistant at its next step; anything it didn't get to goes out when the turn ends. After Stop, what wasn't sent goes back into the message box.
+- Website: a new templates page, where you can open a template in the browser, change its parameters and download its package; the workbench imports and exports packages.
+
+### Improved
+
+- **Threads export hundreds of times smaller.** A jar neck's thread that came out as a 400 MB STL is now under 1 MB, and it rebuilds more than twice as fast.
+- **Files have a format version.** When a later version saves a file that uses something new, this one refuses to open it and says which version to update to, instead of quietly dropping the new parts when it saves.
+- When a problem that can damage files is found, older versions can be asked to update before they're used again: an update window comes up and agents' tools pause until then.
+
 ## 0.20.1 · 2026-12-05
 
 ### New
