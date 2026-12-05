@@ -67,10 +67,19 @@ export function visibleBox(object: THREE.Object3D): THREE.Box3 {
   const one = new THREE.Box3()
   object.updateWorldMatrix(true, true)
   object.traverseVisible((o) => {
+    // Like three's own expandByObject: an object with bounds of its own (instanced, batched, skinned
+    // meshes) goes by those, anything else by its geometry's.
+    const own = o as THREE.Object3D & { boundingBox?: THREE.Box3 | null; computeBoundingBox?: () => void }
     const geometry = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined
-    if (!geometry) return
-    if (!geometry.boundingBox) geometry.computeBoundingBox()
-    if (geometry.boundingBox && !geometry.boundingBox.isEmpty()) box.union(one.copy(geometry.boundingBox).applyMatrix4(o.matrixWorld))
+    let b: THREE.Box3 | null = null
+    if (own.boundingBox !== undefined && own.computeBoundingBox) {
+      if (!own.boundingBox) own.computeBoundingBox()
+      b = own.boundingBox ?? null
+    } else if (geometry) {
+      if (!geometry.boundingBox) geometry.computeBoundingBox()
+      b = geometry.boundingBox
+    }
+    if (b && !b.isEmpty()) box.union(one.copy(b).applyMatrix4(o.matrixWorld))
   })
   return box
 }

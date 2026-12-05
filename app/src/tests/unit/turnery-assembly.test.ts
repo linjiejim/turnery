@@ -317,7 +317,9 @@ describe("shared parameters and assemblies", () => {
     expect(open.ok, open.text).toBe(true)
     expect(open.text).toMatch(/在装配「pen」里编辑：装配里的其他零件（笔帽）/)
     const st = await run("get_state", {})
-    expect(st.text).toMatch(/共享参数文件：\.\.\/pen\.params\.json（D、L）/)
+    // The shared file and its values, once: on the parameters line.
+    expect(st.text).toMatch(/^共享参数（\.\.\/pen\.params\.json）：D = 10，L = 60$/m)
+    expect(st.text.match(/pen\.params\.json/g)).toHaveLength(1)
     const chk = await run("check", { items: [{ id: "top", said: "笔杆顶面贴着笔帽", kind: "gap", a: { face: { normal: "+Z" } }, b: { part: "笔帽" }, max: 0 }] })
     expect(chk.text).toMatch(/✓[^\n]*笔杆顶面贴着笔帽/)
     const m = await run("measure", { a: { part: "笔帽" } })

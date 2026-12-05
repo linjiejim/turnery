@@ -60,6 +60,19 @@ describe("turnery look: framing what is small", () => {
     expect(res.text).toMatch(/自动加了一张特写/)
   })
 
+  it("gives the scale of what is drawn: a hidden part doesn't make it coarser", async () => {
+    const { run } = await engineWithScreen()
+    await block(run)
+    await run("sketch", { id: "far", on: { plane: "XY" }, shapes: [{ type: "rect", w: 20, h: 20, center: [600, 0] }] })
+    expect((await run("extrude", { id: "farx", sketch: "far", distance: 10, part: "远处" })).ok).toBe(true)
+    const scale = (text: string) => Number(/整件 1 px ≈ ([\d.]+) mm/.exec(text)?.[1])
+    const all = scale((await run("look", { views: ["iso"] })).text)
+    const hidden = scale((await run("look", { views: ["iso"], hide: ["远处"] })).text)
+    // 80 mm drawn instead of 700: several times finer.
+    expect(hidden).toBeGreaterThan(0)
+    expect(hidden).toBeLessThan(all / 4)
+  })
+
   it("no close-up when the change is big, even if it touches a big face (holes modify the face they open in)", async () => {
     const { run, looks } = await engineWithScreen()
     await block(run)

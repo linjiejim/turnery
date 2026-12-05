@@ -580,7 +580,8 @@ export class Engine {
       await this.fileChanged(doc)
       // get_notes lists the new notes itself.
       const reader = readerOf(ctx.actor)
-      const notice = reader ? [this.noticeFor(doc, reader, name === "get_notes"), name === "get_notes" ? "" : this.newNotesElsewhere(doc, reader)].filter(Boolean).join("\n") : ""
+      const elsewhere = reader && name !== "get_notes" ? this.newNotesElsewhere(doc, reader) : null
+      const notice = reader ? [this.noticeFor(doc, reader, name === "get_notes"), elsewhere?.text ?? ""].filter(Boolean).join("\n") : ""
       let res = await this.onDoc(doc, name, input, ctx)
       if (doc.conflict) {
         doc.conflict = false
@@ -592,7 +593,11 @@ export class Engine {
           )}`,
         }
       }
-      if (reader) this.markSeen(doc, reader)
+      if (reader) {
+        this.markSeen(doc, reader)
+        // Only now: a call that throws returns without the notice, and it comes again next time.
+        if (elsewhere) this.toldOf(elsewhere.list, reader)
+      }
       return notice ? { ...res, text: `${notice}\n\n${res.text}` } : res
     } catch (e) {
       if (e instanceof InputError) return fail(e.message)
@@ -621,6 +626,7 @@ export class Engine {
           ),
         )
     }
+    if (name === "inspect" && input.what === "tree") return { ok: true, text: treeText(doc.tree, await this.ensureKernel(doc), this.sharedOf(doc)) }
     if (STUDIO_TOOL_NAMES.has(name)) {
       await this.ensureKernel(doc)
       // With shared parameters merged in, so expressions that use them check out; saved without them.
@@ -1583,11 +1589,10 @@ export class Engine {
     if (!asm) return ""
     const parsed = parseTree((await this.opts.files.read(asm)) ?? "")
     if (!parsed.ok) return ""
-    const names = parsed.tree.features.flatMap((f) => (f.op === "component" && f.file && this.partKey(besides(asm, f.file)) === doc.path ? [componentName(f)] : []))
-    if (!names.length) return ""
-    const mine = (n: string) => names.some((b) => n === b || n.startsWith(`${b}#`) || n.startsWith(`${b}/`))
+    const about = this.aboutPart(parsed.tree, asm, doc)
+    if (!about) return ""
     const file = this.docs.get(asm)?.notes ?? parseNotes(await this.opts.files.read(notesPath(asm)))
-    const list = file.notes.filter((n) => (all || n.status === "open") && ((n.part && mine(n.part)) || n.parts?.some(mine)))
+    const list = file.notes.filter((n) => (all || n.status === "open") && about(n))
     if (!list.length) return ""
     const head = ta(
       `装配「${partName(asm)}」里关于这个零件的 ${list.length} 条备注（记在装配上：处理完用 open_part 打开装配再 resolve_note；位置是装配里的坐标）：`,
@@ -1596,26 +1601,30 @@ export class Engine {
     return `${head}\n\n${notesText(list, true, ta("装配", "assembly"))}`
   }
 
+  /** Whether an assembly's note is about the part `doc`, by the names the assembly's components give it (none: null). */
+  private aboutPart(asmTree: Tree, asm: string, doc: Doc) {
+    const names = asmTree.features.flatMap((f) => (f.op === "component" && f.file && this.partKey(besides(asm, f.file)) === doc.path ? [componentName(f)] : []))
+    if (!names.length) return null
+    const mine = (n: string) => names.some((b) => n === b || n.startsWith(`${b}#`) || n.startsWith(`${b}/`))
+    return (n: PartNote) => Boolean((n.part && mine(n.part)) || n.parts?.some(mine))
+  }
+
   /**
-   * Open notes on the project's other open files (not this one, nor the assembly it is edited in):
-   * the agent works on one file at a time, and a note left on another part would go unseen.
-   * With `fresh`, only the ones this reader hasn't been told of.
+   * Open notes on the project's other open files: the agent works on one file at a time, and a note
+   * left on another part would go unseen. With `fresh`, only the ones this reader hasn't been told of;
+   * without, the assembly the part is edited in leaves out its notes on this part (get_notes lists those).
    */
   private notesElsewhere(doc: Doc, reader: Reader | null, fresh = false) {
     const root = this.project?.root
     const out: { doc: Doc; notes: PartNote[] }[] = []
     for (const d of this.docs.values()) {
-      if (d === doc || d.path === doc.context || (root && !inside(root, d.path))) continue
+      if (d === doc || (root && !inside(root, d.path))) continue
       const seen = reader ? d.seen[reader].note : 0
-      const notes = d.notes.notes.filter((n) => n.status === "open" && (!fresh || n.n > seen))
+      const listed = !fresh && d.path === doc.context ? this.aboutPart(d.tree, d.path, doc) : null
+      const notes = d.notes.notes.filter((n) => n.status === "open" && (!fresh || n.n > seen) && !listed?.(n))
       if (notes.length) out.push({ doc: d, notes })
     }
     return out
-  }
-
-  private elsewhereLabel(d: Doc) {
-    const root = this.project?.root
-    return root ? relativePath(root, d.path) : baseName(d.path)
   }
 
   /** The reader has now been told of these notes: the per-call notice doesn't repeat them. */
@@ -1624,28 +1633,31 @@ export class Engine {
     for (const { doc, notes } of list) doc.seen[reader] = { ...doc.seen[reader], note: Math.max(doc.seen[reader].note, ...notes.map((n) => n.n)) }
   }
 
-  /** For get_notes: which other files still have open notes, and how to read them. */
+  /** For get_notes: which other files still have open notes, and how to read them (full paths: open_part takes them as they are). */
   private notesElsewhereText(doc: Doc, reader: Reader | null) {
     const list = this.notesElsewhere(doc, reader)
     if (!list.length) return ""
     this.toldOf(list, reader)
-    const items = list.map(({ doc: d, notes }) => ta(`${this.elsewhereLabel(d)}（${notes.length} 条：${notes.map((n) => `${n.id}「${clip(n.text)}」`).join("、")}）`, `${this.elsewhereLabel(d)} (${notes.map((n) => `${n.id} “${clip(n.text)}”`).join(", ")})`))
+    const items = list.map(({ doc: d, notes }) => ta(`${d.path}（${notes.length} 条：${notes.map((n) => `${n.id}「${clip(n.text)}」`).join("、")}）`, `${d.path} (${notes.map((n) => `${n.id} “${clip(n.text)}”`).join(", ")})`))
     return ta(
       `别的文件上还有未处理的备注：${items.join("；")}。用 open_part 打开那个文件，再用 get_notes 读详情。`,
       `Other files have open notes: ${items.join("; ")}. Open that file with open_part, then read the details with get_notes.`,
     )
   }
 
-  /** For any call: new notes the user left on another file since this reader last heard. */
+  /**
+   * For any call: notes on other files this reader hasn't heard of. Not "new": a file opened in the
+   * window may bring notes written long ago. Marked as told by the caller once the call went through.
+   */
   private newNotesElsewhere(doc: Doc, reader: Reader) {
     const list = this.notesElsewhere(doc, reader, true)
-    if (!list.length) return ""
-    this.toldOf(list, reader)
-    const items = list.map(({ doc: d, notes }) => ta(`${this.elsewhereLabel(d)} 上的 ${notes.map((n) => `${n.id}「${clip(n.text)}」`).join("、")}`, `${notes.map((n) => `${n.id} “${clip(n.text)}”`).join(", ")} on ${this.elsewhereLabel(d)}`))
-    return ta(
-      `◆ 用户在别的文件上留了新备注：${items.join("；")}。用 open_part 打开那个文件，再用 get_notes 读详情。`,
-      `◆ The user left new notes on another file: ${items.join("; ")}. Open that file with open_part, then read the details with get_notes.`,
+    if (!list.length) return null
+    const items = list.map(({ doc: d, notes }) => ta(`${d.path} 上的 ${notes.map((n) => `${n.id}「${clip(n.text)}」`).join("、")}`, `${notes.map((n) => `${n.id} “${clip(n.text)}”`).join(", ")} on ${d.path}`))
+    const text = ta(
+      `◆ 别的文件上有你还没看过的备注：${items.join("；")}。用 open_part 打开那个文件，再用 get_notes 读详情。`,
+      `◆ Other files have notes you haven’t seen: ${items.join("; ")}. Open that file with open_part, then read the details with get_notes.`,
     )
+    return { text, list }
   }
 
   /** Where a note's picture is, as the agent can open it. */
@@ -2157,9 +2169,10 @@ export class Engine {
     const open = doc.notes.notes.filter((n) => n.status === "open")
     const lines = [ta(`${isAssembly(doc.path) ? "装配" : "零件"}：${doc.path}（第 ${doc.rev} 版）`, `${isAssembly(doc.path) ? "Assembly" : "Part"}: ${doc.path} (version ${doc.rev})`)]
     if (doc.error) lines.push(`⚠ ${doc.error}`)
+    // A shared file that loads and has values is named on the parameters line below.
     if (doc.tree.uses) {
-      const names = Object.keys(doc.shared?.params ?? {})
-      lines.push(doc.shared?.error ? `⚠ ${doc.shared.error}` : ta(`共享参数文件：${doc.tree.uses}（${names.join("、") || "空"}）`, `Shared parameter file: ${doc.tree.uses} (${names.join(", ") || "empty"})`))
+      if (doc.shared?.error) lines.push(`⚠ ${doc.shared.error}`)
+      else if (!Object.keys(doc.shared?.params ?? {}).length) lines.push(ta(`共享参数文件：${doc.tree.uses}（空）`, `Shared parameter file: ${doc.tree.uses} (empty)`))
     }
     const shadow = shadowed(doc.tree, doc.shared)
     if (shadow.length) lines.push(shadowWarning(shadow))
