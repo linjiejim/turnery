@@ -247,6 +247,11 @@ export interface TurneryBridge {
   assistantSend(id: string, messages: unknown[], lang?: "zh" | "en", chat?: string): Promise<void>
   assistantStop(id: string): Promise<void>
   /**
+   * More from the person while the conversation's turn runs (`images`: data URLs). True: the outside
+   * agent took it into the running turn; false: send it as the next message when the turn ends.
+   */
+  assistantSteer?(chat: string, text: string, images: string[], lang?: "zh" | "en"): Promise<boolean>
+  /**
    * Who answers in the chat window, and the outside agents found on this computer. Only the agent
    * in use is started to ask who is signed in; `status`: every agent; `recheck`: find them again.
    */
@@ -337,6 +342,8 @@ export type AgentInfo = {
   /** The commands to install it and to sign in to it, for the person to run in a terminal. */
   install: string
   login: string
+  /** It can't answer before the person signs in (Codex); without it, signing in only adds choices (OpenCode). */
+  needsLogin: boolean
   problem: null | "missing" | "old" | "signed-out" | "failed"
   /** The account's label as the agent reports it (a plan name, never an email). */
   account: string | null

@@ -212,7 +212,7 @@ function fakeAgent(prompt?: (text: string, peer: Peer, seen: { cancels: number; 
   const seen: { prompts: string[]; outcomes: unknown[]; cancels: number; cancelled: Promise<void>; set: { configId: string; value: string }[] } = { prompts: [], outcomes: [], cancels: 0, cancelled: new Promise((r) => (onCancel = r)), set: [] }
   let options: SessionConfigOption[] = sessionOptions ?? [{ id: "mode", name: "Mode", type: "select" as const, currentValue: "read-only", options: [{ value: "read-only", name: "Read-only" }, { value: "agent-full-access", name: "Full access" }] }]
   const app = agent({ name: "fake" })
-    .onRequest(methods.agent.initialize, () => ({ protocolVersion: 1, agentInfo: { name: "fake", version: "9.9.9" }, agentCapabilities: { sessionCapabilities: {} } }))
+    .onRequest(methods.agent.initialize, () => ({ protocolVersion: 1, agentInfo: { name: "fake", version: "9.9.9" }, agentCapabilities: { sessionCapabilities: { systemPrompt: {} } } }))
     .onRequest(methods.agent.session.new, () => ({ sessionId: "s1", configOptions: options }))
     .onRequest(methods.agent.session.setConfigOption, ({ params }) => {
       const value = String((params as { value: unknown }).value)

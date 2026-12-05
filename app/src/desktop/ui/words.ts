@@ -85,3 +85,10 @@ export function noteAbout(n: PartNote, whole = t("零件", "part")) {
       return `${n.region?.shape === "pen" ? t("画笔圈出的区域", "Circled area") : t("框选的区域", "Boxed area")}${n.parts?.length ? ` · ${quote(n.parts)}` : ""}`
   }
 }
+
+/** What the agent asks the person about in the chat before doing it, in its setup here. */
+export function asksFirst(agent: { id: string }) {
+  return agent.id === "opencode"
+    ? t("改文件、跑命令、抓网页之前，它会在对话里先问你。", "Before it edits files, runs commands or fetches pages, it asks you in the chat.")
+    : t("改文件、跑会改东西的命令、用别的工具之前，它会在对话里先问你。", "Before it edits files, runs commands that change things or uses other tools, it asks you in the chat.")
+}

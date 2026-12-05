@@ -37,14 +37,22 @@ const TEXT_MAX = 4000
 
 type Raw = { server?: unknown; tool?: unknown; arguments?: unknown }
 
-/** `mcp.turnery.extrude` / `{ server: "turnery", tool: "extrude" }` → "extrude" when the server is ours. */
+/**
+ * `mcp.turnery.extrude` / `{ server: "turnery", tool: "extrude" }` (Codex) or `turnery_extrude`
+ * with the arguments as rawInput (OpenCode) → "extrude" when the server is ours.
+ */
 export function ownCommand(call: { title?: string | null; rawInput?: unknown }, server: string): { name: string; input: unknown } | null {
   const raw = (call.rawInput ?? null) as Raw | null
   if (raw && raw.server === server && typeof raw.tool === "string") return { name: raw.tool, input: raw.arguments ?? {} }
-  const m = /^mcp\.([^.]+)\.(.+)$/.exec(call.title ?? "")
+  const title = call.title ?? ""
+  const m = /^mcp\.([^.]+)\.(.+)$/.exec(title)
   if (m && m[1] === server) return { name: m[2], input: (raw?.arguments as unknown) ?? {} }
+  if (title.startsWith(`${server}_`) && /^[a-z][a-z0-9_]*$/.test(title.slice(server.length + 1))) return { name: title.slice(server.length + 1), input: raw ?? {} }
   return null
 }
+
+/** Something the person said while the turn ran (a `data-steer` part): shown where the agent got it. */
+export type SteerNote = { text: string; images?: string[] }
 
 const blockText = (b: ContentBlock | undefined) => (b && b.type === "text" ? b.text : "")
 const blockImage = (b: ContentBlock | undefined) => (b && b.type === "image" ? `data:${b.mimeType};base64,${b.data}` : null)
@@ -114,7 +122,7 @@ export function turnUsage(response: unknown): TurnUsage | undefined {
  */
 export class AgentTurn {
   private open: { type: "text" | "reasoning"; id: string; source: string } | null = null
-  private tools = new Map<string, { done: boolean }>()
+  private tools = new Map<string, { done: boolean; name: string; own: boolean; input: string }>()
   /** Calls the person was only asked about (an MCP elicitation): their card is the permission card. */
   private askedOnly = new Set<string>()
   private seq = 0
@@ -123,6 +131,10 @@ export class AgentTurn {
 
   private emit: (chunk: UIMessageChunk) => void
   private server: string
+  /** Messages sent in the middle of this turn that end with it (see AgentClient.steer). */
+  readonly steers: Promise<unknown>[] = []
+  /** The turn is ending: nothing more joins it. */
+  closing = false
 
   constructor(emit: (chunk: UIMessageChunk) => void, server: string) {
     this.emit = emit
@@ -154,8 +166,20 @@ export class AgentTurn {
     const otherMcp = !own && raw && typeof raw.server === "string" && typeof raw.tool === "string"
     const toolName = own ? own.name : otherMcp ? "agent-mcp" : `agent-${kind}`
     const input = own ? own.input : { name: otherMcp ? `${raw!.server as string} · ${raw!.tool as string}` : (call.title ?? "") }
-    this.tools.set(call.toolCallId, { done: false })
+    this.tools.set(call.toolCallId, { done: false, name: toolName, own: Boolean(own), input: JSON.stringify(input) })
     this.emit({ type: "tool-input-available", toolCallId: call.toolCallId, toolName, input })
+  }
+
+  /** OpenCode announces a call before its arguments: they come with a later update, and the card takes them. */
+  private toolInput(u: ToolCallUpdate) {
+    const t = this.tools.get(u.toolCallId)
+    if (!t || t.done || !t.own || !u.rawInput) return
+    const own = ownCommand({ title: u.title ?? `${this.server}_${t.name}`, rawInput: u.rawInput }, this.server)
+    if (!own || own.name !== t.name) return
+    const input = JSON.stringify(own.input)
+    if (input === t.input || input === "{}") return
+    t.input = input
+    this.emit({ type: "tool-input-available", toolCallId: u.toolCallId, toolName: t.name, input: own.input })
   }
 
   private toolEnd(u: ToolCall | ToolCallUpdate) {
@@ -208,7 +232,7 @@ export class AgentTurn {
           // Never announced: show it once it has something to show.
           if (u.status !== "completed" && u.status !== "failed" && !u.title) return
           this.toolStart(u)
-        }
+        } else this.toolInput(u)
         return this.toolEnd(u)
       case "session_info_update": {
         const status = (u._meta as { codex?: { threadStatus?: { type?: string; activeFlags?: unknown } } } | null | undefined)?.codex?.threadStatus
@@ -218,6 +242,12 @@ export class AgentTurn {
       default:
         return
     }
+  }
+
+  /** The person said more while the turn ran, and the agent took it: it shows here, between what came before and after. */
+  steered(text: string, images: string[] = []) {
+    this.close()
+    this.emit({ type: "data-steer", id: `steer-${++this.seq}`, data: (images.length ? { text, images } : { text }) satisfies SteerNote })
   }
 
   /** The prompt ended (`end_turn`, `cancelled`, …): close what's open, settle unfinished cards. */

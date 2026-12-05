@@ -3,7 +3,7 @@
 // No React here, so it can be tested on its own.
 import type { UIMessage } from "ai"
 import { isEn, t } from "@/lib/i18n"
-import type { AgentNotice, PermissionCard } from "./core/acp-stream"
+import type { AgentNotice, PermissionCard, SteerNote } from "./core/acp-stream"
 import type { TurnUsage } from "./core/assistant"
 
 export type ToolPart = {
@@ -24,6 +24,7 @@ export type AnswerBlock =
   | { kind: "steps"; key: string; items: StepItem[] }
   | { kind: "permission"; key: string; id: string; card: PermissionCard }
   | { kind: "notice"; key: string; notice: AgentNotice }
+  | { kind: "steer"; key: string; id: string; note: SteerNote }
 
 type Part = UIMessage["parts"][number]
 
@@ -59,6 +60,7 @@ export function answerBlocks(parts: UIMessage["parts"]): AnswerBlock[] {
     if (p.type === "text") return void out.push({ kind: "text", key, text: p.text, streaming: p.state === "streaming" })
     if (p.type === "data-permission") return void out.push({ kind: "permission", key, id: (p as { id?: string }).id ?? "", card: (p as { data: PermissionCard }).data })
     if (p.type === "data-notice") return void out.push({ kind: "notice", key, notice: (p as { data: AgentNotice }).data })
+    if (p.type === "data-steer") return void out.push({ kind: "steer", key, id: (p as { id?: string }).id ?? key, note: (p as { data: SteerNote }).data })
   })
   return out
 }
@@ -82,12 +84,34 @@ const ARGS_MAX = 4000
 /** A picture's id in the viewer: two looks at an unchanged model give the same picture, not the same id. */
 export const imageId = (part: ToolPart, index: number) => `${part.toolCallId ?? part.type}#${index}`
 
-/** Every picture in the conversation, in order: the viewer pages through them. */
+/** A picture the person attached, in the viewer: its message (or the steer note it came with) and its place there. */
+export const attachedId = (owner: string, index: number) => `${owner}@${index}`
+
+/** The pictures attached to a user message (file parts). */
+export function attachedImages(m: UIMessage) {
+  return m.parts.flatMap((p) => (p.type === "file" && p.mediaType?.startsWith("image/") ? [{ url: p.url, name: p.filename ?? "" }] : []))
+}
+
+/**
+ * Every picture in the conversation, in order: the viewer pages through them. `tool`: the command
+ * that made it; null: the person attached it.
+ */
 export function conversationImages(messages: UIMessage[]) {
-  const out: { id: string; src: string; tool: string; index: number; count: number }[] = []
+  const out: { id: string; src: string; tool: string | null; index: number; count: number }[] = []
   for (const m of messages) {
+    if (m.role === "user") {
+      const pics = attachedImages(m)
+      pics.forEach((p, index) => out.push({ id: attachedId(m.id, index), src: p.url, tool: null, index, count: pics.length }))
+      continue
+    }
     if (m.role !== "assistant") continue
     for (const p of m.parts) {
+      if (p.type === "data-steer") {
+        const note = (p as { id?: string; data: SteerNote }).data
+        const pics = note?.images ?? []
+        pics.forEach((src, index) => out.push({ id: attachedId(`${m.id}:${(p as { id?: string }).id ?? ""}`, index), src, tool: null, index, count: pics.length }))
+        continue
+      }
       if (!p.type.startsWith("tool-")) continue
       const images = (p as ToolPart).output?.images ?? []
       images.forEach((src, index) => out.push({ id: imageId(p as ToolPart, index), src, tool: p.type.slice("tool-".length), index, count: images.length }))

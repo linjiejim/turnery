@@ -29,6 +29,32 @@ look 的结果里没有图片，只有文字。形状、位置和方向用 inspe
 The results of look have no pictures, only text. Confirm shapes, positions and directions with inspect and measure. Don’t say “it looks fine”.`,
   )
 
+const referenceImages = () =>
+  ta(
+    `
+
+## 参考图
+用户可能附上照片、手绘草图或截图。先用一两句话说出你看到的结构（主体形状、孔、凸台、圆角、对称关系），给出你假设的尺寸（图上没有尺寸时按常见比例估计，并说明可以改参数），再开始建模。`,
+    `
+
+## Reference pictures
+The person may attach photos, sketches or screenshots. First say in a sentence or two what structure you see (the main shape, holes, bosses, fillets, symmetry) and the dimensions you assume (with none on the picture, estimate from common proportions and say they can be changed as parameters), then start modeling.`,
+  )
+
+/**
+ * A model that can't see images gets no pictures the person attached (the request would fail):
+ * a line in their place says they were left out.
+ */
+export function withoutImages(messages: UIMessage[]): UIMessage[] {
+  return messages.map((m) => {
+    if (m.role !== "user") return m
+    const n = m.parts.filter((p) => p.type === "file").length
+    if (!n) return m
+    const note = ta(`（附了 ${n} 张图，但这个模型看不了图）`, `(${n === 1 ? "A picture was" : `${n} pictures were`} attached, but this model can’t see images)`)
+    return { ...m, parts: [...m.parts.filter((p) => p.type !== "file"), { type: "text" as const, text: note }] }
+  })
+}
+
 export type AssistantRun = {
   /** The engine, or anything that runs its commands (the CLI's link to the running app). */
   engine: Pick<Engine, "run">
@@ -46,13 +72,24 @@ export type AssistantRun = {
   lang?: "zh" | "en"
   /** Each command as it finishes, in order: for a log line, a test, the CLI's output. */
   onCall?: (call: { name: string; input: unknown; result: CommandResult }) => void
+  /**
+   * What the person said in the chat since the last command, taken (and shown in the chat) as it
+   * goes to the model: it rides on the next command's result, the way new notes do.
+   */
+  takeSaid?: () => string[]
+}
+
+/** What the person said while the assistant worked, as it goes with a command's result. */
+export function saidNote(texts: string[]) {
+  const quoted = texts.map((x) => ta(`「${x}」`, `“${x}”`)).join(ta("；", "; "))
+  return ta(`◆ 用户在你做的过程中又说：${quoted}。按这个调整接下来的做法。`, `◆ While you worked, the user added: ${quoted}. Adjust what you do next accordingly.`)
 }
 
 /**
  * The engine's commands as AI SDK tools. The SDK starts a step's tool calls together; the engine
  * would still run them one at a time, but in whatever order they reached it, so they queue here.
  */
-export function assistantTools({ engine, ctx, vision = true, onCall, abortSignal }: Pick<AssistantRun, "engine" | "ctx" | "vision" | "onCall" | "abortSignal">): ToolSet {
+export function assistantTools({ engine, ctx, vision = true, onCall, abortSignal, takeSaid }: Pick<AssistantRun, "engine" | "ctx" | "vision" | "onCall" | "abortSignal" | "takeSaid">): ToolSet {
   let queue: Promise<unknown> = Promise.resolve()
   // The part the calls are for. It starts as the one the turn was given and follows open_part: the
   // engine takes a named part over the session's, so a fixed one would keep editing the first file.
@@ -72,7 +109,8 @@ export function assistantTools({ engine, ctx, vision = true, onCall, abortSignal
             const path = (input as { path?: unknown } | null)?.path
             if (spec.name === "open_part" && result.ok && typeof path === "string") part = normalizePartPath(path, ctx.cwd)
             onCall?.({ name: spec.name, input, result })
-            return result
+            const said = takeSaid?.() ?? []
+            return said.length ? { ...result, text: `${result.text}\n\n${saidNote(said)}` } : result
           })
           queue = job.catch(() => undefined)
           return job
@@ -113,9 +151,9 @@ export async function runAssistant(run: AssistantRun) {
   const state = await assistantState(engine, ctx)
   return streamText({
     model,
-    system: (vision ? AGENT_GUIDE : AGENT_GUIDE + noVision()) + languageRule(run.lang),
+    system: AGENT_GUIDE + (vision ? referenceImages() : noVision()) + languageRule(run.lang),
     messages: withState(run.messages, state),
-    tools: assistantTools({ engine, ctx, vision, onCall: run.onCall, abortSignal: run.abortSignal }),
+    tools: assistantTools({ engine, ctx, vision, onCall: run.onCall, abortSignal: run.abortSignal, takeSaid: run.takeSaid }),
     stopWhen: isStepCount(run.maxSteps ?? MAX_STEPS),
     abortSignal: run.abortSignal,
     providerOptions: run.providerOptions,
@@ -129,7 +167,8 @@ export async function runAssistant(run: AssistantRun) {
  */
 export async function assistantStream(run: Omit<AssistantRun, "messages"> & { messages: UIMessage[]; onError?: (error: unknown) => string }): Promise<ReadableStream<unknown>> {
   const tools = assistantTools({ engine: run.engine, ctx: run.ctx, vision: run.vision })
-  const messages = await convertToModelMessages(trimMessages(run.messages), { tools, ignoreIncompleteToolCalls: true })
+  const trimmed = trimMessages(run.messages)
+  const messages = await convertToModelMessages(run.vision === false ? withoutImages(trimmed) : trimmed, { tools, ignoreIncompleteToolCalls: true })
   const result = await runAssistant({ ...run, messages })
   // The turn's token use rides on the answer's metadata: the window shows it under the answer.
   return result.toUIMessageStream({

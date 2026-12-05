@@ -66,6 +66,31 @@ export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent
   })
 
   ipcMain.handle("turnery:assistant-stop", (_e, id: string) => running.get(id)?.abort())
+  /**
+   * What the person says while a built-in turn runs, by window and conversation: it waits for the
+   * assistant's next command and goes with its result. Each resolves true once it went, false when
+   * the turn ended first (the window then sends it as the next message).
+   */
+  const inbox = new Map<string, { text: string; resolve: (went: boolean) => void }[]>()
+  let saidSeq = 0
+  // More from the person while a turn runs. An outside agent takes it into the turn (agents.ts); the
+  // built-in assistant gets it with its next command's result. False: the window sends it next.
+  ipcMain.handle("turnery:assistant-steer", async (e, chat: unknown, text: unknown, images: unknown, lang: unknown) => {
+    if (typeof chat !== "string" || !chat) return false
+    const words = typeof text === "string" ? text.trim() : ""
+    const pictures = Array.isArray(images) ? images.filter((x): x is string => typeof x === "string") : []
+    if (agents?.active()) {
+      try {
+        return await agents.steer(e, chat, words, pictures, lang === "en" ? "en" : "zh")
+      } catch {
+        return false
+      }
+    }
+    // A command's result carries words only: a message with pictures waits for the next turn.
+    const box = inbox.get(`${e.sender.id}:${chat}`)
+    if (!box || !words || pictures.length) return false
+    return new Promise<boolean>((resolve) => box.push({ text: words, resolve }))
+  })
 
   // Saved conversations. A window lists the ones held in its own project (or among loose parts).
   ipcMain.handle("turnery:chats", (e, scope: "here" | "all") => listChats(scope === "all" ? undefined : (engineOf(e).snapshot().project?.root ?? null)))
@@ -118,8 +143,17 @@ export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent
     const stop = new AbortController()
     running.set(id, stop)
     wc.once("destroyed", () => stop.abort())
+    const key = `${wc.id}:${typeof chat === "string" && chat ? chat : id}`
+    const box: { text: string; resolve: (went: boolean) => void }[] = []
+    inbox.set(key, box)
+    const takeSaid = () =>
+      box.splice(0).map((p) => {
+        send({ type: "data-steer", id: `said-${++saidSeq}`, data: { text: p.text } })
+        p.resolve(true)
+        return p.text
+      })
     try {
-      const stream = await assistantStream({ engine, model: resolved.model, messages: messages as never, ctx, lang: lang === "en" ? "en" : "zh", vision: resolved.vision, abortSignal: stop.signal, providerOptions: resolved.providerOptions as never, onError: friendly })
+      const stream = await assistantStream({ engine, model: resolved.model, messages: messages as never, ctx, lang: lang === "en" ? "en" : "zh", vision: resolved.vision, abortSignal: stop.signal, providerOptions: resolved.providerOptions as never, onError: friendly, takeSaid })
       const reader = stream.getReader()
       for (;;) {
         const { done, value } = await reader.read()
@@ -131,6 +165,8 @@ export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent
       if (stop.signal.aborted) send(null)
       else fail(friendly(error))
     } finally {
+      for (const p of box.splice(0)) p.resolve(false)
+      if (inbox.get(key) === box) inbox.delete(key)
       running.delete(id)
     }
   })
