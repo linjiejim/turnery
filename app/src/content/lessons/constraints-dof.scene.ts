@@ -12,7 +12,7 @@ import { loadSolver, type Param, type SolveResult, type Solver } from "./constra
 /**
  * 1.1.2 · 1.1.3 「几何约束与自由度」: a free four-line profile on the top
  * plane, solved live by FreeCAD's sketch solver (planegcs, wasm). Played step
- * by step (docs/specs/2026-11-30-lesson-playback.md): the corners move freely,
+ * by step (docs/dev/lesson-authoring.md): the corners move freely,
  * geometric constraints go on one at a time and the DOF falls, the corner is
  * anchored, two dimensions bring it to 0, one constraint more over-defines it
  * (redundant, then conflicting, then resolved by deleting one), and three

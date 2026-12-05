@@ -1,4 +1,4 @@
-// 3D-printing checks (docs/specs/2026-11-10-turnery-printability.md): overhang, minimum wall, bed contact.
+// 3D-printing checks: overhang, minimum wall, bed contact.
 import { beforeAll, describe, expect, it } from "vitest"
 import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine } from "@/desktop/core/engine"

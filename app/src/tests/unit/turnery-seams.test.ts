@@ -1,4 +1,4 @@
-// Assembly & multi-part seam analysis and checks (docs/specs/2026-12-01-turnery-assembly-seams.md):
+// Assembly & multi-part seam analysis and checks:
 // plain butt joint detection, lip-and-groove clearance & axial top relief, coaxial spigots & locating
 // pins, standard hardware bridging, in-context assembly inspection, and bilingual output.
 import { readFileSync } from "node:fs"

@@ -14,7 +14,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 0.1.1 · 0.1.2 「坐标系与视图」: axes and the right-hand rule, orbit / pan / zoom about a center, the
  * standard views, finding a face with them, Z-up vs Y-up, and a part that lies down when brought across.
- * Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step acts its change out, its
+ * Played step by step (docs/dev/lesson-authoring.md): each step acts its change out, its
  * key setting can be turned, a left-handed frame, a center off the part and a Z-up part read as Y-up
  * each show how they go wrong, and the idea card says how to ask an agent for the L-block shown here.
  */

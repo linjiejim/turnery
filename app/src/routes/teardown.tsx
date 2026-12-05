@@ -274,7 +274,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
     [last],
   )
 
-  // Played step by step (docs/specs/2026-11-30-lesson-playback.md): each feature stays for as long as
+  // Played step by step (docs/dev/lesson-authoring.md): each feature stays for as long as
   // its 「为什么」 takes to read; with values that fail, playing stops at the failing step.
   // Narrated in Chinese: each step lasts its clip and a breath after it.
   const clips = useVoice("teardown", m.id, m.features.map((x) => x.why))
@@ -731,7 +731,7 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
   const total = m.parts.reduce((n, p) => n + p.qty, 0)
   const idea = TEARDOWN_IDEAS[m.id]
 
-  // Played in assembly order (docs/specs/2026-11-30-lesson-playback.md): each step puts one part on,
+  // Played in assembly order (docs/dev/lesson-authoring.md): each step puts one part on,
   // the way it really goes on, and says why it is made the way it is.
   const clips = useVoice("teardown", m.id, parts.map((p) => p.note))
   const [muted, setMuted] = useMuted()

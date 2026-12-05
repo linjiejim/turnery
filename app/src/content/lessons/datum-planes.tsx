@@ -23,7 +23,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 0.1.3 「基准面」: default planes, offset, angle, mid-plane, and a sketch that follows its datum. Played step
- * by step (docs/specs/2026-11-30-lesson-playback.md): each step acts out its plane, the offset, angle and
+ * by step (docs/dev/lesson-authoring.md): each step acts out its plane, the offset, angle and
  * width can be turned, a boss mirrored about the wrong plane lands off centre or off the block, and the
  * idea card says how to ask an agent for a block whose sketches and mirror hang on the right planes.
  */

@@ -12,7 +12,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 /**
  * 5.5.1 · 5.5.2 「SubD、T-Splines、Fusion 造型推拉；SubD 转 NURBS」: the cage and its limit surface →
  * push-pull a handle out of a block → hard edges on its feet → star points → convert to NURBS. Played
- * step by step (docs/specs/2026-11-30-lesson-playback.md): each step acts out its change, and each one's
+ * step by step (docs/dev/lesson-authoring.md): each step acts out its change, and each one's
  * way of going wrong is drawn: the arch's top pressed through its underside, feet left without support
  * loops or creases, a triangle or n-gon on the arch's top (more star points, in the highlight).
  */

@@ -34,7 +34,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 /**
  * 5.2.3 「修剪、分割、缝合与封闭」: naked edges → join tolerance → extend and trim → trim →
  * match → cap → join into a solid → split or trim. Played step by step
- * (docs/specs/2026-11-30-lesson-playback.md), one repair a step: each acts out its fix, its key choice
+ * (docs/dev/lesson-authoring.md), one repair a step: each acts out its fix, its key choice
  * can be turned, and the way it goes wrong is drawn (too little extension, the wrong side kept, a G1
  * match rolling the corner, a cap over an opening that isn't planar, a tolerance under the 0.004 mm
  * gap, a trimmed hole). The idea card says how to ask an agent to close this housing.

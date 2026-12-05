@@ -27,7 +27,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 /**
  * 1.1.2 · 1.1.3 「几何约束与自由度」: DOF counting, geometric vs dimensional constraints, fully /
  * over-defined, and design intent. The DOF, the redundant and the conflicting constraints all come
- * from FreeCAD's solver. Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step
+ * from FreeCAD's solver. Played step by step (docs/dev/lesson-authoring.md): each step
  * puts its constraints on as they are named, and each one constraint too many is drawn: a redundant
  * one in yellow, a conflict in red with no solution.
  */

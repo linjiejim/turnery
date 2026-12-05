@@ -15,7 +15,7 @@ import { boxGeometry, cellGeometry, cellsOf, paintCells, pullDir, release, type 
  * shut-off through a window, pickout, bump-off, or a redesign) with its
  * cost in steel and in cycle time, and the mould opens to show it working.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch (the solutions the steps before it settled on: a slide, a lifter, a bump-off in a
  * flexible material), so the lesson can jump back as well as on; the demo's moves (looking from above
  * and below, tilting the pull, opening the mould) are tweens that stop writing once another step has

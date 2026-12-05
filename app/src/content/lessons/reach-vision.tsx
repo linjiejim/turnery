@@ -23,7 +23,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 6.2.4 「视线与可达范围」: a seated mannequin, the normal line of sight and its comfortable zone, a
  * screen's distance and height, the reach envelopes, reach sized for the small end, sight checked at
- * both ends. Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step places things,
+ * both ends. Played step by step (docs/dev/lesson-authoring.md): each step places things,
  * and placed too far they fail in the scene: a screen past what the eyes can turn to, too near or too
  * far, a control out of reach, a knob only the big man reaches, a screen set for the small woman that
  * has the big man bending his head.

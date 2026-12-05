@@ -1,4 +1,4 @@
-// split's `lip`: a lid's inner lip in one step (docs/specs/2026-12-01-turnery-assembly-seams.md).
+// split's `lip`: a lid's inner lip in one step.
 import { beforeAll, describe, expect, it } from "vitest"
 import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine } from "@/desktop/core/engine"

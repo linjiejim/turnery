@@ -14,7 +14,7 @@ import { LessonScene } from "./scene"
  * Loft: square → circle (optionally through a middle circle), then the top section's start point is turned
  * (the loft twists), then a guide curve bends the sides (and the loft fails when it misses the top section).
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point from
  * scratch, so the lesson can jump back as well as on; the `…To` methods act a step out with tweens that
  * stop writing once another step has been entered (`gen`), and the learner's own `set…` cancels the demo's
  * tween of the same quantity.

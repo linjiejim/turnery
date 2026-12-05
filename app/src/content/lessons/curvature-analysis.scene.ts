@@ -16,7 +16,7 @@ import { boundary, clampedKnots, curvature, curvePoint, derivs, diverging, lineM
  * form (surface-from-curves.patch.ts), so the colours are what the surface
  * really does. Sign: convex (bending away from the outward normal) is positive.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch (what the learner did themselves stays), and the `show*` / `*To` methods act it out; a tween
  * from an earlier step (an older `gen`) never writes into this one. Turned too far, things fail in the
  * scene: a normal pointing in reads a convex surface as concave, a colour range too wide washes the dent

@@ -32,7 +32,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 
 /**
  * 5.1.1 「NURBS 曲线：控制点、阶数、节点」: control points → local control → degree → knots →
- * edit points → weights. Played (docs/specs/2026-11-30-lesson-playback.md): each step acts its idea
+ * edit points → weights. Played (docs/dev/lesson-authoring.md): each step acts its idea
  * out on the curve, and each has a value that breaks when pushed too far: too few points for local
  * control, a degree too low to be smooth, too few points for the degree, an edit point pulled into
  * ripples, a weight that crowds the bend into a corner.

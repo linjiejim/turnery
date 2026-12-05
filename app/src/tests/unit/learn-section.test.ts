@@ -1,4 +1,4 @@
-// The learning section (docs/specs/2026-11-30-learn-section.md): the contents hold everything that
+// The learning section: the contents hold everything that
 // opens, once, in outline order; old addresses move; nothing in the app still links to them.
 import fs from "node:fs"
 import path from "node:path"

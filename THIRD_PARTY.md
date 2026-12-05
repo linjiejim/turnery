@@ -84,7 +84,7 @@ Turnery 的窗口和网站共用上面「随网站发布」的前端组件（Rea
 
 - **OpenCascade 的 wasm 怎么分发**：和网站一样是单独的文件，在 `Turnery.app/Contents/Resources/app/dist/vendor/opencascade/`（`replicad_single.js` + `replicad_single.wasm`，旁边附 `LICENSE`）。安装包不打 asar，替换这两个文件就能换成自己编译的版本。
 - 只在构建时用、不进安装包：electron-builder（MIT）、esbuild（MIT）。
-- **Codex**：安装包不带 Codex（`@openai/codex`）。codex-acp 的开发依赖会把它装进 `desktop/node_modules`，但构建只拷 codex-acp 自己的单文件；运行时用的是用户自己装、自己登录的 `codex`（见 `docs/specs/2026-11-24-turnery-local-agents.md`）。
+- **Codex**：安装包不带 Codex（`@openai/codex`）。codex-acp 的开发依赖会把它装进 `desktop/node_modules`，但构建只拷 codex-acp 自己的单文件；运行时用的是用户自己装、自己登录的 `codex`（见 `desktop/README.zh-CN.md`「对话窗口里的外部 agent」）。
 
 ### jim-uiux 组件
 

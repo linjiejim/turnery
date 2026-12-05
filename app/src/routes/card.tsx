@@ -24,7 +24,7 @@ import { isEn, t } from "@/lib/i18n"
  * 图文卡 reader: a curriculum entry that needs no 3D. A few short sections,
  * one figure or table, the takeaways, then where the facts come from.
  * 「读完了」 marks the curriculum id done; there is no quiz (the lesson
- * playback took quizzes out, docs/specs/2026-11-30-lesson-playback.md).
+ * playback took quizzes out, docs/dev/lesson-authoring.md).
  */
 export function CardPage() {
   const { code } = useParams()

@@ -1,6 +1,8 @@
 ## What changed · 改了什么
 
-<!-- One or two sentences: what and why. Link the issue with "Closes #123". · 一两句话：改了什么、为什么。关联的 Issue 写 Closes #123。 -->
+<!-- One or two sentences: what and why. · 一两句话：改了什么、为什么。 -->
+
+Closes #<!-- the Issue this finishes; delete the line if there is none · 这个 PR 做完的 Issue；没有就删掉这行 -->
 
 ## How it was checked · 怎么验证的
 

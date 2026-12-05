@@ -3,7 +3,7 @@ import { byLocale } from "@/lib/i18n"
 
 /**
  * 思路卡 for the teardowns (by model id): the order the part is built in, how to ask an agent for it,
- * what to check in what comes back (docs/specs/2026-11-30-lesson-playback.md). A teardown without one
+ * what to check in what comes back (docs/dev/lesson-authoring.md). A teardown without one
  * ends at its last step. The interactive lessons keep theirs in their LessonDef.
  */
 export const TEARDOWN_IDEAS: Record<string, Idea> = {

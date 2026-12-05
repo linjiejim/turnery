@@ -19,7 +19,7 @@ import { cap, merge, planRing, segment, studioMaterial, sweep, withNormals, type
  * undercut. Then the parting line against the highlight, the lip and
  * groove (止口) in section, its clearances, and where the screws go.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch (PRESETS), so the lesson can jump back as well as on. The demo methods (`reveal`, `pullApart`,
  * `splitTo`, `showRegion`, `showLip`, `fitTo`, `assemble`, `showScrews`) tween with the step's `gen` and
  * record nothing; the learner's setters cancel the demo of the same quantity and record what was tried.

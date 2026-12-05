@@ -10,7 +10,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 
 /**
  * 5.1.3 · 5.1.4 · 5.1.5 「曲率梳与 G0 / G1 / G2 连续」: reading a comb → G0 → G1 → G2 → arc corners →
- * G2 blends, played step by step (docs/specs/2026-11-30-lesson-playback.md). Each step acts out its change
+ * G2 blends, played step by step (docs/dev/lesson-authoring.md). Each step acts out its change
  * on two Bézier curves or a rounded rectangle; turned too far, a G0 joint keeps its corner, a G1 joint its
  * curvature step, a long first leg matched to G2 bends B too tightly, and corners too big for the short
  * side can't be built, and the scene says so.

@@ -28,7 +28,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 6.3.2 「光面会放大缺陷」: local thickness at a rib root → the sink mark it leaves on a glossy face →
  * thinner ribs → a cored boss → what the finish magnifies or hides. Played step by step
- * (docs/specs/2026-11-30-lesson-playback.md): each fix is acted out, and turned past the rules of thumb
+ * (docs/dev/lesson-authoring.md): each fix is acted out, and turned past the rules of thumb
  * (rib or boss wall over 60 % of the wall, a rib under 40 %, a solid boss) the scene says what goes wrong.
  */
 const FINISH: Record<SinkFinish, string> = {

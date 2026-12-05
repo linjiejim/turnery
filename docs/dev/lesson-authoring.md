@@ -9,7 +9,7 @@ Turnery 的每节互动课由两个文件组成，放在 `app/src/content/lesson
 | `<id>.scene.ts` | 场景控制器：继承 `LessonScene<S>`（`scene.ts`），拥有 3D 场景和课程状态 |
 | `<id>.tsx` | 课程定义 `LessonDef<S, C>`（`types.ts`）：步骤、解读、演示、参数、试一试、思路卡 |
 
-互动课是**播放式**的（`docs/specs/2026-11-30-lesson-playback.md`）：3D 视图加一条播放条，一步步自动转视角、演出变化、配一两句解读（中英文配音，字幕在播放条上方）；暂停就能调这一步的参数；最后是思路卡（怎么建、怎么对 agent 说、怎么验收）。没有小测。
+互动课是**播放式**的：3D 视图加一条播放条，一步步自动转视角、演出变化、配一两句解读（中英文配音，字幕在播放条上方）；暂停就能调这一步的参数；最后是思路卡（怎么建、怎么对 agent 说、怎么验收）。没有小测。
 
 参考实现：`sketch-to-solid.scene.ts` + `sketch-to-solid.tsx`（播放式的样板），`revolve.scene.ts` + `revolve.tsx`（场景和拖拽写法最简洁）。
 

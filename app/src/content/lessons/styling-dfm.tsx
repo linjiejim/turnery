@@ -29,7 +29,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 5.6.2 「造型件的 DFM 回检」: a styled cover comes in; draft, wall thickness and undercuts are checked
- * and fixed without touching the Class-A surface. Played step by step (docs/specs/2026-11-30-lesson-playback.md):
+ * and fixed without touching the Class-A surface. Played step by step (docs/dev/lesson-authoring.md):
  * each fix is acted out, and turned too far it fails in the scene: Class-A walls short of draft, inner
  * draft the wrong way, the pad cored out too deep, the parting line off the character line.
  */

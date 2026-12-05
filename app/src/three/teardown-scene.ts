@@ -483,7 +483,7 @@ export class BakedAssemblyScene {
   }
 
   /**
-   * Played step by step (docs/specs/2026-11-30-lesson-playback.md): the parts before step `i` in place,
+   * Played step by step (docs/dev/lesson-authoring.md): the parts before step `i` in place,
    * step `i`'s part flying in along its way off, the rest still apart where they come off. A step past
    * the last is the finished thing.
    */

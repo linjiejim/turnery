@@ -25,7 +25,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 /**
  * 6.3.1 「材质与表面处理」: roughness → metalness → the plastic surfaces a mold gives → metal finishes
  * and paint → which surface fears fingerprints and scratches, played step by step
- * (docs/specs/2026-11-30-lesson-playback.md). Turned too far, the scene says so: a metalness halfway
+ * (docs/dev/lesson-authoring.md). Turned too far, the scene says so: a metalness halfway
  * between plastic and metal, anodizing on stainless steel, a finish on the handled top face that shows
  * its fingerprints and scratches clearly.
  */

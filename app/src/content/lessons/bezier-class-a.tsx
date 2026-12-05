@@ -11,7 +11,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 /**
  * 5.4.3 · 5.4.4 「Bezier 与 NURBS、单跨度面与升阶；Class-A 的概念与质量标准」: a single-span patch →
  * the same net read as several spans → degree elevation → smoothing the net → G2 / G3 between patches →
- * what Class-A asks for, played step by step (docs/specs/2026-11-30-lesson-playback.md). Turned too far,
+ * what Class-A asks for, played step by step (docs/dev/lesson-authoring.md). Turned too far,
  * one point pulled on a single span flips the comb at the far end, degree 2 spans jump in curvature at
  * the knots, too low a degree can't give two opposite edges their rows, a folded or unevenly spaced
  * net makes the comb rise and fall, and B's third row moved off breaks G2 at the seam.

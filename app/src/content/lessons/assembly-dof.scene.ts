@@ -11,7 +11,7 @@ import { LessonScene } from "./scene"
  * show the arm's remaining degrees of freedom; mates are added one at a time (同心, 重合, 角度), a
  * redundant parallel mate conflicts (过定义), and a lock that ignores the hole shows what mates keep.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, so the lesson can jump back as well as on; the demo methods tween the pose with the step's
  * `gen`, so a step left behind stops writing, and the learner's own setters cancel the demo of the same
  * quantity. Each step has a failure that is drawn, not refused: no fixed part (the base drifts), the

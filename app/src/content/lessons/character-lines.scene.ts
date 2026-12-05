@@ -19,7 +19,7 @@ import { LessonScene } from "./scene"
  * the line for a range of lamp positions about twice that angle wide
  * (a mirror doubles angles).
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, the demo moves (`angleTo`, `lightTo`, `eyeTo`…) are tweens tagged by what they turn, and
  * one from an earlier step (an older `gen`) never writes into this one; the learner's own setters stop
  * the demo of the same quantity. Turned too far, the scene says so: the lamp or the view outside the

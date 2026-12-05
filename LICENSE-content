@@ -31,7 +31,7 @@ the MIT license (see LICENSE). Third-party components: see THIRD_PARTY.md.
 5. 案例拆解的讲解文字：models/ 里模型定义的 title、subtitle、teaches、
    why、pitfall、failures、notes 等文字字段，以及烘焙后 app/public/models/
    下各 manifest.json 里的同一份文字。
-6. docs/ 下的全部文档，包括 docs/research/ 的调研报告和原始笔记。
+6. docs/ 下的全部文档，包括 docs/research/ 的调研报告。
 7. 以上各项的英文译文：app/src/content/en/ 下的大纲、课名、图鉴、术语和拆解
    文字。
 

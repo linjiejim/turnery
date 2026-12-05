@@ -3,7 +3,7 @@ import { locale } from "@/lib/i18n"
 import type { Playback } from "./use-playback"
 
 /**
- * Narration for a played lesson or teardown (docs/specs/2026-11-30-lesson-playback.md → 配音): one
+ * Narration for a played lesson or teardown (docs/dev/lesson-authoring.md): one
  * clip per step, the step's words spoken by MiniMax (scripts/voice/build.py writes them to
  * public/voice/<kind>/<id>/), in the page's language: manifest.zh.json or manifest.en.json.
  */

@@ -28,7 +28,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 
 /**
  * 5.3.2 「曲率分析（高斯曲率、平均曲率）与拔模分析」: principal curvatures → Gaussian → mean → a hidden
- * dent → developable surfaces → draft analysis, played step by step (docs/specs/2026-11-30-lesson-playback.md).
+ * dent → developable surfaces → draft analysis, played step by step (docs/dev/lesson-authoring.md).
  * Turned too far, the scene shows it: a normal pointing in reads a convex dome as concave, a colour range
  * too wide washes the dent out, a sphere pressed flat has to stretch its rim, and a parting line off the
  * widest line leaves an undercut.

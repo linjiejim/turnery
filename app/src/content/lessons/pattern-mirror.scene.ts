@@ -15,7 +15,7 @@ import { LessonScene } from "./scene"
  * shrinks) → edit the seed → circular pattern on a flange → mirror half a
  * bracket about the right plane.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch, so the lesson can jump back as well as on; the `…To` methods act a step out with tweens
  * that stop writing once another step has been entered (`gen`). Pushed too far, each pattern fails where
  * you can see it: holes off the plate, holes that run into a slot (or cut the flange in two), and a

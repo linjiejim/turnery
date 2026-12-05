@@ -1,5 +1,5 @@
 /**
- * A step's words as subtitle lines (docs/specs/2026-11-30-lesson-playback.md → 字幕): sentences, and a
+ * A step's words as subtitle lines (docs/dev/lesson-authoring.md): sentences, and a
  * sentence too long for one line again at its commas. Timed along the narration by length, with a
  * pause at each break, the way MiniMax reads it.
  */

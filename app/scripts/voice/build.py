@@ -6,7 +6,7 @@
   python3 scripts/voice/build.py --all          every played lesson and every teardown
   python3 scripts/voice/build.py --lang en …    the English narration (Chinese without --lang)
 
-What is spoken is what the page shows (docs/specs/2026-11-30-lesson-playback.md → 配音), in that language:
+What is spoken is what the page shows (docs/dev/lesson-authoring.md), in that language:
   lesson    each step's `say` (its t("…", "…") pair in src/content/lessons/<id>.tsx), in step order
   teardown  each feature's `why` in public/models/<id>/manifest.json (in English with the overlay in
             src/content/en/teardown-text.ts laid over it); an assembly: each part's `note`, in assembly order

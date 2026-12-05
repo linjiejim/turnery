@@ -12,7 +12,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 1.3.1 · 1.3.2 · 1.3.3 「特征树、父子关系与拓扑命名」. Played step by step
- * (docs/specs/2026-11-30-lesson-playback.md): the tree is pointed at feature by feature and rerun from
+ * (docs/dev/lesson-authoring.md): the tree is pointed at feature by feature and rerun from
  * the top, rolled back to Hole1, Fillet1 is suppressed (Chamfer1 loses its edge and fails), the extrude
  * is thinned until the hole breaks through (the edges are renumbered and the chamfer silently lands on
  * the wrong end), and the chamfer's reference is changed to one that holds whatever the depth. The

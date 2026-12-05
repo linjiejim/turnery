@@ -29,7 +29,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 4.4.4 「倒扣、侧抽、拾件」: what an undercut is, the pull direction, then the cover's three undercuts one by
  * one (a slide for the side hole, a lifter for the inside catch, a bump-off for the lip) and the cheapest
- * mix. Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step picks its solution and
+ * mix. Played step by step (docs/dev/lesson-authoring.md): each step picks its solution and
  * opens the mould; turned too far, the pull makes the box itself an undercut, a slide stays in the hole,
  * a lifter too steep to clear the catch holds the part, a stiff lip won't bump off. The idea card says
  * how to ask an agent for a cover that molds without any mechanism.

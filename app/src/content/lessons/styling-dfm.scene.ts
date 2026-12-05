@@ -17,7 +17,7 @@ import { cap, merge, planRing, segment, sweep, withNormals, type Plan, type PV }
  * tooling: draft on the inner walls, the pad cored out from inside, and the
  * parting line moved from the bottom edge up to the character line.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch, the `…To` methods act a fix out with a tween (a tween from an earlier step, an older
  * `gen`, never writes into this one), and the learner's setters cancel the demo of the same value.
  * Turned too far, things fail in the scene: Class-A walls with too little draft (nothing inside can

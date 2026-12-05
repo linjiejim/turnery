@@ -11,7 +11,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 6.1.4 「比例、体块与尺度」: an electric kettle read as masses — primary, secondary, details — then its
  * visual centre, how stable it looks, and what happens at real size next to a real hand. Played step by
- * step (docs/specs/2026-11-30-lesson-playback.md): each step acts its change out, and turned too far it
+ * step (docs/dev/lesson-authoring.md): each step acts its change out, and turned too far it
  * fails in the scene: a knob bigger than its lid, secondary masses crowding the body, a handle too small
  * for four fingers, a tall kettle wider at the top than its base, a hand-sized handle on a kettle too small.
  */

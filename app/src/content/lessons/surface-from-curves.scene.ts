@@ -30,7 +30,7 @@ import {
  * Edge curves get a step of their own: a gap at a corner leaves no surface, and an edge shrunk to a
  * point leaves a singular point where the structure lines crowd together.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch (what the learner did themselves stays), and the `show*` / `*To` methods act it out; a
  * tween from an earlier step (an older `gen`) never writes into this one.
  *

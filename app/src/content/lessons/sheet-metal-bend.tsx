@@ -10,7 +10,7 @@ import type { LessonDef, StepDef } from "./types"
  * 4.3.1 · 4.3.2 · 4.3.3 「钣金：折弯、K 因子与展开」: one sheet → the neutral axis → the inside radius →
  * the bend allowance → the flat pattern → bend reliefs → the shortest flange → how near a hole may be.
  *
- * Played step by step (docs/specs/2026-11-30-lesson-playback.md): the sheet bends, K swings the neutral
+ * Played step by step (docs/dev/lesson-authoring.md): the sheet bends, K swings the neutral
  * axis through the thickness, R shrinks under T and the outside cracks, the flat length is worked out on
  * the inside and outside arcs (short, long) before the neutral one, the bracket unfolds, a partial flange
  * tears until reliefs are cut, a flange under 4T can't be bent, and a hole slid toward the bend is pulled

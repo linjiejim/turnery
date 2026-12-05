@@ -9,7 +9,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 5.6.1 「外观件拆件与结构化」: why a hollow form is split, where the split goes so each shell releases,
  * where the parting line shows, the lip in section, its clearances, and which side the screws come from.
- * Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step shows the way it goes wrong,
+ * Played step by step (docs/dev/lesson-authoring.md): each step shows the way it goes wrong,
  * then lands on the right answer, and the failures are drawn: a closed shell whose core can't come out,
  * a groove left as an undercut, a line across the highlight, a plain joint you can see through, a lip with
  * no clearance or no room at the top, screw heads on the top.

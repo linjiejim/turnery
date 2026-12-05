@@ -16,7 +16,7 @@ import { DIGITIZED, ORIGINAL, ORIGINAL_INFLECTIONS, ORIGINAL_SAMPLES, POINTS, TO
  * deviation plot under the curve (exaggerated) shows how far the rebuild strays, against the
  * tolerance band; the comb shows whether the noise came back. Last, fitting to a tolerance.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, so the lesson can jump back as well as on. The demos (`countTo`, `degreeTo`, `tolTo`) step
  * the point count with the step's `gen` and record nothing; the learner's own controls stop a demo
  * still counting. Failures are drawn once the count lands: too few points (out of tolerance), and

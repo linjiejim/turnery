@@ -38,7 +38,7 @@ export type { Feet, Top }
  * the star points (valence ≠ 4, and the centres of triangles and n-gons); the conversion to NURBS (one
  * patch per cage quad, the ones touching a star point picked out).
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point from
  * scratch, so the lesson can jump back as well as on; the learner's own marks (extrusions, creases they
  * clicked, the star point they found) stay. Each step's way of going wrong is drawn: the arch pressed
  * through its own underside, feet left soft, a triangle or n-gon on the arch's top.

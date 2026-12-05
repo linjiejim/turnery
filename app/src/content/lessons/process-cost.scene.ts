@@ -31,7 +31,7 @@ import { LessonScene } from "./scene"
  * a plain tray without bosses). Picking a process replays its short build; the cost model is in
  * process-cost.model.ts.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): each step enters at its own quantity and process,
+ * Played (docs/dev/lesson-authoring.md): each step enters at its own quantity and process,
  * rebuilt from the defaults, and the demo methods below run the quantity, the mould cost and the picks.
  * A wrong pick is drawn on the part (`trouble`): a process far dearer than the cheapest at this quantity
  * (a mould for one part, printing at 100,000), sheet metal for the part with bosses, a process a

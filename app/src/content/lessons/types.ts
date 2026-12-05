@@ -12,7 +12,7 @@ import type { Viewer } from "@/three/viewer"
  * - Steps hold the words, the change to act out, the parameters to turn,
  *   and an optional task (judged from state).
  *
- * Lessons are played like a film you can stop (docs/specs/2026-11-30-lesson-playback.md): each step
+ * Lessons are played like a film you can stop (docs/dev/lesson-authoring.md): each step
  * enters at its starting point, `show` acts out its change, `say` is narrated and subtitled, `params`
  * can be turned at any time (touching them pauses), the task and `extra` are an optional 「试一试」
  * while paused, and an `idea` card ends the lesson. One idea per step, a key view per step,

@@ -15,7 +15,7 @@ import { LessonScene } from "./scene"
  * the palm covers a fixed arc. Its "overlap" and "contact area" readouts come from that model and are
  * only illustrative. Hand length and breadth are ANSUR II values (see anthropometry.data.ts).
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): each step enters at its own starting point, rebuilt
+ * Played (docs/dev/lesson-authoring.md): each step enters at its own starting point, rebuilt
  * from the initial handle, and the demo methods (`demo`, `diameterTo`, `edgeTo`, `twistOnce`) act it out
  * without counting as what the learner tried. What goes wrong is drawn in the scene: a diameter outside
  * NIOSH's range for the grip, a round handle slipping in the hand, corners too sharp, fingers on ridges.

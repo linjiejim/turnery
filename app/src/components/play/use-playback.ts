@@ -3,7 +3,7 @@ import { prefersReducedMotion } from "@/three/tween"
 import { isEn } from "@/lib/i18n"
 
 /**
- * The clock of a played lesson or teardown (docs/specs/2026-11-30-lesson-playback.md): which step is on
+ * The clock of a played lesson or teardown (docs/dev/lesson-authoring.md): which step is on
  * screen, whether it is playing, how far into the step, at what speed. Steps are 0…count-1; `count`
  * itself is the end (the 思路卡) when there is one. Playing moves on when a step's time is up and stops
  * at the end. With reduced motion there is no playing: the learner steps through.

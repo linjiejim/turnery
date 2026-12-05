@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs"
 import { describe, expect, test } from "vitest"
 import { cueAt, cues } from "@/components/play/cues"
 
-/** Subtitles of played lessons and teardowns (docs/specs/2026-11-30-lesson-playback.md → 字幕). */
+/** Subtitles of played lessons and teardowns (docs/dev/lesson-authoring.md). */
 describe("subtitle lines", () => {
   test("Chinese: after each sentence end, a closing quote stays with its sentence", () => {
     expect(cues("先选一个平面。草图就画在它上面！")).toEqual(["先选一个平面。", "草图就画在它上面！"])

@@ -13,7 +13,7 @@ import { LessonScene } from "./scene"
  * there), a strap around the palm that has to fit from both sides (one size, three sizes, or
  * adjustable), and Daniels' 1952 count of "average" airmen as a crowd of 4063 figures.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch, and the demo moves (`sweepTo`, `openTo`, `reachTo`, `playFunnel`) are tweens tagged by
  * what they move; the learner's own setters cancel them.
  *

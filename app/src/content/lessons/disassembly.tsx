@@ -27,7 +27,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 6.5.6 「可拆解与回收」: take a speaker apart, count what it costs, redesign one thing at a time, sort
- * the parts. Played step by step (docs/specs/2026-11-30-lesson-playback.md): the demo strips the
+ * the parts. Played step by step (docs/dev/lesson-authoring.md): the demo strips the
  * speaker part by part, points at the glue and the fused front, then flips one redesign switch per
  * step; switched back, notes beside the parts say in red what it costs (three screwdrivers, heat and
  * prying, plastics that can't be sorted, housings nobody can identify).

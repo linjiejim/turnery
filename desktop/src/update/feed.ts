@@ -1,7 +1,6 @@
-// The update feed Electron's own updater (Squirrel.Mac) reads, for Turnery builds with a team signature
-// (docs/specs/2026-11-30-squirrel-delta-updates.md). One static JSON file per platform in every release,
-// in Squirrel's "json" server type: `currentRelease` names the version, and its `updateTo` says where
-// the zip is, with its SHA-256 and size, and optionally a Sparkle BinaryDelta patch from the version
+// The update feed Electron's own updater (Squirrel.Mac) reads, for Turnery builds with a team signature.
+// One static JSON file per platform in every release, in Squirrel's "json" server type:
+// `currentRelease` names the version, and its `updateTo` says where the zip is, with its SHA-256 and size, and optionally a Sparkle BinaryDelta patch from the version
 // before it. Squirrel applies the delta when it starts from the running version (CFBundleVersion, the
 // same x.y.z as the version for Turnery) and downloads the zip otherwise, or if anything about the
 // delta fails; either way it installs only a bundle whose code signature satisfies the running app's.

@@ -12,7 +12,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 
 /**
  * 5.1.2 「曲线质量与重建」: a traced curve and its comb → rebuild from few points → too many points →
- * the fewest points → fitting to a tolerance. Played step by step (docs/specs/2026-11-30-lesson-playback.md):
+ * the fewest points → fitting to a tolerance. Played step by step (docs/dev/lesson-authoring.md):
  * each step steps the point count (or the degree, or the tolerance) to its result, both can be turned, and
  * the two ways it goes wrong are drawn: too few points leave the tolerance band, too many (or a tolerance
  * tighter than the data) bring the inflections back.

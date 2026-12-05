@@ -8,7 +8,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 0.2.3 「剖视」: a draggable section plane, the cut shape, hatching, and where to cut. Played step by
- * step (docs/specs/2026-11-30-lesson-playback.md): the hidden cavity, the plane sliding in, a cut off
+ * step (docs/dev/lesson-authoring.md): the hidden cavity, the plane sliding in, a cut off
  * the hole's center reading a chord, hatching that sweeps in, and a cut through the cavity only with its
  * symbol. Each wrong choice is drawn (a chord, hatching in the hollows, a cut through solid only).
  */

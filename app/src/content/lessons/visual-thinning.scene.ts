@@ -20,7 +20,7 @@ import { LessonScene } from "./scene"
  * The shading is a simplified overhead room light, so faces that point down
  * really do go dark, and the table gets a soft shadow under the body.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): each step enters at its own starting shape,
+ * Played (docs/dev/lesson-authoring.md): each step enters at its own starting shape,
  * rebuilt from the plain box, and the demo methods (`demoView`, `demoPreset`, `shapeTo`, `demo`) act it
  * out without counting as what the learner tried. What goes wrong is drawn over the scene: an eye-level
  * view that makes the side look its thickest, a change that leaves the outline as it was, a parting line

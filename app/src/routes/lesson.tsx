@@ -11,7 +11,7 @@ import { t } from "@/lib/i18n"
 
 /**
  * A lesson page: loads the lesson and plays it step by step over the 3D view (PlayLesson,
- * docs/specs/2026-11-30-lesson-playback.md).
+ * docs/dev/lesson-authoring.md).
  */
 /** Lesson files not yet in the registry still open in dev at /lesson/<file-name>. */
 const lessonFiles = import.meta.glob<{ default: LessonDef<any, any> }>(["../content/lessons/*.tsx"]) // eslint-disable-line @typescript-eslint/no-explicit-any

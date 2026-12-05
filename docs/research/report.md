@@ -256,7 +256,7 @@ CAD 软件里早有一整套分步重建的基本手段，只是都为编辑而�
 
 ### Spike 实测：建模很便宜，贵的是下载、内存和失败
 
-为了拿到决策需要的真实数字，本次在本机做了一个 replicad spike([spike 代码与基准脚本](../../spikes/replicad-kernel/README.md))。模型是一个参数化马克杯，按"草图 → 旋转 → 底边圆角 → 抽壳 → 扫掠把手 → 合并 → 连接处圆角"7 个特征建模。内核跑在 Web Worker 里，主线程用 three.js 渲染；时间线可以拖动，每一步的面按"新建 / 修改 / 未变"三色显示，7 个滑块实时改参。测试环境是 MacBook Pro M1 Pro 上的 Chrome 156，另测了 Safari 的 JavaScriptCore 引擎和 Node 22。测量时本机还有其他负载，同一项多次测量有 10–30% 的波动([spike 记录](notes/kernel_spike.md))。
+为了拿到决策需要的真实数字，本次在本机做了一个 replicad spike([spike 代码与基准脚本](../../spikes/replicad-kernel/README.md))。模型是一个参数化马克杯，按"草图 → 旋转 → 底边圆角 → 抽壳 → 扫掠把手 → 合并 → 连接处圆角"7 个特征建模。内核跑在 Web Worker 里，主线程用 three.js 渲染；时间线可以拖动，每一步的面按"新建 / 修改 / 未变"三色显示，7 个滑块实时改参。测试环境是 MacBook Pro M1 Pro 上的 Chrome 156，另测了 Safari 的 JavaScriptCore 引擎和 Node 22。测量时本机还有其他负载，同一项多次测量有 10–30% 的波动(测量脚本在 [spike](../../spikes/replicad-kernel/README.md) 里)。
 
 | 指标 | 实测结果 |
 |---|---|

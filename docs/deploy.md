@@ -1,6 +1,6 @@
 # 部署
 
-网站是纯静态站：`app/dist/` 加上烘焙好的 `app/public/models/`（构建时会一起拷进 `dist/models/`）。没有后端：工作台的 CAD 内核在浏览器里跑；2026-11-22 去掉网页上的对话和分享以后，也不再有 API（见下面的「历史」）。
+网站是纯静态站：`app/dist/` 加上烘焙好的 `app/public/models/`（构建时会一起拷进 `dist/models/`）。没有后端：工作台的 CAD 内核在浏览器里跑，网页上没有对话，也没有 API。
 
 ## 构建
 
@@ -15,7 +15,7 @@ npm run build     # 产出 app/dist，最后一步生成每个页面的 HTML、s
 
 ## 线上：GitHub Pages
 
-站点在 <https://turnery.linjiejim.com>，托管在 GitHub Pages（2026-12-01 从 jim-server 搬过来，和 design.linjiejim.com 一样）。DNS 在腾讯云 DNSPod：`turnery` 是 `CNAME → linjiejim.github.io.`；自定义域名、HTTPS 在仓库 Settings → Pages 里。
+站点在 <https://turnery.linjiejim.com>，托管在 GitHub Pages。DNS 在腾讯云 DNSPod：`turnery` 是 `CNAME → linjiejim.github.io.`；自定义域名、HTTPS 在仓库 Settings → Pages 里。
 
 - push 到 `main`（改了 `app/**` 或工作流本身）时，`.github/workflows/deploy.yml` 跑 `npm ci` → `npm run build`，不再重复测试：检查和测试在 PR 上已经跑过。
 - 整理成 Pages 的产物（见下面的「GitHub Pages」），上传并发布。
@@ -69,25 +69,19 @@ Pages 不能配响应头，所以原来在服务器上做的事要么交给 Page
 
 ### 旧地址
 
-学习栏目搬家（2026-11-30）以后，旧地址靠上面的预渲染副本加前端跳转。Pages 不能配 301，所以这些副本要一直留着。
+学习栏目换过地址，旧地址靠上面的预渲染副本加前端跳转。Pages 不能配 301，所以这些副本要一直留着。
 
 ### 可选登录和进度同步（账号中心）
 
-学习进度可以登录后同步，用 Jim 各门课共用的账号中心 <https://account.jimlin.me>。账号服务、协议、课程登记表和这里用的客户端核心都在 [jim-learn](https://github.com/linjiejim/jim-learn)；这里只有 `app/src/auth/`：界面、中英文和进度的对接。构建时没有 `VITE_ACCOUNT_BASE` 就是纯本地，不显示登录，登录的代码也不进包。打开它要两步：
-
-1. jim-learn 的 `courses.ts` 已经登记了 Turnery（`https://turnery.linjiejim.com`），从 jim-learn 部署一次账号服务，登记才生效（步骤见 jim-learn 的 [docs/deploy.md](https://github.com/linjiejim/jim-learn/blob/main/docs/deploy.md)）。
-2. 本仓库 Settings → Secrets and variables → Actions → Variables 新增 `VITE_ACCOUNT_BASE = https://account.jimlin.me`，再部署一次（`deploy.yml` 的构建步骤会读它）。
+构建时设了 `VITE_ACCOUNT_BASE`（本仓库 Actions 的变量，现在是 <https://account.jimlin.me>）才能登录、同步学习进度；没设就是纯本地，不显示登录，登录的代码也不进包。账号服务、协议和课程登记表在 [jim-learn](https://github.com/linjiejim/jim-learn)，换地址或新登记一个网址要在那边部署；这里只有 `app/src/auth/`：界面、中英文和进度的对接。
 
 同步的是 `done`：大纲编号、拆解的模型 id、工作台练习（`practice:<id>` 在账号中心记成 `practice/<id>`），各带完成时间。「上次看到哪」只留在本机（以前的小测记录还在本机，不再读）。
 
 本地开发：`npm run dev` 纯本地，不连账号服务。联调登录和同步用 `app/` 下的 `npm run dev:account`：它用 jim-learn 带的 `jim-learn-account` 起本地账号中心（<http://127.0.0.1:8787>，零依赖，已登记 `http://localhost:5287`，数据存在 `app/.account.sqlite`），再带着 `VITE_ACCOUNT_BASE` 跑 vite。
 
-### 历史：jim-server（到 2026-12-01）
+### 不再使用的文件
 
-2026-12-01 以前网站在 jim-server 上：Caddy 从 `/srv/turnery/current` 发静态文件（先找 `{path}/index.html`，再回落到 `/index.html`；显式给 `.glb` 设 `model/gltf-binary` 并压缩；`/assets/*` 长期缓存、`/models/*` 缓存 1 小时、页面 `no-cache`），部署是 rsync 到 `/srv/turnery/releases/<sha7>` 再切软链。搬到 GitHub Pages 时这些都撤掉了，服务器上不再有 Turnery 的任何东西。
-
-- **旧域名**：项目改过两次名（2026-11-08 FeatureTree → Arbor，2026-11-10 → Turnery）。`arbor.linjiejim.com` 和 `featuretree.linjiejim.com` 曾经用 `moved.html`（`app/public/moved.html`、`src/lib/moved.ts`）把旧域名上的本地进度带到新域名，2026-12-01 两个旧域名下线，这一页不再有人访问。`app/scripts/move-to-turnery.sh` 是当时的搬迁脚本，只剩记录作用。
-- **工作台 API**：网页工作台原来的对话建模和分享链接由 `app/server`（进程 `turnery-api`）提供，2026-11-22 去掉（`docs/specs/2026-11-22-web-without-chat.md`），服务器上的残留由 `app/scripts/retire-api.sh` 清理过；旧的分享链接 `/studio/s/:id` 不再可用。
+网站以前在自己的服务器上，旧域名 `arbor.linjiejim.com`、`featuretree.linjiejim.com` 已经下线，网页上的对话和分享链接（`app/server`）也已经去掉。`app/public/moved.html`、`src/lib/moved.ts`、`app/scripts/move-to-turnery.sh`、`app/scripts/retire-api.sh` 是那时留下的，不再有用。
 
 ## 体积参考
 

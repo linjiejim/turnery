@@ -10,7 +10,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 6.3.3 「咬花与拔模」: what a texture is → every bump a micro undercut → draft by depth → drag marks →
- * the core side, played step by step (docs/specs/2026-11-30-lesson-playback.md). Turned too far, the scene
+ * the core side, played step by step (docs/dev/lesson-authoring.md). Turned too far, the scene
  * says so: a call-out when the draft is short of the guideline for the depth, the grain the steel ploughs
  * through in the magnified section, drag marks on the walls, the inner walls red when the texture moves
  * onto the core. The numbers are the lesson's rules of thumb (Mold-Tech, Protolabs), not a texture

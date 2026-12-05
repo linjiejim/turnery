@@ -13,7 +13,7 @@ import type { LessonDef, StepDef } from "./types"
  * 6.1.1 「视觉减薄」: the eye point → what changes the outline → a tucked lower shell → the top edge →
  * a dark lower shell → the parting line → the trade-off with the room inside.
  *
- * Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step puts its change on the
+ * Played step by step (docs/dev/lesson-authoring.md): each step puts its change on the
  * router and the eye-point reading follows. What goes wrong is drawn over the scene: judging from eye
  * level, a change that leaves the outline as it was, a dark base on a light desk, a parting line off
  * the crease, and a shape that keeps under 90% of the room.

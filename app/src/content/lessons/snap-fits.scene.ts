@@ -18,7 +18,7 @@ import { LessonScene } from "./scene"
  * hook sticks out along +X; the arm bends towards −X, so the front face is
  * the one stretched. Width along Y.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch (PRESETS), so the lesson can jump back as well as on. The demo methods (`progressTo`,
  * `dimsTo`, `showTaper`, `assemble`, `pullOff()`, `showMould`, `openMould()`) tween with the step's
  * `gen` and record nothing; the learner's setters cancel the demo of the same quantity and record

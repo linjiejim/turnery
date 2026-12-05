@@ -32,7 +32,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 4.0.1 「增材、减材、钣金成形、注塑总览：按数量选工艺」: unit cost by quantity, break-even points, and the
- * factors cost doesn't cover. Played (docs/specs/2026-11-30-lesson-playback.md): the quantity runs, the
+ * factors cost doesn't cover. Played (docs/dev/lesson-authoring.md): the quantity runs, the
  * mould cost drops, the part is redesigned for sheet metal, requirements cross processes out; a wrong
  * pick (a mould for one part, printing at 100,000, sheet metal with bosses, a mould in two weeks) is
  * flagged on the part and explained here.

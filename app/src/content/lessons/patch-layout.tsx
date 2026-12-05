@@ -12,7 +12,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 /**
  * 5.4.1 「分面/布面：主面、过渡面、圆角面的层级」: one mouse as one big trimmed surface (A) and as layers
  * (B) → zebra stripes → sort B's patches → build it layer by layer → the transitions set the character.
- * Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step acts out its change, and each
+ * Played step by step (docs/dev/lesson-authoring.md): each step acts out its change, and each
  * one's way of going wrong is drawn: A's sparse net that can't make the edge, B chopped into small
  * pieces, a top so low the transitions don't fit, transitions wider than the plan corners' radius.
  *

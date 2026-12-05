@@ -36,7 +36,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 
 /**
  * 6.4.2 「产品摄影的灯光」: key → fill → rim → reflections → focal length → lighting it in order,
- * played step by step (docs/specs/2026-11-30-lesson-playback.md). Turned too far, the scene says so:
+ * played step by step (docs/dev/lesson-authoring.md). Turned too far, the scene says so:
  * a key beside the camera or a fill as bright as the key (flat), a dark product on a dark background
  * with no rim (no outline), a rim so strong the edge blows out, the studio turned until the glossy
  * cap mirrors no softbox, a wide lens close up.

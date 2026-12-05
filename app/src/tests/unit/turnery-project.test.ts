@@ -1,4 +1,4 @@
-// Projects (docs/specs/2026-11-08-turnery-rename-surfaces.md §4): a folder is a
+// Projects: a folder is a
 // project; which folder, what a scan finds, open_project's skeleton, adding
 // parts to an assembly from the window, and list_parts. Also the walkthrough
 // order of the ⓘ hints and the move of the learning-progress key.

@@ -13,7 +13,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
  * 5.4.2 「四边面、奇点与收敛点的处理」: the pole → zebra stripes and the trimmed four-sided top → a pole on
  * a revolved shape → the ring of control points next to the pole → a three-sided corner patch → what an
  * offset does to its degenerate point → two fixes. Played step by step
- * (docs/specs/2026-11-30-lesson-playback.md): each step closes the top edge, swaps the top, flattens the
+ * (docs/dev/lesson-authoring.md): each step closes the top edge, swaps the top, flattens the
  * ring, offsets the corner or swaps the corner patch. Where the meridians bring different normals into the
  * pole, the normals are drawn and labelled; an offset of the three-sided patch opens its degenerate point
  * into a curve, drawn and labelled in the scene.

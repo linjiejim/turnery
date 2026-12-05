@@ -25,7 +25,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 4.1.1 · 4.1.2 「3D 打印：悬垂与摆放方向」: layers → the overhang angle → bridging → orientation →
- * layer strength → designing the supports out. Played step by step (docs/specs/2026-11-30-lesson-playback.md):
+ * layer strength → designing the supports out. Played step by step (docs/dev/lesson-authoring.md):
  * each step acts out its change on the T bracket, and each has a value that fails when pushed too far
  * (the first layer of the left arm in the air, a slope past 45°, a bridge past 10 mm, an orientation that
  * needs several times the support, a pull across the layers, a chamfer still too flat). 45° and 10 mm are

@@ -11,7 +11,7 @@ import type { LessonDef, StepCtx, StepDef } from "./types"
 /**
  * 5.3.1 · 5.3.3 「斑马纹：用反光看曲面质量」: shaded vs stripes → G0 → G1 → G2 → a blind test → why a
  * fillet isn't enough → checking from several angles, played step by step
- * (docs/specs/2026-11-30-lesson-playback.md). Each step acts out its change on the shoulder of a housing;
+ * (docs/dev/lesson-authoring.md). Each step acts out its change on the shoulder of a housing;
  * turned too far, the shaded view hides a G1 seam, G0 and G1 seams break or kink the stripes, a G2 blend
  * longer than the side face can't be built, and a seam that looks smooth from one angle may not from another.
  */

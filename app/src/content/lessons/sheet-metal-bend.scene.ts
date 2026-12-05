@@ -13,7 +13,7 @@ import { LessonScene } from "./scene"
  * draws material from the flange into the bend, so the flat pattern is
  * a + BA + b at every moment of the animation.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, so the lesson can jump back as well as on; the played methods (`foldTo`, `kSweep`, `rTo`,
  * `showArc`, `showRelief`, `bTo`, `holeTo`) act a step out without counting as the learner's own tries,
  * and the learner's methods stop a demo still moving the same number. Each step has a natural way to go

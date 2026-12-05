@@ -1,4 +1,4 @@
-// 手动建特征（docs/specs/2026-11-22-web-without-chat.md）：练习的参考答案都能用表单写出来；
+// 手动建特征：练习的参考答案都能用表单写出来；
 // 「＋」的每一项一打开就能建出来；一张表单是一步撤销，取消就回到打开之前；打开工作台时忘掉对话留下的 key。
 import { beforeAll, describe, expect, it } from "vitest"
 import { PRACTICE } from "@/content/practice"

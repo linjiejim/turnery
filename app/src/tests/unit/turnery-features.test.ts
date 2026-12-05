@@ -1,4 +1,4 @@
-// Turnery, part three of the agent-modelling spec (docs/specs/2026-11-07-turnery-agent-modeling.md):
+// Turnery agent modelling, more features:
 // intersect, revolve start / symmetric, spline and rounded-corner sketch points, and cutting or
 // adding at an even depth along a face (`onto`).
 import { beforeAll, describe, expect, it } from "vitest"

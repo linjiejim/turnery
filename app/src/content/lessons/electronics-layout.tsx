@@ -36,7 +36,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 6.5.5 「电子件布局与开孔公差」: place the board, keep metal off the antenna, room for a swelling cell,
  * size the USB-C opening for the overmold and then by a tolerance stack, worst case and root-sum-square.
- * Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step can be pushed until it breaks,
+ * Played step by step (docs/dev/lesson-authoring.md): each step can be pushed until it breaks,
  * and the break is drawn: screws standing on holes that miss their bosses, a board turned round on
  * symmetric bosses, a cell or a screw in the antenna keep-out, a swollen cell lifting the board, a plug
  * caught on the wall, the worst unit (and a few of a thousand) that won't seat.

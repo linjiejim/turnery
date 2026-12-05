@@ -11,7 +11,7 @@ import { bezierPatch, elevateNet, evalPatch, gridNet, isoparm, patchGeometry, pa
 
 /**
  * 5.4.3 · 5.4.4 「Bezier 与 NURBS、单跨度面与升阶；Class-A 的概念与质量标准」: a gently crowned
- * panel with its control net, played step by step (docs/specs/2026-11-30-lesson-playback.md). One
+ * panel with its control net, played step by step (docs/dev/lesson-authoring.md). One
  * point pulled on a single span (too far, and the comb flips at the far end); one net read three ways
  * (single-span degree 5, three cubic spans, four quadratic spans, where the curvature jumps at the
  * knots); degree elevation that adds rows without changing the shape (too few rows, and G2 or G3 on

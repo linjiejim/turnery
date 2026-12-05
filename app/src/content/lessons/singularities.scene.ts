@@ -36,7 +36,7 @@ import {
  * points next to the pole; then a box corner as a three-sided patch with a collapsed edge, what an
  * offset does to it, and the corner as three four-sided patches or one larger four-sided patch trimmed.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's start from
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's start from
  * scratch, so the lesson can jump back as well as on. The demos (`collapse`, `epsTo`, `offsetTo` and the
  * switches ending in `To`) record nothing; the learner's own controls stop a demo still moving the same
  * number and tick the 试一试. At a pole whose meridians come in with different normals the normals are

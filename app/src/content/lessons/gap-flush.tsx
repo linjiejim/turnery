@@ -13,7 +13,7 @@ import type { LessonDef, StepDef } from "./types"
 /**
  * 6.5.1 「缝隙与段差」: the tolerance chain behind a seam, worst case vs RSS, 1000 simulated units, the
  * link to tighten, a shorter chain, a designed step and a shadow line. Played step by step
- * (docs/specs/2026-11-30-lesson-playback.md), and each step's way of going wrong is drawn: a gap off
+ * (docs/dev/lesson-authoring.md), and each step's way of going wrong is drawn: a gap off
  * target or crooked, a nominal gap under the worst case (the cover hits the base), an assembly biased
  * to one side (RSS no longer holds), tolerances loosened, a rib with too much play, a step designed the
  * wrong way (every cover proud).

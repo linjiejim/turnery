@@ -15,7 +15,7 @@ import { lineMaterial, surfaceMaterial, tessellate, trackResolution, type Surf }
  * bottom is missing. Naked edges are drawn thick; a join tolerance decides
  * which gaps count as closed.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md), one repair a step: naked edges → tolerance →
+ * Played (docs/dev/lesson-authoring.md), one repair a step: naked edges → tolerance →
  * extend (then trim) the front → trim the right → match the top's back edge → cap the bottom → join
  * (the volume appears) → split versus trim. `enter(step)` rebuilds the step's start from scratch, so
  * the lesson can jump back as well as on; the demos (`tolTo`, `extendTo`, `trimFront`…) record

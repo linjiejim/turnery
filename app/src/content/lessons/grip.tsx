@@ -25,7 +25,7 @@ import type { LessonDef, StepDef } from "./types"
 
 /**
  * 6.2.2 「握持与把手」: power vs precision grip, handle diameter, hand size, cross-section, rounded corners,
- * finger grooves. Played step by step (docs/specs/2026-11-30-lesson-playback.md): each step acts out its
+ * finger grooves. Played step by step (docs/dev/lesson-authoring.md): each step acts out its
  * change, and what goes too far is drawn in the scene: a diameter outside the grip's range, a round handle
  * slipping, corners too sharp, fingers on the ridges between grooves.
  */

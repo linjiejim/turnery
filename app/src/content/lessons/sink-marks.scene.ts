@@ -13,7 +13,7 @@ import { CMF, STRIPS, Studio, crispReflections, grainTexture } from "./materials
  * inspection booth of parallel light tubes shows it as a kink in the reflections, the way a
  * designer checks a glossy part under a row of lamps.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from scratch, the demo moves (mold, ribTo, coreTo) are tweens that check `gen` so a step left behind
  * never writes into this one, and the learner's setters cancel the demo of the same value. Turned past
  * the rules of thumb (rib or boss wall over 60 % of the wall, a rib under 40 %, a solid boss) the scene

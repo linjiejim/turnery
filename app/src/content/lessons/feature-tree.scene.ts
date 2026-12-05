@@ -13,7 +13,7 @@ import { LessonScene } from "./scene"
  * changes the extrude depth so edges are renumbered (the chamfer silently
  * jumps to the wrong edge), and fixes it with a reference that survives.
  *
- * Played (docs/specs/2026-11-30-lesson-playback.md): `enter(step)` rebuilds the step's starting point
+ * Played (docs/dev/lesson-authoring.md): `enter(step)` rebuilds the step's starting point
  * from the healthy tree, so the lesson can jump back as well as on; the demo methods (`point`, `replay`,
  * `rollDemo`, `suppressDemo`, `depthTo`, `refTo`, `light`) act a step out without counting as the learner's
  * own tries, tweens stop writing once another step has been entered (`gen`), and the learner's own

@@ -4,7 +4,7 @@ import { expect, expectRendered, test } from "./fixtures"
 
 /**
  * Every registered lesson (src/content/lessons/index.ts): open it, step through it with the play bar to
- * the idea card (docs/specs/2026-11-30-lesson-playback.md), finish. A new lesson is covered as soon as it
+ * the idea card (docs/dev/lesson-authoring.md), finish. A new lesson is covered as soon as it
  * is registered.
  *
  * A pull request's smoke run walks the first lesson of each track; the rest are tagged @full and walked when
