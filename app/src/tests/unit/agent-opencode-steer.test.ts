@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 import { readUIMessageStream, type UIMessage, type UIMessageChunk } from "ai"
 import { agent, methods, ndJsonStream, type ContentBlock, type SessionUpdate } from "@agentclientprotocol/sdk"
 import { AgentTurn, ownCommand } from "@/desktop/core/acp-stream"
-import { AGENTS, AgentClient, earlierOf, imageOfDataUrl, imagesOf, withIntro, type AgentProcess, type ChatMessage } from "@/desktop/core/agents"
+import { AGENTS, AgentClient, earlierOf, imageOfDataUrl, imagesOf, pickOptions, steerText, withIntro, type AgentProcess, type ChatMessage } from "@/desktop/core/agents"
 import { answerBlocks } from "@/desktop/chat-view"
 
 async function message(chunks: UIMessageChunk[]): Promise<UIMessage> {
@@ -55,7 +55,7 @@ type Seen = { prompts: ContentBlock[][]; steers: ContentBlock[][]; sessions: unk
  * An ACP agent in the test process. `steering`: it offers `_session/steering`; `joins`: a prompt
  * sent while one runs joins it (OpenCode 1.x). A prompt runs until `release()`.
  */
-function scripted(opts: { steering?: boolean; joins?: boolean; image?: boolean; systemPrompt?: boolean; idle?: "promptRequired" }) {
+function scripted(opts: { steering?: boolean; joins?: boolean; image?: boolean; systemPrompt?: boolean; idle?: "promptRequired"; refuseSecond?: boolean }) {
   const c2a = new TransformStream<Uint8Array, Uint8Array>()
   const a2c = new TransformStream<Uint8Array, Uint8Array>()
   const seen: Seen = { prompts: [], steers: [], sessions: [], running: false }
@@ -74,6 +74,7 @@ function scripted(opts: { steering?: boolean; joins?: boolean; image?: boolean; 
     })
     .onRequest(methods.agent.session.prompt, async ({ params, client: peer }) => {
       seen.prompts.push(params.prompt)
+      if (running && opts.refuseSecond) throw new Error("session busy")
       if (running && opts.joins) return running
       seen.running = true
       running = new Promise((resolve) => {
@@ -175,7 +176,7 @@ describe("saying more while the agent works", () => {
     await until(() => a.seen.running && t.chunks.some((c) => c.type === "text-delta"))
     expect(await client.steer("c-1", "壁厚改成 3", [imageOfDataUrl(PNG)!])).toBe(true)
     expect(a.seen.steers[0]).toEqual([
-      { type: "text", text: "壁厚改成 3" },
+      { type: "text", text: steerText("壁厚改成 3", "zh") },
       { type: "image", mimeType: "image/png", data: "iVBORw0KGgo=" },
     ])
     a.release()
@@ -194,7 +195,9 @@ describe("saying more while the agent works", () => {
     await until(() => a.seen.running)
     expect(await client.steer("c-1", "顺便倒个角")).toBe(true)
     await until(() => a.seen.prompts.length === 2)
-    expect(a.seen.prompts[1]).toEqual([{ type: "text", text: "顺便倒个角" }])
+    // Marked as an addition: also, a "/" at its start can't make it a slash command.
+    expect(a.seen.prompts[1]).toEqual([{ type: "text", text: steerText("顺便倒个角", "zh") }])
+    expect(steerText("/compact", "en")).toBe("(Added while you work) /compact")
     a.release()
     await t.done
     const finishes = t.chunks.filter((c) => c.type === "finish")
@@ -236,5 +239,42 @@ describe("saying more while the agent works", () => {
     await t.done
     expect(t.chunks.some((c) => c.type === "data-steer")).toBe(false)
     client.dispose()
+  })
+
+  it("after Stop, nothing more goes into the stopped turn: it waits for the next one", async () => {
+    const a = scripted({ steering: true, systemPrompt: true })
+    const client = new AgentClient(AGENTS.codex, async () => a.proc, { version: "0" })
+    const stop = new AbortController()
+    const chunks: UIMessageChunk[] = []
+    const done = client.turn({ chat: "c-1", cwd: "/tmp/p", text: "做个盒子", earlier: [], lang: "zh", defaults: {}, emit: (c) => chunks.push(c), card: () => {}, signal: stop.signal })
+    await until(() => a.seen.running)
+    stop.abort()
+    expect(await client.steer("c-1", "停了之后说的")).toBe(false)
+    expect(a.seen.steers).toEqual([])
+    await done
+    client.dispose()
+  })
+
+  it("OpenCode 1.x turning the added prompt down: the note shown for it says so", async () => {
+    const a = scripted({ refuseSecond: true })
+    const client = new AgentClient(AGENTS.opencode, async () => a.proc, { version: "0" })
+    const t = start(client)
+    await until(() => a.seen.running)
+    expect(await client.steer("c-1", "加一句")).toBe(true)
+    await until(() => t.chunks.filter((c) => c.type === "data-steer").length === 2)
+    a.release()
+    await t.done
+    const m = await message(t.chunks)
+    expect(m.parts.find((p) => p.type === "data-steer")).toMatchObject({ data: { text: "加一句", failed: true } })
+    client.dispose()
+  })
+})
+
+describe("OpenCode's mode", () => {
+  it("starts in build, not the person's own default agent", () => {
+    const mode = { id: "mode", name: "Session Mode", type: "select" as const, currentValue: "myagent", options: [{ value: "build", name: "build" }, { value: "plan", name: "plan" }, { value: "myagent", name: "myagent" }] }
+    const [o] = pickOptions(AGENTS.opencode, [mode], AGENTS.opencode.defaults)
+    expect(o.value).toBe("build")
+    expect(o.choices.map((c) => c.value)).toEqual(["build", "plan"])
   })
 })

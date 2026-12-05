@@ -331,6 +331,12 @@ export type { BuildReport, DisplayData, PickInfo, Tree }
 export type ModelPreset = { id: string; name: string; defaultModel: string; defaultBaseURL: string; defaultVision: boolean; keyless: boolean; model: string; baseURL: string; vision: boolean | null; hasKey: boolean; keyNote: string }
 export type ModelSettings = { current: string | null; presets: ModelPreset[]; keysEncrypted: boolean }
 
+/**
+ * Whether the built-in assistant's model gets pictures: as set, else the preset's own model can and
+ * any other model name can't (the rule `languageModel` in core/providers.ts goes by).
+ */
+export const presetSees = (p: Pick<ModelPreset, "vision" | "model" | "defaultModel" | "defaultVision">) => p.vision ?? (!p.model || p.model === p.defaultModel ? p.defaultVision : false)
+
 /** An outside coding agent the chat window can use. */
 export type AgentInfo = {
   id: string

@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch"
 import { notify } from "@/components/ui/toast"
 import { t } from "@/lib/i18n"
 import { turnery } from "../bridge"
-import type { AgentInfo, AgentsState, ModelSettings } from "../core/protocol"
+import { presetSees, type AgentInfo, type AgentsState, type ModelSettings } from "../core/protocol"
 import { asksFirst } from "./words"
 
 /** The main process says how a key is kept in Chinese (desktop/src/main/assistant.ts KEY_NOTE): its English. */
@@ -50,7 +50,7 @@ export function ModelSettingsDialog({
     setPreset(id)
     setModel(p.model)
     setBaseURL(p.baseURL)
-    setVision(p.vision ?? p.defaultVision)
+    setVision(presetSees(p))
     setKey("")
   }, [])
   React.useEffect(() => {

@@ -71,7 +71,8 @@ export const AGENTS: Record<AgentId, AgentSpec> = {
     steerByPrompt: true,
     options: ["model", "effort", "mode"],
     modes: ["build", "plan"],
-    defaults: {},
+    // Not the person's own default agent: its permissions may not ask first, as the window says it does.
+    defaults: { mode: "build" },
   },
 }
 
@@ -95,6 +96,14 @@ export const AGENT_SYSTEM = [
  */
 export function withIntro(text: string) {
   return `<turnery-instructions>\n${AGENT_SYSTEM}\n</turnery-instructions>\n\n${text}`
+}
+
+/**
+ * What the person says in the middle of a turn, as the agent gets it: marked as an addition, which
+ * also keeps it from starting with "/" (OpenCode runs a prompt that does as a slash command).
+ */
+export function steerText(text: string, lang: "zh" | "en") {
+  return lang === "en" ? `(Added while you work) ${text}` : `（做的过程中补充）${text}`
 }
 
 /** A picture the person attached, as ACP carries it: base64 without the `data:` prefix. */
@@ -536,6 +545,8 @@ export class AgentClient {
       const sessionId = session.id
       // ACP: with `session/cancel`, every question still open gets "cancelled" (the agent waits for them).
       const cancel = () => {
+        // Stopped: what the person says from now on is for the next turn, not this one.
+        current.closing = true
         void conn.connection.agent.notify(methods.agent.session.cancel, { sessionId }).catch(() => {})
         this.cancelQuestions(current)
       }
@@ -597,7 +608,8 @@ export class AgentClient {
     if (!s || !turn || turn.closing || !this.conn) return false
     const conn = await this.conn
     if (!text.trim() && !images.length) return false
-    const prompt = this.prompt(conn, text, images, lang)
+    const pictures = images.map((i) => `data:${i.mimeType};base64,${i.data}`)
+    const prompt = this.prompt(conn, steerText(text, lang), images, lang)
     const meta = (conn.init._meta ?? null) as { steering?: { supported?: boolean } } | null
     if (meta?.steering?.supported) {
       try {
@@ -610,9 +622,17 @@ export class AgentClient {
       }
       if (s.turn !== turn || turn.closing) return false
     } else if (this.spec.steerByPrompt) {
-      turn.steers.push(conn.connection.agent.request(methods.agent.session.prompt, { sessionId: s.id, prompt }).catch((e) => this.log(`steer failed: ${reason(e)}`)))
+      // Shown now (the prompt only answers when the turn ends); marked if the agent turns it down.
+      const note = turn.steered(text, pictures)
+      turn.steers.push(
+        conn.connection.agent.request(methods.agent.session.prompt, { sessionId: s.id, prompt }).catch((e) => {
+          this.log(`steer failed: ${reason(e)}`)
+          turn.undelivered(note)
+        }),
+      )
+      return true
     } else return false
-    turn.steered(text, images.map((i) => `data:${i.mimeType};base64,${i.data}`))
+    turn.steered(text, pictures)
     return true
   }
 

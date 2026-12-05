@@ -61,7 +61,7 @@ import { cn } from "@/lib/utils"
 import { t } from "@/lib/i18n"
 import { turnery } from "../bridge"
 import type { TurnUsage } from "../core/assistant"
-import type { AgentInfo, AgentOption, AgentsState, ModelSettings, PartNote } from "../core/protocol"
+import { presetSees, type AgentInfo, type AgentOption, type AgentsState, type ModelSettings, type PartNote } from "../core/protocol"
 import type { AgentNotice, PermissionCard } from "../core/acp-stream"
 import { activity } from "../assistant-activity"
 import { answerBlocks, attachedId, attachedImages, conversationImages, durationWords, imageId, modelLabel, notesRequest, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
@@ -103,7 +103,7 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
     ? agent
       ? t(`先把 ${agent.name} 装好、登录`, `Install and sign in to ${agent.name} first`)
       : t("先配置模型", "Set up a model first")
-    : !agent && current && !(current.vision ?? current.defaultVision)
+    : !agent && current && !presetSees(current)
       ? t("这个模型看不了图：在模型设置里打开「这个模型能看图」", "This model can’t see images: turn on “This model can see images” in the model settings")
       : null
   const hasContent = Boolean(text.trim() || chat.images.length)
@@ -604,7 +604,7 @@ const Message = React.memo(function Message({ message, live }: { message: UIMess
           case "steer":
             return (
               <div key={b.key} className="ml-8 rounded-lg bg-accent px-3 py-2 text-body whitespace-pre-wrap">
-                <p className="mb-0.5 text-caption text-muted-foreground">{t("做的过程中补充", "Added while it worked")}</p>
+                <p className={cn("mb-0.5 text-caption", b.note.failed ? "text-destructive" : "text-muted-foreground")}>{b.note.failed ? t("做的过程中补充，但它没收到", "Added while it worked, but it didn’t get this") : t("做的过程中补充", "Added while it worked")}</p>
                 {b.note.images?.length ? <Pictures owner={`${message.id}:${b.id}`} srcs={b.note.images} /> : null}
                 {b.note.text}
               </div>

@@ -5,6 +5,8 @@ import type { UIMessage } from "ai"
 import { draggingFiles, fitWithin, MAX_IMAGES, pictureFiles, refusedWords } from "@/desktop/attach"
 import { answerBlocks, attachedId, conversationImages, modelLabel } from "@/desktop/chat-view"
 import { chatTitle } from "@/desktop/core/chats"
+import { presetSees } from "@/desktop/core/protocol"
+import { nextBatch, type Queued } from "@/desktop/use-assistant"
 
 const file = (name: string, type: string) => new File(["x"], name, { type })
 const PNG = "data:image/png;base64,AAAA"
@@ -71,5 +73,25 @@ describe("model names in the picker", () => {
     expect(modelLabel("OpenCode/DeepSeek V4.1 Flash Free")).toBe("DeepSeek V4.1 Flash Free · OpenCode")
     expect(modelLabel("OpenRouter/anthropic/claude-x")).toBe("anthropic/claude-x · OpenRouter")
     expect(modelLabel("gpt-6-astra")).toBe("gpt-6-astra")
+  })
+})
+
+describe("what waited during a turn", () => {
+  const q = (id: string, pictures: number): Queued => ({ id, text: id, waiting: false, images: Array.from({ length: pictures }, (_, i) => ({ id: `${id}${i}`, url: PNG, mediaType: "image/png", name: "p.png" })) })
+  it("goes as one message while the pictures fit; the rest goes after the next turn", () => {
+    expect(nextBatch([q("a", 1), q("b", 0), q("c", 2)]).later).toEqual([])
+    const { now, later } = nextBatch([q("a", 4), q("b", 4), q("c", 0)])
+    expect(now.map((x) => x.id)).toEqual(["a"])
+    expect(later.map((x) => x.id)).toEqual(["b", "c"])
+  })
+})
+
+describe("whether the built-in assistant's model gets pictures", () => {
+  const p = { defaultModel: "claude-sonnet-5-5", defaultVision: true }
+  it("as set; else the preset's own model can and another model name can't", () => {
+    expect(presetSees({ ...p, vision: null, model: "" })).toBe(true)
+    expect(presetSees({ ...p, vision: null, model: "claude-sonnet-5-5" })).toBe(true)
+    expect(presetSees({ ...p, vision: null, model: "some-other-model" })).toBe(false)
+    expect(presetSees({ ...p, vision: true, model: "some-other-model" })).toBe(true)
   })
 })

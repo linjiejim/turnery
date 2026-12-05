@@ -15,6 +15,17 @@ import { MAX_IMAGES, type Attached } from "./attach"
  */
 export type Queued = { id: string; text: string; images: Attached[]; waiting: boolean }
 
+/** What goes as the next message: the waiting ones in order, as many as fit one message's pictures. */
+export function nextBatch(queued: Queued[]): { now: Queued[]; later: Queued[] } {
+  let n = 0
+  let i = 0
+  for (; i < queued.length; i++) {
+    if (i > 0 && n + queued[i].images.length > MAX_IMAGES) break
+    n += queued[i].images.length
+  }
+  return { now: queued.slice(0, i), later: queued.slice(i) }
+}
+
 const asFiles = (images: Attached[]): FileUIPart[] => images.map((i) => ({ type: "file", mediaType: i.mediaType, url: i.url, filename: i.name }))
 
 /** Tool calls allowed per message before the loop stops and says so (the engine-side limit). */
@@ -98,6 +109,8 @@ function useAssistantState(project: string | null, part: string | null) {
   /** Pictures waiting in the input, kept with the draft. */
   const [images, setImages] = React.useState<Attached[]>([])
   const [queued, setQueued] = React.useState<Queued[]>([])
+  /** The person pressed Stop: what waited doesn't go by itself; it goes back into the input. */
+  const stopped = React.useRef(false)
 
   const refresh = React.useCallback(() => {
     void turnery
@@ -143,6 +156,7 @@ function useAssistantState(project: string | null, part: string | null) {
   const send = (text: string, pictures: Attached[] = []) => {
     const t = text.trim()
     if ((!t && !pictures.length) || busy) return false
+    stopped.current = false
     const files = asFiles(pictures)
     void chat.sendMessage(t ? { text: t, ...(files.length ? { files } : {}) } : { files }, { body: { chat: meta.id } })
     return true
@@ -163,14 +177,24 @@ function useAssistantState(project: string | null, part: string | null) {
     setQueued((q) => (took ? q.filter((x) => x.id !== id) : q.map((x) => (x.id === id ? { ...x, waiting: false } : x))))
   }
   const unqueue = (id: string) => setQueued((q) => q.filter((x) => x.id !== id || x.waiting))
-  // The turn ended: what wasn't taken into it goes now, as one message.
+  const stop = () => {
+    stopped.current = true
+    return chat.stop()
+  }
+  // The turn ended: what wasn't taken into it goes now, as one message (more pictures than one
+  // message takes wait for the next), or back into the input after a Stop.
   React.useEffect(() => {
     if (busy || !queued.length || queued.some((x) => x.waiting)) return
-    setQueued([])
-    send(
-      queued.map((x) => x.text).filter(Boolean).join("\n\n"),
-      queued.flatMap((x) => x.images).slice(0, MAX_IMAGES),
-    )
+    if (stopped.current) {
+      stopped.current = false
+      setQueued([])
+      setDraft((d) => [d.trim(), ...queued.map((x) => x.text)].filter(Boolean).join("\n\n"))
+      setImages((cur) => [...cur, ...queued.flatMap((x) => x.images)].slice(0, MAX_IMAGES))
+      return
+    }
+    const { now, later } = nextBatch(queued)
+    setQueued(later)
+    send(now.map((x) => x.text).filter(Boolean).join("\n\n"), now.flatMap((x) => x.images))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busy, queued])
   const newChat = () => {
@@ -215,7 +239,7 @@ function useAssistantState(project: string | null, part: string | null) {
     steer,
     queued,
     unqueue,
-    stop: chat.stop,
+    stop,
     newChat,
     open,
     rename,

@@ -51,8 +51,11 @@ export function ownCommand(call: { title?: string | null; rawInput?: unknown }, 
   return null
 }
 
-/** Something the person said while the turn ran (a `data-steer` part): shown where the agent got it. */
-export type SteerNote = { text: string; images?: string[] }
+/**
+ * Something the person said while the turn ran (a `data-steer` part): shown where the agent got it.
+ * `failed`: the agent turned it down after it was shown.
+ */
+export type SteerNote = { text: string; images?: string[]; failed?: boolean }
 
 const blockText = (b: ContentBlock | undefined) => (b && b.type === "text" ? b.text : "")
 const blockImage = (b: ContentBlock | undefined) => (b && b.type === "image" ? `data:${b.mimeType};base64,${b.data}` : null)
@@ -247,7 +250,14 @@ export class AgentTurn {
   /** The person said more while the turn ran, and the agent took it: it shows here, between what came before and after. */
   steered(text: string, images: string[] = []) {
     this.close()
-    this.emit({ type: "data-steer", id: `steer-${++this.seq}`, data: (images.length ? { text, images } : { text }) satisfies SteerNote })
+    const note = { id: `steer-${++this.seq}`, data: (images.length ? { text, images } : { text }) satisfies SteerNote }
+    this.emit({ type: "data-steer", ...note })
+    return note
+  }
+
+  /** The agent turned down what was shown as said during the turn: the note says so. */
+  undelivered(note: { id: string; data: SteerNote }) {
+    this.emit({ type: "data-steer", id: note.id, data: { ...note.data, failed: true } satisfies SteerNote })
   }
 
   /** The prompt ended (`end_turn`, `cancelled`, …): close what's open, settle unfinished cards. */

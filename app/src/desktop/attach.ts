@@ -63,8 +63,9 @@ export async function readPicture(file: File): Promise<Attached> {
   const bitmap = await createImageBitmap(file)
   try {
     const fit = fitWithin(bitmap.width, bitmap.height)
-    // GIFs stay as they are when they fit: drawing one keeps only its first frame.
-    if (!fit && (file.size <= KEEP_BYTES || file.type === "image/gif")) return { id, url: await asDataUrl(file), mediaType: file.type, name }
+    // Small enough and no larger than MAX_SIDE: as it is (a GIF keeps its frames). A large GIF is
+    // drawn like the rest, which keeps its first frame: providers turn down pictures of several MB.
+    if (!fit && file.size <= KEEP_BYTES) return { id, url: await asDataUrl(file), mediaType: file.type, name }
     const size = fit ?? { w: bitmap.width, h: bitmap.height }
     const canvas = document.createElement("canvas")
     canvas.width = size.w
