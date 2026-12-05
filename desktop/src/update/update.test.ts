@@ -7,7 +7,7 @@ import os from "node:os"
 import path from "node:path"
 import { after, describe, it } from "node:test"
 import { BUNDLE_ID, bundleOf, cannotReplace, download, stagingDir, swapBundles, unpack } from "./install.ts"
-import { assetFor, compareVersions, parseManifest, signAsset, type UpdateManifest } from "./manifest.ts"
+import { assetFor, compareVersions, minimumFor, parseManifest, parsePolicy, requiredMinimum, signAsset, signMinimum, type UpdateManifest } from "./manifest.ts"
 import { UPDATE_PUBLIC_KEY } from "./public-key.ts"
 
 const keys = generateKeyPairSync("ed25519")
@@ -59,6 +59,85 @@ describe("manifest", () => {
   })
   it("the built-in key is an ed25519 public key", () => {
     assert.match(UPDATE_PUBLIC_KEY, /^-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA/)
+  })
+})
+
+describe("minimum version", () => {
+  const why = { zh: "旧版本保存时会弄坏装配文件", en: "Older versions damage assembly files when they save" }
+  const minimum = (version: string, key = priv) => ({ version, signature: signMinimum(version, key), why })
+  // Quiet: an ignored minimum warns on the console, which is what the tests below check for.
+  const warned = (fn: () => unknown) => {
+    const warn = console.warn
+    const said: string[] = []
+    console.warn = (...a: unknown[]) => void said.push(a.join(" "))
+    try {
+      return { result: fn(), said }
+    } finally {
+      console.warn = warn
+    }
+  }
+
+  it("requires an update of copies below a minimum signed with the key", () => {
+    const m = JSON.parse(JSON.stringify({ ...manifestFor("0.21.0", Buffer.from("x")), minimum: minimum("0.21.0") }))
+    assert.deepEqual(requiredMinimum(m, pub, "0.20.1"), { minimum: "0.21.0", why })
+    assert.deepEqual(requiredMinimum(m, pub, "0.9.0"), { minimum: "0.21.0", why })
+    // The manifest itself reads as before.
+    assert.equal(assetFor(parseManifest(m), "darwin-arm64", pub).size, 1)
+  })
+
+  it("asks nothing of copies at or above the minimum, or of a release without one", () => {
+    const m = { ...manifestFor("0.22.0", Buffer.from("x")), minimum: minimum("0.21.0") }
+    assert.equal(requiredMinimum(m, pub, "0.21.0"), null)
+    assert.equal(requiredMinimum(m, pub, "0.22.0"), null)
+    assert.equal(requiredMinimum(manifestFor("0.22.0", Buffer.from("x")), pub, "0.1.0"), null)
+  })
+
+  it("ignores a minimum signed by another key or moved to another version", () => {
+    const { result, said } = warned(() => [
+      requiredMinimum({ minimum: minimum("0.21.0") }, UPDATE_PUBLIC_KEY, "0.20.0"),
+      requiredMinimum({ minimum: { ...minimum("0.21.0"), version: "0.30.0" } }, pub, "0.20.0"),
+      // An asset's signature is not a minimum's: the statements differ.
+      requiredMinimum({ minimum: { version: "0.21.0", signature: signAsset("0.21.0", "darwin-arm64", { sha256: "0".repeat(64), size: 1 }, priv) } }, pub, "0.20.0"),
+    ])
+    assert.deepEqual(result, [null, null, null])
+    assert.equal(said.length, 3)
+    assert.match(said[0], /signature/)
+  })
+
+  it("ignores a malformed minimum without throwing", () => {
+    const { result, said } = warned(() =>
+      [{ minimum: "0.21.0" }, { minimum: { version: "latest", signature: "x" } }, { minimum: { version: "0.21.0" } }, { minimum: { version: "0.21.0", signature: "not base64 at all ~~" } }, { minimum: null }].map((m) =>
+        requiredMinimum(m, pub, "0.20.0"),
+      ),
+    )
+    assert.deepEqual(result, [null, null, null, null, null])
+    assert.equal(said.length, 5)
+    assert.equal(requiredMinimum("not json", pub, "0.20.0"), null)
+  })
+
+  it("takes the reason as given, either language standing in for a missing one", () => {
+    assert.deepEqual(requiredMinimum({ minimum: { version: "0.21.0", signature: signMinimum("0.21.0", priv) } }, pub, "0.20.0"), { minimum: "0.21.0" })
+    assert.deepEqual(requiredMinimum({ minimum: { ...minimum("0.21.0"), why: { zh: "坏了", en: 42 } } }, pub, "0.20.0"), { minimum: "0.21.0", why: { zh: "坏了", en: "坏了" } })
+  })
+
+  it("is signed by the release only when the policy asks, and never above the release", () => {
+    const off = parsePolicy({ minimum: "0.0.0", why: { zh: "", en: "" } })
+    assert.equal(minimumFor(off, "0.21.0", priv), null)
+    const on = parsePolicy({ minimum: "0.21.0", why })
+    const signed = minimumFor(on, "0.21.0", priv)
+    assert.deepEqual(requiredMinimum({ minimum: signed }, pub, "0.20.0"), { minimum: "0.21.0", why })
+    assert.equal(minimumFor(on, "0.21.0", null), null)
+    assert.throws(() => minimumFor(on, "0.20.1", priv), /0\.20\.1/)
+    assert.throws(() => minimumFor(on, "0.20.1", null), /0\.20\.1/)
+    assert.throws(() => parsePolicy({ minimum: "0.21.0", why: { zh: "坏了", en: "" } }), /why/)
+    assert.throws(() => parsePolicy({ minimum: "latest", why }), /minimum/)
+  })
+
+  it("the committed policy is one the release accepts", () => {
+    const root = path.resolve(import.meta.dirname, "../..")
+    const policy = parsePolicy(JSON.parse(readFileSync(path.join(root, "update-policy.json"), "utf8")))
+    const { version } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"))
+    assert.ok(compareVersions(policy.minimum, version) <= 0, `update-policy.json's minimum ${policy.minimum} is above package.json's ${version}`)
   })
 })
 

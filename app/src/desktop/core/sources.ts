@@ -9,6 +9,7 @@ import { Num } from "../../studio/dsl"
 import type { Files } from "./engine"
 import { ta } from "../../lib/agent-lang"
 import { reservedParamName } from "../../studio/expr"
+import { newerFormat, withoutHeader } from "../../studio/format"
 
 export const ASM_EXT = ".turnery-asm.json"
 /** Assemblies written before the rename from Arbor. */
@@ -56,7 +57,10 @@ export async function loadShared(files: Files, partPath: string, uses: string): 
   const text = await files.read(path)
   if (text === null) return { path, file: uses, params: {}, notes: {}, error: ta(`共享参数文件 ${uses} 读不到（${path}）`, `Can’t read the shared parameter file ${uses} (${path})`), text }
   try {
-    const parsed = SharedFile.safeParse(JSON.parse(text))
+    const raw = JSON.parse(text) as unknown
+    const newer = newerFormat(raw)
+    if (newer) return { path, file: uses, params: {}, notes: {}, error: `${uses}: ${newer}`, text }
+    const parsed = SharedFile.safeParse(withoutHeader(raw))
     if (!parsed.success) return { path, file: uses, params: {}, notes: {}, error: ta(`共享参数文件 ${uses} 格式不对：要写成 { "params": { … }, "paramNotes": { … } }`, `The shared parameter file ${uses} has the wrong format: write it as { "params": { … }, "paramNotes": { … } }`), text }
     return { path, file: uses, params: parsed.data.params, notes: parsed.data.paramNotes ?? {}, text }
   } catch (e) {
@@ -151,7 +155,13 @@ export async function gather(files: Files, path: string, tree: Tree, stack: stri
     const text = await files.read(abs)
     let parsed: Tree
     try {
-      const t = Tree.safeParse(JSON.parse(text ?? ""))
+      const raw = JSON.parse(text ?? "") as unknown
+      const newer = newerFormat(raw)
+      if (newer) {
+        components.push({ file: name, error: `${name}: ${newer}` })
+        continue
+      }
+      const t = Tree.safeParse(withoutHeader(raw))
       if (!t.success) throw new Error(t.error.issues.map((i) => `${i.path.join(".") || ta("（根）", "(root)")} ${i.message}`).join(ta("；", "; ")))
       parsed = t.data
     } catch (e) {

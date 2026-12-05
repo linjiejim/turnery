@@ -52,6 +52,23 @@ Once installed, Turnery updates itself: it checks 15 seconds after launch and th
 - Downloads follow the system proxy (Chromium's network stack for the manifest and the feed, macOS's for Squirrel's downloads). Squirrel doesn't report progress, so its download shows no percentage.
 - For testing, the environment variable `TURNERY_UPDATE_URL` points to another manifest and `TURNERY_FEED_URL` to another feed; signatures are still verified.
 
+### Forced updates
+
+For a security hole or a bug that damages files (not for new features), a release can require every older copy to update before it is used again. [`update-policy.json`](update-policy.json) says from which version:
+
+```json
+{ "minimum": "1.4.0", "why": { "zh": "1.3.x 保存装配时可能把共用参数写坏。", "en": "1.3.x can damage shared parameters when it saves an assembly." } }
+```
+
+- `minimum` `0.0.0` requires nothing. Any other value must be at or below the version being released (`release.mjs` stops otherwise, and `npm test` checks the committed file against `package.json`), and `why` needs both languages: the window shows it.
+- `release.mjs` signs the minimum with the update key, over a statement of its own (`turnery-minimum`, the version), and puts `minimum` (version, signature, `why`) at the top level of `turnery-update.json` and of every `turnery-feed-darwin-*.json`. Squirrel reads only `currentRelease` and `releases` and passes it by. Without the key the minimum is left out, with a warning. `why` isn't signed, like the notes.
+- Every check, automatic or from the menu, reads the minimum from the feed or manifest it fetches anyway (`requiredMinimum` in `src/update/manifest.ts`). A minimum that is malformed or not signed with Turnery's key is ignored, with a warning in the log; one at or below the running version asks nothing.
+- When the running version is below it, the download starts as usual and the window is covered by “Turnery needs an update” (Turnery 需要更新), which can't be closed: why, the download's progress, then “Restart to update” (重启以更新). A failed download says why and offers “Download again” (重新下载); “Download from the web” (从网页下载) opens the latest release. A copy that can't replace itself (run from the dmg, App Translocation) shows the reason.
+- Meanwhile the agents' tools stop: every call that goes through the app (over MCP or the command line) and the built-in assistant's fails with a message saying that this version is stopped, why, and how to update (`stoppedForUpdate` in `src/main/main.ts`). `turnery … --no-app`, and the command line when the app can't start, run an engine of their own and aren't stopped.
+- This holds until Turnery restarts on the new version, or until a later feed asks less (a lower minimum, or none, lifts it at the next check). It isn't remembered between launches: started again on the old version, Turnery is stopped again at its first check, 15 seconds after launch.
+- With “Check for updates automatically” off nothing checks on its own, so nothing is required until the person checks by hand. Unpackaged runs (`npm start`) never check.
+- Leave the minimum in place in later releases: a copy that skipped the fixed version still needs it. Raise it again only for the next such fix.
+
 ### Releasing
 
 What changed is written once, in [`CHANGELOG.md`](CHANGELOG.md) and its Chinese twin [`CHANGELOG.zh-CN.md`](CHANGELOG.zh-CN.md): one section per version, the groups Heads-up / New / Improved / Fixed (注意 / 新增 / 改进 / 修复), the rules in jim-uiux's `references/patterns/updates.md`. The release page, the `notes` in `turnery-update.json` and the app's “What’s new” all come from there.
@@ -63,7 +80,7 @@ What changed is written once, in [`CHANGELOG.md`](CHANGELOG.md) and its Chinese 
    node scripts/release-notes.mjs draft --write --tag-prefix turnery-v --file CHANGELOG.zh-CN.md
    ```
 2. Edit both drafts into plain words for the people using the app: one thing per line, in the right group, nothing they wouldn't notice; no commit or PR numbers, module names or refactors. Changes only the website sees start with “Website:” (网站：) or go. The two files keep the same versions, groups and number of items (`app/src/tests/unit/release-notes.test.ts`).
-3. Change `version` in `desktop/package.json` (and the version at the top of `package-lock.json`) to the one drafted, commit it with the notes as `chore(turnery): <version>`, and merge into main. CI fails when the version in `package.json` has no section in either file.
+3. Change `version` in `desktop/package.json` (and the version at the top of `package-lock.json`) to the one drafted, commit it with the notes as `chore(turnery): <version>`, and merge into main. CI fails when the version in `package.json` has no section in either file. When this version fixes a security hole or a bug that damages files, raise `minimum` in `update-policy.json` to it in the same commit, with `why` in both languages (see “Forced updates”).
 4. Push the tag `turnery-v<version>`. The workflow `.github/workflows/turnery-release.yml` checks that the last full end-to-end run on main passed (`e2e-full.yml`, nightly; run it by hand if it failed) and that the tag matches the version, builds the arm64 and x64 packages on macOS, signs and notarizes them (see below), creates a draft release and uploads the dmgs, the zips, the deltas, the feeds and `turnery-update.json`. The draft's notes are the version's section, English then Chinese, then the download line; `turnery-update.json` carries the same notes (the signatures don't cover them). A version without a section is drafted from the commits, with a warning on the run: fix it before publishing. A release that already exists keeps its notes.
 5. Check the draft, then publish it and mark it latest: `gh release edit turnery-v<version> --draft=false --latest`. Installed apps read only the latest published release, so the update goes out at this step. The latest release of this repository is reserved for Turnery.
 
@@ -163,16 +180,16 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 - **Every edit counts, whoever makes it**: the agent, you in the window, or the file itself (an editor, git). Every change is recorded under “Activity” (动态) and can be undone. On the agent's next call, the result starts with “自你上次调用以来，用户改了：W 40 → 45” (since your last call, the user changed: W 40 → 45), so it does not change your edit back.
 - **Discovery**: on launch the app writes its port and a random token to `~/.turnery/engine.json` (mode 600) and how to start itself to `~/.turnery/app.json`. It listens on 127.0.0.1 only and checks the Host header.
 
-## Tools for the agent (40)
+## Tools for the agent (43)
 
 | Group | Tools |
 | --- | --- |
-| Parts and assemblies | `guide`, `open_project` (a folder as a project; `create` makes an empty assembly and parameter file), `open_part` (a part `.turnery.json` or an assembly `.turnery-asm.json`; with `context`, you edit the part inside the assembly, with the other parts shown translucent around it), `list_parts` (every assembly and part in the project), `get_state`, `share_params` (several parts share one parameter file `*.params.json`) |
+| Parts and assemblies | `guide`, `open_project` (a folder as a project; `create` makes an empty assembly and parameter file), `open_part` (a part `.turnery.json` or an assembly `.turnery-asm.json`; with `context`, you edit the part inside the assembly, with the other parts shown translucent around it), `list_parts` (every assembly and part in the project), `get_state`, `share_params` (several parts share one parameter file `*.params.json`), `template` (lists the template library, or copies a template into a new project and opens it), `open_package` (a `.turnery` package into a new project, checked first) |
 | Modeling (the same as the web workbench) | `set_params`, `sketch`, `extrude`, `revolve`, `fillet`, `chamfer`, `shell`, `hole`, `linear_pattern`, `circular_pattern`, `mirror`, `sweep`, `loft`, `draft`, `split`, `rib`, `edit_feature`, `delete_feature` |
 | Modeling only in the desktop app | `import`: reads a STEP file (the official model of a dev board or component), as a reference body by default; `component`: places a part file, a sub-assembly, a STEP file or a standard part (`standard`: ISO screws, nuts, washers, heat-set inserts) in an assembly, positioned with `rotate` / `at` or with `mates` (face to face, flush, concentric; select several holes and it places one in each); `thread`: real thread geometry (external and internal, M2–M12 coarse or a custom pitch, with optional print clearance). The modeling tools also take a few more forms: when adding material, a new name in `part` makes a new part; `mode: "intersect"` intersects; `revolve.start` / `symmetric`; `spline` sketch points and corner fillets `r`; `extrude.onto` engraves at an even depth along a plane or a cylinder; `fit: "insert"` on `hole` for heat-set insert holes; `outer` when selecting edges (only the outer loop of the face) |
 | Whole-tree edits | `set_tree` (with `base_rev` to avoid overwriting), `move_feature`, `undo`, `redo` |
 | Seeing | `inspect`, `look` (images of views rendered by the window; `focus` close-ups, `section` cuts, `dir` any direction, `hide` to hide parts; adds a close-up on its own when the last change was small; the result gives the scale), `measure` (between faces, edges, features and parts; gives coordinates) |
-| Checking and delivering | `check` (the same requirement check list as the web workbench: stored in the part and re-measured on every rebuild; the desktop app adds `position` coordinates, `gap` the distance between two things (`max: 0` = must touch), `clearance` and `interference`, the last two against reference bodies or parts), `export` (step / stl (several parts are zipped) / py / json / bom bill of materials, standard parts counted together by size) |
+| Checking and delivering | `check` (the same requirement check list as the web workbench: stored in the part and re-measured on every rebuild; the desktop app adds `position` coordinates, `gap` the distance between two things (`max: 0` = must touch), `clearance` and `interference`, the last two against reference bodies or parts), `export` (step / stl (several parts are zipped) / py / json / bom bill of materials, standard parts counted together by size / turnery, a package to share) |
 | Working with you | `get_notes`, `resolve_note`, `request_pick` (asks you to click a face or an edge in the window and waits until you do), `show` (highlights something in the window for you) |
 
 The result of every step flags common problems: new material that doesn't connect (with the distance), material touching only at an edge or a point, tiny sliver faces, narrow gaps (two facing faces less than 1 mm apart with nothing between them), thin walls (under 0.8 mm), and a new part overlapping another. A feature added without `after` goes before any text features at the end.
@@ -182,6 +199,13 @@ In the tool list (MCP `tools/list`), the schemas for selecting faces, edges and 
 How assemblies are written and the rules for them are in the MCP instructions too (the “Parts and assemblies” section; `guide` reads it).
 
 The full guide is in the MCP instructions (`guide` reads it too); the coordinate conventions and selector syntax are the same text as the web workbench's prompt.
+
+## Packages and templates
+
+- **A package to share**: Export → “Export package (.turnery)…” (or `export` with `format: "turnery"`) puts the open part or assembly and every file it reads (its parts, shared parameter files, STEP models) into one `.turnery` file, with a picture of it. Notes left in the window, chats and the rest of the folder stay out. The format is described in [`docs/dev/file-format.en.md`](../docs/dev/file-format.en.md).
+- **Opening one**: double-click it, or open it from File → Open…. It is checked whole first (a package from a newer Turnery, paths that leave it, files that aren't a model, trees beyond the limits are refused and write nothing), then its files become a new project in `~/.turnery/projects`, named after its title. An agent does the same with `open_package`.
+- **Templates**: the welcome page lists the template library ([`templates/`](../templates), carried in the app); a template opens as a new project, in the window's language. Agents list and use them with `template`. How to add one: [`docs/dev/templates.en.md`](../docs/dev/templates.en.md).
+- **Files from a newer Turnery**: a part, assembly or package saved by a Turnery that writes a newer file format says which version it needs, and this one doesn't open it or write to it.
 
 ## Command line
 

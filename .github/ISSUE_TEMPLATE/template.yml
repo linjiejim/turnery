@@ -1,0 +1,37 @@
+name: Template · 投一个模板
+description: A model others could start from, as a .turnery package · 一个别人也能从它开始改的模型，附上 .turnery 分享包
+title: "[模板] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Templates live in templates/ and show up on the site, in the workbench, on the desktop app's welcome page and in agents' `template` tool. How a template is made: docs/dev/templates.en.md. You can also open a pull request that adds its folder.
+
+        模板放在 templates/，会出现在网站、网页工作台、桌面版欢迎页和 agent 的 `template` 工具里。模板怎么做见 docs/dev/templates.md；也可以直接提一个加了模板文件夹的 pull request。
+  - type: input
+    id: what
+    attributes:
+      label: What it is · 是什么
+      placeholder: A cable clip for a desk edge, 18–25 mm · 桌边理线夹，适合 18–25 mm 的桌板
+    validations:
+      required: true
+  - type: textarea
+    id: package
+    attributes:
+      label: The package · 分享包
+      description: |
+        Export → “Export package (.turnery)”, then add .zip to the end of the file name (GitHub doesn't take .turnery attachments) and drop it here.
+        导出 →「导出分享包（.turnery）」，在文件名后面加上 .zip（GitHub 不收 .turnery 附件），再拖到这里。
+    validations:
+      required: true
+  - type: textarea
+    id: params
+    attributes:
+      label: What people would change · 别人会改哪些参数
+      placeholder: desk (board thickness), d (cable diameter), n (how many cables) · desk（桌板厚度）、d（线径）、n（几根线）
+  - type: textarea
+    id: printed
+    attributes:
+      label: Printed and tried? · 打印试过吗
+      description: Printer, material, orientation, what fit and what didn't · 打印机、材料、摆放方向，哪里合适、哪里不合适

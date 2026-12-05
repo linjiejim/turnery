@@ -1,5 +1,5 @@
 import * as React from "react"
-import { BookA, BookOpen, Download, Layers, PencilRuler, Play, Shapes } from "lucide-react"
+import { BookA, BookOpen, Download, Layers, LayoutTemplate, PencilRuler, Play, Shapes } from "lucide-react"
 import { CourseProvider, Shell, type NavPage, type WideOptions } from "jim-learn/kit/shell"
 import { Brand } from "@/components/brand"
 import { LearnNav } from "@/components/learn/learn-nav"
@@ -61,6 +61,7 @@ export function LearnShell() {
       { path: learnPath.atlas, label: t("工具图鉴", "Command atlas"), icon: Shapes },
       { path: learnPath.glossary, label: t("术语表", "Glossary"), icon: BookA },
       { path: "/studio", label: t("工作台", "Workbench"), icon: PencilRuler },
+      { path: "/templates", label: t("模板", "Templates"), icon: LayoutTemplate },
       { path: "/desktop", label: t("桌面版", "Desktop app"), icon: Download },
     ],
     [next.to, next.label],

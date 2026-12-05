@@ -1,0 +1,188 @@
+{
+  "uses": "../screw-jar.params.json",
+  "params": {
+    "sh": "D/2-dn/2",
+    "rin": "dn/2-fit-5*sqrt(3)/16*P-t",
+    "cb": 0.5
+  },
+  "paramNotes": {
+    "sh": "罐肩高（推导值）：45° 斜肩从罐身收到瓶口",
+    "rin": "瓶口内半径（推导值）：螺纹牙底下面还留一个壁厚",
+    "cb": "底边倒角，防第一层象脚"
+  },
+  "features": [
+    {
+      "id": "sk_section",
+      "name": "罐壁半截面",
+      "intent": "罐身、45° 斜肩和瓶口一笔画成壁的半截面：外面是罐身 ⌀D 收到瓶口 ⌀dn，里面处处留一个壁厚 t；斜肩里外都是 45°，打印不用支撑",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "D/2",
+              0
+            ],
+            [
+              "D/2",
+              "H-hn-sh"
+            ],
+            [
+              "dn/2",
+              "H-hn"
+            ],
+            [
+              "dn/2",
+              "H"
+            ],
+            [
+              "rin",
+              "H"
+            ],
+            [
+              "rin",
+              "D/2+H-hn-sh-t*sqrt(2)-rin"
+            ],
+            [
+              "D/2-t",
+              "H-hn-sh-t*sqrt(2)+t"
+            ],
+            [
+              "D/2-t",
+              "t"
+            ],
+            [
+              0,
+              "t"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "罐体",
+      "intent": "半截面绕 Z 轴转一圈，直径和壁厚都是准的",
+      "op": "revolve",
+      "sketch": "sk_section",
+      "axis": "Z"
+    },
+    {
+      "id": "foot",
+      "name": "底边倒角",
+      "intent": "罐底外缘倒角，抵消打印第一层的象脚",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "radius": "D/2",
+        "extreme": "-Z",
+        "expect": 1
+      },
+      "d": "cb"
+    },
+    {
+      "id": "neck_thread",
+      "name": "瓶口外螺纹",
+      "intent": "瓶口整段做外螺纹：大径 dn、螺距 P，做细 fit 留打印间隙；螺纹下端正好落在罐肩上，没有悬空的牙头",
+      "op": "thread",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "dn/2"
+      },
+      "d": "dn",
+      "pitch": "P",
+      "clearance": "fit"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "expect": [
+        60,
+        60,
+        70
+      ],
+      "said": "罐子 ⌀60 × 70"
+    },
+    {
+      "id": "wall",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "D/2-t"
+      },
+      "count": 1,
+      "d": 56,
+      "said": "壁厚 2：内径 56"
+    },
+    {
+      "id": "floor",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z",
+        "extreme": "-Z"
+      },
+      "expect": 2,
+      "said": "罐底厚 2"
+    },
+    {
+      "id": "neck",
+      "kind": "distance",
+      "expect": 15,
+      "said": "瓶口螺纹段高 15，5 圈",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            "-(rin+0.3)",
+            "H"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "kind": "circle",
+          "radius": "dn/2",
+          "at": {
+            "axis": "Z",
+            "value": "H-hn"
+          }
+        }
+      }
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 60,
+      "said": "正着打印不加支撑（螺纹牙面 60°，打印机能直接打）"
+    },
+    {
+      "id": "min_wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "0.4 喷嘴能打"
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "said": "罐底贴平台"
+    }
+  ],
+  "appearance": {
+    "color": "#6fa8a0",
+    "finish": "matte"
+  }
+}

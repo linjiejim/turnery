@@ -5,9 +5,9 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "dev:account": "jim-learn-account vite",
-    "build": "tsc -b && vite build && node scripts/prerender.mjs && node scripts/precompress.mjs",
+    "dev": "tsx scripts/templates.ts public/templates && vite",
+    "dev:account": "tsx scripts/templates.ts public/templates && jim-learn-account vite",
+    "build": "tsc -b && tsx scripts/templates.ts public/templates && vite build && node scripts/prerender.mjs && node scripts/precompress.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "bake": "cd ../models && ../.venv/bin/python -m turnerybake",

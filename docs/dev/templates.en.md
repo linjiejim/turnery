@@ -1,0 +1,55 @@
+# Writing a template
+
+[简体中文](templates.md) · English
+
+A template is a ready-made parametric model people start from and change. The site's [templates page](https://turnery.linjiejim.com/en/templates), the web workbench's “New from a template…”, the desktop app's welcome page and agents' `template` tool all read [`templates/`](../../templates) at the top of the repository.
+
+## What a template is
+
+A folder whose name is its id (lowercase letters, digits, dashes):
+
+```
+templates/knob/
+  template.json
+  knob.turnery.json          the model's files: parts, assemblies, shared parameters, STEP, laid out like a project
+  preview.png
+```
+
+`template.json`:
+
+```json
+{
+  "title":   { "zh": "旋钮", "en": "Knob" },
+  "summary": { "zh": "一句话：是什么、能改什么", "en": "One sentence: what it is, what you can change" },
+  "try":     { "zh": "一个马上能试的改法", "en": "One change to try right away" },
+  "entry": "knob.turnery.json",
+  "en": { "握持棱": "Grip ridges", "D 形轴孔": "D-shaped bore" }
+}
+```
+
+- `entry` is the part or assembly a template opens with. Every file the model reads (`uses`, `import`, `component`) must be in the folder, by a relative path.
+- The model's files are written in Chinese (feature names, design intents, parameter notes, checks' `said`, part names). `en` is a dictionary: every string in the files that contains Chinese, and its English. An English user's copy has each of those strings replaced (part names used as keys too), so a part name stays the same wherever it appears. One missing and the build fails.
+
+## What the model must pass
+
+- Every feature has an id, a short name and a real design intent (why it is done this way, what follows when a parameter changes); parameters have short English names, each with a `paramNotes` line.
+- Every number that defines it is a check (`size` for the outer size, `thickness` for walls, `holes`…), plus the three printing checks: `overhang` (with the real print orientation), `min_wall` (0.8 for a 0.4 nozzle) and `bed` (256×256).
+- It builds on the kernel with no failed step and passes every check: `app/src/tests/unit/templates.test.ts` checks this for each template. By hand: `desktop/bin/turnery check --no-app --part <file>`.
+
+## The preview
+
+```bash
+cd desktop
+node scripts/build.mjs
+node scripts/template-previews.mjs knob
+```
+
+It opens the template in a windowless Turnery (with a temporary `TURNERY_HOME`, never your own `~/.turnery`) and writes a 1200 × 900 `preview.png`, the same picture “Export view” makes. It needs python3 and Pillow.
+
+## The build
+
+`app/scripts/templates.ts` checks every template and writes the library as a folder: `index.json`, two packages per template (`<id>.turnery` in Chinese, `<id>.en.turnery` in English) and the previews. The site writes it to `app/public/templates/` on `npm run dev` and `npm run build`; the desktop build writes it to `desktop/dist/templates/`. The package format is in [`file-format.en.md`](file-format.en.md).
+
+## Contributing one
+
+Open a pull request that adds the template's folder, or attach the `.turnery` package to an issue and we'll turn it into a template.

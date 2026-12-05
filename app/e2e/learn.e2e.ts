@@ -15,14 +15,14 @@ const contents = (page: Page) => page.getByRole("complementary").getByRole("navi
 const STAGE_TITLES = ["空间与读图", "参数化零件", "装配与图纸", "为制造而设计", "曲线曲面与造型", "产品设计"]
 
 test.describe("学习栏目", () => {
-  test("没有顶栏：侧栏最上面是继续学习，然后是栏目的页面、工作台、桌面版，再是目录", async ({ page }) => {
+  test("没有顶栏：侧栏最上面是继续学习，然后是栏目的页面、工作台、模板、桌面版，再是目录", async ({ page }) => {
     await page.goto("/learn/1.2")
     await expect(page.getByRole("heading", { name: "基础特征", exact: true })).toBeVisible()
     await expect(page.getByRole("banner")).toHaveCount(0)
     const side = sidebar(page)
     const links = side.getByRole("link")
-    // Before the contents: 开始第一课 (继续学习 once something is done) first, then the section's pages, 工作台 and 桌面版.
-    const top = await links.evaluateAll((as) => as.slice(0, 7).map((a) => [a.textContent?.trim(), a.getAttribute("href")]))
+    // Before the contents: 开始第一课 (继续学习 once something is done) first, then the section's pages, 工作台, 模板 and 桌面版.
+    const top = await links.evaluateAll((as) => as.slice(0, 8).map((a) => [a.textContent?.trim(), a.getAttribute("href")]))
     expect(top).toEqual([
       ["开始第一课", "/learn/lesson/coordinates"],
       ["从这里开始", "/learn"],
@@ -30,6 +30,7 @@ test.describe("学习栏目", () => {
       ["工具图鉴", "/learn/atlas"],
       ["术语表", "/learn/glossary"],
       ["工作台", "/studio"],
+      ["模板", "/templates"],
       ["桌面版", "/desktop"],
     ])
     // A chapter page is in the contents, not under 从这里开始.

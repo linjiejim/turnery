@@ -1,0 +1,81 @@
+{
+  "uses": "screw-jar.params.json",
+  "params": {
+    "lift": 0
+  },
+  "paramNotes": {
+    "lift": "盖子从拧到底的位置提起多高：0 是拧上；大于 hs 时整个盖子离开瓶口，看得见瓶口的螺纹"
+  },
+  "features": [
+    {
+      "id": "jar",
+      "name": "罐身",
+      "intent": "罐身是装配的基准，底面中心在原点",
+      "op": "component",
+      "file": "parts/jar.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "lid",
+      "name": "罐盖",
+      "intent": "盖子拧到底，盖顶压住罐口；lift 把它往上提。瓶口和盖子的螺纹长度都是螺距的整数倍，所以不用转角度，放下去两段螺纹的牙就正好错开",
+      "op": "component",
+      "file": "parts/lid.turnery.json",
+      "at": [
+        0,
+        0,
+        "H-hs+lift"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "expect": [
+        60,
+        60,
+        72.5
+      ],
+      "said": "拧上盖子：⌀60 × 72.5，盖子和罐身一样粗"
+    },
+    {
+      "id": "closed",
+      "kind": "gap",
+      "max": 0,
+      "said": "盖子拧到底，盖顶压住罐口",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "H+lift"
+          },
+          "near": [
+            0,
+            0,
+            "H+lift"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "H"
+          },
+          "near": [
+            0,
+            "-(dn/2-fit-5*sqrt(3)/16*P-t+0.3)",
+            "H"
+          ]
+        }
+      }
+    }
+  ]
+}

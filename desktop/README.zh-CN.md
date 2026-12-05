@@ -52,6 +52,23 @@ npm start          # 打开 Turnery
 - 下载跟随系统代理（清单和更新源走 Chromium 的网络栈，Squirrel 的下载走 macOS 的）。Squirrel 不报下载进度，所以它下载时不显示百分比。
 - 测试时可以用环境变量 `TURNERY_UPDATE_URL` 指向另一份清单、`TURNERY_FEED_URL` 指向另一份更新源；签名照样要校验。
 
+### 强制更新
+
+遇到安全漏洞或者会弄坏文件的 bug（不是为了新功能），一个 release 可以要求所有更旧的 App 先更新才能再用。从哪个版本算起写在 [`update-policy.json`](update-policy.json)：
+
+```json
+{ "minimum": "1.4.0", "why": { "zh": "1.3.x 保存装配时可能把共用参数写坏。", "en": "1.3.x can damage shared parameters when it saves an assembly." } }
+```
+
+- `minimum` 为 `0.0.0` 表示不要求。其他值不能高于这次发布的版本（否则 `release.mjs` 停下，`npm test` 也会拿提交的文件和 `package.json` 对一遍），`why` 中英文都要写：窗口里会显示它。
+- `release.mjs` 用更新密钥给这个版本号签名（签的是单独的一段声明：`turnery-minimum` 加版本号），把 `minimum`（版本、签名、`why`）放在 `turnery-update.json` 和每一份 `turnery-feed-darwin-*.json` 的最外层。Squirrel 只读 `currentRelease` 和 `releases`，不理会它。没有密钥就不写 `minimum`，并给出警告。`why` 和 `notes` 一样不在签名里。
+- 每次检查（自动的或者菜单里点的）都从本来就要读的更新源或清单里读出最低版本（`src/update/manifest.ts` 的 `requiredMinimum`）。格式不对或者不是 Turnery 的钥匙签的，就忽略，日志里留一条警告；不高于当前版本的，什么也不要求。
+- 当前版本低于它时，照常开始下载，窗口被「Turnery 需要更新」盖住，关不掉：写着原因、下载进度，下载好后是「重启以更新」。下载失败会说原因，并提供「重新下载」；「从网页下载」打开最新的 release。不能替换自己的 App（直接从 dmg 运行、被 App Translocation 隔离）会显示原因。
+- 这期间 agent 的工具都停用：经过 App 的每个调用（MCP 或命令行）、内置助手的调用都返回失败，说明这个版本已停用、原因和怎么更新（`src/main/main.ts` 的 `stoppedForUpdate`）。`turnery … --no-app`，以及 App 起不来时的命令行，用的是自己的引擎，不会被停。
+- 一直到 Turnery 重启到新版本为止；或者之后的更新源要求变低（最低版本降下来或者去掉），下次检查时解除。它不跨启动保存：用旧版本再打开，要到第一次检查（启动 15 秒后）才再次停用。
+- 关掉「自动检查更新」后不会自己检查，所以也不会被要求更新，直到手动检查。没打包的运行（`npm start`）从不检查。
+- 之后的版本里不要把最低版本改回去：跳过修复版本的 App 仍然需要它。只有下一次同类修复才再提高。
+
 ### 发布
 
 改了什么只写一份：[`CHANGELOG.zh-CN.md`](CHANGELOG.zh-CN.md) 和英文的 [`CHANGELOG.md`](CHANGELOG.md)，每一版一节，分「注意 / 新增 / 改进 / 修复」（Heads-up / New / Improved / Fixed）四组，写法见 jim-uiux 的 `references/patterns/updates.md`。Release 页面的说明、`turnery-update.json` 里的 `notes`、App 里的「更新内容」都从这里来。
@@ -63,7 +80,7 @@ npm start          # 打开 Turnery
    node scripts/release-notes.mjs draft --write --tag-prefix turnery-v --file CHANGELOG.zh-CN.md
    ```
 2. 把两份草稿改成用的人看得懂的话：一条说一件事，放进对的组，删掉用的人感觉不到的；不写提交号、PR 号、模块名、重构。只有网站才有的改动用「网站：」（Website:）开头，或者删掉。两份文件的版本、分组、条数一一对应（`app/src/tests/unit/release-notes.test.ts`）。
-3. 把 `desktop/package.json` 的 `version`（同时改 `package-lock.json` 顶部的版本）改成草稿的版本号，和更新内容一起提交为 `chore(turnery): <版本>`，合并进 main。`package.json` 的版本号在任一份文件里没有对应的一节，CI 就会失败。
+3. 把 `desktop/package.json` 的 `version`（同时改 `package-lock.json` 顶部的版本）改成草稿的版本号，和更新内容一起提交为 `chore(turnery): <版本>`，合并进 main。`package.json` 的版本号在任一份文件里没有对应的一节，CI 就会失败。这一版修的是安全漏洞或者会弄坏文件的 bug 时，在同一个提交里把 `update-policy.json` 的 `minimum` 提到这一版，`why` 写中英文（见「强制更新」）。
 4. 推送 `turnery-v<版本>` tag。工作流 `.github/workflows/turnery-release.yml` 会核对 main 上最近一次完整端到端测试是否通过（`e2e-full.yml`，每晚跑；没通过就手动重跑一次），核对 tag 和版本号是否一致，在 macOS 上构建 arm64 和 x64 两个包，签名并公证（见下），建一个草稿 release，上传 dmg、zip、增量包、更新源和 `turnery-update.json`。草稿的说明是这一版的那一节，先英文、后中文，最后是下载说明；`turnery-update.json` 带同样的 `notes`（签名不覆盖它）。这一版没有对应的一节时，从提交起草，运行记录里留一条警告：发布前改好。已经存在的 release 不覆盖它的说明。
 5. 检查草稿，然后发布，并设为 latest：`gh release edit turnery-v<版本> --draft=false --latest`。已安装的 App 只读最新一个已发布的 release，发布这一步才算推送了更新。这个仓库的 latest release 只留给 Turnery 用。
 
@@ -163,16 +180,16 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 - **谁改的都算**：agent、窗口里的你、直接改文件（编辑器、git），每次改动都记在「动态」里、都能撤销。agent 下一次调用时，结果开头会写「自你上次调用以来，用户改了：W 40 → 45」，避免它把你的改动改回去。
 - **发现**：App 启动时把端口和随机 token 写进 `~/.turnery/engine.json`（权限 600），把怎么启动自己写进 `~/.turnery/app.json`；只监听 127.0.0.1，并检查 Host 头。
 
-## 给 agent 的工具（40 个）
+## 给 agent 的工具（43 个）
 
 | 类 | 工具 |
 | --- | --- |
-| 零件和装配 | `guide`、`open_project`（一个文件夹作为项目，`create` 建出空装配和参数文件）、`open_part`（零件 `.turnery.json` 或装配 `.turnery-asm.json`；带 `context` 就是在装配里改这个零件，其他零件半透明显示在旁边）、`list_parts`（项目里的全部装配和零件）、`get_state`、`share_params`（几个零件共用一个参数文件 `*.params.json`） |
+| 零件和装配 | `guide`、`open_project`（一个文件夹作为项目，`create` 建出空装配和参数文件）、`open_part`（零件 `.turnery.json` 或装配 `.turnery-asm.json`；带 `context` 就是在装配里改这个零件，其他零件半透明显示在旁边）、`list_parts`（项目里的全部装配和零件）、`get_state`、`share_params`（几个零件共用一个参数文件 `*.params.json`）、`template`（列出模板库，或把一个模板复制成新项目并打开）、`open_package`（把 `.turnery` 分享包先检查再放进一个新项目） |
 | 建模（和网页工作台同一套） | `set_params`、`sketch`、`extrude`、`revolve`、`fillet`、`chamfer`、`shell`、`hole`、`linear_pattern`、`circular_pattern`、`mirror`、`sweep`、`loft`、`draft`、`split`、`rib`、`edit_feature`、`delete_feature` |
 | 只有桌面版的建模 | `import`：读一个 STEP 文件（开发板、元件的官方模型），缺省作参考体；`component`：装配里放一个零件文件、子装配、STEP 或标准件（`standard`：ISO 螺钉、螺母、垫圈、热熔螺母），用 `rotate` / `at` 或 `mates` 贴合摆放（面贴面、平齐、同轴；选中几个孔就放几个）；`thread`：真实螺纹几何（外螺纹、内螺纹，M2–M12 粗牙或自定螺距，可加打印间隙）。建模工具还多几个写法：加料时 `part` 写新名字就新建零件、`mode: "intersect"` 求交、`revolve.start` / `symmetric`、草图点的 `spline` 和拐角圆角 `r`、`extrude.onto` 沿平面或圆柱面等深刻字、`hole` 的 `fit: "insert"` 热熔螺母孔、选边的 `outer`（只要面的外轮廓） |
 | 整体改 | `set_tree`（可带 `base_rev` 防止覆盖）、`move_feature`、`undo`、`redo` |
 | 观测 | `inspect`、`look`（窗口渲染的视图图片；`focus` 特写、`section` 剖视、`dir` 任意方向、`hide` 藏零件，最后一步改动很小时自动加一张特写，结果写比例尺）、`measure`（面、边、特征、零件之间；给出坐标） |
-| 核对与交付 | `check`（和网页工作台同一张需求核对表：存进零件，每次重建自动重算；桌面版多几项：`position` 坐标、`gap` 两处之间的距离（`max: 0` = 必须贴上）、`clearance` 间隙、`interference` 不干涉，后两项可以对参考体或零件）、`export`（step / stl（多零件打包成 zip）/ py / json / bom 零件清单，标准件按规格合并计数） |
+| 核对与交付 | `check`（和网页工作台同一张需求核对表：存进零件，每次重建自动重算；桌面版多几项：`position` 坐标、`gap` 两处之间的距离（`max: 0` = 必须贴上）、`clearance` 间隙、`interference` 不干涉，后两项可以对参考体或零件）、`export`（step / stl（多零件打包成 zip）/ py / json / bom 零件清单，标准件按规格合并计数 / turnery 分享包） |
 | 和人协作 | `get_notes`、`resolve_note`、`request_pick`（请你在窗口里点一个面或边，等你点完）、`show`（在窗口里高亮给你看） |
 
 每一步的结果会提示几种常见问题：新加的料没接上（写出距离）、只碰到边或点、极小的碎面、窄缝（对面的两个面不到 1 mm、中间是空的）、薄壁（不到 0.8 mm）、新零件和别的零件重叠。不写 `after` 加的特征会自动排在末尾的文字特征前面。
@@ -182,6 +199,13 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 装配的写法和规则也在 MCP 的 instructions 里（「零件和装配」一节，`guide` 能读到）。
 
 完整的说明在 MCP 的 instructions 里（`guide` 也能读到），坐标约定和选择器写法和网页工作台的提示词是同一份。
+
+## 分享包和模板
+
+- **打一个分享包**：导出 →「导出分享包（.turnery）…」（或 `export` 带 `format: "turnery"`）把打开的零件或装配和它读到的每个文件（零件、共享参数文件、STEP 模型）放进一个 `.turnery` 文件，附一张预览图。窗口里的备注、对话和文件夹里的其他东西都不放。格式见 [`docs/dev/file-format.md`](../docs/dev/file-format.md)。
+- **打开分享包**：双击，或者「文件 → 打开…」。先整个检查一遍（版本比这个 Turnery 新的、路径跑出包外的、不是模型文件的、特征树超出上限的，一律拒绝，什么都不写），再把文件放进 `~/.turnery/projects` 里以包标题命名的新项目。agent 用 `open_package` 做同样的事。
+- **模板**：欢迎页列出模板库（[`templates/`](../templates)，随 App 一起发布），点一个就按窗口的语言复制成新项目。agent 用 `template` 列出和使用模板。怎么加一个模板见 [`docs/dev/templates.md`](../docs/dev/templates.md)。
+- **更新的 Turnery 存的文件**：文件格式更新的 Turnery 存下的零件、装配或分享包会写明要哪个版本，这个版本不打开也不改动它。
 
 ## 命令行
 

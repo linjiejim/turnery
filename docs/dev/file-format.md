@@ -1,0 +1,58 @@
+# 文件格式的版本和分享包
+
+简体中文 · [English](file-format.en.md)
+
+零件（`*.turnery.json`）、装配（`*.turnery-asm.json`）和共享参数文件（`*.params.json`）是人、agent 和 git 都在改的 JSON。这一页讲两件事：文件格式加了新东西以后，旧版本的 Turnery 怎么对待新文件；以及 `.turnery` 分享包里装什么、打开时查什么。
+
+## 格式的版本
+
+代码在 [`app/src/studio/format.ts`](../../app/src/studio/format.ts)。
+
+- **第 1 版**是加上版本规则时格式里已有的全部东西，一条路径一行列在 [`format-baseline.json`](../../app/src/studio/format-baseline.json)。路径的写法：`features[]<op=extrude>.distance`（一个字段）、`features[]<op=thread>`（一种特征）、`features[]<op=import>.mode=cut`（一个选项）。选面、选边和基准面各只写一次，写成 `#FaceSelector.normal` 这样。
+- **之后加的**每个特征、字段和选项登记在 `SINCE` 里：路径 → 版本号（2、3……）和第一个能读它的发布版本。
+- **文件头**：只用了第 1 版东西的文件不带头，任何版本都能打开。用了更新东西的文件，保存时在最上面写
+
+  ```json
+  "turnery": { "format": 2, "app": "0.23.0" }
+  ```
+
+  `format` 是这个文件用到的最新版本号，`app` 是能读它的最早发布版本。
+- **旧版本遇到新文件**：认得的版本号比文件的小，就不打开，说明要更新到 `app` 那一版（网页工作台总是最新版），也不往这个文件里写任何东西。装配里的零件、共享参数文件、分享包都按同一条规则。
+- **新版本读旧文件**永远可以。要是哪天一个字段的意思变了，就把这个路径用新的版本号重新登记，读进来时把版本号更小的文件迁移过来。
+
+### 给格式加东西时
+
+改了 [`dsl.ts`](../../app/src/studio/dsl.ts) 里的 schema（新的 `op`、新字段、`enum` 新选项）以后，`format.test.ts` 会列出还没登记的路径。逐条加进 `SINCE`：
+
+```ts
+export const SINCE: Record<string, { rev: number; app: string }> = {
+  "features[]<op=extrude>.taper": { rev: 2, app: "0.23.0" },
+}
+```
+
+- 同一次发布加的东西用同一个版本号；`app` 写会带上它的那个版本。
+- 不要往 `format-baseline.json` 里加：那是第 1 版本来的样子。
+- 测试只看得出新路径。放宽取值范围（比如上限从 200 改到 500）测不出来，但旧版本会拒绝新的取值，也要登记。
+
+## `.turnery` 分享包
+
+代码在 [`app/src/desktop/core/package.ts`](../../app/src/desktop/core/package.ts)。分享包是一个 zip：
+
+| 文件 | 内容 |
+| --- | --- |
+| `turnery-package.json` | 说明：`kind: "turnery-package"`、`format`（包里文件用到的最新版本号）、`app`、`title`、`entry`（要打开的零件或装配）、`files`（全部模型文件）、`preview`、`madeWith`（做包的 Turnery 版本）、`from`（项目从哪个模板或分享包来） |
+| 模型文件 | 入口文件，加上它经 `uses`、`import`、`component` 读到的每个文件，保持原来的文件夹结构，路径相对装下它们的最深的文件夹 |
+| `preview.png` | 窗口画得出来时附一张图 |
+
+- **不放进去的**：窗口里的备注（`*.notes.json`）、对话、导出的文件和文件夹里的其他东西。
+- **打不了包的**：模型用绝对路径引用文件，或者用到项目文件夹外面的文件、不是零件、装配、共享参数或 STEP 的文件；文件加起来超过 100 MB 或超过 200 个。
+- **打开时先整个检查**，任何一项不过都不写任何东西：
+  - 说明文件的格式不对，或者版本比这个 Turnery 新；
+  - 路径不是包里的普通相对路径（`..`、绝对路径、以 `.` 开头的名字）；
+  - 列出的文件缺了，或者不是零件、装配、共享参数文件和 STEP；
+  - 零件或装配经 `uses`、`import`、`component` 用到的文件不在包里（绝对路径、`..` 跳出包、没列出的文件）；
+  - 特征树超过网页导入用的上限（[`limits.ts`](../../app/src/studio/limits.ts)），STEP 文件开头不是 `ISO-10303-21`；
+  - 解压出来比 zip 里写的大小还大。
+- **打开以后**是一个新项目（桌面版在 `~/.turnery/projects`，网页工作台在浏览器里），项目里多一个 `.turnery-origin.json` 记着它从哪来；再从这个项目打包时写进 `from`。
+
+模板库也用分享包：构建时每个模板按两种语言各打一个包（[`templates.md`](templates.md)）。

@@ -91,6 +91,30 @@ function build(): CommandSpec[] {
       }),
     },
     {
+      name: "template",
+      audience: "both",
+      description: ta(
+        "现成的模板：参数化、能 3D 打印、带核对的零件和装配，从它们开始改比从零建快。不写 id 列出所有模板；写 id 就把那个模板复制成一个新项目（into 文件夹）并打开，之后像自己的文件一样改（set_params、edit_feature…）。用户要的东西和某个模板接近时，先列出来问用户要不要从它开始。",
+        "Ready-made templates: parametric, 3D-printable parts and assemblies with checks; starting from one is faster than building from nothing. Without id, list them all; with id, copy that template into a new project (the into folder) and open it, then change it like your own files (set_params, edit_feature…). When what the user wants is close to a template, list them and ask whether to start from it.",
+      ),
+      input: z.object({
+        id: z.string().max(80).optional().describe(ta("不写就列出所有模板", "Leave out to list them all")),
+        into: z.string().max(300).optional().describe(ta("新项目的文件夹，空的或还不存在；缺省是当前目录下的 <id>", "The new project's folder, empty or not there yet; default <id> in the current directory")),
+      }),
+    },
+    {
+      name: "open_package",
+      audience: "both",
+      description: ta(
+        "打开一个 .turnery 分享包（别人用 export format=turnery 打的包）：把里面的零件、装配、共享参数和 STEP 放进一个新项目（into 文件夹）并打开。包会先整个检查一遍：版本比这个 Turnery 新、文件不对的包不会写进任何东西。",
+        "Open a .turnery package (one someone made with export format=turnery): put its parts, assemblies, shared parameters and STEP files into a new project (the into folder) and open it. The whole package is checked first: one from a newer Turnery, or with files that aren't right, writes nothing.",
+      ),
+      input: z.object({
+        path: z.string().describe(ta(".turnery 文件", "The .turnery file")),
+        into: z.string().max(300).optional().describe(ta("新项目的文件夹，空的或还不存在；缺省在包旁边，以标题命名", "The new project's folder, empty or not there yet; default beside the package, named after its title")),
+      }),
+    },
+    {
       name: "open_project",
       audience: "both",
       description: ta(
@@ -291,6 +315,10 @@ function build(): CommandSpec[] {
         ta(
           "出图：png（图片，要开着窗口）/ svg（黑白线稿，消隐，可标号，专利附图用）。",
           "Pictures: png (an image; needs the window open) / svg (black-and-white line drawing, hidden lines removed, can carry reference numbers, for patent drawings).",
+        ) +
+        ta(
+          "分享：turnery（.turnery 分享包：这个零件或装配和它用到的零件、共享参数、STEP，加一张预览图；不含备注。别人在 Turnery 里打开就是一个新项目）。",
+          "Sharing: turnery (a .turnery package: this part or assembly with the parts, shared parameters and STEP files it uses, plus a preview picture; no notes. Opened in Turnery, it becomes a new project).",
         ),
       input: z.object({
         path: z
@@ -302,7 +330,8 @@ function build(): CommandSpec[] {
               "Output path; omitted writes to exports/<name>.<ext>. When given, the extension sets the format unless format is set",
             ),
           ),
-        format: z.enum(["step", "stl", "3mf", "py", "json", "bom", "png", "svg"]).optional(),
+        format: z.enum(["step", "stl", "3mf", "py", "json", "bom", "png", "svg", "turnery"]).optional(),
+        title: z.string().max(120).optional().describe(ta("turnery 包的标题，缺省用文件名", "The turnery package's title; default the file's name")),
         open: z
           .boolean()
           .optional()

@@ -19,6 +19,7 @@ function loadersFor(path: string): (() => Promise<unknown>)[] {
   // Every page but the home page and the workbench sits in the kit shell (components/learn/learn-shell.tsx).
   const shell = () => import("@/components/learn/learn-shell")
   if (first === "desktop") return [shell, () => import("@/routes/desktop")]
+  if (first === "templates") return [shell, () => import("@/routes/templates")]
   if (first !== "learn") return []
   switch (second) {
     case undefined:

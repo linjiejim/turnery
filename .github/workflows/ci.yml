@@ -1,9 +1,9 @@
 # PR checks, once per pull request, chosen by what it changes (app/e2e/select.mjs):
 #
-# - Nothing under app/: only the desktop checks.
-# - app/: type check, lint, design guards and unit tests (app-check), and the Playwright smoke run (every
-#   page and feature test, the first lesson of each track, the first part and the first assembly teardown)
-#   plus the lessons and teardowns the change touches, over 3 jobs.
+# - Nothing under app/ or templates/: only the desktop checks.
+# - app/ or templates/: type check, lint, design guards and unit tests (app-check), and the Playwright smoke
+#   run (every page and feature test, the first lesson of each track, the first part and the first assembly
+#   teardown) plus the lessons and teardowns the change touches, over 3 jobs.
 # - What every lesson or teardown runs through (the renderer, the player, their pages, the walk itself, the
 #   dependencies, this file): every lesson and teardown, over 6 jobs. Run this workflow by hand on a branch
 #   for the same.

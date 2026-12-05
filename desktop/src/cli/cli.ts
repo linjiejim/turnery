@@ -37,7 +37,7 @@ const HELP_ZH = `turnery ${__TURNERY_VERSION__}：让 coding agent 在 Turnery �
   turnery tools [命令] [--json]       列出所有命令；写命令名看它的完整说明和参数
   turnery call <命令> [参数]          调一个命令，和 MCP 工具一样（App 没运行就启动它）。返回的图存成 PNG（-o 目录，缺省临时目录），路径在输出里
   turnery check <零件> [参数]         重建并核对需求（不需要窗口）；有 ✗ 时退出码为 1
-  turnery export <零件> [输出文件] [参数]  导出 .step / .stl / .3mf / .py / .json（缺省写到 exports/，可加 --open）
+  turnery export <零件> [输出文件] [参数]  导出 .step / .stl / .3mf / .py / .json / .turnery（缺省写到 exports/，可加 --open）
   turnery look <零件> [参数] [-o 目录]  渲染视图 PNG，参数同 look 命令（views、focus、section…）；缺省存到当前目录
   turnery ask "<一句话>"              让内置助手来做（用 turnery model 选好的模型）；核对有 ✗ 时退出码为 1
   turnery model                       现在用哪个模型、key 从哪来、有哪些预设
@@ -80,7 +80,7 @@ Usage:
   turnery tools [command] [--json]    List every command; name one for its full description and parameters
   turnery call <command> [params]     Call a command, the same as the MCP tool (starts the app when it isn't running). Images are saved as PNGs (-o dir, default a temporary folder); the paths are in the output
   turnery check <part> [params]       Rebuild and check the requirements (no window needed); exit code 1 when one has ✗
-  turnery export <part> [output] [params]  Export .step / .stl / .3mf / .py / .json (defaults to exports/; --open launches slicer)
+  turnery export <part> [output] [params]  Export .step / .stl / .3mf / .py / .json / .turnery (defaults to exports/; --open launches slicer)
   turnery look <part> [params] [-o dir]  Render view PNGs, with the look command's params (views, focus, section…); saved in the current folder by default
   turnery ask "<one sentence>"        Let the built-in assistant do it (with the model chosen with turnery model); exit code 1 when a check has ✗
   turnery model                       The model in use, where its key comes from, the presets

@@ -3,21 +3,42 @@ import { Box, Folder, FolderOpen, FolderPlus, PanelLeft, Plug } from "lucide-rea
 import { TurneryMark } from "@/components/turnery-mark"
 import { Hint } from "@/components/hint"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogBody, DialogContent, DialogHeader } from "@/components/ui/dialog"
 import { notify } from "@/components/ui/toast"
-import { t } from "@/lib/i18n"
+import { locale, t } from "@/lib/i18n"
 import { turnery, inApp } from "../bridge"
-import type { RecentProject } from "../core/protocol"
+import type { RecentProject, TemplateCard } from "../core/protocol"
+import { TemplateGrid } from "@/components/template-grid"
 
-/** Nothing open yet: the mark, one line, the three ways in, and the projects opened lately. */
+/** Templates on the welcome page: one row; the rest, and what each one is, are behind 「查看全部」. */
+const SHOWN = 4
+
+/** Nothing open yet: the mark, one line, the three ways in, the projects opened lately, and the templates. */
 export function Welcome({ onSetup }: { onSetup: () => void }) {
   const [recent, setRecent] = React.useState<RecentProject[]>([])
+  const [templates, setTemplates] = React.useState<TemplateCard[]>([])
+  const [opening, setOpening] = React.useState<string | null>(null)
+  const [allTemplates, setAllTemplates] = React.useState(false)
   React.useEffect(() => {
     let alive = true
     void turnery.recentProjects().then((list) => alive && setRecent(list))
+    void turnery
+      .templates()
+      .then((list) => alive && setTemplates(list))
+      .catch(() => {})
     return () => {
       alive = false
     }
   }, [])
+  const openTemplate = async (x: TemplateCard) => {
+    setOpening(x.id)
+    try {
+      if (await turnery.openTemplate(x.id).catch(() => false)) setAllTemplates(false)
+      else notify.error(t("没能打开这个模板", "Couldn’t open this template"))
+    } finally {
+      setOpening(null)
+    }
+  }
   if (!inApp)
     return (
       <div className="grid h-full place-items-center p-8 text-body text-muted-foreground">{t("这个页面是 Turnery 桌面版的窗口，要在 Turnery App 里打开。", "This page is the Turnery desktop app’s window. Open it in the Turnery app.")}</div>
@@ -90,8 +111,65 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
             </ul>
           </section>
         )}
+        {templates.length > 0 && (
+          <section aria-label={t("从模板开始", "Start from a template")} className="mt-8 w-full text-left">
+            <div className="flex items-baseline px-2.5 pb-1.5">
+              <h2 className="font-sans text-caption text-faint-foreground">{t("从模板开始", "Start from a template")}</h2>
+              <button
+                type="button"
+                onClick={() => setAllTemplates(true)}
+                className="ml-auto rounded-sm text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {templates.length > SHOWN ? t(`查看全部 ${templates.length} 个`, `See all ${templates.length}`) : t("查看介绍", "What they are")}
+              </button>
+            </div>
+            <TemplateRow items={templates.slice(0, SHOWN)} onOpen={(x) => void openTemplate(x)} pending={opening} />
+          </section>
+        )}
       </div>
+      <Dialog open={allTemplates} onOpenChange={setAllTemplates}>
+        <DialogContent size="lg">
+          <DialogHeader title={t("从模板开始", "Start from a template")} description={t("复制一份成新项目，改参数，或者让 agent 接着改。", "Copies it into a new project: change its parameters, or have your agent take it from there.")} />
+          <DialogBody>
+            <TemplateGrid items={templates} columns={2} onOpen={(x) => void openTemplate(x)} pending={opening} />
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </div>
+  )
+}
+
+/**
+ * A few templates as small tiles, plain until pointed at: the welcome page stays quiet, the
+ * colours come up under the pointer (or keyboard focus) as a hint that the tile opens. The picture
+ * is greyed, flattened and then lifted (in that order, so its white stays white): the parts read as
+ * an unpainted model.
+ */
+function TemplateRow({ items, onOpen, pending }: { items: TemplateCard[]; onOpen: (item: TemplateCard) => void; pending: string | null }) {
+  return (
+    <ul className="grid grid-cols-4 gap-1">
+      {items.map((x) => (
+        <li key={x.id} className="min-w-0">
+          <button
+            type="button"
+            title={x.summary[locale]}
+            disabled={Boolean(pending)}
+            onClick={() => onOpen(x)}
+            className="group flex w-full flex-col gap-1.5 rounded-md p-1.5 text-left outline-none transition-colors duration-(--duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          >
+            <span className="block aspect-[4/3] w-full overflow-hidden rounded-sm border bg-scene">
+              <img
+                src={x.image}
+                alt=""
+                loading="lazy"
+                className="size-full object-contain transition-[filter] duration-(--duration-slow) [filter:grayscale(1)_contrast(0.6)_brightness(1.25)] group-hover:[filter:none] group-focus-visible:[filter:none] motion-reduce:transition-none"
+              />
+            </span>
+            <span className="line-clamp-2 px-0.5 text-caption text-muted-foreground group-hover:text-foreground">{pending === x.id ? t("正在打开…", "Opening…") : x.title[locale]}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
 

@@ -1,0 +1,296 @@
+{
+  "params": {
+    "D": 20,
+    "H": 15,
+    "n": 16,
+    "fd": 2.4,
+    "shaft": 6,
+    "flat": 4.5,
+    "fit": 0.1,
+    "depth": 12,
+    "ct": 0.6,
+    "cb": 1,
+    "pl": 6,
+    "pw": 1.6,
+    "pd": 0.8
+  },
+  "paramNotes": {
+    "D": "旋钮外径",
+    "H": "旋钮高",
+    "n": "防滑槽条数，槽和槽之间就是防滑棱",
+    "fd": "防滑槽直径，圆心在外圆上，切进去半个槽宽",
+    "shaft": "电位器轴径（6 mm D 轴）",
+    "flat": "D 轴平面处的厚度：平面到对面圆弧",
+    "fit": "轴孔每边的余量；打出来太紧就加大",
+    "depth": "轴孔深",
+    "ct": "顶边倒角：倒过来打印时这条边贴平台，防象脚",
+    "cb": "底边倒角",
+    "pl": "指示线长",
+    "pw": "指示线在顶面的宽",
+    "pd": "指示线深；两壁 44° 收拢，槽底几乎是一条线"
+  },
+  "features": [
+    {
+      "id": "sk_body",
+      "name": "主体圆",
+      "intent": "旋钮主体的圆，圆心在原点，轴孔和防滑棱都绕着它",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "D"
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "主体",
+      "intent": "拉出高 H 的圆柱：底面 z = 0 套在电位器上，顶面在上",
+      "op": "extrude",
+      "sketch": "sk_body",
+      "distance": "H"
+    },
+    {
+      "id": "ch_top",
+      "name": "顶边倒角",
+      "intent": "倒过来打印时顶面贴平台，45° 倒角抵消第一层的象脚，摸着也不扎手",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "+Z",
+        "expect": 1
+      },
+      "d": "ct"
+    },
+    {
+      "id": "ch_bottom",
+      "name": "底边倒角",
+      "intent": "底边倒角让旋钮看起来轻一些；打印时它在最上面，不影响打印",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "-Z",
+        "expect": 1
+      },
+      "d": "cb"
+    },
+    {
+      "id": "sk_flute",
+      "name": "防滑槽截面",
+      "intent": "第一道防滑槽的截面，圆心在外圆上；从 +X 偏开半个槽距，四个正方向上留的是棱，外径还是 D",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "fd",
+          "center": [
+            "D/2*cos(180/n)",
+            "D/2*sin(180/n)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flute",
+      "name": "防滑槽",
+      "intent": "从底到顶切通：倒过来打印时是竖直的槽，不用支撑；顶边和底边的倒角也一起切出缺口",
+      "op": "extrude",
+      "sketch": "sk_flute",
+      "distance": "H",
+      "mode": "cut"
+    },
+    {
+      "id": "flutes",
+      "name": "一圈防滑纹",
+      "intent": "绕轴均匀阵列 n 道，槽之间留下一圈防滑棱；改条数整圈跟着变",
+      "op": "circular_pattern",
+      "features": [
+        "flute"
+      ],
+      "axis": "Z",
+      "count": "n"
+    },
+    {
+      "id": "sk_bore",
+      "name": "D 形轴孔轮廓",
+      "intent": "6 mm 圆减去平面外的一块：平面离对面圆弧 flat，每边再放 fit 的余量；平面朝 +Y，和指示线同一侧",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "shaft+2*fit"
+        },
+        {
+          "type": "rect",
+          "w": "shaft+2",
+          "h": "shaft",
+          "center": [
+            0,
+            "flat+fit"
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "D 形轴孔",
+      "intent": "从底面往上切 depth 深的盲孔，顶上留一层，旋钮顶面完整",
+      "op": "extrude",
+      "sketch": "sk_bore",
+      "distance": "depth",
+      "mode": "cut"
+    },
+    {
+      "id": "ch_bore",
+      "name": "轴孔导入倒角",
+      "intent": "孔口倒 0.4，套上轴时好对准",
+      "op": "chamfer",
+      "edges": {
+        "of": "bore",
+        "extreme": "-Z",
+        "expect": 2
+      },
+      "d": 0.4
+    },
+    {
+      "id": "sk_pointer",
+      "name": "指示线轮廓",
+      "intent": "顶面上一条沿 +Y 的长圆，指向 D 轴的平面，看得出旋钮转到哪",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "pl",
+          "width": "pw",
+          "center": [
+            0,
+            "D/4"
+          ],
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "pointer",
+      "name": "指示线",
+      "intent": "刻成 V 形槽，两壁拔模 44°：倒过来打印时槽壁朝下也不到 45°，不用支撑；平底的刻字在这里会悬空",
+      "op": "extrude",
+      "sketch": "sk_pointer",
+      "distance": "pd",
+      "mode": "cut",
+      "direction": "reverse",
+      "draft": 44
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "expect": [
+        20,
+        20,
+        15
+      ],
+      "said": "旋钮 ⌀20 × 15"
+    },
+    {
+      "id": "bore",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "of": "bore"
+      },
+      "count": 1,
+      "d": 6.2,
+      "said": "6 mm D 轴孔，每边放 0.1"
+    },
+    {
+      "id": "flat",
+      "kind": "position",
+      "at": {
+        "face": {
+          "kind": "plane",
+          "of": "bore",
+          "normal": "-Y"
+        }
+      },
+      "axis": "Y",
+      "expect": 1.6,
+      "said": "D 轴平面处 4.5：孔的平面离轴心 1.5，加 0.1 余量"
+    },
+    {
+      "id": "depth",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "bore",
+          "normal": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            "-D/4",
+            0
+          ]
+        }
+      },
+      "expect": 12,
+      "said": "轴孔深 12"
+    },
+    {
+      "id": "flutes",
+      "kind": "pcd",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "fd/2"
+      },
+      "count": 16,
+      "expect": 20,
+      "axis": "Z",
+      "said": "一圈 16 道防滑纹"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "-Z",
+      "said": "倒过来打印（顶面贴平台），不加支撑"
+    },
+    {
+      "id": "min_wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "0.4 喷嘴能打"
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "-Z",
+      "said": "顶面贴平台"
+    }
+  ],
+  "appearance": {
+    "color": "#3b3f45",
+    "finish": "matte"
+  }
+}

@@ -9,7 +9,12 @@ import { t } from "@/lib/i18n"
 import type { KernelClient } from "../client"
 import { saveBlob } from "../download"
 import { EMPTY_TREE, Tree } from "../dsl"
+import { treeFileText } from "../format"
+import { ORIGIN, originText, PACKAGE_EXT, readPackage, type Origin } from "@/desktop/core/package"
+import { siteTemplateCards, siteTemplates, TEMPLATES_BASE } from "@/lib/site-templates"
+import { locale } from "@/lib/i18n"
 import { parseTreeJson } from "../import"
+import { checkTree } from "../limits"
 import { unzip, zipStore } from "../zip"
 import { BrowserFiles, normPath, type FileData, type FileStore } from "./browser-files"
 import { WorkerKernelHost } from "./worker-kernel"
@@ -39,7 +44,7 @@ export type WebAsk = {
 
 /** A file or folder name the person typed: no slashes, nothing hidden, not too long. */
 export function cleanName(name: string) {
-  const n = name.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/^\.+/, "").slice(0, 60).trim()
+  const n = name.replace(/[\\/:*?"<>|]+/g, "-").replace(/^[.\s]+/, "").slice(0, 60).trim()
   return n || null
 }
 
@@ -272,10 +277,16 @@ export class WebHost {
    * what to say, and an undo for what went into the open project.
    */
   async importFiles(list: File[]): Promise<{ added: string[]; opened: string | null; project: string | null; undo: (() => Promise<void>) | null }> {
+    const isPackage = (f: File) => f.name.toLowerCase().endsWith(PACKAGE_EXT)
     const zips = list.filter((f) => /\.zip$/i.test(f.name))
-    const rest = list.filter((f) => !/\.zip$/i.test(f.name))
+    const packages = list.filter(isPackage)
+    const rest = list.filter((f) => !/\.zip$/i.test(f.name) && !isPackage(f))
     let project: string | null = null
     for (const z of zips) project = await this.importProject(z)
+    for (const p of packages) {
+      if (p.size > MAX_UPLOAD * 4) throw new Error(t(`「${p.name}」太大了`, `“${p.name}” is too big`))
+      project = await this.importPackage(new Uint8Array(await p.arrayBuffer()))
+    }
     if (!rest.length) return { added: [], opened: null, project, undo: null }
     const root = this.projectRoot
     if (!root) throw new Error(t("先打开一个项目", "Open a project first"))
@@ -306,13 +317,15 @@ export class WebHost {
         }
         const asm = isAssemblyFile(f.name)
         const stem = f.name.slice(0, -(ext === ".json" ? 5 : ext.length))
-        const parsed = asm ? Tree.safeParse(raw) : null
-        const tree = asm ? (parsed?.success ? parsed.data : null) : (() => {
+        const tree = asm ? (() => {
+          const c = checkTree(raw)
+          if (!c.ok) throw new Error(t(`「${f.name}」不是能用的装配文件：${c.message}`, `“${f.name}” isn’t a usable assembly file: ${c.message}`))
+          return c.tree
+        })() : (() => {
           const r = parseTreeJson(raw, stem)
           if (!r.ok) throw new Error(t(`「${f.name}」：${r.message}`, `“${f.name}”: ${r.message}`))
           return r.tree
         })()
-        if (!tree) throw new Error(t(`「${f.name}」不是装配文件`, `“${f.name}” isn’t an assembly file`))
         const path = await this.freeName(stem, asm ? "assembly" : "part", root)
         writes.push({ path, data: treeText(tree) })
         continue
@@ -334,6 +347,34 @@ export class WebHost {
       else await this.openSomething()
     }
     return { added: writes.map((w) => w.path), opened: tree?.path ?? null, project, undo }
+  }
+
+  /**
+   * A .turnery package (from the person's computer, or a template of this site): checked whole first
+   * (desktop/core/package.ts), then a new project with its files and where they came from, opened.
+   */
+  async importPackage(bytes: Uint8Array, origin?: Origin) {
+    const opened = await readPackage(bytes)
+    const root = await this.makeProject(opened.manifest.title)
+    const dec = new TextDecoder()
+    for (const f of opened.files) await this.files.write(normPath(`${root}/${f.path}`), /\.json$/i.test(f.path) ? dec.decode(f.data) : f.data)
+    await this.files.write(`${root}/${ORIGIN}`, originText(origin ?? { title: opened.manifest.title }))
+    await this.openProject(root, `${root}/${opened.manifest.entry}`)
+    return root
+  }
+
+  /** The site's template library (app/scripts/templates.ts builds it into /templates/). */
+  templates() {
+    return siteTemplateCards()
+  }
+
+  /** A template as a new project, in the page's language. */
+  async openTemplate(id: string) {
+    const entry = (await siteTemplates()).find((x) => x.id === id)
+    if (!entry) throw new Error(t(`没有这个模板：${id}`, `No such template: ${id}`))
+    const res = await fetch(`${TEMPLATES_BASE}/${entry.packages[locale]}`)
+    if (!res.ok) throw new Error(t(`模板下载失败（HTTP ${res.status}）`, `Couldn’t download the template (HTTP ${res.status})`))
+    return this.importPackage(new Uint8Array(await res.arrayBuffer()), { title: entry.title[locale], template: id })
   }
 
   /** A project archive (what 「导出整个项目」 makes, or any zip of a project folder): a new project, opened. */
@@ -423,7 +464,8 @@ export class WebHost {
   }
 }
 
-const treeText = (tree: Tree) => `${JSON.stringify(tree, null, 2)}\n`
+const treeText = treeFileText
+
 
 function isParamsFile(text: string) {
   try {
@@ -503,6 +545,8 @@ export function webBridge(host: WebHost): TurneryBridge {
     },
     recentProjects: () => host.projects(),
     openExample: async () => false,
+    templates: () => host.templates(),
+    openTemplate: async (id) => Boolean(await host.openTemplate(id)),
     // The site has no assistant: the desktop window's assistant calls answer with nothing.
     models: async () => ({ current: null, presets: [], keysEncrypted: false }),
     saveModel: async () => ({ current: null, presets: [], keysEncrypted: false }),

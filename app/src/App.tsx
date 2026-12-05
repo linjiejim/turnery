@@ -53,6 +53,7 @@ const routes = [
           // Lessons and teardowns fill the window; the sidebar folds away beside them (the shell's wide pages).
           { path: learnPath.lesson(":id"), lazy: lazy(() => import("@/routes/lesson"), "LessonPage") },
           { path: learnPath.teardown(":id"), lazy: lazy(() => import("@/routes/teardown"), "TeardownPage") },
+          { path: "/templates", lazy: lazy(() => import("@/routes/templates"), "TemplatesPage") },
           { path: "/desktop", lazy: lazy(() => import("@/routes/desktop"), "DesktopPage") },
           { path: "*", lazy: lazy(() => import("@/routes/not-found"), "NotFoundPage") },
         ],

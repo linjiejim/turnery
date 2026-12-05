@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router"
-import { BookA, BookOpen, Download, Home, Layers, ListTree, PencilRuler, Shapes } from "lucide-react"
+import { BookA, BookOpen, Download, Home, Layers, LayoutTemplate, ListTree, PencilRuler, Shapes } from "lucide-react"
 import { KIND_ICON, KIND_LABEL } from "@/components/learn/kinds"
 import { CommandGroup, CommandItem, CommandPalette } from "@/components/ui/command-palette"
 import { OpIcon } from "@/components/op-icon"
@@ -22,6 +22,7 @@ const PAGES = [
   { to: learnPath.atlas, label: t("工具图鉴", "Command atlas"), icon: Shapes, keywords: ["atlas", "command", "命令"] },
   { to: learnPath.glossary, label: t("术语表", "Glossary"), icon: BookA, keywords: ["glossary", "term", "名词"] },
   { to: "/studio", label: t("工作台", "Workbench"), icon: PencilRuler, keywords: ["studio", "workbench", "建模"] },
+  { to: "/templates", label: t("模板", "Templates"), icon: LayoutTemplate, keywords: ["template", "templates", "package", "turnery", "模板", "分享包"] },
   { to: "/desktop", label: t("桌面版", "Desktop app"), icon: Download, keywords: ["desktop", "download", "mcp", "agent", "下载"] },
 ]
 

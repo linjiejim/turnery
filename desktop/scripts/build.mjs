@@ -3,6 +3,7 @@
 //   cli.mjs                    `turnery` (MCP server included)
 //   kernel/kernel-thread.mjs   the OpenCascade worker thread
 //   fonts/, vendor/opencascade/   what the kernel loads at runtime
+//   templates/                 the template library (app/scripts/templates.ts)
 //   renderer/                  the window (Vite, from app/desktop.html)
 // The shared code lives in app/src; its packages resolve from app/node_modules.
 //
@@ -70,9 +71,6 @@ await Promise.all([
 // kernel/fonts.ts loads `new URL("../fonts/…", import.meta.url)`: next to kernel/.
 await mkdir(path.join(dist, "fonts"), { recursive: true })
 for (const f of ["text-latin.ttf", "text-sc.ttf", "OFL.txt"]) await cp(path.join(appDir, "src/studio/fonts", f), path.join(dist, "fonts", f))
-// The example the welcome page opens; main.ts copies it to ~/.turnery/projects before opening it.
-await mkdir(path.join(dist, "examples/sensor-enclosure"), { recursive: true })
-await cp(path.join(appDir, "../examples/sensor-enclosure/enclosure.turnery.json"), path.join(dist, "examples/sensor-enclosure/enclosure.turnery.json"))
 // OpenCascade (LGPL-2.1): its wasm stays a separate, replaceable file, as on the site.
 const oc = path.join(appDir, "node_modules/replicad-opencascadejs")
 const ocOut = path.join(dist, "vendor/opencascade")
@@ -107,10 +105,23 @@ const run = (args, env = {}) =>
     p.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`vite ${args[0] ?? ""} exited with ${code}`))))
   })
 
+/**
+ * The template library (templates/ at the top of the repository) into dist/templates: the welcome page,
+ * the `template` command and the first-launch example read it. Last, so a template that doesn't check out
+ * fails the build with everything else already in place.
+ */
+const buildTemplates = () =>
+  new Promise((resolve, reject) => {
+    const p = spawn(path.join(appDir, "node_modules/.bin/tsx"), ["scripts/templates.ts", path.join(dist, "templates")], { cwd: appDir, stdio: "inherit" })
+    p.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`the template library didn’t build (exit ${code})`))))
+  })
+
 if (!dev) {
   await run(["build", "--config", "vite.desktop.config.ts"])
+  await buildTemplates()
   console.log(`built Turnery ${pkg.version} → ${path.relative(process.cwd(), dist) || "."}`)
 } else {
+  await buildTemplates()
   const port = Number(process.env.TURNERY_DEV_PORT ?? 5288)
   const server = spawn(vite, ["--config", "vite.desktop.config.ts", "--port", String(port), "--strictPort"], { cwd: appDir, stdio: "inherit" })
   await new Promise((r) => setTimeout(r, 1500))

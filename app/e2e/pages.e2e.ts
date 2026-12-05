@@ -59,6 +59,15 @@ test.describe("页面", () => {
     await expect(page.getByRole("tabpanel").getByText(TERMS[0].name, { exact: true })).toBeVisible()
   })
 
+  test("/templates 模板：卡片、下载分享包、在工作台打开", async ({ page }) => {
+    await page.goto("/templates")
+    await expect(page.getByRole("heading", { name: "模板", exact: true })).toBeVisible()
+    await expect(page).toHaveTitle(/模板 · Turnery/)
+    await expect(page.getByText("传感器外壳", { exact: true })).toBeVisible()
+    await expect(page.getByRole("link", { name: "下载 .turnery" }).first()).toHaveAttribute("href", /\/templates\/[a-z-]+\.turnery$/)
+    await expect(page.getByRole("link", { name: "在工作台打开" }).first()).toHaveAttribute("href", /\/studio\?template=/)
+  })
+
   test("/desktop 桌面版介绍", async ({ page }) => {
     await page.goto("/desktop")
     await expect(page.getByRole("heading", { name: "Turnery 桌面版" })).toBeVisible()

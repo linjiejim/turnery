@@ -9,7 +9,7 @@ name: Deploy
 on:
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/deploy.yml"]
+    paths: ["app/**", "templates/**", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,61 @@
+{
+  "title": {
+    "zh": "电位器旋钮",
+    "en": "Potentiometer knob"
+  },
+  "summary": {
+    "zh": "套在 6 mm D 轴电位器上的旋钮：D 形轴孔、一圈防滑纹和顶上的指示线；直径、高度、纹路条数和孔的余量都能改，倒过来打印不用支撑。",
+    "en": "A knob for a 6 mm D-shaft potentiometer: a D-shaped bore, a ring of grip flutes and a pointer line on top; diameter, height, flute count and the hole's allowance can all be changed, and it prints upside down without supports."
+  },
+  "try": {
+    "zh": "把 n 从 16 改成 20：防滑纹变密，「一圈 16 道防滑纹」这项核对变红。",
+    "en": "Change n from 16 to 20: the flutes get denser and the “16 grip flutes round the rim” check turns red."
+  },
+  "entry": "knob.turnery.json",
+  "en": {
+    "旋钮外径": "Knob outer diameter",
+    "旋钮高": "Knob height",
+    "防滑槽条数，槽和槽之间就是防滑棱": "Number of grip flutes; the ridges are what stands between them",
+    "防滑槽直径，圆心在外圆上，切进去半个槽宽": "Grip flute diameter, centered on the rim so it cuts in half its width",
+    "电位器轴径（6 mm D 轴）": "Potentiometer shaft diameter (6 mm D shaft)",
+    "D 轴平面处的厚度：平面到对面圆弧": "Across the D shaft's flat: from the flat to the far side of the round",
+    "轴孔每边的余量；打出来太紧就加大": "Allowance on every side of the shaft hole; increase it if the print comes out too tight",
+    "轴孔深": "Shaft hole depth",
+    "顶边倒角：倒过来打印时这条边贴平台，防象脚": "Top edge chamfer: this edge lies on the bed when printed upside down, against elephant's foot",
+    "底边倒角": "Bottom edge chamfer",
+    "指示线长": "Pointer line length",
+    "指示线在顶面的宽": "Pointer line width at the top face",
+    "指示线深；两壁 44° 收拢，槽底几乎是一条线": "Pointer line depth; its walls close in at 44°, so the bottom is almost a line",
+    "主体圆": "Body circle",
+    "旋钮主体的圆，圆心在原点，轴孔和防滑棱都绕着它": "The knob's body circle, centered on the origin; the shaft hole and the ridges go round it",
+    "主体": "Body",
+    "拉出高 H 的圆柱：底面 z = 0 套在电位器上，顶面在上": "A cylinder H tall: the bottom at z = 0 goes on the potentiometer, the top faces up",
+    "顶边倒角": "Top edge chamfer",
+    "倒过来打印时顶面贴平台，45° 倒角抵消第一层的象脚，摸着也不扎手": "Printed upside down the top lies on the bed: a 45° chamfer takes up elephant's foot and softens the edge",
+    "底边倒角让旋钮看起来轻一些；打印时它在最上面，不影响打印": "A bottom chamfer makes the knob look lighter; it is the last layers when printing, so it costs nothing",
+    "防滑槽截面": "Grip flute section",
+    "第一道防滑槽的截面，圆心在外圆上；从 +X 偏开半个槽距，四个正方向上留的是棱，外径还是 D": "The first flute's section, centered on the rim; turned half a pitch off +X, so ridges, not flutes, sit on the four axes and the outer size stays D",
+    "防滑槽": "Grip flute",
+    "从底到顶切通：倒过来打印时是竖直的槽，不用支撑；顶边和底边的倒角也一起切出缺口": "Cut the full height: vertical when printed upside down, so no supports; it notches the top and bottom chamfers too",
+    "一圈防滑纹": "Ring of grip flutes",
+    "绕轴均匀阵列 n 道，槽之间留下一圈防滑棱；改条数整圈跟着变": "n flutes evenly round the axis, leaving a ring of grip ridges between them; change the count and the whole ring follows",
+    "D 形轴孔轮廓": "D-shaped bore outline",
+    "6 mm 圆减去平面外的一块：平面离对面圆弧 flat，每边再放 fit 的余量；平面朝 +Y，和指示线同一侧": "A 6 mm circle less the part beyond the flat: flat from the far side of the round, plus fit on every side; the flat faces +Y, the same side as the pointer",
+    "D 形轴孔": "D-shaped bore",
+    "从底面往上切 depth 深的盲孔，顶上留一层，旋钮顶面完整": "A blind hole depth deep up from the bottom, leaving the top closed",
+    "轴孔导入倒角": "Bore lead-in",
+    "孔口倒 0.4，套上轴时好对准": "A 0.4 mm lead-in at the mouth, so the knob finds the shaft easily",
+    "指示线轮廓": "Pointer outline",
+    "顶面上一条沿 +Y 的长圆，指向 D 轴的平面，看得出旋钮转到哪": "A slot on the top face along +Y, pointing the same way as the shaft's flat, so you can see where the knob is turned",
+    "指示线": "Pointer line",
+    "刻成 V 形槽，两壁拔模 44°：倒过来打印时槽壁朝下也不到 45°，不用支撑；平底的刻字在这里会悬空": "Cut as a V groove with 44° walls: printed upside down the walls face down at less than 45°, so no supports; a flat-bottomed engraving would hang in the air here",
+    "旋钮 ⌀20 × 15": "Knob ⌀20 × 15",
+    "6 mm D 轴孔，每边放 0.1": "Hole for a 6 mm D shaft, 0.1 mm allowance a side",
+    "D 轴平面处 4.5：孔的平面离轴心 1.5，加 0.1 余量": "The D flat at 4.5 mm: the hole's flat 1.5 mm from the axis, plus 0.1 allowance",
+    "轴孔深 12": "Shaft hole 12 mm deep",
+    "一圈 16 道防滑纹": "16 grip flutes round the rim",
+    "倒过来打印（顶面贴平台），不加支撑": "Prints upside down (top on the bed) without supports",
+    "0.4 喷嘴能打": "Prints with a 0.4 mm nozzle",
+    "顶面贴平台": "Top face on the bed"
+  }
+}

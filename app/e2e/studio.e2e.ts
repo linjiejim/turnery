@@ -328,6 +328,15 @@ test.describe("工作台", () => {
     await expect(sheet).toHaveCount(0)
   })
 
+  test("/studio?template=sensor-enclosure 模板成为新项目，带着它的核对", async ({ page }) => {
+    await page.goto("/studio?template=sensor-enclosure")
+    await expect(page.getByText(/1[0-9] 个特征/).first()).toBeVisible({ timeout: 90_000 })
+    await expectRendered(page.locator("canvas").first(), "/studio template")
+    // Its five checks come with it, and all pass.
+    await expect(page.getByRole("button", { name: /^要求核对 5\/5/ })).toBeVisible()
+    await expect(page, "the address no longer asks for the template").not.toHaveURL(/template=/)
+  })
+
   test("/studio?start=flange 现成特征树与改参数", async ({ page }) => {
     await page.goto("/studio?start=flange")
     await expect(page.getByText("5 个特征").first()).toBeVisible({ timeout: 90_000 })

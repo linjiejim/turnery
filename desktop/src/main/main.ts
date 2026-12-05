@@ -3,16 +3,17 @@
 // endpoint the MCP server and CLI talk to, and the windows that show it all.
 import "../lang-boot"
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, protocol, shell, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type OpenDialogOptions, type SaveDialogOptions } from "electron"
-import { copyFileSync, existsSync, mkdirSync, realpathSync, rmdirSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { normalizePartPath, type Screen } from "../../../app/src/desktop/core/engine"
+import { normalizePartPath, type Engine, type Screen } from "../../../app/src/desktop/core/engine"
 import { exportDirFor, inside } from "../../../app/src/desktop/core/project"
 import { revealTarget } from "../../../app/src/desktop/core/reveal"
-import { PART_EXT, PRODUCT, type CallContext, type ExportFormat, type KernelCall, type LookRequest, type MenuAction, type PickInfo, type RecentProject, type Snapshot } from "../../../app/src/desktop/core/protocol"
+import { PART_EXT, PRODUCT, type CallContext, type CommandResult, type ExportFormat, type KernelCall, type LookRequest, type MenuAction, type PickInfo, type RecentProject, type Snapshot, type TemplateCard } from "../../../app/src/desktop/core/protocol"
 import { addRecentProject, adoptLegacyHome, clearEngineInfo, HOME, PROJECTS_DIR, projectStamp, readRecent, readRecentProjects, readSettings, writeAppInfo, writeEngineInfo, writeSettings } from "../engine/home"
-import { startEngine } from "../engine/host"
+import { startEngine, templateLibrary } from "../engine/host"
+import { folderName, PACKAGE_EXT, PACKAGE_LIMITS, readPackage } from "../../../app/src/desktop/core/package"
 import { detectInstalledSlicers, openExportedFile, preferredSlicer } from "../engine/slicer"
 import { currentLang, setLang, tm } from "./lang"
 import { SITE_URL } from "../../../app/src/lib/site"
@@ -335,16 +336,50 @@ const userCtx = (part?: string): CallContext => ({ actor: "user", part })
  */
 async function agentRun(command: string, input: unknown, ctx: CallContext) {
   lastAgentCall = Date.now()
+  const stopped = stoppedForUpdate()
+  if (stopped) return stopped
   const ws = await routeAgent(command, input, ctx)
   ws.agentAt = Date.now()
   if (ctx.session) sessions.set(ctx.session, ws)
   return ws.engine.run(command, input, ctx)
 }
 
+/**
+ * While the latest release requires this version to update (updater.ts), agents' calls stop here, the
+ * built-in assistant's too (`stoppable`): a version with a security hole or a bug that damages files must
+ * not keep working on them. The text is for the agent to pass on.
+ */
+function stoppedForUpdate(): CommandResult | null {
+  const required = updater.required()
+  if (!required) return null
+  const mine = app.getVersion()
+  const latest = "https://github.com/linjiejim/turnery/releases/latest"
+  const why = required.why ? ta(`原因：${required.why.zh}\n`, `Why: ${required.why.en}\n`) : ""
+  return {
+    ok: false,
+    text: `✗ ${ta(
+      `这个版本的 Turnery（${mine}）已停用：${required.minimum} 之前的版本都要先更新才能再用，更新之前 Turnery 的工具都不能用。\n${why}请告诉用户：在 Turnery 窗口里点「重启以更新」，或者到 ${latest} 下载新版。`,
+      `This version of Turnery (${mine}) is stopped: versions before ${required.minimum} must update before they can be used again, and Turnery’s tools don’t work until then.\n${why}Tell the person to click “Restart to update” in the Turnery window, or to download the new version from ${latest}.`,
+    )}`,
+  }
+}
+
+/** The engine as the built-in assistant gets it: its calls stop like an agent's while an update is required. */
+const stoppable = (engine: Engine): Engine =>
+  new Proxy(engine, {
+    get(target, key) {
+      if (key === "run") return async (command: string, input: unknown, ctx: CallContext) => stoppedForUpdate() ?? target.run(command, input, ctx)
+      const value: unknown = Reflect.get(target, key)
+      return typeof value === "function" ? value.bind(target) : value
+    },
+  })
+
 async function routeAgent(command: string, input: unknown, ctx: CallContext): Promise<Workspace> {
   const bound = ctx.session ? sessions.get(ctx.session) : undefined
   const mine = bound && workspaces.includes(bound) ? bound : undefined
   const named = (input as { path?: unknown } | null)?.path
+  // A template or a package makes a new project: like open_project of another folder.
+  if (command === "open_package" || (command === "template" && (input as { id?: unknown } | null)?.id)) return mine?.engine.empty ? mine : fresh()
   const project = command === "open_project" && typeof named === "string" && named.trim() ? canonical(path.resolve(ctx.cwd ?? os.homedir(), named.trim())) : null
   const file = command === "open_part" && typeof named === "string" && named.trim() ? named : command !== "open_project" ? ctx.part : undefined
   if (project) {
@@ -405,6 +440,7 @@ async function openProjectAt(from: Workspace | null, root: string, create = fals
 }
 
 async function openForUser(from: Workspace | null, file: string, create = false) {
+  if (file.toLowerCase().endsWith(PACKAGE_EXT)) return openPackageForUser(from, file)
   const p = normalizePartPath(path.resolve(file))
   const ws =
     workspaces.find((w) => w.engine.owns(p)) ??
@@ -421,23 +457,76 @@ async function openForUser(from: Workspace | null, file: string, create = false)
   return res.ok
 }
 
+/** Why something the person opened didn't open: a dialog, or (headless, nobody at a window) a line on stderr. */
+function cantOpen(message: string, detail: string) {
+  if (headless) process.stderr.write(`[turnery] ${message}: ${detail}\n`)
+  else void dialog.showMessageBox({ type: "warning", message, detail })
+}
+
+/** A folder in ~/.turnery/projects for a new project: `name`, or `name 2`, `name 3`… whichever is free. */
+function freeProjectDir(name: string) {
+  mkdirSync(PROJECTS_DIR, { recursive: true })
+  for (let i = 1; ; i++) {
+    const dir = path.join(PROJECTS_DIR, i === 1 ? name : `${name} ${i}`)
+    if (!existsSync(dir) || readdirSync(dir).every((n) => n.startsWith("."))) return dir
+  }
+}
+
+/** A package's or a template's files into the new folder `into` (the engine checks it all first), opened in a window. */
+async function unpackForUser(from: Workspace | null, command: "open_package" | "template", input: Record<string, unknown>, into: string) {
+  const ws = projectWindow(from, into)
+  present(ws)
+  const res = await ws.engine.run(command, input, userCtx())
+  if (!res.ok) cantOpen(command === "template" ? tm("没能打开模板", "Couldn’t open the template") : tm("没能打开分享包", "Couldn’t open the package"), res.text.replace(/^✗ /, ""))
+  refreshMenu()
+  return res.ok
+}
+
+/** A .turnery package (Finder, the open dialog, `turnery open`): a new project in ~/.turnery/projects named after its title. */
+async function openPackageForUser(from: Workspace | null, file: string) {
+  let title: string
+  try {
+    // Nothing larger than a package may hold is read into memory to be refused there.
+    if (statSync(file).size > PACKAGE_LIMITS.bytes) throw new Error(tm(`文件超过 ${PACKAGE_LIMITS.bytes / 1048576} MB，不是能打开的分享包`, `The file is over ${PACKAGE_LIMITS.bytes / 1048576} MB: not a package that can be opened`))
+    title = (await readPackage(new Uint8Array(readFileSync(file)))).manifest.title
+  } catch (err) {
+    cantOpen(tm("没能打开分享包", "Couldn’t open the package"), err instanceof Error ? err.message : String(err))
+    return false
+  }
+  const into = freeProjectDir(folderName(title))
+  return unpackForUser(from, "open_package", { path: path.resolve(file), into }, into)
+}
+
+/** The template library (dist/templates) for the welcome page, each with its picture. */
+async function templateCards(): Promise<TemplateCard[]> {
+  const lib = templateLibrary(distDir)
+  const list = await lib.list()
+  return Promise.all(
+    list.map(async (t) => {
+      const png = await lib.read(t.preview)
+      return { ...t, image: png ? `data:image/png;base64,${Buffer.from(png).toString("base64")}` : "" }
+    }),
+  )
+}
+
+/** A template as a new project in ~/.turnery/projects, named after its title in the window's language. */
+async function openTemplate(from: Workspace | null, id: string) {
+  const t = (await templateLibrary(distDir).list()).find((x) => x.id === id)
+  if (!t) return false
+  const into = freeProjectDir(folderName(t.title[currentLang()]))
+  return unpackForUser(from, "template", { id, into }, into)
+}
+
 /**
- * The example that ships with the app (dist/examples): copied into ~/.turnery/projects the first time,
- * so what the person changes in it is theirs and the app bundle stays as it was signed.
+ * The example the welcome page offers and the first launch opens: the sensor enclosure template, copied
+ * into ~/.turnery/projects/sensor-enclosure the first time and opened from there after that, so what the
+ * person changes in it stays theirs.
  */
 const EXAMPLE = { dir: "sensor-enclosure", part: "enclosure.turnery.json" }
 async function openExample(from: Workspace | null) {
   const dest = path.join(PROJECTS_DIR, EXAMPLE.dir)
   const file = path.join(dest, EXAMPLE.part)
-  try {
-    if (!existsSync(file)) {
-      mkdirSync(dest, { recursive: true })
-      copyFileSync(path.join(DIST, "examples", EXAMPLE.dir, EXAMPLE.part), file)
-    }
-  } catch (err) {
-    void dialog.showMessageBox({ type: "warning", message: tm("没能打开示例", "Couldn’t open the example"), detail: err instanceof Error ? err.message : String(err) })
-    return false
-  }
+  if (!existsSync(file)) return unpackForUser(from, "template", { id: EXAMPLE.dir, into: dest }, dest)
   return (await openProjectAt(from, dest)) && (await openForUser(workspaces.find((w) => w.engine.projectRoot === canonical(dest)) ?? from, file))
 }
 
@@ -497,7 +586,7 @@ async function pickFileDialog(ws: Workspace, kind: "part" | "step") {
 async function openPartDialog(ws: Workspace | null) {
   const res = await openDialog(ws, {
     title: tm("打开零件、装配或项目文件夹", "Open a part, assembly or project folder"),
-    filters: [{ name: tm("Turnery 零件和装配", "Turnery parts and assemblies"), extensions: ["json"] }],
+    filters: [{ name: tm("Turnery 零件、装配和分享包", "Turnery parts, assemblies and packages"), extensions: ["json", "turnery"] }],
     properties: ["openFile", "openDirectory"],
   })
   const picked = res.canceled ? null : res.filePaths[0]
@@ -506,7 +595,14 @@ async function openPartDialog(ws: Workspace | null) {
   return (await openForUser(ws, picked)) ? picked : null
 }
 
-const EXPORT_NAMES = (): Record<ExportFormat, string> => ({ step: "STEP", stl: "STL", "3mf": "3MF", py: tm("build123d 代码", "build123d code"), json: tm("特征树 JSON", "feature tree JSON") })
+const EXPORT_NAMES = (): Record<ExportFormat, string> => ({
+  step: "STEP",
+  stl: "STL",
+  "3mf": "3MF",
+  py: tm("build123d 代码", "build123d code"),
+  json: tm("特征树 JSON", "feature tree JSON"),
+  turnery: tm("分享包", "package"),
+})
 
 const dropEmptyDir = (dir: string, created: boolean) => {
   if (!created) return
@@ -697,6 +793,7 @@ function refreshMenu() {
         { label: tm("导出 STEP…", "Export STEP…"), accelerator: "CmdOrCtrl+E", click: () => void exportDialog(focused(), "step") },
         { label: tm("导出 STL…", "Export STL…"), accelerator: "CmdOrCtrl+Shift+E", click: () => void exportDialog(focused(), "stl") },
         { label: tm("导出 3MF…", "Export 3MF…"), click: () => void exportDialog(focused(), "3mf") },
+        { label: tm("导出分享包…", "Export package…"), click: () => void exportDialog(focused(), "turnery") },
         {
           label: slicer ? tm(`在 ${slicer.spec.name} 中打开 3MF`, `Open 3MF in ${slicer.spec.name}`) : tm("在切片软件中打开 3MF", "Open 3MF in slicer"),
           click: () => void exportAndOpenSlicer(focused()),
@@ -811,8 +908,10 @@ function wireIpc() {
   ipcMain.handle("turnery:open-project-at", (e, root: string) => openProjectAt(wsOf(e), String(root)))
   ipcMain.handle("turnery:recent-projects", () => recentProjects())
   ipcMain.handle("turnery:open-example", (e) => openExample(wsOf(e)))
+  ipcMain.handle("turnery:templates", () => templateCards())
+  ipcMain.handle("turnery:open-template", (e, id: string) => openTemplate(wsOf(e), String(id)))
   agents = wireAgents(ipcMain, (e) => wsOf(e).engine, DIST)
-  wireAssistant(ipcMain, (e) => wsOf(e).engine, agents)
+  wireAssistant(ipcMain, (e) => stoppable(wsOf(e).engine), agents)
   ipcMain.handle("turnery:pick-file", (e, kind: "part" | "step") => pickFileDialog(wsOf(e), kind === "step" ? "step" : "part"))
   // A path from an answer too (`~/…`, relative to the project, or no longer there): only ever selected, never opened.
   ipcMain.handle("turnery:reveal", (e, p: string) => {

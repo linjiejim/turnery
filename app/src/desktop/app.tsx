@@ -22,6 +22,7 @@ import { AssistantProvider } from "./use-assistant"
 import { AssistantPanel } from "./ui/assistant-panel"
 import { StatusBar, type StatusTarget } from "./ui/status-bar"
 import { AgentSetupDialog } from "./ui/agent-setup"
+import { RequiredUpdateDialog } from "./ui/required-update"
 import { AddPartMenu } from "./ui/assembly"
 import { openTarget } from "./open-target"
 import { renamedPart } from "./core/rename"
@@ -470,6 +471,8 @@ export function DesktopApp() {
         </RightPanel>
       )}
       <AgentSetupDialog open={setupOpen} onOpenChange={setSetupOpen} />
+      {/* A release this version must update to: over everything until Turnery restarts. */}
+      <RequiredUpdateDialog />
       <NoteComposer
         text={notes.compose?.text ?? null}
         about={notes.compose ? composeAbout(notes.compose, doc?.kind === "assembly" ? t("装配", "assembly") : t("零件", "part"), display?.parts ?? []) : ""}

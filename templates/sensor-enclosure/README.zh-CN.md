@@ -43,10 +43,10 @@
 
 ## 试一下
 
-在 Turnery 里打开这个文件（「文件 → 打开…」，或者 `turnery open examples/sensor-enclosure/enclosure.turnery.json`），然后：
+在 Turnery 里打开这个文件（「文件 → 打开…」，或者 `turnery open templates/sensor-enclosure/enclosure.turnery.json`），然后：
 
 - 在「参数」里把 `t` 从 2 拖到 3。内腔、螺丝柱和孔都跟着变；`wall` 这项核对变红，因为需求写的是 2。
 - 把 `H` 改成 40。螺丝柱是按「长到下一个面为止」建的，会跟着盒子长高。
 - 点前壁，留一条备注，例如「把 USB-C 口换成 Micro-USB，宽 8 高 3」，再让 agent 去读备注。
-- 不开窗口重新核对：`turnery check examples/sensor-enclosure/enclosure.turnery.json --no-app`
-- 导出：`turnery export examples/sensor-enclosure/enclosure.turnery.json out/enclosure.step`（或者 `.stl`：每个零件一个文件，打成一个 zip）。
+- 不开窗口重新核对：`turnery check templates/sensor-enclosure/enclosure.turnery.json --no-app`
+- 导出：`turnery export templates/sensor-enclosure/enclosure.turnery.json out/enclosure.step`（或者 `.stl`：每个零件一个文件，打成一个 zip）。

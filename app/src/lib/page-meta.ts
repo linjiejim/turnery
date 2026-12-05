@@ -64,6 +64,10 @@ const STATIC_ZH: Record<string, PageMeta> = {
     title: "工作台",
     description: "在浏览器里亲手建参数化零件：表单式的草图和特征，改一个数就实时重建，可以回滚、回放、调整顺序，课后练习也在这里做。几何由 OpenCascade 算出，可导出 STEP、STL、3MF 和 build123d 代码。",
   },
+  "/templates": {
+    title: "模板",
+    description: "现成的参数化模型：传感器外壳、旋钮、理线夹、水培种植箱……每个都带着尺寸和打印核对。在浏览器里打开改参数，下载 .turnery 分享包，或者让你的 agent 从它开始。",
+  },
   "/desktop": {
     title: "桌面版",
     description: "Turnery 桌面版：让本机的 coding agent（Claude Code、Codex）通过 MCP 建参数化零件，项目和装配、导入 STEP、自动核对尺寸和间隙。macOS。",
@@ -94,6 +98,10 @@ const STATIC_EN: Record<string, PageMeta> = {
   "/studio": {
     title: "Workbench",
     description: "Build parametric parts by hand in your browser: form-style sketches and features that rebuild as you type, a feature tree you can roll back, replay and reorder, and the lessons’ practices. OpenCascade runs in your browser; export STEP, STL, 3MF and build123d code.",
+  },
+  "/templates": {
+    title: "Templates",
+    description: "Ready-made parametric models: a sensor enclosure, a knob, a cable clip, a hydroponic planter and more, each with its dimensions and printing checks. Change them in your browser, download the .turnery package, or have your agent start from one.",
   },
   "/desktop": {
     title: "Desktop app",

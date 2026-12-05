@@ -1,0 +1,157 @@
+{
+  "uses": "../hydro-planter.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "s_lid",
+      "name": "盖板轮廓",
+      "intent": "储水箱内轮廓每边再让 fit，盖板带着打印间隙落进箱口",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L-2*t-2*fit",
+          "h": "W-2*t-2*fit",
+          "r": "Rc-t-fit"
+        }
+      ]
+    },
+    {
+      "id": "plate",
+      "name": "盖板平板",
+      "intent": "厚 lid_t 的平板：坐在支撑台上，顶面和箱口平齐",
+      "op": "extrude",
+      "sketch": "s_lid",
+      "distance": "lid_t"
+    },
+    {
+      "id": "pot_hole",
+      "name": "定植孔",
+      "intent": "第一个定植孔：篮身顶部直径加单边 fit，篮子落进去，挂在座圈上",
+      "op": "hole",
+      "on": {
+        "plane": "XY",
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "at": [
+        [
+          "pot_x0-pot_pitch",
+          0
+        ]
+      ],
+      "d": "pot_d-2*pot_seat+2*fit"
+    },
+    {
+      "id": "pot_holes",
+      "name": "三个定植孔",
+      "intent": "按 pot_pitch 阵列定植孔，改间距时三个孔始终等距",
+      "op": "linear_pattern",
+      "features": [
+        "pot_hole"
+      ],
+      "dir": "+X",
+      "count": "3",
+      "spacing": "pot_pitch"
+    },
+    {
+      "id": "pot_seat",
+      "name": "定植孔座",
+      "intent": "每个定植孔上沿倒 45°：篮子的 45° 座圈面贴面坐进去，自动对中，座圈本身也不用支撑",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "+Z",
+        "radius": "pot_d/2-pot_seat+fit",
+        "expect": 3
+      },
+      "d": "lid_ch"
+    },
+    {
+      "id": "fill_hole",
+      "name": "注水孔",
+      "intent": "+X 端的小孔，避开定植篮，正对正面视窗的上方，不揭盖板就能加水",
+      "op": "hole",
+      "on": {
+        "plane": "XY",
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "at": [
+        [
+          "fill_x",
+          0
+        ]
+      ],
+      "d": "fill_d"
+    },
+    {
+      "id": "lid_edge",
+      "name": "盖板上沿倒角",
+      "intent": "盖板外缘顶边倒 0.4 mm，和箱口内倒角配成一道有意为之的阴影线",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true,
+        "expect": 8
+      },
+      "d": "0.4"
+    }
+  ],
+  "checks": [
+    {
+      "id": "pot_holes",
+      "said": "盖板上三个孔放定植篮",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pot_d/2-pot_seat+fit"
+      },
+      "count": 3,
+      "d": 44.5
+    },
+    {
+      "id": "fill_hole",
+      "said": "盖板一端一个 16 mm 的注水孔，带盖",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "fill_d/2"
+      },
+      "count": 1,
+      "d": 16
+    },
+    {
+      "id": "overhang",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "每个零件都能用 0.4 喷嘴打印",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#5a7d4f",
+    "finish": "matte"
+  }
+}

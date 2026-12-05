@@ -1,0 +1,55 @@
+# 写一个模板
+
+简体中文 · [English](templates.en.md)
+
+模板是现成的参数化模型，别人从它开始改：网站的[模板页](https://turnery.linjiejim.com/templates)、网页工作台的「从模板新建…」、桌面版的欢迎页，以及 agent 的 `template` 工具，用的都是仓库根目录下的 [`templates/`](../../templates)。
+
+## 一个模板是什么
+
+一个文件夹，文件夹名就是 id（小写字母、数字、连字符）：
+
+```
+templates/knob/
+  template.json
+  knob.turnery.json          模型文件：零件、装配、共享参数、STEP，像一个项目那样摆
+  preview.png
+```
+
+`template.json`：
+
+```json
+{
+  "title":   { "zh": "旋钮", "en": "Knob" },
+  "summary": { "zh": "一句话：是什么、能改什么", "en": "One sentence" },
+  "try":     { "zh": "一个马上能试的改法", "en": "One change to try right away" },
+  "entry": "knob.turnery.json",
+  "en": { "握持棱": "Grip ridges", "D 形轴孔": "D-shaped bore" }
+}
+```
+
+- `entry` 是打开模板时打开的零件或装配。模型读到的文件（`uses`、`import`、`component`）都要在这个文件夹里，用相对路径。
+- 模型文件用中文写（特征名、设计意图、参数说明、核对的 `said`、零件名）。`en` 是一张对照表：文件里每一个含中文的字符串对应的英文。英文用户拿到的副本把这些字符串（包括作键的零件名）逐一换掉，所以同一个零件名在哪里都一致。少一条，构建就失败。
+
+## 模型要过的关
+
+- 每个特征有 id、简短的名字和真正的设计意图（为什么这样做、改参数时什么跟着变）；参数用简短的英文名，每个都写 `paramNotes`。
+- 定义它的每个数字都是一项核对（外形 `size`、壁厚 `thickness`、孔 `holes`……），再加三项打印核对：`overhang`（写真实的打印朝向）、`min_wall`（0.4 喷嘴写 0.8）、`bed`（256×256）。
+- 在内核上建出来没有失败的步骤，核对全部通过：`app/src/tests/unit/templates.test.ts` 对每个模板查这一点。自己查：`desktop/bin/turnery check --no-app --part <文件>`。
+
+## 预览图
+
+```bash
+cd desktop
+node scripts/build.mjs
+node scripts/template-previews.mjs knob
+```
+
+它在无窗口的 Turnery 里打开模板（用临时的 `TURNERY_HOME`，不碰你自己的 `~/.turnery`），用和「导出视图」同一张图出 1200 × 900 的 `preview.png`。需要 python3 和 Pillow。
+
+## 构建
+
+`app/scripts/templates.ts` 检查每个模板，把模板库写成一个文件夹：`index.json`、每个模板两个分享包（`<id>.turnery` 中文、`<id>.en.turnery` 英文）和预览图。网站在 `npm run dev` 和 `npm run build` 时写进 `app/public/templates/`，桌面版构建时写进 `desktop/dist/templates/`。分享包的格式见 [`file-format.md`](file-format.md)。
+
+## 投稿
+
+提一个加了模板文件夹的 pull request，或者把 `.turnery` 分享包附在 issue 里，我们来整理成模板。
