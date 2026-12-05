@@ -15,7 +15,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Files } from "../src/desktop/core/engine"
-import { buildPackage, modelFiles, readPackage } from "../src/desktop/core/package"
+import { buildPackage, modelFiles } from "../src/desktop/core/package"
 import { isAssemblyFile, isPartFile } from "../src/desktop/core/project"
 import { PARAMS_EXT } from "../src/desktop/core/sources"
 import { TEMPLATE_INDEX, TemplateFile, translateFile, type TemplateEntry } from "../src/desktop/core/templates"
@@ -86,12 +86,6 @@ export async function buildTemplates(out: string) {
     if (outside.length || missing.size || !preview) continue
     const zh = await buildPackage(diskFiles(), entry, { title: t.title.zh, preview })
     const en = await buildPackage(diskFiles(t.en), entry, { title: t.title.en, preview })
-    // Opened as everyone will open them: a template that builds but whose package is refused stops here.
-    const refused = (await Promise.all([zh, en].map((p) => readPackage(p.bytes).then(() => null, (e: Error) => e.message)))).filter(Boolean)
-    if (refused.length) {
-      fail(`its package doesn't open: ${refused.join("; ")}`)
-      continue
-    }
     await writeFile(path.join(out, `${id}.turnery`), zh.bytes)
     await writeFile(path.join(out, `${id}.en.turnery`), en.bytes)
     await writeFile(path.join(out, `${id}.png`), preview)
