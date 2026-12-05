@@ -4,6 +4,7 @@ import type { Tree } from "@/studio/dsl"
 import { Kernel } from "@/studio/kernel/build"
 import { DEPTH } from "@/studio/kernel/thread"
 import { initNodeKernel } from "@/studio/kernel/node"
+import { meshShape } from "@/studio/kernel/mesh"
 
 beforeAll(async () => {
   await initNodeKernel()
@@ -58,6 +59,64 @@ describe("threads", () => {
     const wider = k.rebuild(tree(0.15))
     expect(wider.features[3].summary).toMatch(/间隙 0\.15/)
     expect(wider.body!.volume).toBeLessThan(rep.body!.volume - 5)
+    k.dispose()
+  }, 60_000)
+
+  it("meshes into a few thousand triangles at export tolerance, not millions", () => {
+    const k = new Kernel()
+    const rep = k.rebuild({
+      params: {},
+      features: [
+        { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "circle", d: 54 }] },
+        { id: "e", op: "extrude", sketch: "s", distance: 20 },
+        { id: "t", op: "thread", faces: { kind: "cylinder" }, d: 54, pitch: 3, length: 15, from: "+Z" },
+      ],
+    })
+    expect(rep.features[2].state, rep.features[2].message).toBe("ok")
+    // A jar's neck: with the flanks twisted along the axis this was millions (a 400 MB STL).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const body = (k as any).steps.at(-1).body
+    expect(meshShape(body, 0.01, 0.1).triangles.length / 3).toBeLessThan(40_000)
+    k.dispose()
+  }, 60_000)
+
+  it("still comes out right where the sweep's booleans don't (a long, fine thread)", () => {
+    const k = new Kernel()
+    // M3 × 30: sixty turns, where the swept rod's fuse goes wrong; the twisted rod stands in.
+    const rep = k.rebuild({
+      params: {},
+      features: [
+        { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "circle", d: 3 }] },
+        { id: "e", op: "extrude", sketch: "s", distance: 35 },
+        { id: "t", op: "thread", faces: { kind: "cylinder" }, size: "M3", length: 30, from: "+Z" },
+      ],
+    })
+    expect(rep.features[2].state, rep.features[2].message).toBe("ok")
+    const full = Math.PI * 2.25 * 35
+    expect(Math.abs(rep.body!.volume - (full - groove(3, 0.5, 30)))).toBeLessThan(0.05 * groove(3, 0.5, 30))
+    expect(rep.body!.solids).toBe(1)
+    k.dispose()
+  }, 60_000)
+
+  it("threads part of a bore drilled exactly to the minor diameter", () => {
+    const k = new Kernel()
+    // The thread's root on the bore's own cylinder, where the bore goes on below it.
+    const minor = 8 - 2 * DEPTH * 1.25
+    const rep = k.rebuild({
+      params: {},
+      features: [
+        { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 20, h: 20 }] },
+        { id: "e", op: "extrude", sketch: "s", distance: 16 },
+        { id: "h", op: "hole", on: { plane: "XY", face: { normal: "+Z", extreme: "+Z" } }, at: [[0, 0]], d: minor },
+        { id: "t", op: "thread", faces: { kind: "cylinder", of: "h" }, size: "M8", length: 10, from: "+Z" },
+      ],
+    })
+    expect(rep.features[3].state, rep.features[3].message).toBe("ok")
+    const bore = 20 * 20 * 16 - Math.PI * (minor / 2) ** 2 * 16
+    // The thread takes out what lies between the minor diameter and the basic profile.
+    const taken = Math.PI * 16 * 10 - groove(8, 1.25, 10) - Math.PI * (minor / 2) ** 2 * 10
+    expect(Math.abs(rep.body!.volume - (bore - taken))).toBeLessThan(0.05 * taken)
+    expect(rep.body!.solids).toBe(1)
     k.dispose()
   }, 60_000)
 

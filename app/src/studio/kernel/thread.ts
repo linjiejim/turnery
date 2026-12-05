@@ -1,17 +1,23 @@
 // Real thread geometry: ISO metric basic profile (60°), external on a shaft or internal in a bore.
 //
-// Sweeping a profile along a helix and cutting it from the body is what CAD tutorials do, and it is
-// what OpenCascade's booleans get wrong most often: the helical faces graze the cylinder they cut,
-// and the result loses the whole shaft or keeps it whole. So the thread is built without that boolean:
+// OpenCascade's booleans go wrong when a helical face lies on the cylinder it meets (the tutorial way:
+// sweep the groove's profile, cut it from the shaft): the result loses the whole shaft or keeps it whole.
+// Where a helical face crosses a cylinder or a plane they are right. So:
 //
-// 1. The cross-section of a threaded rod at one height is a fixed outline (root arc, two flanks, crest
-//    arc); the rod is that outline twist-extruded along the axis, a full turn per pitch. Its sides are a
-//    handful of faces whatever the number of turns.
+// 1. A threaded rod: one tooth's axial section (flanks at 30° to the radius, the crest flat) swept along
+//    a helix, fused with a core cylinder at the root radius, cut to length by two planes. The tooth reaches
+//    a little inside the core, so the core crosses its flanks instead of touching its base; its crest is
+//    made by the sweep, not cut by a cylinder. Its sides are a handful of faces whatever the number of
+//    turns, and each flank is a straight line swept along a helix, which meshes into a few thousand
+//    triangles. The rod's volume is known exactly, so a boolean that came out wrong anyway is caught;
+//    then the rod is its cross-section twisted along the axis: no boolean at all, the same shape, but
+//    faces curved both ways that mesh into ten times the triangles (with the flanks as many straight
+//    chords, a 60 mm jar's thread exported as a 400 MB STL).
 // 2. A ring: that rod with a core taken out (external), or a tube with the rod taken out (internal).
-//    These booleans only meet the helical faces at the end planes.
+//    These booleans don't meet the helical faces.
 // 3. The body gives up the same ring-shaped space (plain coaxial cylinders) and takes the ring in, glued
 //    on faces that coincide exactly.
-import { cast, draw, getOC, makeCompound, makeCylinder, measureShapeVolumeProperties, twistExtrude, type Shape3D } from "replicad"
+import { assembleWire, cast, draw, genericSweep, getOC, makeCompound, makeCylinder, makeHelix, measureShapeVolumeProperties, twistExtrude, type Shape3D } from "replicad"
 import { InputError } from "./errors"
 import { ta } from "../../lib/agent-lang"
 
@@ -37,29 +43,27 @@ export type ThreadJob = {
   faceR: number
 }
 
-/** The outline of a threaded rod at height 0: outer radius `R`, groove centred on +X. */
-function outline(R: number, P: number, seg = 12) {
-  const depth = DEPTH * P
-  const deg = (s: number) => (s / P) * 360
-  const pt = (r: number, a: number): [number, number] => [r * Math.cos((a * Math.PI) / 180), r * Math.sin((a * Math.PI) / 180)]
-  // Root flat P/4 wide (centred on the groove), flanks to the crest at 7P/16 from the groove's centre, crest flat P/8.
-  const a1 = deg(P / 8)
-  const a2 = deg((7 / 16) * P)
-  const rRoot = R - depth
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let pen: any = draw(pt(rRoot, -a1)).threePointsArcTo(pt(rRoot, a1), pt(rRoot, 0))
-  // A flank is a spiral in this section (radius grows with the angle): close enough as short chords.
-  for (let k = 1; k <= seg; k++) pen = pen.lineTo(pt(rRoot + (k / seg) * depth, a1 + (k / seg) * (a2 - a1)))
-  pen = pen.threePointsArcTo(pt(R, 360 - a2), pt(R, 180))
-  for (let k = 1; k <= seg; k++) pen = pen.lineTo(pt(R - (k / seg) * depth, 360 - a2 + (k / seg) * (a2 - a1)))
-  return pen.close()
+const cyl = (r: number, z0: number, z1: number) => makeCylinder(r, z1 - z0, [0, 0, z0], [0, 0, 1]) as unknown as Shape3D
+
+// The basic profile around the axis: the root flat spans P/4 (90° of a turn), each flank 5P/16 (112.5°),
+// the crest P/8 (45°). In a cross-section a flank is a spiral, its radius growing evenly with the angle.
+const ROOT_TURN = 1 / 4
+const FLANK_TURN = 5 / 16
+
+/** The area of a threaded rod's cross-section (outer radius `R`): its volume per mm of length, exactly. */
+function rodArea(R: number, P: number) {
+  const r = R - DEPTH * P
+  const root = 2 * Math.PI * ROOT_TURN
+  const flank = 2 * Math.PI * FLANK_TURN
+  return 0.5 * (r * r * root + (2 * flank * (r * r + r * R + R * R)) / 3 + R * R * (2 * Math.PI - root - 2 * flank))
 }
 
-/** A threaded rod of outer radius `R` along +Z from 0 to `L`: right hand unless `left`. */
+/**
+ * A threaded rod of outer radius `R` along +Z from 0 to `L`, the groove centred on +X at z = 0: right
+ * hand unless `left`. Swept when the kernel gets that right (checked by its volume), else twisted.
+ */
 function rod(R: number, P: number, L: number, left: boolean): Shape3D {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const sk: any = outline(R, P).sketchOnPlane("XY", [0, 0, 0])
-  const r = twistExtrude(sk.wire, (360 * L) / P, [0, 0, 0], [0, 0, L]) as Shape3D
+  const r = swept(R, P, L) ?? twisted(R, P, L)
   if (!left) return r
   // A mirror through a plane holding the axis turns the helix the other way.
   const m = r.mirror("YZ", [0, 0, 0]) as Shape3D
@@ -67,15 +71,86 @@ function rod(R: number, P: number, L: number, left: boolean): Shape3D {
   return m
 }
 
-const cyl = (r: number, z0: number, z1: number) => makeCylinder(r, z1 - z0, [0, 0, z0], [0, 0, 1]) as unknown as Shape3D
+/** The rod from one tooth swept along a helix; null when the booleans came out wrong. */
+function swept(R: number, P: number, L: number): Shape3D | null {
+  const rRoot = R - DEPTH * P
+  // The tooth in the XZ half-plane: 3P/4 wide at the root (the root flat is the other P/4), P/8 at the
+  // crest. Inside the root it goes on by `inside` at the same 30°, still clear of the next turn (< P wide).
+  const inside = 0.1 * P
+  const wIn = (3 * P) / 4 + 2 * inside * Math.tan(Math.PI / 6)
+  const wOut = P / 8
+  // Centred on z = P/2 (mod P) where it crosses +X, so the groove is at z = 0; a turn and a half past each
+  // end, which the planes then cut off.
+  const z0 = -1.5 * P
+  const z1 = L + 1.5 * P
+  const made: { delete(): void }[] = []
+  const keep = <T extends { delete(): void }>(x: T) => (made.push(x), x)
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const tooth: any = draw([rRoot - inside, -wIn / 2]).lineTo([R, -wOut / 2]).lineTo([R, wOut / 2]).lineTo([rRoot - inside, wIn / 2]).close()
+    const section = keep(tooth.sketchOnPlane("XZ").wire.translate([0, 0, z0]))
+    const helix = keep(makeHelix(P, z1 - z0, R, [0, 0, z0], [0, 0, 1]))
+    // Frenet's frame along a helix moves with it rigidly: the section keeps its place in the axial plane.
+    const coil = keep(genericSweep(section, keep(assembleWire([helix])), { frenet: true }) as Shape3D)
+    // The core runs past both ends of the coil: its end planes cutting through the coil's turns is what
+    // made the fuse go wrong. The two planes of `length` then cut both at once.
+    const whole = keep(bop("fuse", keep(cyl(rRoot, z0 - P, z1 + P)), coil))
+    const r = bop("common", whole, keep(cyl(R + 1, 0, L)))
+    if (valid(r) && Math.abs(vol(r) - rodArea(R, P) * L) < 1e-4 * rodArea(R, P) * L) return r
+    r.delete()
+    return null
+  } catch {
+    return null
+  } finally {
+    made.forEach((x) => x.delete())
+  }
+}
+
+/**
+ * The rod as its cross-section twisted along the axis, a full turn per pitch: no boolean, so always
+ * right, but its faces are curved both ways and mesh into ten times the triangles.
+ */
+function twisted(R: number, P: number, L: number): Shape3D {
+  const rRoot = R - DEPTH * P
+  const rad = (turns: number) => 2 * Math.PI * turns
+  const at = (r: number, a: number): [number, number] => [r * Math.cos(a), r * Math.sin(a)]
+  const a1 = rad(ROOT_TURN / 2)
+  const a2 = a1 + rad(FLANK_TURN)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let pen: any = draw(at(rRoot, -a1)).threePointsArcTo(at(rRoot, a1), at(rRoot, 0))
+  // A flank's spiral as four cubic pieces, each matching the spiral's direction at both ends.
+  const flank = (r0: number, r1: number, b0: number, b1: number, n = 4) => {
+    const point = (t: number) => at(r0 + t * (r1 - r0), b0 + t * (b1 - b0))
+    const slope = (t: number): [number, number] => {
+      const r = r0 + t * (r1 - r0)
+      const a = b0 + t * (b1 - b0)
+      const dr = (r1 - r0) / n
+      const da = (b1 - b0) / n
+      return [dr * Math.cos(a) - r * da * Math.sin(a), dr * Math.sin(a) + r * da * Math.cos(a)]
+    }
+    for (let k = 1; k <= n; k++) {
+      const p0 = point((k - 1) / n)
+      const p1 = point(k / n)
+      const d0 = slope((k - 1) / n)
+      const d1 = slope(k / n)
+      pen = pen.cubicBezierCurveTo(p1, [p0[0] + d0[0] / 3, p0[1] + d0[1] / 3], [p1[0] - d1[0] / 3, p1[1] - d1[1] / 3])
+    }
+  }
+  flank(rRoot, R, a1, a2)
+  pen = pen.threePointsArcTo(at(R, 2 * Math.PI - a2), at(R, Math.PI))
+  flank(R, rRoot, 2 * Math.PI - a2, 2 * Math.PI - a1)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const sk: any = pen.close().sketchOnPlane("XY", [0, 0, 0])
+  return twistExtrude(sk.wire, (360 * L) / P, [0, 0, 0], [0, 0, L]) as Shape3D
+}
 
 /** OpenCascade's boolean, with the glue option for shapes that only share faces (much faster on these). */
-function bop(kind: "cut" | "fuse", a: Shape3D, b: Shape3D, glue = false): Shape3D {
+function bop(kind: "cut" | "fuse" | "common", a: Shape3D, b: Shape3D, glue = false): Shape3D {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const oc: any = getOC()
   const args = new oc.NCollection_List_TopoDS_Shape()
   const tools = new oc.NCollection_List_TopoDS_Shape()
-  const op = kind === "cut" ? new oc.BRepAlgoAPI_Cut() : new oc.BRepAlgoAPI_Fuse()
+  const op = kind === "cut" ? new oc.BRepAlgoAPI_Cut() : kind === "fuse" ? new oc.BRepAlgoAPI_Fuse() : new oc.BRepAlgoAPI_Common()
   const progress = new oc.Message_ProgressRange()
   try {
     args.Append(a.wrapped)
@@ -113,6 +188,15 @@ function place(s: Shape3D, d: V3, at: V3): Shape3D {
 }
 
 /**
+ * A crest (external) or root (internal) exactly on the selected cylinder is the same surface as the body's
+ * face where the thread ends, and OpenCascade's fuse then loses the whole part: move it a tenth of a micron
+ * (`sign`: in or out), far below anything a printer or a measurement sees.
+ */
+function off(r: number, face: number, sign: 1 | -1) {
+  return Math.abs(r - face) < 1e-6 ? r + sign * 1e-4 : r
+}
+
+/**
  * The ring that carries the thread, along +Z from 0 to L, and the radius of the space the body gives up
  * for it (from `inner` to `outer`): the ring fills that space exactly where it isn't thread or groove.
  */
@@ -121,7 +205,7 @@ function ring(job: ThreadJob, L: number): { ring: Shape3D; inner: number; outer:
   const P = job.pitch
   const depth = DEPTH * P
   if (!job.internal) {
-    const Rt = R - job.clearance
+    const Rt = off(R - job.clearance, job.faceR, -1)
     const core = Rt - depth - 0.25 * P
     if (core <= 0.05 * R) throw new InputError(ta(`螺距 ${P} 对 ⌀${job.major} 太粗了：螺纹会切到轴心`, `Pitch ${P} is too coarse for ⌀${job.major}: the thread would cut into the core`))
     const r = rod(Rt, P, L, job.left)
@@ -131,7 +215,7 @@ function ring(job: ThreadJob, L: number): { ring: Shape3D; inner: number; outer:
     c.delete()
     return { ring: out, inner: core, outer: R + 0.5 * P }
   }
-  const Rs = R + job.clearance
+  const Rs = off(R + job.clearance, job.faceR + depth, 1)
   const outer = Rs + 0.25 * P
   const t = cyl(outer, 0, L)
   const space = rod(Rs, P, L, job.left)
