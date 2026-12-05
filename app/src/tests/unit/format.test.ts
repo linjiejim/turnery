@@ -99,4 +99,26 @@ describe("the engine and a file from a newer format", () => {
     expect(disk.get("/w/new.turnery.json")).toBe(newer)
     engine.dispose()
   })
+
+  it("won't edit an open part whose file a newer version saved over (a git pull, a synced folder)", async () => {
+    const { files, disk, touch } = memFiles()
+    disk.set("/w/p.turnery.json", JSON.stringify({ params: { L: 10, H: 5 }, features: [{ id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "circle", d: "L" }] }, { id: "e", op: "extrude", sketch: "s", distance: "H" }] }))
+    const engine = new Engine({ files, kernel: new DirectKernel() })
+    expect((await engine.run("open_part", { path: "/w/p.turnery.json" }, USER)).ok).toBe(true)
+    // One edit first, so there is something to undo.
+    expect((await engine.run("set_params", { set: { H: 6 } }, USER)).ok).toBe(true)
+    const newer = `${JSON.stringify({ turnery: { format: FORMAT + 1, app: "9.1.0" }, params: { L: 10, H: 5 }, features: [{ id: "w", op: "warp", amount: 3 }] }, null, 2)}\n`
+    await touch("/w/p.turnery.json", newer)
+    for (const [name, input] of [
+      ["set_params", { set: { H: 8 } }],
+      ["undo", {}],
+    ] as const) {
+      const r = await engine.run(name, input, USER)
+      expect(r.ok, name).toBe(false)
+      expect(r.text, name).toMatch(/9\.1\.0/)
+    }
+    expect(disk.get("/w/p.turnery.json")).toBe(newer)
+    expect(engine.docState("/w/p.turnery.json")!.error).toMatch(/9\.1\.0/)
+    engine.dispose()
+  }, 30_000)
 })

@@ -195,5 +195,6 @@ describe("web host", () => {
     for (const p of await h.projects()) await h.deleteProject(p.root)
     expect((await h.projects()).map((p) => p.name)).toEqual(["我的模型"])
     expect(cleanName(" ../a/b ")).toBe("-a-b")
+    expect(cleanName(". .")).toBeNull()
   })
 })

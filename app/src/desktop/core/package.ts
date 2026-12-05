@@ -15,7 +15,7 @@ import { headerOf, newerFormat, withoutHeader } from "../../studio/format"
 import { checkTree } from "../../studio/limits"
 import { unzip, zipDeflate } from "../../studio/zip"
 import type { Files } from "./engine"
-import { isAssemblyFile, isPartFile, relativePath } from "./project"
+import { inside, isAssemblyFile, isPartFile, relativePath } from "./project"
 import { besides, PARAMS_EXT, SharedFile } from "./sources"
 
 export const PACKAGE_EXT = ".turnery"
@@ -60,14 +60,46 @@ const looksLikePng = (bytes: Uint8Array) => bytes.length > 8 && bytes[0] === 0x8
 const isAbsolute = (p: string) => /^([A-Za-z]:)?[\\/]/.test(p.trim())
 const dirOf = (p: string) => p.replace(/[\\/][^\\/]*$/, "") || "/"
 const nameOf = (p: string) => p.split(/[\\/]/).pop() ?? p
+/** The kinds of file a package holds; packing and opening go by the same list. */
+const isModelFile = (name: string) => isPartFile(name) || isAssemblyFile(name) || isParams(name) || isStep(name)
 
-/** The model's files: the entry, then everything it reads, found through `uses`, `import` and `component`. */
-export async function modelFiles(files: Files, entry: string): Promise<string[]> {
+/** The files a tree reads: its shared parameters (`uses`), its STEP imports and its components' files. */
+function treeRefs(tree: Tree): string[] {
+  return [...(tree.uses ? [tree.uses] : []), ...tree.features.flatMap((f) => (f.op === "import" ? [f.file] : f.op === "component" && f.file ? [f.file] : []))]
+}
+
+/**
+ * Where `ref`, written in the package's file `from`, points inside the package; null when it is
+ * absolute or climbs above the package. Not `normalizePath`: that drops a `..` above the top.
+ */
+export function insidePackage(from: string, ref: string): string | null {
+  const f = ref.trim().replace(/\\/g, "/")
+  if (!f || isAbsolute(f)) return null
+  const out = from.split("/").slice(0, -1)
+  for (const seg of f.split("/")) {
+    if (seg === "" || seg === ".") continue
+    if (seg !== "..") out.push(seg)
+    else if (out.length) out.pop()
+    else return null
+  }
+  return out.join("/")
+}
+
+/**
+ * The model's files: the entry, then everything it reads, found through `uses`, `import` and
+ * `component`. With `root` (the project), a file outside it is refused: a package carries the
+ * project's model, not whatever else on the computer a file names.
+ */
+export async function modelFiles(files: Files, entry: string, root?: string | null): Promise<string[]> {
   const found: string[] = []
   const queue = [entry]
   while (queue.length) {
     const abs = queue.shift()!
     if (found.includes(abs)) continue
+    if (!isModelFile(abs))
+      throw new Error(ta(`${nameOf(abs)} 不是零件、装配、共享参数或 STEP 文件，分享包装不了`, `${nameOf(abs)} is not a part, assembly, shared parameter or STEP file: a package can’t hold it`))
+    if (root && !inside(root, abs))
+      throw new Error(ta(`模型用到的 ${abs} 在项目文件夹外面：先把它放进项目，再打包`, `The model uses ${abs}, which is outside the project folder: move it into the project before packing`))
     found.push(abs)
     if (!isPartFile(abs) && !isAssemblyFile(abs)) continue
     const text = await files.read(abs)
@@ -82,11 +114,7 @@ export async function modelFiles(files: Files, entry: string): Promise<string[]>
     if (newer) throw new Error(`${nameOf(abs)}: ${newer}`)
     const parsed = Tree.safeParse(withoutHeader(raw))
     if (!parsed.success) throw new Error(ta(`${nameOf(abs)} 不是合法的特征树`, `${nameOf(abs)} is not a valid feature tree`))
-    const refs = [
-      ...(parsed.data.uses ? [parsed.data.uses] : []),
-      ...parsed.data.features.flatMap((f) => (f.op === "import" ? [f.file] : f.op === "component" && f.file ? [f.file] : [])),
-    ]
-    for (const ref of refs) {
+    for (const ref of treeRefs(parsed.data)) {
       if (isAbsolute(ref))
         throw new Error(
           ta(`${nameOf(abs)} 用绝对路径引用了 ${ref}：换成相对路径（相对这个文件所在的文件夹）再打包`, `${nameOf(abs)} refers to ${ref} by an absolute path: make it relative (to the file’s folder) before packing`),
@@ -109,9 +137,9 @@ export function commonFolder(paths: string[]) {
 export async function buildPackage(
   files: Files,
   entry: string,
-  opts: { title: string; madeWith?: string; preview?: Uint8Array | null; from?: Origin | null },
+  opts: { title: string; madeWith?: string; preview?: Uint8Array | null; from?: Origin | null; root?: string | null },
 ): Promise<{ bytes: Uint8Array; manifest: PackageManifest }> {
-  const paths = await modelFiles(files, entry)
+  const paths = await modelFiles(files, entry, opts.root)
   const root = commonFolder(paths)
   const out: { name: string; data: Uint8Array }[] = []
   let format = 1
@@ -196,6 +224,11 @@ export async function readPackage(bytes: Uint8Array): Promise<OpenedPackage> {
       }
       const checked = checkTree(tree)
       if (!checked.ok) throw bad(checked.message, checked.message)
+      // What it reads has to be in the package too: the project it becomes reads nothing else.
+      for (const ref of treeRefs(checked.tree)) {
+        const target = insidePackage(path, ref)
+        if (!target || !manifest.files.includes(target)) throw bad(`用到的 ${ref} 不在分享包里`, `it uses ${ref}, which is not in the package`)
+      }
     } else if (isParams(path)) {
       let params: unknown
       try {
@@ -218,7 +251,8 @@ export async function readPackage(bytes: Uint8Array): Promise<OpenedPackage> {
 /** A folder name from a package's title: no slashes, nothing hidden, not too long. */
 export function folderName(title: string) {
   const visible = [...title].map((c) => (c.charCodeAt(0) < 0x20 ? "-" : c)).join("")
-  const n = visible.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/^\.+/, "").slice(0, 60).trim()
+  // Dots and spaces off the front together: ". ." would otherwise come out as ".", the folder itself.
+  const n = visible.replace(/[\\/:*?"<>|]+/g, "-").replace(/^[.\s]+/, "").slice(0, 60).trim()
   return n || "Turnery"
 }
 

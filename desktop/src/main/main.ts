@@ -13,7 +13,7 @@ import { revealTarget } from "../../../app/src/desktop/core/reveal"
 import { PART_EXT, PRODUCT, type CallContext, type CommandResult, type ExportFormat, type KernelCall, type LookRequest, type MenuAction, type PickInfo, type RecentProject, type Snapshot, type TemplateCard } from "../../../app/src/desktop/core/protocol"
 import { addRecentProject, adoptLegacyHome, clearEngineInfo, HOME, PROJECTS_DIR, projectStamp, readRecent, readRecentProjects, readSettings, writeAppInfo, writeEngineInfo, writeSettings } from "../engine/home"
 import { startEngine, templateLibrary } from "../engine/host"
-import { folderName, PACKAGE_EXT, readPackage } from "../../../app/src/desktop/core/package"
+import { folderName, PACKAGE_EXT, PACKAGE_LIMITS, readPackage } from "../../../app/src/desktop/core/package"
 import { detectInstalledSlicers, openExportedFile, preferredSlicer } from "../engine/slicer"
 import { currentLang, setLang, tm } from "./lang"
 import { SITE_URL } from "../../../app/src/lib/site"
@@ -486,6 +486,8 @@ async function unpackForUser(from: Workspace | null, command: "open_package" | "
 async function openPackageForUser(from: Workspace | null, file: string) {
   let title: string
   try {
+    // Nothing larger than a package may hold is read into memory to be refused there.
+    if (statSync(file).size > PACKAGE_LIMITS.bytes) throw new Error(tm(`文件超过 ${PACKAGE_LIMITS.bytes / 1048576} MB，不是能打开的分享包`, `The file is over ${PACKAGE_LIMITS.bytes / 1048576} MB: not a package that can be opened`))
     title = (await readPackage(new Uint8Array(readFileSync(file)))).manifest.title
   } catch (err) {
     cantOpen(tm("没能打开分享包", "Couldn’t open the package"), err instanceof Error ? err.message : String(err))

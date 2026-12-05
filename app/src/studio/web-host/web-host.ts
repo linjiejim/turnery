@@ -44,7 +44,7 @@ export type WebAsk = {
 
 /** A file or folder name the person typed: no slashes, nothing hidden, not too long. */
 export function cleanName(name: string) {
-  const n = name.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/^\.+/, "").slice(0, 60).trim()
+  const n = name.replace(/[\\/:*?"<>|]+/g, "-").replace(/^[.\s]+/, "").slice(0, 60).trim()
   return n || null
 }
 

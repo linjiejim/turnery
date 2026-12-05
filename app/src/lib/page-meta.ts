@@ -66,7 +66,7 @@ const STATIC_ZH: Record<string, PageMeta> = {
   },
   "/templates": {
     title: "模板",
-    description: "现成的参数化模型：传感器外壳、旋钮、螺纹罐、水培种植盒……每个都带着尺寸和打印核对。在浏览器里打开改参数，下载 .turnery 分享包，或者让你的 agent 从它开始。",
+    description: "现成的参数化模型：传感器外壳、旋钮、理线夹、水培种植箱……每个都带着尺寸和打印核对。在浏览器里打开改参数，下载 .turnery 分享包，或者让你的 agent 从它开始。",
   },
   "/desktop": {
     title: "桌面版",
@@ -101,7 +101,7 @@ const STATIC_EN: Record<string, PageMeta> = {
   },
   "/templates": {
     title: "Templates",
-    description: "Ready-made parametric models: a sensor enclosure, a knob, a screw jar, a hydroponic planter and more, each with its dimensions and printing checks. Change them in your browser, download the .turnery package, or have your agent start from one.",
+    description: "Ready-made parametric models: a sensor enclosure, a knob, a cable clip, a hydroponic planter and more, each with its dimensions and printing checks. Change them in your browser, download the .turnery package, or have your agent start from one.",
   },
   "/desktop": {
     title: "Desktop app",

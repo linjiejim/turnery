@@ -3,7 +3,7 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine } from "@/desktop/core/engine"
-import { MANIFEST, ORIGIN, PREVIEW, buildPackage, commonFolder, modelFiles, readPackage } from "@/desktop/core/package"
+import { MANIFEST, ORIGIN, PREVIEW, buildPackage, commonFolder, folderName, modelFiles, readPackage } from "@/desktop/core/package"
 import { templateSource, type TemplateEntry } from "@/desktop/core/templates"
 import type { CallContext } from "@/desktop/core/protocol"
 import { FORMAT } from "@/studio/format"
@@ -73,6 +73,19 @@ describe("packing a model", () => {
     mem.disk.delete("/p/models/board.step")
     await expect(buildPackage(mem.files, "/p/parts/board.turnery.json", { title: "x" })).rejects.toThrow(/board\.step/)
   })
+
+  it("packs only the project's model: nothing outside the project folder, nothing but model files", async () => {
+    const mem = project()
+    mem.disk.set("/home/x/secret.step", STEP)
+    mem.disk.set("/p/parts/board.turnery.json", json({ params: {}, features: [{ id: "b", op: "import", file: "../../home/x/secret.step" }] }))
+    await expect(buildPackage(mem.files, "/p/parts/board.turnery.json", { title: "x", root: "/p" })).rejects.toThrow(/secret\.step.*(项目文件夹外面|outside the project)/)
+    mem.disk.set("/p/notes.txt", "x")
+    mem.disk.set("/p/parts/board.turnery.json", json({ params: {}, features: [{ id: "b", op: "import", file: "../notes.txt" }] }))
+    await expect(buildPackage(mem.files, "/p/parts/board.turnery.json", { title: "x", root: "/p" })).rejects.toThrow(/notes\.txt/)
+    // Inside the project, any folder of it.
+    const { manifest } = await buildPackage(project().files, "/p/parts/lid.turnery.json", { title: "盖", root: "/p" })
+    expect(manifest.files).toEqual(["parts/lid.turnery.json", "jar.params.json"])
+  })
 })
 
 describe("opening a package from anyone", () => {
@@ -97,6 +110,18 @@ describe("opening a package from anyone", () => {
     await expect(readPackage(await pack({ ...base, files: ["a.turnery.json", "m.step"] }, { "a.turnery.json": part, "m.step": "not a step" }))).rejects.toThrow(/m\.step/)
     await expect(readPackage(await pack(base, {}))).rejects.toThrow(/a\.turnery\.json/)
     await expect(readPackage(await pack({ ...base, entry: "b.turnery.json" }, { "a.turnery.json": part }))).rejects.toThrow(/b\.turnery\.json/)
+  })
+
+  it("refuses a model whose files read anything that isn't in the package", async () => {
+    const reads = (ref: string) => json({ params: {}, features: [{ id: "b", op: "import", file: ref }] })
+    const files = { "parts/a.turnery.json": reads("../m.step"), "m.step": STEP }
+    const with2 = { ...base, entry: "parts/a.turnery.json", files: ["parts/a.turnery.json", "m.step"] }
+    expect((await readPackage(await pack(with2, files))).files).toHaveLength(2)
+    for (const ref of ["../../m.step", "/m.step", "C:/m.step", "..\\..\\m.step", "other.step"])
+      await expect(readPackage(await pack(with2, { ...files, "parts/a.turnery.json": reads(ref) })), ref).rejects.toThrow(/不在分享包里|not in the package/)
+    const usesOutside = json({ params: {}, features: [], uses: "../x.params.json" })
+    expect([". .", " ..", "..", "a/b", "\u0001x"].map(folderName)).toEqual(["Turnery", "Turnery", "Turnery", "a-b", "-x"])
+    await expect(readPackage(await pack(base, { "a.turnery.json": usesOutside }))).rejects.toThrow(/x\.params\.json/)
   })
 
   it("refuses a tree past the shared-link limits and a file that isn't a package", async () => {

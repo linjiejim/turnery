@@ -201,6 +201,11 @@ type Doc = {
   changes: Change[]
   notes: NotesFile
   error?: string
+  /**
+   * The file on disk was replaced by one from a newer Turnery (why, for the person): the tree here
+   * is the one from before, and writing it would drop what the newer one added, so nothing edits it.
+   */
+  newer?: string
   /** A save found the file changed under it this command: the result says so. */
   conflict?: boolean
   /** The text last written or read: tells our own writes apart from someone else's. */
@@ -1337,7 +1342,10 @@ export class Engine {
     if (!input.id) {
       const lines = list.map((t) => {
         const kind = t.kind === "assembly" ? ta("装配", "assembly") : ta("零件", "part")
-        return `- ${t.id}：${t.title[lang]}（${kind}，${ta(`${t.files} 个文件`, plural(t.files, "file"))}）— ${t.summary[lang]} ${ta("试试：", "Try: ")}${t.try[lang]}`
+        return ta(
+          `- ${t.id}：${t.title[lang]}（${kind}，${t.files} 个文件）— ${t.summary[lang]} 试试：${t.try[lang]}`,
+          `- ${t.id}: ${t.title[lang]} (${kind}, ${plural(t.files, "file")}) — ${t.summary[lang]} Try: ${t.try[lang]}`,
+        )
       })
       return {
         ok: true,
@@ -1562,8 +1570,9 @@ export class Engine {
     }
     doc.written = text
     const parsed = parseTree(text)
+    doc.newer = !parsed.ok && parsed.newer ? parsed.error : undefined
     if (!parsed.ok) {
-      doc.error = ta(`文件不是合法的特征树：${parsed.error}`, `The file is not a valid feature tree: ${parsed.error}`)
+      doc.error = parsed.newer ? parsed.error : ta(`文件不是合法的特征树：${parsed.error}`, `The file is not a valid feature tree: ${parsed.error}`)
       this.emitDoc(doc)
       return
     }
@@ -1580,6 +1589,7 @@ export class Engine {
     actor: CallContext["actor"],
     opts: { report?: BuildReport; save?: boolean; summary?: string; undoable?: boolean; files?: FileEdit[]; group?: string } = {},
   ) {
+    if (doc.newer) throw new InputError(doc.newer)
     // A form's later edit, nothing having changed the tree since its last one: one undo step back to
     // before the form. Back where the form started (it was cancelled): no step at all.
     const top = doc.undo[doc.undo.length - 1]
@@ -2588,7 +2598,7 @@ export class Engine {
     const from = this.project ? await readOrigin(this.opts.files, this.project.root) : null
     let made: Awaited<ReturnType<typeof buildPackage>>
     try {
-      made = await buildPackage(this.opts.files, doc.path, { title: input.title ?? doc.name, madeWith: this.opts.version, preview, from })
+      made = await buildPackage(this.opts.files, doc.path, { title: input.title ?? doc.name, madeWith: this.opts.version, preview, from, root: this.project?.root ?? null })
     } catch (e) {
       return fail((e as Error).message)
     }

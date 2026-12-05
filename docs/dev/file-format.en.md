@@ -45,11 +45,12 @@ The code is in [`app/src/desktop/core/package.ts`](../../app/src/desktop/core/pa
 | `preview.png` | A picture, when the window could draw one |
 
 - **Left out**: notes left in the window (`*.notes.json`), chats, exports and anything else in the folder.
-- **Can't be packed**: a model that refers to a file by an absolute path; more than 100 MB or 200 files.
+- **Can't be packed**: a model that refers to a file by an absolute path, or uses a file outside the project folder or one that isn't a part, assembly, shared parameter or STEP file; more than 100 MB or 200 files.
 - **Opening checks the whole package first** and writes nothing if anything fails:
   - the manifest is malformed, or from a newer version than this Turnery;
   - a path isn't a plain relative path inside the package (`..`, absolute, a name starting with `.`);
   - a listed file is missing, or isn't a part, assembly, shared parameter file or STEP file;
+  - a part or assembly uses a file (through `uses`, `import` or `component`) that isn't in the package: an absolute path, a `..` that climbs out of it, a file it doesn't list;
   - a feature tree goes past the limits the web import uses ([`limits.ts`](../../app/src/studio/limits.ts)), or a STEP file doesn't start with `ISO-10303-21`;
   - a file inflates to more than the zip says it holds.
 - **Once opened**, it is a new project (in `~/.turnery/projects` in the desktop app, in the browser in the web workbench) with a `.turnery-origin.json` saying where it came from; a package made from that project carries it as `from`.

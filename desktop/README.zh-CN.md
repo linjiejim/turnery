@@ -64,7 +64,7 @@ npm start          # 打开 Turnery
 - `release.mjs` 用更新密钥给这个版本号签名（签的是单独的一段声明：`turnery-minimum` 加版本号），把 `minimum`（版本、签名、`why`）放在 `turnery-update.json` 和每一份 `turnery-feed-darwin-*.json` 的最外层。Squirrel 只读 `currentRelease` 和 `releases`，不理会它。没有密钥就不写 `minimum`，并给出警告。`why` 和 `notes` 一样不在签名里。
 - 每次检查（自动的或者菜单里点的）都从本来就要读的更新源或清单里读出最低版本（`src/update/manifest.ts` 的 `requiredMinimum`）。格式不对或者不是 Turnery 的钥匙签的，就忽略，日志里留一条警告；不高于当前版本的，什么也不要求。
 - 当前版本低于它时，照常开始下载，窗口被「Turnery 需要更新」盖住，关不掉：写着原因、下载进度，下载好后是「重启以更新」。下载失败会说原因，并提供「重新下载」；「从网页下载」打开最新的 release。不能替换自己的 App（直接从 dmg 运行、被 App Translocation 隔离）会显示原因。
-- 这期间 agent 的工具都停用：通过 MCP 或命令行的每个调用、内置助手的调用都返回失败，说明这个版本已停用、原因和怎么更新（`src/main/main.ts` 的 `stoppedForUpdate`）。
+- 这期间 agent 的工具都停用：经过 App 的每个调用（MCP 或命令行）、内置助手的调用都返回失败，说明这个版本已停用、原因和怎么更新（`src/main/main.ts` 的 `stoppedForUpdate`）。`turnery … --no-app`，以及 App 起不来时的命令行，用的是自己的引擎，不会被停。
 - 一直到 Turnery 重启到新版本为止；或者之后的更新源要求变低（最低版本降下来或者去掉），下次检查时解除。它不跨启动保存：用旧版本再打开，要到第一次检查（启动 15 秒后）才再次停用。
 - 关掉「自动检查更新」后不会自己检查，所以也不会被要求更新，直到手动检查。没打包的运行（`npm start`）从不检查。
 - 之后的版本里不要把最低版本改回去：跳过修复版本的 App 仍然需要它。只有下一次同类修复才再提高。
