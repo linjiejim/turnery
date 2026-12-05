@@ -65,6 +65,15 @@ export function answerBlocks(parts: UIMessage["parts"]): AnswerBlock[] {
   return out
 }
 
+/**
+ * A model's name in the narrow picker: OpenCode writes "Provider/Model", which a cut-short label
+ * would show only the provider of. The model goes first: "Model · Provider".
+ */
+export function modelLabel(name: string) {
+  const at = name.indexOf("/")
+  return at > 0 && at < name.length - 1 ? `${name.slice(at + 1)} · ${name.slice(0, at)}` : name
+}
+
 /** What a tool row says: running or not, worked or not, the line in the row and the rest when opened. */
 export function toolSummary(part: ToolPart) {
   const name = part.type.slice("tool-".length)

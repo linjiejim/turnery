@@ -75,7 +75,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 - **The agent can look and measure.** `look` renders views, sections and close-ups with a scale. `measure` returns distances from the kernel.
 - **Requirements are stored and re-checked.** `check` turns "80×50×28, 2 mm walls, four M3 holes" into items the kernel measures after every change. They live in the part file, so they are still there a month later.
 - **Two-way with you.** A note you leave on a face carries that face, the feature it came from and a selector verified to pick exactly it. When the agent is unsure, `request_pick` asks you to click.
-- **Your agent, your subscription.** With Claude Code or Codex connected, Turnery calls no model and needs no API key. The built-in assistant uses a model and key you choose; the key is kept in `~/.turnery/providers.json`, outside the project folder.
+- **Your agent, your subscription.** With Claude Code or Codex connected, Turnery calls no model and needs no API key; the window’s chat can also be handed to Codex or OpenCode on your computer. The built-in assistant uses a model and key you choose; the key is kept in `~/.turnery/providers.json`, outside the project folder.
 
 ## The tools
 

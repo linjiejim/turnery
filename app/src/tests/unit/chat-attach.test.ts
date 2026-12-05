@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest"
 import type { UIMessage } from "ai"
 import { draggingFiles, fitWithin, MAX_IMAGES, pictureFiles, refusedWords } from "@/desktop/attach"
-import { answerBlocks, attachedId, conversationImages } from "@/desktop/chat-view"
+import { answerBlocks, attachedId, conversationImages, modelLabel } from "@/desktop/chat-view"
 import { chatTitle } from "@/desktop/core/chats"
 
 const file = (name: string, type: string) => new File(["x"], name, { type })
@@ -63,5 +63,13 @@ describe("attached pictures in the conversation", () => {
   it("a conversation that begins with only a picture is called so", () => {
     expect(chatTitle([{ id: "u", role: "user", parts: [{ type: "file", mediaType: "image/png", url: PNG }] }] as UIMessage[])).toBe("看图")
     expect(chatTitle(messages)).toBe("照这个做")
+  })
+})
+
+describe("model names in the picker", () => {
+  it("put the model before its provider, so a cut-short label still names it", () => {
+    expect(modelLabel("OpenCode/DeepSeek V4.1 Flash Free")).toBe("DeepSeek V4.1 Flash Free · OpenCode")
+    expect(modelLabel("OpenRouter/anthropic/claude-x")).toBe("anthropic/claude-x · OpenRouter")
+    expect(modelLabel("gpt-6-astra")).toBe("gpt-6-astra")
   })
 })

@@ -10,7 +10,9 @@
 
 - 建模能力和网页版 Turnery 工作台是同一套：特征树 JSON、语义选择器、OpenCascade 内核（`app/src/studio`）。
 - AI 来自你自己的 agent（这时 Turnery 不调用任何模型，也不需要 key），或者来自内置助手：窗口标题栏的「对话」按钮，用你自己配的模型和 key（`~/.turnery/providers.json`，或环境变量 `TURNERY_API_KEY_<预设>`）。命令行是 `turnery model`、`turnery ask "<一句话>"`。助手只能调建模命令；它和外部 agent 各记各的「自你上次调用以来」。
-- 对话窗口也可以交给你本机的 Codex：点对话栏下方的模型名，「谁来回答」选 Codex。用的是你自己装的 `codex`（≥ 0.171.0）和你用 `codex login` 登录的 ChatGPT 订阅；Turnery 不替你登录，也不碰它的凭证。Codex 在项目文件夹里工作，建模命令直接执行，改文件、跑会改东西的命令、用别的工具之前会在对话里先问你。设置存在 `~/.turnery/agents.json`。协议是 ACP（适配器 codex-acp 打包在 `dist/agents/`）。
+- 对话窗口也可以交给你本机的 Codex 或 OpenCode：点对话栏下方的模型名，在「谁来回答」里选。Codex 用的是你自己装的 `codex`（≥ 0.171.0）和你用 `codex login` 登录的 ChatGPT 订阅；OpenCode 用的是你自己装的 `opencode`（≥ 1.16），它自带免费模型，`opencode auth login` 能加上你自己的服务商。Turnery 不替你登录，也不碰它们的凭证。agent 在项目文件夹里工作，建模命令直接执行，改文件、跑命令之前会在对话里先问你（Codex 用别的工具前也问，OpenCode 抓网页前也问）。模型、推理强度和模式在对话栏下方选。设置存在 `~/.turnery/agents.json`。协议是 ACP：Codex 的适配器 codex-acp 打包在 `dist/agents/`；OpenCode 自己就会说（`opencode acp`）。
+- 消息可以带图（照片、手绘、截图）：拖进对话栏、粘贴，或点图片按钮；最多 6 张，大图先缩到 1600 px。内置助手的模型能看图时（模型设置里的开关）才收图；Codex 和 OpenCode 直接收。
+- agent 做的时候可以接着说。Codex 和 OpenCode 当场把补充并进正在跑的这一轮（ACP 的 `_session/steering`，OpenCode 1.x 用第二个 prompt）；内置助手随它下一条建模命令的结果收到，跟新备注一样。收不进去的，这一轮结束后作为下一条消息发出。
 - 零件就是一个 `.turnery.json` 文件（特征树 JSON），可以放进 git、可以直接编辑；备注在旁边的 `.notes.json`。
 - 一个文件夹就是一个项目：左栏列出里面的装配和零件。「文件 → 新建项目」建一个文件夹，里面放同名的空装配和共享参数文件；装配的特征树底部「+ 零件」新建零件（放在 `parts/` 下，共用项目参数）、放进已有零件或 STEP。
 - 新建项目缺省放在 `~/.turnery/projects/` 下，不改名就用时间命名（`YYYYMMDDhhmmss`）。打开项目时优先打开和文件夹同名的装配。
@@ -135,13 +137,14 @@ Claude Code 也可以装插件，除了 MCP 服务还带一个 `build-part` skil
 
 ### 对话窗口里的外部 agent
 
-对话窗口可以交给用户自己装、自己登录的 agent。Turnery 启动它的 ACP 适配器，把 Turnery 的 MCP 服务交给它；从不替人登录，也不读、不存、不转发 agent 的凭证，凭证由 agent 自己管，和在终端里一样。
+对话窗口可以交给用户自己装、自己登录的 agent。Turnery 启动它的 ACP 适配器（或 agent 自带的 ACP 模式），把 Turnery 的 MCP 服务交给它；从不替人登录，也不读、不存、不转发 agent 的凭证，凭证由 agent 自己管，和在终端里一样。
 
 | Agent | 官方怎么说 | Turnery 怎么做 |
 | --- | --- | --- |
 | Codex | 本机或开源应用可以用 Codex app-server 的登录，商业或托管服务不行（[Codex App Server](https://learn.chatgpt.com/docs/app-server)）。 | 用用户自己的 `codex`（`codex login` 登录），经 `@agentclientprotocol/codex-acp`（Apache-2.0）连接。Turnery 免费、开源、在用户本机运行。以后要是收费或托管，必须改用 Sign in with ChatGPT。 |
 | Claude Code | 在别的产品里运行它要同意 Commercial Terms；程序不能改、登录方式不能动，不能收集、保存或经手 claude.ai 的凭证（[Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)）。 | 还没接。要接的话：只用用户自己的、未修改的 `claude`，登录只走 Anthropic 自己的流程，功能名不用「Claude Code」。 |
-| 其他（OpenCode、Gemini CLI、Kimi、Qwen Code……） | 各自支持 ACP，各用各的登录。 | 接入前逐个查条款，在这里加一行。 |
+| OpenCode | 开源（MIT）；它的 ACP 模式（`opencode acp`）开放给任何 ACP 客户端（[ACP](https://opencode.ai/docs/acp/)）。 | 用用户自己的 `opencode`，登录和服务商归它自己管（`opencode auth login`）。Turnery 经 ACP 交给它 MCP 服务，并通过 `OPENCODE_CONFIG_CONTENT` 加一条设置：改文件、跑 shell 命令、抓网页之前先问。 |
+| 其他（Gemini CLI、Kimi、Qwen Code……） | 各自支持 ACP，各用各的登录。 | 接入前逐个查条款，在这里加一行。 |
 
 ## 怎么工作
 

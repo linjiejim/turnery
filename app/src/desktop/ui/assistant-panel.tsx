@@ -64,7 +64,7 @@ import type { TurnUsage } from "../core/assistant"
 import type { AgentInfo, AgentOption, AgentsState, ModelSettings, PartNote } from "../core/protocol"
 import type { AgentNotice, PermissionCard } from "../core/acp-stream"
 import { activity } from "../assistant-activity"
-import { answerBlocks, attachedId, attachedImages, conversationImages, durationWords, imageId, notesRequest, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
+import { answerBlocks, attachedId, attachedImages, conversationImages, durationWords, imageId, modelLabel, notesRequest, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
 import { draggingFiles, IMAGE_TYPES, MAX_IMAGES, pictureFiles, readPicture, refusedWords, type Attached } from "../attach"
 import { useAssistant, type Assistant, type Queued } from "../use-assistant"
 import { ModelSettingsDialog } from "./model-settings"
@@ -306,7 +306,7 @@ function QueuedRow({ queued, onRemove }: { queued: Queued; onRemove: () => void 
   return (
     <div role="group" aria-label={queued.waiting ? t("正在交给它的话", "On its way in") : t("等着发的消息", "Waiting to send")} className="mb-2 flex min-h-(--control-sm) min-w-0 items-center gap-1.5 rounded-md border border-dashed bg-muted/50 py-0.5 pr-0.5 pl-2 text-small">
       {queued.waiting ? <Spinner className="size-3.5 shrink-0" /> : <Clock className="size-3.5 shrink-0 text-muted-foreground" />}
-      <span className="shrink-0 font-medium">{queued.waiting ? t("它下一步会读到", "It reads this next") : t("这一轮做完就发", "Sends when this turn ends")}</span>
+      <span className="shrink-0 font-medium">{queued.waiting ? t("等它读到", "Waiting for it to read this") : t("这一轮做完就发", "Sends when this turn ends")}</span>
       <span className="min-w-0 flex-1 truncate text-muted-foreground">
         {queued.text.replace(/\s+/g, " ")}
         {n ? t(`（${n} 张图）`, ` (${n === 1 ? "1 picture" : `${n} pictures`})`) : ""}
@@ -389,7 +389,7 @@ function AgentOptions({ chat, agent }: { chat: Assistant; agent: AgentInfo }) {
             setOptions((all) => all.map((x) => (x.id === o.id ? { ...x, value: v } : x)))
             void turnery.setAgentOption(chat.id, o.id, v).then(setOptions)
           }}
-          options={o.choices.map((c) => ({ value: c.value, label: o.id === "mode" ? (MODE_LABEL[c.value] ?? c.name) : c.name }))}
+          options={o.choices.map((c) => ({ value: c.value, label: o.id === "mode" ? (MODE_LABEL[c.value] ?? c.name) : o.id === "model" ? modelLabel(c.name) : c.name }))}
         />
       ))}
     </>
@@ -726,7 +726,7 @@ function Reasoning({ text, live }: { text: string; live: boolean }) {
 }
 
 /**
- * The agent's own words for its choices, in Chinese (Codex's, codex-acp 2.10). Translated sentence
+ * The agent's own words for its choices, in Chinese (Codex's, codex-acp 2.10; OpenCode's). Translated sentence
  * by sentence, never by kind: two choices of one kind can mean different things ("continue without
  * running it" and "tell Codex what to do differently" are both a rejection). Anything else shows as
  * the agent wrote it.
@@ -745,6 +745,8 @@ const CHOICE_ZH: Record<string, string> = {
   "No, continue without running it": "不行，不运行它，接着做",
   "No, and tell Codex what to do differently": "不行，我来告诉它怎么改",
   "Yes, implement this plan": "可以，按这个计划做",
+  "Allow once": "允许这一次",
+  Reject: "拒绝",
 }
 const choiceLabel = (label: string) => (CHOICE_ZH[label] ? t(CHOICE_ZH[label], label) : label)
 
