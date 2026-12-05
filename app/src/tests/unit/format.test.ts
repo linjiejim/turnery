@@ -107,18 +107,31 @@ describe("the engine and a file from a newer format", () => {
     expect((await engine.run("open_part", { path: "/w/p.turnery.json" }, USER)).ok).toBe(true)
     // One edit first, so there is something to undo.
     expect((await engine.run("set_params", { set: { H: 6 } }, USER)).ok).toBe(true)
+    const mine = disk.get("/w/p.turnery.json") as string
     const newer = `${JSON.stringify({ turnery: { format: FORMAT + 1, app: "9.1.0" }, params: { L: 10, H: 5 }, features: [{ id: "w", op: "warp", amount: 3 }] }, null, 2)}\n`
     await touch("/w/p.turnery.json", newer)
     for (const [name, input] of [
       ["set_params", { set: { H: 8 } }],
       ["undo", {}],
+      ["share_params", { file: "dims.params.json", create: true, move: ["L"] }],
+      ["set_appearance", { color: "#ff0000" }],
     ] as const) {
       const r = await engine.run(name, input, USER)
       expect(r.ok, name).toBe(false)
       expect(r.text, name).toMatch(/9\.1\.0/)
     }
+    expect((await engine.run("get_state", {}, USER)).text).toMatch(/9\.1\.0/)
     expect(disk.get("/w/p.turnery.json")).toBe(newer)
+    expect(disk.has("/w/dims.params.json")).toBe(false)
     expect(engine.docState("/w/p.turnery.json")!.error).toMatch(/9\.1\.0/)
+    // The file back as this version wrote it: editing works again, and the refused undo lost nothing
+    // (the first undo takes back the file coming back, the second the edit from before).
+    await touch("/w/p.turnery.json", mine)
+    for (let i = 0; i < 2; i++) {
+      const undo = await engine.run("undo", {}, USER)
+      expect(undo.ok, undo.text).toBe(true)
+    }
+    expect(engine.docState("/w/p.turnery.json")!.tree.params.H).toBe(5)
     engine.dispose()
   }, 30_000)
 })

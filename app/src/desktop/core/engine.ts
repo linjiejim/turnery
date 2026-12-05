@@ -37,7 +37,7 @@ import { InputError } from "../../studio/kernel/errors"
 import type { MeasureResult, MeasureSpec } from "../../studio/kernel/measure"
 import { STARTERS } from "../../studio/starters"
 import { newerFormat, treeFileText, withoutHeader } from "../../studio/format"
-import { buildPackage, folderName, ORIGIN, originText, readOrigin, readPackage, type Origin } from "./package"
+import { buildPackage, folderName, ORIGIN, originText, PACKAGE_LIMITS, readOrigin, readPackage, type Origin } from "./package"
 import type { TemplateSource } from "./templates"
 import { resolveParams } from "../../studio/expr"
 import { ASM_EXT, asmExtOf, besides, effectiveTree, gather, isAssembly, loadShared, shadowed, sharedNameClash, sharedText, type Shared, normalizePath } from "./sources"
@@ -234,6 +234,8 @@ const FEATURE_TOOLS = new Set<string>(Feature.options.map((o) => o.shape.op.valu
 const STUDIO_TOOL_NAMES = new Set([...Object.keys(STUDIO_TOOLS), ...Object.keys(DESKTOP_TOOLS)].filter((n) => n !== "look" && n !== "set_appearance"))
 /** Agent-side commands the window may run too. */
 const WINDOW_OK = new Set(["undo", "redo"])
+/** What still runs on a part whose file a newer Turnery saved over: looking, nothing that writes. */
+const READS_ONLY = new Set(["get_state", "get_notes", "inspect", "measure", "look", "show"])
 
 const fail = (text: string): CommandResult => ({ ok: false, text: `✗ ${text}` })
 /** The person cancelled loading the part this needed (or opened another): not an error of the command. */
@@ -598,6 +600,8 @@ export class Engine {
       if (!doc) return fail(ta("还没有打开零件：先用 open_part（path 写零件文件，新零件加 create: true）。", "No part is open yet: call open_part first (path: the part file; add create: true for a new part)."))
       // Catch up with the file first: an editor may have saved it a moment ago (the watcher is debounced).
       await this.fileChanged(doc)
+      // Refused before anything runs: undo, shared parameters, an assembly's parts would be touched before adopt's own check.
+      if (doc.newer && !READS_ONLY.has(name)) return fail(doc.newer)
       // get_notes lists the new notes itself.
       const reader = readerOf(ctx.actor)
       const elsewhere = reader && name !== "get_notes" ? this.newNotesElsewhere(doc, reader) : null
@@ -1363,6 +1367,8 @@ export class Engine {
   /** `open_package`: a .turnery file's model, checked, into a new project, opened. */
   private async openPackage(input: { path: string; into?: string }, ctx: CallContext): Promise<CommandResult> {
     const path = this.folderAt(input.path, ctx)
+    const size = (await this.opts.files.stat?.(path))?.size ?? 0
+    if (size > PACKAGE_LIMITS.bytes) return fail(ta(`${path} 超过 ${PACKAGE_LIMITS.bytes / 1048576} MB，不是能打开的分享包`, `${path} is over ${PACKAGE_LIMITS.bytes / 1048576} MB: not a package that can be opened`))
     const bytes = await this.opts.files.readBytes?.(path)
     if (!bytes) return fail(ta(`读不到 ${path}`, `Can’t read ${path}`))
     let title: string
@@ -1427,6 +1433,8 @@ export class Engine {
   private async addPart(input: { name?: string; file?: string; color?: string; finish?: Finish }, ctx: CallContext): Promise<CommandResult> {
     const asm = await this.resolveDoc(ctx)
     if (!asm || !isAssembly(asm.path)) return fail(ta("先打开一个装配", "Open an assembly first"))
+    await this.fileChanged(asm)
+    if (asm.newer) return fail(asm.newer)
     const dir = dirName(asm.path)
     let file: string
     let label: string
@@ -2595,10 +2603,12 @@ export class Engine {
         // No picture then: the package is the model, the picture only shows it.
       }
     }
-    const from = this.project ? await readOrigin(this.opts.files, this.project.root) : null
+    // The project the part is in: the open one, or (a part open from elsewhere) the one its folder makes.
+    const root = this.project && inside(this.project.root, doc.path) ? this.project.root : ((await rootFor(this.opts.files, doc.path, null, this.opts.home)) ?? dirName(doc.path))
+    const from = await readOrigin(this.opts.files, root)
     let made: Awaited<ReturnType<typeof buildPackage>>
     try {
-      made = await buildPackage(this.opts.files, doc.path, { title: input.title ?? doc.name, madeWith: this.opts.version, preview, from, root: this.project?.root ?? null })
+      made = await buildPackage(this.opts.files, doc.path, { title: input.title ?? doc.name, madeWith: this.opts.version, preview, from, root })
     } catch (e) {
       return fail((e as Error).message)
     }

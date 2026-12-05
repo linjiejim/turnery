@@ -99,7 +99,12 @@ export async function modelFiles(files: Files, entry: string, root?: string | nu
     if (!isModelFile(abs))
       throw new Error(ta(`${nameOf(abs)} 不是零件、装配、共享参数或 STEP 文件，分享包装不了`, `${nameOf(abs)} is not a part, assembly, shared parameter or STEP file: a package can’t hold it`))
     if (root && !inside(root, abs))
-      throw new Error(ta(`模型用到的 ${abs} 在项目文件夹外面：先把它放进项目，再打包`, `The model uses ${abs}, which is outside the project folder: move it into the project before packing`))
+      throw new Error(
+        ta(
+          `模型用到的 ${abs} 在项目文件夹（${root}）外面：把它放进项目，或者打开包含它的上层文件夹作为项目（open_project），再打包`,
+          `The model uses ${abs}, which is outside the project folder (${root}): move it into the project, or open the folder above that holds it as the project (open_project), then pack`,
+        ),
+      )
     found.push(abs)
     if (!isPartFile(abs) && !isAssemblyFile(abs)) continue
     const text = await files.read(abs)
@@ -174,7 +179,14 @@ export async function buildPackage(
   }
   const enc = new TextEncoder()
   const entries = [{ name: MANIFEST, data: enc.encode(`${JSON.stringify(manifest, null, 2)}\n`) }, ...out, ...(preview ? [{ name: PREVIEW, data: preview }] : [])]
-  return { bytes: await zipDeflate(entries), manifest }
+  const bytes = await zipDeflate(entries)
+  // Checked the way whoever gets it will open it: a package that packs is a package that opens.
+  try {
+    await readPackage(bytes)
+  } catch (e) {
+    throw new Error(ta(`打出来的分享包打不开，没有写出：${(e as Error).message}`, `The package wouldn’t open, so it wasn’t written: ${(e as Error).message}`))
+  }
+  return { bytes, manifest }
 }
 
 export type OpenedPackage = { manifest: PackageManifest; files: { path: string; data: Uint8Array }[]; preview: Uint8Array | null }
