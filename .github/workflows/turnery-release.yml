@@ -10,8 +10,8 @@
 # checks on whatever version the tree says, with no release.
 #
 # Keeping the signing keys' exposure small:
-# - They live only in the `release` environment, which only turnery-v* and turnery-dryrun-* tags can use, and
-#   every run waits for a maintainer's approval there. A tag ruleset keeps those tags to admins.
+# - They live only in the `release` environment, which only turnery-v* and turnery-dryrun-* tags can use.
+#   A tag ruleset keeps those tags to admins.
 # - The `build` job, which installs every npm dependency and runs their install scripts, has no secrets. The
 #   `sign` job takes only the built bundles from it, as data; its code is this repository at the tag plus
 #   @electron/osx-sign from the lockfile, installed with install scripts off. No npm cache in that job.
