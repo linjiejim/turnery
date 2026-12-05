@@ -1,0 +1,161 @@
+{
+  "uses": "../screw-jar.params.json",
+  "params": {
+    "tt": 2.5,
+    "cl": 0.5
+  },
+  "paramNotes": {
+    "tt": "盖顶厚",
+    "cl": "盖子外缘上下两条边的倒角"
+  },
+  "features": [
+    {
+      "id": "sk_lid",
+      "name": "盖子外圆",
+      "intent": "外径和罐身一样，拧上后看起来是一整个圆柱",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "D"
+        }
+      ]
+    },
+    {
+      "id": "cap",
+      "name": "盖体",
+      "intent": "开口朝下，裙边内深 hs，上面留盖顶 tt",
+      "op": "extrude",
+      "sketch": "sk_lid",
+      "distance": "hs+tt"
+    },
+    {
+      "id": "sk_bore",
+      "name": "内螺纹底孔",
+      "intent": "内螺纹先开到小径：螺纹大径 dn 加间隙，减去两倍牙深",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "dn+2*fit-2*5*sqrt(3)/16*P"
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "裙边内孔",
+      "intent": "从开口切到盖顶下面，盖顶内面就是压住罐口的面",
+      "op": "extrude",
+      "sketch": "sk_bore",
+      "distance": "hs",
+      "mode": "cut"
+    },
+    {
+      "id": "chamfers",
+      "name": "外缘倒角",
+      "intent": "上下两条外缘倒角：倒过来打印时顶边贴平台，倒角防象脚；下沿和罐身之间成一道阴影线",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "radius": "D/2",
+        "expect": 2
+      },
+      "d": "cl"
+    },
+    {
+      "id": "lid_thread",
+      "name": "盖子内螺纹",
+      "intent": "裙边内孔整段做内螺纹，和瓶口同一个大径和螺距，做大 fit：两边各留一份间隙",
+      "op": "thread",
+      "faces": {
+        "kind": "cylinder",
+        "of": "bore"
+      },
+      "d": "dn",
+      "pitch": "P",
+      "clearance": "fit"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "expect": [
+        60,
+        60,
+        14.5
+      ],
+      "said": "盖子 ⌀60 × 14.5"
+    },
+    {
+      "id": "top",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z",
+        "extreme": "+Z"
+      },
+      "expect": 2.5,
+      "said": "盖顶厚 2.5"
+    },
+    {
+      "id": "depth",
+      "kind": "distance",
+      "expect": 12,
+      "said": "盖子里面深 12，4 圈，比瓶口少一圈",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            "-(D/2-1)",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "hs"
+          },
+          "near": [
+            0,
+            0,
+            "hs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "-Z",
+      "max": 60,
+      "said": "倒过来打印不加支撑（螺纹牙面 60°，打印机能直接打）"
+    },
+    {
+      "id": "min_wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "0.4 喷嘴能打"
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "-Z",
+      "said": "盖顶贴平台"
+    }
+  ],
+  "appearance": {
+    "color": "#e08a3c",
+    "finish": "matte"
+  }
+}
