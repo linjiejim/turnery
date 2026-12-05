@@ -13,7 +13,6 @@ const root = path.resolve(here, "../..")
 const json = (p) => JSON.parse(readFileSync(path.join(root, p), "utf8"))
 
 // Every file that carries the release version. A release bumps all of them together.
-const server = json("packages/turnery-mcp/server.json")
 const lock = json("desktop/package-lock.json")
 const versions = {
   "desktop/package.json": json("desktop/package.json").version,
@@ -21,15 +20,29 @@ const versions = {
   'desktop/package-lock.json packages[""]': lock.packages?.[""]?.version,
   "plugin/.claude-plugin/plugin.json": json("plugin/.claude-plugin/plugin.json").version,
   "plugin/plugin.json": json("plugin/plugin.json").version,
-  "packages/turnery-mcp/package.json": json("packages/turnery-mcp/package.json").version,
-  "packages/turnery-mcp/server.json": server.version,
-  "packages/turnery-mcp/server.json packages[0]": server.packages[0].version,
 }
 const version = versions["desktop/package.json"]
 const off = Object.entries(versions).filter(([, v]) => v !== version)
 if (off.length) {
   console.error(`版本不一致（desktop/package.json 是 ${version}）：`)
   for (const [file, v] of off) console.error(`  ${file}: ${v}`)
+  process.exit(1)
+}
+
+// The npm launcher is versioned on its own: it only finds Turnery.app and hands over stdio, so a
+// release doesn't change it. Its three places still have to agree, because the MCP Registry only
+// accepts a server.json whose package version is already on npm.
+const server = json("packages/turnery-mcp/server.json")
+const launcher = {
+  "packages/turnery-mcp/package.json": json("packages/turnery-mcp/package.json").version,
+  "packages/turnery-mcp/server.json": server.version,
+  "packages/turnery-mcp/server.json packages[0]": server.packages[0].version,
+}
+const launcherVersion = launcher["packages/turnery-mcp/package.json"]
+const launcherOff = Object.entries(launcher).filter(([, v]) => v !== launcherVersion)
+if (launcherOff.length) {
+  console.error(`npm 启动包版本不一致（package.json 是 ${launcherVersion}）：`)
+  for (const [file, v] of launcherOff) console.error(`  ${file}: ${v}`)
   process.exit(1)
 }
 
@@ -61,7 +74,7 @@ if (problems.length) {
 }
 
 if (process.argv.includes("--check")) {
-  console.log(`版本一致：${version}；连接器元信息检查通过`)
+  console.log(`版本一致：${version}（npm 启动包 ${launcherVersion}，单独编号）；连接器元信息检查通过`)
   process.exit(0)
 }
 

@@ -1,0 +1,10 @@
+{
+  "name": "turnery",
+  "//": "Holds the name on npm so nobody else can publish under it: the word is all over Turnery's README, site and window, and `npm i turnery` is the first thing someone tries. Deliberately has no bin — `turnery setup --link` already puts the real CLI on PATH, and a second `turnery` there would fight it. Nothing here changes with a release: never bump it, never add it to a release checklist.",
+  "version": "1.0.0",
+  "description": "Name holder. Turnery is a macOS desktop app for parametric CAD, installed from GitHub Releases, not from npm. For MCP clients, use the turnery-mcp package.",
+  "license": "MIT",
+  "homepage": "https://turnery.linjiejim.com",
+  "repository": { "type": "git", "url": "git+https://github.com/linjiejim/turnery.git", "directory": "packages/turnery-npm-name" },
+  "keywords": ["cad", "parametric", "3d-printing", "turnery"]
+}

@@ -1,6 +1,7 @@
 {
   "name": "turnery-mcp",
-  "version": "0.20.0",
+  "//": "Versioned on its own, not with Turnery releases: this package only finds the app and hands over stdio, so it changes when bin/ changes. Keep it in step with server.json (both places).",
+  "version": "1.0.0",
   "description": "Launcher for the MCP server that ships inside the Turnery desktop app (parametric CAD for coding agents)",
   "mcpName": "io.github.linjiejim/turnery",
   "license": "MIT",
