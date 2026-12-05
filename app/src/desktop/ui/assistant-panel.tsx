@@ -58,19 +58,22 @@ import { cn } from "@/lib/utils"
 import { t } from "@/lib/i18n"
 import { turnery } from "../bridge"
 import type { TurnUsage } from "../core/assistant"
-import type { AgentInfo, AgentOption, AgentsState, ModelSettings } from "../core/protocol"
+import type { AgentInfo, AgentOption, AgentsState, ModelSettings, PartNote } from "../core/protocol"
 import type { AgentNotice, PermissionCard } from "../core/acp-stream"
 import { activity } from "../assistant-activity"
-import { answerBlocks, conversationImages, durationWords, imageId, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
+import { answerBlocks, conversationImages, durationWords, imageId, notesRequest, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
 import { useAssistant, type Assistant } from "../use-assistant"
 import { ModelSettingsDialog } from "./model-settings"
 import { ago, commandLabel, useNow } from "./words"
+
+/** The open notes on the file in the window, for the strip over the input (see NotesToSend). */
+export type OpenNotes = { list: PartNote[]; file: string; onShow: () => void }
 
 /**
  * The conversation, the right panel's first tab: say what to build or change. The built-in assistant
  * works with the same commands an outside agent has; or the person's own agent answers (Codex).
  */
-export function AssistantPanel() {
+export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
   const chat = useAssistant()
   const { draft: text, setDraft: setText } = chat
   const [settings, setSettings] = React.useState<ModelSettings | null>(null)
@@ -114,6 +117,7 @@ export function AssistantPanel() {
           submit()
         }}
       >
+        {notes && notes.list.length > 0 && !chat.busy && <NotesToSend notes={notes} usable={usable} onSend={() => chat.send(notesRequest(notes.list, notes.file))} />}
         <div className="relative">
           {/* A block: inline, the line's descent under it made this box taller and put the button on the border. */}
           <Textarea
@@ -164,6 +168,42 @@ export function AssistantPanel() {
         </div>
       </form>
       <ModelSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} onSaved={setSettings} onAgents={setAgents} />
+    </div>
+  )
+}
+
+/**
+ * The person's open notes, over the input: what they say at a glance, and one click to have the
+ * agent work through them (the words go into the conversation like anything typed). Gone while a
+ * turn runs; back after it if any are still open. The text opens the notes tab.
+ */
+function NotesToSend({ notes, usable, onSend }: { notes: OpenNotes; usable: boolean; onSend: () => void }) {
+  const list = [...notes.list].sort((a, b) => a.n - b.n)
+  return (
+    <div role="group" aria-label={t("未处理的备注", "Open notes")} className="mb-2 flex min-w-0 items-center gap-1 rounded-md border bg-muted/50 py-1 pr-1 pl-2">
+      <button
+        type="button"
+        title={t("看全部备注", "See all notes")}
+        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left text-small outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={notes.onShow}
+      >
+        <MessageSquareText className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="shrink-0 font-medium">{t(`${list.length} 条备注`, list.length === 1 ? "1 note" : `${list.length} notes`)}</span>
+        <span className="min-w-0 truncate text-muted-foreground">
+          {list.map((n, i) => (
+            <React.Fragment key={n.id}>
+              {i > 0 && " · "}
+              <span className="font-medium text-foreground tabular">{n.n}</span> {n.text.replace(/\s+/g, " ").trim() || t("（只标了位置）", "(location only)")}
+            </React.Fragment>
+          ))}
+        </span>
+      </button>
+      <Tooltip content={t("让 agent 按这些备注改", "Have the agent work through these notes")}>
+        <Button size="sm" variant="primary" className="shrink-0" disabled={!usable} onClick={onSend}>
+          <ArrowUp />
+          {t("发送", "Send")}
+        </Button>
+      </Tooltip>
     </div>
   )
 }

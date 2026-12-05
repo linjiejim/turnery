@@ -455,7 +455,7 @@ export function DesktopApp() {
           slot={setStepSlot}
         >
           {{
-            chat: <AssistantPanel />,
+            chat: <AssistantPanel notes={doc && { list: doc.notes.filter((n) => n.status === "open"), file: doc.name, onShow: () => chooseTab("notes") }} />,
             ...(doc && {
               notes: <NotesPanel doc={doc} onLocate={notes.locateNote} onWrite={() => notes.setCompose({ text: "" })} />,
               activity: <ActivityPanel doc={doc} />,
