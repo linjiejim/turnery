@@ -8,7 +8,7 @@ Turnery 的介绍、发布、课程分享用这个主题。继承 jim（骨架�
 
 ## 该做
 
-- 用真实的东西当证据：截图在 `docs/media/`，示例零件在 `examples/sensor-enclosure/`，核对结果照 App 的格式写（`.turnery-check`）。
+- 用真实的东西当证据：截图在 `docs/media/`，示例零件在 `templates/sensor-enclosure/`，核对结果照 App 的格式写（`.turnery-check`）。
 - 一页一个论点，按 docs/launch/README.md 的顺序讲：特征树 → 内核核对 → 指给它看。
 - 蓝图网格（`bg-pattern`）只给封面、章节和收尾，正文页保持白纸。
 - 标题字重 500/600（中文标题字只有这两档）。

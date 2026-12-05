@@ -4,7 +4,7 @@
 //
 // prints lines for $GITHUB_OUTPUT:
 //
-//   app=false     nothing under app/ changed (and not ci.yml): no app checks, no end-to-end run
+//   app=false     nothing under app/ or templates/ changed (and not ci.yml): no app checks, no end-to-end run
 //   full=true     every lesson and teardown: the change touches what all of them run through
 //   grep=…        otherwise the smoke run (no @full tag) plus the lessons and teardowns the change touches
 //   shards=[…]    how many jobs the run is split over (e2e/shard.mjs)
@@ -33,7 +33,8 @@ const SHARED = [
 const SHARDS = { full: 6, smoke: 3 }
 
 export function select(files, { full = false } = {}) {
-  const app = files.some((f) => f.startsWith("app/") || f === ".github/workflows/ci.yml")
+  // templates/ is built into the site and checked by the app's unit tests (templates.test.ts).
+  const app = files.some((f) => f.startsWith("app/") || f.startsWith("templates/") || f === ".github/workflows/ci.yml")
   if (!app && !full) return { app: false }
   const lessons = new Set()
   const teardowns = new Set()
@@ -68,6 +69,6 @@ if (process.argv[1] === import.meta.filename) {
   if (s.app) {
     out.push(`full=${s.full}`, `grep=${s.grep ?? ""}`, `shards=${JSON.stringify(Array.from({ length: s.shards }, (_, i) => i + 1))}`)
     console.error(s.full ? "Full run: every lesson and teardown." : `Smoke run${s.lessons.length + s.teardowns.length ? `, plus ${[...s.lessons, ...s.teardowns].join(", ")}` : ""}.`)
-  } else console.error("Nothing under app/ changed: no app checks, no end-to-end run.")
+  } else console.error("Nothing under app/ or templates/ changed: no app checks, no end-to-end run.")
   console.log(out.join("\n"))
 }

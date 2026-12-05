@@ -207,7 +207,9 @@ npm run dev                       # 网站，http://localhost:5287
 
 ## 导入
 
-网页上没有分享链接，别人的特征树靠导入。
+网页上没有分享链接，别人的模型靠导入，或者从模板开始。
+
+- **分享包和模板**：项目菜单的「导入文件…」和拖进视图都收 `.turnery` 分享包，导出菜单有「导出分享包（.turnery）」。包先整个检查（[`file-format.md`](file-format.md)），再成为一个新项目。项目菜单的「从模板新建…」和 `/studio?template=<id>`（网站的模板页）把一个模板（[`templates.md`](templates.md)）按页面的语言放进新项目；模板库是 `public/templates/`，`npm run dev` 和 `npm run build` 时由 `scripts/templates.ts` 生成。
 
 - 「导出与导入」菜单的「导入特征树（JSON）…」，或者把 `.json` 拖进 3D 视图。
 - `import.ts` 收两种：导出的特征树，或分享快照的原始 JSON（取其中的 `tree` 和 `title`）。同样过 `checkTree`；文件 ≤ 1 MB。

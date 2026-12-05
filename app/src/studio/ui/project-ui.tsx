@@ -1,7 +1,7 @@
 // The website workbench's projects: the project menu (top bar and left panel), the ＋ beside the
 // search, and the short dialogs they open. Projects and files live in this browser (studio/web-host).
 import * as React from "react"
-import { Box, Boxes, Check, ChevronDown, FileUp, Plus } from "lucide-react"
+import { Box, Boxes, Check, ChevronDown, FileUp, LayoutTemplate, Plus } from "lucide-react"
 import { Button, IconButton } from "@/components/ui/button"
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -12,6 +12,9 @@ import { cn } from "@/lib/utils"
 import { t } from "@/lib/i18n"
 import { fileStem } from "@/desktop/ui/words"
 import type { NewKind, WebProject } from "../web-host/web-host"
+import type { TemplateCard } from "@/desktop/core/protocol"
+import { TemplateGrid } from "@/components/template-grid"
+import { siteTemplateCards } from "@/lib/site-templates"
 
 /** What the project menu can do; the page carries each one out. */
 export type ProjectActions = {
@@ -29,6 +32,8 @@ export type ProjectActions = {
   newProject: () => void
   renameProject: () => void
   exportProject: () => void
+  /** 「从模板新建…」 (absent: not offered). */
+  fromTemplate?: () => void
   deleteProject: () => void
 }
 
@@ -65,6 +70,12 @@ export function ProjectMenuItems({ actions: a, withFiles = false }: { actions: P
         <Plus />
         {t("新建项目…", "New project…")}
       </DropdownMenuItem>
+      {a.fromTemplate && (
+        <DropdownMenuItem disabled={a.busy} onSelect={a.fromTemplate}>
+          <LayoutTemplate />
+          {t("从模板新建…", "New from a template…")}
+        </DropdownMenuItem>
+      )}
       {open && (
         <>
           <DropdownMenuSeparator />
@@ -314,6 +325,47 @@ export function PickFileDialog({
             {step ? t("从电脑上传 STEP…", "Upload a STEP…") : t("从电脑上传…", "Upload from computer…")}
           </Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** 「从模板新建…」: the site's template library; picking one makes it a new project. */
+export function TemplateDialog({ open, onOpenChange, onPick }: { open: boolean; onOpenChange: (open: boolean) => void; onPick: (id: string) => Promise<void> }) {
+  const [items, setItems] = React.useState<TemplateCard[] | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
+  const [opening, setOpening] = React.useState<string | null>(null)
+  React.useEffect(() => {
+    if (!open || items) return
+    let alive = true
+    siteTemplateCards().then(
+      (list) => alive && setItems(list),
+      (e: unknown) => alive && setError(String((e as Error)?.message ?? e)),
+    )
+    return () => {
+      alive = false
+    }
+  }, [open, items])
+  const pick = async (x: TemplateCard) => {
+    setOpening(x.id)
+    try {
+      await onPick(x.id)
+      onOpenChange(false)
+    } catch (e) {
+      setError(String((e as Error)?.message ?? e))
+    } finally {
+      setOpening(null)
+    }
+  }
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent size="lg">
+        <DialogHeader title={t("从模板新建", "New from a template")} description={t("复制一份成新项目，原来的模板不变。", "Copies it into a new project; the template stays as it is.")} />
+        <DialogBody>
+          {error && <p className="mb-3 text-small text-destructive">{error}</p>}
+          {!items && !error && <p className="text-small text-muted-foreground">{t("正在读取模板…", "Loading the templates…")}</p>}
+          {items && <TemplateGrid items={items} columns={2} onOpen={(x) => void pick(x)} pending={opening} />}
+        </DialogBody>
       </DialogContent>
     </Dialog>
   )

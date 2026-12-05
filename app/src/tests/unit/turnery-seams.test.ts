@@ -124,7 +124,7 @@ describe("turnery: assembly & multi-part seam review", () => {
   }, 60_000)
 
   it("reads the shipped sensor-enclosure example as a flat joint lined up by its 4 screw holes", async () => {
-    const raw = readFileSync(resolve(__dirname, "../../../../examples/sensor-enclosure/enclosure.turnery.json"), "utf8")
+    const raw = readFileSync(resolve(__dirname, "../../../../templates/sensor-enclosure/enclosure.turnery.json"), "utf8")
     const tree = JSON.parse(raw) as Tree
     const k = new Kernel()
     try {

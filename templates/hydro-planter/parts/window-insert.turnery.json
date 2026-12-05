@@ -1,0 +1,129 @@
+{
+  "uses": "../hydro-planter.params.json",
+  "params": {
+    "ins_fl": 3,
+    "ins_t": 1.6
+  },
+  "paramNotes": {
+    "ins_fl": "视窗片密封凸缘伸出视窗边多少",
+    "ins_t": "凸缘厚，贴在前壁内侧"
+  },
+  "features": [
+    {
+      "id": "s_flange",
+      "name": "凸缘轮廓",
+      "intent": "视窗轮廓每边外扩 ins_fl（同样 45° 尖顶），画在前壁内表面上，凸缘一圈压住壁面，好涂胶密封",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-W/2+t"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "win_x-win_w/2-ins_fl",
+              "win_z0-ins_fl"
+            ],
+            [
+              "win_x+win_w/2+ins_fl",
+              "win_z0-ins_fl"
+            ],
+            [
+              "win_x+win_w/2+ins_fl",
+              "win_z0+win_h+ins_fl*sqrt(2)-win_w/2-ins_fl"
+            ],
+            [
+              "win_x",
+              "win_z0+win_h+ins_fl*sqrt(2)"
+            ],
+            [
+              "win_x-win_w/2-ins_fl",
+              "win_z0+win_h+ins_fl*sqrt(2)-win_w/2-ins_fl"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flange",
+      "name": "密封凸缘",
+      "intent": "凸缘在箱内：水压把它压向壁面，越压越紧，不会被顶开",
+      "op": "extrude",
+      "sketch": "s_flange",
+      "distance": "ins_t",
+      "direction": "reverse"
+    },
+    {
+      "id": "s_plug",
+      "name": "塞块轮廓",
+      "intent": "视窗轮廓每边内缩 fit，画在外表面上，塞块带着打印间隙插进视窗",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-W/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "win_x-win_w/2+fit",
+              "win_z0+fit"
+            ],
+            [
+              "win_x+win_w/2-fit",
+              "win_z0+fit"
+            ],
+            [
+              "win_x+win_w/2-fit",
+              "win_z0+win_h-fit*sqrt(2)-win_w/2+fit"
+            ],
+            [
+              "win_x",
+              "win_z0+win_h-fit*sqrt(2)"
+            ],
+            [
+              "win_x-win_w/2+fit",
+              "win_z0+win_h-fit*sqrt(2)-win_w/2+fit"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plug",
+      "name": "视窗塞块",
+      "intent": "塞块填满视窗的壁厚，外表面和前壁平齐",
+      "op": "extrude",
+      "sketch": "s_plug",
+      "distance": "t",
+      "direction": "reverse"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "-Y"
+    },
+    {
+      "id": "min_wall",
+      "said": "每个零件都能用 0.4 喷嘴打印",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "-Y"
+    }
+  ],
+  "appearance": {
+    "color": "#bfe3f0",
+    "finish": "clear"
+  }
+}

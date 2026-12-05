@@ -1,0 +1,168 @@
+{
+  "uses": "../hydro-planter.params.json",
+  "params": {
+    "pot_bd": 36,
+    "pot_wall": 1.6,
+    "slot_n": 8,
+    "slot_w": 3,
+    "slot_z0": 8,
+    "slot_z1": 48
+  },
+  "paramNotes": {
+    "pot_bd": "定植篮底部外径（篮身从顶到底收窄）",
+    "pot_wall": "篮壁和篮底厚（0.4 喷嘴走 4 道线）",
+    "slot_n": "篮壁上竖直根槽的条数",
+    "slot_w": "每条根槽宽",
+    "slot_z0": "根槽底端的 Z，在篮底之上",
+    "slot_z1": "根槽 45° 尖顶的 Z"
+  },
+  "features": [
+    {
+      "id": "s_profile",
+      "name": "篮身半截面",
+      "intent": "收口杯形的半截面，顶上带 45° 座圈：座圈底面和盖板孔口倒角吻合，正着打印不用支撑",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "pot_bd/2",
+              0
+            ],
+            [
+              "pot_d/2-pot_seat",
+              "pot_h-pot_seat-pot_band"
+            ],
+            [
+              "pot_d/2",
+              "pot_h-pot_band"
+            ],
+            [
+              "pot_d/2",
+              "pot_h"
+            ],
+            [
+              "pot_d/2-pot_seat-pot_wall",
+              "pot_h"
+            ],
+            [
+              "pot_bd/2-pot_wall",
+              "pot_wall"
+            ],
+            [
+              0,
+              "pot_wall"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cup",
+      "name": "篮身",
+      "intent": "半截面旋转成杯，直径和壁厚精确又圆",
+      "op": "revolve",
+      "sketch": "s_profile",
+      "axis": "Z"
+    },
+    {
+      "id": "s_slot",
+      "name": "根槽轮廓",
+      "intent": "前视面上画一条竖直根槽；顶部 45° 尖顶，不用搭桥",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-slot_w/2",
+              "slot_z0"
+            ],
+            [
+              "slot_w/2",
+              "slot_z0"
+            ],
+            [
+              "slot_w/2",
+              "slot_z1-slot_w/2"
+            ],
+            [
+              0,
+              "slot_z1"
+            ],
+            [
+              "-slot_w/2",
+              "slot_z1-slot_w/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slot",
+      "name": "根槽",
+      "intent": "从轴线往外只切穿前面（-Y）那侧的篮壁，好绕轴阵列",
+      "op": "extrude",
+      "sketch": "s_slot",
+      "distance": "pot_d",
+      "mode": "cut"
+    },
+    {
+      "id": "slots",
+      "name": "一圈根槽",
+      "intent": "绕篮身均匀阵列根槽，条数是参数",
+      "op": "circular_pattern",
+      "features": [
+        "slot"
+      ],
+      "axis": "Z",
+      "count": "slot_n"
+    }
+  ],
+  "checks": [
+    {
+      "id": "top_d",
+      "said": "定植篮顶部直径 50",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pot_d/2"
+      },
+      "count": 1,
+      "d": 50
+    },
+    {
+      "id": "min_wall",
+      "said": "每个零件都能用 0.4 喷嘴打印",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z"
+    },
+    {
+      "id": "overhang",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#4a4a4a",
+    "finish": "matte"
+  }
+}

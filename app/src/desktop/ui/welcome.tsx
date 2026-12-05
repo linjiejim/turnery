@@ -6,18 +6,33 @@ import { Button } from "@/components/ui/button"
 import { notify } from "@/components/ui/toast"
 import { t } from "@/lib/i18n"
 import { turnery, inApp } from "../bridge"
-import type { RecentProject } from "../core/protocol"
+import type { RecentProject, TemplateCard } from "../core/protocol"
+import { TemplateGrid } from "@/components/template-grid"
 
-/** Nothing open yet: the mark, one line, the three ways in, and the projects opened lately. */
+/** Nothing open yet: the mark, one line, the three ways in, the projects opened lately, and the templates. */
 export function Welcome({ onSetup }: { onSetup: () => void }) {
   const [recent, setRecent] = React.useState<RecentProject[]>([])
+  const [templates, setTemplates] = React.useState<TemplateCard[]>([])
+  const [opening, setOpening] = React.useState<string | null>(null)
   React.useEffect(() => {
     let alive = true
     void turnery.recentProjects().then((list) => alive && setRecent(list))
+    void turnery
+      .templates()
+      .then((list) => alive && setTemplates(list))
+      .catch(() => {})
     return () => {
       alive = false
     }
   }, [])
+  const openTemplate = async (x: TemplateCard) => {
+    setOpening(x.id)
+    try {
+      if (!(await turnery.openTemplate(x.id).catch(() => false))) notify.error(t("没能打开这个模板", "Couldn’t open this template"))
+    } finally {
+      setOpening(null)
+    }
+  }
   if (!inApp)
     return (
       <div className="grid h-full place-items-center p-8 text-body text-muted-foreground">{t("这个页面是 Turnery 桌面版的窗口，要在 Turnery App 里打开。", "This page is the Turnery desktop app’s window. Open it in the Turnery app.")}</div>
@@ -91,6 +106,15 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
           </section>
         )}
       </div>
+      {templates.length > 0 && (
+        <section aria-label={t("从模板开始", "Start from a template")} className="mt-10 w-full max-w-3xl">
+          <h2 className="font-sans px-0.5 text-caption text-faint-foreground">{t("从模板开始", "Start from a template")}</h2>
+          <p className="mb-3 px-0.5 text-caption text-faint-foreground">
+            {t("复制一份成新项目，改参数，或者让 agent 接着改。", "Copies it into a new project: change its parameters, or have your agent take it from there.")}
+          </p>
+          <TemplateGrid items={templates} onOpen={(x) => void openTemplate(x)} pending={opening} />
+        </section>
+      )}
     </div>
   )
 }

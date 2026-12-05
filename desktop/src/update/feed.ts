@@ -5,8 +5,11 @@
 // same x.y.z as the version for Turnery) and downloads the zip otherwise, or if anything about the
 // delta fails; either way it installs only a bundle whose code signature satisfies the running app's.
 // Builds without a team signature keep the ed25519 manifest (manifest.ts) and their own installer.
+// A release that forces older copies to update adds `minimum` at the top level (manifest.ts,
+// `requiredMinimum`): Squirrel reads only `currentRelease` and `releases`, so it passes it by.
 //
-// Plain Node: npm test and scripts/release.mjs run this file too, so it imports nothing.
+// Plain Node: npm test and scripts/release.mjs run this file too, so it imports nothing (but types).
+import type { UpdateMinimum } from "./manifest.ts"
 
 /** Same as manifest.ts: the language the main process keeps in TURNERY_LANG. */
 const ta = (zh: string, en: string) => (process.env.TURNERY_LANG === "en" ? en : zh)
@@ -31,7 +34,7 @@ export type FeedUpdate = {
   delta?: FeedDelta
 }
 
-export type Feed = { currentRelease: string; releases: { version: string; updateTo: FeedUpdate }[] }
+export type Feed = { currentRelease: string; releases: { version: string; updateTo: FeedUpdate }[]; minimum?: UpdateMinimum }
 
 const RELEASES = "https://github.com/linjiejim/turnery/releases/latest/download"
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/
@@ -83,10 +86,13 @@ function checkUpdate(u: unknown): FeedUpdate {
   return { ...out, delta: { from_version: from, url: delta.url as string, sha256: delta.sha256 as string, size: delta.size as number } }
 }
 
-/** The feed announcing `update`. Throws if any field is one Squirrel would reject or ignore. */
-export function buildFeed(update: FeedUpdate): Feed {
+/**
+ * The feed announcing `update`, with the release's signed `minimum` when it has one. Throws if any field
+ * is one Squirrel would reject or ignore.
+ */
+export function buildFeed(update: FeedUpdate, minimum?: UpdateMinimum | null): Feed {
   const updateTo = checkUpdate(update)
-  return { currentRelease: updateTo.version, releases: [{ version: updateTo.version, updateTo }] }
+  return { currentRelease: updateTo.version, releases: [{ version: updateTo.version, updateTo }], ...(minimum ? { minimum } : {}) }
 }
 
 /**

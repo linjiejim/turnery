@@ -29,7 +29,7 @@ Open-source parametric CAD for Claude Code, Codex and any other MCP agent. Ask f
    ```
 
    In Codex: `codex plugin marketplace add linjiejim/turnery`, then `codex plugin add turnery@turnery`. Any other MCP client: **Connect an agent** in the window shows the command.
-3. Say what to build, starting with "use turnery to…". For example: *Build a sensor enclosure, 80×50×28, 2 mm walls, a base and a lid held by four M3 screws, a USB-C opening in the front. Check the dimensions when you are done.* The full request and what it built: [`examples/sensor-enclosure`](examples/sensor-enclosure).
+3. Say what to build, starting with "use turnery to…". For example: *Build a sensor enclosure, 80×50×28, 2 mm walls, a base and a lid held by four M3 screws, a USB-C opening in the front. Check the dimensions when you are done.* The full request and what it built: [`templates/sensor-enclosure`](templates/sensor-enclosure). Or start from a [template](https://turnery.linjiejim.com/en/templates): ask for “use turnery to start from the knob template…”.
 
 With Claude Code or Codex connected, Turnery calls no model and needs no API key. No agent? The window's chat runs the same tools with a model and key you choose.
 

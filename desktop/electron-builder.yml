@@ -17,6 +17,12 @@ electronLanguages: [zh_CN, zh_TW, en]
 extraResources:
   - from: resources/turnery-cli.sh
     to: bin/turnery
+# A .turnery package (export format turnery) opens in Turnery with a double-click: a new project.
+fileAssociations:
+  - ext: turnery
+    name: Turnery Package
+    description: Turnery package
+    role: Editor
 mac:
   icon: resources/icon.icns
   category: public.app-category.developer-tools

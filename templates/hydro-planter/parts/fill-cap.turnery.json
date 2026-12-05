@@ -1,0 +1,126 @@
+{
+  "uses": "../hydro-planter.params.json",
+  "params": {
+    "cap_d": 24,
+    "cap_t": 2.4,
+    "cap_tab": 18,
+    "tab_w": 8,
+    "stem_l": "lid_t+2"
+  },
+  "paramNotes": {
+    "cap_d": "盖住注水孔的圆盘直径",
+    "cap_t": "圆盘厚",
+    "cap_tab": "提手从盖子中心伸出多远（朝正面）",
+    "tab_w": "提手宽",
+    "stem_l": "圆盘下塞柱的长度：穿过盖板再多出 2 mm"
+  },
+  "features": [
+    {
+      "id": "s_cap",
+      "name": "盖片和提手轮廓",
+      "intent": "盖住注水孔的圆盘，加一个朝正面的圆头提手，方便揭起",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "cap_d"
+        },
+        {
+          "type": "slot",
+          "length": "cap_tab+tab_w/2",
+          "width": "tab_w",
+          "center": [
+            0,
+            "-(cap_tab-tab_w/2)/2"
+          ],
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "disc",
+      "name": "盖片",
+      "intent": "圆盘坐在盖板顶面上（底面在 z = 0）",
+      "op": "extrude",
+      "sketch": "s_cap",
+      "distance": "cap_t"
+    },
+    {
+      "id": "s_stem",
+      "name": "塞柱轮廓",
+      "intent": "注水孔直径每边减 fit，塞柱落进孔里，让盖子保持居中",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "fill_d-2*fit"
+        }
+      ]
+    },
+    {
+      "id": "stem",
+      "name": "塞柱",
+      "intent": "塞柱向下穿过盖板再多出 2 mm，盖子不会滑开",
+      "op": "extrude",
+      "sketch": "s_stem",
+      "distance": "stem_l",
+      "direction": "reverse"
+    },
+    {
+      "id": "stem_lead",
+      "name": "塞柱导入倒角",
+      "intent": "塞柱末端倒 0.6 mm，容易找进注水孔",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "-Z",
+        "expect": 1
+      },
+      "d": "0.6"
+    },
+    {
+      "id": "cap_edge",
+      "name": "盖片顶边倒角",
+      "intent": "顶边倒 0.4 mm：盖子倒过来打印时这条边贴在平台上，抵消象脚",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "d": "0.4"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "每个零件都能用 0.4 喷嘴打印",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "-Z"
+    }
+  ],
+  "appearance": {
+    "color": "#c8763a",
+    "finish": "matte"
+  }
+}

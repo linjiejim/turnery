@@ -1,0 +1,293 @@
+{
+  "uses": "../hydro-planter.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "s_outline",
+      "name": "外形轮廓",
+      "intent": "储水箱的圆角矩形外形；竖直圆角直接画在草图里，挖腔后四壁等厚",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L",
+          "h": "W",
+          "r": "Rc"
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "实心箱体",
+      "intent": "先拉到满高的实心块，再从里面挖出水腔、支撑台和箱口，支撑台才能做出 45° 的底面",
+      "op": "extrude",
+      "sketch": "s_outline",
+      "distance": "H"
+    },
+    {
+      "id": "s_cavity",
+      "name": "水腔轮廓",
+      "intent": "内轮廓每边让一个壁厚 t，画在底板顶面上，侧壁和底板一样厚",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "t"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L-2*t",
+          "h": "W-2*t",
+          "r": "Rc-t"
+        }
+      ]
+    },
+    {
+      "id": "cavity",
+      "name": "挖水腔",
+      "intent": "从底板一直挖到支撑台下沿，留下厚 t 的侧壁和底板",
+      "op": "extrude",
+      "sketch": "s_cavity",
+      "distance": "H-lid_t-lip_w-t",
+      "mode": "cut"
+    },
+    {
+      "id": "s_ledge",
+      "name": "支撑台下沿轮廓",
+      "intent": "在支撑台底部画同样的内轮廓；从这里往上做 45° 的切除，支撑台向内长出来，不用支撑",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "H-lid_t-lip_w"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L-2*t",
+          "h": "W-2*t",
+          "r": "Rc-t"
+        }
+      ]
+    },
+    {
+      "id": "s_ledge_top",
+      "name": "支撑台内沿轮廓",
+      "intent": "支撑台顶部的内沿，从侧壁往里 lip_w，圆角同心，两条轮廓之间直纹放样正好是 45° 斜面",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "H-lid_t"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L-2*t-2*lip_w",
+          "h": "W-2*t-2*lip_w",
+          "r": "Rc-t-lip_w"
+        }
+      ]
+    },
+    {
+      "id": "ledge_loft",
+      "name": "45° 盖板支撑台",
+      "intent": "从支撑台下沿的整圈内轮廓到它的内沿做直纹放样切除：留下宽 lip_w、底面正好 45° 的支撑台（侧面是平面，转角是锥面），正着打印不用支撑",
+      "op": "loft",
+      "sketches": [
+        "s_ledge",
+        "s_ledge_top"
+      ],
+      "ruled": true,
+      "mode": "cut"
+    },
+    {
+      "id": "s_rim",
+      "name": "箱口凹槽轮廓",
+      "intent": "支撑台顶面处的整圈内轮廓，盖板落进箱口，坐在支撑台上",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "H-lid_t"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L-2*t",
+          "h": "W-2*t",
+          "r": "Rc-t"
+        }
+      ]
+    },
+    {
+      "id": "rim",
+      "name": "箱口凹槽",
+      "intent": "从顶面一直切到支撑台，盖板放进去后顶面和箱口平齐",
+      "op": "extrude",
+      "sketch": "s_rim",
+      "distance": "lid_t+1",
+      "mode": "cut"
+    },
+    {
+      "id": "s_window",
+      "name": "水位视窗轮廓",
+      "intent": "正面注水孔下方一条竖直的窄窗；顶部做成 45° 尖顶，平顶要搭桥，尖顶不用支撑",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-W/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "win_x-win_w/2",
+              "win_z0"
+            ],
+            [
+              "win_x+win_w/2",
+              "win_z0"
+            ],
+            [
+              "win_x+win_w/2",
+              "win_z0+win_h-win_w/2"
+            ],
+            [
+              "win_x",
+              "win_z0+win_h"
+            ],
+            [
+              "win_x-win_w/2",
+              "win_z0+win_h-win_w/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "name": "水位视窗",
+      "intent": "只切穿正面的壁（不碰背面），装透明视窗片",
+      "op": "extrude",
+      "sketch": "s_window",
+      "distance": "t+1",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "foot",
+      "name": "底边倒角",
+      "intent": "底面外缘倒 0.5 mm，抵消打印第一层的象脚",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z"
+        },
+        "outer": true,
+        "expect": 8
+      },
+      "d": "0.5"
+    },
+    {
+      "id": "rim_round",
+      "name": "箱口外圆角",
+      "intent": "箱口外缘倒圆，摸着舒服，也掩盖盖板的小错位",
+      "op": "fillet",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true,
+        "expect": 8
+      },
+      "r": "0.8"
+    },
+    {
+      "id": "rim_inner",
+      "name": "箱口内倒角",
+      "intent": "箱口内缘倒 0.4 mm，和盖板的同样倒角合成一道阴影线，盖住缝隙，也给盖板导向",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "not": {
+          "faces": {
+            "normal": "+Z",
+            "extreme": "+Z"
+          },
+          "outer": true
+        },
+        "expect": 8
+      },
+      "d": "0.4"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "储水箱 240 × 110 × 100",
+      "kind": "size",
+      "expect": [
+        240,
+        110,
+        100
+      ]
+    },
+    {
+      "id": "wall",
+      "said": "壁厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+X",
+        "extreme": "+X"
+      },
+      "expect": 2
+    },
+    {
+      "id": "wall_front",
+      "said": "壁厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Y",
+        "extreme": "-Y"
+      },
+      "expect": 2
+    },
+    {
+      "id": "floor",
+      "said": "壁厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z"
+      },
+      "expect": 2
+    },
+    {
+      "id": "min_wall",
+      "said": "每个零件都能用 0.4 喷嘴打印",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z"
+    },
+    {
+      "id": "overhang",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#e4dfd3",
+    "finish": "matte"
+  }
+}

@@ -46,7 +46,7 @@ app/                 The website: React 19 + Vite 8 + TypeScript + Tailwind v4 +
   e2e/               Playwright smoke tests
   public/models/     Baked models (manifest.json + one GLB per parameter set)
 desktop/             The desktop app: Electron main process, MCP server and turnery CLI, packaging
-examples/            Example projects an agent built (the sensor enclosure ships with the app and opens on first launch)
+templates/           The template library: ready-made models people start from (docs/dev/templates.en.md); the sensor enclosure opens on first launch
 plugin/              Claude Code / Codex plugin: the MCP server and the build-part skill (.claude-plugin/marketplace.json is at the root)
 packages/turnery-mcp/  The npm launcher listed in the MCP Registry: finds the installed Turnery and starts its MCP server
 connectors/          Packaging for the WorkBuddy connector

@@ -12,15 +12,22 @@
 //
 // Either way the window offers 重启 once the update is ready. Checks run shortly after launch and every
 // few hours, unless 自动检查更新 is off in the app menu.
+//
+// A release can also require an update: the feed or the manifest names a minimum version, signed with
+// Turnery's key (manifest.ts `requiredMinimum`). Every check reads it from what it fetched anyway; when the
+// running version is below it, the status carries `required`, the download starts as usual, a failure stays
+// in the status (the window offers to try again, through restart()), and main.ts stops the agents' tools
+// until Turnery restarts on the new version. With 自动检查更新 off nothing checks on its own, so nothing is
+// required until the person checks.
 import { app, autoUpdater, net } from "electron"
 import { execFile } from "node:child_process"
 import { rm } from "node:fs/promises"
 import path from "node:path"
-import type { Notice, UpdateStatus } from "../../../app/src/desktop/core/protocol"
+import type { Notice, RequiredUpdate, UpdateStatus } from "../../../app/src/desktop/core/protocol"
 import { readSettings, writeSettings } from "../engine/home"
 import { feedUrl, feedVersion, signatureKind } from "../update/feed"
 import { bundleOf, cannotReplace, clearStaging, download, stagingDir, swapBundles, unpack } from "../update/install"
-import { assetFor, compareVersions, parseManifest, platformKey } from "../update/manifest"
+import { assetFor, compareVersions, parseManifest, platformKey, requiredMinimum } from "../update/manifest"
 import { UPDATE_PUBLIC_KEY, UPDATE_URL } from "../update/public-key"
 import { tm } from "./lang"
 
@@ -64,7 +71,11 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
     ))
   // An update ready for when Turnery quits: unpacked and checked by us (`app`), or held by Squirrel (null).
   let staged: { version: string; app: string | null } | null = null
+  /** Where the update is, without `required` (added by `current`). */
   let status: UpdateStatus = { phase: "idle" }
+  /** What the last feed or manifest read requires of this copy (kept until one says otherwise), and the version it offered. */
+  let required: RequiredUpdate | null = null
+  let offered = ""
   let running: Promise<void> | null = null
   /** The person asked (menu): every outcome gets a message, not only a finished download. */
   let asked = false
@@ -75,16 +86,36 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
   let cleared: Promise<void> | null = null
   const clearOnce = () => (cleared ??= bundle && !cannotReplace(bundle) ? clearStaging(bundle).catch(() => {}) : Promise.resolve())
 
+  const current = (): UpdateStatus => (required ? { ...status, required } : status)
   const set = (s: UpdateStatus) => {
     status = s
-    hooks.status(s)
+    hooks.status(current())
+  }
+
+  /**
+   * The feed or manifest just read (`json`, announcing `version`) says whether this copy must update. Only
+   * when it offers a newer version: a minimum with nothing to update to would stop the agents for good.
+   */
+  function readRequired(json: unknown, version: string) {
+    const mine = app.getVersion()
+    const found = compareVersions(version, mine) > 0 ? requiredMinimum(json, UPDATE_PUBLIC_KEY, mine) : null
+    offered = version
+    if (JSON.stringify(found) === JSON.stringify(required)) return
+    required = found
+    if (found) console.warn(`[turnery] update: this version (${mine}) must update to ${found.minimum} or later`)
+    // `failed` is only ever shown with `required`.
+    else if (status.phase === "failed") status = { phase: "idle" }
+    hooks.status(current())
   }
 
   async function fetchManifest() {
     const res = await net.fetch(url, { signal: AbortSignal.timeout(30_000), cache: "no-store" })
     if (res.status === 404) return null // no release published yet
     if (!res.ok) throw new Error(tm(`读不到更新清单：HTTP ${res.status}`, `Couldn’t read the update list: HTTP ${res.status}`))
-    return parseManifest(await res.json())
+    const json: unknown = await res.json()
+    const manifest = parseManifest(json)
+    readRequired(json, manifest.version)
+    return manifest
   }
 
   const upToDate = () => {
@@ -147,16 +178,19 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
   }
 
   async function updateViaSquirrel() {
-    const why = cannotReplace(bundle)
-    if (why) throw new Error(why)
     // Read the feed ourselves first: Squirrel says nothing about the version until it is downloaded,
-    // and the window shows which version is on its way.
+    // and the window shows which version is on its way (and whether it is required).
     const feed = feedUrl(platformKey())
     const res = await net.fetch(feed, { signal: AbortSignal.timeout(30_000), cache: "no-store" })
     if (res.status === 404) return upToDate() // no release with a feed yet
     if (!res.ok) throw new Error(tm(`读不到更新源：HTTP ${res.status}`, `Couldn’t read the update feed: HTTP ${res.status}`))
-    const version = feedVersion(await res.json())
+    const json: unknown = await res.json()
+    const version = feedVersion(json)
+    readRequired(json, version)
     if (compareVersions(version, app.getVersion()) <= 0) return upToDate()
+    // After the feed: a copy that can't replace itself still learns that it must update (and why it can't).
+    const why = cannotReplace(bundle)
+    if (why) throw new Error(why)
     await clearOnce()
     set({ phase: "downloading", version, percent: null, asked })
     let got: string | null
@@ -168,6 +202,7 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
     }
     if (!got) {
       set({ phase: "idle" })
+      if (required) throw new Error(tm(`更新源里有 ${version}，但没有下载到`, `The update feed has ${version}, but nothing was downloaded`))
       return upToDate()
     }
     staged = { version: got, app: null }
@@ -177,12 +212,14 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
   // ---- Turnery's own installer (ad hoc and unsigned builds) ----
 
   async function update() {
+    // An unpackaged run (no bundle) never reads a feed, so nothing is ever required of it.
+    if (!bundle) throw new Error(cannotReplace(null) ?? "")
     if (await viaSquirrel()) return updateViaSquirrel()
-    const why = cannotReplace(bundle)
-    if (why) throw new Error(why)
     const manifest = await fetchManifest()
     if (!manifest || compareVersions(manifest.version, app.getVersion()) <= 0) return upToDate()
     const { version } = manifest
+    const why = cannotReplace(bundle)
+    if (why) throw new Error(why)
     const asset = assetFor(manifest, platformKey(), UPDATE_PUBLIC_KEY)
     await clearOnce()
     const dir = stagingDir(bundle!)
@@ -223,7 +260,11 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
     }
     running ??= update()
       .catch((e) => {
-        if (asked) hooks.notice({ tone: "error", text: tm(`检查更新失败：${reason(e)}`, `Couldn’t check for updates: ${reason(e)}`) })
+        // While an update is required the window shows what went wrong, and offers to try again.
+        if (required && !staged) {
+          set({ phase: "failed", version: offered, error: reason(e) })
+          console.warn("[turnery] update:", reason(e))
+        } else if (asked) hooks.notice({ tone: "error", text: tm(`检查更新失败：${reason(e)}`, `Couldn’t check for updates: ${reason(e)}`) })
         else console.warn("[turnery] update:", reason(e))
       })
       .finally(() => {
@@ -245,7 +286,9 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
   return {
     /** Only a packaged Turnery.app on macOS updates itself. */
     supported: Boolean(bundle),
-    status: () => status,
+    status: current,
+    /** The update this copy must take before its agent tools work again, or null. */
+    required: () => required,
     check,
     get autoUpdate() {
       return readSettings().autoUpdate
@@ -259,9 +302,15 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
       void clearOnce()
       schedule()
     },
-    /** 重启: quit (which installs) and start the new version. */
+    /**
+     * 重启: quit (which installs) and start the new version. Nothing downloaded yet while an update is
+     * required (the download failed): try again instead, which is the window's 重新下载.
+     */
     restart() {
-      if (!staged) return
+      if (!staged) {
+        if (required) void check(false)
+        return
+      }
       // Squirrel's ShipIt installs once Turnery has quit, then starts the new version. If that fails,
       // Squirrel says so through "error" (see squirrelCheck).
       if (staged.app === null) {

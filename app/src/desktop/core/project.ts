@@ -49,7 +49,7 @@ export function exportDirFor(docPath: string, projectRoot?: string | null) {
 export function defaultExportPath(
   docPath: string,
   docName: string,
-  format: "step" | "stl" | "3mf" | "py" | "json" | "bom" | "png" | "svg",
+  format: "step" | "stl" | "3mf" | "py" | "json" | "bom" | "png" | "svg" | "turnery",
   projectRoot?: string | null,
 ) {
   const file = format === "bom" ? `${docName}-bom.md` : `${docName}.${format}`

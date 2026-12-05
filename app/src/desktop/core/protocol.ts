@@ -2,6 +2,7 @@
 // process, or in-process in the CLI), the preload bridge, the renderer and the
 // MCP / CLI front ends. No runtime code beyond constants.
 import type { ChatRecord, ChatSummary } from "./chats"
+import type { TemplateEntry } from "./templates"
 import type { PickInfo } from "../../studio/annotations"
 import type { Tree } from "../../studio/dsl"
 import type { BuildReport, BuildProgress, DisplayData } from "../../studio/kernel/build"
@@ -211,6 +212,8 @@ export type AgentSetup = {
 
 /** What the preload script exposes to the window as `window.turnery`. */
 export type RecentProject = { root: string; name: string }
+/** A template as the window lists it: `image` is its preview (a URL the page can load). */
+export type TemplateCard = TemplateEntry & { image: string }
 
 export interface TurneryBridge {
   state(): Promise<{ snapshot: Snapshot; doc: DocState | null; pick: PickRequest | null }>
@@ -236,6 +239,10 @@ export interface TurneryBridge {
   recentProjects(): Promise<RecentProject[]>
   /** Open the example that ships with the app (a copy under ~/.turnery/projects). */
   openExample(): Promise<boolean>
+  /** The template library, with a picture of each (desktop/core/templates.ts). */
+  templates(): Promise<TemplateCard[]>
+  /** A template as a new project (under ~/.turnery/projects in the app), opened. */
+  openTemplate(id: string): Promise<boolean>
   /** The built-in assistant's model settings (never the keys themselves). */
   models(): Promise<ModelSettings>
   /** Choose a preset and what to use from it. `key`: left out = keep the stored one; a string replaces it ("" forgets it). */
@@ -311,17 +318,27 @@ export interface TurneryBridge {
 /**
  * The self-update. `downloading` is shown only when the person asked (检查更新…);
  * a background download stays quiet until it is `ready`.
+ *
+ * `required`: the latest release requires this copy to update (it is below the release's signed minimum,
+ * desktop/README.md "Forced updates"). The window covers everything until Turnery restarts on the new
+ * version, the agents' tools stop, and a download that fails is `failed` (only then): restartToUpdate()
+ * with nothing downloaded tries again.
  */
-export type UpdateStatus =
+export type UpdateStatus = (
   | { phase: "idle" }
   | { phase: "downloading"; version: string; percent: number | null; asked: boolean }
   | { phase: "ready"; version: string }
+  | { phase: "failed"; version: string; error: string }
+) & { required?: RequiredUpdate }
+
+/** Update to `minimum` or later before using Turnery again, for `why` (both languages: the window picks its own). */
+export type RequiredUpdate = { minimum: string; why?: { zh: string; en: string } }
 
 export type Notice = { tone: "info" | "success" | "error"; text: string }
 
 export type MenuAction = "undo" | "redo" | "agent-setup" | "whats-new" | "focus" | "toggle-left" | "toggle-right" | "back" | "forward"
 
-export type ExportFormat = "step" | "stl" | "3mf" | "py" | "json"
+export type ExportFormat = "step" | "stl" | "3mf" | "py" | "json" | "turnery"
 /** Pictures `export` makes as well: the model as seen, or a line drawing. */
 export type FigureFormat = "png" | "svg"
 

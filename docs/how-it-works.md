@@ -64,7 +64,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
                                               你的项目目录：part.turnery.json、part.notes.json
 ```
 
-- 一个文件夹就是一个项目。零件是 `*.turnery.json`，装配是 `*.turnery-asm.json`，共享参数是 `*.params.json`，窗口里留的备注在 `*.notes.json`。
+- 一个文件夹就是一个项目。零件是 `*.turnery.json`，装配是 `*.turnery-asm.json`，共享参数是 `*.params.json`，窗口里留的备注在 `*.notes.json`。要交给别人时打成一个 `.turnery` 分享包：模型和它用到的文件，不带备注。文件里用到更新版本才有的东西时会写明要哪个版本，旧版本不打开也不改动它（[`docs/dev/file-format.md`](dev/file-format.md)）。
 - agent、窗口里的你、编辑器或 git 都可以改，全部记在同一份历史里，都能撤销。你改过以后，agent 下一次调用的结果开头会写出你改了什么，它就不会把你的改动改回去。
 - 同一个引擎不开窗口也能跑：`turnery check part.turnery.json --no-app` 可以放进 CI。
 
@@ -81,12 +81,12 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 | 类 | 工具 |
 | --- | --- |
-| 零件和装配 | `open_project` `open_part` `list_parts` `get_state` `share_params` `guide` |
+| 零件和装配 | `open_project` `open_part` `list_parts` `get_state` `share_params` `guide` · `template`（从现成的模板开始）· `open_package`（打开 `.turnery` 分享包） |
 | 建模 | `set_params` `sketch` `extrude` `revolve` `sweep` `loft` `fillet` `chamfer` `shell` `draft` `hole` `thread` `rib` `split` `mirror` `linear_pattern` `circular_pattern` |
 | 外购件和标准件 | `import`（STEP 作参考体）· `component`（零件、子装配、STEP、ISO 螺钉、螺母、垫圈、热熔螺母，用贴合摆放） |
 | 改特征树 | `edit_feature` `delete_feature` `move_feature` `set_tree` `undo` `redo` |
 | 观测 | `look`（视图、剖视、特写，带比例尺）· `inspect` · `measure` · `set_appearance`（颜色和质感） |
-| 核对与交付 | `check` · `export`（STEP、STL、3MF、build123d 代码、JSON、零件清单、PNG 图和 SVG 线图） |
+| 核对与交付 | `check` · `export`（STEP、STL、3MF、build123d 代码、JSON、零件清单、PNG 图和 SVG 线图、`.turnery` 分享包） |
 | 和人协作 | `get_notes` `resolve_note` `request_pick` `show` |
 
 同一套命令也能在终端里用：`turnery check`、`turnery export`、`turnery look`，以及让内置助手干活的 `turnery ask "把壁厚改成 3，再核对一遍" --part box`。

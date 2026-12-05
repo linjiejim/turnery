@@ -67,3 +67,5 @@ node connectors/workbuddy/pack.mjs --check
 ```
 
 这个检查现在要手动跑，发版工作流（`turnery-release.yml`）只核对 tag 和 `desktop/package.json`。Codex、WorkBuddy 和 Claude Code 的插件用户 `marketplace update` 就拿到新版；npm 和 MCP Registry 不用动，`npx -y turnery-mcp` 起的还是 App 里的服务。
+
+`desktop/update-policy.json` 不是每版都改：只有这一版修了安全漏洞或者会弄坏文件的 bug，才把它的 `minimum` 提到这一版，已安装的老版本就必须先更新才能再用（agent 的工具也会停）。发版工作流不用另配，`release.mjs` 在 `sign` 任务里读它。做法和限制见 [desktop/README.zh-CN.md「强制更新」](../desktop/README.zh-CN.md#强制更新)。

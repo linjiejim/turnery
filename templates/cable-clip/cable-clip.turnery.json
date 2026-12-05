@@ -1,0 +1,322 @@
+{
+  "params": {
+    "T": 20,
+    "t": 4,
+    "a": 25,
+    "w": 15,
+    "g": 1,
+    "bx": 5,
+    "bl": 2,
+    "ri": 1,
+    "rc": 3,
+    "ch": 1,
+    "dc": 8,
+    "tw": 2,
+    "ew": 6,
+    "ec": 0.8
+  },
+  "paramNotes": {
+    "T": "桌板厚，常见 18–25",
+    "t": "夹臂和背板厚",
+    "a": "夹臂伸到桌面上的深度",
+    "w": "夹子宽，沿 Y（打印时的高度）",
+    "g": "夹紧量：下臂凸起让夹口比桌板窄这么多",
+    "bx": "凸起中心离夹臂末端",
+    "bl": "凸起顶面长",
+    "ri": "夹口两个内角的圆角",
+    "rc": "背板外侧两个角的圆角",
+    "ch": "上臂末端的导入倒角",
+    "dc": "线槽直径：能放的线束粗细",
+    "tw": "线槽壁厚",
+    "ew": "线槽开口宽，比线槽窄，线压进去不会自己掉出来",
+    "ec": "开口两边的倒角，线好压进去"
+  },
+  "features": [
+    {
+      "id": "sk_profile",
+      "name": "侧面轮廓",
+      "intent": "装在桌边的样子画在前视面上：U 形夹口套住厚 T 的桌板（x = 0 是桌边），下臂近末端有一个 45° 斜坡的凸起，背板外侧两个角直接在草图里倒圆 rc；背板外侧挂一个圆形线槽，开口朝上。整个形状都在这一张草图里，拉伸一次就成形，平着打印",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-a",
+              "-t"
+            ],
+            {
+              "to": [
+                "t",
+                "-t"
+              ],
+              "r": "rc"
+            },
+            {
+              "to": [
+                "t",
+                "T+t"
+              ],
+              "r": "rc"
+            },
+            [
+              "-a",
+              "T+t"
+            ],
+            [
+              "-a",
+              "T"
+            ],
+            [
+              0,
+              "T"
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              "-a+bx+bl/2+g",
+              0
+            ],
+            [
+              "-a+bx+bl/2",
+              "g"
+            ],
+            [
+              "-a+bx-bl/2",
+              "g"
+            ],
+            [
+              "-a+bx-bl/2-g",
+              0
+            ],
+            [
+              "-a",
+              0
+            ]
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "dc+2*tw",
+          "center": [
+            "t+dc/2+tw/2",
+            "T/2"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "dc",
+          "center": [
+            "t+dc/2+tw/2",
+            "T/2"
+          ],
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "w": "ew",
+          "h": "dc/2+tw+1",
+          "center": [
+            "t+dc/2+tw/2",
+            "T/2+(dc/2+tw+1)/2"
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "clip",
+      "name": "夹子",
+      "intent": "两侧对称拉出宽 w；平着打印时层线和轮廓平行，夹臂往外掰也不会顺着层线裂",
+      "op": "extrude",
+      "sketch": "sk_profile",
+      "distance": "w",
+      "direction": "both"
+    },
+    {
+      "id": "inner",
+      "name": "夹口内角圆角",
+      "intent": "夹臂掰开时应力集中在内角，倒圆摊开它；半径小，桌边的圆角放得进去",
+      "op": "fillet",
+      "edges": {
+        "parallel": "Y",
+        "at": {
+          "axis": "X",
+          "value": 0
+        },
+        "expect": 2
+      },
+      "r": "ri"
+    },
+    {
+      "id": "lead",
+      "name": "上臂导入倒角",
+      "intent": "上臂末端内侧倒角，推上桌边时先顺着斜面滑进去；下臂由凸起的斜坡导入",
+      "op": "chamfer",
+      "edges": {
+        "parallel": "Y",
+        "near": [
+          "-a",
+          0,
+          "T"
+        ],
+        "expect": 1
+      },
+      "d": "ch"
+    },
+    {
+      "id": "entry",
+      "name": "线槽开口倒角",
+      "intent": "开口两边倒角，线顺着斜面压进去；开口本身比线槽窄，线不会自己掉出来",
+      "op": "chamfer",
+      "edges": {
+        "parallel": "Y",
+        "at": {
+          "axis": "Z",
+          "value": "T/2+sqrt((dc/2+tw)*(dc/2+tw)-ew*ew/4)"
+        },
+        "expect": 2
+      },
+      "d": "ec"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "expect": [
+        40,
+        15,
+        28
+      ],
+      "said": "夹子 40 × 15 × 28"
+    },
+    {
+      "id": "desk",
+      "kind": "distance",
+      "expect": 20,
+      "said": "夹在 20 厚的桌板上",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "T"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          },
+          "near": [
+            "-a/2",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "grip",
+      "kind": "distance",
+      "expect": 19,
+      "said": "凸起处比桌板窄 1，推上去夹紧",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "T"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "g"
+          }
+        }
+      }
+    },
+    {
+      "id": "arms",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z",
+        "extreme": "+Z"
+      },
+      "expect": 4,
+      "said": "夹臂厚 4"
+    },
+    {
+      "id": "channel",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "dc/2"
+      },
+      "count": 1,
+      "d": 8,
+      "said": "线槽 ⌀8"
+    },
+    {
+      "id": "entry",
+      "kind": "distance",
+      "expect": 6,
+      "said": "线槽开口 6，比线槽窄",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "near": [
+            "t+dc/2+tw/2-ew/2",
+            0,
+            "T/2+dc/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "near": [
+            "t+dc/2+tw/2+ew/2",
+            0,
+            "T/2+dc/2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "+Y",
+      "said": "平着打印不加支撑"
+    },
+    {
+      "id": "min_wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "0.4 喷嘴能打"
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Y",
+      "said": "侧面贴平台"
+    }
+  ],
+  "appearance": {
+    "color": "#e0b33c",
+    "finish": "matte"
+  }
+}

@@ -15,6 +15,7 @@ const NAV = [
   // Everything about learning sits under /learn: the contents, teardowns, the atlas and the glossary.
   { to: learnPath.home, label: t("学习", "Learn") },
   { to: "/studio", label: t("工作台", "Workbench") },
+  { to: "/templates", label: t("模板", "Templates") },
   { to: "/desktop", label: t("桌面版", "Desktop app") },
 ]
 

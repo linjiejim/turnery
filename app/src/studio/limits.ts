@@ -1,6 +1,7 @@
 import type { z } from "zod"
 import { t } from "../lib/i18n"
 import { Tree } from "./dsl"
+import { newerFormat, withoutHeader } from "./format"
 
 /**
  * Limits on a feature tree that came from someone else (a shared link, an
@@ -34,7 +35,9 @@ export type TreeCheck = { ok: true; tree: Tree } | { ok: false; tooBig: boolean;
 
 /** Schema plus limits; the message says where, e.g. 「第 3 个特征（拉伸1）缺少 sketch 字段」. */
 export function checkTree(raw: unknown): TreeCheck {
-  const parsed = Tree.safeParse(raw)
+  const newer = newerFormat(raw)
+  if (newer) return { ok: false, tooBig: false, message: newer }
+  const parsed = Tree.safeParse(withoutHeader(raw))
   if (!parsed.success) return { ok: false, tooBig: false, message: issueText(parsed.error, raw) }
   const tree = parsed.data
   const tooBig = (message: string): TreeCheck => ({ ok: false, tooBig: true, message })

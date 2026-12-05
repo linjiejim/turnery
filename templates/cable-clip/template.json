@@ -1,0 +1,50 @@
+{
+  "title": {
+    "zh": "桌边理线夹",
+    "en": "Desk-edge cable clip"
+  },
+  "summary": {
+    "zh": "推到桌板边上就夹住的理线夹，背后挂一个线槽：桌板厚度、线束粗细和夹紧量都是参数，平着打印不用支撑。",
+    "en": "A clip that pushes onto a desk's edge and holds a cable bundle behind it: desk thickness, cable size and grip are parameters, and it prints flat without supports."
+  },
+  "try": {
+    "zh": "把 T 从 20 改成 25（你的桌板有多厚就填多少）：夹口跟着变宽，「夹在 20 厚的桌板上」和外形两项核对变红。",
+    "en": "Change T from 20 to 25 (whatever your desk measures): the opening widens with it, and the “Fits a 20 mm desk” and outer size checks turn red."
+  },
+  "entry": "cable-clip.turnery.json",
+  "en": {
+    "桌板厚，常见 18–25": "Desk thickness, usually 18–25",
+    "夹臂和背板厚": "Thickness of the arms and the back",
+    "夹臂伸到桌面上的深度": "How far the arms reach onto the desk",
+    "夹子宽，沿 Y（打印时的高度）": "Clip width, along Y (its height when printing)",
+    "夹紧量：下臂凸起让夹口比桌板窄这么多": "Grip: the bump on the lower arm makes the opening this much narrower than the desk",
+    "凸起中心离夹臂末端": "Distance of the bump's center from the arm's end",
+    "凸起顶面长": "Length of the bump's flat top",
+    "夹口两个内角的圆角": "Radius of the opening's two inner corners",
+    "背板外侧两个角的圆角": "Radius of the back's two outer corners",
+    "上臂末端的导入倒角": "Lead-in chamfer at the end of the upper arm",
+    "线槽直径：能放的线束粗细": "Channel diameter: the cable bundle it holds",
+    "线槽壁厚": "Channel wall thickness",
+    "线槽开口宽，比线槽窄，线压进去不会自己掉出来": "Channel entry width, narrower than the channel so a cable pressed in stays in",
+    "开口两边的倒角，线好压进去": "Chamfer on the entry's edges, so cables go in easily",
+    "侧面轮廓": "Side profile",
+    "装在桌边的样子画在前视面上：U 形夹口套住厚 T 的桌板（x = 0 是桌边），下臂近末端有一个 45° 斜坡的凸起，背板外侧两个角直接在草图里倒圆 rc；背板外侧挂一个圆形线槽，开口朝上。整个形状都在这一张草图里，拉伸一次就成形，平着打印": "The clip as it sits on the desk, drawn on the front plane: a U that takes a desk T thick (x = 0 is the desk's edge), with a 45° ramped bump near the end of the lower arm and the back's two outer corners rounded rc right in the sketch; a round cable channel hangs off the back, its entry facing up. The whole shape is in this one sketch, so one extrusion makes it and it prints flat",
+    "夹子": "Clip",
+    "两侧对称拉出宽 w；平着打印时层线和轮廓平行，夹臂往外掰也不会顺着层线裂": "Extruded w wide, symmetric about y = 0; printed flat, the layers lie in the profile's plane, so the arms flex without splitting along a layer line",
+    "夹口内角圆角": "Opening inner corners",
+    "夹臂掰开时应力集中在内角，倒圆摊开它；半径小，桌边的圆角放得进去": "When the arms open the stress gathers in the inner corners; a small round spreads it and still clears a desk's rounded edge",
+    "上臂导入倒角": "Upper arm lead-in",
+    "上臂末端内侧倒角，推上桌边时先顺着斜面滑进去；下臂由凸起的斜坡导入": "Chamfer the inside of the upper arm's end, so the clip slides onto the desk; the lower arm is led in by the bump's ramp",
+    "线槽开口倒角": "Channel entry chamfers",
+    "开口两边倒角，线顺着斜面压进去；开口本身比线槽窄，线不会自己掉出来": "Chamfer both sides of the entry so a cable slides in; the entry itself is narrower than the channel, so the cable stays put",
+    "夹子 40 × 15 × 28": "Clip 40 × 15 × 28",
+    "夹在 20 厚的桌板上": "Fits a 20 mm desk",
+    "凸起处比桌板窄 1，推上去夹紧": "1 mm narrower than the desk at the bump, so it grips",
+    "夹臂厚 4": "4 mm arms",
+    "线槽 ⌀8": "An 8 mm cable channel",
+    "线槽开口 6，比线槽窄": "A 6 mm entry, narrower than the channel",
+    "平着打印不加支撑": "Prints flat without supports",
+    "0.4 喷嘴能打": "Prints with a 0.4 mm nozzle",
+    "侧面贴平台": "Side on the bed"
+  }
+}

@@ -15,8 +15,8 @@ const ABILITIES = [
     icon: <Terminal />,
     title: t("agent 来建模", "Your agent models"),
     text: t(
-      "Claude Code、Codex 等通过 MCP 调用 40 个建模、观测和核对工具。你在窗口里看每一步，拖参数，在面上给它留备注。",
-      "Claude Code, Codex and other agents call 40 tools over MCP to model, look and check. You watch every step in the window, drag parameters, and leave notes on faces.",
+      "Claude Code、Codex 等通过 MCP 调用 43 个建模、观测和核对工具。你在窗口里看每一步，拖参数，在面上给它留备注。",
+      "Claude Code, Codex and other agents call 43 tools over MCP to model, look and check. You watch every step in the window, drag parameters, and leave notes on faces.",
     ),
   },
   {

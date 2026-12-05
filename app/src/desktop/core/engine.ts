@@ -36,8 +36,11 @@ import type { DrawingData, DrawingRequest, ViewName } from "../../studio/kernel/
 import { InputError } from "../../studio/kernel/errors"
 import type { MeasureResult, MeasureSpec } from "../../studio/kernel/measure"
 import { STARTERS } from "../../studio/starters"
+import { newerFormat, treeFileText, withoutHeader } from "../../studio/format"
+import { buildPackage, folderName, ORIGIN, originText, readOrigin, readPackage, type Origin } from "./package"
+import type { TemplateSource } from "./templates"
 import { resolveParams } from "../../studio/expr"
-import { ASM_EXT, asmExtOf, besides, effectiveTree, gather, isAssembly, loadShared, shadowed, sharedNameClash, sharedText, type Shared } from "./sources"
+import { ASM_EXT, asmExtOf, besides, effectiveTree, gather, isAssembly, loadShared, shadowed, sharedNameClash, sharedText, type Shared, normalizePath } from "./sources"
 import { baseName, canBeRoot, defaultExportPath, dirName, inside, isAssemblyFile, partFileName, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, type Scan, type ScanCache } from "./project"
 import { DESKTOP_TOOLS, STUDIO_TOOLS } from "../../studio/tools"
 import { AGENT_GUIDE, COMMAND } from "./catalog"
@@ -69,9 +72,10 @@ import {
   type Snapshot,
 } from "./protocol"
 import { describeTreeChange } from "./tree-diff"
-import { ta } from "../../lib/agent-lang"
+import { agentLang, ta } from "../../lib/agent-lang"
 
 type V3 = [number, number, number]
+const PNG_DATA = "data:image/png;base64,"
 export type ExportAnyFormat = ExportFormat | "bom" | FigureFormat
 export type OpenFileResult = { ok: true; app?: string } | { ok: false; reason: string }
 /** Open an exported file in an external app (e.g. a local 3D slicer). */
@@ -91,6 +95,8 @@ type ExportInput = {
   labels?: FigureLabels
   hidden_lines?: boolean
   background?: "white" | "transparent"
+  /** A package's title (format turnery); the part or assembly's name by default. */
+  title?: string
 }
 /** One face or one edge, by selector (measure). */
 type Target = { face?: Record<string, unknown>; edge?: Record<string, unknown>; feature?: string; part?: string }
@@ -169,6 +175,10 @@ export type EngineOptions = {
   onRecent?: (paths: string[]) => void
   /** The person's home folder: never a project (nor anything above it). */
   home?: string
+  /** This Turnery's version, written into the packages it makes. */
+  version?: string
+  /** The template library (`template`); absent: there is none here. */
+  templates?: TemplateSource
 }
 
 /** A file this change rewrote besides the part's own (a component's part file, given a colour from its assembly). */
@@ -284,14 +294,17 @@ export function normalizePartPath(path: string, cwd?: string) {
   return p
 }
 
-export function parseTree(text: string): { ok: true; tree: Tree } | { ok: false; error: string } {
+/** A part or assembly file's text. `newer`: it is from a newer format, so this version must not write it. */
+export function parseTree(text: string): { ok: true; tree: Tree } | { ok: false; error: string; newer?: true } {
   let raw: unknown
   try {
     raw = JSON.parse(text)
   } catch (e) {
     return { ok: false, error: ta(`JSON 格式错误：${(e as Error).message}`, `Invalid JSON: ${(e as Error).message}`) }
   }
-  const parsed = Tree.safeParse(raw)
+  const newer = newerFormat(raw)
+  if (newer) return { ok: false, error: newer, newer: true }
+  const parsed = Tree.safeParse(withoutHeader(raw))
   if (!parsed.success) return { ok: false, error: issuesText(parsed.error.issues.slice(0, 5)) }
   return { ok: true, tree: parsed.data }
 }
@@ -569,6 +582,8 @@ export class Engine {
       if (name === "open_part") return await this.openPart(input as { path: string; create?: boolean; template?: string; context?: string }, ctx)
       if (name === "list_parts") return await this.listParts()
       if (name === "open_project") return await this.openProject(input as { path: string; create?: boolean }, ctx)
+      if (name === "template") return await this.template(input as { id?: string; into?: string }, ctx)
+      if (name === "open_package") return await this.openPackage(input as { path: string; into?: string }, ctx)
       if (name === "scan_project") return await this.rescan()
       if (name === "add_part") return await this.addPart(input as Parameters<Engine["addPart"]>[0], ctx)
       if (name === "close_part") return this.closePart(this.partKey(String(input.path)))
@@ -1313,6 +1328,90 @@ export class Engine {
     }
   }
 
+  /** `template`: the list, or one template copied into a new project and opened. */
+  private async template(input: { id?: string; into?: string }, ctx: CallContext): Promise<CommandResult> {
+    const source = this.opts.templates
+    const list = source ? await source.list() : []
+    if (!source || !list.length) return fail(ta("这里没有模板库。", "There is no template library here."))
+    const lang = agentLang()
+    if (!input.id) {
+      const lines = list.map((t) => {
+        const kind = t.kind === "assembly" ? ta("装配", "assembly") : ta("零件", "part")
+        return `- ${t.id}：${t.title[lang]}（${kind}，${ta(`${t.files} 个文件`, plural(t.files, "file"))}）— ${t.summary[lang]} ${ta("试试：", "Try: ")}${t.try[lang]}`
+      })
+      return {
+        ok: true,
+        text: `${ta(`模板（${list.length} 个）：`, `Templates (${list.length}):`)}\n${lines.join("\n")}\n${ta("用 template id=<id> into=<文件夹> 从一个模板开始。", "Start from one with template id=<id> into=<folder>.")}`,
+      }
+    }
+    const t = list.find((x) => x.id === input.id)
+    if (!t) return fail(ta(`没有模板 ${input.id}：有 ${list.map((x) => x.id).join("、")}`, `No template ${input.id}: there are ${list.map((x) => x.id).join(", ")}`))
+    const bytes = await source.read(t.packages[lang])
+    if (!bytes) return fail(ta(`读不到模板 ${t.id} 的文件`, `Can’t read template ${t.id}’s files`))
+    const into = input.into ? this.folderAt(input.into, ctx) : await this.freeFolder(this.folderAt(t.id, ctx))
+    return this.unpack(bytes, into, { title: t.title[lang], template: t.id }, ctx)
+  }
+
+  /** `open_package`: a .turnery file's model, checked, into a new project, opened. */
+  private async openPackage(input: { path: string; into?: string }, ctx: CallContext): Promise<CommandResult> {
+    const path = this.folderAt(input.path, ctx)
+    const bytes = await this.opts.files.readBytes?.(path)
+    if (!bytes) return fail(ta(`读不到 ${path}`, `Can’t read ${path}`))
+    let title: string
+    try {
+      title = (await readPackage(bytes)).manifest.title
+    } catch (e) {
+      return fail((e as Error).message)
+    }
+    const into = input.into ? this.folderAt(input.into, ctx) : await this.freeFolder(`${dirName(path)}/${folderName(title)}`)
+    return this.unpack(bytes, into, { title }, ctx)
+  }
+
+  /** A path the caller gave, made absolute against its folder. */
+  private folderAt(given: string, ctx: CallContext) {
+    const p = given.trim().replace(/\\/g, "/").replace(/\/+$/, "")
+    const abs = /^([A-Za-z]:)?\//.test(p) ? p : ctx.cwd ? `${ctx.cwd.replace(/[\\/]+$/, "")}/${p}` : null
+    if (!abs) throw new InputError(ta(`${given} 要写成绝对路径`, `Write ${given} as an absolute path`))
+    return normalizePath(abs)
+  }
+
+  /** `dir`, or `dir 2`, `dir 3`… : the first that doesn't exist or is empty. */
+  private async freeFolder(dir: string) {
+    for (let i = 1; i < 100; i++) {
+      const d = i === 1 ? dir : `${dir} ${i}`
+      if (!(await this.opts.files.list?.(d))?.some((e) => !e.name.startsWith("."))) return d
+    }
+    return `${dir} ${Date.now()}`
+  }
+
+  /**
+   * A package's files into the folder `into` (empty or new), with where they came from, then that folder
+   * opened as the project and the package's entry opened in it. Nothing is written unless the whole
+   * package checks out.
+   */
+  private async unpack(bytes: Uint8Array, into: string, origin: Origin, ctx: CallContext): Promise<CommandResult> {
+    const files = this.opts.files
+    if (!files.list) return fail(ta("这里不能新建项目文件夹", "Project folders can’t be made here"))
+    let opened: Awaited<ReturnType<typeof readPackage>>
+    try {
+      opened = await readPackage(bytes)
+    } catch (e) {
+      return fail((e as Error).message)
+    }
+    const root = files.canonical?.(into) ?? into
+    if (!canBeRoot(root, this.opts.home)) return fail(ta(`${root} 不能做项目文件夹（不能是主目录或更上层）`, `${root} can’t be a project folder (it can’t be the home folder or above it)`))
+    if ((await files.list(root))?.some((e) => !e.name.startsWith(".")))
+      return fail(ta(`${root} 里已经有文件了：换一个空文件夹（into）`, `${root} already has files in it: choose an empty folder (into)`))
+    const dec = new TextDecoder()
+    for (const f of opened.files) await files.write(`${root}/${f.path}`, /\.json$/i.test(f.path) ? dec.decode(f.data) : f.data)
+    await files.write(`${root}/${ORIGIN}`, originText(origin))
+    const project = await this.openProject({ path: root }, ctx)
+    if (!project.ok) return project
+    const entry = await this.openPart({ path: `${root}/${opened.manifest.entry}` }, ctx)
+    const head = ta(`已把「${origin.title}」放进新项目 ${root}（${opened.files.length} 个文件）。`, `Put “${origin.title}” into a new project, ${root} (${plural(opened.files.length, "file")}).`)
+    return { ...entry, text: `${head}\n${entry.text}` }
+  }
+
   /**
    * The window's 「+ 零件」 on an assembly: `name` makes parts/<name>.turnery.json (using the assembly's
    * parameter file) and opens it inside the assembly; `file` puts an existing part, assembly or STEP in.
@@ -1560,7 +1659,7 @@ export class Engine {
   private async save(doc: Doc, actor: CallContext["actor"]) {
     const disk = await this.opts.files.read(doc.path)
     if (disk !== null && doc.written !== null && disk !== doc.written) return false
-    const text = `${JSON.stringify(doc.tree, null, 2)}\n`
+    const text = treeFileText(doc.tree)
     doc.written = text
     // An assembly watching this part file sees the change as made by `actor`, not by "the file".
     this.wrote.set(doc.path, { text, actor })
@@ -1850,7 +1949,7 @@ export class Engine {
           const parsed = parseTree(text)
           if (!parsed.ok) throw new InputError(ta(`${e.file} 不是合法的特征树：${parsed.error}`, `${e.file} is not a valid feature tree: ${parsed.error}`))
           const next = setPartLook(parsed.tree, e.parts ? [...e.parts] : undefined, change)
-          return next === parsed.tree ? null : `${JSON.stringify(next, null, 2)}\n`
+          return next === parsed.tree ? null : treeFileText(next)
         },
         ctx,
         summary,
@@ -2423,11 +2522,11 @@ export class Engine {
     const ext = rawPath?.split(".").pop()?.toLowerCase()
     const inferred = ext === "stp" ? "step" : ext === "md" ? "bom" : ext
     const format = input.format ?? (rawPath ? inferred : input.open ? "3mf" : undefined)
-    if (format !== "step" && format !== "stl" && format !== "3mf" && format !== "py" && format !== "json" && format !== "bom" && format !== "png" && format !== "svg")
+    if (format !== "step" && format !== "stl" && format !== "3mf" && format !== "py" && format !== "json" && format !== "bom" && format !== "png" && format !== "svg" && format !== "turnery")
       return fail(
         ta(
-          "不知道导出成什么：写 format（step / stl / 3mf / py / json / bom / png / svg），或者给 path 带上对应扩展名。",
-          "Unknown export format: pass format (step / stl / 3mf / py / json / bom / png / svg), or give path with a matching extension.",
+          "不知道导出成什么：写 format（step / stl / 3mf / py / json / bom / png / svg / turnery），或者给 path 带上对应扩展名。",
+          "Unknown export format: pass format (step / stl / 3mf / py / json / bom / png / svg / turnery), or give path with a matching extension.",
         ),
       )
     let path = rawPath
@@ -2436,11 +2535,12 @@ export class Engine {
         : rawPath
       : defaultExportPath(doc.path, doc.name, format, this.project?.root)
     if (format === "png" || format === "svg") return this.exportFigure(doc, input, path, format)
+    if (format === "turnery") return this.exportPackage(doc, input, path)
     let data: string | Uint8Array | null
     if (format === "py") {
       if (isAssembly(doc.path)) return fail(ta("装配不能导出成 build123d 代码：请分别打开每个零件导出", "An assembly can’t be exported as build123d code: open each part and export it on its own"))
       data = toBuild123d(this.effective(doc, doc.tree), { title: doc.name })
-    } else if (format === "json") data = `${JSON.stringify(doc.tree, null, 2)}\n`
+    } else if (format === "json") data = treeFileText(doc.tree)
     else if (format === "bom") {
       const report = await this.ensureKernel(doc)
       data = bomText(doc, report, new Map(((await this.opts.kernel.looks?.()) ?? []).map((l) => [l.name, l.look])))
@@ -2462,6 +2562,45 @@ export class Engine {
       text: ta(
         `已导出 ${format.toUpperCase()} 到 ${path}（${kb} KB）${failed ? `。注意：有 ${failed} 个特征失败，导出的是最后一个成功的步骤` : ""}${opened}`,
         `Exported ${format.toUpperCase()} to ${path} (${kb} KB)${failed ? `. Note: ${plural(failed, "feature")} failed; the export is the last step that succeeded` : ""}${opened}`,
+      ),
+    }
+  }
+
+  /**
+   * A .turnery package (package.ts) of the part or assembly and everything it reads, with a picture
+   * when the window can draw one, and where the project came from when it says.
+   */
+  private async exportPackage(doc: Doc, input: ExportInput, path: string): Promise<CommandResult> {
+    let preview: Uint8Array | null = null
+    const screen = this.opts.screen?.()
+    if (screen) {
+      try {
+        await this.ensureKernel(doc)
+        const display = await this.opts.kernel.display()
+        if (display.mesh) {
+          const [image] = await screen.look({ display, views: [], pins: [], figure: { dir: VIEW_DIR.iso, projection: "perspective", style: "shaded", explode: 0, hide: [], background: "white", looks: true } })
+          if (image?.startsWith(PNG_DATA)) preview = Uint8Array.from(atob(image.slice(PNG_DATA.length)), (c) => c.charCodeAt(0))
+        }
+      } catch {
+        // No picture then: the package is the model, the picture only shows it.
+      }
+    }
+    const from = this.project ? await readOrigin(this.opts.files, this.project.root) : null
+    let made: Awaited<ReturnType<typeof buildPackage>>
+    try {
+      made = await buildPackage(this.opts.files, doc.path, { title: input.title ?? doc.name, madeWith: this.opts.version, preview, from })
+    } catch (e) {
+      return fail((e as Error).message)
+    }
+    await this.opts.files.write(path, made.bytes)
+    const kb = (made.bytes.byteLength / 1024).toFixed(1)
+    const n = made.manifest.files.length
+    return {
+      ok: true,
+      path,
+      text: ta(
+        `已打成分享包 ${path}（${n} 个文件，${kb} KB${preview ? "，带预览图" : ""}）。用 Turnery 打开它会得到一个有这些文件的新项目；窗口里的备注没有放进去。`,
+        `Packed ${path} (${plural(n, "file")}, ${kb} KB${preview ? ", with a preview picture" : ""}). Opening it in Turnery makes a new project with these files; notes left in the window are not included.`,
       ),
     }
   }

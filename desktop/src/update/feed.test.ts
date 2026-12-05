@@ -1,10 +1,12 @@
 // node --test src/update/   (Node 22.18+ runs the TypeScript directly)
 import assert from "node:assert/strict"
+import { generateKeyPairSync } from "node:crypto"
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { after, describe, it } from "node:test"
 import { buildFeed, feedName, feedUrl, feedVersion, signatureKind, teamSigned, worthDelta, type FeedUpdate } from "./feed.ts"
+import { requiredMinimum, signMinimum } from "./manifest.ts"
 import { treeDiff, treeMap } from "./tree.ts"
 
 const sha = (c: string) => c.repeat(64)
@@ -71,6 +73,21 @@ describe("feed", () => {
     feed.releases[0].updateTo.delta = { from_version: "build 412", url: "https://example.invalid/d", sha256: "x", size: "big" }
     delete feed.releases[0].updateTo.pub_date
     assert.equal(feedVersion(feed), "0.15.1")
+  })
+
+  it("carries a release's minimum beside what Squirrel reads, which stays as it was", () => {
+    const keys = generateKeyPairSync("ed25519")
+    const priv = keys.privateKey.export({ type: "pkcs8", format: "pem" }).toString()
+    const pub = keys.publicKey.export({ type: "spki", format: "pem" }).toString()
+    const minimum = { version: "0.15.1", signature: signMinimum("0.15.1", priv), why: { zh: "修了一个安全问题", en: "Fixes a security hole" } }
+    const plain = buildFeed(update({ delta }))
+    const feed = JSON.parse(JSON.stringify(buildFeed(update({ delta }), minimum)))
+    assert.deepEqual(feed.releases, JSON.parse(JSON.stringify(plain.releases)))
+    assert.equal(feed.currentRelease, plain.currentRelease)
+    assert.equal(feedVersion(feed), "0.15.1")
+    assert.deepEqual(requiredMinimum(feed, pub, "0.15.0"), { minimum: "0.15.1", why: minimum.why })
+    assert.equal(requiredMinimum(feed, pub, "0.15.1"), null)
+    assert.equal("minimum" in buildFeed(update(), null), false)
   })
 
   it("lives in the latest release, one per platform, unless TURNERY_FEED_URL says otherwise", () => {

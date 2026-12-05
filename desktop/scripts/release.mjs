@@ -21,6 +21,11 @@
 // the manifest isn't written. The manifest is checked against the public key built into the
 // app before it's written, so a wrong key fails here and not on every installed copy.
 //
+// desktop/update-policy.json: a `minimum` above 0.0.0 makes every copy older than it update before it is
+// used again (desktop/README.md, "Forced updates"). It must not be above this version. With the update
+// key it goes, signed (manifest.ts `minimumFor`), into turnery-update.json and every feed; without a key
+// it is left out, with a warning.
+//
 // --notes <file>: this version's release notes (scripts/release-notes.mjs notes, as in CI), put in the
 // manifest's and the feeds' `notes`. The signatures don't cover them (manifest.ts `statement`), so they
 // change nothing an installed copy checks.
@@ -45,7 +50,7 @@ import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { buildFeed, feedName, older, teamSigned, worthDelta } from "../src/update/feed.ts"
-import { assetFor, parseManifest, signAsset } from "../src/update/manifest.ts"
+import { assetFor, compareVersions, minimumFor, parseManifest, parsePolicy, requiredMinimum, signAsset } from "../src/update/manifest.ts"
 import { UPDATE_PUBLIC_KEY } from "../src/update/public-key.ts"
 import { planSigning } from "../src/update/signing.ts"
 import { checkPair, createDelta } from "./binary-delta.mjs"
@@ -69,6 +74,16 @@ const deltaFrom = arg("--delta-from")
 if (keepSignature && !key) throw new Error("--keep-signature 要带更新密钥（--key 或 TURNERY_UPDATE_KEY）：zip 换了，turnery-update.json 也得重新签，不然 ad hoc 的老版本更新时对不上")
 if (keepSignature && allowAdhoc) console.warn("--keep-signature 优先于 --allow-adhoc：保留已有团队签名，不重签也不公证")
 const pubDate = new Date().toISOString()
+
+// The forced update, checked before anything is built: a minimum above this version stops the release.
+const policy = parsePolicy(JSON.parse(readFileSync(path.join(root, "update-policy.json"), "utf8")))
+const minimum = minimumFor(policy, version, key)
+// Checked against the built-in key now, so a wrong key fails here and not on every installed copy.
+if (minimum && requiredMinimum({ minimum }, UPDATE_PUBLIC_KEY, "0.0.0")?.minimum !== minimum.version) throw new Error("update-policy.json 的 minimum 签名没通过内置公钥的验证：更新密钥不对")
+if (compareVersions(policy.minimum, "0.0.0") > 0) {
+  if (minimum) console.log(`update-policy.json: copies before ${minimum.version} must update (signed, in turnery-update.json and the feeds)`)
+  else console.warn(`update-policy.json asks copies before ${policy.minimum} to update, but there is no update key: minimum left out`)
+}
 
 // Decide before clearing release/upload/: a refusal must leave the previous run's files alone.
 const plan = planSigning({ env: process.env, keepSignature, allowAdhoc })
@@ -153,7 +168,7 @@ for (const { arch, dir } of builds) {
       rmSync(file, { force: true })
     }
   }
-  const feed = buildFeed({ version, name: `Turnery ${version}`, ...(notes ? { notes } : {}), pub_date: pubDate, url, ...asset, ...(delta ? { delta } : {}) })
+  const feed = buildFeed({ version, name: `Turnery ${version}`, ...(notes ? { notes } : {}), pub_date: pubDate, url, ...asset, ...(delta ? { delta } : {}) }, minimum)
   writeFileSync(path.join(out, feedName(platform)), `${JSON.stringify(feed, null, 2)}\n`)
   console.log(`${feedName(platform)}: ${version}${delta ? `, delta from ${delta.from_version} (${delta.size} bytes)` : ", full zip only"}`)
 }
@@ -161,8 +176,8 @@ for (const { arch, dir } of builds) {
 if (key) {
   const manifest = parseManifest({ version, pub_date: pubDate, ...(notes ? { notes } : {}), platforms })
   for (const platform of Object.keys(platforms)) assetFor(manifest, platform, UPDATE_PUBLIC_KEY)
-  writeFileSync(path.join(out, "turnery-update.json"), `${JSON.stringify(manifest, null, 2)}\n`)
-  console.log(`turnery-update.json: ${version} for ${Object.keys(platforms).join(", ")}${notes ? ", with notes" : ""}, signed and checked against the built-in key`)
+  writeFileSync(path.join(out, "turnery-update.json"), `${JSON.stringify({ ...manifest, ...(minimum ? { minimum } : {}) }, null, 2)}\n`)
+  console.log(`turnery-update.json: ${version} for ${Object.keys(platforms).join(", ")}${notes ? ", with notes" : ""}${minimum ? `, minimum ${minimum.version}` : ""}, signed and checked against the built-in key`)
 } else {
   console.log("no update key: no turnery-update.json")
 }

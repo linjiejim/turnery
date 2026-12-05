@@ -30,6 +30,8 @@ const unavailable: TurneryBridge = {
   openProjectAt: missing,
   recentProjects: () => Promise.resolve([]),
   openExample: missing,
+  templates: () => Promise.resolve([]),
+  openTemplate: missing,
   models: () => Promise.resolve({ current: null, presets: [], keysEncrypted: false }),
   saveModel: missing,
   assistantSend: missing,

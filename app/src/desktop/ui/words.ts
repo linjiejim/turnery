@@ -17,6 +17,8 @@ const COMMAND_LABELS: Record<string, string> = {
   guide: t("读说明", "Read the guide"),
   open_part: t("打开零件", "Open part"),
   open_project: t("打开项目", "Open project"),
+  open_package: t("打开分享包", "Open package"),
+  template: t("从模板开始", "Start from a template"),
   list_parts: t("看零件列表", "List parts"),
   get_state: t("读模型状态", "Read model state"),
   set_params: t("改参数", "Change parameters"),

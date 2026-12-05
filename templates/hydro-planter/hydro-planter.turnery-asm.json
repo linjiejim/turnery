@@ -1,0 +1,363 @@
+{
+  "uses": "hydro-planter.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "reservoir",
+      "name": "储水箱",
+      "intent": "储水箱是装配的基准，直接按装配坐标建（底面中心在原点）",
+      "op": "component",
+      "file": "parts/reservoir.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "lid",
+      "name": "盖板",
+      "intent": "盖板底面贴在储水箱的支撑台上，顶面正好和箱口平齐",
+      "op": "component",
+      "file": "parts/lid.turnery.json",
+      "mates": [
+        {
+          "type": "contact",
+          "face": {
+            "normal": "-Z"
+          },
+          "to": {
+            "part": "储水箱",
+            "face": {
+              "normal": "+Z",
+              "at": {
+                "axis": "Z",
+                "value": "H-lid_t"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "pots",
+      "name": "定植篮",
+      "intent": "一个定植篮文件，同轴放进盖板的每个定植孔（一条贴合放三个），篮口高出盖板 pot_rise，45° 座圈正好坐在孔口倒角里",
+      "op": "component",
+      "file": "parts/net-pot.turnery.json",
+      "mates": [
+        {
+          "type": "coaxial",
+          "face": {
+            "kind": "cone",
+            "radius": "pot_d/2-pot_seat"
+          },
+          "to": {
+            "part": "盖板",
+            "face": {
+              "kind": "cylinder",
+              "radius": "pot_d/2-pot_seat+fit"
+            }
+          }
+        },
+        {
+          "type": "flush",
+          "face": {
+            "normal": "+Z",
+            "extreme": "+Z"
+          },
+          "to": {
+            "part": "盖板",
+            "face": {
+              "normal": "+Z",
+              "extreme": "+Z"
+            }
+          },
+          "offset": "pot_rise"
+        }
+      ]
+    },
+    {
+      "id": "cap",
+      "name": "注水盖",
+      "intent": "盖子的塞柱同轴插进注水孔，圆盘压在盖板顶面上",
+      "op": "component",
+      "file": "parts/fill-cap.turnery.json",
+      "mates": [
+        {
+          "type": "coaxial",
+          "face": {
+            "kind": "cylinder",
+            "radius": "fill_d/2-fit"
+          },
+          "to": {
+            "part": "盖板",
+            "face": {
+              "kind": "cylinder",
+              "radius": "fill_d/2"
+            }
+          }
+        },
+        {
+          "type": "contact",
+          "face": {
+            "normal": "-Z",
+            "at": {
+              "axis": "Z",
+              "value": 0
+            }
+          },
+          "to": {
+            "part": "盖板",
+            "face": {
+              "normal": "+Z",
+              "extreme": "+Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "insert",
+      "name": "视窗片",
+      "intent": "透明视窗片按共享的视窗参数在装配坐标里建，视窗挪位置它跟着走",
+      "op": "component",
+      "file": "parts/window-insert.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "lid_on_ledge",
+      "said": "盖板落在箱口内的支撑台上",
+      "kind": "gap",
+      "a": {
+        "part": "盖板"
+      },
+      "b": {
+        "part": "储水箱"
+      },
+      "max": 0
+    },
+    {
+      "id": "pot1_seated",
+      "said": "三个定植篮放进盖板的三个孔，垂进水里",
+      "kind": "gap",
+      "a": {
+        "part": "定植篮#1"
+      },
+      "b": {
+        "part": "盖板"
+      },
+      "max": 0
+    },
+    {
+      "id": "pot2_seated",
+      "said": "三个定植篮放进盖板的三个孔，垂进水里",
+      "kind": "gap",
+      "a": {
+        "part": "定植篮#2"
+      },
+      "b": {
+        "part": "盖板"
+      },
+      "max": 0
+    },
+    {
+      "id": "pot3_seated",
+      "said": "三个定植篮放进盖板的三个孔，垂进水里",
+      "kind": "gap",
+      "a": {
+        "part": "定植篮#3"
+      },
+      "b": {
+        "part": "盖板"
+      },
+      "max": 0
+    },
+    {
+      "id": "cap_seated",
+      "said": "盖板上一个带盖的小注水孔",
+      "kind": "gap",
+      "a": {
+        "part": "注水盖"
+      },
+      "b": {
+        "part": "盖板"
+      },
+      "max": 0
+    },
+    {
+      "id": "insert_seated",
+      "said": "正面一条窄的水位视窗，装透明视窗片",
+      "kind": "gap",
+      "a": {
+        "part": "视窗片"
+      },
+      "b": {
+        "part": "储水箱"
+      },
+      "max": 0
+    },
+    {
+      "id": "seam_lid",
+      "said": "检查零件之间的配合",
+      "kind": "seam",
+      "parts": [
+        "储水箱",
+        "盖板"
+      ],
+      "min_clearance": 0.15
+    },
+    {
+      "id": "seam_insert",
+      "said": "检查零件之间的配合",
+      "kind": "seam",
+      "parts": [
+        "储水箱",
+        "视窗片"
+      ],
+      "min_clearance": 0.15
+    },
+    {
+      "id": "seam_cap",
+      "said": "检查零件之间的配合",
+      "kind": "seam",
+      "parts": [
+        "盖板",
+        "注水盖"
+      ],
+      "min_clearance": 0.15
+    },
+    {
+      "id": "no_clash_lid",
+      "said": "检查零件之间的配合",
+      "kind": "interference",
+      "ref": "盖板"
+    },
+    {
+      "id": "no_clash_res",
+      "said": "检查零件之间的配合",
+      "kind": "interference",
+      "ref": "储水箱"
+    },
+    {
+      "id": "seam_pot",
+      "said": "检查零件之间的配合（篮子靠自重坐在 45° 座圈上，座圈锥面零间隙就是承力的接触面）",
+      "kind": "seam",
+      "parts": [
+        "盖板",
+        "定植篮#2"
+      ],
+      "min_clearance": 0
+    },
+    {
+      "id": "pot_side_fit",
+      "said": "检查零件之间的配合",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "kind": "cone",
+          "radius": "pot_d/2-pot_seat",
+          "near": [
+            "pot_x0",
+            0,
+            "H"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "pot_d/2-pot_seat+fit",
+          "near": [
+            "pot_x0",
+            0,
+            "H"
+          ]
+        }
+      },
+      "min": 0.15
+    },
+    {
+      "id": "oh_reservoir",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "+Z",
+      "part": "储水箱"
+    },
+    {
+      "id": "oh_lid",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "+Z",
+      "part": "盖板"
+    },
+    {
+      "id": "oh_pot",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "+Z",
+      "part": "定植篮#1"
+    },
+    {
+      "id": "oh_cap",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "-Z",
+      "part": "注水盖"
+    },
+    {
+      "id": "oh_insert",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "-Y",
+      "part": "视窗片"
+    },
+    {
+      "id": "min_wall",
+      "said": "每个零件都能用 0.4 喷嘴打印",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed_reservoir",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z",
+      "part": "储水箱"
+    },
+    {
+      "id": "bed_lid",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z",
+      "part": "盖板"
+    },
+    {
+      "id": "bed_pot",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z",
+      "part": "定植篮#1"
+    },
+    {
+      "id": "bed_cap",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "-Z",
+      "part": "注水盖"
+    },
+    {
+      "id": "bed_insert",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "-Y",
+      "part": "视窗片"
+    }
+  ]
+}

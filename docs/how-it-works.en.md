@@ -64,7 +64,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
                                               your project folder: part.turnery.json, part.notes.json
 ```
 
-- A folder is a project. Parts are `*.turnery.json`, assemblies are `*.turnery-asm.json`, shared parameters are `*.params.json`, and the notes you leave in the window are `*.notes.json`.
+- A folder is a project. Parts are `*.turnery.json`, assemblies are `*.turnery-asm.json`, shared parameters are `*.params.json`, and the notes you leave in the window are `*.notes.json`. To hand a model to someone, pack it as a `.turnery` package: the model and the files it uses, without the notes. A file that uses something only a newer version has says which version it needs, and an older one neither opens nor changes it ([`docs/dev/file-format.en.md`](dev/file-format.en.md)).
 - Edits can come from the agent, from you in the window, or from a text editor or git. All of them land in one history with undo. When you change something, the agent's next result starts with what you changed, so it does not put your edit back.
 - The same engine runs without a window: `turnery check part.turnery.json --no-app` works in CI.
 
@@ -81,12 +81,12 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 | Group | Tools |
 | --- | --- |
-| Parts and assemblies | `open_project` `open_part` `list_parts` `get_state` `share_params` `guide` |
+| Parts and assemblies | `open_project` `open_part` `list_parts` `get_state` `share_params` `guide` · `template` (start from a ready-made template) · `open_package` (open a `.turnery` package) |
 | Modeling | `set_params` `sketch` `extrude` `revolve` `sweep` `loft` `fillet` `chamfer` `shell` `draft` `hole` `thread` `rib` `split` `mirror` `linear_pattern` `circular_pattern` |
 | Bought-in and standard parts | `import` (STEP files as reference bodies) · `component` (parts, sub-assemblies, STEP files, ISO screws, nuts, washers and heat-set inserts, placed with mates) |
 | Editing the tree | `edit_feature` `delete_feature` `move_feature` `set_tree` `undo` `redo` |
 | Seeing | `look` (views, sections, close-ups, with a scale) · `inspect` · `measure` · `set_appearance` (color and finish) |
-| Checking and delivering | `check` · `export` (STEP, STL, 3MF, build123d Python, JSON, bill of materials, PNG pictures and SVG line drawings) |
+| Checking and delivering | `check` · `export` (STEP, STL, 3MF, build123d Python, JSON, bill of materials, PNG pictures and SVG line drawings, a `.turnery` package) |
 | Working with you | `get_notes` `resolve_note` `request_pick` `show` |
 
 The same commands work from a terminal: `turnery check`, `turnery export`, `turnery look`, and `turnery ask "make the walls 3 mm and check again" --part box` to put the built-in assistant to work.

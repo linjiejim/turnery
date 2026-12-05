@@ -20,7 +20,7 @@ import { EMPTY_TREE, type Tree } from "@/studio/dsl"
 import { forgetChat } from "@/studio/forget-chat"
 import { readTreeFile } from "@/studio/import"
 import { PANEL_DEFAULT, PANEL_MIN, usePanelWidth } from "@/studio/ui/panel-width"
-import { AddFileMenu, NameDialog, NewProjectDialog, PickFileDialog, ProjectMenu, type ProjectActions } from "@/studio/ui/project-ui"
+import { AddFileMenu, NameDialog, NewProjectDialog, PickFileDialog, ProjectMenu, TemplateDialog, type ProjectActions } from "@/studio/ui/project-ui"
 import { CodePanel, ParamsPanel } from "@/studio/ui/side-panels"
 import type { Hover } from "@/studio/scene"
 import { STARTERS } from "@/studio/starters"
@@ -37,7 +37,7 @@ import { cleanName, type NewKind, type WebHost, type WebProject } from "@/studio
 import { t } from "@/lib/i18n"
 
 /** Files the page takes in: feature trees, assemblies, shared parameters, STEP models, project archives. */
-const IMPORTABLE = ".json,.step,.stp,.zip,application/json,application/zip"
+const IMPORTABLE = ".json,.step,.stp,.zip,.turnery,application/json,application/zip"
 
 const errorText = (e: unknown) => String((e as Error)?.message ?? e)
 
@@ -109,6 +109,7 @@ function Workbench({ host }: { host: WebHost }) {
   const [naming, setNaming] = React.useState<{ kind: NewKind; name: string } | null>(null)
   const [renamingProject, setRenamingProject] = React.useState(false)
   const [newProject, setNewProject] = React.useState(false)
+  const [templating, setTemplating] = React.useState(false)
   const [deleting, setDeleting] = React.useState(false)
   const fileInput = React.useRef<HTMLInputElement>(null)
 
@@ -132,6 +133,7 @@ function Workbench({ host }: { host: WebHost }) {
     newFile,
     importFiles: () => fileInput.current?.click(),
     newProject: () => setNewProject(true),
+    fromTemplate: () => setTemplating(true),
     renameProject: () => setRenamingProject(true),
     exportProject: () => void run(() => host.exportProject()),
     deleteProject: () => setDeleting(true),
@@ -191,6 +193,19 @@ function Workbench({ host }: { host: WebHost }) {
     window.history.replaceState(null, "", url)
     if (starter) void run(() => openModel(starter.tree, modelName(starter.title), false))
   }, [booted, openModel, run])
+
+  // /studio?template=<id> (the templates page): that template as a new project.
+  const templateTaken = React.useRef(false)
+  React.useEffect(() => {
+    if (!booted || templateTaken.current) return
+    const url = new URL(window.location.href)
+    const id = url.searchParams.get("template")
+    if (id === null) return
+    templateTaken.current = true
+    url.searchParams.delete("template")
+    window.history.replaceState(null, "", url)
+    void run(() => host.openTemplate(id))
+  }, [booted, host, run])
 
   // A practice from a lesson (/studio?practice=<id>): its own part, its checks pinned while that part is open.
   const [arriving] = React.useState(() => new URL(window.location.href).searchParams.get("practice"))
@@ -273,7 +288,7 @@ function Workbench({ host }: { host: WebHost }) {
     }
   }
 
-  const exportAs = (format: "step" | "stl" | "3mf" | "py" | "json" | "bom") => void run(() => host.exportCurrent(format))
+  const exportAs = (format: "step" | "stl" | "3mf" | "py" | "json" | "bom" | "turnery") => void run(() => host.exportCurrent(format))
 
   // ------------------------------------------------------------- the structure
 
@@ -383,6 +398,7 @@ function Workbench({ host }: { host: WebHost }) {
               {!assembly && <DropdownMenuItem onSelect={() => exportAs("py")}>{t("导出 build123d 代码", "Export build123d code")}</DropdownMenuItem>}
               <DropdownMenuItem onSelect={() => exportAs("json")}>{assembly ? t("导出装配文件（JSON）", "Export assembly file (JSON)") : t("导出特征树（JSON）", "Export feature tree (JSON)")}</DropdownMenuItem>
               <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => exportAs("turnery")}>{t("导出分享包（.turnery）", "Export package (.turnery)")}</DropdownMenuItem>
               <DropdownMenuItem onSelect={actions.exportProject}>{t("导出整个项目（.zip）", "Export whole project (.zip)")}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -655,6 +671,13 @@ function Workbench({ host }: { host: WebHost }) {
           if (!root) return null
           await host.renameProject(root, name)
           return null
+        }}
+      />
+      <TemplateDialog
+        open={templating}
+        onOpenChange={setTemplating}
+        onPick={async (id) => {
+          await host.openTemplate(id)
         }}
       />
       <NewProjectDialog

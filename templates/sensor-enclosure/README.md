@@ -45,10 +45,10 @@ The checks are stored in the file and re-measured by the kernel on every rebuild
 
 ## Try it
 
-Open the file in Turnery (“File → Open…” (文件 → 打开…), or `turnery open examples/sensor-enclosure/enclosure.turnery.json`), then:
+Open the file in Turnery (“File → Open…” (文件 → 打开…), or `turnery open templates/sensor-enclosure/enclosure.turnery.json`), then:
 
 - Drag `t` from 2 to 3 in the parameter panel. The cavity, posts and holes follow; the `wall` check turns red because the request said 2.
 - Change `H` to 40. The posts were built "until next", so they grow with the box.
 - Click the front wall, leave a note such as "make the USB-C opening a Micro-USB one, 8 wide and 3 high", and tell your agent to read the notes.
-- Re-check without a window: `turnery check examples/sensor-enclosure/enclosure.turnery.json --no-app`
-- Export: `turnery export examples/sensor-enclosure/enclosure.turnery.json out/enclosure.step` (or `.stl`, which gives one file per part in a zip).
+- Re-check without a window: `turnery check templates/sensor-enclosure/enclosure.turnery.json --no-app`
+- Export: `turnery export templates/sensor-enclosure/enclosure.turnery.json out/enclosure.step` (or `.stl`, which gives one file per part in a zip).

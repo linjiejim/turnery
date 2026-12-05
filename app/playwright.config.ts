@@ -45,7 +45,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `${ci ? "" : "npx vite build && "}npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,
+      command: `${ci ? "" : "npx tsx scripts/templates.ts public/templates && npx vite build && "}npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,
       url: `http://127.0.0.1:${port}`,
       reuseExistingServer: false,
       timeout: 180_000,

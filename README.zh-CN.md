@@ -31,7 +31,7 @@ agent 来建，内核来核对，你来定方向。
    ```
 
    Codex：先 `codex plugin marketplace add linjiejim/turnery`，再 `codex plugin add turnery@turnery`。WorkBuddy：在「插件」页点 **+** 添加插件市场 `linjiejim/turnery`，再安装 `turnery`。其他 MCP 客户端：窗口右上角「接入 Agent」会给出命令。
-3. 说要建什么，以「用 turnery……」开头。比如：*做一个传感器外壳，80×50×28，壁厚 2 mm，分成底壳和上盖，四颗 M3 螺丝固定，前面开一个 USB-C 口。做完核对一下尺寸。* 完整的需求和建出来的结果见 [`examples/sensor-enclosure`](examples/sensor-enclosure)。
+3. 说要建什么，以「用 turnery……」开头。比如：*做一个传感器外壳，80×50×28，壁厚 2 mm，分成底壳和上盖，四颗 M3 螺丝固定，前面开一个 USB-C 口。做完核对一下尺寸。* 完整的需求和建出来的结果见 [`templates/sensor-enclosure`](templates/sensor-enclosure)。也可以从[模板](https://turnery.linjiejim.com/templates)开始：说「用 turnery 从旋钮模板开始……」。
 
 接 Claude Code 或 Codex 时，Turnery 不调用任何模型，也不需要 API key。没有 agent 也能用：窗口里的「对话」用你自己选的模型和 key（DeepSeek、Kimi、通义、本机的 Ollama 等）跑同一套工具。
 

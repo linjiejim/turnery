@@ -1,0 +1,512 @@
+{
+  "params": {
+    "a": 80,
+    "b": 100,
+    "w": 30,
+    "t": 5,
+    "ri": 4,
+    "g": 5,
+    "gl": 40,
+    "hd": 4.5,
+    "cd": 9.2,
+    "wz": 15,
+    "wp": 30,
+    "sx": 40,
+    "sp": 40
+  },
+  "paramNotes": {
+    "a": "竖边长：贴墙那条边，沿 Z",
+    "b": "横边长：托住层板那条边，沿 X",
+    "w": "宽，沿 Y",
+    "t": "两条边的板厚",
+    "ri": "内角圆角半径；外角是 ri + t，转角处一样厚",
+    "g": "加强筋厚，和 +Y 侧面平齐（打印时贴着平台）",
+    "gl": "加强筋两条直角边长，从内角量",
+    "hd": "螺钉过孔直径（M4 木螺钉）",
+    "cd": "沉头锥口直径（90°，M4 平头）",
+    "wz": "竖边第一个孔离下端",
+    "wp": "竖边两孔间距",
+    "sx": "横边第一个孔离墙面",
+    "sp": "横边两孔间距"
+  },
+  "features": [
+    {
+      "id": "sk_profile",
+      "name": "L 形轮廓",
+      "intent": "装在墙上的样子画在前视面上：竖边贴墙（x = 0 是墙面），横边在上面托层板；两条边的长度和板厚都是参数",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "t",
+              0
+            ],
+            [
+              "t",
+              "a-t"
+            ],
+            [
+              "b",
+              "a-t"
+            ],
+            [
+              "b",
+              "a"
+            ],
+            [
+              0,
+              "a"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "L 形板",
+      "intent": "两侧对称拉出宽 w，宽度中线在 y = 0，孔都打在中线上",
+      "op": "extrude",
+      "sketch": "sk_profile",
+      "distance": "w",
+      "direction": "both"
+    },
+    {
+      "id": "fil_in",
+      "name": "内角圆角",
+      "intent": "受力时应力集中在内角，倒圆把它摊开；侧着打印时这是一面竖墙，不用支撑",
+      "op": "fillet",
+      "edges": {
+        "parallel": "Y",
+        "near": [
+          "t",
+          0,
+          "a-t"
+        ],
+        "expect": 1
+      },
+      "r": "ri"
+    },
+    {
+      "id": "fil_out",
+      "name": "外角圆角",
+      "intent": "外角半径取 ri + t，和内角同心，转角处和两条边一样厚",
+      "op": "fillet",
+      "edges": {
+        "parallel": "Y",
+        "near": [
+          0,
+          0,
+          "a"
+        ],
+        "expect": 1
+      },
+      "r": "ri+t"
+    },
+    {
+      "id": "sk_rib",
+      "name": "加强筋轮廓",
+      "intent": "内角里的直角三角形，两条直角边沿竖边和横边各量 gl；画在 +Y 侧面（y = w/2）上",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "w/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "t",
+              "a-t-gl"
+            ],
+            [
+              "t",
+              "a-t"
+            ],
+            [
+              "t+gl",
+              "a-t"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rib",
+      "name": "加强筋",
+      "intent": "三角筋撑住两条边，层板上的重量不会把直角掰开。从 +Y 侧面往里长 g 厚，和侧面平齐：侧着打印时整片筋落在平台上，不用支撑（筋工具要求筋在实体中间，所以用拉伸）",
+      "op": "extrude",
+      "sketch": "sk_rib",
+      "distance": "g"
+    },
+    {
+      "id": "wall_holes",
+      "name": "竖边沉头孔",
+      "intent": "两个 M4 木螺钉孔，锥口开在竖边内侧，螺钉头沉进去不顶层板；孔距、离下端的高度都是参数",
+      "op": "hole",
+      "on": {
+        "plane": "YZ",
+        "offset": "t"
+      },
+      "at": [
+        [
+          0,
+          "wz"
+        ],
+        [
+          0,
+          "wz+wp"
+        ]
+      ],
+      "d": "hd",
+      "csink": {
+        "d": "cd"
+      }
+    },
+    {
+      "id": "shelf_holes",
+      "name": "横边沉头孔",
+      "intent": "从横边下面往上打，锥口在下面，螺钉从下往上拧进层板，头不凸出",
+      "op": "hole",
+      "on": {
+        "plane": "XY",
+        "offset": "a-t"
+      },
+      "reverse": true,
+      "at": [
+        [
+          "sx",
+          0
+        ],
+        [
+          "sx+sp",
+          0
+        ]
+      ],
+      "d": "hd",
+      "csink": {
+        "d": "cd"
+      }
+    },
+    {
+      "id": "sk_tear_wall",
+      "name": "竖边孔泪滴顶",
+      "intent": "侧着打印时孔是横的，孔顶那段圆弧朝下超过 45°；在 −Y 一侧（打印时朝上）给每个孔补一个 45° 的尖顶，孔变成泪滴形",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-hd*sqrt(2)/2",
+              "wz"
+            ],
+            [
+              "-hd*sqrt(2)/4",
+              "wz+hd*sqrt(2)/4"
+            ],
+            [
+              "-hd*sqrt(2)/4",
+              "wz-hd*sqrt(2)/4"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-hd*sqrt(2)/2",
+              "wz+wp"
+            ],
+            [
+              "-hd*sqrt(2)/4",
+              "wz+wp+hd*sqrt(2)/4"
+            ],
+            [
+              "-hd*sqrt(2)/4",
+              "wz+wp-hd*sqrt(2)/4"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tear_wall",
+      "name": "竖边孔泪滴",
+      "intent": "尖顶切穿竖边，和圆孔在切点处相切接上",
+      "op": "extrude",
+      "sketch": "sk_tear_wall",
+      "distance": "t",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_tear_shelf",
+      "name": "横边孔泪滴顶",
+      "intent": "横边的孔打印时也是横的，同样在 −Y 一侧补 45° 尖顶",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "a-t"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "sx",
+              "-hd*sqrt(2)/2"
+            ],
+            [
+              "sx+hd*sqrt(2)/4",
+              "-hd*sqrt(2)/4"
+            ],
+            [
+              "sx-hd*sqrt(2)/4",
+              "-hd*sqrt(2)/4"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "sx+sp",
+              "-hd*sqrt(2)/2"
+            ],
+            [
+              "sx+sp+hd*sqrt(2)/4",
+              "-hd*sqrt(2)/4"
+            ],
+            [
+              "sx+sp-hd*sqrt(2)/4",
+              "-hd*sqrt(2)/4"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tear_shelf",
+      "name": "横边孔泪滴",
+      "intent": "尖顶切穿横边",
+      "op": "extrude",
+      "sketch": "sk_tear_shelf",
+      "distance": "t",
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "expect": [
+        100,
+        30,
+        80
+      ],
+      "said": "外形 100 × 30 × 80"
+    },
+    {
+      "id": "wall_leg",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-X",
+        "extreme": "-X"
+      },
+      "expect": 5,
+      "said": "板厚 5"
+    },
+    {
+      "id": "shelf_leg",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z",
+        "extreme": "+Z"
+      },
+      "expect": 5,
+      "said": "板厚 5"
+    },
+    {
+      "id": "square",
+      "kind": "angle",
+      "a": {
+        "normal": "-X",
+        "extreme": "-X"
+      },
+      "b": {
+        "normal": "+Z",
+        "extreme": "+Z"
+      },
+      "expect": 90,
+      "said": "两条边成直角"
+    },
+    {
+      "id": "wall_holes",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "of": "wall_holes"
+      },
+      "count": 2,
+      "d": 4.5,
+      "said": "每条边两个 M4 沉头孔，用木螺钉"
+    },
+    {
+      "id": "shelf_holes",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "of": "shelf_holes"
+      },
+      "count": 2,
+      "d": 4.5,
+      "said": "每条边两个 M4 沉头孔，用木螺钉"
+    },
+    {
+      "id": "wall_low",
+      "kind": "distance",
+      "expect": 15,
+      "said": "竖边下面的孔离下端 15",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "of": "wall_holes",
+          "near": [
+            "t/2",
+            0,
+            "wz"
+          ]
+        }
+      }
+    },
+    {
+      "id": "wall_pitch",
+      "kind": "distance",
+      "expect": 30,
+      "said": "竖边两孔相距 30",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "of": "wall_holes",
+          "near": [
+            "t/2",
+            0,
+            "wz"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "of": "wall_holes",
+          "near": [
+            "t/2",
+            0,
+            "wz+wp"
+          ]
+        }
+      }
+    },
+    {
+      "id": "shelf_first",
+      "kind": "distance",
+      "expect": 40,
+      "said": "横边第一个孔离墙 40",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "extreme": "-X"
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "of": "shelf_holes",
+          "near": [
+            "sx",
+            0,
+            "a-t/2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "shelf_pitch",
+      "kind": "distance",
+      "expect": 40,
+      "said": "横边两孔相距 40",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "of": "shelf_holes",
+          "near": [
+            "sx",
+            0,
+            "a-t/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "of": "shelf_holes",
+          "near": [
+            "sx+sp",
+            0,
+            "a-t/2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "gusset",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Y",
+        "of": "rib"
+      },
+      "expect": 5,
+      "said": "加强筋厚 5"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "-Y",
+      "said": "侧着打印，不加支撑"
+    },
+    {
+      "id": "min_wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "0.4 喷嘴能打"
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "-Y",
+      "said": "侧面贴平台打印"
+    }
+  ],
+  "appearance": {
+    "color": "#4f7fc0",
+    "finish": "matte"
+  }
+}

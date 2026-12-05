@@ -32,3 +32,6 @@ dist-ssr
 
 # Narration lines from MiniMax, cached by text (scripts/voice/build.py)
 /.cache/
+
+# The template library, built from ../templates by scripts/templates.ts (npm run dev / build)
+/public/templates/
