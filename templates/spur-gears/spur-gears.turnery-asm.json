@@ -1,0 +1,95 @@
+{
+  "uses": "spur-gears.params.json",
+  "params": {
+    "turn": 0
+  },
+  "paramNotes": {
+    "turn": "小齿轮转过的角度（度）：大齿轮按齿数比反着转 turn × z1 / z2，拖它看两个齿轮一起转"
+  },
+  "features": [
+    {
+      "id": "pinion",
+      "name": "小齿轮",
+      "intent": "小齿轮是装配的基准，轴心在原点；turn 让它绕自己的轴转",
+      "op": "component",
+      "file": "parts/pinion.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "turn"
+        }
+      ],
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "gear",
+      "name": "大齿轮",
+      "intent": "大齿轮放在中心距 m(z1+z2)/2 处，两个分度圆正好相切；先转 180° 减半个齿距，让一个齿槽正对小齿轮朝 +X 的那个齿，再按齿数比反着跟转",
+      "op": "component",
+      "file": "parts/gear.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180-180/z2-turn*z1/z2"
+        }
+      ],
+      "at": [
+        "m*(z1+z2)/2",
+        0,
+        0
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "centers",
+      "said": "中心距 45：模数 2 × (15 + 30) / 2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "shaft/2+fit",
+          "near": [
+            0,
+            0,
+            "b/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "shaft/2+fit",
+          "near": [
+            "m*(z1+z2)/2",
+            0,
+            "b/2"
+          ]
+        }
+      },
+      "expect": 45
+    },
+    {
+      "id": "no_clash",
+      "said": "两个齿轮啮合，齿不互相穿过",
+      "kind": "interference",
+      "ref": "小齿轮"
+    },
+    {
+      "id": "backlash",
+      "said": "齿面之间留出打印间隙，转起来不卡",
+      "kind": "gap",
+      "a": {
+        "part": "小齿轮"
+      },
+      "b": {
+        "part": "大齿轮"
+      },
+      "min": 0.15
+    }
+  ]
+}

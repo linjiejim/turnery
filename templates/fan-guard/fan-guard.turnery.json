@@ -1,0 +1,366 @@
+{
+  "params": {
+    "s": 80,
+    "hs": 71.5,
+    "d": 4.4,
+    "t": 3,
+    "tg": 2,
+    "rc": 4,
+    "rim": 2,
+    "g": 6,
+    "bw": 1.2,
+    "od": "s-2*rim",
+    "p": "g+bw",
+    "h": "sqrt(3)/2*p",
+    "na": "ceil((od/2+g/2)/p)-1",
+    "nr": "ceil((od/2+g/sqrt(3))/(2*h))-1"
+  },
+  "paramNotes": {
+    "s": "风扇边长：40、50、60、70、80、92、120、140；换风扇时 hs 一起改",
+    "hs": "安装孔距，孔中心到孔中心。标准配对：40→32，50→40，60→50，70→60.5，80→71.5，92→82.5，120→105，140→124.5",
+    "d": "安装孔直径：M4 或风扇自带的螺丝穿得过去；40 风扇用 M3，改成 3.4",
+    "t": "框厚，也是整个罩子的厚度；框的顶面贴在风扇上",
+    "tg": "网格厚，和框的底面平齐；比 t 薄，装上后网格离扇叶还有 t − tg",
+    "rc": "外框四角的圆角半径",
+    "rim": "开口外面那圈框最窄处的宽（四条边的中点处）",
+    "g": "六角孔对边宽：6 mm 的孔手指伸不进去。改小孔就变多：140 风扇已经接近一次阵列最多 500 个孔的上限",
+    "bw": "网筋宽：0.4 喷嘴走三道线",
+    "od": "网格开口直径（推导值）：风扇边长减两个 rim",
+    "p": "相邻两个六角孔的中心距（推导值）：孔宽加一条筋",
+    "h": "相邻两排孔的排距（推导值）：蜂窝的排距是孔距的 √3/2 倍",
+    "na": "原点左右各几列孔（推导值）：最外一列还切得到开口",
+    "nr": "原点上下各几组孔（推导值）：两排一组，最外一组还切得到开口"
+  },
+  "features": [
+    {
+      "id": "sk_plate",
+      "name": "底板轮廓",
+      "intent": "和风扇一样大的圆角方形：先做成一整块底板打孔，后面加的框把开口外的孔全部补上",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "s",
+          "h": "s",
+          "r": "rc"
+        }
+      ]
+    },
+    {
+      "id": "plate",
+      "name": "底板",
+      "intent": "拉出 tg 厚，底面 z = 0 贴打印平台；开口里的这一层就是网格，比框薄 t − tg，装上后网格离扇叶有这么大的空隙",
+      "op": "extrude",
+      "sketch": "sk_plate",
+      "distance": "tg"
+    },
+    {
+      "id": "sk_cell",
+      "name": "一组六角孔",
+      "intent": "对边 g 的六角孔，尖朝 ±Y、平边朝 ±X；两个孔一组，B 比 A 错开半个孔距、低一个排距 h，铺开以后孔和孔之间处处是 bw 宽的筋。这一组放在阵列的左下角，阵列从它往 +X、+Y 复制。孔宽 6、筋宽 1.2 时开孔占开口面积约 69%（(g/p)²），挡不了多少风",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": "2*g/sqrt(3)",
+          "center": [
+            "-na*p",
+            "-2*nr*h"
+          ]
+        },
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": "2*g/sqrt(3)",
+          "center": [
+            "-(na+0.5)*p",
+            "-(2*nr+1)*h"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cell",
+      "name": "切一组六角孔",
+      "intent": "切穿底板；这一组落在开口外的角上，后面会被框补上",
+      "op": "extrude",
+      "sketch": "sk_cell",
+      "distance": "tg",
+      "mode": "cut"
+    },
+    {
+      "id": "cells",
+      "name": "蜂窝",
+      "intent": "沿 X 每隔 p、沿 Y 每隔 2h 复制，铺满开口，正中一个孔落在原点；列数和组数按开口算，换大风扇自动多铺几圈。开口外切到的孔落在框底下",
+      "op": "linear_pattern",
+      "features": [
+        "cell"
+      ],
+      "dir": "+X",
+      "count": "2*na+2",
+      "spacing": "p",
+      "dir2": "+Y",
+      "count2": "2*nr+2",
+      "spacing2": "2*h"
+    },
+    {
+      "id": "sk_frame",
+      "name": "框轮廓",
+      "intent": "风扇外形的圆角方框，中间挖出 ⌀od 的开口；四条边的中点处最窄，剩 rim 宽",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "s",
+          "h": "s",
+          "r": "rc"
+        },
+        {
+          "type": "circle",
+          "d": "od",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "frame",
+      "name": "框",
+      "intent": "拉出 t 厚，和底板在底面平齐、连成一体：开口外被切开的孔都被框补上，开口里只留下蜂窝；顶面 z = t 贴在风扇上",
+      "op": "extrude",
+      "sketch": "sk_frame",
+      "distance": "t"
+    },
+    {
+      "id": "holes",
+      "name": "安装孔",
+      "intent": "四角各一个 ⌀d 的过孔，孔距 hs 和风扇的安装孔对上，螺丝穿过罩子拧进风扇；从框顶面往下打穿",
+      "op": "hole",
+      "on": {
+        "plane": "XY",
+        "offset": "t"
+      },
+      "at": [
+        [
+          "-hs/2",
+          "-hs/2"
+        ],
+        [
+          "hs/2",
+          "-hs/2"
+        ],
+        [
+          "hs/2",
+          "hs/2"
+        ],
+        [
+          "-hs/2",
+          "hs/2"
+        ]
+      ],
+      "d": "d"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "80 风扇用：外形 80 × 80 × 3",
+      "kind": "size",
+      "expect": [
+        80,
+        80,
+        3
+      ]
+    },
+    {
+      "id": "holes",
+      "said": "四个 ⌀4.4 安装孔，用风扇的螺丝或 M4",
+      "kind": "holes",
+      "faces": {
+        "of": "holes",
+        "kind": "cylinder"
+      },
+      "count": 4,
+      "d": 4.4
+    },
+    {
+      "id": "pitch_x",
+      "said": "孔距 71.5，80 风扇的标准孔距",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "holes",
+          "kind": "cylinder",
+          "near": [
+            "-hs/2",
+            "-hs/2",
+            "t/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "holes",
+          "kind": "cylinder",
+          "near": [
+            "hs/2",
+            "-hs/2",
+            "t/2"
+          ]
+        }
+      },
+      "expect": 71.5
+    },
+    {
+      "id": "pitch_y",
+      "said": "孔距 71.5，80 风扇的标准孔距",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "holes",
+          "kind": "cylinder",
+          "near": [
+            "hs/2",
+            "-hs/2",
+            "t/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "holes",
+          "kind": "cylinder",
+          "near": [
+            "hs/2",
+            "hs/2",
+            "t/2"
+          ]
+        }
+      },
+      "expect": 71.5
+    },
+    {
+      "id": "opening",
+      "said": "网格开口 ⌀76，四边的框最窄 2",
+      "kind": "holes",
+      "faces": {
+        "of": "frame",
+        "kind": "cylinder",
+        "radius": "od/2"
+      },
+      "count": 1,
+      "d": 76
+    },
+    {
+      "id": "grill",
+      "said": "网格厚 2",
+      "kind": "thickness",
+      "faces": {
+        "of": "plate",
+        "normal": "+Z"
+      },
+      "expect": 2
+    },
+    {
+      "id": "standoff",
+      "said": "网格比框顶低 1，不碰扇叶",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "plate",
+          "normal": "+Z"
+        }
+      },
+      "expect": 1
+    },
+    {
+      "id": "cell",
+      "said": "六角孔对边 6，手指伸不进去",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "near": [
+            "-g/2",
+            0,
+            "tg/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "near": [
+            "g/2",
+            0,
+            "tg/2"
+          ]
+        }
+      },
+      "expect": 6
+    },
+    {
+      "id": "bar",
+      "said": "网筋宽 1.2，0.4 喷嘴走三道线",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "near": [
+            "g/2",
+            0,
+            "tg/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "near": [
+            "g/2+bw",
+            0,
+            "tg/2"
+          ]
+        }
+      },
+      "expect": 1.2
+    },
+    {
+      "id": "overhang",
+      "said": "平放打印，不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "网格和框的底面贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#3b3f45",
+    "finish": "matte"
+  }
+}

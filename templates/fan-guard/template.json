@@ -1,0 +1,58 @@
+{
+  "title": {
+    "zh": "风扇罩",
+    "en": "Fan guard"
+  },
+  "summary": {
+    "zh": "装在标准方形电脑风扇上的防手指网罩：蜂窝网格，用风扇自己的四个安装孔固定；风扇尺寸、孔距、孔径、厚度、孔宽和筋宽都是参数，平放打印不用支撑。",
+    "en": "A finger guard for a standard square PC fan, held on by the fan's own four mounting holes: a honeycomb grill; fan size, hole spacing, hole size, thickness, cell and bar width are all parameters, and it prints flat without supports."
+  },
+  "try": {
+    "zh": "把 s 改成 120、hs 改成 105，换成 120 风扇：框、开口和安装孔一起放大，蜂窝自动多铺几圈；外形、两项孔距和网格开口几项核对变红。",
+    "en": "Change s to 120 and hs to 105 for a 120 fan: the frame, opening and mounting holes grow with it and the honeycomb gains a few rings; the outer size, the two hole spacing and the grill opening checks turn red."
+  },
+  "entry": "fan-guard.turnery.json",
+  "en": {
+    "风扇边长：40、50、60、70、80、92、120、140；换风扇时 hs 一起改": "Fan size: 40, 50, 60, 70, 80, 92, 120 or 140; change hs with it when you switch fans",
+    "安装孔距，孔中心到孔中心。标准配对：40→32，50→40，60→50，70→60.5，80→71.5，92→82.5，120→105，140→124.5": "Mounting hole spacing, center to center. Standard pairs: 40→32, 50→40, 60→50, 70→60.5, 80→71.5, 92→82.5, 120→105, 140→124.5",
+    "安装孔直径：M4 或风扇自带的螺丝穿得过去；40 风扇用 M3，改成 3.4": "Mounting hole diameter: an M4 or the fan's own screws pass through; for a 40 fan with M3 screws, make it 3.4",
+    "框厚，也是整个罩子的厚度；框的顶面贴在风扇上": "Frame thickness, which is the whole guard's thickness; the frame's top face sits on the fan",
+    "网格厚，和框的底面平齐；比 t 薄，装上后网格离扇叶还有 t − tg": "Grill thickness, flush with the frame's bottom; thinner than t, so once mounted the grill stays t − tg away from the blades",
+    "外框四角的圆角半径": "Corner radius of the frame",
+    "开口外面那圈框最窄处的宽（四条边的中点处）": "Width of the frame round the opening where it is narrowest (the middle of each side)",
+    "六角孔对边宽：6 mm 的孔手指伸不进去。改小孔就变多：140 风扇已经接近一次阵列最多 500 个孔的上限": "Hex cell width across flats: a finger doesn't go into a 6 mm hole. Smaller cells mean more of them: a 140 fan is already close to the limit of 500 cells in one pattern",
+    "网筋宽：0.4 喷嘴走三道线": "Bar width: three lines from a 0.4 mm nozzle",
+    "网格开口直径（推导值）：风扇边长减两个 rim": "Diameter of the grill opening (derived): the fan size less two rims",
+    "相邻两个六角孔的中心距（推导值）：孔宽加一条筋": "Center distance of two neighboring cells (derived): a cell plus a bar",
+    "相邻两排孔的排距（推导值）：蜂窝的排距是孔距的 √3/2 倍": "Distance between two rows of cells (derived): in a honeycomb the rows are √3/2 of the cell pitch apart",
+    "原点左右各几列孔（推导值）：最外一列还切得到开口": "Columns of cells on each side of the origin (derived): the outermost still reaches the opening",
+    "原点上下各几组孔（推导值）：两排一组，最外一组还切得到开口": "Groups of cells above and below the origin (derived): two rows to a group, the outermost still reaching the opening",
+    "底板轮廓": "Plate outline",
+    "和风扇一样大的圆角方形：先做成一整块底板打孔，后面加的框把开口外的孔全部补上": "A rounded square as big as the fan: the cells are cut into one whole plate first, and the frame added later fills every cell outside the opening",
+    "底板": "Plate",
+    "拉出 tg 厚，底面 z = 0 贴打印平台；开口里的这一层就是网格，比框薄 t − tg，装上后网格离扇叶有这么大的空隙": "Extruded tg thick, its bottom at z = 0 on the print bed; inside the opening this layer is the grill, t − tg thinner than the frame, which is the gap it keeps from the blades once mounted",
+    "一组六角孔": "A pair of hex cells",
+    "对边 g 的六角孔，尖朝 ±Y、平边朝 ±X；两个孔一组，B 比 A 错开半个孔距、低一个排距 h，铺开以后孔和孔之间处处是 bw 宽的筋。这一组放在阵列的左下角，阵列从它往 +X、+Y 复制。孔宽 6、筋宽 1.2 时开孔占开口面积约 69%（(g/p)²），挡不了多少风": "Hex cells g across flats, points toward ±Y and flats toward ±X; two to a group, B half a pitch to the side of A and a row h lower, so once spread out every two cells have a bw bar between them. The pair sits at the lower left corner of the array, which copies it toward +X and +Y. With 6 mm cells and 1.2 mm bars the holes are about 69% of the opening ((g/p)²), so little air is lost",
+    "切一组六角孔": "Cut a pair of hex cells",
+    "切穿底板；这一组落在开口外的角上，后面会被框补上": "Cut through the plate; this pair is in a corner outside the opening, which the frame fills later",
+    "蜂窝": "Honeycomb",
+    "沿 X 每隔 p、沿 Y 每隔 2h 复制，铺满开口，正中一个孔落在原点；列数和组数按开口算，换大风扇自动多铺几圈。开口外切到的孔落在框底下": "Copied every p along X and every 2h along Y over the whole opening, with one cell right on the origin; the column and group counts follow the opening, so a bigger fan gets a few more rings of cells. Cells cut outside the opening end up under the frame",
+    "框轮廓": "Frame outline",
+    "风扇外形的圆角方框，中间挖出 ⌀od 的开口；四条边的中点处最窄，剩 rim 宽": "The fan's rounded square with a ⌀od opening in the middle; it is narrowest at the middle of each side, rim wide",
+    "框": "Frame",
+    "拉出 t 厚，和底板在底面平齐、连成一体：开口外被切开的孔都被框补上，开口里只留下蜂窝；顶面 z = t 贴在风扇上": "Extruded t thick, flush with the plate at the bottom and joined to it: the cells cut outside the opening are filled, leaving only the honeycomb in the opening; the top face at z = t sits on the fan",
+    "安装孔": "Mounting holes",
+    "四角各一个 ⌀d 的过孔，孔距 hs 和风扇的安装孔对上，螺丝穿过罩子拧进风扇；从框顶面往下打穿": "A ⌀d clearance hole in each corner, hs apart to match the fan's mounting holes, so screws go through the guard into the fan; drilled through from the frame's top face",
+    "80 风扇用：外形 80 × 80 × 3": "For an 80 fan: 80 × 80 × 3 overall",
+    "四个 ⌀4.4 安装孔，用风扇的螺丝或 M4": "Four ⌀4.4 mounting holes for the fan's screws or M4",
+    "孔距 71.5，80 风扇的标准孔距": "Holes 71.5 apart, the standard spacing for an 80 fan",
+    "网格开口 ⌀76，四边的框最窄 2": "A ⌀76 grill opening; the frame is 2 wide at its narrowest",
+    "网格厚 2": "2 mm grill",
+    "网格比框顶低 1，不碰扇叶": "Grill 1 mm below the frame's top, clear of the blades",
+    "六角孔对边 6，手指伸不进去": "Hex cells 6 across flats, too small for a finger",
+    "网筋宽 1.2，0.4 喷嘴走三道线": "1.2 mm bars, three lines from a 0.4 mm nozzle",
+    "平放打印，不加支撑": "Prints flat without supports",
+    "0.4 喷嘴能打": "Prints with a 0.4 mm nozzle",
+    "网格和框的底面贴平台": "Grill and frame bottoms on the bed"
+  }
+}
