@@ -11,14 +11,15 @@ import { Switch } from "@/components/ui/switch"
 import { notify } from "@/components/ui/toast"
 import { t } from "@/lib/i18n"
 import { turnery } from "../bridge"
-import type { AgentInfo, AgentsState, ModelSettings } from "../core/protocol"
+import { presetSees, type AgentInfo, type AgentsState, type ModelSettings } from "../core/protocol"
+import { asksFirst } from "./words"
 
 /** The main process says how a key is kept in Chinese (desktop/src/main/assistant.ts KEY_NOTE): its English. */
 const KEY_NOTE_EN: Record<string, string> = { "来自环境变量": "From an environment variable", "已加密保存": "Saved, encrypted", "已保存（明文，文件权限 600）": "Saved (plain text, file mode 600)" }
 
 /**
  * Who answers in the chat window: the built-in assistant (a provider, a model name, a key) or an
- * outside agent the person installed and signed in to themselves (Codex).
+ * outside agent the person installed and signed in to themselves (Codex, OpenCode).
  */
 export function ModelSettingsDialog({
   open,
@@ -49,7 +50,7 @@ export function ModelSettingsDialog({
     setPreset(id)
     setModel(p.model)
     setBaseURL(p.baseURL)
-    setVision(p.vision ?? p.defaultVision)
+    setVision(presetSees(p))
     setKey("")
   }, [])
   React.useEffect(() => {
@@ -132,7 +133,7 @@ export function ModelSettingsDialog({
           title={t("谁来回答", "Who answers")}
           description={
             agent
-              ? t("用你自己装好、登录好的 agent 和它原本的订阅。Turnery 只把对话显示在这里，登录和用量都在它那边。", "Your own agent, installed and signed in by you, on its own subscription. Turnery only shows the conversation here; signing in and usage stay with the agent.")
+              ? t("用你自己装好的 agent，和它自己的账号、模型。Turnery 只把对话显示在这里，登录和用量都在它那边。", "Your own agent, as you installed it, with its own account and models. Turnery only shows the conversation here; signing in and usage stay with the agent.")
               : t("对话建模用你自己的模型和 key。key 只留在这台电脑上，不进项目文件夹。", "Modeling by chat uses your own model and key. The key stays on this computer and never goes into the project folder.")
           }
         />
@@ -221,7 +222,7 @@ function AgentStatus({ agent, checking, path, onPath, onRecheck }: { agent: Agen
   const steps: { text: React.ReactNode; command?: string }[] = []
   if (agent.problem === "missing") {
     steps.push({ text: t(`这台电脑上没找到 ${agent.name}。在终端里安装：`, `${agent.name} isn’t on this computer. Install it in a terminal:`), command: agent.install })
-    steps.push({ text: t("再用你的 ChatGPT 账号登录：", "Then sign in with your ChatGPT account:"), command: agent.login })
+    if (agent.needsLogin) steps.push({ text: agent.id === "codex" ? t("再用你的 ChatGPT 账号登录：", "Then sign in with your ChatGPT account:") : t("再登录：", "Then sign in:"), command: agent.login })
   } else if (agent.problem === "old") {
     steps.push({ text: t(`${agent.name} 的版本是 ${agent.version ?? "未知"}，要 ${agent.minVersion} 或更新。在终端里更新：`, `${agent.name} is version ${agent.version ?? "unknown"}; ${agent.minVersion} or newer is needed. Update it in a terminal:`), command: agent.install })
   } else if (agent.problem === "signed-out") {
@@ -239,9 +240,11 @@ function AgentStatus({ agent, checking, path, onPath, onRecheck }: { agent: Agen
               ? t(`正在找 ${agent.name}…`, `Looking for ${agent.name}…`)
               : agent.problem
                 ? t(`${agent.name} 还不能用`, `${agent.name} isn’t ready`)
-                : agent.signedIn
-                  ? t(`${agent.name} ${agent.version} · 已登录${agent.account ? `（${agent.account}）` : ""}`, `${agent.name} ${agent.version} · signed in${agent.account ? ` (${agent.account})` : ""}`)
-                  : t(`${agent.name} ${agent.version} · 没能确认是否已登录`, `${agent.name} ${agent.version} · couldn’t tell whether it’s signed in`)}
+                : !agent.needsLogin
+                  ? t(`${agent.name} ${agent.version} · 可以用`, `${agent.name} ${agent.version} · ready`)
+                  : agent.signedIn
+                    ? t(`${agent.name} ${agent.version} · 已登录${agent.account ? `（${agent.account}）` : ""}`, `${agent.name} ${agent.version} · signed in${agent.account ? ` (${agent.account})` : ""}`)
+                    : t(`${agent.name} ${agent.version} · 没能确认是否已登录`, `${agent.name} ${agent.version} · couldn’t tell whether it’s signed in`)}
           </p>
           {agent.path && !checking && <p className="truncate text-caption text-faint-foreground">{agent.path}</p>}
         </div>
@@ -256,18 +259,27 @@ function AgentStatus({ agent, checking, path, onPath, onRecheck }: { agent: Agen
             {s.command && <Command text={s.command} />}
           </div>
         ))}
-      {!checking && !agent.problem && agent.checked && agent.signedIn === null && (
+      {!checking && !agent.problem && agent.needsLogin && agent.checked && agent.signedIn === null && (
         <div className="space-y-1.5">
           <p className="text-small text-muted-foreground">{t("没登录的话，在终端里运行：", "If it isn’t signed in, run this in a terminal:")}</p>
           <Command text={agent.login} />
         </div>
       )}
+      {!checking && !agent.problem && !agent.needsLogin && (
+        <div className="space-y-1.5">
+          <p className="text-small text-muted-foreground">
+            {t(
+              `${agent.name} 自带免费模型。想用自己的服务商（OpenAI、Anthropic、DeepSeek…）的账号或 key，在终端里登录，再点「重新检查」：`,
+              `${agent.name} comes with free models. To use your own provider (OpenAI, Anthropic, DeepSeek…), sign in in a terminal, then click “Check again”:`,
+            )}
+          </p>
+          <Command text={agent.login} />
+        </div>
+      )}
       {!checking && agent.problem && agent.problem !== "failed" && <p className="text-small text-muted-foreground">{t("做完点「重新检查」。", "Then click “Check again”.")}</p>}
       <p className="text-small text-muted-foreground">
-        {t(
-          `${agent.name} 在项目文件夹里工作，用 Turnery 的建模命令建模，你在窗口里看到每一步。改文件、跑会改东西的命令、用别的工具之前，它会在对话里先问你。`,
-          `${agent.name} works in the project folder and builds with Turnery’s modeling commands; you see every step in the window. Before it edits files, runs commands that change things or uses other tools, it asks you in the chat.`,
-        )}
+        {t(`${agent.name} 在项目文件夹里工作，用 Turnery 的建模命令建模，你在窗口里看到每一步。`, `${agent.name} works in the project folder and builds with Turnery’s modeling commands; you see every step in the window. `)}
+        {asksFirst(agent)}
       </p>
       <Field label={t(`${agent.name} 程序的位置`, `Where ${agent.name} is`)} hint={t("一般不用填。找不到、或者想用另一份时填。", "Usually left blank. Fill it in when it can’t be found, or to use another copy.")}>
         <Input value={path} onChange={(e) => onPath(e.target.value)} placeholder={agent.path ?? `/opt/homebrew/bin/${agent.id}`} spellCheck={false} />

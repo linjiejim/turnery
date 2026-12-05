@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 import type { LanguageModelV4, LanguageModelV4StreamPart } from "@ai-sdk/provider"
 import { MockLanguageModelV4, convertArrayToReadableStream } from "ai/test"
 import { initNodeKernel } from "@/studio/kernel/node"
-import { assistantState, assistantTools, runAssistant } from "@/desktop/core/assistant"
+import { assistantState, assistantTools, runAssistant, saidNote, withoutImages } from "@/desktop/core/assistant"
 import { agentCommands } from "@/desktop/core/catalog"
 import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine } from "@/desktop/core/engine"
@@ -144,5 +144,27 @@ describe("turnery: the built-in assistant", () => {
     expect(JSON.stringify(withEyes.value)).toContain('"data":"AAAA"')
     const blind = (assistantTools({ engine, ctx: ASSISTANT, vision: false }).look as unknown as { toModelOutput: Out }).toModelOutput({ output: look })
     expect(blind).toEqual({ type: "text", value: "视图：等轴测。" })
+  })
+
+  it("what the person says while it works goes with the next command's result, once", async () => {
+    const engine = freshEngine()
+    await engine.run("open_part", { path: "box", create: true }, ASSISTANT)
+    const inbox = ["壁厚改成 3"]
+    const tools = assistantTools({ engine, ctx: ASSISTANT, takeSaid: () => inbox.splice(0) })
+    const call = (name: string, input: unknown) => (tools[name] as unknown as { execute: (i: unknown) => Promise<CommandResult> }).execute(input)
+    const first = await call("set_params", { set: { L: 5 } })
+    expect(first.text).toContain(saidNote(["壁厚改成 3"]))
+    expect(first.text.split("\n")[0]).not.toContain("◆")
+    const second = await call("set_params", { set: { L: 6 } })
+    expect(second.text).not.toContain("◆")
+  }, 60_000)
+
+  it("a model that can't see images gets a line in place of the attached pictures", () => {
+    const pic = { type: "file" as const, mediaType: "image/png", url: "data:image/png;base64,AAAA" }
+    const out = withoutImages([{ id: "u1", role: "user", parts: [{ type: "text", text: "照这个做" }, pic, pic] }])
+    expect(out[0].parts).toEqual([
+      { type: "text", text: "照这个做" },
+      { type: "text", text: "（附了 2 张图，但这个模型看不了图）" },
+    ])
   })
 })

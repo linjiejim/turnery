@@ -34,6 +34,7 @@ const unavailable: TurneryBridge = {
   saveModel: missing,
   assistantSend: missing,
   assistantStop: () => Promise.resolve(),
+  assistantSteer: () => Promise.resolve(false),
   agents: () => Promise.resolve({ use: "builtin", agents: [] }),
   saveAgents: missing,
   agentOptions: () => Promise.resolve([]),

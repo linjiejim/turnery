@@ -38,6 +38,7 @@ export function chatTitle(messages: UIMessage[]): string {
       .replace(/\s+/g, " ")
       .trim()
     if (text) return text.length > 40 ? `${text.slice(0, 40)}…` : text
+    if (m.parts.some((p) => p.type === "file")) return t("看图", "Pictures")
   }
   return t("新对话", "New chat")
 }

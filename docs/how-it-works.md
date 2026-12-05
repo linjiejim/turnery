@@ -75,7 +75,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 - **agent 能看、能量。** `look` 给它渲染视图、剖面和特写，带比例尺；`measure` 的距离由内核算出。
 - **需求存下来，反复核对。** `check` 把「80×50×28、壁厚 2、四个 M3 孔」变成内核每次改动后都重量一遍的条目，存在零件文件里，一个月后打开还在。
 - **和你双向配合。** 你在面上留的备注带着这个面、它来自哪个特征和一个已验证只选中它的选择器；agent 拿不准时用 `request_pick` 请你点一下。
-- **用你自己的 agent 和订阅。** 接了 Claude Code 或 Codex 时，Turnery 不调用任何模型，不需要 API key。窗口里的内置助手用你自己选的模型和 key，key 存在 `~/.turnery/providers.json`，不进项目文件夹。
+- **用你自己的 agent 和订阅。** 接了 Claude Code 或 Codex 时，Turnery 不调用任何模型，不需要 API key；窗口的对话栏也能交给你本机的 Codex 或 OpenCode。窗口里的内置助手用你自己选的模型和 key，key 存在 `~/.turnery/providers.json`，不进项目文件夹。
 
 ## 工具
 

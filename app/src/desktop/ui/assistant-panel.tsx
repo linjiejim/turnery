@@ -7,6 +7,7 @@ import {
   Box,
   Brain,
   ChevronLeft,
+  Clock,
   ChevronRight,
   Crosshair,
   Download,
@@ -18,6 +19,7 @@ import {
   FolderOpen,
   Globe,
   History,
+  ImagePlus,
   List,
   ListChecks,
   ListTree,
@@ -52,26 +54,29 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Segmented } from "@/components/ui/segmented"
 import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
+import { notify } from "@/components/ui/toast"
 import { Tooltip } from "@/components/ui/tooltip"
 import { Markdown } from "@/studio/ui/markdown"
 import { cn } from "@/lib/utils"
 import { t } from "@/lib/i18n"
 import { turnery } from "../bridge"
 import type { TurnUsage } from "../core/assistant"
-import type { AgentInfo, AgentOption, AgentsState, ModelSettings, PartNote } from "../core/protocol"
+import { presetSees, type AgentInfo, type AgentOption, type AgentsState, type ModelSettings, type PartNote } from "../core/protocol"
 import type { AgentNotice, PermissionCard } from "../core/acp-stream"
 import { activity } from "../assistant-activity"
-import { answerBlocks, conversationImages, durationWords, imageId, notesRequest, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
-import { useAssistant, type Assistant } from "../use-assistant"
+import { answerBlocks, attachedId, attachedImages, conversationImages, durationWords, imageId, modelLabel, notesRequest, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
+import { draggingFiles, IMAGE_TYPES, MAX_IMAGES, pictureFiles, readPicture, refusedWords, type Attached } from "../attach"
+import { useAssistant, type Assistant, type Queued } from "../use-assistant"
 import { ModelSettingsDialog } from "./model-settings"
-import { ago, commandLabel, useNow } from "./words"
+import { ago, asksFirst, commandLabel, useNow } from "./words"
 
 /** The open notes on the file in the window, for the strip over the input (see NotesToSend). */
 export type OpenNotes = { list: PartNote[]; file: string; onShow: () => void }
 
 /**
- * The conversation, the right panel's first tab: say what to build or change. The built-in assistant
- * works with the same commands an outside agent has; or the person's own agent answers (Codex).
+ * The conversation, the right panel's first tab: say what to build or change, with pictures to go
+ * by. The built-in assistant works with the same commands an outside agent has; or the person's own
+ * agent answers (Codex, OpenCode), and can be told more while it works.
  */
 export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
   const chat = useAssistant()
@@ -93,12 +98,61 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
   /** The outside agent answering instead of the built-in assistant (null: the built-in one). */
   const agent = agents && agents.use !== "builtin" ? (agents.agents.find((a) => a.id === agents.use) ?? null) : null
   const usable = agent ? !agent.problem : Boolean(current && (current.keyless || current.hasKey) && (current.model || current.defaultModel))
+  /** Why pictures can't go with a message now (null: they can). */
+  const noPictures = !usable
+    ? agent
+      ? t(`先把 ${agent.name} 装好、登录`, `Install and sign in to ${agent.name} first`)
+      : t("先配置模型", "Set up a model first")
+    : !agent && current && !presetSees(current)
+      ? t("这个模型看不了图：在模型设置里打开「这个模型能看图」", "This model can’t see images: turn on “This model can see images” in the model settings")
+      : null
+  const hasContent = Boolean(text.trim() || chat.images.length)
   const submit = () => {
-    if (chat.send(text)) setText("")
+    if (!usable || !hasContent) return
+    const pictures = chat.images
+    if (chat.busy) void chat.steer(text, pictures)
+    else if (!chat.send(text, pictures)) return
+    setText("")
+    chat.setImages([])
+  }
+  const fileInput = React.useRef<HTMLInputElement>(null)
+  const [dragging, setDragging] = React.useState(false)
+  /** Pictures dropped, pasted or picked: the ones that fit go into the input, the rest are named. */
+  const attach = async (files: File[]) => {
+    if (noPictures) return void notify.warning(noPictures)
+    const { images, others } = pictureFiles(files)
+    const take = images.slice(0, Math.max(0, MAX_IMAGES - chat.images.length))
+    const refused = refusedWords(others, images.length - take.length)
+    if (refused) notify.warning(refused)
+    const read = await Promise.allSettled(take.map(readPicture))
+    const ok = read.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))
+    if (ok.length < take.length) notify.error(t("有图片没能读出来", "Some pictures couldn’t be read"))
+    if (ok.length) chat.setImages((cur) => [...cur, ...ok].slice(0, MAX_IMAGES))
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div
+      className="relative flex min-h-0 flex-1 flex-col"
+      onDragEnter={(e) => {
+        if (!draggingFiles(e.dataTransfer.types)) return
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragOver={(e) => {
+        if (!draggingFiles(e.dataTransfer.types)) return
+        e.preventDefault()
+        e.dataTransfer.dropEffect = noPictures ? "none" : "copy"
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
+      }}
+      onDrop={(e) => {
+        if (!draggingFiles(e.dataTransfer.types)) return
+        e.preventDefault()
+        setDragging(false)
+        void attach([...e.dataTransfer.files])
+      }}
+    >
       <div className="flex h-10 shrink-0 items-center gap-0.5 border-b pr-1.5 pl-3">
         <ChatTitle chat={chat} />
         <span className="flex-1" />
@@ -118,6 +172,10 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
         }}
       >
         {notes && notes.list.length > 0 && !chat.busy && <NotesToSend notes={notes} usable={usable} onSend={() => chat.send(notesRequest(notes.list, notes.file))} />}
+        {chat.queued.map((q) => (
+          <QueuedRow key={q.id} queued={q} onRemove={() => chat.unqueue(q.id)} />
+        ))}
+        {chat.images.length > 0 && <AttachedRow images={chat.images} onRemove={(id) => chat.setImages((cur) => cur.filter((i) => i.id !== id))} />}
         <div className="relative">
           {/* A block: inline, the line's descent under it made this box taller and put the button on the border. */}
           <Textarea
@@ -125,9 +183,26 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
             value={text}
             disabled={!usable}
             aria-label={agent ? t(`对 ${agent.name} 说`, `Message ${agent.name}`) : t("对助手说", "Message the assistant")}
-            placeholder={usable ? t("例如：把壁厚改成 3，再核对一遍", "For example: make the walls 3 mm thick, then check again") : agent ? t(`先把 ${agent.name} 装好、登录`, `Install and sign in to ${agent.name} first`) : t("先配置模型", "Set up a model first")}
-            className="block max-h-[40vh] resize-none overflow-y-auto pr-12"
+            placeholder={
+              !usable
+                ? agent
+                  ? t(`先把 ${agent.name} 装好、登录`, `Install and sign in to ${agent.name} first`)
+                  : t("先配置模型", "Set up a model first")
+                : chat.busy
+                  ? agent
+                    ? t("补充一句，它做的过程中会读到", "Add something; it reads it while it works")
+                    : t("补充一句，它下一步会读到", "Add something; it reads it at its next step")
+                  : t("例如：把壁厚改成 3，再核对一遍", "For example: make the walls 3 mm thick, then check again")
+            }
+            className={cn("block max-h-[40vh] resize-none overflow-y-auto", chat.busy && hasContent ? "pr-30" : "pr-20")}
             onChange={(e) => setText(e.target.value)}
+            onPaste={(e) => {
+              const files = [...e.clipboardData.files]
+              if (!pictureFiles(files).images.length) return
+              // A picture with words on the clipboard (copied from a document): the words still paste.
+              if (!e.clipboardData.types.includes("text/plain")) e.preventDefault()
+              void attach(files)
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault()
@@ -135,17 +210,40 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
               }
             }}
           />
-          <div className="absolute right-2 bottom-2 flex">
-            {chat.busy ? (
+          <div className="absolute right-2 bottom-2 flex gap-1">
+            <IconButton
+              label={noPictures ?? t(`附上图片（也可以拖进来或粘贴，最多 ${MAX_IMAGES} 张）`, `Attach pictures (or drag them in, or paste; up to ${MAX_IMAGES})`)}
+              size="icon-sm"
+              className={cn(noPictures && "text-faint-foreground")}
+              disabled={chat.images.length >= MAX_IMAGES}
+              onClick={() => (noPictures ? notify.warning(noPictures) : fileInput.current?.click())}
+            >
+              <ImagePlus />
+            </IconButton>
+            {chat.busy && (
               <IconButton label={t("停止", "Stop")} variant="secondary" size="icon-sm" onClick={() => void chat.stop()}>
                 <Square />
               </IconButton>
-            ) : (
-              <IconButton label={t("发送", "Send")} variant="primary" size="icon-sm" type="submit" disabled={!usable || !text.trim()}>
+            )}
+            {(!chat.busy || hasContent) && (
+              <IconButton label={chat.busy ? t("现在补充", "Send now") : t("发送", "Send")} variant="primary" size="icon-sm" type="submit" disabled={!usable || !hasContent}>
                 <ArrowUp />
               </IconButton>
             )}
           </div>
+          <input
+            ref={fileInput}
+            type="file"
+            accept={IMAGE_TYPES.join(",")}
+            multiple
+            hidden
+            aria-label={t("选择要附上的图片", "Choose pictures to attach")}
+            onChange={(e) => {
+              const list = [...(e.currentTarget.files ?? [])]
+              e.currentTarget.value = ""
+              void attach(list)
+            }}
+          />
         </div>
         {/* One row whatever the width: the choices' labels are cut short before anything wraps. */}
         <div className="mt-1.5 flex min-w-0 items-center gap-1">
@@ -167,7 +265,57 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
           {agent && !agent.problem && <AgentOptions chat={chat} agent={agent} />}
         </div>
       </form>
+      {dragging && (
+        <div className="pointer-events-none absolute inset-2 z-(--z-bench-notice) flex items-center justify-center rounded-lg border-2 border-dashed border-ring bg-background/90 px-6 text-center text-body" role="status">
+          {noPictures ?? t("松开，把图片附到消息里", "Drop to attach the pictures to your message")}
+        </div>
+      )}
       <ModelSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} onSaved={setSettings} onAgents={setAgents} />
+    </div>
+  )
+}
+
+/** Pictures waiting in the input: each can be taken out again before sending. */
+function AttachedRow({ images, onRemove }: { images: Attached[]; onRemove: (id: string) => void }) {
+  return (
+    <ul aria-label={t("要附上的图片", "Pictures to attach")} className="mb-1 flex gap-2 overflow-x-auto pt-1.5 pr-1.5 pb-1">
+      {images.map((i) => (
+        <li key={i.id} className="relative shrink-0">
+          <img src={i.url} alt={i.name} title={i.name} className="size-14 rounded-md border bg-card object-cover" />
+          <button
+            type="button"
+            aria-label={t(`去掉「${i.name}」`, `Remove “${i.name}”`)}
+            title={t("去掉", "Remove")}
+            className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border bg-background text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => onRemove(i.id)}
+          >
+            <X className="size-3" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * Said while the turn ran: on its way into it (it shows in the answer once it went), or not taken
+ * there and going as the next message, unless taken out here.
+ */
+function QueuedRow({ queued, onRemove }: { queued: Queued; onRemove: () => void }) {
+  const n = queued.images.length
+  return (
+    <div role="group" aria-label={queued.waiting ? t("正在交给它的话", "On its way in") : t("等着发的消息", "Waiting to send")} className="mb-2 flex min-h-(--control-sm) min-w-0 items-center gap-1.5 rounded-md border border-dashed bg-muted/50 py-0.5 pr-0.5 pl-2 text-small">
+      {queued.waiting ? <Spinner className="size-3.5 shrink-0" /> : <Clock className="size-3.5 shrink-0 text-muted-foreground" />}
+      <span className="shrink-0 font-medium">{queued.waiting ? t("等它读到", "Waiting for it to read this") : t("这一轮做完就发", "Sends when this turn ends")}</span>
+      <span className="min-w-0 flex-1 truncate text-muted-foreground">
+        {queued.text.replace(/\s+/g, " ")}
+        {n ? t(`（${n} 张图）`, ` (${n === 1 ? "1 picture" : `${n} pictures`})`) : ""}
+      </span>
+      {!queued.waiting && (
+        <IconButton label={t("不发了", "Don’t send it")} size="icon-sm" onClick={onRemove}>
+          <X />
+        </IconButton>
+      )}
     </div>
   )
 }
@@ -222,7 +370,7 @@ function AgentOptions({ chat, agent }: { chat: Assistant; agent: AgentInfo }) {
       alive = false
     }
   }, [chat.id, chat.busy, agent.id])
-  const label: Record<string, string> = { model: t("模型", "Model"), reasoning_effort: t("推理强度", "Reasoning"), mode: t("权限", "Permissions") }
+  const label: Record<string, string> = { model: t("模型", "Model"), reasoning_effort: t("推理强度", "Reasoning"), effort: t("推理强度", "Reasoning"), mode: agent.id === "opencode" ? t("模式", "Mode") : t("权限", "Permissions") }
   return (
     <>
       {options.map((o, i) => (
@@ -241,18 +389,20 @@ function AgentOptions({ chat, agent }: { chat: Assistant; agent: AgentInfo }) {
             setOptions((all) => all.map((x) => (x.id === o.id ? { ...x, value: v } : x)))
             void turnery.setAgentOption(chat.id, o.id, v).then(setOptions)
           }}
-          options={o.choices.map((c) => ({ value: c.value, label: o.id === "mode" ? (MODE_LABEL[c.value] ?? c.name) : c.name }))}
+          options={o.choices.map((c) => ({ value: c.value, label: o.id === "mode" ? (MODE_LABEL[c.value] ?? c.name) : o.id === "model" ? modelLabel(c.name) : c.name }))}
         />
       ))}
     </>
   )
 }
 
-/** Codex's permission modes, said the way the chat window says them. */
+/** The agents' modes, said the way the chat window says them: Codex's permissions, OpenCode's agents. */
 const MODE_LABEL: Record<string, string> = {
   "read-only": t("只读，改动先问", "Read-only, asks first"),
   "workspace-write": t("可改项目文件", "Can edit project files"),
   agent: t("自动审查", "Auto review"),
+  build: t("建模（改动先问）", "Build (asks before edits)"),
+  plan: t("只出方案", "Plan only"),
 }
 
 /** The conversation's name; click to rename it. */
@@ -387,7 +537,9 @@ function Conversation({ chat, agent, usable, onSettings }: { chat: Assistant; ag
               <>
                 <p className="mt-2">{t(`说出要做什么，${agent.name} 在这个项目里一步步做，你在窗口里看到每一步。`, `Say what you want. ${agent.name} works in this project step by step, and you see every step in the window.`)}</p>
                 <p className="mt-1 text-small text-faint-foreground">
-                  {t(`用的是你自己的 ${agent.name} 和它的订阅。改文件、跑会改东西的命令、用别的工具之前，它会先在这里问你。`, `It’s your own ${agent.name} on its own subscription. Before it edits files, runs commands that change things or uses other tools, it asks you here first.`)}
+                  {t(`用的是你自己的 ${agent.name} 和它自己的账号。`, `It’s your own ${agent.name} with its own account. `)}
+                  {asksFirst(agent)}
+                  {t("它做的时候也能接着说，它会读到。", " You can keep talking while it works; it reads what you add.")}
                 </p>
               </>
             ) : (
@@ -427,12 +579,15 @@ const revealFile = (path: string) => void turnery.reveal(path)
 
 /** Earlier messages don't change: only the one being written re-renders while it streams. */
 const Message = React.memo(function Message({ message, live }: { message: UIMessage; live: boolean }) {
-  if (message.role === "user")
+  if (message.role === "user") {
+    const pictures = attachedImages(message)
     return (
       <div className="ml-8 rounded-lg bg-accent px-3 py-2 text-body whitespace-pre-wrap">
+        {pictures.length > 0 && <Pictures owner={message.id} srcs={pictures.map((p) => p.url)} />}
         {message.parts.map((p, i) => (p.type === "text" ? <span key={i}>{p.text}</span> : null))}
       </div>
     )
+  }
   const meta = message.metadata as { usage?: TurnUsage; durationMs?: number } | undefined
   return (
     <div className="flex flex-col gap-2">
@@ -446,12 +601,40 @@ const Message = React.memo(function Message({ message, live }: { message: UIMess
             return <PermissionRow key={b.key} id={b.id} card={b.card} live={live} />
           case "notice":
             return <NoticeRow key={b.key} notice={b.notice} live={live} />
+          case "steer":
+            return (
+              <div key={b.key} className="ml-8 rounded-lg bg-accent px-3 py-2 text-body whitespace-pre-wrap">
+                <p className={cn("mb-0.5 text-caption", b.note.failed ? "text-destructive" : "text-muted-foreground")}>{b.note.failed ? t("做的过程中补充，但它没收到", "Added while it worked, but it didn’t get this") : t("做的过程中补充", "Added while it worked")}</p>
+                {b.note.images?.length ? <Pictures owner={`${message.id}:${b.id}`} srcs={b.note.images} /> : null}
+                {b.note.text}
+              </div>
+            )
         }
       })}
       {meta && !live && <UsageLine usage={meta.usage} durationMs={meta.durationMs} />}
     </div>
   )
 })
+
+/** Pictures the person attached, in their message: a click opens the viewer. */
+function Pictures({ owner, srcs }: { owner: string; srcs: string[] }) {
+  const view = React.useContext(ViewImage)
+  return (
+    <div className="mb-1.5 flex flex-wrap gap-1.5 whitespace-normal">
+      {srcs.map((src, i) => (
+        <button
+          key={i}
+          type="button"
+          aria-label={t(`看大图：附图 ${i + 1}`, `Enlarge picture ${i + 1}`)}
+          className="shrink-0 rounded border bg-card outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => view(attachedId(owner, i))}
+        >
+          <img src={src} alt={t(`附图 ${i + 1}`, `Picture ${i + 1}`)} className="h-20 max-w-40 rounded object-cover" />
+        </button>
+      ))}
+    </div>
+  )
+}
 
 /** Tool calls and thinking that follow each other: one line each, close together. */
 function Steps({ items, live }: { items: StepItem[]; live: boolean }) {
@@ -543,7 +726,7 @@ function Reasoning({ text, live }: { text: string; live: boolean }) {
 }
 
 /**
- * The agent's own words for its choices, in Chinese (Codex's, codex-acp 2.10). Translated sentence
+ * The agent's own words for its choices, in Chinese (Codex's, codex-acp 2.10; OpenCode's). Translated sentence
  * by sentence, never by kind: two choices of one kind can mean different things ("continue without
  * running it" and "tell Codex what to do differently" are both a rejection). Anything else shows as
  * the agent wrote it.
@@ -562,6 +745,8 @@ const CHOICE_ZH: Record<string, string> = {
   "No, continue without running it": "不行，不运行它，接着做",
   "No, and tell Codex what to do differently": "不行，我来告诉它怎么改",
   "Yes, implement this plan": "可以，按这个计划做",
+  "Allow once": "允许这一次",
+  Reject: "拒绝",
 }
 const choiceLabel = (label: string) => (CHOICE_ZH[label] ? t(CHOICE_ZH[label], label) : label)
 
@@ -754,9 +939,19 @@ function ImageViewer({ images, shown, onShow }: { images: ReturnType<typeof conv
             go(e.key === "ArrowLeft" ? -1 : 1)
           }}
         >
-          <DialogHeader title={cur.count > 1 ? t(`${commandLabel(cur.tool)} · 视图 ${cur.index + 1}`, `${commandLabel(cur.tool)} · view ${cur.index + 1}`) : commandLabel(cur.tool)} />
+          <DialogHeader
+            title={
+              cur.tool === null
+                ? cur.count > 1
+                  ? t(`附图 ${cur.index + 1}`, `Attached picture ${cur.index + 1}`)
+                  : t("附图", "Attached picture")
+                : cur.count > 1
+                  ? t(`${commandLabel(cur.tool)} · 视图 ${cur.index + 1}`, `${commandLabel(cur.tool)} · view ${cur.index + 1}`)
+                  : commandLabel(cur.tool)
+            }
+          />
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-14">
-            <img src={cur.src} alt={t(`视图 ${cur.index + 1}`, `View ${cur.index + 1}`)} className="max-h-full max-w-full rounded-md border bg-card object-contain" />
+            <img src={cur.src} alt={cur.tool === null ? t(`附图 ${cur.index + 1}`, `Picture ${cur.index + 1}`) : t(`视图 ${cur.index + 1}`, `View ${cur.index + 1}`)} className="max-h-full max-w-full rounded-md border bg-card object-contain" />
             <IconButton label={t("上一张（←）", "Previous (←)")} variant="secondary" className="absolute top-1/2 left-3 -translate-y-1/2" disabled={at <= 0} onClick={() => go(-1)}>
               <ChevronLeft />
             </IconButton>

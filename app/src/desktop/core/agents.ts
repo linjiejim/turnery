@@ -6,27 +6,40 @@
 // does in a terminal (desktop/README.md, "Outside agents in the chat window").
 //
 // One adapter process for the app, one ACP session per conversation. Nothing here imports Electron.
-import { client, methods, ndJsonStream, PROTOCOL_VERSION, type ClientConnection, type InitializeResponse, type NewSessionRequest, type RequestPermissionRequest, type RequestPermissionResponse, type SessionConfigOption, type SessionNotification } from "@agentclientprotocol/sdk"
+import { client, methods, ndJsonStream, PROTOCOL_VERSION, type ClientConnection, type ContentBlock, type InitializeResponse, type McpServer, type NewSessionRequest, type RequestPermissionRequest, type RequestPermissionResponse, type SessionConfigOption, type SessionNotification } from "@agentclientprotocol/sdk"
 import type { UIMessageChunk } from "ai"
-import { AgentTurn, turnUsage, type PermissionCard } from "./acp-stream"
+import { AgentTurn, turnUsage, type AgentMeta, type PermissionCard, type SteerNote } from "./acp-stream"
 import type { AgentOption } from "./protocol"
 
-export type AgentId = "codex"
+export type AgentId = "codex" | "opencode"
 
 export type AgentSpec = {
   id: AgentId
   name: string
   /** The program the person installs and signs in to. */
   bin: string
-  /** Oldest version the bundled adapter works with. */
+  /** Oldest version Turnery works with. */
   minVersion: string
   install: string
   login: string
-  /** The adapter's file in dist/agents/. */
-  adapter: string
+  /**
+   * How it speaks ACP: through an adapter Turnery ships (its file in dist/agents/), or by itself,
+   * started as `<bin> <args>`.
+   */
+  launch: { adapter: string } | { args: string[] }
+  /**
+   * It can't be used before the person signs in (Codex). OpenCode can: it has free models, and
+   * signing in only adds the person's own providers.
+   */
+  needsLogin: boolean
+  /**
+   * Without the `_session/steering` extension, a second `session/prompt` sent while one runs joins
+   * the running turn (OpenCode 1.x does; 2.x has the extension).
+   */
+  steerByPrompt?: boolean
   /** Config options the chat window offers, in order. */
   options: string[]
-  /** `mode` values the window offers (Codex's "full access" is left out on purpose). */
+  /** `mode` values the window offers (Codex's "full access" and the person's own OpenCode agents are left out on purpose). */
   modes: string[]
   defaults: Record<string, string>
 }
@@ -39,15 +52,35 @@ export const AGENTS: Record<AgentId, AgentSpec> = {
     minVersion: "0.171.0",
     install: "npm install -g @openai/codex",
     login: "codex login",
-    adapter: "codex-acp.mjs",
+    launch: { adapter: "codex-acp.mjs" },
+    needsLogin: true,
     options: ["model", "reasoning_effort", "mode"],
     modes: ["read-only", "workspace-write", "agent"],
     defaults: { mode: "read-only" },
+  },
+  opencode: {
+    id: "opencode",
+    name: "OpenCode",
+    bin: "opencode",
+    // 1.16 is where Stop (`session/cancel`) aborts the running turn.
+    minVersion: "1.16.0",
+    install: "npm install -g opencode-ai",
+    login: "opencode auth login",
+    launch: { args: ["acp"] },
+    needsLogin: false,
+    steerByPrompt: true,
+    options: ["model", "effort", "mode"],
+    modes: ["build", "plan"],
+    // Not the person's own default agent: its permissions may not ask first, as the window says it does.
+    defaults: { mode: "build" },
   },
 }
 
 /** The MCP server name Turnery's commands go under (and how the agent reports their calls). */
 export const MCP_NAME = "turnery"
+
+/** ACP's steering extension: a message for the turn that is running (codex-acp, OpenCode 2.2.7+). */
+const STEERING = "_session/steering"
 
 /** Appended to the agent's own instructions for every session started from the chat window. */
 export const AGENT_SYSTEM = [
@@ -56,6 +89,31 @@ export const AGENT_SYSTEM = [
   "Don't operate the Turnery window yourself (no computer use, no AppleScript, no opening files with shell commands): the person already sees what the turnery tools do, and `look` gives you the rendered views.",
   "Reply in the person's language.",
 ].join("\n")
+
+/**
+ * For an agent with no way to take instructions apart from the conversation (no `systemPrompt`
+ * session capability): they go in front of the first message of a new session.
+ */
+export function withIntro(text: string) {
+  return `<turnery-instructions>\n${AGENT_SYSTEM}\n</turnery-instructions>\n\n${text}`
+}
+
+/**
+ * What the person says in the middle of a turn, as the agent gets it: marked as an addition, which
+ * also keeps it from starting with "/" (OpenCode runs a prompt that does as a slash command).
+ */
+export function steerText(text: string, lang: "zh" | "en") {
+  return lang === "en" ? `(Added while you work) ${text}` : `（做的过程中补充）${text}`
+}
+
+/** A picture the person attached, as ACP carries it: base64 without the `data:` prefix. */
+export type PromptImage = { mimeType: string; data: string }
+
+/** `data:image/png;base64,AAAA` → `{ mimeType: "image/png", data: "AAAA" }` (null: not a base64 image). */
+export function imageOfDataUrl(url: string): PromptImage | null {
+  const m = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(url)
+  return m ? { mimeType: m[1].toLowerCase(), data: m[2] } : null
+}
 
 /** `0.171.0` ≥ `0.170.2`? Numeric parts only. */
 export function versionAtLeast(version: string, min: string) {
@@ -109,6 +167,8 @@ type Session = {
   id: string
   cwd: string
   options: SessionConfigOption[]
+  /** Turnery's instructions still have to go in front of the next message (see `withIntro`). */
+  intro: boolean
   /** The turn running now, if any: where this session's updates and permission cards go. */
   turn: AgentTurn | null
   card: TurnInput["card"] | null
@@ -123,6 +183,8 @@ export type TurnInput = {
   cwd: string
   /** What the person said, as the agent should get it (context line included). */
   text: string
+  /** Pictures the person attached to it. */
+  images?: PromptImage[]
   /**
    * The conversation so far. What came after the last answer from the session in use (all of it for
    * a new session; the built-in assistant's turns in between) goes in front of `text`.
@@ -147,6 +209,8 @@ export type AgentClientOptions = {
   offered?: SessionConfigOption[] | null
   /** A session offered (other) options: keep them, to offer before the next run's first session. */
   onOffered?: (options: SessionConfigOption[]) => void
+  /** MCP servers every session gets (Turnery's own, for an agent that takes them over ACP). */
+  mcpServers?: McpServer[]
 }
 
 export type AgentStatus = { account: string | null; signedIn: boolean | null; version: string | null }
@@ -166,6 +230,37 @@ export function unseenHistory(earlier: EarlierMessage[], session: string, lang: 
     .map((m) => `${m.role === "user" ? (lang === "en" ? "Person" : "用户") : lang === "en" ? "Assistant" : "助手"}：${m.text.trim().slice(0, 1500)}`)
   if (!lines.length) return ""
   return lang === "en" ? `Earlier in this conversation, which you haven't seen (Turnery's record):\n${lines.join("\n")}\n\nNow:\n` : `这段对话里你还没看到的部分（Turnery 的记录）：\n${lines.join("\n")}\n\n现在：\n`
+}
+
+/** The window's chat messages (AI SDK UIMessages), as far as the agents read them. */
+export type ChatMessage = { role: string; parts: { type: string; text?: string; url?: string; mediaType?: string; data?: unknown }[]; metadata?: unknown }
+
+/** Plain text of a message's text parts. */
+export const textOf = (m: ChatMessage) =>
+  m.parts
+    .map((p) => (p.type === "text" ? (p.text ?? "") : ""))
+    .join("")
+    .trim()
+
+/** The pictures attached to a message (file parts with a data URL). */
+export function imagesOf(m: ChatMessage): PromptImage[] {
+  return m.parts.flatMap((p) => (p.type === "file" && typeof p.url === "string" ? (imageOfDataUrl(p.url) ?? []) : []))
+}
+
+/**
+ * The conversation before this message, with the session of this agent that answered each part.
+ * What the person said in the middle of an answer comes after it; attached pictures are named only.
+ */
+export function earlierOf(messages: ChatMessage[], id: AgentId, lang: "zh" | "en" = "zh"): EarlierMessage[] {
+  const pictures = (n: number) => (n ? (lang === "en" ? ` (attached ${n === 1 ? "a picture" : `${n} pictures`})` : `（附了 ${n} 张图）`) : "")
+  return messages.slice(0, -1).flatMap((m): EarlierMessage[] => {
+    if (m.role !== "user" && m.role !== "assistant") return []
+    const a = (m.metadata as { agent?: AgentMeta } | undefined)?.agent
+    const session = a?.id === id ? { session: a.session } : {}
+    if (m.role === "user") return [{ role: "user", text: `${textOf(m)}${pictures(imagesOf(m).length)}`.trim(), ...session }]
+    const steers = m.parts.flatMap((p) => (p.type === "data-steer" ? [p.data as SteerNote] : []))
+    return [{ role: "assistant", text: textOf(m), ...session }, ...steers.map((d) => ({ role: "user" as const, text: `${d.text ?? ""}${pictures(d.images?.length ?? 0)}`.trim(), ...session }))]
+  })
 }
 
 /** The plain-language reason a request failed. */
@@ -342,7 +437,7 @@ export class AgentClient {
    */
   async status(): Promise<AgentStatus> {
     const conn = await this.connect()
-    const until = Date.now() + 10_000
+    const until = this.spec.needsLogin ? Date.now() + 10_000 : 0
     while (this.signedIn === null && Date.now() < until) {
       try {
         this.authReport(await conn.connection.agent.request<unknown>("auth/status", {}))
@@ -366,20 +461,23 @@ export class AgentClient {
     const live = [...this.sessions.values()].some((x) => x.id === input.resume)
     if (input.resume && caps?.resume && !live) {
       try {
-        const res = (await conn.connection.agent.request(methods.agent.session.resume, { sessionId: input.resume, cwd: input.cwd, mcpServers: [], ...(systemPrompt ? { systemPrompt } : {}) })) as { configOptions?: SessionConfigOption[] | null } | null
+        const res = (await conn.connection.agent.request(methods.agent.session.resume, { sessionId: input.resume, cwd: input.cwd, mcpServers: this.opts.mcpServers ?? [], ...(systemPrompt ? { systemPrompt } : {}) })) as { configOptions?: SessionConfigOption[] | null } | null
         id = input.resume
         options = res?.configOptions ?? []
       } catch (e) {
         this.log(`resume ${input.resume} failed: ${reason(e)}`)
       }
     }
+    // A resumed session had the instructions in its first message already.
+    let intro = false
     if (!id) {
-      const params: NewSessionRequest = { cwd: input.cwd, mcpServers: [], ...(systemPrompt ? { systemPrompt } : {}) }
+      const params: NewSessionRequest = { cwd: input.cwd, mcpServers: this.opts.mcpServers ?? [], ...(systemPrompt ? { systemPrompt } : {}) }
       const res = await conn.connection.agent.request(methods.agent.session.new, params)
       id = res.sessionId
       options = res.configOptions ?? []
+      intro = !systemPrompt
     }
-    const session: Session = { id: id as string, cwd: input.cwd, options, turn: null, card: null }
+    const session: Session = { id: id as string, cwd: input.cwd, options, intro, turn: null, card: null }
     this.sessions.set(input.chat, session)
     this.offered(options)
     // The person's choices, model first: the other options may depend on it.
@@ -447,13 +545,23 @@ export class AgentClient {
       const sessionId = session.id
       // ACP: with `session/cancel`, every question still open gets "cancelled" (the agent waits for them).
       const cancel = () => {
+        // Stopped: what the person says from now on is for the next turn, not this one.
+        current.closing = true
         void conn.connection.agent.notify(methods.agent.session.cancel, { sessionId }).catch(() => {})
         this.cancelQuestions(current)
       }
       input.signal.addEventListener("abort", cancel)
-      const text = `${unseenHistory(input.earlier, sessionId, input.lang)}${input.text}`
+      let text = `${unseenHistory(input.earlier, sessionId, input.lang)}${input.text}`
+      if (session.intro) {
+        text = withIntro(text)
+        session.intro = false
+      }
       try {
-        const res = await conn.connection.agent.request(methods.agent.session.prompt, { sessionId, prompt: [{ type: "text", text }] })
+        const res = await conn.connection.agent.request(methods.agent.session.prompt, { sessionId, prompt: this.prompt(conn, text, input.images, input.lang) })
+        // Messages sent in the middle of the turn (OpenCode 1.x: prompts of their own) end with it;
+        // one that came too late started a turn of its own, which this one waits for and shows.
+        while (current.steers.length) await Promise.allSettled(current.steers.splice(0))
+        current.closing = true
         current.finish({ usage: turnUsage(res), agent: { id: this.spec.id, session: sessionId } })
       } finally {
         input.signal.removeEventListener("abort", cancel)
@@ -472,6 +580,60 @@ export class AgentClient {
         session.card = null
       }
     }
+  }
+
+  /**
+   * What the person said as ACP content: the text, then the pictures. An agent that can't take
+   * pictures gets a line saying they were left out, so it doesn't answer as if it had seen them.
+   */
+  private prompt(conn: Conn, text: string, images: PromptImage[] | undefined, lang: "zh" | "en"): ContentBlock[] {
+    if (!images?.length) return [{ type: "text", text }]
+    if (!conn.init.agentCapabilities?.promptCapabilities?.image) {
+      const n = images.length
+      return [{ type: "text", text: `${text}\n\n${lang === "en" ? `(The person attached ${n === 1 ? "a picture" : `${n} pictures`}, but ${this.spec.name} can't take pictures here.)` : `（用户附了 ${n} 张图，但 ${this.spec.name} 在这里收不了图。）`}` }]
+    }
+    return [{ type: "text", text }, ...images.map((i) => ({ type: "image" as const, mimeType: i.mimeType, data: i.data }))]
+  }
+
+  /**
+   * The person says something more while this conversation's turn runs. It goes into the running
+   * turn when the agent can take it there (the `_session/steering` extension, as Codex and OpenCode
+   * 2.2.7+ offer it; or a second prompt, which OpenCode 1.x joins to the running one) and shows in
+   * the answer where it went in. False: no turn to join, or the agent can't: the window sends it
+   * as the next message once the turn ends.
+   */
+  async steer(chat: string, text: string, images: PromptImage[] = [], lang: "zh" | "en" = "zh"): Promise<boolean> {
+    const s = this.sessions.get(chat)
+    const turn = s?.turn
+    if (!s || !turn || turn.closing || !this.conn) return false
+    const conn = await this.conn
+    if (!text.trim() && !images.length) return false
+    const pictures = images.map((i) => `data:${i.mimeType};base64,${i.data}`)
+    const prompt = this.prompt(conn, steerText(text, lang), images, lang)
+    const meta = (conn.init._meta ?? null) as { steering?: { supported?: boolean } } | null
+    if (meta?.steering?.supported) {
+      try {
+        // `promptRequired`: with no turn running any more, start nothing; the window sends it instead.
+        const res = (await conn.connection.agent.request<unknown>(STEERING, { sessionId: s.id, prompt, _meta: { steering: { idleBehavior: "promptRequired" } } })) as { outcome?: string } | null
+        if (res?.outcome !== "injected") return false
+      } catch (e) {
+        this.log(`steer failed: ${reason(e)}`)
+        return false
+      }
+      if (s.turn !== turn || turn.closing) return false
+    } else if (this.spec.steerByPrompt) {
+      // Shown now (the prompt only answers when the turn ends); marked if the agent turns it down.
+      const note = turn.steered(text, pictures)
+      turn.steers.push(
+        conn.connection.agent.request(methods.agent.session.prompt, { sessionId: s.id, prompt }).catch((e) => {
+          this.log(`steer failed: ${reason(e)}`)
+          turn.undelivered(note)
+        }),
+      )
+      return true
+    } else return false
+    turn.steered(text, pictures)
+    return true
   }
 
   /** The conversation is gone (or moved to another folder): let its session go. */

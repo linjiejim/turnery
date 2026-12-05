@@ -51,6 +51,7 @@ const bridge: TurneryBridge = {
     return () => ipcRenderer.removeListener("turnery:agents-changed", handle)
   },
   assistantStop: (id) => ipcRenderer.invoke("turnery:assistant-stop", id),
+  assistantSteer: (chat, text, images, lang) => ipcRenderer.invoke("turnery:assistant-steer", chat, text, images, lang),
   setLanguage: (lang) => ipcRenderer.invoke("turnery:set-language", lang),
   onAssistant: (listener) => {
     const handle = (_e: unknown, id: string, chunk: unknown) => listener(id, chunk)
