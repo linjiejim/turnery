@@ -30,6 +30,6 @@ When no `turnery` tools are available but you can run shell commands, use the `t
 
 ## When Turnery isn't there
 
-If neither the `turnery` tools nor the command line work, Turnery.app is not installed or has never been opened. Turnery runs on macOS only. Point the user to https://github.com/linjiejim/turnery/releases/latest, then have them reconnect the server (`/mcp` in Claude Code) or start a new session.
+If neither the `turnery` tools nor the command line work, Turnery.app is not installed or has never been opened. Turnery runs on macOS only. Point the user to https://github.com/linjiejim/turnery/releases/latest, then have them reconnect the `turnery` MCP server in whichever client they are using, or start a new session.
 
 If you cannot run local programs at all (for example in a web chat), Turnery's tools cannot load there: say that Turnery needs an agent running on the user's Mac, such as Claude Code, Codex or WorkBuddy. Otherwise, missing `turnery` tools mean the server failed to connect, as above; try the command line first.

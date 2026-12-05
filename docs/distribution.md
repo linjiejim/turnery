@@ -18,10 +18,12 @@ Codex 还总是在插件自己的目录里启动 MCP 服务（写不写 `cwd` �
 
 | 平台 | 用户自己装 | 官方收录 | 卡在哪 |
 | --- | --- | --- | --- |
-| Claude Code / Claude | ✓ 本仓库市场 | 待提交 | 无，可以直接提交 |
+| Claude Code / Claude | ✓ 本仓库市场 | 暂不提交 | 见下 |
 | Codex / ChatGPT | ✓ 本仓库市场（Codex CLI 0.162 实测能装、能起服务） | 走不通 | 本地 MCP 插件只收白名单合作方 |
-| WorkBuddy | ✓ 本仓库市场（WorkBuddy 5.3 自带 CLI 实测能装；会话里起服务还没实测） | 待提交 | 无，npm 已发布，可以打包提交 |
+| WorkBuddy | ✓ 本仓库市场（WorkBuddy 5.3 自带 CLI 实测能装；会话里起服务还没实测） | 暂不提交 | 见下 |
 | MCP Registry | — | ✓ 已登记 `io.github.linjiejim/turnery@1.0.0` | — |
+
+**2026-12-05 决定：Claude 目录和 WorkBuddy 连接器市场都先不提交。** 两家用本仓库市场都装得上，官方收录只是多一个被搜到的入口，而代价是一边要付费 claude.ai 账号加人工 policy hold、一边要个人实名认证加约 7 个工作日审核，且连接器里的 skill 一改就要重交。MCP Registry 已经把「不等人工审就能被搜到」这件事办了。想做的时候材料都在下面各节里，连接器的提交说明也写好了，照着走就行。
 
 ## 前置：发布 turnery-mcp 到 npm
 
@@ -74,13 +76,31 @@ npm publish --access public --auth-type=web
 
 **官方连接器市场**（<https://open.workbuddy.cn>）：个人认证就能上架连接器。
 
-1. 先完成上面的 npm 发布。
+1. ~~先完成上面的 npm 发布~~ ✓ `turnery-mcp@1.0.0` 已在 npm（2026-12-05）。
 2. 注册开放平台，做个人认证。
 3. 打包：`node connectors/workbuddy/pack.mjs`，得到 `connectors/workbuddy/dist/turnery-workbuddy-<版本>.zip`（`connector-meta.json`、`mcp.json`、`icon.png`、`skills/build-part/SKILL.md`）。
 4. 开放平台 → 连接器 → 新建，选 **MCP + Skill**，上传或照 zip 里的内容填写，在测试环境里连一次。
 5. 提交审核：安全扫描 → AI 审核 → 人工抽检，网上的实测说法是 7 个工作日左右。通过后是「待发布」，自己点发布才上架。
 
-审核员很可能没有 Mac 或没装 Turnery。提交说明里写清楚：仅支持 macOS；先从 Releases 装 Turnery.app 并打开一次；不需要账号和密钥；连接器会用 `npx` 拉起 `turnery-mcp`，它只连本机的 Turnery。
+审核员很可能没有 Mac 或没装 Turnery，提交说明里要把这件事说在前面。可以直接用这段：
+
+```text
+Turnery 是一个 macOS 桌面应用（参数化 CAD），这个连接器只是把它内置的本地 MCP 服务接进
+WorkBuddy。审核要点：
+
+1. 仅支持 macOS。审核环境如果不是 Mac，连接器会在 stderr 里提示去哪安装，不会报别的错。
+2. 复现步骤：从 https://github.com/linjiejim/turnery/releases/latest 下载 Turnery.app，
+   拖进「应用程序」并打开一次（首次打开需要在「系统设置 → 隐私与安全性」里允许），然后在
+   WorkBuddy 里启用本连接器，让它调用一次 guide 工具，会返回中文的建模指南全文。
+3. 不需要注册账号，不需要 API key，没有任何付费内容。
+4. 网络行为：连接器用 npx 拉起 npm 上的 turnery-mcp 这个启动包（源码见
+   https://github.com/linjiejim/turnery/tree/main/packages/turnery-mcp ，只有 20 行），
+   它找到本机的 Turnery.app 并把 stdio 交给 App 内置的 MCP 服务。除了本机 127.0.0.1
+   不连任何服务器，零件文件存在用户自己选的目录里。
+5. 数据：不读取也不上传个人数据。App 里有一个可选的内置助手（本连接器不使用它），只有用户
+   自己配置了模型服务时才会把对话和当前零件发给用户自己填的那个服务，密钥存在本机
+   ~/.turnery/providers.json。
+```
 
 连接器的 MCP 写的是不锁版本的 `npx -y turnery-mcp`，Turnery 发版一般不用重交连接器；但连接器里的 skill 是提交时的那份，`build-part` 改了要重新打包、重交审核。
 
