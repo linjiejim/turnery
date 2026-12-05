@@ -79,10 +79,6 @@ Pages 不能配响应头，所以原来在服务器上做的事要么交给 Page
 
 本地开发：`npm run dev` 纯本地，不连账号服务。联调登录和同步用 `app/` 下的 `npm run dev:account`：它用 jim-learn 带的 `jim-learn-account` 起本地账号中心（<http://127.0.0.1:8787>，零依赖，已登记 `http://localhost:5287`，数据存在 `app/.account.sqlite`），再带着 `VITE_ACCOUNT_BASE` 跑 vite。
 
-### 不再使用的文件
-
-网站以前在自己的服务器上，旧域名 `arbor.linjiejim.com`、`featuretree.linjiejim.com` 已经下线，网页上的对话和分享链接（`app/server`）也已经去掉。`app/public/moved.html`、`src/lib/moved.ts`、`app/scripts/move-to-turnery.sh`、`app/scripts/retire-api.sh` 是那时留下的，不再有用。
-
 ## 体积参考
 
 | 内容 | 大小 |
