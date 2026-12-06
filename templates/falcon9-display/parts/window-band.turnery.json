@@ -1,0 +1,288 @@
+{
+  "uses": "../display.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "outline",
+      "name": "回转母线",
+      "intent": "窄色带遮住下方的两个短键，顶部仍留足厚度承托钝冠。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              10.05,
+              0
+            ],
+            [
+              10.3,
+              0.3
+            ],
+            [
+              10.3,
+              "maskH-1.2"
+            ],
+            [
+              9.9,
+              "maskH"
+            ],
+            [
+              0,
+              "maskH"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "turned",
+      "name": "实心窗带",
+      "intent": "窄色带遮住下方的两个短键，顶部仍留足厚度承托钝冠。",
+      "op": "revolve",
+      "sketch": "outline",
+      "axis": "Z"
+    },
+    {
+      "id": "seat_plan",
+      "name": "盲槽轮廓",
+      "intent": "盲槽各边跟随滑配余量，顶部另留避空。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "4.5+2*fit",
+          "h": "2.6+2*fit",
+          "center": [
+            -4,
+            2
+          ],
+          "r": "0.65+fit"
+        },
+        {
+          "type": "rect",
+          "w": "3.8+2*fit",
+          "h": "2.6+2*fit",
+          "center": [
+            3.5,
+            -3
+          ],
+          "r": "0.65+fit"
+        }
+      ]
+    },
+    {
+      "id": "seat",
+      "name": "双盲槽",
+      "intent": "盲槽各边跟随滑配余量，顶部另留避空。",
+      "op": "extrude",
+      "sketch": "seat_plan",
+      "distance": "2.2+relief",
+      "mode": "cut"
+    },
+    {
+      "id": "tab_root",
+      "name": "窗舌下沿",
+      "intent": "三片窗舌随冠部斜度收窄，窗色来自实体嵌片。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "maskH-1"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -2.2,
+              -7.05
+            ],
+            [
+              2.2,
+              -7.05
+            ],
+            [
+              2.2,
+              -8.0
+            ],
+            [
+              0.8360000000000001,
+              -9.629999999999999
+            ],
+            [
+              0,
+              -9.85
+            ],
+            [
+              -0.8360000000000001,
+              -9.629999999999999
+            ],
+            [
+              -2.2,
+              -8.0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tab_shoulder",
+      "name": "窗舌肩线",
+      "intent": "三片窗舌随冠部斜度收窄，窗色来自实体嵌片。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "maskH+3.7"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1.95,
+              -7.05
+            ],
+            [
+              1.95,
+              -7.05
+            ],
+            [
+              1.95,
+              -8.0
+            ],
+            [
+              0.741,
+              -9.229999999999999
+            ],
+            [
+              0,
+              -9.45
+            ],
+            [
+              -0.741,
+              -9.229999999999999
+            ],
+            [
+              -1.95,
+              -8.0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tab_tip",
+      "name": "窗舌顶边",
+      "intent": "三片窗舌随冠部斜度收窄，窗色来自实体嵌片。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "maskH+5.4"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1.1,
+              -7.05
+            ],
+            [
+              1.1,
+              -7.05
+            ],
+            [
+              1.1,
+              -8.0
+            ],
+            [
+              0.41800000000000004,
+              -8.83
+            ],
+            [
+              0,
+              -9.05
+            ],
+            [
+              -0.41800000000000004,
+              -8.83
+            ],
+            [
+              -1.1,
+              -8.0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "name": "窗色嵌片",
+      "intent": "三片窗舌随冠部斜度收窄，窗色来自实体嵌片。",
+      "op": "loft",
+      "sketches": [
+        "tab_root",
+        "tab_shoulder",
+        "tab_tip"
+      ],
+      "ruled": true
+    },
+    {
+      "id": "windows",
+      "name": "三面舷窗",
+      "intent": "三片窗舌随冠部斜度收窄，窗色来自实体嵌片。",
+      "op": "circular_pattern",
+      "axis": "Z",
+      "count": 3,
+      "features": [
+        "window"
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#394957",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "窗带连嵌片的外形为 20.6 × 20.6 × 9.2 mm。",
+      "expect": [
+        20.6,
+        20.6,
+        9.2
+      ]
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "竖印时核对向下的面。短盲槽顶面按桥接面积核对。",
+      "up": "+Z",
+      "area": 34
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "名义壁厚至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "contact",
+      "kind": "bed",
+      "said": "平底贴板，核对首层接触面积。",
+      "up": "+Z",
+      "min": 225
+    }
+  ]
+}

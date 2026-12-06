@@ -1,0 +1,284 @@
+{
+  "uses": "../display.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "outline",
+      "name": "回转母线",
+      "intent": "肩线随长柱高度移动。两端的小倒角让拼缝形成细阴影。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              9.7,
+              0
+            ],
+            [
+              10,
+              0.3
+            ],
+            [
+              10,
+              "column-4.1"
+            ],
+            [
+              9.75,
+              "column-3.8"
+            ],
+            [
+              9.75,
+              "column-2.9"
+            ],
+            [
+              10,
+              "column-2.6"
+            ],
+            [
+              10,
+              "column-0.35"
+            ],
+            [
+              9.65,
+              "column"
+            ],
+            [
+              0,
+              "column"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "turned",
+      "name": "长柱实体",
+      "intent": "肩线随长柱高度移动。两端的小倒角让拼缝形成细阴影。",
+      "op": "revolve",
+      "sketch": "outline",
+      "axis": "Z"
+    },
+    {
+      "id": "rebate_outline",
+      "name": "腿纹嵌槽侧形",
+      "intent": "四道浅槽朝底端及外侧敞开，越靠近腿尖越窄，便于直提分离。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-8.35+fit"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-4.25-fit",
+              0
+            ],
+            [
+              "4.25+fit",
+              0
+            ],
+            [
+              "4+fit",
+              5
+            ],
+            [
+              "1.5+fit",
+              "32+relief"
+            ],
+            [
+              0,
+              "34.4+relief"
+            ],
+            [
+              "-1.5-fit",
+              "32+relief"
+            ],
+            [
+              "-4-fit",
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rebate",
+      "name": "外侧浅槽",
+      "intent": "四道浅槽朝底端及外侧敞开，越靠近腿尖越窄，便于直提分离。",
+      "op": "extrude",
+      "sketch": "rebate_outline",
+      "distance": 5,
+      "mode": "cut"
+    },
+    {
+      "id": "rebates",
+      "name": "四向开口",
+      "intent": "四道浅槽朝底端及外侧敞开，越靠近腿尖越窄，便于直提分离。",
+      "op": "circular_pattern",
+      "axis": "Z",
+      "count": 4,
+      "features": [
+        "rebate"
+      ]
+    },
+    {
+      "id": "bead_plan",
+      "name": "纵棱侧形",
+      "intent": "一道细长凸线在格板下方收尾，让留白的柱身有方向可辨。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -0.85
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              9.4,
+              39
+            ],
+            [
+              9.85,
+              39
+            ],
+            [
+              10.75,
+              40.3
+            ],
+            [
+              10.75,
+              "column-9"
+            ],
+            [
+              9.85,
+              "column-7.7"
+            ],
+            [
+              9.4,
+              "column-7.7"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bead",
+      "name": "纵向凸棱",
+      "intent": "一道细长凸线在格板下方收尾，让留白的柱身有方向可辨。",
+      "op": "extrude",
+      "sketch": "bead_plan",
+      "distance": 1.7
+    },
+    {
+      "id": "key_plan",
+      "name": "错位扁键轮廓",
+      "intent": "错开放置两个不同的圆角扁键，靠肩面定位朝向。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "column"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 6,
+          "h": 3,
+          "center": [
+            -3.9,
+            -3
+          ],
+          "r": 0.65
+        },
+        {
+          "type": "rect",
+          "w": 3,
+          "h": 4.6,
+          "center": [
+            4,
+            2.5
+          ],
+          "r": 0.65
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "肩面扁键",
+      "intent": "错开放置两个不同的圆角扁键，靠肩面定位朝向。",
+      "op": "extrude",
+      "sketch": "key_plan",
+      "distance": 6
+    }
+  ],
+  "appearance": {
+    "color": "#eeeae0",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "key_height",
+      "kind": "distance",
+      "said": "长柱上端的扁键高出肩面 6 mm。",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "column"
+          },
+          "near": [
+            0,
+            5,
+            "column"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "column+6"
+          },
+          "near": [
+            -3.9,
+            -3,
+            "column+6"
+          ]
+        }
+      },
+      "expect": 6
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "竖印时核对向下的面。短盲槽顶面按桥接面积核对。",
+      "up": "+Z",
+      "area": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "名义壁厚至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "contact",
+      "kind": "bed",
+      "said": "平底贴板，核对首层接触面积。",
+      "up": "+Z",
+      "min": 230
+    }
+  ]
+}
