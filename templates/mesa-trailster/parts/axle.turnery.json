@@ -1,0 +1,162 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "stem_profile",
+      "name": "弦面销杆轮廓",
+      "intent": "带帽销杆用可抽出的横楔锁住，平底弦面用于侧卧打印。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1.661324772583615,
+              -2.0
+            ],
+            [
+              1.661324772583615,
+              -2.0
+            ],
+            {
+              "via": [
+                0,
+                2.6
+              ],
+              "to": [
+                -1.661324772583615,
+                -2.0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stem",
+      "name": "弦面销杆",
+      "intent": "带帽销杆用可抽出的横楔锁住，平底弦面用于侧卧打印。",
+      "op": "extrude",
+      "sketch": "stem_profile",
+      "distance": 85,
+      "mode": "add"
+    },
+    {
+      "id": "cap_profile",
+      "name": "止推销帽轮廓",
+      "intent": "带帽销杆用可抽出的横楔锁住，平底弦面用于侧卧打印。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -3.1,
+              -2.0
+            ],
+            [
+              3.1,
+              -2.0
+            ],
+            {
+              "via": [
+                0,
+                4.2
+              ],
+              "to": [
+                -3.1,
+                -2.0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cap",
+      "name": "止推销帽",
+      "intent": "带帽销杆用可抽出的横楔锁住，平底弦面用于侧卧打印。",
+      "op": "extrude",
+      "sketch": "cap_profile",
+      "distance": 2,
+      "mode": "add"
+    },
+    {
+      "id": "slot_profile",
+      "name": "横楔孔轮廓",
+      "intent": "带帽销杆用可抽出的横楔锁住，平底弦面用于侧卧打印。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            82,
+            0
+          ],
+          "w": "1.6+2*fit",
+          "h": "2+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "slot",
+      "name": "横楔孔",
+      "intent": "带帽销杆用可抽出的横楔锁住，平底弦面用于侧卧打印。",
+      "op": "extrude",
+      "sketch": "slot_profile",
+      "distance": 9,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#d8c4a0",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        87.0,
+        7.7,
+        6.2
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Z",
+      "max": 45,
+      "area": 55
+    }
+  ]
+}

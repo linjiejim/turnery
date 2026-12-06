@@ -1,0 +1,435 @@
+{
+  "uses": "dimensions.params.json",
+  "params": {
+    "spread": 0,
+    "leftDoor": 0,
+    "rightDoor": 0,
+    "spin": 0
+  },
+  "paramNotes": {
+    "spread": "设为 1 分开零件以查看连接面",
+    "leftDoor": "左门角度，0 至 65 度",
+    "rightDoor": "右门角度，0 至 65 度",
+    "spin": "车轮绕轴转过的角度"
+  },
+  "features": [
+    {
+      "id": "frame",
+      "name": "梯形底盘",
+      "intent": "两根纵梁、轴座与前后保险杠连为一体，轮轴抽出后车壳可向上取走。",
+      "op": "component",
+      "file": "parts/chassis.turnery.json",
+      "at": [
+        0,
+        0,
+        "-23*spread"
+      ]
+    },
+    {
+      "id": "tub",
+      "name": "车身与翼子板",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "component",
+      "file": "parts/tub.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "screen",
+      "name": "斜风挡框",
+      "intent": "倾斜双窗框的长脚插入前围，中央细柱分隔视野。",
+      "op": "component",
+      "file": "parts/windscreen.turnery.json",
+      "at": [
+        1.5,
+        0,
+        "(1.2)+(35*spread)"
+      ]
+    },
+    {
+      "id": "dash",
+      "name": "仪表台与方向盘",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "component",
+      "file": "parts/instrument-panel.turnery.json",
+      "at": [
+        "-12*spread",
+        0,
+        "53*spread"
+      ]
+    },
+    {
+      "id": "nose",
+      "name": "灯碗与进气格栅",
+      "intent": "带浅凹灯碗的前脸用双销插入发动机罩；格栅孔露出后方壳体。",
+      "op": "component",
+      "file": "parts/nose.turnery.json",
+      "at": [
+        "(71.15)+(30*spread)",
+        0,
+        "5*spread"
+      ]
+    },
+    {
+      "id": "seat_r",
+      "name": "折面座椅右",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "component",
+      "file": "parts/bucket-seat.turnery.json",
+      "at": [
+        "-6*spread",
+        "(-12)+(-3*spread)",
+        "(28)+(30*spread)"
+      ]
+    },
+    {
+      "id": "door_r",
+      "name": "右侧车门",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "component",
+      "file": "parts/right-door.turnery.json",
+      "at": [
+        16,
+        "(-32.4)+(-30*spread)",
+        "(23.2)+(14*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*rightDoor"
+        }
+      ]
+    },
+    {
+      "id": "pin_r",
+      "name": "车门铰销右",
+      "intent": "带帽销杆用可抽出的横楔锁住，平底弦面用于侧卧打印。",
+      "op": "component",
+      "file": "parts/hinge-pin.turnery.json",
+      "at": [
+        16,
+        "(-32.4)+(-30*spread)",
+        "(33.5)+(40*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "door_key_r",
+      "name": "抽取式横楔右门",
+      "intent": "窄端先穿过销杆，宽头停在轴孔外，反向拉出即可换轮或拆门。",
+      "op": "component",
+      "file": "parts/keeper.turnery.json",
+      "at": [
+        "(16)+(15*spread)",
+        "(-32.4)+(-35*spread)",
+        "(19.1)+(22*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "seat_l",
+      "name": "折面座椅左",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "component",
+      "file": "parts/bucket-seat.turnery.json",
+      "at": [
+        "-6*spread",
+        "(12)+(3*spread)",
+        "(28)+(30*spread)"
+      ]
+    },
+    {
+      "id": "door_l",
+      "name": "左侧车门",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "component",
+      "file": "parts/left-door.turnery.json",
+      "at": [
+        16,
+        "(32.4)+(30*spread)",
+        "(23.2)+(14*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*leftDoor"
+        }
+      ]
+    },
+    {
+      "id": "pin_l",
+      "name": "车门铰销左",
+      "intent": "带帽销杆用可抽出的横楔锁住，平底弦面用于侧卧打印。",
+      "op": "component",
+      "file": "parts/hinge-pin.turnery.json",
+      "at": [
+        16,
+        "(32.4)+(30*spread)",
+        "(33.5)+(40*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "door_key_l",
+      "name": "抽取式横楔左门",
+      "intent": "窄端先穿过销杆，宽头停在轴孔外，反向拉出即可换轮或拆门。",
+      "op": "component",
+      "file": "parts/keeper.turnery.json",
+      "at": [
+        "(16)+(15*spread)",
+        "(32.4)+(35*spread)",
+        "(19.1)+(22*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "axle0",
+      "name": "贯穿车轴后",
+      "intent": "带帽销杆用可抽出的横楔锁住，平底弦面用于侧卧打印。",
+      "op": "component",
+      "file": "parts/axle.turnery.json",
+      "at": [
+        -47,
+        "-40.6-125*spread",
+        "(20)+(-15*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "axle_key0",
+      "name": "抽取式横楔后",
+      "intent": "窄端先穿过销杆，宽头停在轴孔外，反向拉出即可换轮或拆门。",
+      "op": "component",
+      "file": "parts/keeper.turnery.json",
+      "at": [
+        -47,
+        "(41.4)+(68*spread)",
+        "(20)+(10*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "wheel01",
+      "name": "越野轮胎与轮辋右后",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "component",
+      "file": "parts/wheel.turnery.json",
+      "at": [
+        -47,
+        "(-28.3)+(-34*spread)",
+        "(20)+(-9*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "spin"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "wheel03",
+      "name": "越野轮胎与轮辋左后",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "component",
+      "file": "parts/wheel.turnery.json",
+      "at": [
+        -47,
+        "(28.3)+(34*spread)",
+        "(20)+(-9*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "spin"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ]
+    },
+    {
+      "id": "axle1",
+      "name": "贯穿车轴前",
+      "intent": "带帽销杆用可抽出的横楔锁住，平底弦面用于侧卧打印。",
+      "op": "component",
+      "file": "parts/axle.turnery.json",
+      "at": [
+        47,
+        "-40.6-125*spread",
+        "(20)+(-15*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "axle_key1",
+      "name": "抽取式横楔前",
+      "intent": "窄端先穿过销杆，宽头停在轴孔外，反向拉出即可换轮或拆门。",
+      "op": "component",
+      "file": "parts/keeper.turnery.json",
+      "at": [
+        47,
+        "(41.4)+(68*spread)",
+        "(20)+(10*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "wheel11",
+      "name": "越野轮胎与轮辋右前",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "component",
+      "file": "parts/wheel.turnery.json",
+      "at": [
+        47,
+        "(-28.3)+(-34*spread)",
+        "(20)+(-9*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "spin"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "wheel13",
+      "name": "越野轮胎与轮辋左前",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "component",
+      "file": "parts/wheel.turnery.json",
+      "at": [
+        47,
+        "(28.3)+(34*spread)",
+        "(20)+(-9*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "spin"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "door_to_tyre",
+      "said": "间隙 · 左侧车门 / 越野轮胎与轮辋左前",
+      "kind": "gap",
+      "a": {
+        "part": "左侧车门"
+      },
+      "b": {
+        "part": "越野轮胎与轮辋左前"
+      },
+      "min": 1
+    },
+    {
+      "id": "seat_spacing",
+      "said": "间隙 · 折面座椅左 / 折面座椅右",
+      "kind": "gap",
+      "a": {
+        "part": "折面座椅左"
+      },
+      "b": {
+        "part": "折面座椅右"
+      },
+      "min": 4
+    },
+    {
+      "id": "right_wing",
+      "said": "右前轮与车壳止推面留隙",
+      "kind": "gap",
+      "a": {
+        "part": "车身与翼子板"
+      },
+      "b": {
+        "part": "越野轮胎与轮辋右前"
+      },
+      "min": 0.19
+    },
+    {
+      "id": "left_wing",
+      "said": "左后轮与车壳止推面留隙",
+      "kind": "gap",
+      "a": {
+        "part": "车身与翼子板"
+      },
+      "b": {
+        "part": "越野轮胎与轮辋左后"
+      },
+      "min": 0.19
+    }
+  ]
+}

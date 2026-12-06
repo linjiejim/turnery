@@ -1,0 +1,311 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "panel_profile",
+      "name": "包边仪表板轮廓",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 16.7
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -20,
+              36
+            ],
+            [
+              20,
+              36
+            ],
+            [
+              21,
+              40
+            ],
+            [
+              20,
+              43
+            ],
+            [
+              -20,
+              43
+            ],
+            [
+              -21,
+              40
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "panel",
+      "name": "包边仪表板",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "extrude",
+      "sketch": "panel_profile",
+      "distance": 2,
+      "mode": "add"
+    },
+    {
+      "id": "dial_profile",
+      "name": "双圆形仪表轮廓",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 15.6
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            2,
+            39.5
+          ],
+          "d": 5
+        },
+        {
+          "type": "circle",
+          "center": [
+            15.5,
+            39.5
+          ],
+          "d": 5
+        }
+      ]
+    },
+    {
+      "id": "dial",
+      "name": "双圆形仪表",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "extrude",
+      "sketch": "dial_profile",
+      "distance": 1.1,
+      "mode": "add"
+    },
+    {
+      "id": "gauge_profile",
+      "name": "凹仪表盘轮廓",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 15.45
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            2,
+            39.5
+          ],
+          "d": 3
+        },
+        {
+          "type": "circle",
+          "center": [
+            15.5,
+            39.5
+          ],
+          "d": 3
+        }
+      ]
+    },
+    {
+      "id": "gauge",
+      "name": "凹仪表盘",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "extrude",
+      "sketch": "gauge_profile",
+      "distance": 0.8,
+      "mode": "cut"
+    },
+    {
+      "id": "column_profile",
+      "name": "转向柱轮廓",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 7
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            10,
+            39.5
+          ],
+          "d": 4
+        }
+      ]
+    },
+    {
+      "id": "column",
+      "name": "转向柱",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "extrude",
+      "sketch": "column_profile",
+      "distance": 9.8,
+      "mode": "add"
+    },
+    {
+      "id": "wheel_profile",
+      "name": "三辐式方向盘轮廓",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 7
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            10,
+            39.5
+          ],
+          "d": 12.6
+        },
+        {
+          "type": "circle",
+          "center": [
+            10,
+            39.5
+          ],
+          "d": 9.3,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "wheel",
+      "name": "三辐式方向盘",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "extrude",
+      "sketch": "wheel_profile",
+      "distance": 1.8,
+      "mode": "add"
+    },
+    {
+      "id": "spokes_profile",
+      "name": "转向辐条轮廓",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 7
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            10,
+            39.5
+          ],
+          "w": 11,
+          "h": 1.8
+        },
+        {
+          "type": "rect",
+          "center": [
+            10,
+            36.9
+          ],
+          "w": 1.8,
+          "h": 5.7
+        }
+      ]
+    },
+    {
+      "id": "spokes",
+      "name": "转向辐条",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "extrude",
+      "sketch": "spokes_profile",
+      "distance": 1.8,
+      "mode": "add"
+    },
+    {
+      "id": "tabs_profile",
+      "name": "仪表定位销轮廓",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 18.7
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -12,
+            40
+          ],
+          "d": 2.6
+        },
+        {
+          "type": "circle",
+          "center": [
+            12,
+            40
+          ],
+          "d": 2.6
+        }
+      ]
+    },
+    {
+      "id": "tabs",
+      "name": "仪表定位销",
+      "intent": "仪表板靠前围支承，短转向柱连接有辐条的方向盘，可从敞篷上方装入。",
+      "op": "extrude",
+      "sketch": "tabs_profile",
+      "distance": 3.2,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#313a3a",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "-X",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        14.9,
+        42.0,
+        12.6
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "-X",
+      "max": 45,
+      "area": 395
+    }
+  ]
+}

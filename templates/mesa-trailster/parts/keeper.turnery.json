@@ -1,0 +1,102 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "key_profile",
+      "name": "带头横楔轮廓",
+      "intent": "窄端先穿过销杆，宽头停在轴孔外，反向拉出即可换轮或拆门。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -0.8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -0.75,
+              -4.5
+            ],
+            [
+              0.75,
+              -4.5
+            ],
+            [
+              1,
+              2.8
+            ],
+            [
+              1.8,
+              3.7
+            ],
+            [
+              1.8,
+              5.2
+            ],
+            [
+              -1.8,
+              5.2
+            ],
+            [
+              -1.8,
+              3.7
+            ],
+            [
+              -1,
+              2.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "带头横楔",
+      "intent": "窄端先穿过销杆，宽头停在轴孔外，反向拉出即可换轮或拆门。",
+      "op": "extrude",
+      "sketch": "key_profile",
+      "distance": 1.6,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#d8c4a0",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+X",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        1.6,
+        3.6,
+        9.7
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+X",
+      "max": 45,
+      "area": 1
+    }
+  ]
+}
