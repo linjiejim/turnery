@@ -1,0 +1,225 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "bar_profile",
+      "name": "配重尾块轮廓",
+      "intent": "七个键面共用一个配重和轴孔，松手后尾部靠自重落回键床。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -5.9
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            8
+          ],
+          "w": 23.15,
+          "h": 14,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "bar",
+      "name": "配重尾块",
+      "intent": "七个键面共用一个配重和轴孔，松手后尾部靠自重落回键床。",
+      "op": "extrude",
+      "sketch": "bar_profile",
+      "distance": 8,
+      "mode": "add"
+    },
+    {
+      "id": "web_profile",
+      "name": "枢轴梁轮廓",
+      "intent": "枢轴梁在通孔四周保留实体，连接前指和后配重。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -2.95
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            1
+          ],
+          "w": 23.15,
+          "h": 8.2
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "name": "枢轴梁",
+      "intent": "枢轴梁在通孔四周保留实体，连接前指和后配重。",
+      "op": "extrude",
+      "sketch": "web_profile",
+      "distance": 5.9,
+      "mode": "add"
+    },
+    {
+      "id": "naturals_profile",
+      "name": "七个白键面轮廓",
+      "intent": "七个键面共用一个配重和轴孔，松手后尾部靠自重落回键床。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -1.6
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -10.05,
+            -12.3
+          ],
+          "w": 3.03,
+          "h": 21.7,
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "center": [
+            -6.7,
+            -12.3
+          ],
+          "w": 3.03,
+          "h": 21.7,
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "center": [
+            -3.35,
+            -12.3
+          ],
+          "w": 3.03,
+          "h": 21.7,
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "center": [
+            0.0,
+            -12.3
+          ],
+          "w": 3.03,
+          "h": 21.7,
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "center": [
+            3.35,
+            -12.3
+          ],
+          "w": 3.03,
+          "h": 21.7,
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "center": [
+            6.7,
+            -12.3
+          ],
+          "w": 3.03,
+          "h": 21.7,
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "center": [
+            10.05,
+            -12.3
+          ],
+          "w": 3.03,
+          "h": 21.7,
+          "r": 0.45
+        }
+      ]
+    },
+    {
+      "id": "naturals",
+      "name": "七个白键面",
+      "intent": "七个键面共用一个配重和轴孔，松手后尾部靠自重落回键床。",
+      "op": "extrude",
+      "sketch": "naturals_profile",
+      "distance": 1.8,
+      "mode": "add"
+    },
+    {
+      "id": "bore_profile",
+      "name": "键组轴孔轮廓",
+      "intent": "七个键面共用一个配重和轴孔，松手后尾部靠自重落回键床。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -13
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "3.2+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "键组轴孔",
+      "intent": "七个键面共用一个配重和轴孔，松手后尾部靠自重落回键床。",
+      "op": "extrude",
+      "sketch": "bore_profile",
+      "distance": 26,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#f2e6ce",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "-Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        23.1,
+        38.1,
+        8.9
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "-Z",
+      "max": 45,
+      "area": 810
+    }
+  ]
+}

@@ -1,0 +1,422 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "carcass_profile",
+      "name": "胎壁、胎冠与轮盘母线",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              3.6,
+              0
+            ],
+            [
+              16.5,
+              0
+            ],
+            [
+              17.1,
+              0.65
+            ],
+            [
+              17.7,
+              1.3
+            ],
+            [
+              18.2,
+              2
+            ],
+            [
+              18.2,
+              8.5
+            ],
+            [
+              17.4,
+              10.1
+            ],
+            [
+              15.5,
+              11.5
+            ],
+            [
+              12.5,
+              12
+            ],
+            [
+              10,
+              11.5
+            ],
+            [
+              9,
+              9.2
+            ],
+            [
+              5.4,
+              9.2
+            ],
+            [
+              5.4,
+              11.8
+            ],
+            [
+              3.6,
+              11.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carcass",
+      "name": "胎壁、胎冠与轮盘",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "revolve",
+      "sketch": "carcass_profile",
+      "axis": "Z",
+      "mode": "add"
+    },
+    {
+      "id": "hub_profile",
+      "name": "轴套轮廓",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 7.6
+        },
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "5.2+2*fit",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "hub",
+      "name": "轴套",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "extrude",
+      "sketch": "hub_profile",
+      "distance": 11.8,
+      "mode": "add"
+    },
+    {
+      "id": "vents_profile",
+      "name": "六孔轮辋轮廓",
+      "intent": "通风孔露出轮盘厚度，也能显示车轮转过的角度。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            7.35,
+            0.0
+          ],
+          "d": 2.8
+        },
+        {
+          "type": "circle",
+          "center": [
+            3.675,
+            6.365
+          ],
+          "d": 2.8
+        },
+        {
+          "type": "circle",
+          "center": [
+            -3.675,
+            6.365
+          ],
+          "d": 2.8
+        },
+        {
+          "type": "circle",
+          "center": [
+            -7.35,
+            0.0
+          ],
+          "d": 2.8
+        },
+        {
+          "type": "circle",
+          "center": [
+            -3.675,
+            -6.365
+          ],
+          "d": 2.8
+        },
+        {
+          "type": "circle",
+          "center": [
+            3.675,
+            -6.365
+          ],
+          "d": 2.8
+        }
+      ]
+    },
+    {
+      "id": "vents",
+      "name": "六孔轮辋",
+      "intent": "通风孔露出轮盘厚度，也能显示车轮转过的角度。",
+      "op": "extrude",
+      "sketch": "vents_profile",
+      "distance": 10,
+      "mode": "cut"
+    },
+    {
+      "id": "lug0_profile",
+      "name": "斜胎块1轮廓",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 1.8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              17,
+              -2
+            ],
+            [
+              19.2,
+              -1.5
+            ],
+            [
+              19.4,
+              1.5
+            ],
+            [
+              18.7,
+              3.1
+            ],
+            [
+              17,
+              2.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lug0",
+      "name": "斜胎块1",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "extrude",
+      "sketch": "lug0_profile",
+      "distance": 4.1,
+      "mode": "add"
+    },
+    {
+      "id": "row0",
+      "name": "环形胎块列1",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "circular_pattern",
+      "features": [
+        "lug0"
+      ],
+      "axis": "Z",
+      "count": "tread",
+      "angle": 360
+    },
+    {
+      "id": "lug1_profile",
+      "name": "斜胎块2轮廓",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 6.1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "17*cos(180/tread)-(2)*sin(180/tread)",
+              "17*sin(180/tread)+(2)*cos(180/tread)"
+            ],
+            [
+              "19.2*cos(180/tread)-(1.5)*sin(180/tread)",
+              "19.2*sin(180/tread)+(1.5)*cos(180/tread)"
+            ],
+            [
+              "19.4*cos(180/tread)-(-1.5)*sin(180/tread)",
+              "19.4*sin(180/tread)+(-1.5)*cos(180/tread)"
+            ],
+            [
+              "18.7*cos(180/tread)-(-3.1)*sin(180/tread)",
+              "18.7*sin(180/tread)+(-3.1)*cos(180/tread)"
+            ],
+            [
+              "17*cos(180/tread)-(-2.6)*sin(180/tread)",
+              "17*sin(180/tread)+(-2.6)*cos(180/tread)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lug1",
+      "name": "斜胎块2",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "extrude",
+      "sketch": "lug1_profile",
+      "distance": 4.1,
+      "mode": "add"
+    },
+    {
+      "id": "row1",
+      "name": "环形胎块列2",
+      "intent": "内侧窄肩贴床，胎肩用两排交错胎块；带通风窗的轮盘在固定轴上自由转动。",
+      "op": "circular_pattern",
+      "features": [
+        "lug1"
+      ],
+      "axis": "Z",
+      "count": "tread",
+      "angle": 360
+    },
+    {
+      "id": "inner_lead_profile",
+      "name": "内胎肩导角母线",
+      "intent": "胎块下缘随打印层逐层外扩，胎肩与凸块间留有连续的过渡面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              16.5,
+              0
+            ],
+            [
+              21.3,
+              0
+            ],
+            [
+              21.3,
+              3.8
+            ],
+            [
+              20,
+              3.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inner_lead",
+      "name": "内胎肩导角",
+      "intent": "胎块下缘随打印层逐层外扩，胎肩与凸块间留有连续的过渡面。",
+      "op": "revolve",
+      "sketch": "inner_lead_profile",
+      "axis": "Z",
+      "mode": "cut"
+    },
+    {
+      "id": "outer_lead_profile",
+      "name": "外胎肩导角母线",
+      "intent": "胎块下缘随打印层逐层外扩，胎肩与凸块间留有连续的过渡面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              18.2,
+              6.1
+            ],
+            [
+              21.3,
+              6.1
+            ],
+            [
+              21.3,
+              8
+            ],
+            [
+              20,
+              8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outer_lead",
+      "name": "外胎肩导角",
+      "intent": "胎块下缘随打印层逐层外扩，胎肩与凸块间留有连续的过渡面。",
+      "op": "revolve",
+      "sketch": "outer_lead_profile",
+      "axis": "Z",
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#414344",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Z",
+      "max": 45,
+      "area": 20
+    }
+  ]
+}

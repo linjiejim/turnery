@@ -1,0 +1,132 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "stem_profile",
+      "name": "长销及打印平面轮廓",
+      "intent": "销帽留在尾侧，抽出长销即可卸下整张琴盖。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -0.94,
+              -1.04
+            ],
+            [
+              0.94,
+              -1.04
+            ],
+            {
+              "via": [
+                0,
+                1.4
+              ],
+              "to": [
+                -0.94,
+                -1.04
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stem",
+      "name": "长销及打印平面",
+      "intent": "销帽留在尾侧，抽出长销即可卸下整张琴盖。",
+      "op": "extrude",
+      "sketch": "stem_profile",
+      "distance": 77,
+      "mode": "add"
+    },
+    {
+      "id": "head_profile",
+      "name": "拇指拉帽轮廓",
+      "intent": "销帽留在尾侧，抽出长销即可卸下整张琴盖。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 2.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -2,
+              -1.04
+            ],
+            [
+              2,
+              -1.04
+            ],
+            {
+              "via": [
+                0,
+                2.7
+              ],
+              "to": [
+                -2,
+                -1.04
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "name": "拇指拉帽",
+      "intent": "销帽留在尾侧，抽出长销即可卸下整张琴盖。",
+      "op": "extrude",
+      "sketch": "head_profile",
+      "distance": 2.4,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#c79951",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        4.8,
+        79.4,
+        3.7
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Z",
+      "max": 45,
+      "area": 15
+    }
+  ]
+}

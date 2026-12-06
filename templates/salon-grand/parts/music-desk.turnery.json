@@ -1,0 +1,255 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "board_profile",
+      "name": "扇形镂花谱板轮廓",
+      "intent": "斜面托住谱页，下沿设搁条；抬起两枚扁榫即可从防尘板取下。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            9
+          ],
+          "w": 48,
+          "h": 18,
+          "r": 1.2
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -13.1,
+              4.8
+            ],
+            [
+              -17.3,
+              15.4
+            ],
+            [
+              -13.5,
+              15.4
+            ],
+            [
+              -10.9,
+              4.8
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -7.1,
+              4.8
+            ],
+            [
+              -9.6,
+              15.4
+            ],
+            [
+              -5.800000000000001,
+              15.4
+            ],
+            [
+              -4.9,
+              4.8
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1.1,
+              4.8
+            ],
+            [
+              -1.9,
+              15.4
+            ],
+            [
+              1.9,
+              15.4
+            ],
+            [
+              1.1,
+              4.8
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.9,
+              4.8
+            ],
+            [
+              5.800000000000001,
+              15.4
+            ],
+            [
+              9.6,
+              15.4
+            ],
+            [
+              7.1,
+              4.8
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              10.9,
+              4.8
+            ],
+            [
+              13.5,
+              15.4
+            ],
+            [
+              17.3,
+              15.4
+            ],
+            [
+              13.1,
+              4.8
+            ]
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "board",
+      "name": "扇形镂花谱板",
+      "intent": "斜面托住谱页，下沿设搁条；抬起两枚扁榫即可从防尘板取下。",
+      "op": "extrude",
+      "sketch": "board_profile",
+      "distance": 2.1,
+      "mode": "add"
+    },
+    {
+      "id": "lip_profile",
+      "name": "谱页挡条轮廓",
+      "intent": "斜面托住谱页，下沿设搁条；抬起两枚扁榫即可从防尘板取下。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            1.7
+          ],
+          "w": 47,
+          "h": 2.3,
+          "r": 0.6
+        }
+      ]
+    },
+    {
+      "id": "lip",
+      "name": "谱页挡条",
+      "intent": "斜面托住谱页，下沿设搁条；抬起两枚扁榫即可从防尘板取下。",
+      "op": "extrude",
+      "sketch": "lip_profile",
+      "distance": 3,
+      "mode": "add"
+    },
+    {
+      "id": "tabs_profile",
+      "name": "谱架扁榫轮廓",
+      "intent": "斜面托住谱页，下沿设搁条；抬起两枚扁榫即可从防尘板取下。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -18,
+            -0.9
+          ],
+          "w": 5,
+          "h": 2.1
+        },
+        {
+          "type": "rect",
+          "center": [
+            18,
+            -0.9
+          ],
+          "w": 5,
+          "h": 2.1
+        }
+      ]
+    },
+    {
+      "id": "tabs",
+      "name": "谱架扁榫",
+      "intent": "斜面托住谱页，下沿设搁条；抬起两枚扁榫即可从防尘板取下。",
+      "op": "extrude",
+      "sketch": "tabs_profile",
+      "distance": 2.1,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#25343b",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        48.0,
+        20.0,
+        5.1
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Z",
+      "max": 45,
+      "area": 1
+    }
+  ]
+}

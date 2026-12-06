@@ -1,0 +1,164 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "turning_profile",
+      "name": "琴腿车削外形母线",
+      "intent": "宽肩支在键床底面，方榫防转；车削轮廓将上部粗径过渡至脚轮座。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              4.4,
+              0
+            ],
+            [
+              4.4,
+              1.1
+            ],
+            [
+              3.65,
+              2.6
+            ],
+            [
+              2.6,
+              3.4
+            ],
+            [
+              2.4,
+              7
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              3,
+              9.4
+            ],
+            [
+              2.5,
+              10
+            ],
+            [
+              4.1,
+              30
+            ],
+            [
+              4.9,
+              31
+            ],
+            [
+              4.9,
+              33
+            ],
+            [
+              4,
+              34
+            ],
+            [
+              5,
+              35
+            ],
+            [
+              5,
+              37
+            ],
+            [
+              0,
+              37
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "turning",
+      "name": "琴腿车削外形",
+      "intent": "宽肩支在键床底面，方榫防转；车削轮廓将上部粗径过渡至脚轮座。",
+      "op": "revolve",
+      "sketch": "turning_profile",
+      "axis": "Z",
+      "mode": "add"
+    },
+    {
+      "id": "tenon_profile",
+      "name": "防转方榫轮廓",
+      "intent": "宽肩支在键床底面，方榫防转；车削轮廓将上部粗径过渡至脚轮座。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 37
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 6,
+          "h": 6
+        }
+      ]
+    },
+    {
+      "id": "tenon",
+      "name": "防转方榫",
+      "intent": "宽肩支在键床底面，方榫防转；车削轮廓将上部粗径过渡至脚轮座。",
+      "op": "extrude",
+      "sketch": "tenon_profile",
+      "distance": 3.2,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#25343b",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        10.0,
+        10.0,
+        40.2
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Z",
+      "max": 45,
+      "area": 15
+    }
+  ]
+}

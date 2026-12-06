@@ -1,0 +1,132 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "stem_profile",
+      "name": "扁底轴杆轮廓",
+      "intent": "长轴贯穿两侧琴臂和四个独立键组，端帽可从外侧握住。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -0.95,
+              -1.28
+            ],
+            [
+              0.95,
+              -1.28
+            ],
+            {
+              "via": [
+                0,
+                1.6
+              ],
+              "to": [
+                -0.95,
+                -1.28
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stem",
+      "name": "扁底轴杆",
+      "intent": "长轴贯穿两侧琴臂和四个独立键组，端帽可从外侧握住。",
+      "op": "extrude",
+      "sketch": "stem_profile",
+      "distance": 105,
+      "mode": "add"
+    },
+    {
+      "id": "cap_profile",
+      "name": "轴端帽轮廓",
+      "intent": "长轴贯穿两侧琴臂和四个独立键组，端帽可从外侧握住。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -2,
+              -1.28
+            ],
+            [
+              2,
+              -1.28
+            ],
+            {
+              "via": [
+                0,
+                2.6
+              ],
+              "to": [
+                -2,
+                -1.28
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cap",
+      "name": "轴端帽",
+      "intent": "长轴贯穿两侧琴臂和四个独立键组，端帽可从外侧握住。",
+      "op": "extrude",
+      "sketch": "cap_profile",
+      "distance": 2,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#c79951",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        107.0,
+        4.9,
+        3.9
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Z",
+      "max": 45,
+      "area": 60
+    }
+  ]
+}

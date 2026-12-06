@@ -1,0 +1,302 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "rails_profile",
+      "name": "双纵梁及横撑轮廓",
+      "intent": "两根纵梁、轴座与前后保险杠连为一体，轮轴抽出后车壳可向上取走。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 147,
+          "h": 24,
+          "r": 4
+        },
+        {
+          "type": "rect",
+          "center": [
+            -23,
+            0
+          ],
+          "w": 26,
+          "h": 16,
+          "r": 2,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "center": [
+            21,
+            0
+          ],
+          "w": 30,
+          "h": 16,
+          "r": 2,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 10,
+          "h": 16,
+          "r": 2,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "rails",
+      "name": "双纵梁及横撑",
+      "intent": "两根纵梁、轴座与前后保险杠连为一体，轮轴抽出后车壳可向上取走。",
+      "op": "extrude",
+      "sketch": "rails_profile",
+      "distance": 6,
+      "mode": "add"
+    },
+    {
+      "id": "bearings_profile",
+      "name": "轮轴座轮廓",
+      "intent": "两根纵梁、轴座与前后保险杠连为一体，轮轴抽出后车壳可向上取走。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 18
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -47,
+            0
+          ],
+          "w": 11,
+          "h": 24,
+          "r": 2
+        },
+        {
+          "type": "rect",
+          "center": [
+            47,
+            0
+          ],
+          "w": 11,
+          "h": 24,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "bearings",
+      "name": "轮轴座",
+      "intent": "两根纵梁、轴座与前后保险杠连为一体，轮轴抽出后车壳可向上取走。",
+      "op": "extrude",
+      "sketch": "bearings_profile",
+      "distance": 7,
+      "mode": "add"
+    },
+    {
+      "id": "bumpers_profile",
+      "name": "前后护杠轮廓",
+      "intent": "两根纵梁、轴座与前后保险杠连为一体，轮轴抽出后车壳可向上取走。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 16
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -70,
+              -26
+            ],
+            [
+              -73,
+              -29
+            ],
+            [
+              -78,
+              -25
+            ],
+            [
+              -78,
+              25
+            ],
+            [
+              -73,
+              29
+            ],
+            [
+              -70,
+              26
+            ],
+            [
+              -72,
+              18
+            ],
+            [
+              -72,
+              -18
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              70,
+              -26
+            ],
+            [
+              73,
+              -29
+            ],
+            [
+              78,
+              -25
+            ],
+            [
+              78,
+              25
+            ],
+            [
+              73,
+              29
+            ],
+            [
+              70,
+              26
+            ],
+            [
+              72,
+              18
+            ],
+            [
+              72,
+              -18
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bumpers",
+      "name": "前后护杠",
+      "intent": "两根纵梁、轴座与前后保险杠连为一体，轮轴抽出后车壳可向上取走。",
+      "op": "extrude",
+      "sketch": "bumpers_profile",
+      "distance": 5,
+      "mode": "add"
+    },
+    {
+      "id": "journal0_profile",
+      "name": "轴承孔1轮廓",
+      "intent": "两根纵梁、轴座与前后保险杠连为一体，轮轴抽出后车壳可向上取走。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 13
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -47,
+            20
+          ],
+          "d": "5.2+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "journal0",
+      "name": "轴承孔1",
+      "intent": "两根纵梁、轴座与前后保险杠连为一体，轮轴抽出后车壳可向上取走。",
+      "op": "extrude",
+      "sketch": "journal0_profile",
+      "distance": 26,
+      "mode": "cut"
+    },
+    {
+      "id": "journal1_profile",
+      "name": "轴承孔2轮廓",
+      "intent": "两根纵梁、轴座与前后保险杠连为一体，轮轴抽出后车壳可向上取走。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 13
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            47,
+            20
+          ],
+          "d": "5.2+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "journal1",
+      "name": "轴承孔2",
+      "intent": "两根纵梁、轴座与前后保险杠连为一体，轮轴抽出后车壳可向上取走。",
+      "op": "extrude",
+      "sketch": "journal1_profile",
+      "distance": 26,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#313a3a",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        156.0,
+        58.0,
+        11.0
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Z",
+      "max": 45,
+      "area": 950
+    }
+  ]
+}

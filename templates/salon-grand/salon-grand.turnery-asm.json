@@ -1,0 +1,277 @@
+{
+  "uses": "dimensions.params.json",
+  "params": {
+    "spread": 0,
+    "lid": 30,
+    "braced": 1,
+    "press": 0
+  },
+  "paramNotes": {
+    "spread": "设为 1 分开零件以查看连接面",
+    "lid": "手托琴盖时的角度，撑杆在 30° 时就位",
+    "braced": "1 将撑杆安装在打开的琴盖下，0 放在琴旁",
+    "press": "第三组白键的下沉角度，范围 0 至 5 度"
+  },
+  "features": [
+    {
+      "id": "rim",
+      "name": "弯边琴壳",
+      "intent": "直低音边承担铰链载荷，弯边沿高音侧收窄；键床在配重下留空。",
+      "op": "component",
+      "file": "parts/rim.turnery.json",
+      "at": [
+        0,
+        0,
+        37
+      ]
+    },
+    {
+      "id": "plate",
+      "name": "镂空弦架",
+      "intent": "琴弦以浮雕排线表示，弧形肋和镂空减轻弦架；从打开的琴壳上方装入。",
+      "op": "component",
+      "file": "parts/harp.turnery.json",
+      "at": [
+        0,
+        0,
+        "(40.6)+(30*spread)"
+      ]
+    },
+    {
+      "id": "leg0",
+      "name": "车制琴腿左",
+      "intent": "宽肩支在键床底面，方榫防转；车削轮廓将上部粗径过渡至脚轮座。",
+      "op": "component",
+      "file": "parts/leg.turnery.json",
+      "at": [
+        -44,
+        -15,
+        "-24*spread"
+      ]
+    },
+    {
+      "id": "leg1",
+      "name": "车制琴腿右",
+      "intent": "宽肩支在键床底面，方榫防转；车削轮廓将上部粗径过渡至脚轮座。",
+      "op": "component",
+      "file": "parts/leg.turnery.json",
+      "at": [
+        44,
+        -15,
+        "-24*spread"
+      ]
+    },
+    {
+      "id": "leg2",
+      "name": "车制琴腿尾",
+      "intent": "宽肩支在键床底面，方榫防转；车削轮廓将上部粗径过渡至脚轮座。",
+      "op": "component",
+      "file": "parts/leg.turnery.json",
+      "at": [
+        -26,
+        113,
+        "-24*spread"
+      ]
+    },
+    {
+      "id": "pedals",
+      "name": "踏板竖琴架",
+      "intent": "两根弧柱围出踏板拉杆的位置，上方横梁用方榫挂入键床。",
+      "op": "component",
+      "file": "parts/lyre.turnery.json",
+      "at": [
+        0,
+        "(-13)+(-25*spread)",
+        "(10)+(-18*spread)"
+      ]
+    },
+    {
+      "id": "bank0",
+      "name": "配重白键组 1",
+      "intent": "七个键面共用一个配重和轴孔，松手后尾部靠自重落回键床。",
+      "op": "component",
+      "file": "parts/octave.turnery.json",
+      "at": [
+        -35.4,
+        "-36*spread",
+        46.5
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "bank1",
+      "name": "配重白键组 2",
+      "intent": "七个键面共用一个配重和轴孔，松手后尾部靠自重落回键床。",
+      "op": "component",
+      "file": "parts/octave.turnery.json",
+      "at": [
+        -11.8,
+        "-36*spread",
+        "(46.5)+(4*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "bank2",
+      "name": "配重白键组 3",
+      "intent": "七个键面共用一个配重和轴孔，松手后尾部靠自重落回键床。",
+      "op": "component",
+      "file": "parts/octave.turnery.json",
+      "at": [
+        11.8,
+        "-36*spread",
+        "(46.5)+(8*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "press"
+        }
+      ]
+    },
+    {
+      "id": "bank3",
+      "name": "配重白键组 4",
+      "intent": "七个键面共用一个配重和轴孔，松手后尾部靠自重落回键床。",
+      "op": "component",
+      "file": "parts/octave.turnery.json",
+      "at": [
+        35.4,
+        "-36*spread",
+        "(46.5)+(12*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "keys_pin",
+      "name": "琴键长轴",
+      "intent": "长轴贯穿两侧琴臂和四个独立键组，端帽可从外侧握住。",
+      "op": "component",
+      "file": "parts/key-axle.turnery.json",
+      "at": [
+        "(-52.5)+(-75*spread)",
+        0,
+        46.5
+      ]
+    },
+    {
+      "id": "sharps",
+      "name": "黑键与谱架横档",
+      "intent": "黑键按二、三分组悬于白键之上。横档两端的支脚抵住琴臂。",
+      "op": "component",
+      "file": "parts/sharps.turnery.json",
+      "at": [
+        0,
+        "-25*spread",
+        "(51.6)+(22*spread)"
+      ]
+    },
+    {
+      "id": "desk",
+      "name": "镂花谱架",
+      "intent": "斜面托住谱页，下沿设搁条；抬起两枚扁榫即可从防尘板取下。",
+      "op": "component",
+      "file": "parts/music-desk.turnery.json",
+      "at": [
+        0,
+        "(9.45)+(-24*spread)",
+        "(56)+(45*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 78
+        }
+      ]
+    },
+    {
+      "id": "lid",
+      "name": "大琴盖",
+      "intent": "大盖绕低音边转动；两段短轴耳之间留出拆销空间。",
+      "op": "component",
+      "file": "parts/lid.turnery.json",
+      "at": [
+        "(-56)+(-14*spread)",
+        0,
+        "(62)+(60*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "-lid"
+        }
+      ]
+    },
+    {
+      "id": "lidpin",
+      "name": "琴盖抽销",
+      "intent": "销帽留在尾侧，抽出长销即可卸下整张琴盖。",
+      "op": "component",
+      "file": "parts/lid-pin.turnery.json",
+      "at": [
+        -56,
+        "(101)+(82*spread)",
+        "(62)+(25*spread)"
+      ]
+    },
+    {
+      "id": "stay",
+      "name": "方榫撑杆",
+      "intent": "方榫落入弦架，斜顶面压在盖底定位圈内；稍抬琴盖即可取出。",
+      "op": "component",
+      "file": "parts/stay.turnery.json",
+      "at": [
+        "(26+56*(1-braced))+(35*spread)",
+        38,
+        "(40.6*braced+2*(1-braced))+(25*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "90*(1-braced)"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "sharps_clear",
+      "said": "间隙 · 配重白键组 3 / 黑键与谱架横档",
+      "kind": "gap",
+      "a": {
+        "part": "配重白键组 3"
+      },
+      "b": {
+        "part": "黑键与谱架横档"
+      },
+      "min": 0.35
+    },
+    {
+      "id": "far_cheek",
+      "said": "间隙 · 配重白键组 1 / 弯边琴壳",
+      "kind": "gap",
+      "a": {
+        "part": "配重白键组 1"
+      },
+      "b": {
+        "part": "弯边琴壳"
+      },
+      "min": 0
+    }
+  ]
+}
