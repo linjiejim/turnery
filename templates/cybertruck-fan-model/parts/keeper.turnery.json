@@ -1,0 +1,168 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "pin_sk",
+      "name": "横销杆截面",
+      "intent": "保留圆弧承剪面，纵向削平提供连续首层。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -32.05
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 2.8
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "name": "横销杆",
+      "intent": "保留圆弧承剪面，纵向削平提供连续首层。",
+      "op": "extrude",
+      "sketch": "pin_sk",
+      "distance": 64.3,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "head_sk",
+      "name": "扁平拔头截面",
+      "intent": "保留圆弧承剪面，纵向削平提供连续首层。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -32.05
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -2.4,
+              -1.0
+            ],
+            [
+              2.4,
+              -1.0
+            ],
+            [
+              2.4,
+              1.0
+            ],
+            [
+              1.3,
+              2
+            ],
+            [
+              -1.3,
+              2
+            ],
+            [
+              -2.4,
+              1.0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "name": "扁平拔头",
+      "intent": "保留圆弧承剪面，纵向削平提供连续首层。",
+      "op": "extrude",
+      "sketch": "head_sk",
+      "distance": 1.5,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "flat_sk",
+      "name": "纵向打印平面截面",
+      "intent": "保留圆弧承剪面，纵向削平提供连续首层。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -3
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -3,
+              -35
+            ],
+            [
+              3,
+              -35
+            ],
+            [
+              3,
+              34
+            ],
+            [
+              -3,
+              34
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flat",
+      "name": "纵向打印平面",
+      "intent": "保留圆弧承剪面，纵向削平提供连续首层。",
+      "op": "extrude",
+      "sketch": "flat_sk",
+      "distance": 2.0,
+      "direction": "normal",
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#55595b",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "零件局部坐标的基准外形尺寸",
+      "expect": [
+        4.8,
+        65.8,
+        3.0
+      ],
+      "tol": 0.06
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1,
+      "said": "首层接触面积"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "检查相对壁面是否至少相隔 0.8 mm"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 48,
+      "area": 10,
+      "said": "按指定朝向检查需支撑的面积"
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "lens_sk",
+      "name": "连续灯带截面",
+      "intent": "连续灯面可用单独颜色打印，外表面贴床。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 0.12
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -25.25,
+              28.65
+            ],
+            [
+              25.25,
+              28.65
+            ],
+            [
+              25.0,
+              30.25
+            ],
+            [
+              -25.0,
+              30.25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lens",
+      "name": "连续灯带",
+      "intent": "连续灯面可用单独颜色打印，外表面贴床。",
+      "op": "extrude",
+      "sketch": "lens_sk",
+      "distance": 0.98,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "tabs_sk",
+      "name": "灯条定位脚截面",
+      "intent": "两处开口先接纳抬高的灯条，再让其下移。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 1.1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -18.55,
+              28.5
+            ],
+            [
+              -15.45,
+              28.5
+            ],
+            [
+              -15.45,
+              29.8
+            ],
+            [
+              -18.55,
+              29.8
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              15.45,
+              28.5
+            ],
+            [
+              18.55,
+              28.5
+            ],
+            [
+              18.55,
+              29.8
+            ],
+            [
+              15.45,
+              29.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tabs",
+      "name": "灯条定位脚",
+      "intent": "两处开口先接纳抬高的灯条，再让其下移。",
+      "op": "extrude",
+      "sketch": "tabs_sk",
+      "distance": 2.9,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "hooks_sk",
+      "name": "灯带防脱钩截面",
+      "intent": "钩尖下移后藏在面板后，抬起灯条即可脱钩。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 2.9
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -18.55,
+              27.4
+            ],
+            [
+              -15.45,
+              27.4
+            ],
+            [
+              -15.45,
+              29.4
+            ],
+            [
+              -18.55,
+              29.4
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              15.45,
+              27.4
+            ],
+            [
+              18.55,
+              27.4
+            ],
+            [
+              18.55,
+              29.4
+            ],
+            [
+              15.45,
+              29.4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hooks",
+      "name": "灯带防脱钩",
+      "intent": "钩尖下移后藏在面板后，抬起灯条即可脱钩。",
+      "op": "extrude",
+      "sketch": "hooks_sk",
+      "distance": 1.1,
+      "direction": "normal",
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#f0f5e9",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "零件局部坐标的基准外形尺寸",
+      "expect": [
+        3.88,
+        50.5,
+        2.85
+      ],
+      "tol": 0.06
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+X",
+      "min": 1,
+      "said": "首层接触面积"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "检查相对壁面是否至少相隔 0.8 mm"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "+X",
+      "max": 48,
+      "area": 30,
+      "said": "按指定朝向检查需支撑的面积"
+    }
+  ]
+}

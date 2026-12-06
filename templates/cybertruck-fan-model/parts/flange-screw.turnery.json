@@ -1,0 +1,144 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "screw_sk",
+      "name": "带凸缘圆头截面",
+      "intent": "凸缘压在固定轴端，轮盖外侧仍留端隙。模型用光杆表示螺纹外径。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              3.35,
+              0
+            ],
+            [
+              3.35,
+              0.65
+            ],
+            [
+              2.8,
+              0.85
+            ],
+            [
+              2.4,
+              1.45
+            ],
+            [
+              1.75,
+              1.65
+            ],
+            [
+              0,
+              1.65
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "screw",
+      "name": "带凸缘圆头",
+      "intent": "凸缘压在固定轴端，轮盖外侧仍留端隙。模型用光杆表示螺纹外径。",
+      "op": "revolve",
+      "sketch": "screw_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "shank_sk",
+      "name": "螺杆截面",
+      "intent": "凸缘压在固定轴端，轮盖外侧仍留端隙。模型用光杆表示螺纹外径。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -16
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 3
+        }
+      ]
+    },
+    {
+      "id": "shank",
+      "name": "螺杆",
+      "intent": "凸缘压在固定轴端，轮盖外侧仍留端隙。模型用光杆表示螺纹外径。",
+      "op": "extrude",
+      "sketch": "shank_sk",
+      "distance": 16.15,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "socket_sk",
+      "name": "内六角扳手孔截面",
+      "intent": "凸缘压在固定轴端，轮盖外侧仍留端隙。模型用光杆表示螺纹外径。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0.7
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.00026,
+              0.5775
+            ],
+            [
+              0.0,
+              1.155
+            ],
+            [
+              -1.00026,
+              0.5775
+            ],
+            [
+              -1.00026,
+              -0.5775
+            ],
+            [
+              -0.0,
+              -1.155
+            ],
+            [
+              1.00026,
+              -0.5775
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socket",
+      "name": "内六角扳手孔",
+      "intent": "凸缘压在固定轴端，轮盖外侧仍留端隙。模型用光杆表示螺纹外径。",
+      "op": "extrude",
+      "sketch": "socket_sk",
+      "distance": 1.1,
+      "direction": "normal",
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#919b9e",
+    "finish": "metal"
+  }
+}

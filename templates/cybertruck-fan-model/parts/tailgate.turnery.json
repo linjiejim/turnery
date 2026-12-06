@@ -1,0 +1,685 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "leaf_sk",
+      "name": "尾门内板截面",
+      "intent": "下铰管连通整块尾门，取出铰轴即可卸下门板。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -19.85
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1.45,
+              1.1
+            ],
+            [
+              3.05,
+              1.1
+            ],
+            [
+              3.05,
+              14.95
+            ],
+            [
+              1.65,
+              16.05
+            ],
+            [
+              -2.5,
+              16.05
+            ],
+            [
+              -2.5,
+              10.65
+            ],
+            [
+              -1.45,
+              9.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leaf",
+      "name": "尾门内板",
+      "intent": "下铰管连通整块尾门，取出铰轴即可卸下门板。",
+      "op": "extrude",
+      "sketch": "leaf_sk",
+      "distance": 39.7,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "lower_barrel_sk",
+      "name": "长铰链管截面",
+      "intent": "下铰管连通整块尾门，取出铰轴即可卸下门板。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -19.85
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 5.3
+        }
+      ]
+    },
+    {
+      "id": "lower_barrel",
+      "name": "长铰链管",
+      "intent": "下铰管连通整块尾门，取出铰轴即可卸下门板。",
+      "op": "extrude",
+      "sketch": "lower_barrel_sk",
+      "distance": 39.7,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "latch_barrel_sk",
+      "name": "上锁销管截面",
+      "intent": "锁销同时穿过两侧货斗壁和尾门，使尾门保持直立。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -19.85
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            13.2
+          ],
+          "d": 5.7
+        }
+      ]
+    },
+    {
+      "id": "latch_barrel",
+      "name": "上锁销管",
+      "intent": "锁销同时穿过两侧货斗壁和尾门，使尾门保持直立。",
+      "op": "extrude",
+      "sketch": "latch_barrel_sk",
+      "distance": 39.7,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "apron_sk",
+      "name": "尾门外侧折边截面",
+      "intent": "外侧折边盖住尾部接缝，内侧加强筋接续货斗纹理。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -28.15
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              3.05,
+              4.0
+            ],
+            [
+              4.0,
+              4.0
+            ],
+            [
+              4.0,
+              15.0
+            ],
+            [
+              3.05,
+              15.0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apron",
+      "name": "尾门外侧折边",
+      "intent": "外侧折边盖住尾部接缝，内侧加强筋接续货斗纹理。",
+      "op": "extrude",
+      "sketch": "apron_sk",
+      "distance": 56.3,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "bore0_sk",
+      "name": "尾门横向轴孔截面",
+      "intent": "两道横孔分别供铰轴转动与上锁销穿入。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -21
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "2.8+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "bore0",
+      "name": "尾门横向轴孔",
+      "intent": "两道横孔分别供铰轴转动与上锁销穿入。",
+      "op": "extrude",
+      "sketch": "bore0_sk",
+      "distance": 42,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "bore1_sk",
+      "name": "尾门横向轴孔截面",
+      "intent": "两道横孔分别供铰轴转动与上锁销穿入。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -21
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            13.2
+          ],
+          "d": "2.8+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "bore1",
+      "name": "尾门横向轴孔",
+      "intent": "两道横孔分别供铰轴转动与上锁销穿入。",
+      "op": "extrude",
+      "sketch": "bore1_sk",
+      "distance": 42,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "inner_ribs_sk",
+      "name": "内板加强筋截面",
+      "intent": "外侧折边盖住尾部接缝，内侧加强筋接续货斗纹理。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -1.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -18.55,
+              3.5
+            ],
+            [
+              -17.45,
+              3.5
+            ],
+            [
+              -17.45,
+              10.3
+            ],
+            [
+              -18.55,
+              10.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -15.55,
+              3.5
+            ],
+            [
+              -14.45,
+              3.5
+            ],
+            [
+              -14.45,
+              10.3
+            ],
+            [
+              -15.55,
+              10.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -12.55,
+              3.5
+            ],
+            [
+              -11.45,
+              3.5
+            ],
+            [
+              -11.45,
+              10.3
+            ],
+            [
+              -12.55,
+              10.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -9.55,
+              3.5
+            ],
+            [
+              -8.45,
+              3.5
+            ],
+            [
+              -8.45,
+              10.3
+            ],
+            [
+              -9.55,
+              10.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -6.55,
+              3.5
+            ],
+            [
+              -5.45,
+              3.5
+            ],
+            [
+              -5.45,
+              10.3
+            ],
+            [
+              -6.55,
+              10.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -3.55,
+              3.5
+            ],
+            [
+              -2.45,
+              3.5
+            ],
+            [
+              -2.45,
+              10.3
+            ],
+            [
+              -3.55,
+              10.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -0.55,
+              3.5
+            ],
+            [
+              0.55,
+              3.5
+            ],
+            [
+              0.55,
+              10.3
+            ],
+            [
+              -0.55,
+              10.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.45,
+              3.5
+            ],
+            [
+              3.55,
+              3.5
+            ],
+            [
+              3.55,
+              10.3
+            ],
+            [
+              2.45,
+              10.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.45,
+              3.5
+            ],
+            [
+              6.55,
+              3.5
+            ],
+            [
+              6.55,
+              10.3
+            ],
+            [
+              5.45,
+              10.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              8.45,
+              3.5
+            ],
+            [
+              9.55,
+              3.5
+            ],
+            [
+              9.55,
+              10.3
+            ],
+            [
+              8.45,
+              10.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              11.45,
+              3.5
+            ],
+            [
+              12.55,
+              3.5
+            ],
+            [
+              12.55,
+              10.3
+            ],
+            [
+              11.45,
+              10.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              14.45,
+              3.5
+            ],
+            [
+              15.55,
+              3.5
+            ],
+            [
+              15.55,
+              10.3
+            ],
+            [
+              14.45,
+              10.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              17.45,
+              3.5
+            ],
+            [
+              18.55,
+              3.5
+            ],
+            [
+              18.55,
+              10.3
+            ],
+            [
+              17.45,
+              10.3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inner_ribs",
+      "name": "内板加强筋",
+      "intent": "外侧折边盖住尾部接缝，内侧加强筋接续货斗纹理。",
+      "op": "extrude",
+      "sketch": "inner_ribs_sk",
+      "distance": 0.88,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "rear_sockets_sk",
+      "name": "尾灯方榫孔截面",
+      "intent": "两处开口先接纳抬高的灯条，再让其下移。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 4.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -15.65,
+              7.7
+            ],
+            [
+              -12.35,
+              7.7
+            ],
+            [
+              -12.35,
+              10.5
+            ],
+            [
+              -15.65,
+              10.5
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              12.35,
+              7.7
+            ],
+            [
+              15.65,
+              7.7
+            ],
+            [
+              15.65,
+              10.5
+            ],
+            [
+              12.35,
+              10.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rear_sockets",
+      "name": "尾灯方榫孔",
+      "intent": "两处开口先接纳抬高的灯条，再让其下移。",
+      "op": "extrude",
+      "sketch": "rear_sockets_sk",
+      "distance": 4.7,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "hook_seats_sk",
+      "name": "灯条下挂槽截面",
+      "intent": "钩尖下移后藏在面板后，抬起灯条即可脱钩。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -0.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -15.65,
+              6.45
+            ],
+            [
+              -12.35,
+              6.45
+            ],
+            [
+              -12.35,
+              8.3
+            ],
+            [
+              -15.65,
+              8.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              12.35,
+              6.45
+            ],
+            [
+              15.65,
+              6.45
+            ],
+            [
+              15.65,
+              8.3
+            ],
+            [
+              12.35,
+              8.3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hook_seats",
+      "name": "灯条下挂槽",
+      "intent": "钩尖下移后藏在面板后，抬起灯条即可脱钩。",
+      "op": "extrude",
+      "sketch": "hook_seats_sk",
+      "distance": 1.48,
+      "direction": "normal",
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#a8adaf",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "零件局部坐标的基准外形尺寸",
+      "expect": [
+        6.85,
+        56.3,
+        18.7
+      ],
+      "tol": 0.06
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "-X",
+      "min": 1,
+      "said": "首层接触面积"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "检查相对壁面是否至少相隔 0.8 mm"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "-X",
+      "max": 48,
+      "area": 650,
+      "said": "按指定朝向检查需支撑的面积"
+    }
+  ]
+}

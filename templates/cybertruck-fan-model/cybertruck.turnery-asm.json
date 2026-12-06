@@ -1,0 +1,677 @@
+{
+  "uses": "kit.params.json",
+  "params": {
+    "doorAngle": 0,
+    "gate": 0,
+    "spread": 0
+  },
+  "paramNotes": {
+    "doorAngle": "四门开启角，0 至 55 度",
+    "gate": "0 至 0.5 抽出锁销，0.5 至 1 放下尾门",
+    "spread": "关闭车门和尾门后，从 0 调到 1 查看分解"
+  },
+  "features": [
+    {
+      "id": "frame",
+      "name": "底盘与轮拱护板",
+      "intent": "门轴和轮轴固定在底盘上，横销穿过车身定位脚。",
+      "op": "component",
+      "file": "parts/underframe.turnery.json",
+      "at": [
+        0,
+        0,
+        "0+(-16)*spread"
+      ]
+    },
+    {
+      "id": "nose",
+      "name": "折面前舱与翼子板",
+      "intent": "前轮上方留出拱形空间，双定位脚把前舱锁在底盘上。",
+      "op": "component",
+      "file": "parts/nose.turnery.json",
+      "at": [
+        "0+(-15)*spread",
+        0,
+        "0+(20)*spread"
+      ]
+    },
+    {
+      "id": "front_lamp",
+      "name": "贯穿式前灯条",
+      "intent": "小方榫插入前面板，白色灯条可单独打印。",
+      "op": "component",
+      "file": "parts/front-light.turnery.json",
+      "at": [
+        "0+(-30)*spread",
+        0,
+        "0+(21)*spread"
+      ]
+    },
+    {
+      "id": "bed",
+      "name": "货斗、后轮罩与帆板",
+      "intent": "纵筋支承载物面，内侧轮罩保留货斗净宽，尾端两孔分别接铰轴与锁销。",
+      "op": "component",
+      "file": "parts/bed.turnery.json",
+      "at": [
+        "0+(18)*spread",
+        0,
+        "0+(22)*spread"
+      ]
+    },
+    {
+      "id": "liner",
+      "name": "防滑货斗内衬",
+      "intent": "侧壁与纵向加强筋构成可提起的内衬，底面双榫定位。",
+      "op": "component",
+      "file": "parts/bed-liner.turnery.json",
+      "at": [
+        "0+(18)*spread",
+        0,
+        "0+(46)*spread"
+      ]
+    },
+    {
+      "id": "gate",
+      "name": "折叠尾门",
+      "intent": "下轴供翻转，上销穿过尾门锁定闭合位置。内面的纵筋在放平时接续货斗。",
+      "op": "component",
+      "file": "parts/tailgate.turnery.json",
+      "at": [
+        "174.2+(29)*spread",
+        0,
+        "25.5+(22)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "90*max(0,(gate-0.5)*2)"
+        }
+      ]
+    },
+    {
+      "id": "rear_lamp",
+      "name": "尾门红色灯带",
+      "intent": "灯带随尾门一起转动，双榫控制左右位置。",
+      "op": "component",
+      "file": "parts/rear-light.turnery.json",
+      "at": [
+        "174.2+(37)*spread",
+        0,
+        "25.5+(23)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "90*max(0,(gate-0.5)*2)"
+        }
+      ]
+    },
+    {
+      "id": "body_pin0",
+      "name": "前车身横销",
+      "intent": "圆弧承剪，平面贴床。外侧销头留出抓取位置。",
+      "op": "component",
+      "file": "parts/keeper.turnery.json",
+      "at": [
+        7.8,
+        "0+(-68)*spread",
+        12.7
+      ]
+    },
+    {
+      "id": "body_pin1",
+      "name": "后车身横销",
+      "intent": "圆弧承剪，平面贴床。外侧销头留出抓取位置。",
+      "op": "component",
+      "file": "parts/keeper.turnery.json",
+      "at": [
+        167.5,
+        "0+(-68)*spread",
+        12.7
+      ]
+    },
+    {
+      "id": "hinge_pin",
+      "name": "尾门铰轴",
+      "intent": "圆弧承剪，平面贴床。外侧销头留出抓取位置。",
+      "op": "component",
+      "file": "parts/keeper.turnery.json",
+      "at": [
+        "174.2+(25)*spread",
+        "0+(-74)*spread",
+        "25.5+(12)*spread"
+      ]
+    },
+    {
+      "id": "latch_pin",
+      "name": "尾门锁销",
+      "intent": "圆弧承剪，平面贴床。外侧销头留出抓取位置。",
+      "op": "component",
+      "file": "parts/keeper.turnery.json",
+      "at": [
+        "174.2+(22)*spread",
+        "-67*min(1,gate*2)+(-85)*spread",
+        "38.7+(32)*spread"
+      ]
+    },
+    {
+      "id": "roof",
+      "name": "折顶风挡与天幕",
+      "intent": "前后四个定位脚落入前围与货斗前壁，提起顶盖即可检修座舱。",
+      "op": "component",
+      "file": "parts/canopy.turnery.json",
+      "at": [
+        0,
+        0,
+        "0+(62)*spread"
+      ]
+    },
+    {
+      "id": "roof_trim",
+      "name": "顶脊与风挡侧框",
+      "intent": "两条窄边在折顶处连成一体；横梁底下的双销对准天幕。",
+      "op": "component",
+      "file": "parts/roof-trim.turnery.json",
+      "at": [
+        0,
+        0,
+        "0+(72)*spread"
+      ]
+    },
+    {
+      "id": "lf_door",
+      "name": "左前门",
+      "intent": "门板套在门槛立轴上，开启后可向上拔出。侧窗舌片从上方插入门板。",
+      "op": "component",
+      "file": "parts/lf-door.turnery.json",
+      "at": [
+        50.2,
+        "-28.8+(-31)*spread",
+        "0+(11)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-doorAngle"
+        }
+      ]
+    },
+    {
+      "id": "lf_glass",
+      "name": "左前侧窗",
+      "intent": "窗片的内倾面与车顶相接，底部两个扁榫可重复插拔。",
+      "op": "component",
+      "file": "parts/lf-glass.turnery.json",
+      "at": [
+        50.2,
+        "-28.8+(-39)*spread",
+        "0+(25)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-doorAngle"
+        }
+      ]
+    },
+    {
+      "id": "lr_door",
+      "name": "左后门",
+      "intent": "门板套在门槛立轴上，开启后可向上拔出。侧窗舌片从上方插入门板。",
+      "op": "component",
+      "file": "parts/lr-door.turnery.json",
+      "at": [
+        83.3,
+        "-28.8+(-26)*spread",
+        "0+(21)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-doorAngle"
+        }
+      ]
+    },
+    {
+      "id": "lr_glass",
+      "name": "左后侧窗",
+      "intent": "窗片的内倾面与车顶相接，底部两个扁榫可重复插拔。",
+      "op": "component",
+      "file": "parts/lr-glass.turnery.json",
+      "at": [
+        83.3,
+        "-28.8+(-34)*spread",
+        "0+(35)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-doorAngle"
+        }
+      ]
+    },
+    {
+      "id": "rf_door",
+      "name": "右前门",
+      "intent": "门板套在门槛立轴上，开启后可向上拔出。侧窗舌片从上方插入门板。",
+      "op": "component",
+      "file": "parts/rf-door.turnery.json",
+      "at": [
+        50.2,
+        "28.8+(31)*spread",
+        "0+(11)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "doorAngle"
+        }
+      ]
+    },
+    {
+      "id": "rf_glass",
+      "name": "右前侧窗",
+      "intent": "窗片的内倾面与车顶相接，底部两个扁榫可重复插拔。",
+      "op": "component",
+      "file": "parts/rf-glass.turnery.json",
+      "at": [
+        50.2,
+        "28.8+(39)*spread",
+        "0+(25)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "doorAngle"
+        }
+      ]
+    },
+    {
+      "id": "rr_door",
+      "name": "右后门",
+      "intent": "门板套在门槛立轴上，开启后可向上拔出。侧窗舌片从上方插入门板。",
+      "op": "component",
+      "file": "parts/rr-door.turnery.json",
+      "at": [
+        83.3,
+        "28.8+(26)*spread",
+        "0+(21)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "doorAngle"
+        }
+      ]
+    },
+    {
+      "id": "rr_glass",
+      "name": "右后侧窗",
+      "intent": "窗片的内倾面与车顶相接，底部两个扁榫可重复插拔。",
+      "op": "component",
+      "file": "parts/rr-glass.turnery.json",
+      "at": [
+        83.3,
+        "28.8+(34)*spread",
+        "0+(35)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "doorAngle"
+        }
+      ]
+    },
+    {
+      "id": "cabin",
+      "name": "座椅与仪表台内胆",
+      "intent": "座椅与仪表台共用薄底板。底脚定向，开门或提起顶盖可查看内饰。",
+      "op": "component",
+      "file": "parts/cockpit.turnery.json",
+      "at": [
+        0,
+        0,
+        "0+(33)*spread"
+      ]
+    },
+    {
+      "id": "lf_wheel",
+      "name": "左前轮",
+      "intent": "胎肩的交错沟槽伸入胎冠，外侧沉台收纳独立轮盖。中心孔的余量随 fit 改变。",
+      "op": "component",
+      "file": "parts/wheel.turnery.json",
+      "at": [
+        27.45,
+        "-23.3+(-21)*spread",
+        "14+(-16)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "lf_aero_cover",
+      "name": "左前轮盖",
+      "intent": "七个斜切通风口围绕轴套，轮盖由外侧凸缘螺钉限位。",
+      "op": "component",
+      "file": "parts/aero-cover.turnery.json",
+      "at": [
+        27.45,
+        "-29.85+(-34)*spread",
+        "14+(-16)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "lf_flange_screw",
+      "name": "左前轮螺钉",
+      "intent": "凸缘压在固定轴端，轮盖外侧仍留端隙。模型用光杆表示螺纹外径。",
+      "op": "component",
+      "file": "parts/flange-screw.turnery.json",
+      "at": [
+        27.45,
+        "-32.0+(-49)*spread",
+        "14+(-16)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "lf_nut",
+      "name": "左前轮螺母",
+      "intent": "螺母从底部装入轮轴槽，两侧平面防止随螺钉旋转。螺孔简化为螺纹外径。",
+      "op": "component",
+      "file": "parts/nut.turnery.json",
+      "at": [
+        27.45,
+        -18.32,
+        "14+(-30)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "lr_wheel",
+      "name": "左后轮",
+      "intent": "胎肩的交错沟槽伸入胎冠，外侧沉台收纳独立轮盖。中心孔的余量随 fit 改变。",
+      "op": "component",
+      "file": "parts/wheel.turnery.json",
+      "at": [
+        141.05,
+        "-23.3+(-21)*spread",
+        "14+(-16)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "lr_aero_cover",
+      "name": "左后轮盖",
+      "intent": "七个斜切通风口围绕轴套，轮盖由外侧凸缘螺钉限位。",
+      "op": "component",
+      "file": "parts/aero-cover.turnery.json",
+      "at": [
+        141.05,
+        "-29.85+(-34)*spread",
+        "14+(-16)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "lr_flange_screw",
+      "name": "左后轮螺钉",
+      "intent": "凸缘压在固定轴端，轮盖外侧仍留端隙。模型用光杆表示螺纹外径。",
+      "op": "component",
+      "file": "parts/flange-screw.turnery.json",
+      "at": [
+        141.05,
+        "-32.0+(-49)*spread",
+        "14+(-16)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "lr_nut",
+      "name": "左后轮螺母",
+      "intent": "螺母从底部装入轮轴槽，两侧平面防止随螺钉旋转。螺孔简化为螺纹外径。",
+      "op": "component",
+      "file": "parts/nut.turnery.json",
+      "at": [
+        141.05,
+        -18.32,
+        "14+(-30)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "rf_wheel",
+      "name": "右前轮",
+      "intent": "胎肩的交错沟槽伸入胎冠，外侧沉台收纳独立轮盖。中心孔的余量随 fit 改变。",
+      "op": "component",
+      "file": "parts/wheel.turnery.json",
+      "at": [
+        27.45,
+        "23.3+(21)*spread",
+        "14+(-16)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ]
+    },
+    {
+      "id": "rf_aero_cover",
+      "name": "右前轮盖",
+      "intent": "七个斜切通风口围绕轴套，轮盖由外侧凸缘螺钉限位。",
+      "op": "component",
+      "file": "parts/aero-cover.turnery.json",
+      "at": [
+        27.45,
+        "29.85+(34)*spread",
+        "14+(-16)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ]
+    },
+    {
+      "id": "rf_flange_screw",
+      "name": "右前轮螺钉",
+      "intent": "凸缘压在固定轴端，轮盖外侧仍留端隙。模型用光杆表示螺纹外径。",
+      "op": "component",
+      "file": "parts/flange-screw.turnery.json",
+      "at": [
+        27.45,
+        "32.0+(49)*spread",
+        "14+(-16)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ]
+    },
+    {
+      "id": "rf_nut",
+      "name": "右前轮螺母",
+      "intent": "螺母从底部装入轮轴槽，两侧平面防止随螺钉旋转。螺孔简化为螺纹外径。",
+      "op": "component",
+      "file": "parts/nut.turnery.json",
+      "at": [
+        27.45,
+        18.32,
+        "14+(-30)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ]
+    },
+    {
+      "id": "rr_wheel",
+      "name": "右后轮",
+      "intent": "胎肩的交错沟槽伸入胎冠，外侧沉台收纳独立轮盖。中心孔的余量随 fit 改变。",
+      "op": "component",
+      "file": "parts/wheel.turnery.json",
+      "at": [
+        141.05,
+        "23.3+(21)*spread",
+        "14+(-16)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ]
+    },
+    {
+      "id": "rr_aero_cover",
+      "name": "右后轮盖",
+      "intent": "七个斜切通风口围绕轴套，轮盖由外侧凸缘螺钉限位。",
+      "op": "component",
+      "file": "parts/aero-cover.turnery.json",
+      "at": [
+        141.05,
+        "29.85+(34)*spread",
+        "14+(-16)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ]
+    },
+    {
+      "id": "rr_flange_screw",
+      "name": "右后轮螺钉",
+      "intent": "凸缘压在固定轴端，轮盖外侧仍留端隙。模型用光杆表示螺纹外径。",
+      "op": "component",
+      "file": "parts/flange-screw.turnery.json",
+      "at": [
+        141.05,
+        "32.0+(49)*spread",
+        "14+(-16)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ]
+    },
+    {
+      "id": "rr_nut",
+      "name": "右后轮螺母",
+      "intent": "螺母从底部装入轮轴槽，两侧平面防止随螺钉旋转。螺孔简化为螺纹外径。",
+      "op": "component",
+      "file": "parts/nut.turnery.json",
+      "at": [
+        141.05,
+        18.32,
+        "14+(-30)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "door_spacing",
+      "kind": "gap",
+      "a": {
+        "part": "左前门"
+      },
+      "b": {
+        "part": "左后门"
+      },
+      "min": 0.2,
+      "said": "左前后门边缘至少相隔 0.2 mm"
+    },
+    {
+      "id": "front_well",
+      "kind": "gap",
+      "a": {
+        "part": "折面前舱与翼子板"
+      },
+      "b": {
+        "part": "左前轮"
+      },
+      "min": 0.3,
+      "said": "前胎与翼子板间隙"
+    },
+    {
+      "id": "journal_endplay",
+      "kind": "gap",
+      "a": {
+        "part": "底盘与轮拱护板"
+      },
+      "b": {
+        "part": "左前轮"
+      },
+      "min": 0.12,
+      "said": "左前轮与固定底盘的运转间隙"
+    },
+    {
+      "id": "gate_hinge",
+      "kind": "gap",
+      "a": {
+        "part": "折叠尾门"
+      },
+      "b": {
+        "part": "尾门铰轴"
+      },
+      "min": 0.16,
+      "said": "尾门轴孔的转动间隙"
+    }
+  ]
+}

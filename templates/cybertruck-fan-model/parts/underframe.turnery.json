@@ -1,0 +1,2004 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "spine_sk",
+      "name": "斜面保险杠和中央底板截面",
+      "intent": "底板抬离地面，前后折面分别接近两端车身。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -22.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              19.4
+            ],
+            [
+              1.6,
+              12.5
+            ],
+            [
+              8,
+              8.1
+            ],
+            [
+              168.5,
+              8.1
+            ],
+            [
+              176.5,
+              11.8
+            ],
+            [
+              177.6,
+              20.4
+            ],
+            [
+              173,
+              21
+            ],
+            [
+              169,
+              14
+            ],
+            [
+              10,
+              14
+            ],
+            [
+              7.2,
+              22.1
+            ],
+            [
+              0.5,
+              22.1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spine",
+      "name": "斜面保险杠和中央底板",
+      "intent": "底板抬离地面，前后折面分别接近两端车身。",
+      "op": "extrude",
+      "sketch": "spine_sk",
+      "distance": 44.8,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "clad0_sk",
+      "name": "五折轮拱与门槛截面",
+      "intent": "同一条下护板绕过两只轮胎，形成连续门槛。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -21.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.5,
+              22.1
+            ],
+            [
+              7.2,
+              22.1
+            ],
+            [
+              8.05,
+              19.5
+            ],
+            [
+              16.25,
+              31.25
+            ],
+            [
+              38.65,
+              31.25
+            ],
+            [
+              46.849999999999994,
+              19.5
+            ],
+            [
+              46.849999999999994,
+              14
+            ],
+            [
+              121.65,
+              14
+            ],
+            [
+              121.65,
+              19.5
+            ],
+            [
+              129.85000000000002,
+              31.25
+            ],
+            [
+              152.25,
+              31.25
+            ],
+            [
+              160.45000000000002,
+              19.5
+            ],
+            [
+              160.45000000000002,
+              14
+            ],
+            [
+              164,
+              14
+            ],
+            [
+              166,
+              20.8
+            ],
+            [
+              176.9,
+              21.1
+            ],
+            [
+              177.3,
+              18.8
+            ],
+            [
+              175.9,
+              12.5
+            ],
+            [
+              168.5,
+              10
+            ],
+            [
+              157.75,
+              10
+            ],
+            [
+              157.75,
+              18.8
+            ],
+            [
+              150.55,
+              28.75
+            ],
+            [
+              131.55,
+              28.75
+            ],
+            [
+              124.35000000000001,
+              18.8
+            ],
+            [
+              124.35000000000001,
+              10
+            ],
+            [
+              44.15,
+              10
+            ],
+            [
+              44.15,
+              18.8
+            ],
+            [
+              36.95,
+              28.75
+            ],
+            [
+              17.95,
+              28.75
+            ],
+            [
+              10.75,
+              18.8
+            ],
+            [
+              10.75,
+              10
+            ],
+            [
+              8.9,
+              9.5
+            ],
+            [
+              6.9,
+              9.5
+            ],
+            [
+              2.0,
+              11.8
+            ],
+            [
+              0.3,
+              18.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clad0",
+      "name": "五折轮拱与门槛",
+      "intent": "同一条下护板绕过两只轮胎，形成连续门槛。",
+      "op": "extrude",
+      "sketch": "clad0_sk",
+      "distance": 10.35,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "boss00_sk",
+      "name": "车轴承肩截面",
+      "intent": "内端台肩承担侧向载荷，并给轮胎背面留出余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -20.3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            27.45,
+            14
+          ],
+          "d": 8
+        }
+      ]
+    },
+    {
+      "id": "boss00",
+      "name": "车轴承肩",
+      "intent": "内端台肩承担侧向载荷，并给轮胎背面留出余量。",
+      "op": "extrude",
+      "sketch": "boss00_sk",
+      "distance": 2.85,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "journal00_sk",
+      "name": "限位空心轮轴截面",
+      "intent": "螺钉压紧轴端时轮毂仍有端隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -22.7
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            27.45,
+            14
+          ],
+          "d": 5.6
+        }
+      ]
+    },
+    {
+      "id": "journal00",
+      "name": "限位空心轮轴",
+      "intent": "螺钉压紧轴端时轮毂仍有端隙。",
+      "op": "extrude",
+      "sketch": "journal00_sk",
+      "distance": 9.3,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "wheelbore00_sk",
+      "name": "轮轴螺钉通孔截面",
+      "intent": "光孔导引螺钉进入内侧螺母。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -14.5
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            27.45,
+            14
+          ],
+          "d": 3.35
+        }
+      ]
+    },
+    {
+      "id": "wheelbore00",
+      "name": "轮轴螺钉通孔",
+      "intent": "光孔导引螺钉进入内侧螺母。",
+      "op": "extrude",
+      "sketch": "wheelbore00_sk",
+      "distance": 18.5,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "nut00_sk",
+      "name": "底部装入的螺母槽截面",
+      "intent": "螺母平面贴住槽壁，换轮时只需转动外侧螺钉。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -18.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              24.54,
+              7
+            ],
+            [
+              30.36,
+              7
+            ],
+            [
+              30.36,
+              15.68
+            ],
+            [
+              27.45,
+              17.36
+            ],
+            [
+              24.54,
+              15.68
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nut00",
+      "name": "底部装入的螺母槽",
+      "intent": "螺母平面贴住槽壁，换轮时只需转动外侧螺钉。",
+      "op": "extrude",
+      "sketch": "nut00_sk",
+      "distance": 2.75,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "boss01_sk",
+      "name": "车轴承肩截面",
+      "intent": "内端台肩承担侧向载荷，并给轮胎背面留出余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -20.3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            141.05,
+            14
+          ],
+          "d": 8
+        }
+      ]
+    },
+    {
+      "id": "boss01",
+      "name": "车轴承肩",
+      "intent": "内端台肩承担侧向载荷，并给轮胎背面留出余量。",
+      "op": "extrude",
+      "sketch": "boss01_sk",
+      "distance": 2.85,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "journal01_sk",
+      "name": "限位空心轮轴截面",
+      "intent": "螺钉压紧轴端时轮毂仍有端隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -22.7
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            141.05,
+            14
+          ],
+          "d": 5.6
+        }
+      ]
+    },
+    {
+      "id": "journal01",
+      "name": "限位空心轮轴",
+      "intent": "螺钉压紧轴端时轮毂仍有端隙。",
+      "op": "extrude",
+      "sketch": "journal01_sk",
+      "distance": 9.3,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "wheelbore01_sk",
+      "name": "轮轴螺钉通孔截面",
+      "intent": "光孔导引螺钉进入内侧螺母。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -14.5
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            141.05,
+            14
+          ],
+          "d": 3.35
+        }
+      ]
+    },
+    {
+      "id": "wheelbore01",
+      "name": "轮轴螺钉通孔",
+      "intent": "光孔导引螺钉进入内侧螺母。",
+      "op": "extrude",
+      "sketch": "wheelbore01_sk",
+      "distance": 18.5,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "nut01_sk",
+      "name": "底部装入的螺母槽截面",
+      "intent": "螺母平面贴住槽壁，换轮时只需转动外侧螺钉。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -18.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              138.14000000000001,
+              7
+            ],
+            [
+              143.96,
+              7
+            ],
+            [
+              143.96,
+              15.68
+            ],
+            [
+              141.05,
+              17.36
+            ],
+            [
+              138.14000000000001,
+              15.68
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nut01",
+      "name": "底部装入的螺母槽",
+      "intent": "螺母平面贴住槽壁，换轮时只需转动外侧螺钉。",
+      "op": "extrude",
+      "sketch": "nut01_sk",
+      "distance": 2.75,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "heel00_sk",
+      "name": "门轴承台截面",
+      "intent": "圆台承受门重，让门板绕立轴转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            50.2,
+            -28.8
+          ],
+          "d": 5.8
+        }
+      ]
+    },
+    {
+      "id": "heel00",
+      "name": "门轴承台",
+      "intent": "圆台承受门重，让门板绕立轴转动。",
+      "op": "extrude",
+      "sketch": "heel00_sk",
+      "distance": 3.5,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "pintle00_sk",
+      "name": "可上提门轴截面",
+      "intent": "门轴竖直，卸门时可以直接向上抽出轴套。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 17.3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            50.2,
+            -28.8
+          ],
+          "d": 3.2
+        }
+      ]
+    },
+    {
+      "id": "pintle00",
+      "name": "可上提门轴",
+      "intent": "门轴竖直，卸门时可以直接向上抽出轴套。",
+      "op": "extrude",
+      "sketch": "pintle00_sk",
+      "distance": 9.7,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "heel01_sk",
+      "name": "门轴承台截面",
+      "intent": "圆台承受门重，让门板绕立轴转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            83.3,
+            -28.8
+          ],
+          "d": 5.8
+        }
+      ]
+    },
+    {
+      "id": "heel01",
+      "name": "门轴承台",
+      "intent": "圆台承受门重，让门板绕立轴转动。",
+      "op": "extrude",
+      "sketch": "heel01_sk",
+      "distance": 3.5,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "pintle01_sk",
+      "name": "可上提门轴截面",
+      "intent": "门轴竖直，卸门时可以直接向上抽出轴套。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 17.3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            83.3,
+            -28.8
+          ],
+          "d": 3.2
+        }
+      ]
+    },
+    {
+      "id": "pintle01",
+      "name": "可上提门轴",
+      "intent": "门轴竖直，卸门时可以直接向上抽出轴套。",
+      "op": "extrude",
+      "sketch": "pintle01_sk",
+      "distance": 9.7,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "clad1_sk",
+      "name": "五折轮拱与门槛截面",
+      "intent": "同一条下护板绕过两只轮胎，形成连续门槛。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 21.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.5,
+              22.1
+            ],
+            [
+              7.2,
+              22.1
+            ],
+            [
+              8.05,
+              19.5
+            ],
+            [
+              16.25,
+              31.25
+            ],
+            [
+              38.65,
+              31.25
+            ],
+            [
+              46.849999999999994,
+              19.5
+            ],
+            [
+              46.849999999999994,
+              14
+            ],
+            [
+              121.65,
+              14
+            ],
+            [
+              121.65,
+              19.5
+            ],
+            [
+              129.85000000000002,
+              31.25
+            ],
+            [
+              152.25,
+              31.25
+            ],
+            [
+              160.45000000000002,
+              19.5
+            ],
+            [
+              160.45000000000002,
+              14
+            ],
+            [
+              164,
+              14
+            ],
+            [
+              166,
+              20.8
+            ],
+            [
+              176.9,
+              21.1
+            ],
+            [
+              177.3,
+              18.8
+            ],
+            [
+              175.9,
+              12.5
+            ],
+            [
+              168.5,
+              10
+            ],
+            [
+              157.75,
+              10
+            ],
+            [
+              157.75,
+              18.8
+            ],
+            [
+              150.55,
+              28.75
+            ],
+            [
+              131.55,
+              28.75
+            ],
+            [
+              124.35000000000001,
+              18.8
+            ],
+            [
+              124.35000000000001,
+              10
+            ],
+            [
+              44.15,
+              10
+            ],
+            [
+              44.15,
+              18.8
+            ],
+            [
+              36.95,
+              28.75
+            ],
+            [
+              17.95,
+              28.75
+            ],
+            [
+              10.75,
+              18.8
+            ],
+            [
+              10.75,
+              10
+            ],
+            [
+              8.9,
+              9.5
+            ],
+            [
+              6.9,
+              9.5
+            ],
+            [
+              2.0,
+              11.8
+            ],
+            [
+              0.3,
+              18.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clad1",
+      "name": "五折轮拱与门槛",
+      "intent": "同一条下护板绕过两只轮胎，形成连续门槛。",
+      "op": "extrude",
+      "sketch": "clad1_sk",
+      "distance": 10.35,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "boss10_sk",
+      "name": "车轴承肩截面",
+      "intent": "内端台肩承担侧向载荷，并给轮胎背面留出余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 20.3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            27.45,
+            14
+          ],
+          "d": 8
+        }
+      ]
+    },
+    {
+      "id": "boss10",
+      "name": "车轴承肩",
+      "intent": "内端台肩承担侧向载荷，并给轮胎背面留出余量。",
+      "op": "extrude",
+      "sketch": "boss10_sk",
+      "distance": 2.85,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "journal10_sk",
+      "name": "限位空心轮轴截面",
+      "intent": "螺钉压紧轴端时轮毂仍有端隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 22.7
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            27.45,
+            14
+          ],
+          "d": 5.6
+        }
+      ]
+    },
+    {
+      "id": "journal10",
+      "name": "限位空心轮轴",
+      "intent": "螺钉压紧轴端时轮毂仍有端隙。",
+      "op": "extrude",
+      "sketch": "journal10_sk",
+      "distance": 9.3,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "wheelbore10_sk",
+      "name": "轮轴螺钉通孔截面",
+      "intent": "光孔导引螺钉进入内侧螺母。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 14.5
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            27.45,
+            14
+          ],
+          "d": 3.35
+        }
+      ]
+    },
+    {
+      "id": "wheelbore10",
+      "name": "轮轴螺钉通孔",
+      "intent": "光孔导引螺钉进入内侧螺母。",
+      "op": "extrude",
+      "sketch": "wheelbore10_sk",
+      "distance": 18.5,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "nut10_sk",
+      "name": "底部装入的螺母槽截面",
+      "intent": "螺母平面贴住槽壁，换轮时只需转动外侧螺钉。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 18.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              24.54,
+              7
+            ],
+            [
+              30.36,
+              7
+            ],
+            [
+              30.36,
+              15.68
+            ],
+            [
+              27.45,
+              17.36
+            ],
+            [
+              24.54,
+              15.68
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nut10",
+      "name": "底部装入的螺母槽",
+      "intent": "螺母平面贴住槽壁，换轮时只需转动外侧螺钉。",
+      "op": "extrude",
+      "sketch": "nut10_sk",
+      "distance": 2.75,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "boss11_sk",
+      "name": "车轴承肩截面",
+      "intent": "内端台肩承担侧向载荷，并给轮胎背面留出余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 20.3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            141.05,
+            14
+          ],
+          "d": 8
+        }
+      ]
+    },
+    {
+      "id": "boss11",
+      "name": "车轴承肩",
+      "intent": "内端台肩承担侧向载荷，并给轮胎背面留出余量。",
+      "op": "extrude",
+      "sketch": "boss11_sk",
+      "distance": 2.85,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "journal11_sk",
+      "name": "限位空心轮轴截面",
+      "intent": "螺钉压紧轴端时轮毂仍有端隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 22.7
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            141.05,
+            14
+          ],
+          "d": 5.6
+        }
+      ]
+    },
+    {
+      "id": "journal11",
+      "name": "限位空心轮轴",
+      "intent": "螺钉压紧轴端时轮毂仍有端隙。",
+      "op": "extrude",
+      "sketch": "journal11_sk",
+      "distance": 9.3,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "wheelbore11_sk",
+      "name": "轮轴螺钉通孔截面",
+      "intent": "光孔导引螺钉进入内侧螺母。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 14.5
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            141.05,
+            14
+          ],
+          "d": 3.35
+        }
+      ]
+    },
+    {
+      "id": "wheelbore11",
+      "name": "轮轴螺钉通孔",
+      "intent": "光孔导引螺钉进入内侧螺母。",
+      "op": "extrude",
+      "sketch": "wheelbore11_sk",
+      "distance": 18.5,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "nut11_sk",
+      "name": "底部装入的螺母槽截面",
+      "intent": "螺母平面贴住槽壁，换轮时只需转动外侧螺钉。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 18.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              138.14000000000001,
+              7
+            ],
+            [
+              143.96,
+              7
+            ],
+            [
+              143.96,
+              15.68
+            ],
+            [
+              141.05,
+              17.36
+            ],
+            [
+              138.14000000000001,
+              15.68
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nut11",
+      "name": "底部装入的螺母槽",
+      "intent": "螺母平面贴住槽壁，换轮时只需转动外侧螺钉。",
+      "op": "extrude",
+      "sketch": "nut11_sk",
+      "distance": 2.75,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "heel10_sk",
+      "name": "门轴承台截面",
+      "intent": "圆台承受门重，让门板绕立轴转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            50.2,
+            28.8
+          ],
+          "d": 5.8
+        }
+      ]
+    },
+    {
+      "id": "heel10",
+      "name": "门轴承台",
+      "intent": "圆台承受门重，让门板绕立轴转动。",
+      "op": "extrude",
+      "sketch": "heel10_sk",
+      "distance": 3.5,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "pintle10_sk",
+      "name": "可上提门轴截面",
+      "intent": "门轴竖直，卸门时可以直接向上抽出轴套。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 17.3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            50.2,
+            28.8
+          ],
+          "d": 3.2
+        }
+      ]
+    },
+    {
+      "id": "pintle10",
+      "name": "可上提门轴",
+      "intent": "门轴竖直，卸门时可以直接向上抽出轴套。",
+      "op": "extrude",
+      "sketch": "pintle10_sk",
+      "distance": 9.7,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "heel11_sk",
+      "name": "门轴承台截面",
+      "intent": "圆台承受门重，让门板绕立轴转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            83.3,
+            28.8
+          ],
+          "d": 5.8
+        }
+      ]
+    },
+    {
+      "id": "heel11",
+      "name": "门轴承台",
+      "intent": "圆台承受门重，让门板绕立轴转动。",
+      "op": "extrude",
+      "sketch": "heel11_sk",
+      "distance": 3.5,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "pintle11_sk",
+      "name": "可上提门轴截面",
+      "intent": "门轴竖直，卸门时可以直接向上抽出轴套。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 17.3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            83.3,
+            28.8
+          ],
+          "d": 3.2
+        }
+      ]
+    },
+    {
+      "id": "pintle11",
+      "name": "可上提门轴",
+      "intent": "门轴竖直，卸门时可以直接向上抽出轴套。",
+      "op": "extrude",
+      "sketch": "pintle11_sk",
+      "distance": 9.7,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "jamb0_sk",
+      "name": "闭门止挡截面",
+      "intent": "门内侧靠近止挡时停止内摆。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              74.5,
+              -26.68
+            ],
+            [
+              77.5,
+              -26.68
+            ],
+            [
+              77.5,
+              -24.8
+            ],
+            [
+              74.5,
+              -24.8
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              108.5,
+              -26.68
+            ],
+            [
+              111.5,
+              -26.68
+            ],
+            [
+              111.5,
+              -24.8
+            ],
+            [
+              108.5,
+              -24.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jamb0",
+      "name": "闭门止挡",
+      "intent": "门内侧靠近止挡时停止内摆。",
+      "op": "extrude",
+      "sketch": "jamb0_sk",
+      "distance": 4.2,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "jamb1_sk",
+      "name": "闭门止挡截面",
+      "intent": "门内侧靠近止挡时停止内摆。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              74.5,
+              24.8
+            ],
+            [
+              77.5,
+              24.8
+            ],
+            [
+              77.5,
+              26.68
+            ],
+            [
+              74.5,
+              26.68
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              108.5,
+              24.8
+            ],
+            [
+              111.5,
+              24.8
+            ],
+            [
+              111.5,
+              26.68
+            ],
+            [
+              108.5,
+              26.68
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jamb1",
+      "name": "闭门止挡",
+      "intent": "门内侧靠近止挡时停止内摆。",
+      "op": "extrude",
+      "sketch": "jamb1_sk",
+      "distance": 4.2,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "mortise0_sk",
+      "name": "车身脚插口截面",
+      "intent": "矩形肩限定前后位置，定位脚降到横孔高度。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 7.9
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.5,
+              -15.3
+            ],
+            [
+              11.1,
+              -15.3
+            ],
+            [
+              11.1,
+              -10.7
+            ],
+            [
+              4.5,
+              -10.7
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.5,
+              10.7
+            ],
+            [
+              11.1,
+              10.7
+            ],
+            [
+              11.1,
+              15.3
+            ],
+            [
+              4.5,
+              15.3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mortise0",
+      "name": "车身脚插口",
+      "intent": "矩形肩限定前后位置，定位脚降到横孔高度。",
+      "op": "extrude",
+      "sketch": "mortise0_sk",
+      "distance": 15.1,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "lock0_sk",
+      "name": "横锁孔截面",
+      "intent": "同轴孔使横销能穿过定位脚，限制上提。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -33
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            7.8,
+            12.7
+          ],
+          "d": "2.8+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "lock0",
+      "name": "横锁孔",
+      "intent": "同轴孔使横销能穿过定位脚，限制上提。",
+      "op": "extrude",
+      "sketch": "lock0_sk",
+      "distance": 66,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "mortise1_sk",
+      "name": "车身脚插口截面",
+      "intent": "矩形肩限定前后位置，定位脚降到横孔高度。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 7.9
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              164.2,
+              -15.3
+            ],
+            [
+              170.8,
+              -15.3
+            ],
+            [
+              170.8,
+              -10.7
+            ],
+            [
+              164.2,
+              -10.7
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              164.2,
+              10.7
+            ],
+            [
+              170.8,
+              10.7
+            ],
+            [
+              170.8,
+              15.3
+            ],
+            [
+              164.2,
+              15.3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mortise1",
+      "name": "车身脚插口",
+      "intent": "矩形肩限定前后位置，定位脚降到横孔高度。",
+      "op": "extrude",
+      "sketch": "mortise1_sk",
+      "distance": 15.1,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "lock1_sk",
+      "name": "横锁孔截面",
+      "intent": "同轴孔使横销能穿过定位脚，限制上提。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -33
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            167.5,
+            12.7
+          ],
+          "d": "2.8+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "lock1",
+      "name": "横锁孔",
+      "intent": "同轴孔使横销能穿过定位脚，限制上提。",
+      "op": "extrude",
+      "sketch": "lock1_sk",
+      "distance": 66,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "seat0_sk",
+      "name": "车身锁座定位面截面",
+      "intent": "矩形肩限定前后位置，定位脚降到横孔高度。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.65,
+              -16.15
+            ],
+            [
+              10.95,
+              -16.15
+            ],
+            [
+              10.95,
+              16.15
+            ],
+            [
+              4.65,
+              16.15
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat0",
+      "name": "车身锁座定位面",
+      "intent": "矩形肩限定前后位置，定位脚降到横孔高度。",
+      "op": "extrude",
+      "sketch": "seat0_sk",
+      "distance": 9.5,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "seat1_sk",
+      "name": "车身锁座定位面截面",
+      "intent": "矩形肩限定前后位置，定位脚降到横孔高度。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              164.35,
+              -16.15
+            ],
+            [
+              170.65,
+              -16.15
+            ],
+            [
+              170.65,
+              16.15
+            ],
+            [
+              164.35,
+              16.15
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat1",
+      "name": "车身锁座定位面",
+      "intent": "矩形肩限定前后位置，定位脚降到横孔高度。",
+      "op": "extrude",
+      "sketch": "seat1_sk",
+      "distance": 9.5,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "cabin_mortises_sk",
+      "name": "座舱底脚插口截面",
+      "intent": "底盘凸台嵌入内胆底板，装车后限制平移。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 13.8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              52.5,
+              -3
+            ],
+            [
+              57.5,
+              -3
+            ],
+            [
+              57.5,
+              3
+            ],
+            [
+              52.5,
+              3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              96.5,
+              -3
+            ],
+            [
+              101.5,
+              -3
+            ],
+            [
+              101.5,
+              3
+            ],
+            [
+              96.5,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cabin_mortises",
+      "name": "座舱底脚插口",
+      "intent": "底盘凸台嵌入内胆底板，装车后限制平移。",
+      "op": "extrude",
+      "sketch": "cabin_mortises_sk",
+      "distance": 2.05,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "intake0_sk",
+      "name": "分段前进气口截面",
+      "intent": "开口之间保留四条腹板，加强前保险杠。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -0.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -19.25,
+              15.2
+            ],
+            [
+              -12.75,
+              15.2
+            ],
+            [
+              -12.35,
+              18.65
+            ],
+            [
+              -19.65,
+              18.65
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intake0",
+      "name": "分段前进气口",
+      "intent": "开口之间保留四条腹板，加强前保险杠。",
+      "op": "extrude",
+      "sketch": "intake0_sk",
+      "distance": 3.55,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "intake1_sk",
+      "name": "分段前进气口截面",
+      "intent": "开口之间保留四条腹板，加强前保险杠。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -0.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -11.25,
+              15.2
+            ],
+            [
+              -4.75,
+              15.2
+            ],
+            [
+              -4.35,
+              18.65
+            ],
+            [
+              -11.65,
+              18.65
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intake1",
+      "name": "分段前进气口",
+      "intent": "开口之间保留四条腹板，加强前保险杠。",
+      "op": "extrude",
+      "sketch": "intake1_sk",
+      "distance": 3.55,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "intake2_sk",
+      "name": "分段前进气口截面",
+      "intent": "开口之间保留四条腹板，加强前保险杠。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -0.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -3.25,
+              15.2
+            ],
+            [
+              3.25,
+              15.2
+            ],
+            [
+              3.65,
+              18.65
+            ],
+            [
+              -3.65,
+              18.65
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intake2",
+      "name": "分段前进气口",
+      "intent": "开口之间保留四条腹板，加强前保险杠。",
+      "op": "extrude",
+      "sketch": "intake2_sk",
+      "distance": 3.55,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "intake3_sk",
+      "name": "分段前进气口截面",
+      "intent": "开口之间保留四条腹板，加强前保险杠。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -0.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.75,
+              15.2
+            ],
+            [
+              11.25,
+              15.2
+            ],
+            [
+              11.65,
+              18.65
+            ],
+            [
+              4.35,
+              18.65
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intake3",
+      "name": "分段前进气口",
+      "intent": "开口之间保留四条腹板，加强前保险杠。",
+      "op": "extrude",
+      "sketch": "intake3_sk",
+      "distance": 3.55,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "intake4_sk",
+      "name": "分段前进气口截面",
+      "intent": "开口之间保留四条腹板，加强前保险杠。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -0.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              12.75,
+              15.2
+            ],
+            [
+              19.25,
+              15.2
+            ],
+            [
+              19.65,
+              18.65
+            ],
+            [
+              12.35,
+              18.65
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intake4",
+      "name": "分段前进气口",
+      "intent": "开口之间保留四条腹板，加强前保险杠。",
+      "op": "extrude",
+      "sketch": "intake4_sk",
+      "distance": 3.55,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "tow_sk",
+      "name": "后拖车接口截面",
+      "intent": "尾保险杠的两处凹位保留实体底面。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 172.8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -2.55,
+              12.1
+            ],
+            [
+              2.55,
+              12.1
+            ],
+            [
+              2.55,
+              15.8
+            ],
+            [
+              -2.55,
+              15.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tow",
+      "name": "后拖车接口",
+      "intent": "尾保险杠的两处凹位保留实体底面。",
+      "op": "extrude",
+      "sketch": "tow_sk",
+      "distance": 5.7,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "plate_sk",
+      "name": "后牌照凹位截面",
+      "intent": "尾保险杠的两处凹位保留实体底面。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 174.65
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -7.6,
+              16.6
+            ],
+            [
+              7.6,
+              16.6
+            ],
+            [
+              7.6,
+              19.9
+            ],
+            [
+              -7.6,
+              19.9
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plate",
+      "name": "后牌照凹位",
+      "intent": "尾保险杠的两处凹位保留实体底面。",
+      "op": "extrude",
+      "sketch": "plate_sk",
+      "distance": 3.85,
+      "direction": "normal",
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#292b2e",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "零件在装配坐标中的基准外形尺寸",
+      "expect": [
+        177.6,
+        64.0,
+        23.15
+      ],
+      "tol": 0.06
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1,
+      "said": "首层接触面积"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "检查相对壁面是否至少相隔 0.8 mm"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 48,
+      "area": 4300,
+      "said": "按指定朝向检查需支撑的面积"
+    }
+  ]
+}
