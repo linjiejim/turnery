@@ -1,0 +1,241 @@
+{
+  "uses": "../railway.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "s_axle",
+      "name": "轮轴截面",
+      "intent": "内侧 45° 锥面把轮缘承到轴颈，两个车轮和轴一次成形。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "-(gauge/2+tread/2)"
+            ],
+            [
+              "wheelR-0.6",
+              "-(gauge/2+tread/2)"
+            ],
+            [
+              "wheelR",
+              "-gauge/2-tread/2+0.6"
+            ],
+            [
+              "wheelR",
+              "-(gauge/2-tread/2)"
+            ],
+            [
+              "axleD/2",
+              "-gauge/2+tread/2+wheelR-axleD/2"
+            ],
+            [
+              "axleD/2",
+              "-(-gauge/2+tread/2+wheelR-axleD/2)"
+            ],
+            [
+              "wheelR",
+              "gauge/2-tread/2"
+            ],
+            [
+              "wheelR",
+              "-(-gauge/2-tread/2+0.6)"
+            ],
+            [
+              "wheelR-0.6",
+              "gauge/2+tread/2"
+            ],
+            [
+              0,
+              "gauge/2+tread/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "turn",
+      "name": "整体双轮轴",
+      "intent": "两端踏面与轴颈同轴，轮距由共享轨距控制。",
+      "op": "revolve",
+      "sketch": "s_axle",
+      "axis": "Y"
+    },
+    {
+      "id": "s_near",
+      "name": "近侧轮辐凹孔轮廓",
+      "intent": "五个浅孔环绕轮毂，推车时能看清轮轴转动，完整轮缘承担滚动接触。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-(gauge/2+tread/2)"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 2.3,
+          "center": [
+            5.05,
+            0.0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.3,
+          "center": [
+            1.5605,
+            4.8028
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.3,
+          "center": [
+            -4.0855,
+            2.9683
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.3,
+          "center": [
+            -4.0855,
+            -2.9683
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.3,
+          "center": [
+            1.5605,
+            -4.8028
+          ]
+        }
+      ]
+    },
+    {
+      "id": "near",
+      "name": "近侧轮辐凹孔",
+      "intent": "五个浅孔环绕轮毂，推车时能看清轮轴转动，完整轮缘承担滚动接触。",
+      "op": "extrude",
+      "sketch": "s_near",
+      "distance": 1.2,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "s_far",
+      "name": "远侧轮辐凹孔轮廓",
+      "intent": "五个浅孔环绕轮毂，推车时能看清轮轴转动，完整轮缘承担滚动接触。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "gauge/2+tread/2"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 2.3,
+          "center": [
+            5.05,
+            0.0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.3,
+          "center": [
+            1.5605,
+            4.8028
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.3,
+          "center": [
+            -4.0855,
+            2.9683
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.3,
+          "center": [
+            -4.0855,
+            -2.9683
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.3,
+          "center": [
+            1.5605,
+            -4.8028
+          ]
+        }
+      ]
+    },
+    {
+      "id": "far",
+      "name": "远侧轮辐凹孔",
+      "intent": "五个浅孔环绕轮毂，推车时能看清轮轴转动，完整轮缘承担滚动接触。",
+      "op": "extrude",
+      "sketch": "s_far",
+      "distance": 1.2,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "一根轮轴带两个直径 16 mm 的车轮，外宽 27.6 mm。",
+      "kind": "size",
+      "expect": [
+        16,
+        27.6,
+        16
+      ]
+    },
+    {
+      "id": "journal",
+      "said": "中段轴颈直径 4.4 mm。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "axleD/2"
+      },
+      "count": 1,
+      "d": 4.4
+    },
+    {
+      "id": "overhang",
+      "said": "一个轮面贴平台，向上的轮背以 45° 展开，首层侧的小凹孔需要短桥接。",
+      "kind": "overhang",
+      "up": "+Y",
+      "area": 25
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按指定朝向检查首层接触面积。",
+      "kind": "bed",
+      "up": "+Y",
+      "min": 80
+    }
+  ],
+  "appearance": {
+    "color": "#415260",
+    "finish": "matte"
+  }
+}
