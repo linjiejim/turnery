@@ -1,0 +1,288 @@
+{
+  "uses": "tide-window.params.json",
+  "params": {
+    "turn": 0,
+    "pull": 0
+  },
+  "paramNotes": {
+    "turn": "旋钮转过的角度（度）：0 为高潮最高点，180 为低潮最低点；拖它看旋钮带动偏心盘让小窗里的浪线升降，一圈总行程等于 2 × ecc",
+    "pull": "限位卡销向上拔出的高度（mm）：0 为插紧锁住轴，调到 20 左右可演示先拔销再抽轴换盘的拆装路径"
+  },
+  "features": [
+    {
+      "id": "frame",
+      "name": "窗框底座",
+      "intent": "窗框底座是装配基准，底面中心在原点；正面开 45° 尖拱小窗和潮位刻度，后部敞开便于观察和换盘",
+      "op": "component",
+      "file": "parts/frame.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cam",
+      "name": "偏心圆盘",
+      "intent": "偏心圆盘轴心对准轴线 (0, cy, cz)，随旋钮一起绕 X 轴转动 turn；拔销抽轴后可沿 +Y 从后腔抽出更换不同偏心距的盘",
+      "op": "component",
+      "file": "parts/cam.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "turn"
+        }
+      ],
+      "at": [
+        0,
+        "cy",
+        "cz"
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "knob",
+      "name": "侧面旋钮轴",
+      "intent": "从右侧壁穿入，六角段正驱动偏心圆盘，左轴颈落入左侧壁轴孔，绕 X 轴随 turn 转动；拆装时沿 +X 抽出",
+      "op": "component",
+      "file": "parts/knob.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "turn"
+        }
+      ],
+      "at": [
+        0,
+        "cy",
+        "cz"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "clip",
+      "name": "限位卡销",
+      "intent": "从右侧台阶顶面竖直插入限位槽，卡住旋钮轴环槽阻止轴向窜出；必须先沿 +Z 拔掉它才能抽轴换盘",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        "W/2-4.5",
+        "cy",
+        "cz+pull"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "wave",
+      "name": "潮浪滑板",
+      "intent": "滑板落入前塔竖直导轨，背面顶脚底面（局部 z = 0）靠自重稳稳压在偏心圆盘最高点 cz + cam_r + ecc × cos(turn) 上，随转角平滑升降",
+      "op": "component",
+      "file": "parts/wave.turnery.json",
+      "at": [
+        0,
+        0,
+        "cz+cam_r+ecc*cos(turn)"
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "整机含旋钮外形 77.25 × 44 × 76",
+      "tol": 0.1,
+      "kind": "size",
+      "expect": [
+        77.25,
+        44,
+        76
+      ]
+    },
+    {
+      "id": "wave_on_cam",
+      "said": "潮浪滑板顶脚贴合偏心圆盘最高点，靠重力跟随升降",
+      "kind": "gap",
+      "a": {
+        "part": "潮浪滑板"
+      },
+      "b": {
+        "part": "偏心圆盘"
+      },
+      "max": 0
+    },
+    {
+      "id": "clip_seated",
+      "said": "限位卡销肩部坐实右侧台阶顶面",
+      "kind": "gap",
+      "a": {
+        "part": "限位卡销"
+      },
+      "b": {
+        "part": "窗框底座"
+      },
+      "max": 0
+    },
+    {
+      "id": "no_clash_frame",
+      "said": "窗框底座与所有活动件无干涉",
+      "kind": "interference",
+      "ref": "窗框底座"
+    },
+    {
+      "id": "no_clash_cam",
+      "said": "偏心圆盘转动时与其余零件无干涉",
+      "kind": "interference",
+      "ref": "偏心圆盘"
+    },
+    {
+      "id": "no_clash_knob",
+      "said": "侧面旋钮轴与其余零件无干涉",
+      "kind": "interference",
+      "ref": "侧面旋钮轴"
+    },
+    {
+      "id": "no_clash_clip",
+      "said": "限位卡销与其余零件无干涉",
+      "kind": "interference",
+      "ref": "限位卡销"
+    },
+    {
+      "id": "seam_knob_frame",
+      "said": "旋钮轴与窗框轴孔留出顺滑转动间隙",
+      "kind": "seam",
+      "parts": [
+        "窗框底座",
+        "侧面旋钮轴"
+      ],
+      "min_clearance": 0.15
+    },
+    {
+      "id": "seam_knob_cam",
+      "said": "六角驱动轴与偏心圆盘六角孔留出可抽装间隙",
+      "kind": "seam",
+      "parts": [
+        "侧面旋钮轴",
+        "偏心圆盘"
+      ],
+      "min_clearance": 0.15
+    },
+    {
+      "id": "seam_knob_clip",
+      "said": "限位卡销与轴槽之间留出转动间隙，锁轴不卡转",
+      "kind": "seam",
+      "parts": [
+        "侧面旋钮轴",
+        "限位卡销"
+      ],
+      "min_clearance": 0.15
+    },
+    {
+      "id": "seam_wave_frame",
+      "said": "潮浪滑板与前塔滑槽留出顺滑滑动间隙",
+      "kind": "seam",
+      "parts": [
+        "窗框底座",
+        "潮浪滑板"
+      ],
+      "min_clearance": 0.15
+    },
+    {
+      "id": "cam_in_bay",
+      "said": "偏心圆盘与窗框挡板及底板留出转动与抽装间隙",
+      "kind": "gap",
+      "a": {
+        "part": "偏心圆盘"
+      },
+      "b": {
+        "part": "窗框底座"
+      },
+      "min": 0.4
+    },
+    {
+      "id": "seam_clip_frame",
+      "said": "限位卡销肩部坐实台阶面，槽内各边留出插拔间隙",
+      "kind": "seam",
+      "parts": [
+        "窗框底座",
+        "限位卡销"
+      ],
+      "min_clearance": 0
+    },
+    {
+      "id": "oh_frame",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "+Z",
+      "part": "窗框底座"
+    },
+    {
+      "id": "oh_wave",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "+Y",
+      "part": "潮浪滑板"
+    },
+    {
+      "id": "oh_cam",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "+X",
+      "part": "偏心圆盘"
+    },
+    {
+      "id": "oh_knob",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "-X",
+      "part": "侧面旋钮轴"
+    },
+    {
+      "id": "oh_clip",
+      "said": "每个零件都不加支撑打印",
+      "kind": "overhang",
+      "up": "+X",
+      "part": "限位卡销"
+    },
+    {
+      "id": "min_wall",
+      "said": "每个零件都能用 0.4 喷嘴打印",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed_frame",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z",
+      "part": "窗框底座"
+    },
+    {
+      "id": "bed_wave",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Y",
+      "part": "潮浪滑板"
+    },
+    {
+      "id": "bed_cam",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+X",
+      "part": "偏心圆盘"
+    },
+    {
+      "id": "bed_knob",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "-X",
+      "part": "侧面旋钮轴"
+    },
+    {
+      "id": "bed_clip",
+      "said": "每个零件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+X",
+      "part": "限位卡销"
+    }
+  ]
+}

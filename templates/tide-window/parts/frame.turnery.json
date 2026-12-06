@@ -1,0 +1,572 @@
+{
+  "uses": "../tide-window.params.json",
+  "params": {
+    "slot_x": "W/2-4.5",
+    "slot_w": "clip_t+2*fit",
+    "inner_w": "W-2*wall",
+    "rail_w": 4.5,
+    "rail_t": 2.8,
+    "cheek_t": 2.4,
+    "cheek_h": 25.5,
+    "win_straight": 20,
+    "tick_d": 2.6,
+    "tick_sp": 5,
+    "cb": 0.6
+  },
+  "paramNotes": {
+    "slot_x": "右侧限位卡销槽中心 X 坐标（推导值）：落在右侧壁厚中间，两侧壁厚均大于 2.4 mm",
+    "slot_w": "限位卡销槽宽（推导值）：卡销厚加两侧打印间隙",
+    "inner_w": "窗框内腔净宽（推导值）：总宽减去两侧壁厚",
+    "rail_w": "潮浪滑板两侧竖向导轨的向内凸出宽度",
+    "rail_t": "导轨沿 Y 的厚度，挡住滑板不往后倒",
+    "cheek_t": "底板上两片凸轮轴向限位挡板的厚度",
+    "cheek_h": "凸轮限位挡板顶部高度：夹住圆盘居中，同时远低于潮浪滑板的顶脚",
+    "win_straight": "小窗两侧竖直边的高度，往上接 45° 尖拱",
+    "tick_d": "正面左框潮位刻度菱形的对角线长度（四边均为 45°）",
+    "tick_sp": "相邻潮位刻度的竖向间距（mm），方便直观看清换盘后的升降差",
+    "cb": "底面外缘的防象脚倒角"
+  },
+  "features": [
+    {
+      "id": "sk_profile",
+      "name": "窗框侧视轮廓",
+      "intent": "在右视面画前高后低的台阶轮廓：前方全高框住潮汐小窗，后方降到台阶高度以便插拔限位卡销并露出一览无余的凸轮腔",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-D/2",
+              0
+            ],
+            [
+              "D/2",
+              0
+            ],
+            [
+              "D/2",
+              "deck_h"
+            ],
+            {
+              "to": [
+                "-D/2+fw+wave_t+2*fit+rail_t+1",
+                "deck_h"
+              ],
+              "r": 4
+            },
+            [
+              "-D/2+fw+wave_t+2*fit+rail_t+1",
+              "H"
+            ],
+            [
+              "-D/2",
+              "H"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "窗框毛坯",
+      "intent": "沿 X 两侧对称拉出总宽 W，左右对称，底面贴打印平台",
+      "op": "extrude",
+      "sketch": "sk_profile",
+      "distance": "W",
+      "direction": "both"
+    },
+    {
+      "id": "sk_bay",
+      "name": "后部凸轮腔轮廓",
+      "intent": "在底板顶面画出后部敞开腔体的范围：左右留出侧壁，前方留出前塔和导轨，后端敞开方便观察和抽出偏心盘",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "base_t"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-inner_w/2",
+              "-D/2+fw+wave_t+2*fit+rail_t"
+            ],
+            [
+              "inner_w/2",
+              "-D/2+fw+wave_t+2*fit+rail_t"
+            ],
+            [
+              "inner_w/2",
+              "D/2+2"
+            ],
+            [
+              "-inner_w/2",
+              "D/2+2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cam_bay",
+      "name": "后部凸轮腔",
+      "intent": "从底板顶面向上切通，形成左右侧壁与敞开的后部凸轮工作腔",
+      "op": "extrude",
+      "sketch": "sk_bay",
+      "distance": "H",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_wave_slot",
+      "name": "滑板滑槽轮廓",
+      "intent": "前壁后方切出潮浪滑板的竖直滑槽：宽为内腔净宽，深为板厚加两侧打印间隙，顶部敞开可无损抽装滑板",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "base_t"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-inner_w/2",
+              "-D/2+fw"
+            ],
+            [
+              "inner_w/2",
+              "-D/2+fw"
+            ],
+            [
+              "inner_w/2",
+              "-D/2+fw+wave_t+2*fit"
+            ],
+            [
+              "-inner_w/2",
+              "-D/2+fw+wave_t+2*fit"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wave_slot",
+      "name": "滑板滑槽",
+      "intent": "向上切通前塔，让潮浪滑板顺滑上下滑动",
+      "op": "extrude",
+      "sketch": "sk_wave_slot",
+      "distance": "H",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_rail_gap",
+      "name": "导轨中间开口轮廓",
+      "intent": "切开滑槽后壁中间一段，只保留左右两侧宽 rail_w 的竖直导轨，给滑板背面的凸轮顶脚让路",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "base_t"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-inner_w/2+rail_w",
+              "-D/2+fw+wave_t+2*fit-0.5"
+            ],
+            [
+              "inner_w/2-rail_w",
+              "-D/2+fw+wave_t+2*fit-0.5"
+            ],
+            [
+              "inner_w/2-rail_w",
+              "-D/2+fw+wave_t+2*fit+rail_t+1.5"
+            ],
+            [
+              "-inner_w/2+rail_w",
+              "-D/2+fw+wave_t+2*fit+rail_t+1.5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rail_gap",
+      "name": "导轨中间开口",
+      "intent": "向上切通，保留左右两条竖直导轨挡住滑板，同时中间完全连通凸轮腔",
+      "op": "extrude",
+      "sketch": "sk_rail_gap",
+      "distance": "H",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_window",
+      "name": "潮汐小窗轮廓",
+      "intent": "在前壁画出直边加 45° 尖拱的观察窗：45° 拱顶直立打印完全免支撑，又能把浪线起落框得干净利落",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-D/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-win_w/2",
+              "win_z0"
+            ],
+            [
+              "win_w/2",
+              "win_z0"
+            ],
+            [
+              "win_w/2",
+              "win_z0+win_straight"
+            ],
+            [
+              0,
+              "win_z0+win_straight+win_w/2"
+            ],
+            [
+              "-win_w/2",
+              "win_z0+win_straight"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "name": "潮汐小窗",
+      "intent": "向后切穿前壁，露出滑槽里的潮浪滑板",
+      "op": "extrude",
+      "sketch": "sk_window",
+      "distance": "fw+1",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_cheek",
+      "name": "凸轮限位挡板轮廓",
+      "intent": "在凸轮一侧画低矮挡板，中间留出顶开口 U 形过轴槽，既限制偏心盘不左右窜动，又让六角轴无干涉穿过",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "cam_w/2+2*fit"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-D/2+fw+wave_t+2*fit+rail_t",
+              "base_t"
+            ],
+            [
+              "D/2-4",
+              "base_t"
+            ],
+            [
+              "D/2-4",
+              "cheek_h"
+            ],
+            [
+              "cy+hex_d/2+1.2",
+              "cheek_h"
+            ],
+            [
+              "cy+hex_d/2+1.2",
+              "cz-hex_d/2-1.2"
+            ],
+            [
+              "cy-hex_d/2-1.2",
+              "cz-hex_d/2-1.2"
+            ],
+            [
+              "cy-hex_d/2-1.2",
+              "cheek_h"
+            ],
+            [
+              "-D/2+fw+wave_t+2*fit+rail_t",
+              "cheek_h"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cheek_r",
+      "name": "右凸轮限位挡板",
+      "intent": "从底板向上长出右侧挡板，挡住偏心圆盘居中对齐顶脚",
+      "op": "extrude",
+      "sketch": "sk_cheek",
+      "distance": "cheek_t"
+    },
+    {
+      "id": "cheek_l",
+      "name": "左凸轮限位挡板",
+      "intent": "镜像到左侧，与右侧挡板夹住偏心圆盘并留出每边双倍间隙，方便从后方抽出换盘",
+      "op": "mirror",
+      "plane": "YZ",
+      "features": [
+        "cheek_r"
+      ]
+    },
+    {
+      "id": "sk_bore_r",
+      "name": "右轴孔泪滴轮廓",
+      "intent": "右侧壁水平轴孔带 45° 泪滴尖顶：下 270° 圆弧承托右轴颈，顶部 45° 斜屋檐直立打印不用支撑",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "W/2-wall-1"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "cy+(shaft_d/2+fit)/sqrt(2)",
+              "cz+(shaft_d/2+fit)/sqrt(2)"
+            ],
+            {
+              "to": [
+                "cy",
+                "cz-(shaft_d/2+fit)"
+              ],
+              "via": [
+                "cy+(shaft_d/2+fit)*cos(-22.5)",
+                "cz+(shaft_d/2+fit)*sin(-22.5)"
+              ]
+            },
+            {
+              "to": [
+                "cy-(shaft_d/2+fit)/sqrt(2)",
+                "cz+(shaft_d/2+fit)/sqrt(2)"
+              ],
+              "via": [
+                "cy-(shaft_d/2+fit)*cos(-22.5)",
+                "cz+(shaft_d/2+fit)*sin(-22.5)"
+              ]
+            },
+            [
+              "cy",
+              "cz+(shaft_d/2+fit)*sqrt(2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore_r",
+      "name": "右轴孔",
+      "intent": "切穿右侧壁，供旋钮轴装入与旋转",
+      "op": "extrude",
+      "sketch": "sk_bore_r",
+      "distance": "wall+2",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_bore_l",
+      "name": "左轴孔泪滴轮廓",
+      "intent": "左侧壁同轴泪滴孔承托左轴颈，保证双端支承转动顺滑，45° 尖顶免支撑打印",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-W/2-1"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "cy+(left_d/2+fit)/sqrt(2)",
+              "cz+(left_d/2+fit)/sqrt(2)"
+            ],
+            {
+              "to": [
+                "cy",
+                "cz-(left_d/2+fit)"
+              ],
+              "via": [
+                "cy+(left_d/2+fit)*cos(-22.5)",
+                "cz+(left_d/2+fit)*sin(-22.5)"
+              ]
+            },
+            {
+              "to": [
+                "cy-(left_d/2+fit)/sqrt(2)",
+                "cz+(left_d/2+fit)/sqrt(2)"
+              ],
+              "via": [
+                "cy-(left_d/2+fit)*cos(-22.5)",
+                "cz+(left_d/2+fit)*sin(-22.5)"
+              ]
+            },
+            [
+              "cy",
+              "cz+(left_d/2+fit)*sqrt(2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore_l",
+      "name": "左轴孔",
+      "intent": "切穿左侧壁，双端同轴支承旋钮轴，也能从左侧顶出轴便于拆装",
+      "op": "extrude",
+      "sketch": "sk_bore_l",
+      "distance": "wall+2",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_clip_slot",
+      "name": "限位卡销插槽轮廓",
+      "intent": "在右侧壁台阶顶面开一条竖直插槽，正对旋钮轴的限位环槽，插下卡销即锁死轴向",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck_h+1"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "slot_w",
+          "h": "clip_w+2*fit",
+          "center": [
+            "slot_x",
+            "cy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clip_slot",
+      "name": "限位卡销插槽",
+      "intent": "向下切过轴心至槽底，直壁平底免支撑，留出卡销底部避空",
+      "op": "extrude",
+      "sketch": "sk_clip_slot",
+      "distance": "deck_h+1-(cz-6.5)",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_tick",
+      "name": "潮位刻度轮廓",
+      "intent": "在左窗框刻 45° 菱形刻度点，四边都是 45° 斜面不悬垂，用来直观读出不同偏心盘的浪高行程",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-D/2"
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 4,
+          "d": "tick_d",
+          "center": [
+            "-win_w/2-3.6",
+            "win_z0+tick_sp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tick",
+      "name": "第一道潮位刻度",
+      "intent": "向内浅刻 1 mm，在正面形成清晰阴影刻度",
+      "op": "extrude",
+      "sketch": "sk_tick",
+      "distance": 1,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "ticks",
+      "name": "潮位刻度标尺",
+      "intent": "每隔 5 mm 竖向阵列 5 道刻度，覆盖高潮到低潮的完整观察区",
+      "op": "linear_pattern",
+      "features": [
+        "tick"
+      ],
+      "dir": "+Z",
+      "count": 5,
+      "spacing": "tick_sp"
+    },
+    {
+      "id": "foot",
+      "name": "底边防象脚倒角",
+      "intent": "底面贴打印平台，外缘倒 0.6 mm 抵消首层象脚，手感更利落",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "d": "cb"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "窗框底座外形 66 × 44 × 76",
+      "kind": "size",
+      "expect": [
+        66,
+        44,
+        76
+      ]
+    },
+    {
+      "id": "front_wall",
+      "said": "前壁厚 3.2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Y",
+        "extreme": "-Y"
+      },
+      "expect": 3.2
+    },
+    {
+      "id": "base_floor",
+      "said": "底板厚 4",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z",
+        "extreme": "-Z"
+      },
+      "expect": 4
+    },
+    {
+      "id": "overhang",
+      "said": "底面贴平台直立打印，不加支撑（窗顶与轴孔顶均为 45°）",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底面贴打印平台，放得进 256 × 256",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#e6e0d4",
+    "finish": "matte"
+  }
+}

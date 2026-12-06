@@ -1,0 +1,166 @@
+{
+  "uses": "../tide-window.params.json",
+  "params": {
+    "wave_w": "W-2*wall-2*fit",
+    "apron_d": 13,
+    "wing_h": 10,
+    "foot_w": "cam_w+4",
+    "foot_t": 4.5,
+    "foot_y1": "cy+10"
+  },
+  "paramNotes": {
+    "wave_w": "潮浪滑板总宽（推导值）：窗框内腔净宽减两侧打印间隙",
+    "apron_d": "浪板下裙伸到顶脚底面以下的距离，确保高潮时小窗下沿仍不露缝",
+    "wing_h": "两侧隐藏在导轨里的导向翼高度，让滑板竖直运行顺滑不卡滞",
+    "foot_w": "背面凸轮顶脚宽度（推导值）：比偏心盘宽 4 mm，稳稳压在盘顶",
+    "foot_t": "凸轮顶脚厚度（沿 Z），兼顾刚度与下坠自重",
+    "foot_y1": "凸轮顶脚后端 Y 坐标，覆盖偏心盘转满一圈时所有最高点位置"
+  },
+  "features": [
+    {
+      "id": "sk_wave",
+      "name": "潮浪面板轮廓",
+      "intent": "在前视面画出带双浪峰曲线的潮浪板：中间是小窗可见的起伏海浪，两侧平滑过渡到竖直导向翼；顶脚底面在 z = 0",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-D/2+fw+fit"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-wave_w/2",
+              "-apron_d"
+            ],
+            [
+              "wave_w/2",
+              "-apron_d"
+            ],
+            [
+              "wave_w/2",
+              "wing_h"
+            ],
+            [
+              "win_w/2+1",
+              "wing_h"
+            ],
+            {
+              "spline": [
+                [
+                  11,
+                  12.2
+                ],
+                [
+                  4,
+                  8
+                ],
+                [
+                  -4,
+                  14.2
+                ],
+                [
+                  -12,
+                  9.2
+                ],
+                [
+                  "-win_w/2-1",
+                  "wing_h"
+                ]
+              ]
+            },
+            [
+              "-wave_w/2",
+              "wing_h"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "panel",
+      "name": "潮浪面板",
+      "intent": "向 +Y 拉出厚 wave_t 的潮浪主面板，正面平贴打印平台",
+      "op": "extrude",
+      "sketch": "sk_wave",
+      "distance": "wave_t",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_foot",
+      "name": "凸轮顶脚轮廓",
+      "intent": "在面板背面画水平顶脚截面，底面正好落在 z = 0，装配时靠自重压在偏心圆盘最高点上",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-D/2+fw+fit+wave_t"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "foot_w",
+          "h": "foot_t",
+          "center": [
+            0,
+            "foot_t/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "foot",
+      "name": "凸轮顶脚",
+      "intent": "沿 +Y 伸出至 foot_y1，正面朝下平放打印时顶脚垂直向上生长，完全无悬垂",
+      "op": "extrude",
+      "sketch": "sk_foot",
+      "distance": "foot_y1-(-D/2+fw+fit+wave_t)",
+      "direction": "reverse"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "潮浪滑板外形 48.5 × 33.05 × 27.2",
+      "tol": 0.1,
+      "kind": "size",
+      "expect": [
+        48.5,
+        33.05,
+        27.2
+      ]
+    },
+    {
+      "id": "plate_t",
+      "said": "面板厚 4",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Y",
+        "extreme": "-Y"
+      },
+      "expect": 4
+    },
+    {
+      "id": "overhang",
+      "said": "正面贴平台平放打印，不加支撑",
+      "kind": "overhang",
+      "up": "+Y"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "正面平贴打印平台，放得进 256 × 256",
+      "kind": "bed",
+      "up": "+Y"
+    }
+  ],
+  "appearance": {
+    "color": "#2a7b8f",
+    "finish": "matte"
+  }
+}

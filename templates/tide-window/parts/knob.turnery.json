@@ -1,0 +1,336 @@
+{
+  "uses": "../tide-window.params.json",
+  "params": {
+    "knob_d": 24,
+    "knob_h": 11,
+    "flutes": 12,
+    "flute_d": 2.8,
+    "slot_x": "W/2-4.5",
+    "slot_w": "clip_t+2*fit",
+    "flare": "(shaft_d-groove_d)/2",
+    "ch": 0.6
+  },
+  "paramNotes": {
+    "knob_d": "侧面旋钮外径（mm），手指捏转省力",
+    "knob_h": "旋钮头厚度（沿 X），露出右侧壁外侧",
+    "flutes": "旋钮外圈防滑槽数量",
+    "flute_d": "每条防滑槽的圆弧直径",
+    "slot_x": "轴上限位环槽中心 X 坐标（推导值），与窗框卡销槽对齐",
+    "slot_w": "轴上限位环槽宽度（推导值），给限位卡销留出两侧转动间隙",
+    "flare": "环槽左端 45° 过渡锥长度（推导值）：让旋钮面贴平台立打时完全免支撑",
+    "ch": "端面防象脚与轴尖导入倒角"
+  },
+  "features": [
+    {
+      "id": "sk_knob",
+      "name": "旋钮头外圆",
+      "intent": "画在旋钮外端面（x = W/2 + fit + knob_h），打印时这一面贴平台，往上每段直径递增收缩或 45° 过渡，全程不用支撑",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "W/2+fit+knob_h"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "knob_d"
+        }
+      ]
+    },
+    {
+      "id": "knob_head",
+      "name": "旋钮头",
+      "intent": "向 -X 拉出旋钮头，背面离窗框右侧壁留 fit 转动间隙",
+      "op": "extrude",
+      "sketch": "sk_knob",
+      "distance": "knob_h",
+      "direction": "reverse"
+    },
+    {
+      "id": "ch_knob_outer",
+      "name": "旋钮外缘倒角",
+      "intent": "旋钮外端贴平台打印，外缘倒 0.6 mm 抵消象脚并柔化手感",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "+X",
+        "expect": 1
+      },
+      "d": "ch"
+    },
+    {
+      "id": "sk_flute",
+      "name": "防滑槽截面",
+      "intent": "在外圆上偏移半个槽距画圆，使正上方留出清晰棱面",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "W/2+fit+knob_h"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "flute_d",
+          "center": [
+            "knob_d/2*cos(180/flutes)",
+            "knob_d/2*sin(180/flutes)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flute",
+      "name": "单条防滑槽",
+      "intent": "沿 -X 切穿旋钮头，立打时竖直成型无悬垂",
+      "op": "extrude",
+      "sketch": "sk_flute",
+      "distance": "knob_h",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "flute_pat",
+      "name": "一圈防滑纹",
+      "intent": "绕 X 轴均匀阵列防滑槽，增强旋转手感",
+      "op": "circular_pattern",
+      "features": [
+        "flute"
+      ],
+      "axis": "X",
+      "count": "flutes"
+    },
+    {
+      "id": "sk_pointer",
+      "name": "相位指示刻槽轮廓",
+      "intent": "在旋钮外端面的 +Z 方向（高潮位置）画长圆指示槽，旋转一圈时能一眼看清转角",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "W/2+fit+knob_h"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 6,
+          "width": 1.6,
+          "center": [
+            0,
+            "knob_d/4"
+          ],
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "pointer",
+      "name": "相位指示刻槽",
+      "intent": "刻成 44° 拔模 V 形槽：旋钮外端面贴平台立打时槽壁朝下也不超过 45°，完全免支撑",
+      "op": "extrude",
+      "sketch": "sk_pointer",
+      "distance": 0.8,
+      "mode": "cut",
+      "direction": "reverse",
+      "draft": 44
+    },
+    {
+      "id": "sk_jr_outer",
+      "name": "右外轴颈圆",
+      "intent": "从旋钮背面起步伸入窗框右侧壁外段轴孔",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "W/2+fit"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "shaft_d"
+        }
+      ]
+    },
+    {
+      "id": "jr_outer",
+      "name": "右外轴颈",
+      "intent": "拉至限位环槽右肩，与窗框右轴孔留单边 fit 间隙",
+      "op": "extrude",
+      "sketch": "sk_jr_outer",
+      "distance": "(W/2+fit)-(slot_x+slot_w/2)",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_groove",
+      "name": "限位环槽圆",
+      "intent": "缩小至 groove_d，供限位卡销卡入锁住轴向，同时允许 360° 自由转动",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "slot_x+slot_w/2"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "groove_d"
+        }
+      ]
+    },
+    {
+      "id": "groove",
+      "name": "限位环槽段",
+      "intent": "拉出宽 slot_w 的限位环槽",
+      "op": "extrude",
+      "sketch": "sk_groove",
+      "distance": "slot_w",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_flare_hi",
+      "name": "45° 过渡锥大端圆",
+      "intent": "在环槽左肩外侧偏移 flare 处画回 shaft_d，两圆放样成精确 45° 圆锥，打印免支撑",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "slot_x-slot_w/2-flare"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "shaft_d"
+        }
+      ]
+    },
+    {
+      "id": "sk_flare_lo",
+      "name": "45° 过渡锥小端圆",
+      "intent": "环槽左端面圆，与大端圆形成 45° 锥肩挡住限位卡销",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "slot_x-slot_w/2"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "groove_d"
+        }
+      ]
+    },
+    {
+      "id": "groove_flare",
+      "name": "环槽 45° 锥肩",
+      "intent": "直纹放样连接环槽与右内轴颈，45° 斜面既挡住轴向拉出又免支撑打印",
+      "op": "loft",
+      "sketches": [
+        "sk_flare_lo",
+        "sk_flare_hi"
+      ],
+      "ruled": true
+    },
+    {
+      "id": "jr_inner",
+      "name": "右内轴颈",
+      "intent": "续接至右侧壁内面（x = W/2 - wall），与右轴孔配合支承",
+      "op": "extrude",
+      "sketch": "sk_flare_hi",
+      "distance": "(slot_x-slot_w/2-flare)-(W/2-wall)",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_hex",
+      "name": "六角驱动轴轮廓",
+      "intent": "外接圆直径 hex_d 小于右内轴颈 shaft_d，阶梯收缩免支撑；六条平面正驱动偏心圆盘",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "W/2-wall"
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": "hex_d"
+        }
+      ]
+    },
+    {
+      "id": "hex_shaft",
+      "name": "六角驱动轴",
+      "intent": "横穿整个凸轮腔至左侧壁内面，驱动居中安装的偏心圆盘",
+      "op": "extrude",
+      "sketch": "sk_hex",
+      "distance": "W-2*wall",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_jl",
+      "name": "左轴颈圆",
+      "intent": "直径 left_d 小于六角内切圆（hex_d × cos 30°），从六角轴自然收缩免支撑",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-W/2+wall"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "left_d"
+        }
+      ]
+    },
+    {
+      "id": "jl",
+      "name": "左轴颈",
+      "intent": "伸入左侧壁轴孔至距外端 0.5 mm 处，实现双端稳固支承",
+      "op": "extrude",
+      "sketch": "sk_jl",
+      "distance": "wall-0.5",
+      "direction": "reverse"
+    },
+    {
+      "id": "ch_tip",
+      "name": "轴尖导入倒角",
+      "intent": "左端倒 0.6 mm 斜角，装入窗框和穿入偏心盘六角孔时自动对正",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "-X",
+        "expect": 1
+      },
+      "d": "ch"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "旋钮轴总长 76.75、旋钮直径 24",
+      "tol": 0.05,
+      "kind": "size",
+      "expect": [
+        76.75,
+        24,
+        24
+      ]
+    },
+    {
+      "id": "overhang",
+      "said": "旋钮外端面贴平台立打，不加支撑（环槽锥肩为 45°）",
+      "kind": "overhang",
+      "up": "-X"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "旋钮端面贴平台，放得进 256 × 256",
+      "kind": "bed",
+      "up": "-X"
+    }
+  ],
+  "appearance": {
+    "color": "#3b556e",
+    "finish": "matte"
+  }
+}
