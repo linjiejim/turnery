@@ -1,0 +1,180 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "blank_profile",
+      "name": "削角试片轮廓",
+      "intent": "从削角端起，三个孔依次试验共享余量减 0.10、原值和加 0.10 mm。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -16,
+              -3
+            ],
+            [
+              -13,
+              -6
+            ],
+            [
+              16,
+              -6
+            ],
+            [
+              16,
+              6
+            ],
+            [
+              -16,
+              6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blank",
+      "name": "削角试片",
+      "intent": "从削角端起，三个孔依次试验共享余量减 0.10、原值和加 0.10 mm。",
+      "op": "extrude",
+      "sketch": "blank_profile",
+      "distance": 4,
+      "mode": "add"
+    },
+    {
+      "id": "socket0_profile",
+      "name": "试配孔 1轮廓",
+      "intent": "从削角端起，三个孔依次试验共享余量减 0.10、原值和加 0.10 mm。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -10,
+            0
+          ],
+          "w": "5+2*(fit+(-0.1))",
+          "h": "5+2*(fit+(-0.1))"
+        }
+      ]
+    },
+    {
+      "id": "socket0",
+      "name": "试配孔 1",
+      "intent": "从削角端起，三个孔依次试验共享余量减 0.10、原值和加 0.10 mm。",
+      "op": "extrude",
+      "sketch": "socket0_profile",
+      "distance": 4.2,
+      "mode": "cut"
+    },
+    {
+      "id": "socket1_profile",
+      "name": "试配孔 2轮廓",
+      "intent": "从削角端起，三个孔依次试验共享余量减 0.10、原值和加 0.10 mm。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": "5+2*(fit+(0.0))",
+          "h": "5+2*(fit+(0.0))"
+        }
+      ]
+    },
+    {
+      "id": "socket1",
+      "name": "试配孔 2",
+      "intent": "从削角端起，三个孔依次试验共享余量减 0.10、原值和加 0.10 mm。",
+      "op": "extrude",
+      "sketch": "socket1_profile",
+      "distance": 4.2,
+      "mode": "cut"
+    },
+    {
+      "id": "socket2_profile",
+      "name": "试配孔 3轮廓",
+      "intent": "从削角端起，三个孔依次试验共享余量减 0.10、原值和加 0.10 mm。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            10,
+            0
+          ],
+          "w": "5+2*(fit+(0.1))",
+          "h": "5+2*(fit+(0.1))"
+        }
+      ]
+    },
+    {
+      "id": "socket2",
+      "name": "试配孔 3",
+      "intent": "从削角端起，三个孔依次试验共享余量减 0.10、原值和加 0.10 mm。",
+      "op": "extrude",
+      "sketch": "socket2_profile",
+      "distance": 4.2,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#d0b58d",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        32.0,
+        12.0,
+        4.0
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Z",
+      "max": 45,
+      "area": 1
+    }
+  ]
+}

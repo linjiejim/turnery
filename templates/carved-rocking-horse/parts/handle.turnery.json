@@ -1,0 +1,135 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "bar_profile",
+      "name": "方柄轮廓",
+      "intent": "方中段锁住两侧鬃片，端部留出指握位；可抽楔的结构与横梁相同。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 12.9
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 5,
+          "h": 5
+        }
+      ]
+    },
+    {
+      "id": "bar",
+      "name": "方柄",
+      "intent": "方中段锁住两侧鬃片，端部留出指握位；可抽楔的结构与横梁相同。",
+      "op": "extrude",
+      "sketch": "bar_profile",
+      "distance": 23.6,
+      "mode": "add"
+    },
+    {
+      "id": "head_profile",
+      "name": "手柄端帽轮廓",
+      "intent": "方中段锁住两侧鬃片，端部留出指握位；可抽楔的结构与横梁相同。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -6.9
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 8,
+          "h": 8,
+          "r": 1.7
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "name": "手柄端帽",
+      "intent": "方中段锁住两侧鬃片，端部留出指握位；可抽楔的结构与横梁相同。",
+      "op": "extrude",
+      "sketch": "head_profile",
+      "distance": 5.8,
+      "mode": "add"
+    },
+    {
+      "id": "eye_profile",
+      "name": "手柄楔孔轮廓",
+      "intent": "方中段锁住两侧鬃片，端部留出指握位；可抽楔的结构与横梁相同。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -3
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            8.8
+          ],
+          "w": "2+2*fit",
+          "h": 3.1
+        }
+      ]
+    },
+    {
+      "id": "eye",
+      "name": "手柄楔孔",
+      "intent": "方中段锁住两侧鬃片，端部留出指握位；可抽楔的结构与横梁相同。",
+      "op": "extrude",
+      "sketch": "eye_profile",
+      "distance": 6,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#e0b776",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Y",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        8.0,
+        25.6,
+        8.0
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Y",
+      "max": 45,
+      "area": 20
+    }
+  ]
+}

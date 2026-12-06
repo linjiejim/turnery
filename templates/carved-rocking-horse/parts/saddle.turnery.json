@@ -1,0 +1,433 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "seat_0",
+      "name": "鞍桥与鞍座1截面",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -29
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -11,
+              65.6
+            ],
+            [
+              11,
+              65.6
+            ],
+            [
+              11,
+              69.8
+            ],
+            {
+              "via": [
+                0,
+                71
+              ],
+              "to": [
+                -11,
+                69.8
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat_1",
+      "name": "鞍桥与鞍座2截面",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -24
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -12.5,
+              65.6
+            ],
+            [
+              12.5,
+              65.6
+            ],
+            [
+              12.5,
+              70.39999999999999
+            ],
+            {
+              "via": [
+                0,
+                71.6
+              ],
+              "to": [
+                -12.5,
+                70.39999999999999
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat_2",
+      "name": "鞍桥与鞍座3截面",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -18
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -14,
+              65.6
+            ],
+            [
+              14,
+              65.6
+            ],
+            [
+              14,
+              67.2
+            ],
+            {
+              "via": [
+                0,
+                68.4
+              ],
+              "to": [
+                -14,
+                67.2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat_3",
+      "name": "鞍桥与鞍座4截面",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -7
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -13,
+              65.6
+            ],
+            [
+              13,
+              65.6
+            ],
+            [
+              13,
+              66.39999999999999
+            ],
+            {
+              "via": [
+                0,
+                67.6
+              ],
+              "to": [
+                -13,
+                66.39999999999999
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat_4",
+      "name": "鞍桥与鞍座5截面",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -11,
+              65.6
+            ],
+            [
+              11,
+              65.6
+            ],
+            [
+              11,
+              67.2
+            ],
+            {
+              "via": [
+                0,
+                68.4
+              ],
+              "to": [
+                -11,
+                67.2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat_5",
+      "name": "鞍桥与鞍座6截面",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 7
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -8.5,
+              65.6
+            ],
+            [
+              8.5,
+              65.6
+            ],
+            [
+              8.5,
+              70.2
+            ],
+            {
+              "via": [
+                0,
+                71.4
+              ],
+              "to": [
+                -8.5,
+                70.2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat_6",
+      "name": "鞍桥与鞍座7截面",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 7.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -6,
+              65.6
+            ],
+            [
+              6,
+              65.6
+            ],
+            [
+              6,
+              69.8
+            ],
+            {
+              "via": [
+                0,
+                71
+              ],
+              "to": [
+                -6,
+                69.8
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat",
+      "name": "鞍桥与鞍座",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "loft",
+      "sketches": [
+        "seat_0",
+        "seat_1",
+        "seat_2",
+        "seat_3",
+        "seat_4",
+        "seat_5",
+        "seat_6"
+      ],
+      "ruled": true,
+      "mode": "add"
+    },
+    {
+      "id": "tenons_profile",
+      "name": "贯销鞍榫轮廓",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 39.8
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -23,
+            -7.3
+          ],
+          "w": 9,
+          "h": 2.8
+        },
+        {
+          "type": "rect",
+          "center": [
+            -23,
+            7.3
+          ],
+          "w": 9,
+          "h": 2.8
+        }
+      ]
+    },
+    {
+      "id": "tenons",
+      "name": "贯销鞍榫",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "extrude",
+      "sketch": "tenons_profile",
+      "distance": 26.1,
+      "mode": "add"
+    },
+    {
+      "id": "print_lands_profile",
+      "name": "鞍桥与后鞍平顶轮廓",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 69.8
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -9,
+            0
+          ],
+          "w": 50,
+          "h": 42
+        }
+      ]
+    },
+    {
+      "id": "print_lands",
+      "name": "鞍桥与后鞍平顶",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "extrude",
+      "sketch": "print_lands_profile",
+      "distance": 5,
+      "mode": "cut"
+    },
+    {
+      "id": "locks_profile",
+      "name": "横梁方榫眼轮廓",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 28
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -23,
+            46
+          ],
+          "w": "5+2*fit",
+          "h": "5+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "locks",
+      "name": "横梁方榫眼",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "extrude",
+      "sketch": "locks_profile",
+      "distance": 56,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#754939",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "-Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        36.5,
+        28.0,
+        30.0
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "-Z",
+      "max": 45,
+      "area": 815
+    }
+  ]
+}
