@@ -1,0 +1,580 @@
+{
+  "uses": "../engine.params.json",
+  "params": {
+    "vanes": 9
+  },
+  "paramNotes": {
+    "vanes": "导向支板数量"
+  },
+  "features": [
+    {
+      "id": "hub_sk",
+      "name": "尾支承内毂截面",
+      "intent": "内毂支撑尾锥，并给涡轮后的通道定心。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              14.2,
+              0
+            ],
+            [
+              14.2,
+              3.5
+            ],
+            [
+              12.8,
+              6
+            ],
+            [
+              11.8,
+              8
+            ],
+            [
+              0,
+              8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hub",
+      "name": "尾支承内毂",
+      "intent": "内毂支撑尾锥，并给涡轮后的通道定心。",
+      "op": "revolve",
+      "sketch": "hub_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "vane_sk",
+      "name": "弧形支板轮廓",
+      "intent": "让内毂与外环共同落在打印平面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              12.94694,
+              -1.1734
+            ],
+            {
+              "via": [
+                22.55622,
+                1.6975
+              ],
+              "to": [
+                30.82725,
+                6.47541
+              ]
+            },
+            [
+              30.25886,
+              8.75507
+            ],
+            {
+              "via": [
+                22.25856,
+                4.02751
+              ],
+              "to": [
+                12.94694,
+                1.1734
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vane",
+      "name": "弧形支板",
+      "intent": "让内毂与外环共同落在打印平面。",
+      "op": "extrude",
+      "sketch": "vane_sk",
+      "distance": 4.8,
+      "mode": "add"
+    },
+    {
+      "id": "vanes",
+      "name": "导向支板环列",
+      "intent": "支板承担机匣和轴套之间的支撑。",
+      "op": "circular_pattern",
+      "axis": "Z",
+      "features": [
+        "vane"
+      ],
+      "count": "vanes"
+    },
+    {
+      "id": "nozzle_sk",
+      "name": "尾喷口与托架肩截面",
+      "intent": "入口厚法兰接受定位销；后段逐渐收口，尾缘保留厚度。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              27.5,
+              0
+            ],
+            [
+              33.7,
+              0
+            ],
+            [
+              33.7,
+              3.8
+            ],
+            [
+              31,
+              6.5
+            ],
+            [
+              30.5,
+              7
+            ],
+            [
+              30.5,
+              13.2
+            ],
+            [
+              31.65,
+              14.35
+            ],
+            [
+              31.65,
+              15.2
+            ],
+            [
+              29.8,
+              17.05
+            ],
+            [
+              26.5,
+              23.4
+            ],
+            [
+              26,
+              24
+            ],
+            [
+              23.9,
+              24
+            ],
+            [
+              24.15,
+              23
+            ],
+            [
+              27.6,
+              15
+            ],
+            [
+              28.1,
+              11
+            ],
+            [
+              28.1,
+              6.1
+            ],
+            [
+              27.5,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nozzle",
+      "name": "尾喷口与托架肩",
+      "intent": "入口厚法兰接受定位销；后段逐渐收口，尾缘保留厚度。",
+      "op": "revolve",
+      "sketch": "nozzle_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "sockets_sk",
+      "name": "机匣定位销孔轮廓",
+      "intent": "双销固定剖口朝向；盲孔略深于半个销长。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pegD+2*fit",
+          "center": [
+            30.6,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "pegD+2*fit",
+          "center": [
+            0,
+            30.6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sockets",
+      "name": "机匣定位销孔",
+      "intent": "双销固定剖口朝向；盲孔略深于半个销长。",
+      "op": "extrude",
+      "sketch": "sockets_sk",
+      "distance": 3.6,
+      "mode": "cut"
+    },
+    {
+      "id": "socketslip0",
+      "name": "定位孔顶起始截面",
+      "intent": "孔底做成锥顶，减少悬空桥接。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.495
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pegD+2*fit",
+          "center": [
+            30.6,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socketstip0",
+      "name": "定位孔顶端",
+      "intent": "锥尖收至极小平面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5.45
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 0.38,
+          "center": [
+            30.6,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socketsroof0",
+      "name": "自承锥形孔底",
+      "intent": "锥顶两侧有材料连续支撑。",
+      "op": "loft",
+      "sketches": [
+        "socketslip0",
+        "socketstip0"
+      ],
+      "mode": "cut",
+      "ruled": true
+    },
+    {
+      "id": "socketslip1",
+      "name": "定位孔顶起始截面",
+      "intent": "孔底做成锥顶，减少悬空桥接。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.495
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pegD+2*fit",
+          "center": [
+            0,
+            30.6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socketstip1",
+      "name": "定位孔顶端",
+      "intent": "锥尖收至极小平面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5.45
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 0.38,
+          "center": [
+            0,
+            30.6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socketsroof1",
+      "name": "自承锥形孔底",
+      "intent": "锥顶两侧有材料连续支撑。",
+      "op": "loft",
+      "sketches": [
+        "socketslip1",
+        "socketstip1"
+      ],
+      "mode": "cut",
+      "ruled": true
+    },
+    {
+      "id": "lug_sk",
+      "name": "托座防转键轮廓",
+      "intent": "前缘斜坡接入托座；键底的两侧平面限制滚转。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 2.75
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              28.85,
+              4.9
+            ],
+            [
+              30.5,
+              4.9
+            ],
+            [
+              33.35,
+              8
+            ],
+            [
+              33.35,
+              12.8
+            ],
+            [
+              28.85,
+              12.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lug",
+      "name": "托座防转键",
+      "intent": "前缘斜坡接入托座；键底的两侧平面限制滚转。",
+      "op": "extrude",
+      "sketch": "lug_sk",
+      "distance": 5.5,
+      "mode": "add"
+    },
+    {
+      "id": "pipe_socket_sk",
+      "name": "管接头方榫孔轮廓",
+      "intent": "方孔给独立管组定向，榫头留出滑配间隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "15.601619+fit*(-1.392728)",
+              "-24.722247+fit*(0.245576)"
+            ],
+            [
+              "17.207633+fit*(-0.245576)",
+              "-27.015872+fit*(-1.392729)"
+            ],
+            [
+              "19.501259+fit*(1.392728)",
+              "-25.409858+fit*(-0.245576)"
+            ],
+            [
+              "17.895245+fit*(0.245575)",
+              "-23.116233+fit*(1.392729)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pipe_socket",
+      "name": "管接头方榫孔",
+      "intent": "方孔给独立管组定向，榫头留出滑配间隙。",
+      "op": "extrude",
+      "sketch": "pipe_socket_sk",
+      "distance": 3.7,
+      "mode": "cut"
+    },
+    {
+      "id": "socket_bottom",
+      "name": "方榫孔底",
+      "intent": "盲孔底端在床面上方逐层收拢。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.592
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "15.601619+fit*(-1.392728)",
+              "-24.722247+fit*(0.245576)"
+            ],
+            [
+              "17.207633+fit*(-0.245576)",
+              "-27.015872+fit*(-1.392729)"
+            ],
+            [
+              "19.501259+fit*(1.392728)",
+              "-25.409858+fit*(-0.245576)"
+            ],
+            [
+              "17.895245+fit*(0.245575)",
+              "-23.116233+fit*(1.392729)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socket_roof",
+      "name": "方榫孔顶",
+      "intent": "只有小面积孔顶跨空。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              17.384312,
+              -25.036583
+            ],
+            [
+              17.52197,
+              -25.23318
+            ],
+            [
+              17.718566,
+              -25.095522
+            ],
+            [
+              17.580908,
+              -24.898925
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socket_tent",
+      "name": "管组孔顶",
+      "intent": "两端都可直接从平法兰面插入。",
+      "op": "loft",
+      "sketches": [
+        "socket_bottom",
+        "socket_roof"
+      ],
+      "ruled": true,
+      "mode": "cut"
+    },
+    {
+      "id": "key_sk",
+      "name": "扁轴孔轮廓",
+      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "shaftH+2*fit",
+          "h": "shaftW+2*fit",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "扁轴孔",
+      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "op": "extrude",
+      "sketch": "key_sk",
+      "distance": 9,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#536574",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}
