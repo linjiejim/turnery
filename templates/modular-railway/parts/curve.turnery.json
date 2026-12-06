@@ -1,0 +1,584 @@
+{
+  "uses": "../railway.params.json",
+  "params": {
+    "bays": "max(3,round(radius*bend*pi/180/17))",
+    "stepA": "bend/bays"
+  },
+  "paramNotes": {
+    "bays": "按弧长选取枕间开孔数。",
+    "stepA": "相邻轨枕之间的圆心角。"
+  },
+  "features": [
+    {
+      "id": "s_sector",
+      "name": "圆弧轨坯轮廓",
+      "intent": "内外轨边共用同一圆心，两端都是径向端面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "-(radius-trackW/2)"
+            ],
+            [
+              0,
+              "-(radius+trackW/2)"
+            ],
+            {
+              "via": [
+                "(radius+trackW/2)*sin(bend/2)",
+                "-(radius+trackW/2)*cos(bend/2)"
+              ],
+              "to": [
+                "(radius+trackW/2)*sin(bend)",
+                "-(radius+trackW/2)*cos(bend)"
+              ]
+            },
+            [
+              "(radius-trackW/2)*sin(bend)",
+              "-(radius-trackW/2)*cos(bend)"
+            ],
+            {
+              "via": [
+                "(radius-trackW/2)*sin(bend/2)",
+                "-(radius-trackW/2)*cos(bend/2)"
+              ],
+              "to": [
+                0,
+                "-(radius-trackW/2)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sector",
+      "name": "圆弧轨坯",
+      "intent": "内外轨边共用同一圆心，两端都是径向端面。",
+      "op": "extrude",
+      "sketch": "s_sector",
+      "distance": "bedH+lip"
+    },
+    {
+      "id": "s_ways",
+      "name": "同心轮槽轮廓",
+      "intent": "两个圆弧槽分别沿内外轮的滚动路径延伸。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "bedH"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "-(radius+gauge/2-groove/2)"
+            ],
+            [
+              0,
+              "-(radius+gauge/2+groove/2)"
+            ],
+            {
+              "via": [
+                "(radius+gauge/2+groove/2)*sin(bend/2)",
+                "-(radius+gauge/2+groove/2)*cos(bend/2)"
+              ],
+              "to": [
+                "(radius+gauge/2+groove/2)*sin(bend)",
+                "-(radius+gauge/2+groove/2)*cos(bend)"
+              ]
+            },
+            [
+              "(radius+gauge/2-groove/2)*sin(bend)",
+              "-(radius+gauge/2-groove/2)*cos(bend)"
+            ],
+            {
+              "via": [
+                "(radius+gauge/2-groove/2)*sin(bend/2)",
+                "-(radius+gauge/2-groove/2)*cos(bend/2)"
+              ],
+              "to": [
+                0,
+                "-(radius+gauge/2-groove/2)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "-(radius-gauge/2-groove/2)"
+            ],
+            [
+              0,
+              "-(radius-gauge/2+groove/2)"
+            ],
+            {
+              "via": [
+                "(radius-gauge/2+groove/2)*sin(bend/2)",
+                "-(radius-gauge/2+groove/2)*cos(bend/2)"
+              ],
+              "to": [
+                "(radius-gauge/2+groove/2)*sin(bend)",
+                "-(radius-gauge/2+groove/2)*cos(bend)"
+              ]
+            },
+            [
+              "(radius-gauge/2-groove/2)*sin(bend)",
+              "-(radius-gauge/2-groove/2)*cos(bend)"
+            ],
+            {
+              "via": [
+                "(radius-gauge/2-groove/2)*sin(bend/2)",
+                "-(radius-gauge/2-groove/2)*cos(bend/2)"
+              ],
+              "to": [
+                0,
+                "-(radius-gauge/2-groove/2)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ways",
+      "name": "同心轮槽",
+      "intent": "两个圆弧槽分别沿内外轮的滚动路径延伸。",
+      "op": "extrude",
+      "sketch": "s_ways",
+      "distance": "lip+1",
+      "mode": "cut"
+    },
+    {
+      "id": "s_bay",
+      "name": "扇形枕间开孔轮廓",
+      "intent": "沿径向露出枕木，两根承轮带都连续穿过弯道。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(radius-(gauge-groove-3)/2)*sin(stepA*0.35)",
+              "-(radius-(gauge-groove-3)/2)*cos(stepA*0.35)"
+            ],
+            [
+              "(radius+(gauge-groove-3)/2)*sin(stepA*0.35)",
+              "-(radius+(gauge-groove-3)/2)*cos(stepA*0.35)"
+            ],
+            {
+              "via": [
+                "(radius+(gauge-groove-3)/2)*sin((stepA*0.35+stepA*0.95)/2)",
+                "-(radius+(gauge-groove-3)/2)*cos((stepA*0.35+stepA*0.95)/2)"
+              ],
+              "to": [
+                "(radius+(gauge-groove-3)/2)*sin(stepA*0.95)",
+                "-(radius+(gauge-groove-3)/2)*cos(stepA*0.95)"
+              ]
+            },
+            [
+              "(radius-(gauge-groove-3)/2)*sin(stepA*0.95)",
+              "-(radius-(gauge-groove-3)/2)*cos(stepA*0.95)"
+            ],
+            {
+              "via": [
+                "(radius-(gauge-groove-3)/2)*sin((stepA*0.35+stepA*0.95)/2)",
+                "-(radius-(gauge-groove-3)/2)*cos((stepA*0.35+stepA*0.95)/2)"
+              ],
+              "to": [
+                "(radius-(gauge-groove-3)/2)*sin(stepA*0.35)",
+                "-(radius-(gauge-groove-3)/2)*cos(stepA*0.35)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(radius-trackW/2-1)*sin(stepA*0.35)",
+              "-(radius-trackW/2-1)*cos(stepA*0.35)"
+            ],
+            [
+              "(radius-trackW/2+3.5)*sin(stepA*0.35)",
+              "-(radius-trackW/2+3.5)*cos(stepA*0.35)"
+            ],
+            {
+              "via": [
+                "(radius-trackW/2+3.5)*sin((stepA*0.35+stepA*0.95)/2)",
+                "-(radius-trackW/2+3.5)*cos((stepA*0.35+stepA*0.95)/2)"
+              ],
+              "to": [
+                "(radius-trackW/2+3.5)*sin(stepA*0.95)",
+                "-(radius-trackW/2+3.5)*cos(stepA*0.95)"
+              ]
+            },
+            [
+              "(radius-trackW/2-1)*sin(stepA*0.95)",
+              "-(radius-trackW/2-1)*cos(stepA*0.95)"
+            ],
+            {
+              "via": [
+                "(radius-trackW/2-1)*sin((stepA*0.35+stepA*0.95)/2)",
+                "-(radius-trackW/2-1)*cos((stepA*0.35+stepA*0.95)/2)"
+              ],
+              "to": [
+                "(radius-trackW/2-1)*sin(stepA*0.35)",
+                "-(radius-trackW/2-1)*cos(stepA*0.35)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(radius+trackW/2-3.5)*sin(stepA*0.35)",
+              "-(radius+trackW/2-3.5)*cos(stepA*0.35)"
+            ],
+            [
+              "(radius+trackW/2+1)*sin(stepA*0.35)",
+              "-(radius+trackW/2+1)*cos(stepA*0.35)"
+            ],
+            {
+              "via": [
+                "(radius+trackW/2+1)*sin((stepA*0.35+stepA*0.95)/2)",
+                "-(radius+trackW/2+1)*cos((stepA*0.35+stepA*0.95)/2)"
+              ],
+              "to": [
+                "(radius+trackW/2+1)*sin(stepA*0.95)",
+                "-(radius+trackW/2+1)*cos(stepA*0.95)"
+              ]
+            },
+            [
+              "(radius+trackW/2-3.5)*sin(stepA*0.95)",
+              "-(radius+trackW/2-3.5)*cos(stepA*0.95)"
+            ],
+            {
+              "via": [
+                "(radius+trackW/2-3.5)*sin((stepA*0.35+stepA*0.95)/2)",
+                "-(radius+trackW/2-3.5)*cos((stepA*0.35+stepA*0.95)/2)"
+              ],
+              "to": [
+                "(radius+trackW/2-3.5)*sin(stepA*0.35)",
+                "-(radius+trackW/2-3.5)*cos(stepA*0.35)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bay",
+      "name": "扇形枕间开孔",
+      "intent": "沿径向露出枕木，两根承轮带都连续穿过弯道。",
+      "op": "extrude",
+      "sketch": "s_bay",
+      "distance": "bedH+lip",
+      "mode": "cut"
+    },
+    {
+      "id": "ties",
+      "name": "放射轨枕",
+      "intent": "用同一圆心阵列，改变转角后轨枕仍然均布。",
+      "op": "circular_pattern",
+      "features": [
+        "bay"
+      ],
+      "axis": "Z",
+      "count": "bays-1",
+      "angle": "stepA*(bays-2)"
+    },
+    {
+      "id": "s_in_tab",
+      "name": "入口燕尾榫轮廓",
+      "intent": "宽头窄颈与轨身一体，承受沿轨道方向的拉力。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1,
+              "-radius-keyAt+neck/2"
+            ],
+            [
+              -0.8,
+              "-radius-keyAt+neck/2"
+            ],
+            [
+              "-(keyLen-1)",
+              "-radius-keyAt+head/2"
+            ],
+            [
+              "-keyLen",
+              "-radius-keyAt+head/2"
+            ],
+            [
+              "-keyLen",
+              "-radius-keyAt-head/2"
+            ],
+            [
+              "-(keyLen-1)",
+              "-radius-keyAt-head/2"
+            ],
+            [
+              -0.8,
+              "-radius-keyAt-neck/2"
+            ],
+            [
+              1,
+              "-radius-keyAt-neck/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "in_tab",
+      "name": "入口燕尾榫",
+      "intent": "宽头窄颈与轨身一体，承受沿轨道方向的拉力。",
+      "op": "extrude",
+      "sketch": "s_in_tab",
+      "distance": "bedH+lip"
+    },
+    {
+      "id": "s_in_socket",
+      "name": "入口榫槽轮廓",
+      "intent": "从顶面落入相邻端的燕尾榫，槽深和两侧都留 fit。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1,
+              "-radius+keyAt+neck/2+fit"
+            ],
+            [
+              0.8,
+              "-radius+keyAt+neck/2+fit"
+            ],
+            [
+              "keyLen-1",
+              "-radius+keyAt+head/2+fit"
+            ],
+            [
+              "keyLen+fit",
+              "-radius+keyAt+head/2+fit"
+            ],
+            [
+              "keyLen+fit",
+              "-radius+keyAt-head/2-fit"
+            ],
+            [
+              "keyLen-1",
+              "-radius+keyAt-head/2-fit"
+            ],
+            [
+              0.8,
+              "-radius+keyAt-neck/2-fit"
+            ],
+            [
+              -1,
+              "-radius+keyAt-neck/2-fit"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "in_socket",
+      "name": "入口榫槽",
+      "intent": "从顶面落入相邻端的燕尾榫，槽深和两侧都留 fit。",
+      "op": "extrude",
+      "sketch": "s_in_socket",
+      "distance": "bedH+lip",
+      "mode": "cut"
+    },
+    {
+      "id": "s_out_tab",
+      "name": "出口燕尾榫轮廓",
+      "intent": "宽头窄颈与轨身一体，承受沿轨道方向的拉力。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "tilt": {
+          "axis": "Z",
+          "angle": "bend"
+        }
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1,
+              "-radius+keyAt-neck/2"
+            ],
+            [
+              0.8,
+              "-radius+keyAt-neck/2"
+            ],
+            [
+              "keyLen-1",
+              "-radius+keyAt-head/2"
+            ],
+            [
+              "keyLen",
+              "-radius+keyAt-head/2"
+            ],
+            [
+              "keyLen",
+              "-radius+keyAt+head/2"
+            ],
+            [
+              "keyLen-1",
+              "-radius+keyAt+head/2"
+            ],
+            [
+              0.8,
+              "-radius+keyAt+neck/2"
+            ],
+            [
+              -1,
+              "-radius+keyAt+neck/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "out_tab",
+      "name": "出口燕尾榫",
+      "intent": "宽头窄颈与轨身一体，承受沿轨道方向的拉力。",
+      "op": "extrude",
+      "sketch": "s_out_tab",
+      "distance": "bedH+lip"
+    },
+    {
+      "id": "s_out_socket",
+      "name": "出口榫槽轮廓",
+      "intent": "从顶面落入相邻端的燕尾榫，槽深和两侧都留 fit。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "tilt": {
+          "axis": "Z",
+          "angle": "bend"
+        }
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1,
+              "-radius-keyAt-neck/2-fit"
+            ],
+            [
+              -0.8,
+              "-radius-keyAt-neck/2-fit"
+            ],
+            [
+              "-(keyLen-1)",
+              "-radius-keyAt-head/2-fit"
+            ],
+            [
+              "-(keyLen+fit)",
+              "-radius-keyAt-head/2-fit"
+            ],
+            [
+              "-(keyLen+fit)",
+              "-radius-keyAt+head/2+fit"
+            ],
+            [
+              "-(keyLen-1)",
+              "-radius-keyAt+head/2+fit"
+            ],
+            [
+              -0.8,
+              "-radius-keyAt+neck/2+fit"
+            ],
+            [
+              1,
+              "-radius-keyAt+neck/2+fit"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "out_socket",
+      "name": "出口榫槽",
+      "intent": "从顶面落入相邻端的燕尾榫，槽深和两侧都留 fit。",
+      "op": "extrude",
+      "sketch": "s_out_socket",
+      "distance": "bedH+lip",
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "height",
+      "said": "轮槽底面下方保留 4 mm 轨床。",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z",
+        "at": {
+          "axis": "Z",
+          "value": "bedH"
+        },
+        "near": [
+          10,
+          "-radius-gauge/2",
+          "bedH"
+        ]
+      },
+      "expect": 4
+    },
+    {
+      "id": "overhang",
+      "said": "弯轨平放，所有枕间开孔竖直贯通。",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按指定朝向检查首层接触面积。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100
+    }
+  ],
+  "appearance": {
+    "color": "#c29b67",
+    "finish": "matte"
+  }
+}

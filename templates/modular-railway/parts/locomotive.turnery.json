@@ -1,0 +1,731 @@
+{
+  "uses": "../railway.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "s_sole",
+      "name": "通用车身底板轮廓",
+      "intent": "三种车身共用同一块底板的外形和接口，底面直接落在底盘上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "carL-2",
+          "h": 26,
+          "center": [
+            0,
+            0
+          ],
+          "r": 2.5
+        }
+      ]
+    },
+    {
+      "id": "sole",
+      "name": "通用车身底板",
+      "intent": "三种车身共用同一块底板的外形和接口，底面直接落在底盘上。",
+      "op": "extrude",
+      "sketch": "s_sole",
+      "distance": 4.5
+    },
+    {
+      "id": "s_cab",
+      "name": "后置司机室轮廓",
+      "intent": "司机室靠后，前段留给较低的引擎罩，侧面能看出车头方向。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4.5
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 16,
+          "h": 24,
+          "center": [
+            "-carL/2+10",
+            0
+          ],
+          "r": 1.8
+        }
+      ]
+    },
+    {
+      "id": "cab",
+      "name": "后置司机室",
+      "intent": "司机室靠后，前段留给较低的引擎罩，侧面能看出车头方向。",
+      "op": "extrude",
+      "sketch": "s_cab",
+      "distance": 18
+    },
+    {
+      "id": "s_hood",
+      "name": "引擎罩轮廓",
+      "intent": "收窄的罩壳两侧留出走道，顶部两边削成斜肩。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-carL/2+17"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -9,
+              4.5
+            ],
+            [
+              9,
+              4.5
+            ],
+            [
+              9,
+              13.6
+            ],
+            [
+              6.8,
+              16
+            ],
+            [
+              -6.8,
+              16
+            ],
+            [
+              -9,
+              13.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hood",
+      "name": "引擎罩",
+      "intent": "收窄的罩壳两侧留出走道，顶部两边削成斜肩。",
+      "op": "extrude",
+      "sketch": "s_hood",
+      "distance": "carL-19.5"
+    },
+    {
+      "id": "s_roof",
+      "name": "驾驶室拱顶轮廓",
+      "intent": "拱顶稍伸出车窗挡雨，前后边缘同时勾出司机室轮廓。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-carL/2+1"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -12.8,
+              22.5
+            ],
+            [
+              12.8,
+              22.5
+            ],
+            [
+              12.8,
+              23.6
+            ],
+            {
+              "via": [
+                0,
+                26
+              ],
+              "to": [
+                -12.8,
+                23.6
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roof",
+      "name": "驾驶室拱顶",
+      "intent": "拱顶稍伸出车窗挡雨，前后边缘同时勾出司机室轮廓。",
+      "op": "extrude",
+      "sketch": "s_roof",
+      "distance": 18
+    },
+    {
+      "id": "s_side_light",
+      "name": "司机室侧窗轮廓",
+      "intent": "侧窗上角收成斜肩，缩短窗顶的桥接距离。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-carL/2+10-5.25+0.7",
+              12.5
+            ],
+            [
+              "-carL/2+10+5.25-0.7",
+              12.5
+            ],
+            [
+              "-carL/2+10+5.25",
+              13.2
+            ],
+            [
+              "-carL/2+10+5.25",
+              17.5
+            ],
+            [
+              "-carL/2+10+5.25-3",
+              20.5
+            ],
+            [
+              "-carL/2+10-5.25+3",
+              20.5
+            ],
+            [
+              "-carL/2+10-5.25",
+              17.5
+            ],
+            [
+              "-carL/2+10-5.25",
+              13.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "side_light",
+      "name": "司机室侧窗",
+      "intent": "侧窗上角收成斜肩，缩短窗顶的桥接距离。",
+      "op": "extrude",
+      "sketch": "s_side_light",
+      "distance": 28,
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "s_windshield",
+      "name": "前后风挡轮廓",
+      "intent": "两个相通的风挡在中间保留一道窗柱。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-carL/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -8.05,
+              16.0
+            ],
+            [
+              -1.75,
+              16.0
+            ],
+            [
+              -1.05,
+              16.7
+            ],
+            [
+              -1.05,
+              18.3
+            ],
+            [
+              -3.75,
+              21.0
+            ],
+            [
+              -6.05,
+              21.0
+            ],
+            [
+              -8.75,
+              18.3
+            ],
+            [
+              -8.75,
+              16.7
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.75,
+              16.0
+            ],
+            [
+              8.05,
+              16.0
+            ],
+            [
+              8.75,
+              16.7
+            ],
+            [
+              8.75,
+              18.3
+            ],
+            [
+              6.05,
+              21.0
+            ],
+            [
+              3.75,
+              21.0
+            ],
+            [
+              1.05,
+              18.3
+            ],
+            [
+              1.05,
+              16.7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "windshield",
+      "name": "前后风挡",
+      "intent": "两个相通的风挡在中间保留一道窗柱。",
+      "op": "extrude",
+      "sketch": "s_windshield",
+      "distance": 19,
+      "mode": "cut"
+    },
+    {
+      "id": "s_vents_l",
+      "name": "左侧散热格栅轮廓",
+      "intent": "五条浅凹的散热缝留在罩壳侧面，凹槽跟罩壳一次成形。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 9
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 1.5,
+          "h": 5.4,
+          "center": [
+            "carL/2-7",
+            9.5
+          ],
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "w": 1.5,
+          "h": 5.4,
+          "center": [
+            "carL/2-10",
+            9.5
+          ],
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "w": 1.5,
+          "h": 5.4,
+          "center": [
+            "carL/2-13",
+            9.5
+          ],
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "w": 1.5,
+          "h": 5.4,
+          "center": [
+            "carL/2-16",
+            9.5
+          ],
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "w": 1.5,
+          "h": 5.4,
+          "center": [
+            "carL/2-19",
+            9.5
+          ],
+          "r": 0.45
+        }
+      ]
+    },
+    {
+      "id": "vents_l",
+      "name": "左侧散热格栅",
+      "intent": "五条浅凹的散热缝留在罩壳侧面，凹槽跟罩壳一次成形。",
+      "op": "extrude",
+      "sketch": "s_vents_l",
+      "distance": 1.1,
+      "mode": "cut"
+    },
+    {
+      "id": "s_vents_r",
+      "name": "右侧散热格栅轮廓",
+      "intent": "五条浅凹的散热缝留在罩壳侧面，凹槽跟罩壳一次成形。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -9
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 1.5,
+          "h": 5.4,
+          "center": [
+            "carL/2-7",
+            9.5
+          ],
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "w": 1.5,
+          "h": 5.4,
+          "center": [
+            "carL/2-10",
+            9.5
+          ],
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "w": 1.5,
+          "h": 5.4,
+          "center": [
+            "carL/2-13",
+            9.5
+          ],
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "w": 1.5,
+          "h": 5.4,
+          "center": [
+            "carL/2-16",
+            9.5
+          ],
+          "r": 0.45
+        },
+        {
+          "type": "rect",
+          "w": 1.5,
+          "h": 5.4,
+          "center": [
+            "carL/2-19",
+            9.5
+          ],
+          "r": 0.45
+        }
+      ]
+    },
+    {
+      "id": "vents_r",
+      "name": "右侧散热格栅",
+      "intent": "五条浅凹的散热缝留在罩壳侧面，凹槽跟罩壳一次成形。",
+      "op": "extrude",
+      "sketch": "s_vents_r",
+      "distance": 1.1,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "s_stack",
+      "name": "排气管轮廓",
+      "intent": "短粗的烟囱与引擎罩一体，在顶面留出结实的根部。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 16
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 4.8,
+          "center": [
+            6,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stack",
+      "name": "排气管",
+      "intent": "短粗的烟囱与引擎罩一体，在顶面留出结实的根部。",
+      "op": "extrude",
+      "sketch": "s_stack",
+      "distance": 4.6
+    },
+    {
+      "id": "s_stack_lip",
+      "name": "烟囱翻边轮廓",
+      "intent": "顶端加厚，中心凹口让管口清楚可见。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 20.6
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 6,
+          "center": [
+            6,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stack_lip",
+      "name": "烟囱翻边",
+      "intent": "顶端加厚，中心凹口让管口清楚可见。",
+      "op": "extrude",
+      "sketch": "s_stack_lip",
+      "distance": 1.4
+    },
+    {
+      "id": "s_stack_recess",
+      "name": "排气口轮廓",
+      "intent": "凹孔留住管壁，烟囱仍与车身连成一件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 18.6
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 2.5,
+          "center": [
+            6,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stack_recess",
+      "name": "排气口",
+      "intent": "凹孔留住管壁，烟囱仍与车身连成一件。",
+      "op": "extrude",
+      "sketch": "s_stack_recess",
+      "distance": 4,
+      "mode": "cut"
+    },
+    {
+      "id": "s_lamp",
+      "name": "双前照灯轮廓",
+      "intent": "两颗圆灯从车头端面凸出，车灯和罩壳一起打印。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "carL/2-2.5"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 4.2,
+          "center": [
+            -4.4,
+            10.5
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4.2,
+          "center": [
+            4.4,
+            10.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lamp",
+      "name": "双前照灯",
+      "intent": "两颗圆灯从车头端面凸出，车灯和罩壳一起打印。",
+      "op": "extrude",
+      "sketch": "s_lamp",
+      "distance": 1.2
+    },
+    {
+      "id": "s_lenses",
+      "name": "前灯镜窝轮廓",
+      "intent": "浅圆窝在灯圈内留下镜面边缘。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "carL/2-1.9"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 2.4,
+          "center": [
+            -4.4,
+            10.5
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.4,
+          "center": [
+            4.4,
+            10.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lenses",
+      "name": "前灯镜窝",
+      "intent": "浅圆窝在灯圈内留下镜面边缘。",
+      "op": "extrude",
+      "sketch": "s_lenses",
+      "distance": 1,
+      "mode": "cut"
+    },
+    {
+      "id": "s_shoe",
+      "name": "盲端燕尾槽轮廓",
+      "intent": "槽开口在一侧，另一侧的挡肩限定装入深度，槽顶和两翼都有装配余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "slideSpan/2+fit"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-slideW/2-fit",
+              -1
+            ],
+            [
+              "slideW/2+fit",
+              -1
+            ],
+            [
+              "slideW/2+fit",
+              0
+            ],
+            [
+              "slideW/2+slideH+2*fit",
+              "slideH+fit"
+            ],
+            [
+              "-slideW/2-slideH-2*fit",
+              "slideH+fit"
+            ],
+            [
+              "-slideW/2-fit",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shoe",
+      "name": "盲端燕尾槽",
+      "intent": "槽开口在一侧，另一侧的挡肩限定装入深度，槽顶和两翼都有装配余量。",
+      "op": "extrude",
+      "sketch": "s_shoe",
+      "distance": 24,
+      "mode": "cut"
+    },
+    {
+      "id": "s_index",
+      "name": "定位凹口轮廓",
+      "intent": "车身推到中线后，底盘弹片上的斜面凸点落入这个凹口。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 4,
+          "h": 3.1,
+          "center": [
+            11,
+            2.9
+          ]
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "name": "定位凹口",
+      "intent": "车身推到中线后，底盘弹片上的斜面凸点落入这个凹口。",
+      "op": "extrude",
+      "sketch": "s_index",
+      "distance": 1,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "默认机车外壳长 42 mm，高 26 mm。",
+      "kind": "size",
+      "expect": [
+        42,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "overhang",
+      "said": "底板平放，滑槽顶面和短窗楣可桥接，拱顶边缘可局部支撑。",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 600
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按指定朝向检查首层接触面积。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100
+    }
+  ],
+  "appearance": {
+    "color": "#267f84",
+    "finish": "matte"
+  }
+}
