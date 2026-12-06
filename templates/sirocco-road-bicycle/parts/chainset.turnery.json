@@ -1,0 +1,601 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "chain_sk",
+      "name": "闭合链条外形轮廓",
+      "intent": "上下链段绕过牙盘、飞轮和导轮，整圈可平放打印。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.2,
+              11.8
+            ],
+            [
+              -48.8,
+              15.3
+            ],
+            {
+              "via": [
+                -55.9,
+                12.2
+              ],
+              "to": [
+                -56.4,
+                5.3
+              ]
+            },
+            [
+              -50.3,
+              -7.9
+            ],
+            {
+              "via": [
+                -47,
+                -10.1
+              ],
+              "to": [
+                -44.1,
+                -9.2
+              ]
+            },
+            [
+              -0.7,
+              -11.8
+            ],
+            {
+              "via": [
+                11.9,
+                -0.2
+              ],
+              "to": [
+                1.2,
+                11.8
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1,
+              10.05
+            ],
+            [
+              -48.9,
+              13.5
+            ],
+            {
+              "via": [
+                -54.5,
+                10.8
+              ],
+              "to": [
+                -54.7,
+                6.1
+              ]
+            },
+            [
+              -48.8,
+              -6.9
+            ],
+            {
+              "via": [
+                -47.1,
+                -8.25
+              ],
+              "to": [
+                -44.2,
+                -7.5
+              ]
+            },
+            [
+              -0.6,
+              -10.0
+            ],
+            {
+              "via": [
+                10.1,
+                0
+              ],
+              "to": [
+                1,
+                10.05
+              ]
+            }
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "chain",
+      "name": "闭合链条外形",
+      "intent": "上下链段绕过牙盘、飞轮和导轮，整圈可平放打印。",
+      "op": "extrude",
+      "sketch": "chain_sk",
+      "distance": 1.6,
+      "mode": "add"
+    },
+    {
+      "id": "ring_sk",
+      "name": "五孔牙盘轮廓",
+      "intent": "中央的圆孔容许曲轴独立旋转。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 22.8,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4.0,
+          "center": [
+            7.3336,
+            1.79465
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.0,
+          "center": [
+            0.55939,
+            7.52925
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.0,
+          "center": [
+            -6.98788,
+            2.85868
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.0,
+          "center": [
+            -4.87814,
+            -5.76249
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.0,
+          "center": [
+            3.97303,
+            -6.42009
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": "8.4+2*fit",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "ring",
+      "name": "五孔牙盘",
+      "intent": "中央的圆孔容许曲轴独立旋转。",
+      "op": "extrude",
+      "sketch": "ring_sk",
+      "distance": 1.6,
+      "mode": "add"
+    },
+    {
+      "id": "cage_sk",
+      "name": "后拨与导轮架轮廓",
+      "intent": "轴眼和两只导轮把后拨与链环连成一件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 12.2,
+          "center": [
+            -49,
+            8
+          ]
+        },
+        {
+          "type": "slot",
+          "length": 8.25398,
+          "width": 4.8,
+          "angle": 157.89055,
+          "center": [
+            -51.6,
+            8.65
+          ]
+        },
+        {
+          "type": "slot",
+          "length": 18.79109,
+          "width": 4.2,
+          "angle": -78.53605,
+          "center": [
+            -48.45,
+            0.25
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 7.1,
+          "center": [
+            -47,
+            -6.4
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 6.7,
+          "center": [
+            -50.6,
+            1.6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cage",
+      "name": "后拨与导轮架",
+      "intent": "轴眼和两只导轮把后拨与链环连成一件。",
+      "op": "extrude",
+      "sketch": "cage_sk",
+      "distance": 1.6,
+      "mode": "add"
+    },
+    {
+      "id": "eye_sk",
+      "name": "后拨轴孔轮廓",
+      "intent": "后轮螺钉穿过后拨板，使模型链条与飞轮保持间隔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.6,
+          "center": [
+            -49,
+            8
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            -47,
+            -6.4
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            -50.6,
+            1.6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eye",
+      "name": "后拨轴孔",
+      "intent": "后轮螺钉穿过后拨板，使模型链条与飞轮保持间隔。",
+      "op": "extrude",
+      "sketch": "eye_sk",
+      "distance": 2,
+      "mode": "cut"
+    },
+    {
+      "id": "rivets_sk",
+      "name": "链节销头轮廓",
+      "intent": "上下链段的销头给出链节节距。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 1.56
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -3.0,
+            11.2
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -6.7,
+            11.458
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -10.4,
+            11.716
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -14.1,
+            11.974
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -17.8,
+            12.232
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -21.5,
+            12.49
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -25.2,
+            12.748
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -28.9,
+            13.006
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -32.6,
+            13.264
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -36.3,
+            13.522
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -40.0,
+            13.78
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -43.7,
+            14.038
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -3.0,
+            -10.84
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -6.6,
+            -10.62
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -10.2,
+            -10.4
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -13.8,
+            -10.18
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -17.4,
+            -9.96
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -21.0,
+            -9.74
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -24.6,
+            -9.52
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -28.2,
+            -9.3
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -31.8,
+            -9.08
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -35.4,
+            -8.86
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -39.0,
+            -8.64
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.35,
+          "center": [
+            -42.6,
+            -8.42
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rivets",
+      "name": "链节销头",
+      "intent": "上下链段的销头给出链节节距。",
+      "op": "extrude",
+      "sketch": "rivets_sk",
+      "distance": 0.36,
+      "mode": "add"
+    },
+    {
+      "id": "thrust_sk",
+      "name": "牙盘止推环轮廓",
+      "intent": "止推环比链节销头高，横向窜动到极限时曲柄抵在平面上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 1.6
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 10.9,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "8.4+2*fit",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "thrust",
+      "name": "牙盘止推环",
+      "intent": "止推环比链节销头高，横向窜动到极限时曲柄抵在平面上。",
+      "op": "extrude",
+      "sketch": "thrust_sk",
+      "distance": 0.6,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#b68a4b",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "foot",
+      "said": "打印面的落床面积",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "walls",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "undersides",
+      "said": "检查该朝向的悬垂面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 1
+    }
+  ]
+}

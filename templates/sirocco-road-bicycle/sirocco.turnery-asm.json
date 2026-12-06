@@ -1,0 +1,471 @@
+{
+  "uses": "fit.params.json",
+  "params": {
+    "steer": 0,
+    "phase": -20
+  },
+  "paramNotes": {
+    "steer": "绕倾斜头管的转向角（度）",
+    "phase": "右曲柄的转角（度）"
+  },
+  "features": [
+    {
+      "id": "frame",
+      "name": "主车架",
+      "intent": "菱形车架将头管、五通和后轴连接起来。",
+      "op": "component",
+      "at": [
+        110,
+        0,
+        95
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -16
+        }
+      ],
+      "file": "parts/frameset.turnery.json"
+    },
+    {
+      "id": "front",
+      "name": "转向总成",
+      "intent": "前轮与弯把绕同一根倾斜立轴转动。",
+      "op": "component",
+      "at": [
+        "110+spread*(55)",
+        0,
+        "95+spread*(-10)"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "steer"
+        },
+        {
+          "axis": "Y",
+          "angle": -16
+        }
+      ],
+      "file": "front-end.turnery-asm.json"
+    },
+    {
+      "id": "saddle",
+      "name": "鞍座与座杆",
+      "intent": "方杆可直接拔出，露出高度由共用参数决定。",
+      "op": "component",
+      "at": [
+        "34.03257+spread*(-8)",
+        0,
+        "102.34508+spread*(24)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -16
+        }
+      ],
+      "file": "parts/saddle.turnery.json"
+    },
+    {
+      "id": "plinth",
+      "name": "展示底座",
+      "intent": "车架落在定位键上，托肩将轮胎抬离桌面。",
+      "op": "component",
+      "at": [
+        0,
+        0,
+        "0+spread*(-24)"
+      ],
+      "file": "parts/plinth.turnery.json"
+    },
+    {
+      "id": "wheel",
+      "name": "后轮",
+      "intent": "胎冠、深框与成对辐条连成一体。",
+      "op": "component",
+      "at": [
+        "0+spread*(-51)",
+        -2.4,
+        "45+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "file": "parts/wheel.turnery.json"
+    },
+    {
+      "id": "rotor",
+      "name": "后制动盘",
+      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "op": "component",
+      "at": [
+        "0+spread*(-51)",
+        "4.85+spread*(18)",
+        "45+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "file": "parts/disc-rotor.turnery.json"
+    },
+    {
+      "id": "outer",
+      "name": "后飞轮塔",
+      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "op": "component",
+      "at": [
+        "0+spread*(-51)",
+        "-2.4+spread*(-18)",
+        "45+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "file": "parts/cassette.turnery.json"
+    },
+    {
+      "id": "sleeve",
+      "name": "后定距套",
+      "intent": "等长套筒隔开两只轴耳，让车轮保留轴向游隙。",
+      "op": "component",
+      "at": [
+        "0+spread*(-51)",
+        "-10.1+spread*(44)",
+        "45+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "file": "parts/distance-sleeve.turnery.json"
+    },
+    {
+      "id": "pin_a",
+      "name": "后花鼓定位销 1",
+      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "op": "component",
+      "at": [
+        "-5.2+spread*(-51)",
+        "-4.5+spread*(-8)",
+        "45+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "file": "parts/filament-pin.turnery.json"
+    },
+    {
+      "id": "pin_b",
+      "name": "后花鼓定位销 2",
+      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "op": "component",
+      "at": [
+        "5.2+spread*(-51)",
+        "-4.5+spread*(-8)",
+        "45+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "file": "parts/filament-pin.turnery.json"
+    },
+    {
+      "id": "axle",
+      "name": "后轮贯穿螺钉",
+      "intent": "取出螺钉即可拆开此连接。",
+      "op": "component",
+      "at": [
+        "0+spread*(-51)",
+        "-15.3+spread*(-68)",
+        "45+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "length": 35,
+        "head": "button"
+      }
+    },
+    {
+      "id": "nut",
+      "name": "后轮轴螺母",
+      "intent": "螺母压在外侧端面，可用工具从侧面拆卸。",
+      "op": "component",
+      "at": [
+        "0+spread*(-51)",
+        "13.5+spread*(68)",
+        "45+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M3"
+      }
+    },
+    {
+      "id": "chain",
+      "name": "链条与后拨",
+      "intent": "后轴固定链条板；曲轴在牙盘中心自由旋转。",
+      "op": "component",
+      "at": [
+        49,
+        "-13.7+spread*(-32)",
+        "37+spread*(9)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "file": "parts/chainset.turnery.json"
+    },
+    {
+      "id": "spindle",
+      "name": "曲轴",
+      "intent": "轴肩之间的长度给两端曲柄留出转动间隙。",
+      "op": "component",
+      "at": [
+        49,
+        "-19.45+spread*(33)",
+        37
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-phase"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "file": "parts/crank-spindle.turnery.json"
+    },
+    {
+      "id": "right_arm",
+      "name": "右曲柄与脚踏",
+      "intent": "六方孔与轴端啮合，右脚踏与左脚踏相差半圈。",
+      "op": "component",
+      "at": [
+        49,
+        "-16.1+spread*(-42)",
+        37
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "phase"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "file": "parts/pedal-crank.turnery.json"
+    },
+    {
+      "id": "left_arm",
+      "name": "左曲柄与脚踏",
+      "intent": "翻转相同零件后以相反角度装在曲轴另一端。",
+      "op": "component",
+      "at": [
+        49,
+        "13.95+spread*(53)",
+        37
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180-phase"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "file": "parts/pedal-crank.turnery.json"
+    },
+    {
+      "id": "bb_screw",
+      "name": "曲轴贯穿螺钉",
+      "intent": "取出螺钉即可拆开此连接。",
+      "op": "component",
+      "at": [
+        49,
+        "-19.7+spread*(-74)",
+        37
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "length": 40,
+        "head": "button"
+      }
+    },
+    {
+      "id": "bb_nut",
+      "name": "曲轴锁紧螺母",
+      "intent": "螺母压在外侧端面，可用工具从侧面拆卸。",
+      "op": "component",
+      "at": [
+        49,
+        "17.55+spread*(69)",
+        37
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M3"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "rear_journal",
+      "said": "后轮花鼓与定距套的径向间隙",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "wheel",
+          "kind": "cylinder",
+          "radius": "2.75+fit",
+          "near": [
+            0,
+            -2,
+            45
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "sleeve",
+          "kind": "cylinder",
+          "radius": 2.75,
+          "near": [
+            0,
+            0,
+            45
+          ]
+        }
+      },
+      "min": 0.15
+    },
+    {
+      "id": "left_shoulder",
+      "said": "左曲柄与五通端面间隙",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "left_arm",
+          "kind": "plane",
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "13.95+53*spread"
+          },
+          "near": [
+            49,
+            14,
+            37
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "frame",
+          "kind": "plane",
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": 13.5
+          },
+          "near": [
+            49,
+            13.5,
+            37
+          ]
+        }
+      },
+      "min": 0.3
+    },
+    {
+      "id": "drive_shoulder",
+      "said": "传动侧曲柄与止推环间隙",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "right_arm",
+          "kind": "plane",
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "-16.1-42*spread"
+          },
+          "near": [
+            49,
+            -16,
+            37
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "chain",
+          "kind": "plane",
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "-15.9-32*spread"
+          },
+          "near": [
+            49,
+            -16,
+            37
+          ]
+        }
+      },
+      "min": 0.15
+    }
+  ]
+}

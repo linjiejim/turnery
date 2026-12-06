@@ -1,0 +1,259 @@
+{
+  "uses": "fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "fork",
+      "name": "前叉与立轴",
+      "intent": "前叉立轴从下方穿过头管。",
+      "op": "component",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "file": "parts/fork.turnery.json"
+    },
+    {
+      "id": "bars",
+      "name": "一体弯把",
+      "intent": "套上方榫后穿入横向螺钉。",
+      "op": "component",
+      "at": [
+        0,
+        0,
+        "0+spread*(22)"
+      ],
+      "file": "parts/cockpit.turnery.json"
+    },
+    {
+      "id": "stem_screw",
+      "name": "把立横向螺钉",
+      "intent": "取出螺钉即可拆开此连接。",
+      "op": "component",
+      "at": [
+        0,
+        "-4.7+spread*(-22)",
+        "24.5+spread*(22)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "size": "M2",
+        "length": 14,
+        "head": "socket"
+      }
+    },
+    {
+      "id": "stem_nut",
+      "name": "把立螺母",
+      "intent": "螺母压在外侧端面，可用工具从侧面拆卸。",
+      "op": "component",
+      "at": [
+        0,
+        "4.7+spread*(22)",
+        "24.5+spread*(22)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M2"
+      }
+    },
+    {
+      "id": "wheel",
+      "name": "前轮",
+      "intent": "胎冠、深框与成对辐条连成一体。",
+      "op": "component",
+      "at": [
+        "4.4821+spread*(29)",
+        -2.4,
+        "-53.30019+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "file": "parts/wheel.turnery.json"
+    },
+    {
+      "id": "rotor",
+      "name": "前制动盘",
+      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "op": "component",
+      "at": [
+        "4.4821+spread*(29)",
+        "4.85+spread*(18)",
+        "-53.30019+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "file": "parts/disc-rotor.turnery.json"
+    },
+    {
+      "id": "outer",
+      "name": "前花鼓端盖",
+      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "op": "component",
+      "at": [
+        "4.4821+spread*(29)",
+        "-2.4+spread*(-18)",
+        "-53.30019+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "file": "parts/front-cap.turnery.json"
+    },
+    {
+      "id": "sleeve",
+      "name": "前定距套",
+      "intent": "等长套筒隔开两只轴耳，让车轮保留轴向游隙。",
+      "op": "component",
+      "at": [
+        "4.4821+spread*(29)",
+        "-10.1+spread*(44)",
+        "-53.30019+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "file": "parts/distance-sleeve.turnery.json"
+    },
+    {
+      "id": "pin_a",
+      "name": "前花鼓定位销 1",
+      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "op": "component",
+      "at": [
+        "-0.7179000000000002+spread*(29)",
+        "-4.5+spread*(-8)",
+        "-53.30019+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "file": "parts/filament-pin.turnery.json"
+    },
+    {
+      "id": "pin_b",
+      "name": "前花鼓定位销 2",
+      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "op": "component",
+      "at": [
+        "9.6821+spread*(29)",
+        "-4.5+spread*(-8)",
+        "-53.30019+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "file": "parts/filament-pin.turnery.json"
+    },
+    {
+      "id": "axle",
+      "name": "前轮贯穿螺钉",
+      "intent": "取出螺钉即可拆开此连接。",
+      "op": "component",
+      "at": [
+        "4.4821+spread*(29)",
+        "-13.5+spread*(-68)",
+        "-53.30019+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "length": 30,
+        "head": "button"
+      }
+    },
+    {
+      "id": "nut",
+      "name": "前轮轴螺母",
+      "intent": "螺母压在外侧端面，可用工具从侧面拆卸。",
+      "op": "component",
+      "at": [
+        "4.4821+spread*(29)",
+        "13.5+spread*(68)",
+        "-53.30019+spread*(-32)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M3"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "front_journal",
+      "said": "前轮花鼓与定距套的径向间隙",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "wheel",
+          "kind": "cylinder",
+          "radius": "2.75+fit",
+          "near": [
+            4,
+            0,
+            -53
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "sleeve",
+          "kind": "cylinder",
+          "radius": 2.75,
+          "near": [
+            4,
+            0,
+            -53
+          ]
+        }
+      },
+      "min": 0.15
+    }
+  ]
+}

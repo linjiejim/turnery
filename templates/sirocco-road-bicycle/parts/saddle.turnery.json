@@ -1,0 +1,458 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "post_key_sk",
+      "name": "座杆下榫轮廓",
+      "intent": "方榫进入立管，杆肩靠在立管端面上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -9
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 4.6,
+          "h": 3.8,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "post_key",
+      "name": "座杆下榫",
+      "intent": "方榫进入立管，杆肩靠在立管端面上。",
+      "op": "extrude",
+      "sketch": "post_key_sk",
+      "distance": 9.2,
+      "mode": "add"
+    },
+    {
+      "id": "post_sk",
+      "name": "可调座杆轮廓",
+      "intent": "调整露出高度只改变座杆中段，榫头插入深度保持固定。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 6.7,
+          "h": 5.3,
+          "center": [
+            0,
+            0
+          ],
+          "r": 1.6
+        }
+      ]
+    },
+    {
+      "id": "post",
+      "name": "可调座杆",
+      "intent": "调整露出高度只改变座杆中段，榫头插入深度保持固定。",
+      "op": "extrude",
+      "sketch": "post_sk",
+      "distance": "postRise",
+      "mode": "add"
+    },
+    {
+      "id": "clamp_sk",
+      "name": "鞍轨夹头轮廓",
+      "intent": "夹头横跨两根鞍轨，将座面接到座杆上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "postRise-0.2"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 7.8,
+          "h": 8.6,
+          "center": [
+            0,
+            0
+          ],
+          "r": 1.5
+        }
+      ]
+    },
+    {
+      "id": "clamp",
+      "name": "鞍轨夹头",
+      "intent": "夹头横跨两根鞍轨，将座面接到座杆上。",
+      "op": "extrude",
+      "sketch": "clamp_sk",
+      "distance": 2.4,
+      "mode": "add"
+    },
+    {
+      "id": "rail_r_sk",
+      "name": "右鞍轨轮廓",
+      "intent": "鞍轨两端托住座壳，中段悬空。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -2.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -10,
+              "postRise+7.3"
+            ],
+            [
+              -4.6,
+              "postRise+3"
+            ],
+            [
+              3.0,
+              "postRise+1.2"
+            ],
+            [
+              8.2,
+              "postRise+1.1"
+            ],
+            [
+              11.5,
+              "postRise+1.8"
+            ],
+            [
+              11.5,
+              "postRise+3.8"
+            ],
+            [
+              8.2,
+              "postRise+3.1"
+            ],
+            [
+              3.0,
+              "postRise+3.2"
+            ],
+            [
+              -4.6,
+              "postRise+5.0"
+            ],
+            [
+              -10,
+              "postRise+9.3"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rail_r",
+      "name": "右鞍轨",
+      "intent": "鞍轨两端托住座壳，中段悬空。",
+      "op": "extrude",
+      "sketch": "rail_r_sk",
+      "distance": 1.7,
+      "mode": "add"
+    },
+    {
+      "id": "rail_l_sk",
+      "name": "左鞍轨轮廓",
+      "intent": "鞍轨两端托住座壳，中段悬空。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 4.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -10,
+              "postRise+7.3"
+            ],
+            [
+              -4.6,
+              "postRise+3"
+            ],
+            [
+              3.0,
+              "postRise+1.2"
+            ],
+            [
+              8.2,
+              "postRise+1.1"
+            ],
+            [
+              11.5,
+              "postRise+1.8"
+            ],
+            [
+              11.5,
+              "postRise+3.8"
+            ],
+            [
+              8.2,
+              "postRise+3.1"
+            ],
+            [
+              3.0,
+              "postRise+3.2"
+            ],
+            [
+              -4.6,
+              "postRise+5.0"
+            ],
+            [
+              -10,
+              "postRise+9.3"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rail_l",
+      "name": "左鞍轨",
+      "intent": "鞍轨两端托住座壳，中段悬空。",
+      "op": "extrude",
+      "sketch": "rail_l_sk",
+      "distance": 1.7,
+      "mode": "add"
+    },
+    {
+      "id": "shell_s0",
+      "name": "鞍座外壳1号截面",
+      "intent": "宽后座逐渐收向窄座鼻，截面补偿座杆后倾角。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -15
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 8,
+          "h": 2.3,
+          "center": [
+            0,
+            "postRise+10.1"
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "shell_s1",
+      "name": "鞍座外壳2号截面",
+      "intent": "宽后座逐渐收向窄座鼻，截面补偿座杆后倾角。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -12.5
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 17.5,
+          "h": 3.3,
+          "center": [
+            0,
+            "postRise+9.3"
+          ],
+          "r": 1.55
+        }
+      ]
+    },
+    {
+      "id": "shell_s2",
+      "name": "鞍座外壳3号截面",
+      "intent": "宽后座逐渐收向窄座鼻，截面补偿座杆后倾角。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -8
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 17.8,
+          "h": 3.6,
+          "center": [
+            0,
+            "postRise+7.9"
+          ],
+          "r": 1.6
+        }
+      ]
+    },
+    {
+      "id": "shell_s3",
+      "name": "鞍座外壳4号截面",
+      "intent": "宽后座逐渐收向窄座鼻，截面补偿座杆后倾角。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -2
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 11.7,
+          "h": 3.4,
+          "center": [
+            0,
+            "postRise+6.3"
+          ],
+          "r": 1.55
+        }
+      ]
+    },
+    {
+      "id": "shell_s4",
+      "name": "鞍座外壳5号截面",
+      "intent": "宽后座逐渐收向窄座鼻，截面补偿座杆后倾角。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 4.5
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 7.7,
+          "h": 3.1,
+          "center": [
+            0,
+            "postRise+4.7"
+          ],
+          "r": 1.4
+        }
+      ]
+    },
+    {
+      "id": "shell_s5",
+      "name": "鞍座外壳6号截面",
+      "intent": "宽后座逐渐收向窄座鼻，截面补偿座杆后倾角。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 12
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 6.5,
+          "h": 3,
+          "center": [
+            0,
+            "postRise+3.2"
+          ],
+          "r": 1.4
+        }
+      ]
+    },
+    {
+      "id": "shell_s6",
+      "name": "鞍座外壳7号截面",
+      "intent": "宽后座逐渐收向窄座鼻，截面补偿座杆后倾角。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 15
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 4.5,
+          "h": 2.5,
+          "center": [
+            0,
+            "postRise+2.7"
+          ],
+          "r": 1.1
+        }
+      ]
+    },
+    {
+      "id": "shell",
+      "name": "鞍座外壳",
+      "intent": "宽后座逐渐收向窄座鼻，截面补偿座杆后倾角。",
+      "op": "loft",
+      "sketches": [
+        "shell_s0",
+        "shell_s1",
+        "shell_s2",
+        "shell_s3",
+        "shell_s4",
+        "shell_s5",
+        "shell_s6"
+      ],
+      "ruled": true
+    },
+    {
+      "id": "vent_sk",
+      "name": "鞍座减压槽轮廓",
+      "intent": "中槽在两条鞍轨之间形成透空。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "postRise+3.8"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 11.4,
+          "width": 2.4,
+          "angle": 0.0,
+          "center": [
+            -3.5,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vent",
+      "name": "鞍座减压槽",
+      "intent": "中槽在两条鞍轨之间形成透空。",
+      "op": "extrude",
+      "sketch": "vent_sk",
+      "distance": 8,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#303c46",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "foot",
+      "said": "打印面的落床面积",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "walls",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "undersides",
+      "said": "检查该朝向的悬垂面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 400
+    }
+  ]
+}

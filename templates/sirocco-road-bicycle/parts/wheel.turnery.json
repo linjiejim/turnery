@@ -1,0 +1,405 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "rim_sk",
+      "name": "胎冠与高框圈截面",
+      "intent": "平坦内侧让轮圈贴床，外侧的折线区分胎唇、胎冠和框圈。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              34.4,
+              0
+            ],
+            [
+              37.95,
+              0
+            ],
+            [
+              38.6,
+              0.72
+            ],
+            [
+              39.25,
+              0
+            ],
+            [
+              40.9,
+              0
+            ],
+            [
+              41.55,
+              0.85
+            ],
+            [
+              42,
+              1.55
+            ],
+            [
+              42,
+              2.95
+            ],
+            [
+              41.5,
+              4.05
+            ],
+            [
+              40.5,
+              4.65
+            ],
+            [
+              39.35,
+              4.65
+            ],
+            [
+              38.75,
+              4.05
+            ],
+            [
+              38.65,
+              3.55
+            ],
+            [
+              38.15,
+              3.55
+            ],
+            [
+              37.85,
+              3.95
+            ],
+            [
+              36.45,
+              3.72
+            ],
+            [
+              34.4,
+              2.05
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rim",
+      "name": "胎冠与高框圈",
+      "intent": "平坦内侧让轮圈贴床，外侧的折线区分胎唇、胎冠和框圈。",
+      "op": "revolve",
+      "sketch": "rim_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "web_sk",
+      "name": "辐板毛坯轮廓",
+      "intent": "薄辐板平贴床面，外缘与深框重叠。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 70,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "name": "辐板毛坯",
+      "intent": "薄辐板平贴床面，外缘与深框重叠。",
+      "op": "extrude",
+      "sketch": "web_sk",
+      "distance": 1.9,
+      "mode": "add"
+    },
+    {
+      "id": "windows_sk",
+      "name": "一对辐条窗口轮廓",
+      "intent": "大小窗口交替留下加粗的成对辐条，较小窗口在辐根前结束。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "12*cos(-3)",
+              "12*sin(-3)"
+            ],
+            [
+              "34.32*cos(9-0.15*360/pairs+(1.75+0.45*(pairs-8)))",
+              "34.32*sin(9-0.15*360/pairs+(1.75+0.45*(pairs-8)))"
+            ],
+            {
+              "via": [
+                "34.32*cos((9-0.15*360/pairs+(1.75+0.45*(pairs-8))+9+0.15*360/pairs-(1.75+0.45*(pairs-8)))/2)",
+                "34.32*sin((9-0.15*360/pairs+(1.75+0.45*(pairs-8))+9+0.15*360/pairs-(1.75+0.45*(pairs-8)))/2)"
+              ],
+              "to": [
+                "34.32*cos(9+0.15*360/pairs-(1.75+0.45*(pairs-8)))",
+                "34.32*sin(9+0.15*360/pairs-(1.75+0.45*(pairs-8)))"
+              ]
+            },
+            [
+              "12*cos(3)",
+              "12*sin(3)"
+            ],
+            {
+              "via": [
+                "12*cos((-3+3)/2)",
+                "12*sin((-3+3)/2)"
+              ],
+              "to": [
+                "12*cos(-3)",
+                "12*sin(-3)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "7.7*cos(0.15*360/pairs+(8.5+0.55*(pairs-8)))",
+              "7.7*sin(0.15*360/pairs+(8.5+0.55*(pairs-8)))"
+            ],
+            [
+              "34.32*cos(9+0.15*360/pairs+(1.75+0.45*(pairs-8)))",
+              "34.32*sin(9+0.15*360/pairs+(1.75+0.45*(pairs-8)))"
+            ],
+            {
+              "via": [
+                "34.32*cos((9+0.15*360/pairs+(1.75+0.45*(pairs-8))+9+0.85*360/pairs-(1.75+0.45*(pairs-8)))/2)",
+                "34.32*sin((9+0.15*360/pairs+(1.75+0.45*(pairs-8))+9+0.85*360/pairs-(1.75+0.45*(pairs-8)))/2)"
+              ],
+              "to": [
+                "34.32*cos(9+0.85*360/pairs-(1.75+0.45*(pairs-8)))",
+                "34.32*sin(9+0.85*360/pairs-(1.75+0.45*(pairs-8)))"
+              ]
+            },
+            [
+              "7.7*cos(0.85*360/pairs-(8.5+0.55*(pairs-8)))",
+              "7.7*sin(0.85*360/pairs-(8.5+0.55*(pairs-8)))"
+            ],
+            {
+              "via": [
+                "7.7*cos((0.15*360/pairs+(8.5+0.55*(pairs-8))+0.85*360/pairs-(8.5+0.55*(pairs-8)))/2)",
+                "7.7*sin((0.15*360/pairs+(8.5+0.55*(pairs-8))+0.85*360/pairs-(8.5+0.55*(pairs-8)))/2)"
+              ],
+              "to": [
+                "7.7*cos(0.15*360/pairs+(8.5+0.55*(pairs-8)))",
+                "7.7*sin(0.15*360/pairs+(8.5+0.55*(pairs-8)))"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "windows",
+      "name": "一对辐条窗口",
+      "intent": "大小窗口交替留下加粗的成对辐条，较小窗口在辐根前结束。",
+      "op": "extrude",
+      "sketch": "windows_sk",
+      "distance": 2.04,
+      "mode": "cut"
+    },
+    {
+      "id": "lacing",
+      "name": "辐条组阵列",
+      "intent": "改变辐条对数，轮圈和花鼓保持原尺寸。",
+      "op": "circular_pattern",
+      "features": [
+        "windows"
+      ],
+      "axis": "Z",
+      "count": "pairs"
+    },
+    {
+      "id": "hub_sk",
+      "name": "花鼓法兰轮廓",
+      "intent": "宽法兰连接所有辐条根部，并容纳两枚定位销。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 15.2,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hub",
+      "name": "花鼓法兰",
+      "intent": "宽法兰连接所有辐条根部，并容纳两枚定位销。",
+      "op": "extrude",
+      "sketch": "hub_sk",
+      "distance": 4.8,
+      "mode": "add"
+    },
+    {
+      "id": "rotor_seat_sk",
+      "name": "碟侧加高花鼓轮廓",
+      "intent": "把碟片移到轮胎外侧，拆轮时胎冠可以从钳口旁经过。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 14.9,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rotor_seat",
+      "name": "碟侧加高花鼓",
+      "intent": "把碟片移到轮胎外侧，拆轮时胎冠可以从钳口旁经过。",
+      "op": "extrude",
+      "sketch": "rotor_seat_sk",
+      "distance": 2.45,
+      "mode": "add"
+    },
+    {
+      "id": "valve_sk",
+      "name": "气嘴轮廓",
+      "intent": "加粗气嘴从轮圈内侧伸出，标记一圈的起点。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 4.9,
+          "h": 1.8,
+          "center": [
+            32.6,
+            0
+          ],
+          "r": 0.7
+        }
+      ]
+    },
+    {
+      "id": "valve",
+      "name": "气嘴",
+      "intent": "加粗气嘴从轮圈内侧伸出，标记一圈的起点。",
+      "op": "extrude",
+      "sketch": "valve_sk",
+      "distance": 1.75,
+      "mode": "add"
+    },
+    {
+      "id": "bore_sk",
+      "name": "花鼓轴孔与销孔轮廓",
+      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "5.5+2*fit",
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "1.75+2*fit",
+          "center": [
+            5.2,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "1.75+2*fit",
+          "center": [
+            -5.2,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "花鼓轴孔与销孔",
+      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "op": "extrude",
+      "sketch": "bore_sk",
+      "distance": 7.6,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#25323c",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "foot",
+      "said": "打印面的落床面积",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "walls",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "undersides",
+      "said": "检查该朝向的悬垂面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 1
+    },
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "车轮外径 84 mm，花鼓宽 7.25 mm",
+      "expect": [
+        84,
+        84,
+        7.25
+      ]
+    }
+  ]
+}
