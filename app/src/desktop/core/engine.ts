@@ -42,7 +42,7 @@ import type { TemplateSource } from "./templates"
 import { resolveParams } from "../../studio/expr"
 import { ASM_EXT, asmExtOf, besides, effectiveTree, gather, isAssembly, loadShared, shadowed, sharedNameClash, sharedText, type Shared, normalizePath } from "./sources"
 import { baseName, canBeRoot, defaultExportPath, dirName, inside, isAssemblyFile, partFileName, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, type Scan, type ScanCache } from "./project"
-import { DESKTOP_TOOLS, STUDIO_TOOLS } from "../../studio/tools"
+import { agentTools } from "../../studio/tools"
 import { AGENT_GUIDE, COMMAND } from "./catalog"
 import { newNote, notesText, parseNotes, pickLines, pinned, type NotesFile } from "./notes"
 import { badFileName, badPartName, componentById, renameInAssembly, renameInNotes } from "./rename"
@@ -231,7 +231,7 @@ type PickAnswer = { info: PickInfo; text?: string }
 const MAX_UNDO = 100
 const MAX_CHANGES = 200
 const FEATURE_TOOLS = new Set<string>(Feature.options.map((o) => o.shape.op.value))
-const STUDIO_TOOL_NAMES = new Set([...Object.keys(STUDIO_TOOLS), ...Object.keys(DESKTOP_TOOLS)].filter((n) => n !== "look" && n !== "set_appearance"))
+const STUDIO_TOOL_NAMES = new Set(Object.keys(agentTools()))
 /** Agent-side commands the window may run too. */
 const WINDOW_OK = new Set(["undo", "redo"])
 /** What still runs on a part whose file a newer Turnery saved over: looking, nothing that writes. */
