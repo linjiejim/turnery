@@ -4,11 +4,11 @@ import * as React from "react"
 import { installBridge } from "@/desktop/bridge"
 import { useDesktopStudio, useEngine } from "@/desktop/use-desktop"
 import type { Check } from "../dsl"
-import { takeKernel } from "../boot"
 import { withPinned } from "../pinned"
 import type { KernelState, Studio } from "../studio"
 import { ta } from "@/lib/agent-lang"
 import { WebHost, webBridge } from "./web-host"
+import { startWebKernel } from "./worker-kernel"
 
 export type HostState = { host: WebHost | null; error: string | null; booted: boolean }
 
@@ -41,8 +41,8 @@ export function useWebHost(): HostState {
   React.useEffect(() => {
     const life = { alive: true }
     let started: WebHost | null = null
-    const client = takeKernel()
-    WebHost.start(client)
+    const kernel = startWebKernel()
+    WebHost.withKernel(kernel)
       .then((host) => {
         if (!life.alive) return host.dispose()
         started = host
@@ -55,7 +55,7 @@ export function useWebHost(): HostState {
       life.alive = false
       installBridge(null)
       if (started) started.dispose()
-      else client.dispose()
+      else void kernel.dispose()
     }
   }, [])
   return state
