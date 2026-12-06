@@ -1,0 +1,293 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "leaf_profile",
+      "name": "曲线盖板轮廓",
+      "intent": "大盖绕低音边转动；两段短轴耳之间留出拆销空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              3.299999999999997,
+              16.4
+            ],
+            [
+              108.7,
+              16.4
+            ],
+            [
+              108.7,
+              32
+            ],
+            {
+              "spline": [
+                [
+                  106.7,
+                  43
+                ],
+                [
+                  94.7,
+                  52
+                ],
+                [
+                  78.7,
+                  62
+                ],
+                [
+                  68.7,
+                  80
+                ],
+                [
+                  62.7,
+                  103
+                ],
+                [
+                  56.7,
+                  116.7
+                ],
+                [
+                  45,
+                  123.7
+                ],
+                [
+                  27,
+                  125.7
+                ],
+                [
+                  11.299999999999997,
+                  122.7
+                ],
+                [
+                  3.299999999999997,
+                  114.7
+                ]
+              ]
+            },
+            [
+              3.299999999999997,
+              17.4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leaf",
+      "name": "曲线盖板",
+      "intent": "大盖绕低音边转动；两段短轴耳之间留出拆销空间。",
+      "op": "extrude",
+      "sketch": "leaf_profile",
+      "distance": 2.6,
+      "mode": "add"
+    },
+    {
+      "id": "lug0_profile",
+      "name": "琴盖轴耳1轮廓",
+      "intent": "大盖绕低音边转动；两段短轴耳之间留出拆销空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 32
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              2.6
+            ],
+            [
+              6,
+              2.6
+            ],
+            [
+              6,
+              0
+            ],
+            [
+              2.7,
+              -1.1
+            ],
+            {
+              "via": [
+                -2.9,
+                0
+              ],
+              "to": [
+                0,
+                2.6
+              ]
+            }
+          ]
+        },
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "2.8+2*fit",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "lug0",
+      "name": "琴盖轴耳1",
+      "intent": "大盖绕低音边转动；两段短轴耳之间留出拆销空间。",
+      "op": "extrude",
+      "sketch": "lug0_profile",
+      "distance": 8,
+      "mode": "add"
+    },
+    {
+      "id": "lug1_profile",
+      "name": "琴盖轴耳2轮廓",
+      "intent": "大盖绕低音边转动；两段短轴耳之间留出拆销空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 100
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              2.6
+            ],
+            [
+              6,
+              2.6
+            ],
+            [
+              6,
+              0
+            ],
+            [
+              2.7,
+              -1.1
+            ],
+            {
+              "via": [
+                -2.9,
+                0
+              ],
+              "to": [
+                0,
+                2.6
+              ]
+            }
+          ]
+        },
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "2.8+2*fit",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "lug1",
+      "name": "琴盖轴耳2",
+      "intent": "大盖绕低音边转动；两段短轴耳之间留出拆销空间。",
+      "op": "extrude",
+      "sketch": "lug1_profile",
+      "distance": 8,
+      "mode": "add"
+    },
+    {
+      "id": "cup_profile",
+      "name": "撑杆定位圈轮廓",
+      "intent": "大盖绕低音边转动；两段短轴耳之间留出拆销空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -2.6
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            93.9,
+            38
+          ],
+          "w": 12.5,
+          "h": 8,
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "center": [
+            93.9,
+            38
+          ],
+          "w": "8.5+2*fit",
+          "h": "4+2*fit",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "cup",
+      "name": "撑杆定位圈",
+      "intent": "大盖绕低音边转动；两段短轴耳之间留出拆销空间。",
+      "op": "extrude",
+      "sketch": "cup_profile",
+      "distance": 2.6,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#25343b",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "-Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        111.8,
+        109.4,
+        5.7
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "-Z",
+      "max": 45,
+      "area": 85
+    }
+  ]
+}

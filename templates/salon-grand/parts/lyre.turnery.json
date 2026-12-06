@@ -1,0 +1,245 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "frame_profile",
+      "name": "双柱镂空架轮廓",
+      "intent": "两根弧柱围出踏板拉杆的位置，上方横梁用方榫挂入键床。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -10,
+              0
+            ],
+            [
+              10,
+              0
+            ],
+            [
+              10,
+              3
+            ],
+            {
+              "spline": [
+                [
+                  8,
+                  7
+                ],
+                [
+                  6,
+                  12
+                ],
+                [
+                  6,
+                  21
+                ],
+                [
+                  8,
+                  25
+                ]
+              ]
+            },
+            [
+              8,
+              27
+            ],
+            [
+              -8,
+              27
+            ],
+            [
+              -8,
+              25
+            ],
+            {
+              "spline": [
+                [
+                  -6,
+                  21
+                ],
+                [
+                  -6,
+                  12
+                ],
+                [
+                  -8,
+                  7
+                ],
+                [
+                  -10,
+                  3
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -5,
+              4
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              3.5,
+              11
+            ],
+            [
+              3.5,
+              22
+            ],
+            [
+              -3.5,
+              22
+            ],
+            [
+              -3.5,
+              11
+            ]
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "frame",
+      "name": "双柱镂空架",
+      "intent": "两根弧柱围出踏板拉杆的位置，上方横梁用方榫挂入键床。",
+      "op": "extrude",
+      "sketch": "frame_profile",
+      "distance": 4,
+      "mode": "add"
+    },
+    {
+      "id": "tenon_profile",
+      "name": "键床插榫轮廓",
+      "intent": "两根弧柱围出踏板拉杆的位置，上方横梁用方榫挂入键床。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 27
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 9,
+          "h": 4
+        }
+      ]
+    },
+    {
+      "id": "tenon",
+      "name": "键床插榫",
+      "intent": "两根弧柱围出踏板拉杆的位置，上方横梁用方榫挂入键床。",
+      "op": "extrude",
+      "sketch": "tenon_profile",
+      "distance": 3.2,
+      "mode": "add"
+    },
+    {
+      "id": "shoes_profile",
+      "name": "三枚踏板轮廓",
+      "intent": "两根弧柱围出踏板拉杆的位置，上方横梁用方榫挂入键床。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0.7
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -5,
+            -3.7
+          ],
+          "w": 2.5,
+          "h": 8.5,
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "center": [
+            0,
+            -3.7
+          ],
+          "w": 2.5,
+          "h": 8.5,
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "center": [
+            5,
+            -3.7
+          ],
+          "w": 2.5,
+          "h": 8.5,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "shoes",
+      "name": "三枚踏板",
+      "intent": "两根弧柱围出踏板拉杆的位置，上方横梁用方榫挂入键床。",
+      "op": "extrude",
+      "sketch": "shoes_profile",
+      "distance": 1.8,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#25343b",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "-Y",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        20.0,
+        9.9,
+        30.2
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "-Y",
+      "max": 45,
+      "area": 1
+    }
+  ]
+}
