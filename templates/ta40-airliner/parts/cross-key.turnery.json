@@ -1,0 +1,97 @@
+{
+  "uses": "../airliner.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "key_sk",
+      "name": "双肩横键轮廓",
+      "intent": "横键穿过腰线，宽肩同时扣住上下半身。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 12
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -2.8,
+              0
+            ],
+            [
+              2.8,
+              0
+            ],
+            [
+              2.8,
+              1.1
+            ],
+            [
+              1.55,
+              2.45
+            ],
+            [
+              2.8,
+              3.8
+            ],
+            [
+              2.8,
+              4.9
+            ],
+            [
+              -2.8,
+              4.9
+            ],
+            [
+              -2.8,
+              3.8
+            ],
+            [
+              -1.55,
+              2.45
+            ],
+            [
+              -2.8,
+              1.1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "双肩横键",
+      "intent": "横键穿过腰线，宽肩同时扣住上下半身。",
+      "op": "extrude",
+      "sketch": "key_sk",
+      "distance": 24,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#dfaa51",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 3,
+      "said": "平面朝下贴床。"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "检查 0.8 mm 名义最小壁厚。"
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "up": "+Z",
+      "said": "检查打印方向上的悬垂面。"
+    }
+  ]
+}

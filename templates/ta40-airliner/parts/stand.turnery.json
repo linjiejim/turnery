@@ -1,0 +1,250 @@
+{
+  "uses": "../airliner.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "base_sk",
+      "name": "圆角展示底板轮廓",
+      "intent": "宽底板和后掠支柱把飞机托在巡航姿态。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 73,
+          "h": 42,
+          "center": [
+            -4,
+            0
+          ],
+          "r": 7
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "name": "圆角展示底板",
+      "intent": "宽底板和后掠支柱把飞机托在巡航姿态。",
+      "op": "extrude",
+      "sketch": "base_sk",
+      "distance": 4,
+      "mode": "add"
+    },
+    {
+      "id": "rim_0",
+      "name": "底板斜肩1轮廓",
+      "intent": "宽底板和后掠支柱把飞机托在巡航姿态。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 73,
+          "h": 42,
+          "center": [
+            -4,
+            0
+          ],
+          "r": 7
+        }
+      ]
+    },
+    {
+      "id": "rim_1",
+      "name": "底板斜肩2轮廓",
+      "intent": "宽底板和后掠支柱把飞机托在巡航姿态。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5.5
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 70,
+          "h": 39,
+          "center": [
+            -4,
+            0
+          ],
+          "r": 6
+        }
+      ]
+    },
+    {
+      "id": "rim",
+      "name": "底板斜肩",
+      "intent": "宽底板和后掠支柱把飞机托在巡航姿态。",
+      "op": "loft",
+      "sketches": [
+        "rim_0",
+        "rim_1"
+      ],
+      "ruled": true,
+      "mode": "add"
+    },
+    {
+      "id": "arm_0",
+      "name": "后掠支柱1轮廓",
+      "intent": "宽底板和后掠支柱把飞机托在巡航姿态。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5.5
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 25,
+          "h": 12,
+          "center": [
+            12,
+            0
+          ],
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "arm_1",
+      "name": "后掠支柱2轮廓",
+      "intent": "宽底板和后掠支柱把飞机托在巡航姿态。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 10
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 20,
+          "h": 10,
+          "center": [
+            12,
+            0
+          ],
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "arm_2",
+      "name": "后掠支柱3轮廓",
+      "intent": "宽底板和后掠支柱把飞机托在巡航姿态。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 26
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 13,
+          "h": 7.5,
+          "center": [
+            2,
+            0
+          ],
+          "r": 1.8
+        }
+      ]
+    },
+    {
+      "id": "arm_3",
+      "name": "后掠支柱4轮廓",
+      "intent": "宽底板和后掠支柱把飞机托在巡航姿态。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 34.9
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 16,
+          "h": 7.7,
+          "center": [
+            0,
+            0
+          ],
+          "r": 1.8
+        }
+      ]
+    },
+    {
+      "id": "arm",
+      "name": "后掠支柱",
+      "intent": "宽底板和后掠支柱把飞机托在巡航姿态。",
+      "op": "loft",
+      "sketches": [
+        "arm_0",
+        "arm_1",
+        "arm_2",
+        "arm_3"
+      ],
+      "ruled": true,
+      "mode": "add"
+    },
+    {
+      "id": "tenon_sk",
+      "name": "机腹定位榫轮廓",
+      "intent": "方榫插入机腹，托面承担整机重量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 34.9
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 10,
+          "h": 4.8,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tenon",
+      "name": "机腹定位榫",
+      "intent": "方榫插入机腹，托面承担整机重量。",
+      "op": "extrude",
+      "sketch": "tenon_sk",
+      "distance": 3.7,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#414f60",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 3,
+      "said": "平面朝下贴床。"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "检查 0.8 mm 名义最小壁厚。"
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "up": "+Z",
+      "said": "检查打印方向上的悬垂面。"
+    }
+  ]
+}
