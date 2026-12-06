@@ -1,0 +1,246 @@
+{
+  "uses": "../quick-release-sensor-mount.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "base_profile",
+      "name": "绑带开槽板轮廓",
+      "intent": "两条贯穿槽允许用两根绑带绕杆。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 65,
+          "h": 62,
+          "center": [
+            0,
+            0
+          ],
+          "r": 7
+        },
+        {
+          "type": "slot",
+          "length": 43,
+          "width": 5,
+          "center": [
+            -24,
+            0
+          ],
+          "angle": 90,
+          "cut": true
+        },
+        {
+          "type": "slot",
+          "length": 43,
+          "width": 5,
+          "center": [
+            24,
+            0
+          ],
+          "angle": 90,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "name": "绑带开槽板",
+      "intent": "两条贯穿槽允许用两根绑带绕杆。",
+      "op": "extrude",
+      "sketch": "base_profile",
+      "distance": 5
+    },
+    {
+      "id": "saddle_profile",
+      "name": "杆面双斜脚轮廓",
+      "intent": "双侧斜面接触实测圆杆，用绑带校验松紧。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 26
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -21,
+              0
+            ],
+            [
+              -13,
+              0
+            ],
+            [
+              -13,
+              -5
+            ],
+            [
+              -21,
+              -11
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              13,
+              0
+            ],
+            [
+              21,
+              0
+            ],
+            [
+              21,
+              -11
+            ],
+            [
+              13,
+              -5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "saddle",
+      "name": "杆面双斜脚",
+      "intent": "双侧斜面接触实测圆杆，用绑带校验松紧。",
+      "op": "extrude",
+      "sketch": "saddle_profile",
+      "distance": 52,
+      "mode": "add"
+    },
+    {
+      "id": "rail_profile",
+      "name": "双侧燕尾导轨轮廓",
+      "intent": "导轨口沿 +Y 敞开。滑舌完全进入后把插销放下。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 20
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              12,
+              "5"
+            ],
+            [
+              16,
+              5
+            ],
+            [
+              16,
+              9
+            ],
+            [
+              "8+fit",
+              9
+            ],
+            [
+              "12+fit",
+              5.05
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -16,
+              5
+            ],
+            [
+              -12,
+              5
+            ],
+            [
+              "-12-fit",
+              5.05
+            ],
+            [
+              "-8-fit",
+              9
+            ],
+            [
+              -16,
+              9
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rail",
+      "name": "双侧燕尾导轨",
+      "intent": "导轨口沿 +Y 敞开。滑舌完全进入后把插销放下。",
+      "op": "extrude",
+      "sketch": "rail_profile",
+      "distance": 41,
+      "mode": "add"
+    },
+    {
+      "id": "receiving_bore_profile",
+      "name": "底座锁销孔轮廓",
+      "intent": "孔在轨道近端，拔销后可向开口滑出。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "3+2*fit",
+          "center": [
+            0,
+            -12
+          ]
+        }
+      ]
+    },
+    {
+      "id": "receiving_bore",
+      "name": "底座锁销孔",
+      "intent": "孔在轨道近端，拔销后可向开口滑出。",
+      "op": "extrude",
+      "sketch": "receiving_bore_profile",
+      "distance": 4,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Y",
+      "area": 3900
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Y",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#ed8546",
+    "finish": "matte"
+  }
+}

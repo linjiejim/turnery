@@ -1,0 +1,100 @@
+{
+  "uses": "../crank-spirograph.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "knurl_profile",
+      "name": "短握头轮廓",
+      "intent": "十二边握头可从上方捏持。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 12,
+          "d": 8,
+          "center": [
+            0,
+            0
+          ],
+          "rotate": 0
+        }
+      ]
+    },
+    {
+      "id": "knurl",
+      "name": "短握头",
+      "intent": "十二边握头可从上方捏持。",
+      "op": "extrude",
+      "sketch": "knurl_profile",
+      "distance": 8
+    },
+    {
+      "id": "journal_profile",
+      "name": "光圆轴颈轮廓",
+      "intent": "轴颈插入行星轮中心孔，取下仍能更换纸张。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -3.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "journal",
+      "name": "光圆轴颈",
+      "intent": "轴颈插入行星轮中心孔，取下仍能更换纸张。",
+      "op": "extrude",
+      "sketch": "journal_profile",
+      "distance": 3.8,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        8,
+        8,
+        11.8
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#252630",
+    "finish": "matte"
+  }
+}

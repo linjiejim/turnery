@@ -1,0 +1,50 @@
+{
+  "uses": "../mechanical-firefly.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "rod_profile",
+      "name": "圆杆包络轮廓",
+      "intent": "代表切至 8 mm 长的圆杆。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pin_d",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rod",
+      "name": "圆杆包络",
+      "intent": "代表切至 8 mm 长的圆杆。",
+      "op": "extrude",
+      "sketch": "rod_profile",
+      "distance": 8
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        3,
+        3,
+        8
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#8d99a8",
+    "finish": "matte"
+  }
+}

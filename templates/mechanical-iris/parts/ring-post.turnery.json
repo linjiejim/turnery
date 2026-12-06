@@ -1,0 +1,100 @@
+{
+  "uses": "../mechanical-iris.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "post_profile",
+      "name": "环座支柱体轮廓",
+      "intent": "斜向四点支撑让过四条滑叶导轨。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 12,
+          "h": 12,
+          "center": [
+            61,
+            0
+          ],
+          "r": 1
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            61,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "post",
+      "name": "环座支柱体",
+      "intent": "斜向四点支撑让过四条滑叶导轨。",
+      "op": "extrude",
+      "sketch": "post_profile",
+      "distance": 16
+    },
+    {
+      "id": "stop_profile",
+      "name": "环外止口轮廓",
+      "intent": "卡住环的径向，向上可拆。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 16
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 3,
+          "h": 12,
+          "center": [
+            65.5,
+            0
+          ],
+          "r": 0.7
+        }
+      ]
+    },
+    {
+      "id": "stop",
+      "name": "环外止口",
+      "intent": "卡住环的径向，向上可拆。",
+      "op": "extrude",
+      "sketch": "stop_profile",
+      "distance": 4,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#ed8546",
+    "finish": "matte"
+  }
+}

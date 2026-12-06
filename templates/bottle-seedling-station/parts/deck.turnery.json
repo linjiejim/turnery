@@ -1,0 +1,131 @@
+{
+  "uses": "../bottle-seedling-station.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "lid_profile",
+      "name": "双口承板轮廓",
+      "intent": "两只圆孔各为独立可换件留止口。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 130,
+          "h": 66,
+          "center": [
+            0,
+            0
+          ],
+          "r": 10
+        },
+        {
+          "type": "circle",
+          "d": "40+2*fit",
+          "center": [
+            -29,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": "39+2*fit",
+          "center": [
+            29,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "lid",
+      "name": "双口承板",
+      "intent": "两只圆孔各为独立可换件留止口。",
+      "op": "extrude",
+      "sketch": "lid_profile",
+      "distance": 4
+    },
+    {
+      "id": "lip_profile",
+      "name": "下定位裙轮廓",
+      "intent": "盖板以下的裙边滑入水盘开口。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -3
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "123-2*fit",
+          "h": "59-2*fit",
+          "center": [
+            0,
+            0
+          ],
+          "r": 7
+        },
+        {
+          "type": "rect",
+          "w": 116,
+          "h": 52,
+          "center": [
+            0,
+            0
+          ],
+          "r": 5,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "lip",
+      "name": "下定位裙",
+      "intent": "盖板以下的裙边滑入水盘开口。",
+      "op": "extrude",
+      "sketch": "lip_profile",
+      "distance": 3,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        130,
+        66,
+        7
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}

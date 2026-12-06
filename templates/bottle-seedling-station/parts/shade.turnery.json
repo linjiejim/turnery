@@ -1,0 +1,136 @@
+{
+  "uses": "../bottle-seedling-station.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "cover_profile",
+      "name": "圆形盖片轮廓",
+      "intent": "盖片覆住篮口，缺口用于水平方向让出细茎。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 45,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 11,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "w": 7,
+          "h": 21,
+          "center": [
+            0,
+            14
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "cover",
+      "name": "圆形盖片",
+      "intent": "盖片覆住篮口，缺口用于水平方向让出细茎。",
+      "op": "extrude",
+      "sketch": "cover_profile",
+      "distance": 2.5
+    },
+    {
+      "id": "lip_profile",
+      "name": "内定位缘轮廓",
+      "intent": "与篮内径保持 0.25 mm 的单边间隙，维持可提取性。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "35-2*fit",
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 11,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "w": 7,
+          "h": 20,
+          "center": [
+            0,
+            13
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "lip",
+      "name": "内定位缘",
+      "intent": "与篮内径保持 0.25 mm 的单边间隙，维持可提取性。",
+      "op": "extrude",
+      "sketch": "lip_profile",
+      "distance": 2,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        45,
+        44.73,
+        4.5
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#252630",
+    "finish": "matte"
+  }
+}

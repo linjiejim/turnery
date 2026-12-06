@@ -1,0 +1,49 @@
+{
+  "uses": "../quick-angle-clamp.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "nut_profile",
+      "name": "防转六角外形轮廓",
+      "intent": "内孔与螺杆同轴，省略采购螺纹牙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": 11.55,
+          "center": [
+            0,
+            0
+          ],
+          "rotate": 30
+        },
+        {
+          "type": "circle",
+          "d": 6.05,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "nut",
+      "name": "防转六角外形",
+      "intent": "内孔与螺杆同轴，省略采购螺纹牙。",
+      "op": "extrude",
+      "sketch": "nut_profile",
+      "distance": 5
+    }
+  ],
+  "checks": [],
+  "appearance": {
+    "color": "#e7d9bb",
+    "finish": "matte"
+  }
+}

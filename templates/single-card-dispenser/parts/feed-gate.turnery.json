@@ -1,0 +1,88 @@
+{
+  "uses": "../single-card-dispenser.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "gate_profile",
+      "name": "两端带腿的出口梁轮廓",
+      "intent": "出口的上缘高度由卡厚决定，下一张卡抵在紫色梁后的竖面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-card_w/2-fit-4",
+              14
+            ],
+            [
+              "-card_w/2-fit-4",
+              17
+            ],
+            [
+              "card_w/2+fit+4",
+              17
+            ],
+            [
+              "card_w/2+fit+4",
+              14
+            ],
+            [
+              "card_w/2+fit",
+              14
+            ],
+            [
+              "card_w/2+fit",
+              "card_t+gap"
+            ],
+            [
+              "-card_w/2-fit",
+              "card_t+gap"
+            ],
+            [
+              "-card_w/2-fit",
+              14
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "name": "两端带腿的出口梁",
+      "intent": "出口的上缘高度由卡厚决定，下一张卡抵在紫色梁后的竖面。",
+      "op": "extrude",
+      "sketch": "gate_profile",
+      "distance": 6
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Y",
+      "area": 600
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Y",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#247c9f",
+    "finish": "matte"
+  }
+}

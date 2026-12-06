@@ -1,0 +1,142 @@
+{
+  "uses": "low-water-flag.params.json",
+  "params": {
+    "water_level": 20,
+    "swing": "atan((target-water_level)/sqrt(span^2-(target-water_level)^2))"
+  },
+  "paramNotes": {
+    "water_level": "示意水线高度，建议 20–44 mm。",
+    "swing": "摆臂跟随水面的几何解，按零件坐标计算。"
+  },
+  "features": [
+    {
+      "id": "saddle",
+      "name": "双耳支架",
+      "intent": "压在示意容器边缘上，用翼片限制轴向移动。",
+      "op": "component",
+      "file": "parts/saddle.turnery.json",
+      "at": [
+        0,
+        0,
+        "target+20"
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "arm",
+      "name": "浮旗摆臂",
+      "intent": "浮子下降时对端补水旗上升。",
+      "op": "component",
+      "file": "parts/arm.turnery.json",
+      "at": [
+        0,
+        -23.7,
+        "target+20"
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        },
+        {
+          "axis": "Y",
+          "angle": "-swing"
+        }
+      ]
+    },
+    {
+      "id": "rod_reference",
+      "name": "摆轴光杆",
+      "intent": "以实测 3 mm 圆杆表示摆轴。",
+      "op": "component",
+      "file": "parts/rod-reference.turnery.json",
+      "at": [
+        0,
+        -23.85,
+        "target+20"
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ]
+    },
+    {
+      "id": "flag",
+      "name": "补水信号旗",
+      "intent": "三角旗的安装孔与短臂同轴；固定后可跟随摆臂。",
+      "op": "component",
+      "file": "parts/flag.turnery.json",
+      "at": [
+        "20*cos(swing)+4*sin(swing)",
+        -23.75,
+        "target+20+20*sin(swing)-4*cos(swing)"
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Y",
+          "angle": "-swing"
+        }
+      ]
+    },
+    {
+      "id": "float_reference",
+      "name": "闭孔浮体包络",
+      "intent": "表示可更换闭孔浮子，体积为示例值。",
+      "op": "component",
+      "file": "parts/float-reference.turnery.json",
+      "at": [
+        "-span*cos(swing)",
+        -21.95,
+        "water_level-7"
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_saddle",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "双耳支架"
+    },
+    {
+      "id": "clear_arm",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "浮旗摆臂"
+    },
+    {
+      "id": "clear_rod_reference",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "摆轴光杆"
+    },
+    {
+      "id": "clear_flag",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "补水信号旗"
+    },
+    {
+      "id": "clear_float_reference",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "闭孔浮体包络"
+    }
+  ]
+}

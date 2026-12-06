@@ -1,0 +1,100 @@
+{
+  "uses": "../quick-release-sensor-mount.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "head_profile",
+      "name": "快提柄轮廓",
+      "intent": "指腹可从两侧同时捏住。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 10,
+          "h": 8,
+          "center": [
+            0,
+            0
+          ],
+          "r": 2.5
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "name": "快提柄",
+      "intent": "指腹可从两侧同时捏住。",
+      "op": "extrude",
+      "sketch": "head_profile",
+      "distance": 4
+    },
+    {
+      "id": "shaft_profile",
+      "name": "共轴插销轮廓",
+      "intent": "离底孔有少许退刀深度。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -11.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shaft",
+      "name": "共轴插销",
+      "intent": "离底孔有少许退刀深度。",
+      "op": "extrude",
+      "sketch": "shaft_profile",
+      "distance": 11.2,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        10,
+        8,
+        15.2
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#e5b04c",
+    "finish": "matte"
+  }
+}

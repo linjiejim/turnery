@@ -1,0 +1,38 @@
+{
+  "uses": "../low-water-flag.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "rod_profile",
+      "name": "光杆包络轮廓",
+      "intent": "直径用于核对两个轴孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rod",
+      "name": "光杆包络",
+      "intent": "直径用于核对两个轴孔。",
+      "op": "extrude",
+      "sketch": "rod_profile",
+      "distance": 16
+    }
+  ],
+  "checks": [],
+  "appearance": {
+    "color": "#8d99a8",
+    "finish": "matte"
+  }
+}

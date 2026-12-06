@@ -1,0 +1,106 @@
+{
+  "uses": "../low-water-flag.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "lever_profile",
+      "name": "长短臂轮廓",
+      "intent": "长臂末端挂浮子，短臂载旗；中孔套在可拔轴上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-span-4",
+              -4
+            ],
+            [
+              12,
+              -4
+            ],
+            [
+              25,
+              0
+            ],
+            [
+              25,
+              9.5
+            ],
+            [
+              12,
+              5
+            ],
+            [
+              "-span-4",
+              4
+            ]
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "3+2*fit",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            "-span",
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 3.6,
+          "center": [
+            20,
+            4
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "lever",
+      "name": "长短臂",
+      "intent": "长臂末端挂浮子，短臂载旗；中孔套在可拔轴上。",
+      "op": "extrude",
+      "sketch": "lever_profile",
+      "distance": 3.5
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#198f85",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,508 @@
+{
+  "uses": "mechanical-iris.params.json",
+  "params": {
+    "turn": 15
+  },
+  "paramNotes": {
+    "turn": "驱动环转角 0–24°，0 最小孔，24° 最大孔。"
+  },
+  "features": [
+    {
+      "id": "base",
+      "name": "四向底盘",
+      "intent": "中央窗口留出视线；导向层和环座均可从底盘拆除。",
+      "op": "component",
+      "file": "parts/base.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "guide_1",
+      "name": "1 号直导座",
+      "intent": "从两侧定位叶柄，一体导轨的宽度由间隙控制。",
+      "op": "component",
+      "file": "parts/leaf-guide.turnery.json",
+      "at": [
+        0,
+        0,
+        3.0
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "leaf_1",
+      "name": "1 号光圈叶",
+      "intent": "尖前缘控制孔口，细柄在直轨内运行，圆孔接环槽销。",
+      "op": "component",
+      "file": "parts/leaf.turnery.json",
+      "at": [
+        "(40+throw*turn/24)*cos(0)",
+        "(40+throw*turn/24)*sin(0)",
+        5.2
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "pin_1",
+      "name": "1 号光圈销",
+      "intent": "对应叶片高度取不同杆长，顶端均缝入环槽。",
+      "op": "component",
+      "file": "parts/pin-1.turnery.json",
+      "at": [
+        "(40+throw*turn/24)*cos(0)",
+        "(40+throw*turn/24)*sin(0)",
+        5.25
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "post_1",
+      "name": "1 号环座支柱",
+      "intent": "内侧台肩承担环的轴向重量，外缘小台阶限制偏心。",
+      "op": "component",
+      "file": "parts/ring-post.turnery.json",
+      "at": [
+        0,
+        0,
+        3
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 45
+        }
+      ]
+    },
+    {
+      "id": "shim_1",
+      "name": "1 层导轨垫柱",
+      "intent": "导轨高度错开，让叶片能重叠但不穿插。",
+      "op": "component",
+      "file": "parts/shim-1.turnery.json",
+      "at": [
+        0,
+        0,
+        3
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "guide_2",
+      "name": "2 号直导座",
+      "intent": "从两侧定位叶柄，一体导轨的宽度由间隙控制。",
+      "op": "component",
+      "file": "parts/leaf-guide.turnery.json",
+      "at": [
+        0,
+        0,
+        5.3
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "leaf_2",
+      "name": "2 号光圈叶",
+      "intent": "尖前缘控制孔口，细柄在直轨内运行，圆孔接环槽销。",
+      "op": "component",
+      "file": "parts/leaf.turnery.json",
+      "at": [
+        "(40+throw*turn/24)*cos(90)",
+        "(40+throw*turn/24)*sin(90)",
+        7.5
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "pin_2",
+      "name": "2 号光圈销",
+      "intent": "对应叶片高度取不同杆长，顶端均缝入环槽。",
+      "op": "component",
+      "file": "parts/pin-2.turnery.json",
+      "at": [
+        "(40+throw*turn/24)*cos(90)",
+        "(40+throw*turn/24)*sin(90)",
+        7.55
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "post_2",
+      "name": "2 号环座支柱",
+      "intent": "内侧台肩承担环的轴向重量，外缘小台阶限制偏心。",
+      "op": "component",
+      "file": "parts/ring-post.turnery.json",
+      "at": [
+        0,
+        0,
+        3
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 135
+        }
+      ]
+    },
+    {
+      "id": "shim_2",
+      "name": "2 层导轨垫柱",
+      "intent": "导轨高度错开，让叶片能重叠但不穿插。",
+      "op": "component",
+      "file": "parts/shim-2.turnery.json",
+      "at": [
+        0,
+        0,
+        3
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "guide_3",
+      "name": "3 号直导座",
+      "intent": "从两侧定位叶柄，一体导轨的宽度由间隙控制。",
+      "op": "component",
+      "file": "parts/leaf-guide.turnery.json",
+      "at": [
+        0,
+        0,
+        7.6
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "leaf_3",
+      "name": "3 号光圈叶",
+      "intent": "尖前缘控制孔口，细柄在直轨内运行，圆孔接环槽销。",
+      "op": "component",
+      "file": "parts/leaf.turnery.json",
+      "at": [
+        "(40+throw*turn/24)*cos(180)",
+        "(40+throw*turn/24)*sin(180)",
+        9.8
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "pin_3",
+      "name": "3 号光圈销",
+      "intent": "对应叶片高度取不同杆长，顶端均缝入环槽。",
+      "op": "component",
+      "file": "parts/pin-3.turnery.json",
+      "at": [
+        "(40+throw*turn/24)*cos(180)",
+        "(40+throw*turn/24)*sin(180)",
+        9.850000000000001
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "post_3",
+      "name": "3 号环座支柱",
+      "intent": "内侧台肩承担环的轴向重量，外缘小台阶限制偏心。",
+      "op": "component",
+      "file": "parts/ring-post.turnery.json",
+      "at": [
+        0,
+        0,
+        3
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 225
+        }
+      ]
+    },
+    {
+      "id": "shim_3",
+      "name": "3 层导轨垫柱",
+      "intent": "导轨高度错开，让叶片能重叠但不穿插。",
+      "op": "component",
+      "file": "parts/shim-3.turnery.json",
+      "at": [
+        0,
+        0,
+        3
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 270
+        }
+      ]
+    },
+    {
+      "id": "guide_4",
+      "name": "4 号直导座",
+      "intent": "从两侧定位叶柄，一体导轨的宽度由间隙控制。",
+      "op": "component",
+      "file": "parts/leaf-guide.turnery.json",
+      "at": [
+        0,
+        0,
+        9.899999999999999
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 270
+        }
+      ]
+    },
+    {
+      "id": "leaf_4",
+      "name": "4 号光圈叶",
+      "intent": "尖前缘控制孔口，细柄在直轨内运行，圆孔接环槽销。",
+      "op": "component",
+      "file": "parts/leaf.turnery.json",
+      "at": [
+        "(40+throw*turn/24)*cos(270)",
+        "(40+throw*turn/24)*sin(270)",
+        12.1
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 270
+        }
+      ]
+    },
+    {
+      "id": "pin_4",
+      "name": "4 号光圈销",
+      "intent": "对应叶片高度取不同杆长，顶端均缝入环槽。",
+      "op": "component",
+      "file": "parts/pin-4.turnery.json",
+      "at": [
+        "(40+throw*turn/24)*cos(270)",
+        "(40+throw*turn/24)*sin(270)",
+        12.15
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "post_4",
+      "name": "4 号环座支柱",
+      "intent": "内侧台肩承担环的轴向重量，外缘小台阶限制偏心。",
+      "op": "component",
+      "file": "parts/ring-post.turnery.json",
+      "at": [
+        0,
+        0,
+        3
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 315
+        }
+      ]
+    },
+    {
+      "id": "drive_ring",
+      "name": "四槽驱动环",
+      "intent": "每条螺旋槽把同一转角转换为相同的径向位移。",
+      "op": "component",
+      "file": "parts/drive-ring.turnery.json",
+      "at": [
+        0,
+        0,
+        19
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "turn"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_base",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "四向底盘"
+    },
+    {
+      "id": "clear_guide_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号直导座"
+    },
+    {
+      "id": "clear_leaf_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号光圈叶"
+    },
+    {
+      "id": "clear_pin_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号光圈销"
+    },
+    {
+      "id": "clear_post_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号环座支柱"
+    },
+    {
+      "id": "clear_shim_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 层导轨垫柱"
+    },
+    {
+      "id": "clear_guide_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号直导座"
+    },
+    {
+      "id": "clear_leaf_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号光圈叶"
+    },
+    {
+      "id": "clear_pin_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号光圈销"
+    },
+    {
+      "id": "clear_post_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号环座支柱"
+    },
+    {
+      "id": "clear_shim_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 层导轨垫柱"
+    },
+    {
+      "id": "clear_guide_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "3 号直导座"
+    },
+    {
+      "id": "clear_leaf_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "3 号光圈叶"
+    },
+    {
+      "id": "clear_pin_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "3 号光圈销"
+    },
+    {
+      "id": "clear_post_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "3 号环座支柱"
+    },
+    {
+      "id": "clear_shim_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "3 层导轨垫柱"
+    },
+    {
+      "id": "clear_guide_4",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "4 号直导座"
+    },
+    {
+      "id": "clear_leaf_4",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "4 号光圈叶"
+    },
+    {
+      "id": "clear_pin_4",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "4 号光圈销"
+    },
+    {
+      "id": "clear_post_4",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "4 号环座支柱"
+    },
+    {
+      "id": "clear_drive_ring",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "四槽驱动环"
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "uses": "single-card-dispenser.params.json",
+  "params": {
+    "stroke": 0
+  },
+  "paramNotes": {
+    "stroke": "推片位移，0 待装卡，24 mm 伸出取卡。"
+  },
+  "features": [
+    {
+      "id": "magazine",
+      "name": "侧壁卡仓",
+      "intent": "对称侧壁托住出口桥，中央浅槽让滑板与卡底齐平。",
+      "op": "component",
+      "file": "parts/magazine.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "feed_gate",
+      "name": "可拆厚度闸口",
+      "intent": "出口梁的下缘位于单卡厚度加间隙；两端脚压在卡仓顶面。",
+      "op": "component",
+      "file": "parts/feed-gate.turnery.json",
+      "at": [
+        0,
+        -32,
+        5
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "thumb_slider",
+      "name": "拇指推片",
+      "intent": "藏在底片下方的导向片只用后侧凸唇推动最下一张卡。",
+      "op": "component",
+      "file": "parts/thumb-slider.turnery.json",
+      "at": [
+        0,
+        "-stroke",
+        3
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "bottom_card",
+      "name": "送出的底卡",
+      "intent": "用一张有圆角的实测硬卡表示实际卡片，不作为打印件。",
+      "op": "component",
+      "file": "parts/card-reference.turnery.json",
+      "at": [
+        0,
+        "-stroke",
+        5
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "retained_card",
+      "name": "闸口保留的卡",
+      "intent": "用一张有圆角的实测硬卡表示实际卡片，不作为打印件。",
+      "op": "component",
+      "file": "parts/card-reference.turnery.json",
+      "at": [
+        0,
+        0,
+        "5+card_t"
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "bridge-seated",
+      "said": "闸口脚落在卡仓顶面",
+      "kind": "gap",
+      "a": {
+        "part": "侧壁卡仓"
+      },
+      "b": {
+        "part": "可拆厚度闸口"
+      },
+      "max": 0
+    },
+    {
+      "id": "clear_magazine",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "侧壁卡仓"
+    },
+    {
+      "id": "clear_feed_gate",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "可拆厚度闸口"
+    },
+    {
+      "id": "clear_thumb_slider",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "拇指推片"
+    },
+    {
+      "id": "clear_bottom_card",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "送出的底卡"
+    },
+    {
+      "id": "clear_retained_card",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "闸口保留的卡"
+    }
+  ]
+}

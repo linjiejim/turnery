@@ -1,0 +1,98 @@
+{
+  "uses": "../quick-angle-clamp.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "pad_profile",
+      "name": "压垫端面轮廓",
+      "intent": "厚圆盘有较大接触面；保留盲孔外壁。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 13,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pad",
+      "name": "压垫端面",
+      "intent": "厚圆盘有较大接触面；保留盲孔外壁。",
+      "op": "extrude",
+      "sketch": "pad_profile",
+      "distance": 5
+    },
+    {
+      "id": "socket_profile",
+      "name": "螺钉端孔轮廓",
+      "intent": "盲孔与 M6 杆头留单边间隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 6.6,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socket",
+      "name": "螺钉端孔",
+      "intent": "盲孔与 M6 杆头留单边间隙。",
+      "op": "extrude",
+      "sketch": "socket_profile",
+      "distance": 3,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        13,
+        13,
+        5
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#198f85",
+    "finish": "matte"
+  }
+}

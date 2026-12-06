@@ -1,0 +1,100 @@
+{
+  "uses": "../quick-angle-clamp.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "head_profile",
+      "name": "防滑提手轮廓",
+      "intent": "宽头兼做轴向定位肩。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 10,
+          "d": 9,
+          "center": [
+            0,
+            0
+          ],
+          "rotate": 0
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "name": "防滑提手",
+      "intent": "宽头兼做轴向定位肩。",
+      "op": "extrude",
+      "sketch": "head_profile",
+      "distance": 4
+    },
+    {
+      "id": "shaft_profile",
+      "name": "粗定位轴轮廓",
+      "intent": "轴长涵盖滑车底脚和底轨座孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -9
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shaft",
+      "name": "粗定位轴",
+      "intent": "轴长涵盖滑车底脚和底轨座孔。",
+      "op": "extrude",
+      "sketch": "shaft_profile",
+      "distance": 9,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        8.56,
+        9,
+        13
+      ],
+      "tol": 0.07
+    }
+  ],
+  "appearance": {
+    "color": "#ed8546",
+    "finish": "matte"
+  }
+}

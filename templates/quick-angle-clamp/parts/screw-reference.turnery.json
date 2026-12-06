@@ -1,0 +1,69 @@
+{
+  "uses": "../quick-angle-clamp.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "screw_profile",
+      "name": "实测杆头轮廓",
+      "intent": "保留螺杆和六角头的装配包络。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -35
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 6,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "screw",
+      "name": "实测杆头",
+      "intent": "保留螺杆和六角头的装配包络。",
+      "op": "extrude",
+      "sketch": "screw_profile",
+      "distance": 35
+    },
+    {
+      "id": "head_profile",
+      "name": "六角工具端轮廓",
+      "intent": "位于滑车后方，留出工具操作空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": 11.5,
+          "center": [
+            0,
+            0
+          ],
+          "rotate": 0
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "name": "六角工具端",
+      "intent": "位于滑车后方，留出工具操作空间。",
+      "op": "extrude",
+      "sketch": "head_profile",
+      "distance": 4,
+      "mode": "add"
+    }
+  ],
+  "checks": [],
+  "appearance": {
+    "color": "#8d99a8",
+    "finish": "matte"
+  }
+}

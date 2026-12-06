@@ -1,0 +1,183 @@
+{
+  "uses": "bottle-seedling-station.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "tray",
+      "name": "育苗水盘",
+      "intent": "圆角水盘可单独提走清理；四周台阶托住盖板。",
+      "op": "component",
+      "file": "parts/tray.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "deck",
+      "name": "双口盖板",
+      "intent": "瓶口和篮口分在盘的两端；盘外缘凸缘留作提手。",
+      "op": "component",
+      "file": "parts/deck.turnery.json",
+      "at": [
+        0,
+        0,
+        42
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "collar",
+      "name": "可换瓶口圈",
+      "intent": "瓶颈穿过内孔，凸缘落在顶面，底侧定位段嵌入承板。",
+      "op": "component",
+      "file": "parts/collar.turnery.json",
+      "at": [
+        -29,
+        0,
+        46
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "bottle_reference",
+      "name": "瓶颈实测包络",
+      "intent": "可见轮廓只代表瓶颈、支承凸缘和瓶肩示例。",
+      "op": "component",
+      "file": "parts/bottle-reference.turnery.json",
+      "at": [
+        -29,
+        0,
+        35
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "basket",
+      "name": "根槽育苗篮",
+      "intent": "带孔篮底和不等高根槽让根接近水盘；凸缘向上取放。",
+      "op": "component",
+      "file": "parts/basket.turnery.json",
+      "at": [
+        29,
+        0,
+        "46-depth"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shade",
+      "name": "提片遮光盖",
+      "intent": "盖片挡住篮口多余开口，中央留幼苗茎孔。",
+      "op": "component",
+      "file": "parts/shade.turnery.json",
+      "at": [
+        29,
+        0,
+        49
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "deck-on-tray",
+      "said": "落座的支承面贴合",
+      "kind": "gap",
+      "a": {
+        "part": "育苗水盘"
+      },
+      "b": {
+        "part": "双口盖板"
+      },
+      "max": 0
+    },
+    {
+      "id": "collar-on-deck",
+      "said": "落座的支承面贴合",
+      "kind": "gap",
+      "a": {
+        "part": "双口盖板"
+      },
+      "b": {
+        "part": "可换瓶口圈"
+      },
+      "max": 0
+    },
+    {
+      "id": "bottle-on-collar",
+      "said": "落座的支承面贴合",
+      "kind": "gap",
+      "a": {
+        "part": "可换瓶口圈"
+      },
+      "b": {
+        "part": "瓶颈实测包络"
+      },
+      "max": 0
+    },
+    {
+      "id": "basket-on-deck",
+      "said": "落座的支承面贴合",
+      "kind": "gap",
+      "a": {
+        "part": "双口盖板"
+      },
+      "b": {
+        "part": "根槽育苗篮"
+      },
+      "max": 0
+    },
+    {
+      "id": "shade-on-basket",
+      "said": "落座的支承面贴合",
+      "kind": "gap",
+      "a": {
+        "part": "根槽育苗篮"
+      },
+      "b": {
+        "part": "提片遮光盖"
+      },
+      "max": 0
+    },
+    {
+      "id": "clear_tray",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "育苗水盘"
+    },
+    {
+      "id": "clear_deck",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "双口盖板"
+    },
+    {
+      "id": "clear_collar",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "可换瓶口圈"
+    },
+    {
+      "id": "clear_bottle_reference",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "瓶颈实测包络"
+    },
+    {
+      "id": "clear_basket",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "根槽育苗篮"
+    },
+    {
+      "id": "clear_shade",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "提片遮光盖"
+    }
+  ]
+}

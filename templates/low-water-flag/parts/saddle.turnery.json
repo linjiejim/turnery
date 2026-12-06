@@ -1,0 +1,153 @@
+{
+  "uses": "../low-water-flag.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "feet_profile",
+      "name": "桌边鞍座轮廓",
+      "intent": "前后两夹腿分开跨过容器边。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 18,
+          "h": 32,
+          "center": [
+            0,
+            0
+          ],
+          "r": 1.4
+        }
+      ]
+    },
+    {
+      "id": "feet",
+      "name": "桌边鞍座",
+      "intent": "前后两夹腿分开跨过容器边。",
+      "op": "extrude",
+      "sketch": "feet_profile",
+      "distance": 4
+    },
+    {
+      "id": "jaw_profile",
+      "name": "双夹腿轮廓",
+      "intent": "两脚间留 4 mm 容器边隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 7,
+          "h": 32,
+          "center": [
+            -5.5,
+            0
+          ],
+          "r": 1.3
+        },
+        {
+          "type": "rect",
+          "w": 7,
+          "h": 32,
+          "center": [
+            5.5,
+            0
+          ],
+          "r": 1.3
+        }
+      ]
+    },
+    {
+      "id": "jaw",
+      "name": "双夹腿",
+      "intent": "两脚间留 4 mm 容器边隙。",
+      "op": "extrude",
+      "sketch": "jaw_profile",
+      "distance": 6,
+      "mode": "add"
+    },
+    {
+      "id": "post_profile",
+      "name": "摆轴立柱轮廓",
+      "intent": "立柱中孔定位摆臂轴，肋位远离浮子侧。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 10
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 8,
+          "h": 15,
+          "center": [
+            0,
+            0
+          ],
+          "r": 1
+        },
+        {
+          "type": "circle",
+          "d": "3+2*fit",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "post",
+      "name": "摆轴立柱",
+      "intent": "立柱中孔定位摆臂轴，肋位远离浮子侧。",
+      "op": "extrude",
+      "sketch": "post_profile",
+      "distance": 10,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 310
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        18,
+        32,
+        20
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "uses": "../quick-angle-clamp.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "shoe_profile",
+      "name": "滑车底脚轮廓",
+      "intent": "脚宽相对导轨按单边间隙缩小。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 21,
+          "h": "26-2*fit",
+          "center": [
+            0,
+            0
+          ],
+          "r": 2
+        },
+        {
+          "type": "circle",
+          "d": "4+2*fit",
+          "center": [
+            0,
+            -8
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "shoe",
+      "name": "滑车底脚",
+      "intent": "脚宽相对导轨按单边间隙缩小。",
+      "op": "extrude",
+      "sketch": "shoe_profile",
+      "distance": 5
+    },
+    {
+      "id": "tall_profile",
+      "name": "螺母承力座轮廓",
+      "intent": "座安在滑片上，留出同轴过杆孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 16,
+          "h": 16,
+          "center": [
+            0,
+            5
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "tall",
+      "name": "螺母承力座",
+      "intent": "座安在滑片上，留出同轴过杆孔。",
+      "op": "extrude",
+      "sketch": "tall_profile",
+      "distance": 15,
+      "mode": "add"
+    },
+    {
+      "id": "shaft_clearance_profile",
+      "name": "M6 过杆孔轮廓",
+      "intent": "留空给 M6 螺杆，螺纹由可换螺母承担。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 6.65,
+          "center": [
+            5,
+            12.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shaft_clearance",
+      "name": "M6 过杆孔",
+      "intent": "留空给 M6 螺杆，螺纹由可换螺母承担。",
+      "op": "extrude",
+      "sketch": "shaft_clearance_profile",
+      "distance": 16,
+      "mode": "cut"
+    },
+    {
+      "id": "nut_seat_profile",
+      "name": "六角螺母槽轮廓",
+      "intent": "沿 X 的开口装入 M6 六角螺母；槽侧面限制旋转。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -8
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": 12.1,
+          "center": [
+            5,
+            12.5
+          ],
+          "rotate": 30
+        }
+      ]
+    },
+    {
+      "id": "nut_seat",
+      "name": "六角螺母槽",
+      "intent": "沿 X 的开口装入 M6 六角螺母；槽侧面限制旋转。",
+      "op": "extrude",
+      "sketch": "nut_seat_profile",
+      "distance": 5.3,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 650
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#247c9f",
+    "finish": "matte"
+  }
+}

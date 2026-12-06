@@ -1,0 +1,177 @@
+{
+  "uses": "mechanical-firefly.params.json",
+  "params": {
+    "spread": 18
+  },
+  "paramNotes": {
+    "spread": "翼转角，8° 展开，28° 展开。"
+  },
+  "features": [
+    {
+      "id": "body",
+      "name": "萤火虫机身",
+      "intent": "腹部托住横滑块，头部一体双导轨约束尾部。",
+      "op": "component",
+      "file": "parts/body.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "tail",
+      "name": "尾灯滑块",
+      "intent": "横槽释放驱动销的左右分量，只把尾部推力传给双翼。",
+      "op": "component",
+      "file": "parts/tail.turnery.json",
+      "at": [
+        0,
+        "10-arm*sin(spread)",
+        4.12
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "left_wing",
+      "name": "左翼",
+      "intent": "翼根两孔分别用于固定转轴和活动驱动销；翼梢按 wing_span 伸长。",
+      "op": "component",
+      "file": "parts/left-wing.turnery.json",
+      "at": [
+        "-1*pivot_x",
+        10,
+        8.15
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*spread"
+        }
+      ]
+    },
+    {
+      "id": "left_wing_pivot",
+      "name": "左固定轴",
+      "intent": "以实测圆杆代表可拔轴，圆柱的装配间隙可在 CAD 中核对。",
+      "op": "component",
+      "file": "parts/axle-reference.turnery.json",
+      "at": [
+        "-1*pivot_x",
+        10,
+        3.8
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "left_wing_drive",
+      "name": "左驱动销",
+      "intent": "以实测圆杆代表可拔轴，圆柱的装配间隙可在 CAD 中核对。",
+      "op": "component",
+      "file": "parts/axle-reference.turnery.json",
+      "at": [
+        "-1*(pivot_x-arm*cos(spread))",
+        "10-arm*sin(spread)",
+        4.05
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "right_wing",
+      "name": "右翼",
+      "intent": "翼根两孔分别用于固定转轴和活动驱动销；翼梢按 wing_span 伸长。",
+      "op": "component",
+      "file": "parts/right-wing.turnery.json",
+      "at": [
+        "1*pivot_x",
+        10,
+        8.15
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*spread"
+        }
+      ]
+    },
+    {
+      "id": "right_wing_pivot",
+      "name": "右固定轴",
+      "intent": "以实测圆杆代表可拔轴，圆柱的装配间隙可在 CAD 中核对。",
+      "op": "component",
+      "file": "parts/axle-reference.turnery.json",
+      "at": [
+        "1*pivot_x",
+        10,
+        3.8
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "right_wing_drive",
+      "name": "右驱动销",
+      "intent": "以实测圆杆代表可拔轴，圆柱的装配间隙可在 CAD 中核对。",
+      "op": "component",
+      "file": "parts/axle-reference.turnery.json",
+      "at": [
+        "1*(pivot_x-arm*cos(spread))",
+        "10-arm*sin(spread)",
+        4.05
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_body",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "萤火虫机身"
+    },
+    {
+      "id": "clear_tail",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "尾灯滑块"
+    },
+    {
+      "id": "clear_left_wing",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "左翼"
+    },
+    {
+      "id": "clear_left_wing_pivot",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "左固定轴"
+    },
+    {
+      "id": "clear_left_wing_drive",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "左驱动销"
+    },
+    {
+      "id": "clear_right_wing",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "右翼"
+    },
+    {
+      "id": "clear_right_wing_pivot",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "右固定轴"
+    },
+    {
+      "id": "clear_right_wing_drive",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "右驱动销"
+    }
+  ]
+}

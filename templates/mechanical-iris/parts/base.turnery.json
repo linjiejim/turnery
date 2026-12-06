@@ -1,0 +1,185 @@
+{
+  "uses": "../mechanical-iris.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "frame_profile",
+      "name": "方圆组合底盘轮廓",
+      "intent": "大开口给光圈留足通光区域。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 139,
+          "h": 139,
+          "center": [
+            0,
+            0
+          ],
+          "r": 17
+        },
+        {
+          "type": "circle",
+          "d": 59,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "frame",
+      "name": "方圆组合底盘",
+      "intent": "大开口给光圈留足通光区域。",
+      "op": "extrude",
+      "sketch": "frame_profile",
+      "distance": 3
+    },
+    {
+      "id": "locations_profile",
+      "name": "导向组件定位孔轮廓",
+      "intent": "四组等角孔定位相同零件，肩部高度由垫柱区分。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            61.0,
+            -9.2
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            61.0,
+            9.2
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            9.200000000000003,
+            61.0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            -9.199999999999996,
+            61.0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            -61.0,
+            9.200000000000006
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            -61.0,
+            -9.199999999999992
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            -9.20000000000001,
+            -61.0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            9.199999999999989,
+            -61.0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            43.1335136523794,
+            43.13351365237939
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            -43.13351365237939,
+            43.1335136523794
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            -43.133513652379406,
+            -43.13351365237939
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            43.133513652379385,
+            -43.133513652379406
+          ]
+        }
+      ]
+    },
+    {
+      "id": "locations",
+      "name": "导向组件定位孔",
+      "intent": "四组等角孔定位相同零件，肩部高度由垫柱区分。",
+      "op": "extrude",
+      "sketch": "locations_profile",
+      "distance": 3,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}

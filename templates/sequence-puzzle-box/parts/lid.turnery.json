@@ -1,0 +1,183 @@
+{
+  "uses": "../sequence-puzzle-box.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "panel_profile",
+      "name": "圆角盖片轮廓",
+      "intent": "板前侧连到锁鞋；中部盖住小件凹槽。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              13,
+              8
+            ],
+            [
+              40,
+              8
+            ],
+            [
+              40,
+              -27
+            ],
+            [
+              51,
+              -27
+            ],
+            [
+              52,
+              -21
+            ],
+            [
+              53,
+              25
+            ],
+            [
+              48,
+              30
+            ],
+            [
+              18,
+              30
+            ],
+            [
+              13,
+              25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "panel",
+      "name": "圆角盖片",
+      "intent": "板前侧连到锁鞋；中部盖住小件凹槽。",
+      "op": "extrude",
+      "sketch": "panel_profile",
+      "distance": 3.3
+    },
+    {
+      "id": "hook_leg_profile",
+      "name": "盖片锁脚轮廓",
+      "intent": "长脚占据门闩右侧空隙，连接低处锁鞋。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -7
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 6,
+          "h": 7,
+          "center": [
+            46,
+            -22
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hook_leg",
+      "name": "盖片锁脚",
+      "intent": "长脚占据门闩右侧空隙，连接低处锁鞋。",
+      "op": "extrude",
+      "sketch": "hook_leg_profile",
+      "distance": 7,
+      "mode": "add"
+    },
+    {
+      "id": "hook_toe_profile",
+      "name": "盖片限位鞋轮廓",
+      "intent": "薄鞋穿到门闩肩的下方，门闩撤回才能上抬。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -7
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 10,
+          "h": 5,
+          "center": [
+            43,
+            -22
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hook_toe",
+      "name": "盖片限位鞋",
+      "intent": "薄鞋穿到门闩肩的下方，门闩撤回才能上抬。",
+      "op": "extrude",
+      "sketch": "hook_toe_profile",
+      "distance": 1,
+      "mode": "add"
+    },
+    {
+      "id": "stripe_profile",
+      "name": "可换盖面纹样轮廓",
+      "intent": "pattern 改变横纹位置，锁鞋形状保持一致。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.3
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 23,
+          "width": 2,
+          "center": [
+            32,
+            "19+3*pattern"
+          ],
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "stripe",
+      "name": "可换盖面纹样",
+      "intent": "pattern 改变横纹位置，锁鞋形状保持一致。",
+      "op": "extrude",
+      "sketch": "stripe_profile",
+      "distance": 1,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Y",
+      "area": 145
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Y",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#76b9ce",
+    "finish": "matte"
+  }
+}

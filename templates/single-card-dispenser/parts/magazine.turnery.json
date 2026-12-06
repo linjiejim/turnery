@@ -1,0 +1,184 @@
+{
+  "uses": "../single-card-dispenser.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "case_profile",
+      "name": "圆角卡仓底轮廓",
+      "intent": "底部保留 3 mm 裙边与左右滑轨承面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "card_w+10",
+          "h": 76,
+          "center": [
+            0,
+            0
+          ],
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "case",
+      "name": "圆角卡仓底",
+      "intent": "底部保留 3 mm 裙边与左右滑轨承面。",
+      "op": "extrude",
+      "sketch": "case_profile",
+      "distance": 5
+    },
+    {
+      "id": "slider_slot_profile",
+      "name": "推片导向槽轮廓",
+      "intent": "整条槽通到两端，抬起出口件后可抽出推片。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "21+2*fit",
+          "h": 86,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slider_slot",
+      "name": "推片导向槽",
+      "intent": "整条槽通到两端，抬起出口件后可抽出推片。",
+      "op": "extrude",
+      "sketch": "slider_slot_profile",
+      "distance": 2,
+      "mode": "cut"
+    },
+    {
+      "id": "side_guides_profile",
+      "name": "左右挡墙轮廓",
+      "intent": "两边合抱，前后留出进退空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 4,
+          "h": 68,
+          "center": [
+            "-1*(card_w/2+fit+2)",
+            0
+          ],
+          "r": 0.8
+        },
+        {
+          "type": "rect",
+          "w": 4,
+          "h": 68,
+          "center": [
+            "1*(card_w/2+fit+2)",
+            0
+          ],
+          "r": 0.8
+        }
+      ]
+    },
+    {
+      "id": "side_guides",
+      "name": "左右挡墙",
+      "intent": "两边合抱，前后留出进退空间。",
+      "op": "extrude",
+      "sketch": "side_guides_profile",
+      "distance": 14,
+      "mode": "add"
+    },
+    {
+      "id": "rear_stops_profile",
+      "name": "后部叠卡定位块轮廓",
+      "intent": "底卡后缘由推片定位，其余卡叠靠这对挡块定位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "5+card_t"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 9,
+          "h": 4,
+          "center": [
+            "-1*(card_w/2+fit-0.5)",
+            34
+          ],
+          "r": 0.8
+        },
+        {
+          "type": "rect",
+          "w": 9,
+          "h": 4,
+          "center": [
+            "1*(card_w/2+fit-0.5)",
+            34
+          ],
+          "r": 0.8
+        }
+      ]
+    },
+    {
+      "id": "rear_stops",
+      "name": "后部叠卡定位块",
+      "intent": "底卡后缘由推片定位，其余卡叠靠这对挡块定位。",
+      "op": "extrude",
+      "sketch": "rear_stops_profile",
+      "distance": "12-card_t",
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 90
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        57,
+        76,
+        19
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "uses": "crank-spirograph.params.json",
+  "params": {
+    "set": 0,
+    "orbit": 0
+  },
+  "paramNotes": {
+    "set": "0 使用 30 针内圈，1 使用 36 针内圈。先抬出轮再换圈。",
+    "orbit": "行星轮中心公转角。每套的闭合角可以在说明中找到。"
+  },
+  "features": [
+    {
+      "id": "base",
+      "name": "画纸底座",
+      "intent": "底面平坦，两枚同距凸台给可换内圈定位。",
+      "op": "component",
+      "file": "parts/base.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "ring_30",
+      "name": "30 针内圈",
+      "intent": "针尖与圆弧根连成一圈，两个定位耳和底座配合。",
+      "op": "component",
+      "file": "parts/ring-30.turnery.json",
+      "at": [
+        "120*(set)",
+        0,
+        3
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "planet_30",
+      "name": "30 针配套行星轮",
+      "intent": "齿根由圆针的运动包络求出，中心孔独立于偏心笔孔。",
+      "op": "component",
+      "file": "parts/planet-30.turnery.json",
+      "at": [
+        "120*(set)+19.35*cos(orbit)",
+        "19.35*sin(orbit)",
+        3.3
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1.5000000000000002*orbit"
+        }
+      ]
+    },
+    {
+      "id": "ring_36",
+      "name": "36 针内圈",
+      "intent": "针尖与圆弧根连成一圈，两个定位耳和底座配合。",
+      "op": "component",
+      "file": "parts/ring-36.turnery.json",
+      "at": [
+        "120*(1-set)",
+        0,
+        3
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "planet_36",
+      "name": "36 针配套行星轮",
+      "intent": "齿根由圆针的运动包络求出，中心孔独立于偏心笔孔。",
+      "op": "component",
+      "file": "parts/planet-36.turnery.json",
+      "at": [
+        "120*(1-set)+25.799999999999997*cos(orbit)",
+        "25.799999999999997*sin(orbit)",
+        3.3
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-2.0*orbit"
+        }
+      ]
+    },
+    {
+      "id": "crank",
+      "name": "空转手柄",
+      "intent": "立式手柄通过小轴让行星轮转动，手压轮靠在外圈。",
+      "op": "component",
+      "file": "parts/crank.turnery.json",
+      "at": [
+        "((1-set)*19.35+set*25.8)*cos(orbit)",
+        "((1-set)*19.35+set*25.8)*sin(orbit)",
+        7.3
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_base",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "画纸底座"
+    },
+    {
+      "id": "clear_ring_30",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "30 针内圈"
+    },
+    {
+      "id": "clear_planet_30",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "30 针配套行星轮"
+    },
+    {
+      "id": "clear_ring_36",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "36 针内圈"
+    },
+    {
+      "id": "clear_planet_36",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "36 针配套行星轮"
+    },
+    {
+      "id": "clear_crank",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "空转手柄"
+    }
+  ]
+}
