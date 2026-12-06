@@ -12,7 +12,10 @@ export type AgentTool = { name: string; description: string; inputSchema: Record
 /** The agent's tools: MCP tools/list and `turnery tools --json`. */
 export const agentTools = (): AgentTool[] => agentCommands().map((c) => ({ name: c.name, description: c.description, inputSchema: inputJsonSchema(c) }))
 
-/** Calls that only work with the Turnery window (export only for png, named or from the path; svg is drawn without it). */
+/**
+ * Calls that want the Turnery window (export only for png, named or from the path; svg is drawn without it).
+ * Without one, look and png are drawn by a headless browser (offscreen.ts); request_pick needs the person.
+ */
 export function needsWindow(name: string, input: unknown) {
   if (name === "look" || name === "request_pick") return true
   if (name !== "export") return false
@@ -33,10 +36,10 @@ export function agentLink(opts: { noApp: boolean; hidden: boolean; launch?: bool
   return new Link({ noApp: opts.noApp, hidden: opts.hidden, launch, fallback: true, session: opts.session, distDir: opts.distDir, log: opts.log })
 }
 
-/** One agent command through the link, with a note when it needs the window and there is none. */
+/** One agent command through the link, with a note when it needs the window, there is none, and it failed. */
 export async function callAgentTool(link: Link, name: string, input: unknown, ctx: Omit<Ctx, "session">): Promise<CommandResult> {
   const res = await link.call(name, input, ctx)
-  if (needsWindow(name, input) && (await link.kind) === "local") res.text += `\n${ta("（Turnery App 没有运行：现在是无窗口模式。）", "(The Turnery app isn't running: this is windowless mode.)")}`
+  if (!res.ok && needsWindow(name, input) && (await link.kind) === "local") res.text += `\n${ta("（Turnery App 没有运行：现在是无窗口模式。）", "(The Turnery app isn't running: this is windowless mode.)")}`
   return res
 }
 

@@ -4,8 +4,6 @@ import { Button, IconButton } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { notify } from "@/components/ui/toast"
 import { t } from "@/lib/i18n"
-import { renderShots, renderViews } from "@/studio/look"
-import { figurePicture } from "@/studio/figure"
 import { selectGroup, wholeNames, wholeOf } from "@/studio/part-selection"
 import { NO_PARTS_VIEW, type Hover, type PartsView } from "@/studio/scene"
 import { CodePanel, ParamsPanel } from "@/studio/ui/side-panels"
@@ -16,6 +14,7 @@ import { TreeOverlay } from "@/studio/ui/tree-overlay"
 import { AssemblyTimeline } from "@/studio/ui/assembly-timeline"
 import { useReselect } from "@/studio/use-reselect"
 import { turnery } from "./bridge"
+import { renderLook } from "./look-render"
 import type { DocState, PickRequest, ShowRequest, Snapshot } from "./core/protocol"
 import { useDesktopNotes, useDesktopStudio, useEngine, type Compose } from "./use-desktop"
 import { AssistantProvider } from "./use-assistant"
@@ -70,13 +69,7 @@ export function DesktopApp() {
   const [sheet, setSheet] = React.useState(false)
 
   // The agent's `look`: render the views it asked for, from the mesh the engine sent.
-  React.useEffect(
-    () =>
-      turnery.onLook(async (req) =>
-        req.figure ? [figurePicture(req.display, req.figure) ?? ""] : req.shots ? renderShots(req.display, req.shots, { highlight: req.highlight, pins: req.pins, section: req.section, hide: req.hide, size: req.size, plain: req.plain, explode: req.explode }) : renderViews(req.display, req.views, req.highlight, { pins: req.pins }),
-      ),
-    [],
-  )
+  React.useEffect(() => turnery.onLook(async (req) => renderLook(req)), [])
   // What 检查更新… found.
   React.useEffect(() => turnery.onNotice((n) => void (n.tone === "error" ? notify.error(n.text) : notify[n.tone](n.text))), [])
 

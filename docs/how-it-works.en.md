@@ -66,7 +66,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 - A folder is a project. Parts are `*.turnery.json`, assemblies are `*.turnery-asm.json`, shared parameters are `*.params.json`, and the notes you leave in the window are `*.notes.json`. To hand a model to someone, pack it as a `.turnery` package: the model and the files it uses, without the notes. A file that uses something only a newer version has says which version it needs, and an older one neither opens nor changes it ([`docs/dev/file-format.en.md`](dev/file-format.en.md)).
 - Edits can come from the agent, from you in the window, or from a text editor or git. All of them land in one history with undo. When you change something, the agent's next result starts with what you changed, so it does not put your edit back.
-- The same engine runs without a window: `turnery check part.turnery.json --no-app` works in CI.
+- The same engine runs without a window: `turnery check part.turnery.json --no-app` works in CI, and on machines with no desktop (servers, CI) `look` is drawn by the machine's Chrome or Chromium in the background.
 
 ## Design choices
 

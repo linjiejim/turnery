@@ -1,8 +1,9 @@
 // Drives `turnery mcp` with the official MCP client, the way a coding agent
 // does: list the tools, build a flange, check it, export it, read notes.
 //
-//   node scripts/smoke-mcp.mjs          headless (no window): every tool but look / request_pick
-//   node scripts/smoke-mcp.mjs --app    through the running Turnery app (started if needed), look included
+//   node scripts/smoke-mcp.mjs          no app, no window: look drawn by this machine's Chrome / Chromium
+//                                       when it has one (src/engine/offscreen.ts); request_pick refused
+//   node scripts/smoke-mcp.mjs --app    through the running Turnery app (started if needed), show included
 //
 // Leaves the part in a temporary folder and prints where.
 import assert from "node:assert/strict"
@@ -12,9 +13,12 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
+import { findBrowser } from "../src/engine/browser.ts"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const withApp = process.argv.includes("--app")
+/** Without the app, pictures need a browser here. */
+const draws = withApp || findBrowser({ env: process.env, platform: process.platform, home: os.homedir() }) !== null
 const work = await mkdtemp(path.join(os.tmpdir(), "turnery-smoke-"))
 
 const transport = new StdioClientTransport({
@@ -96,14 +100,19 @@ assert.match(after.text, /文件被直接修改：参数 n 6 → 8/)
 const notes = await call("get_notes")
 assert.match(notes.text, /没有未处理的备注/)
 
-if (withApp) {
+if (draws) {
   const look = await call("look", { views: ["iso", "top"] })
   assert.equal(look.images.length, 2, "look returns two pictures")
   for (const [i, img] of look.images.entries()) await writeFile(path.join(work, `look-${i}.png`), Buffer.from(img.data, "base64"))
-  await call("show", { feature: "bolts", label: "螺栓孔阵列" })
 } else {
   const look = await call("look")
-  assert.ok(look.isError, "look needs the window")
+  assert.ok(look.isError && /Chrome/.test(look.text), "without the app or a browser, look says what to install")
+}
+if (withApp) await call("show", { feature: "bolts", label: "螺栓孔阵列" })
+else {
+  const pick = await call("request_pick", { prompt: "点一下顶面" })
+  assert.ok(pick.isError, "nobody is there to pick: refused at once, not waited on")
+  assert.doesNotMatch(open.text, /窗口已切到/, "no window to say the part is shown in")
 }
 
 // An assembly: two part files sharing a parameter file, placed and checked together.
@@ -129,7 +138,7 @@ assert.ok(!(await call("export", { path: "out/pen-bom.md" })).isError)
 assert.match(await readFile(path.join(work, "out/pen-bom.md"), "utf8"), /笔帽/)
 const inCtx = await call("open_part", { path: "pen/barrel", context: "pen/pen.turnery-asm.json" })
 assert.match(inCtx.text, /在装配「pen」里编辑/)
-if (withApp) {
+if (draws) {
   const close = await call("look", { focus: { part: "笔帽" }, section: { plane: "XZ", offset: 0 } })
   assert.ok(close.images.length >= 2, "a section with a close-up")
   for (const [i, img] of close.images.entries()) await writeFile(path.join(work, `look-asm-${i}.png`), Buffer.from(img.data, "base64"))
@@ -148,4 +157,4 @@ assert.match(listed.text, /项目 lamp/)
 assert.match(listed.text, /parts\/base\.turnery\.json（零件）：2 个特征/)
 
 await client.close()
-console.log(`\nMCP smoke passed (${withApp ? "with the app" : "headless"}). Part: ${file}`)
+console.log(`\nMCP smoke passed (${withApp ? "with the app" : draws ? "no app, pictures by a browser" : "no app, no browser"}). Part: ${file}`)

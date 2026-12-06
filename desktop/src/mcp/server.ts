@@ -11,7 +11,7 @@ import { agentLink, agentTools, callAgentTool, pngBase64 } from "../engine/agent
 declare const __TURNERY_VERSION__: string
 
 export async function runMcp(distDir: URL) {
-  // TURNERY_HEADLESS: start the app without windows; TURNERY_NO_APP: an engine in this process only (no look, no picks).
+  // TURNERY_HEADLESS: start the app without windows; TURNERY_NO_APP: an engine in this process only (look drawn by a headless browser, no picks).
   const noApp = process.env.TURNERY_NO_APP === "1"
   const hidden = process.env.TURNERY_HEADLESS === "1"
   const link = agentLink({ noApp, hidden, distDir, log: (m) => process.stderr.write(`[turnery] ${m}\n`) })

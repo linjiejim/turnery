@@ -336,6 +336,21 @@ describe("turnery: the engine", () => {
     expect(res.text).toContain("用户补充：前面这块")
   }, 30_000)
 
+  it("says the window shows the part only when someone can see it; an offscreen screen draws but takes no pick", async () => {
+    const draw = async (req: { views: string[] }) => req.views.map((v) => `data:image/png;base64,${v}`)
+    const shownText = /窗口已切到/
+    expect((await (await boxEngine({ look: draw })).run("open_part", { path: "box" })).text).toMatch(shownText)
+    // The app running headless: the window renders, nobody sees it.
+    expect((await (await boxEngine({ look: draw, shown: () => false })).run("open_part", { path: "box" })).text).not.toMatch(shownText)
+    // No app: a browser without a window draws (desktop/src/engine/offscreen.ts).
+    const { run } = await boxEngine({ look: draw, offscreen: true })
+    expect((await run("open_part", { path: "box" })).text).not.toMatch(shownText)
+    expect((await run("look", { views: ["iso"] })).images).toHaveLength(1)
+    const pick = await run("request_pick", { prompt: "点一下顶面", kind: "face", timeout_sec: 5 })
+    expect(pick.ok).toBe(false)
+    expect(pick.text).toContain("先打开 Turnery App")
+  }, 30_000)
+
   it("exports STL of an O-ring: a whole torus, alone and as one part of several", async () => {
     // Revolving a full circle merges into one torus face with no edges; it used to mesh to nothing,
     // so the ring was invisible and every STL export failed with "WRITE STL FILE FAILED".

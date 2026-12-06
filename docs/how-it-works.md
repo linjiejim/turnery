@@ -66,7 +66,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 - 一个文件夹就是一个项目。零件是 `*.turnery.json`，装配是 `*.turnery-asm.json`，共享参数是 `*.params.json`，窗口里留的备注在 `*.notes.json`。要交给别人时打成一个 `.turnery` 分享包：模型和它用到的文件，不带备注。文件里用到更新版本才有的东西时会写明要哪个版本，旧版本不打开也不改动它（[`docs/dev/file-format.md`](dev/file-format.md)）。
 - agent、窗口里的你、编辑器或 git 都可以改，全部记在同一份历史里，都能撤销。你改过以后，agent 下一次调用的结果开头会写出你改了什么，它就不会把你的改动改回去。
-- 同一个引擎不开窗口也能跑：`turnery check part.turnery.json --no-app` 可以放进 CI。
+- 同一个引擎不开窗口也能跑：`turnery check part.turnery.json --no-app` 可以放进 CI；没有桌面的机器（服务器、CI）上，`look` 用机器上的 Chrome / Chromium 在后台出图。
 
 ## 设计上的取舍
 
