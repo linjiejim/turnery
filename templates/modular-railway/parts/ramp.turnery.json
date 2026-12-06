@@ -477,11 +477,10 @@
     {
       "id": "s_out_socket",
       "name": "出口榫槽轮廓",
-      "intent": "从顶面落入相邻端的燕尾榫，槽深和两侧都留 fit。",
+      "intent": "榫槽贯通高端桥墩，两段坡轨高端相接时，对侧榫头可从桥底进入。",
       "op": "sketch",
       "on": {
-        "plane": "XY",
-        "offset": "rise"
+        "plane": "XY"
       },
       "shapes": [
         {
@@ -526,10 +525,10 @@
     {
       "id": "out_socket",
       "name": "出口榫槽",
-      "intent": "从顶面落入相邻端的燕尾榫，槽深和两侧都留 fit。",
+      "intent": "榫槽贯通高端桥墩，两段坡轨高端相接时，对侧榫头可从桥底进入。",
       "op": "extrude",
       "sketch": "s_out_socket",
-      "distance": "bedH+lip",
+      "distance": "rise+bedH+lip",
       "mode": "cut"
     }
   ],
@@ -543,6 +542,40 @@
         41.8,
         23.6
       ]
+    },
+    {
+      "id": "crest_socket_through",
+      "said": "高端榫槽的后壁一直延伸到桥墩底面。",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "run-keyLen-fit"
+          },
+          "near": [
+            "run-keyLen-fit",
+            "-keyAt",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          },
+          "near": [
+            "run",
+            "-keyAt",
+            0
+          ]
+        }
+      },
+      "max": 0
     },
     {
       "id": "overhang",

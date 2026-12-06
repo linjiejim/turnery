@@ -272,6 +272,8 @@
     "车钩根部斜向下伸，让销臂与邻车钩环在变坡时保持上下间隙。": "The drawbar steps down on a sloping root, leaving pitch clearance between the pin arm and the adjoining eye.",
     "车钩斜根轮廓": "Drawbar root profile",
     "车钩斜根": "Drawbar root",
-    "平轨上车钩销臂与邻车钩环上下相隔 3.4 mm，给变坡时的俯仰留量。": "On level track there is 3.4 mm between the pin arm and the next eye, allowing cars to pitch on the ramp."
+    "平轨上车钩销臂与邻车钩环上下相隔 3.4 mm，给变坡时的俯仰留量。": "On level track there is 3.4 mm between the pin arm and the next eye, allowing cars to pitch on the ramp.",
+    "榫槽贯通高端桥墩，两段坡轨高端相接时，对侧榫头可从桥底进入。": "Cut the socket through the high-end pier so the opposite tab can enter from below when joining two crests.",
+    "高端榫槽的后壁一直延伸到桥墩底面。": "The back wall of the crest socket reaches the underside of the pier."
   }
 }
