@@ -1,0 +1,53 @@
+{
+  "uses": "../modular-tabletop-marble-track.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "section",
+      "name": "半圆截面",
+      "intent": "按 ball_d 的实测值调整球半径。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "-ball_d/2"
+            ],
+            {
+              "to": [
+                0,
+                "ball_d/2"
+              ],
+              "via": [
+                "ball_d/2",
+                0
+              ]
+            },
+            [
+              0,
+              "-ball_d/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sphere",
+      "name": "完整玻璃球",
+      "intent": "截面绕轴旋转形成校核球。",
+      "op": "revolve",
+      "sketch": "section",
+      "axis": "Z"
+    }
+  ],
+  "checks": [],
+  "appearance": {
+    "color": "#8d99a8",
+    "finish": "matte"
+  }
+}

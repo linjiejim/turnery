@@ -1,0 +1,110 @@
+{
+  "uses": "../single-seed-push-dispenser.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "bed_profile",
+      "name": "落料承板轮廓",
+      "intent": "未对准出口时孔底被承板封住，移动终点贯穿。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 42,
+          "h": 75,
+          "center": [
+            0,
+            -5
+          ],
+          "r": 6
+        },
+        {
+          "type": "circle",
+          "d": 10.5,
+          "center": [
+            0,
+            -25
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "bed",
+      "name": "落料承板",
+      "intent": "未对准出口时孔底被承板封住，移动终点贯穿。",
+      "op": "extrude",
+      "sketch": "bed_profile",
+      "distance": 4
+    },
+    {
+      "id": "rails_profile",
+      "name": "抬高的顺向滑槽轮廓",
+      "intent": "一对圆角侧轨限定横向位置，上方由可拆料斗闭合。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 5,
+          "h": 62,
+          "center": [
+            "-1*(10+fit+2.5)",
+            -7
+          ],
+          "r": 2
+        },
+        {
+          "type": "rect",
+          "w": 5,
+          "h": 62,
+          "center": [
+            "1*(10+fit+2.5)",
+            -7
+          ],
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "rails",
+      "name": "抬高的顺向滑槽",
+      "intent": "一对圆角侧轨限定横向位置，上方由可拆料斗闭合。",
+      "op": "extrude",
+      "sketch": "rails_profile",
+      "distance": 3.45,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "uses": "../pull-out-spool-rack.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "base_profile",
+      "name": "多位圆角底盘轮廓",
+      "intent": "底板宽度从位数和单元节距推导。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "modules*pitch+6",
+          "h": 70,
+          "center": [
+            "(modules-1)*pitch/2",
+            0
+          ],
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "name": "多位圆角底盘",
+      "intent": "底板宽度从位数和单元节距推导。",
+      "op": "extrude",
+      "sketch": "base_profile",
+      "distance": 4
+    },
+    {
+      "id": "divider_profile",
+      "name": "首位双导轨轮廓",
+      "intent": "两根平行轨为一位托盘留出可校准间隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 2.8,
+          "h": 61,
+          "center": [
+            "-1*(spool_w/2+3+fit+1.4)",
+            -1.5
+          ],
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "w": 2.8,
+          "h": 61,
+          "center": [
+            "1*(spool_w/2+3+fit+1.4)",
+            -1.5
+          ],
+          "r": 0.7
+        }
+      ]
+    },
+    {
+      "id": "divider",
+      "name": "首位双导轨",
+      "intent": "两根平行轨为一位托盘留出可校准间隙。",
+      "op": "extrude",
+      "sketch": "divider_profile",
+      "distance": 4,
+      "mode": "add"
+    },
+    {
+      "id": "bays",
+      "name": "相同抽屉位阵列",
+      "intent": "阵列次数使用 modules，托架之间不共用活动零件。",
+      "op": "linear_pattern",
+      "features": [
+        "divider"
+      ],
+      "dir": "+X",
+      "count": "modules",
+      "spacing": "pitch"
+    },
+    {
+      "id": "limit_hole_profile",
+      "name": "首位限位孔轮廓",
+      "intent": "将初始孔置于前缘，使限位销对准托盘圆孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "3.5+2*fit",
+          "center": [
+            0,
+            -32
+          ]
+        }
+      ]
+    },
+    {
+      "id": "limit_hole",
+      "name": "首位限位孔",
+      "intent": "将初始孔置于前缘，使限位销对准托盘圆孔。",
+      "op": "extrude",
+      "sketch": "limit_hole_profile",
+      "distance": 4,
+      "mode": "cut"
+    },
+    {
+      "id": "stop_rows",
+      "name": "其余限位孔",
+      "intent": "同样的限位孔跟随活动抽屉位数。",
+      "op": "linear_pattern",
+      "features": [
+        "limit_hole"
+      ],
+      "dir": "+X",
+      "count": "modules",
+      "spacing": "pitch"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}

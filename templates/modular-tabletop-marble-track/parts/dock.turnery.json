@@ -1,0 +1,156 @@
+{
+  "uses": "../modular-tabletop-marble-track.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "dock_profile",
+      "name": "导轨停靠板轮廓",
+      "intent": "宽尾段托住分岔两路，窄首段托住起坡。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -75,
+              -17
+            ],
+            [
+              -62,
+              -20
+            ],
+            [
+              0,
+              -20
+            ],
+            [
+              55,
+              -42
+            ],
+            [
+              84,
+              -41
+            ],
+            [
+              89,
+              -33
+            ],
+            [
+              89,
+              33
+            ],
+            [
+              84,
+              41
+            ],
+            [
+              55,
+              42
+            ],
+            [
+              0,
+              20
+            ],
+            [
+              -62,
+              20
+            ],
+            [
+              -75,
+              17
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dock",
+      "name": "导轨停靠板",
+      "intent": "宽尾段托住分岔两路，窄首段托住起坡。",
+      "op": "extrude",
+      "sketch": "dock_profile",
+      "distance": 4
+    },
+    {
+      "id": "posts_profile",
+      "name": "轨道定位凸台轮廓",
+      "intent": "坡段与分岔分别有两枚定位柱，沿竖直方向拔插。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 5,
+          "center": [
+            -57,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 5,
+          "center": [
+            -10,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 5,
+          "center": [
+            12,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 5,
+          "center": [
+            56,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "posts",
+      "name": "轨道定位凸台",
+      "intent": "坡段与分岔分别有两枚定位柱，沿竖直方向拔插。",
+      "op": "extrude",
+      "sketch": "posts_profile",
+      "distance": 3,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}

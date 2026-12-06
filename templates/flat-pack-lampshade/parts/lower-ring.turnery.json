@@ -1,0 +1,210 @@
+{
+  "uses": "../flat-pack-lampshade.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "mortises_profile",
+      "name": "六直榫槽轮廓",
+      "intent": "槽宽与厚度共享配合尺寸，下环与上环保持同向刻度。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 122,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 92,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(53+(-2-fit)) *cos(0)-(-1.5-fit)*sin(0)",
+              "(53+(-2-fit))*sin(0)+(-1.5-fit)*cos(0)"
+            ],
+            [
+              "(53+(2+fit)) *cos(0)-(-1.5-fit)*sin(0)",
+              "(53+(2+fit))*sin(0)+(-1.5-fit)*cos(0)"
+            ],
+            [
+              "(53+(2+fit)) *cos(0)-(1.5+fit)*sin(0)",
+              "(53+(2+fit))*sin(0)+(1.5+fit)*cos(0)"
+            ],
+            [
+              "(53+(-2-fit)) *cos(0)-(1.5+fit)*sin(0)",
+              "(53+(-2-fit))*sin(0)+(1.5+fit)*cos(0)"
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(53+(-2-fit)) *cos(60)-(-1.5-fit)*sin(60)",
+              "(53+(-2-fit))*sin(60)+(-1.5-fit)*cos(60)"
+            ],
+            [
+              "(53+(2+fit)) *cos(60)-(-1.5-fit)*sin(60)",
+              "(53+(2+fit))*sin(60)+(-1.5-fit)*cos(60)"
+            ],
+            [
+              "(53+(2+fit)) *cos(60)-(1.5+fit)*sin(60)",
+              "(53+(2+fit))*sin(60)+(1.5+fit)*cos(60)"
+            ],
+            [
+              "(53+(-2-fit)) *cos(60)-(1.5+fit)*sin(60)",
+              "(53+(-2-fit))*sin(60)+(1.5+fit)*cos(60)"
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(53+(-2-fit)) *cos(120)-(-1.5-fit)*sin(120)",
+              "(53+(-2-fit))*sin(120)+(-1.5-fit)*cos(120)"
+            ],
+            [
+              "(53+(2+fit)) *cos(120)-(-1.5-fit)*sin(120)",
+              "(53+(2+fit))*sin(120)+(-1.5-fit)*cos(120)"
+            ],
+            [
+              "(53+(2+fit)) *cos(120)-(1.5+fit)*sin(120)",
+              "(53+(2+fit))*sin(120)+(1.5+fit)*cos(120)"
+            ],
+            [
+              "(53+(-2-fit)) *cos(120)-(1.5+fit)*sin(120)",
+              "(53+(-2-fit))*sin(120)+(1.5+fit)*cos(120)"
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(53+(-2-fit)) *cos(180)-(-1.5-fit)*sin(180)",
+              "(53+(-2-fit))*sin(180)+(-1.5-fit)*cos(180)"
+            ],
+            [
+              "(53+(2+fit)) *cos(180)-(-1.5-fit)*sin(180)",
+              "(53+(2+fit))*sin(180)+(-1.5-fit)*cos(180)"
+            ],
+            [
+              "(53+(2+fit)) *cos(180)-(1.5+fit)*sin(180)",
+              "(53+(2+fit))*sin(180)+(1.5+fit)*cos(180)"
+            ],
+            [
+              "(53+(-2-fit)) *cos(180)-(1.5+fit)*sin(180)",
+              "(53+(-2-fit))*sin(180)+(1.5+fit)*cos(180)"
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(53+(-2-fit)) *cos(240)-(-1.5-fit)*sin(240)",
+              "(53+(-2-fit))*sin(240)+(-1.5-fit)*cos(240)"
+            ],
+            [
+              "(53+(2+fit)) *cos(240)-(-1.5-fit)*sin(240)",
+              "(53+(2+fit))*sin(240)+(-1.5-fit)*cos(240)"
+            ],
+            [
+              "(53+(2+fit)) *cos(240)-(1.5+fit)*sin(240)",
+              "(53+(2+fit))*sin(240)+(1.5+fit)*cos(240)"
+            ],
+            [
+              "(53+(-2-fit)) *cos(240)-(1.5+fit)*sin(240)",
+              "(53+(-2-fit))*sin(240)+(1.5+fit)*cos(240)"
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(53+(-2-fit)) *cos(300)-(-1.5-fit)*sin(300)",
+              "(53+(-2-fit))*sin(300)+(-1.5-fit)*cos(300)"
+            ],
+            [
+              "(53+(2+fit)) *cos(300)-(-1.5-fit)*sin(300)",
+              "(53+(2+fit))*sin(300)+(-1.5-fit)*cos(300)"
+            ],
+            [
+              "(53+(2+fit)) *cos(300)-(1.5+fit)*sin(300)",
+              "(53+(2+fit))*sin(300)+(1.5+fit)*cos(300)"
+            ],
+            [
+              "(53+(-2-fit)) *cos(300)-(1.5+fit)*sin(300)",
+              "(53+(-2-fit))*sin(300)+(1.5+fit)*cos(300)"
+            ]
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "mortises",
+      "name": "六直榫槽",
+      "intent": "槽宽与厚度共享配合尺寸，下环与上环保持同向刻度。",
+      "op": "extrude",
+      "sketch": "mortises_profile",
+      "distance": 4
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        122,
+        122,
+        4
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#247c9f",
+    "finish": "matte"
+  }
+}

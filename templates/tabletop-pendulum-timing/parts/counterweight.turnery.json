@@ -1,0 +1,98 @@
+{
+  "uses": "../tabletop-pendulum-timing.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "cup_profile",
+      "name": "圆形配重盒轮廓",
+      "intent": "外壳有扳手平边，顶面露出实物钢垫片。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 12,
+          "d": 34,
+          "center": [
+            0,
+            0
+          ],
+          "rotate": 0
+        },
+        {
+          "type": "circle",
+          "d": 4.7,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "cup",
+      "name": "圆形配重盒",
+      "intent": "外壳有扳手平边，顶面露出实物钢垫片。",
+      "op": "extrude",
+      "sketch": "cup_profile",
+      "distance": 9
+    },
+    {
+      "id": "pocket_profile",
+      "name": "钢配重座轮廓",
+      "intent": "内孔容纳外径至 26 mm 的垫片，留 2.5 mm 盒底。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.5
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 26.5,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pocket",
+      "name": "钢配重座",
+      "intent": "内孔容纳外径至 26 mm 的垫片，留 2.5 mm 盒底。",
+      "op": "extrude",
+      "sketch": "pocket_profile",
+      "distance": 6.5,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#ed8546",
+    "finish": "matte"
+  }
+}

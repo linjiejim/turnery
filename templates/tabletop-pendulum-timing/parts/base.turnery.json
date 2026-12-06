@@ -1,0 +1,111 @@
+{
+  "uses": "../tabletop-pendulum-timing.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "base_profile",
+      "name": "重心台座轮廓",
+      "intent": "前边压低留出摆动行程，塔架通过窄矩形榫定位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 118,
+          "h": 64,
+          "center": [
+            0,
+            0
+          ],
+          "r": 14
+        },
+        {
+          "type": "rect",
+          "w": "12+2*fit",
+          "h": "4+2*fit",
+          "center": [
+            -43,
+            -16
+          ],
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "w": "12+2*fit",
+          "h": "4+2*fit",
+          "center": [
+            -43,
+            16
+          ],
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "w": "12+2*fit",
+          "h": "4+2*fit",
+          "center": [
+            43,
+            -16
+          ],
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "w": "12+2*fit",
+          "h": "4+2*fit",
+          "center": [
+            43,
+            16
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "name": "重心台座",
+      "intent": "前边压低留出摆动行程，塔架通过窄矩形榫定位。",
+      "op": "extrude",
+      "sketch": "base_profile",
+      "distance": 5
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        118,
+        64,
+        5
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}

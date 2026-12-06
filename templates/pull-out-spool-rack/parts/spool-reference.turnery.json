@@ -1,0 +1,95 @@
+{
+  "uses": "../pull-out-spool-rack.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "core_profile",
+      "name": "卷筒圆柱轮廓",
+      "intent": "宽度随 spool_w，外缘为 54 mm。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 39,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "name": "卷筒圆柱",
+      "intent": "宽度随 spool_w，外缘为 54 mm。",
+      "op": "extrude",
+      "sketch": "core_profile",
+      "distance": "spool_w"
+    },
+    {
+      "id": "disc_a_profile",
+      "name": "左挡盘轮廓",
+      "intent": "检查临近托盘的外宽间隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 54,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_a",
+      "name": "左挡盘",
+      "intent": "检查临近托盘的外宽间隙。",
+      "op": "extrude",
+      "sketch": "disc_a_profile",
+      "distance": 2.1,
+      "mode": "add"
+    },
+    {
+      "id": "disc_b_profile",
+      "name": "右挡盘轮廓",
+      "intent": "检查拉出时圆盘不会钩住附近托盘。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "spool_w-2.1"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 54,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc_b",
+      "name": "右挡盘",
+      "intent": "检查拉出时圆盘不会钩住附近托盘。",
+      "op": "extrude",
+      "sketch": "disc_b_profile",
+      "distance": 2.1,
+      "mode": "add"
+    }
+  ],
+  "checks": [],
+  "appearance": {
+    "color": "#ed8546",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "title": {
+    "zh": "平板拼插灯罩样件",
+    "en": "Flat-pack lampshade mockup"
+  },
+  "summary": {
+    "zh": "六片平放打印的弧肋插入上、下圆环，形成透空的无电灯罩尺寸样件。",
+    "en": "Six flat-print curved ribs slot into two rings to make an airy, unpowered shade mockup."
+  },
+  "try": {
+    "zh": "把 height 从 86 改到 96 mm。上下止口位置会随弧肋长度调整。",
+    "en": "Change height from 86 to 96 mm. The upper ring follows the rib length."
+  },
+  "entry": "flat-pack-lampshade.turnery-asm.json",
+  "en": {
+    "上下环底面之间的高度。试 96 mm，建议 75–100 mm。": "Height between the bottom faces of the rings. Try 96 mm within 75–100 mm.",
+    "每侧插榫间隙，建议 0.22–0.35 mm。": "Clearance on each side of a rib tongue, 0.22–0.35 mm.",
+    "沿零件坐标指定方向打印，核对需要支撑的面积": "Check support area in the indicated part-coordinate print orientation",
+    "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚": "Check a minimum 0.8 mm wall for a 0.4 mm nozzle",
+    "核对零件在打印平台上的接触面": "Check the contact patch on the print bed",
+    "六直榫槽轮廓": "Six through mortises profile",
+    "槽宽与厚度共享配合尺寸，下环与上环保持同向刻度。": "The slot width and thickness share the clearance. Both rings use the same radial indexing.",
+    "六直榫槽": "Six through mortises",
+    "核对零件默认外形尺寸": "Check the part’s default overall dimensions",
+    "双肩弧肋轮廓": "Curved rib with two shoulders profile",
+    "上下肩承在环的相向面，内侧留出一条透空缝。": "The shoulders face the rings and a long inner opening lightens the web.",
+    "双肩弧肋": "Curved rib with two shoulders",
+    "宽底环": "Wide lower ring",
+    "圆环上有六个等分槽，直榫可沿装配轴线穿出。": "Six indexed slots let the straight tongues withdraw along the assembly axis.",
+    "开口顶环": "Open upper ring",
+    "1 号弧肋": "Curved rib 1",
+    "肋片沿局部 XY 平印，两端 4 mm 宽直榫穿过环槽。": "The rib prints flat in local XY. The 4 mm tongues pass through the two rings.",
+    "2 号弧肋": "Curved rib 2",
+    "3 号弧肋": "Curved rib 3",
+    "4 号弧肋": "Curved rib 4",
+    "5 号弧肋": "Curved rib 5",
+    "6 号弧肋": "Curved rib 6",
+    "整机中这件零件无实体穿插": "This part does not intersect any other solid in the assembly"
+  }
+}

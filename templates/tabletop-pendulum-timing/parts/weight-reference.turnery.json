@@ -1,0 +1,47 @@
+{
+  "uses": "../tabletop-pendulum-timing.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "stack_profile",
+      "name": "垫片叠层轮廓",
+      "intent": "留出中心固定螺钉通道。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 26,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4.8,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "stack",
+      "name": "垫片叠层",
+      "intent": "留出中心固定螺钉通道。",
+      "op": "extrude",
+      "sketch": "stack_profile",
+      "distance": 6
+    }
+  ],
+  "checks": [],
+  "appearance": {
+    "color": "#8d99a8",
+    "finish": "matte"
+  }
+}

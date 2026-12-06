@@ -1,0 +1,98 @@
+{
+  "uses": "../single-seed-push-dispenser.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "carrier_profile",
+      "name": "带拇指耳的孔片轮廓",
+      "intent": "加宽外耳让计量片有明显取向。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -10,
+              -26
+            ],
+            [
+              10,
+              -26
+            ],
+            [
+              10,
+              51
+            ],
+            [
+              14,
+              58
+            ],
+            [
+              12,
+              65
+            ],
+            [
+              -12,
+              65
+            ],
+            [
+              -14,
+              58
+            ],
+            [
+              -10,
+              51
+            ]
+          ]
+        },
+        {
+          "type": "slot",
+          "length": "small_w+1.1",
+          "width": "small_w+0.55",
+          "center": [
+            0,
+            0
+          ],
+          "angle": 0,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "carrier",
+      "name": "带拇指耳的孔片",
+      "intent": "加宽外耳让计量片有明显取向。",
+      "op": "extrude",
+      "sketch": "carrier_profile",
+      "distance": 3
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#e5b04c",
+    "finish": "matte"
+  }
+}

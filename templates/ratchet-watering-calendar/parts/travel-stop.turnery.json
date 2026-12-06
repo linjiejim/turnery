@@ -1,0 +1,87 @@
+{
+  "uses": "../ratchet-watering-calendar.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "head_profile",
+      "name": "拨杆限位圆柱轮廓",
+      "intent": "圆柱侧面止住拨柄，向上可拔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 4.8,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "name": "拨杆限位圆柱",
+      "intent": "圆柱侧面止住拨柄，向上可拔。",
+      "op": "extrude",
+      "sketch": "head_profile",
+      "distance": 9
+    },
+    {
+      "id": "stem_profile",
+      "name": "短定位轴轮廓",
+      "intent": "底轴放进对应日数的挡孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -3.7
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stem",
+      "name": "短定位轴",
+      "intent": "底轴放进对应日数的挡孔。",
+      "op": "extrude",
+      "sketch": "stem_profile",
+      "distance": 3.7,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#c75257",
+    "finish": "matte"
+  }
+}

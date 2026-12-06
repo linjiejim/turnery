@@ -1,0 +1,71 @@
+{
+  "uses": "../practical-print-fit-lab.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "slide_profile",
+      "name": "长方舌片轮廓",
+      "intent": "长轴沿 X，伸出的两端可供抽取。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 25,
+          "h": 9.6,
+          "center": [
+            0,
+            0
+          ],
+          "r": 1.7
+        }
+      ]
+    },
+    {
+      "id": "slide",
+      "name": "长方舌片",
+      "intent": "长轴沿 X，伸出的两端可供抽取。",
+      "op": "extrude",
+      "sketch": "slide_profile",
+      "distance": 3
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        25,
+        9.6,
+        3
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#ed8546",
+    "finish": "matte"
+  }
+}

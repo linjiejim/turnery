@@ -1,0 +1,54 @@
+{
+  "uses": "../hand-cranked-conveyor.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "loop_profile",
+      "name": "双圆弧闭环带轮廓",
+      "intent": "内椭圆槽在滚筒圆面外留 0.05 mm 计算间隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "belt_w/2"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "span+takeup+26.6",
+          "width": 26.6,
+          "center": [
+            "(span+takeup)/2",
+            23
+          ],
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "length": "span+takeup+24.1",
+          "width": 24.1,
+          "center": [
+            "(span+takeup)/2",
+            23
+          ],
+          "angle": 0,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "loop",
+      "name": "双圆弧闭环带",
+      "intent": "内椭圆槽在滚筒圆面外留 0.05 mm 计算间隙。",
+      "op": "extrude",
+      "sketch": "loop_profile",
+      "distance": "belt_w",
+      "mode": "add"
+    }
+  ],
+  "checks": [],
+  "appearance": {
+    "color": "#198f85",
+    "finish": "matte"
+  },
+  "paramNotes": {}
+}

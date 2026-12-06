@@ -1,0 +1,76 @@
+{
+  "uses": "../flip-dot-pixel-board.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "color_profile",
+      "name": "亮色面盘轮廓",
+      "intent": "圆片反转 180° 即可把深色背面朝上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "dot_d-1",
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.3,
+          "center": [
+            -7,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 2.3,
+          "center": [
+            7,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "color",
+      "name": "亮色面盘",
+      "intent": "圆片反转 180° 即可把深色背面朝上。",
+      "op": "extrude",
+      "sketch": "color_profile",
+      "distance": 1.5
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#aecf45",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "uses": "../flat-pack-lampshade.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "shape_profile",
+      "name": "双肩弧肋轮廓",
+      "intent": "上下肩承在环的相向面，内侧留出一条透空缝。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -1.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              51,
+              0
+            ],
+            [
+              55,
+              0
+            ],
+            [
+              55,
+              4
+            ],
+            [
+              58,
+              4
+            ],
+            {
+              "to": [
+                53,
+                "height*0.55"
+              ],
+              "via": [
+                63,
+                "height*0.29"
+              ]
+            },
+            {
+              "to": [
+                39,
+                "height-6"
+              ],
+              "via": [
+                43,
+                "height*0.78"
+              ]
+            },
+            [
+              39,
+              "height"
+            ],
+            [
+              36,
+              "height"
+            ],
+            [
+              36,
+              "height+4"
+            ],
+            [
+              32,
+              "height+4"
+            ],
+            [
+              32,
+              "height"
+            ],
+            [
+              29,
+              "height"
+            ],
+            [
+              29,
+              "height-5"
+            ],
+            {
+              "to": [
+                44,
+                "height*0.51"
+              ],
+              "via": [
+                35,
+                "height*.76"
+              ]
+            },
+            {
+              "to": [
+                48,
+                4
+              ],
+              "via": [
+                48,
+                "height*0.25"
+              ]
+            },
+            [
+              51,
+              4
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              52,
+              14
+            ],
+            [
+              56,
+              17
+            ],
+            [
+              55,
+              "height*0.35"
+            ],
+            [
+              48,
+              "height*0.58"
+            ],
+            [
+              45,
+              "height*0.57"
+            ],
+            [
+              50,
+              "height*0.36"
+            ]
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "shape",
+      "name": "双肩弧肋",
+      "intent": "上下肩承在环的相向面，内侧留出一条透空缝。",
+      "op": "extrude",
+      "sketch": "shape_profile",
+      "distance": 3
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#e7d9bb",
+    "finish": "matte"
+  }
+}

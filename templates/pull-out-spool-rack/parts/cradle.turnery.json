@@ -1,0 +1,154 @@
+{
+  "uses": "../pull-out-spool-rack.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "tray_profile",
+      "name": "带手位托板轮廓",
+      "intent": "外宽随线轴和滑轨变化，中心前孔用于锁定。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "spool_w+6",
+          "h": 64,
+          "center": [
+            0,
+            -4
+          ],
+          "r": 3
+        },
+        {
+          "type": "circle",
+          "d": "3.5+2*fit",
+          "center": [
+            0,
+            -32
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "tray",
+      "name": "带手位托板",
+      "intent": "外宽随线轴和滑轨变化，中心前孔用于锁定。",
+      "op": "extrude",
+      "sketch": "tray_profile",
+      "distance": 4
+    },
+    {
+      "id": "seat_back_profile",
+      "name": "后斜座轮廓",
+      "intent": "两斜座托起圆边，线轴可竖直从抽屉拿出。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-(spool_w+3)/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              14,
+              4
+            ],
+            [
+              25,
+              4
+            ],
+            [
+              24,
+              13
+            ],
+            [
+              21,
+              13
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat_back",
+      "name": "后斜座",
+      "intent": "两斜座托起圆边，线轴可竖直从抽屉拿出。",
+      "op": "extrude",
+      "sketch": "seat_back_profile",
+      "distance": "spool_w+3",
+      "mode": "add"
+    },
+    {
+      "id": "seat_front_profile",
+      "name": "前斜座轮廓",
+      "intent": "两斜座托起圆边，线轴可竖直从抽屉拿出。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-(spool_w+3)/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -25,
+              4
+            ],
+            [
+              -14,
+              4
+            ],
+            [
+              -21,
+              13
+            ],
+            [
+              -24,
+              13
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seat_front",
+      "name": "前斜座",
+      "intent": "两斜座托起圆边，线轴可竖直从抽屉拿出。",
+      "op": "extrude",
+      "sketch": "seat_front_profile",
+      "distance": "spool_w+3",
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 3.5
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#198f85",
+    "finish": "matte"
+  }
+}

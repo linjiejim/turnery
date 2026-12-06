@@ -1,0 +1,221 @@
+{
+  "uses": "flat-pack-lampshade.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "lower_ring",
+      "name": "宽底环",
+      "intent": "圆环上有六个等分槽，直榫可沿装配轴线穿出。",
+      "op": "component",
+      "file": "parts/lower-ring.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "upper_ring",
+      "name": "开口顶环",
+      "intent": "圆环上有六个等分槽，直榫可沿装配轴线穿出。",
+      "op": "component",
+      "file": "parts/upper-ring.turnery.json",
+      "at": [
+        0,
+        0,
+        "height"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "rib_1",
+      "name": "1 号弧肋",
+      "intent": "肋片沿局部 XY 平印，两端 4 mm 宽直榫穿过环槽。",
+      "op": "component",
+      "file": "parts/rib.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "rib_2",
+      "name": "2 号弧肋",
+      "intent": "肋片沿局部 XY 平印，两端 4 mm 宽直榫穿过环槽。",
+      "op": "component",
+      "file": "parts/rib.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 60
+        }
+      ]
+    },
+    {
+      "id": "rib_3",
+      "name": "3 号弧肋",
+      "intent": "肋片沿局部 XY 平印，两端 4 mm 宽直榫穿过环槽。",
+      "op": "component",
+      "file": "parts/rib.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 120
+        }
+      ]
+    },
+    {
+      "id": "rib_4",
+      "name": "4 号弧肋",
+      "intent": "肋片沿局部 XY 平印，两端 4 mm 宽直榫穿过环槽。",
+      "op": "component",
+      "file": "parts/rib.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "rib_5",
+      "name": "5 号弧肋",
+      "intent": "肋片沿局部 XY 平印，两端 4 mm 宽直榫穿过环槽。",
+      "op": "component",
+      "file": "parts/rib.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 240
+        }
+      ]
+    },
+    {
+      "id": "rib_6",
+      "name": "6 号弧肋",
+      "intent": "肋片沿局部 XY 平印，两端 4 mm 宽直榫穿过环槽。",
+      "op": "component",
+      "file": "parts/rib.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 300
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_lower_ring",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "宽底环"
+    },
+    {
+      "id": "clear_upper_ring",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "开口顶环"
+    },
+    {
+      "id": "clear_rib_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号弧肋"
+    },
+    {
+      "id": "clear_rib_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号弧肋"
+    },
+    {
+      "id": "clear_rib_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "3 号弧肋"
+    },
+    {
+      "id": "clear_rib_4",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "4 号弧肋"
+    },
+    {
+      "id": "clear_rib_5",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "5 号弧肋"
+    },
+    {
+      "id": "clear_rib_6",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "6 号弧肋"
+    }
+  ]
+}

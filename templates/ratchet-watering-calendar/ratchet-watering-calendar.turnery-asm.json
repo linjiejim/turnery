@@ -1,0 +1,206 @@
+{
+  "uses": "ratchet-watering-calendar.params.json",
+  "params": {
+    "wheel": 0,
+    "day": 0,
+    "press": 0,
+    "reset": 0,
+    "overtravel": 0,
+    "reverse": 0,
+    "pitch": "360/(7+7*wheel)"
+  },
+  "paramNotes": {
+    "wheel": "0 为七日轮，1 为十四日轮。",
+    "day": "日序取整数，七日轮用 0–6，十四日轮用 0–13。",
+    "press": "拨杆驱动行程，0 为起点，1 为一格到位。",
+    "reset": "驱动结束后的回程示意。到位后将 reset 从 0 设为 1；抬住驱动爪，止回爪保持当前日序。",
+    "overtravel": "只用于核对拨柄止挡的额外角度，正常使用 0°。",
+    "reverse": "止回验证用的反向转角比例，正常日序使用 0。",
+    "pitch": "所选轮的每格机械转角。"
+  },
+  "features": [
+    {
+      "id": "base",
+      "name": "雨滴形日历座",
+      "intent": "台座承载轮轴、止回件和读位标记。",
+      "op": "component",
+      "file": "parts/base.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "days_7",
+      "name": "7 日棘轮",
+      "intent": "外围斜齿让爪在换格时退让，陡面承担止回。",
+      "op": "component",
+      "file": "parts/days-7.turnery.json",
+      "at": [
+        "120*(wheel)",
+        0,
+        4
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "(day+press-reverse-0.145)*51.42857142857143"
+        }
+      ]
+    },
+    {
+      "id": "days_14",
+      "name": "14 日棘轮",
+      "intent": "外围斜齿让爪在换格时退让，陡面承担止回。",
+      "op": "component",
+      "file": "parts/days-14.turnery.json",
+      "at": [
+        "120*(1-wheel)",
+        0,
+        4
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "(day+press-reverse-0.145)*25.714285714285715"
+        }
+      ]
+    },
+    {
+      "id": "drive_handle",
+      "name": "每日拨柄",
+      "intent": "拨柄与轮同轴，末端夹持驱动爪的导杆。",
+      "op": "component",
+      "file": "parts/drive-handle.turnery.json",
+      "at": [
+        0,
+        0,
+        9.1
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "pitch*(1+press-reset)+overtravel"
+        }
+      ]
+    },
+    {
+      "id": "drive_pawl",
+      "name": "拨动棘爪",
+      "intent": "窄鼻沿齿根送入，尾端留可拆弹性件连接点。",
+      "op": "component",
+      "file": "parts/pawl.turnery.json",
+      "at": [
+        "(36+4.5*min(1,5*reset,5*(1-reset)))*cos(pitch*(1+press-reset)+overtravel)",
+        "(36+4.5*min(1,5*reset,5*(1-reset)))*sin(pitch*(1+press-reset)+overtravel)",
+        4.15
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "pitch*(1+press-reset)+overtravel"
+        }
+      ]
+    },
+    {
+      "id": "keeper",
+      "name": "止回棘爪",
+      "intent": "窄鼻沿齿根送入，尾端留可拆弹性件连接点。",
+      "op": "component",
+      "file": "parts/pawl.turnery.json",
+      "at": [
+        "36+4.5*min(1,4.7*press,4.7*(1-press))*(1-min(1,5*reset))",
+        0,
+        4.15
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "stop_start",
+      "name": "拨柄起点限位",
+      "intent": "两枚挡销放在与日数配对的孔位，限制拨柄多走一齿。",
+      "op": "component",
+      "file": "parts/travel-stop.turnery.json",
+      "at": [
+        "(44)*cos(pitch-10.5)",
+        "(44)*sin(pitch-10.5)",
+        4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "stop_end",
+      "name": "拨柄终点限位",
+      "intent": "两枚挡销放在与日数配对的孔位，限制拨柄多走一齿。",
+      "op": "component",
+      "file": "parts/travel-stop.turnery.json",
+      "at": [
+        "(44)*cos(2*pitch+10.5)",
+        "(44)*sin(2*pitch+10.5)",
+        4
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_base",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "雨滴形日历座"
+    },
+    {
+      "id": "clear_days_7",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "7 日棘轮"
+    },
+    {
+      "id": "clear_days_14",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "14 日棘轮"
+    },
+    {
+      "id": "clear_drive_handle",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "每日拨柄"
+    },
+    {
+      "id": "clear_drive_pawl",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "拨动棘爪"
+    },
+    {
+      "id": "clear_keeper",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "止回棘爪"
+    },
+    {
+      "id": "clear_stop_start",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "拨柄起点限位"
+    },
+    {
+      "id": "clear_stop_end",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "拨柄终点限位"
+    }
+  ]
+}
