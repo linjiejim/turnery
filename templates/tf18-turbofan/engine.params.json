@@ -1,0 +1,18 @@
+{
+  "params": {
+    "fit": 0.25,
+    "shaftW": 8,
+    "shaftH": 7,
+    "journalR": 8,
+    "pegD": 3.2,
+    "axisH": 66
+  },
+  "paramNotes": {
+    "fit": "每侧的打印滑配余量，单位 mm",
+    "shaftW": "展示轴横向宽度",
+    "shaftH": "展示轴竖向厚度",
+    "journalR": "风扇轴颈半径",
+    "pegD": "机匣定位销直径",
+    "axisH": "机轴距底面高度"
+  }
+}

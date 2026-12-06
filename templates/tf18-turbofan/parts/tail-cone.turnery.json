@@ -1,0 +1,259 @@
+{
+  "uses": "../engine.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "ogive_sk",
+      "name": "整流曲面截面",
+      "intent": "宽端平放打印，曲面从轮毂平缓收向尖端。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              11.8,
+              0
+            ],
+            [
+              12.15,
+              0.35
+            ],
+            [
+              12.15,
+              1.4
+            ],
+            [
+              11.75,
+              1.8
+            ],
+            [
+              11.6,
+              5
+            ],
+            [
+              10.6,
+              9.2
+            ],
+            [
+              10.85,
+              9.55
+            ],
+            [
+              10.85,
+              10.15
+            ],
+            [
+              10.4,
+              10.5
+            ],
+            {
+              "spline": [
+                [
+                  9.65,
+                  14.8
+                ],
+                [
+                  9.1,
+                  18.5
+                ],
+                [
+                  7.7,
+                  22.9
+                ],
+                [
+                  5.25,
+                  26.8
+                ],
+                [
+                  2,
+                  30.1
+                ]
+              ]
+            },
+            [
+              0.8,
+              31
+            ],
+            [
+              0,
+              31
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ogive",
+      "name": "整流曲面",
+      "intent": "宽端平放打印，曲面从轮毂平缓收向尖端。",
+      "op": "revolve",
+      "sketch": "ogive_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "key_sk",
+      "name": "扁轴孔轮廓",
+      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "shaftH+2*fit",
+          "h": "shaftW+2*fit",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "扁轴孔",
+      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "op": "extrude",
+      "sketch": "key_sk",
+      "distance": 22.5,
+      "mode": "cut"
+    },
+    {
+      "id": "roofbase",
+      "name": "轴孔顶面",
+      "intent": "收尖孔底跨过盲孔，减少桥接。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 22.4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "shaftH+2*fit",
+          "h": "shaftW+2*fit",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roofend",
+      "name": "孔底尖端",
+      "intent": "轴尖的后方留有余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 27.099999999999998
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 0.4,
+          "h": 0.6,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roof",
+      "name": "斜顶盲孔",
+      "intent": "在孔底逐层收拢。",
+      "op": "loft",
+      "sketches": [
+        "roofbase",
+        "roofend"
+      ],
+      "ruled": true,
+      "mode": "cut"
+    },
+    {
+      "id": "cross_sk",
+      "name": "可拔横键孔轮廓",
+      "intent": "横键穿过整流锥与轴，拔出后可沿轴取下。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 20
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-1.25-fit",
+              "18.5-1.4-fit"
+            ],
+            [
+              "1.25+fit",
+              "18.5-1.4-fit"
+            ],
+            [
+              "1.25+fit",
+              "18.5+1.4+fit"
+            ],
+            [
+              0,
+              "18.5+2.9+2*fit"
+            ],
+            [
+              "-1.25-fit",
+              "18.5+1.4+fit"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross",
+      "name": "可拔横键孔",
+      "intent": "横键穿过整流锥与轴，拔出后可沿轴取下。",
+      "op": "extrude",
+      "sketch": "cross_sk",
+      "distance": 40,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#867762",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}

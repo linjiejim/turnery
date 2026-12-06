@@ -1,0 +1,81 @@
+{
+  "uses": "../engine.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "pin_sk",
+      "name": "双端倒角定位销截面",
+      "intent": "两头倒角导入盲孔，端面之间有深度余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "pegD/2-.35",
+              0
+            ],
+            [
+              "pegD/2",
+              0.35
+            ],
+            [
+              "pegD/2",
+              5.65
+            ],
+            [
+              "pegD/2-.35",
+              6
+            ],
+            [
+              0,
+              6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "name": "双端倒角定位销",
+      "intent": "两头倒角导入盲孔，端面之间有深度余量。",
+      "op": "revolve",
+      "sketch": "pin_sk",
+      "axis": "Z"
+    }
+  ],
+  "appearance": {
+    "color": "#b99051",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}
