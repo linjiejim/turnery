@@ -1,0 +1,794 @@
+{
+  "uses": "../desert-eagle.params.json",
+  "params": {
+    "magWellHalfW": 9.25,
+    "magWellD": 44.2,
+    "frameRailTopZ": 7.5,
+    "recoilCavTopZ": -5.6,
+    "recoilCavBotZ": -13.2,
+    "recoilCavHalfW": 8.2,
+    "recoilCavEndX": 136,
+    "stopPinX": 14,
+    "stopPinZ": -6,
+    "screw1X": 144,
+    "screw1Z": -9,
+    "screw2X": 24,
+    "screw2Z": -9,
+    "screw3X": -81.5,
+    "screw3Z": -40,
+    "screw4X": -96.5,
+    "screw4Z": -90,
+    "peg1X": -32.1,
+    "peg1Z": -52,
+    "peg2X": -43.5,
+    "peg2Z": -90
+  },
+  "paramNotes": {
+    "magWellHalfW": "弹匣井半宽（弹匣外宽 18 mm + 单边 0.25 mm 间隙）",
+    "magWellD": "弹匣井水平前后净深（弹匣外深 43.4 mm + 前后各 0.4 mm 间隙）",
+    "frameRailTopZ": "机匣后滑轨顶面 Z 高度（避让枪管后延伸块外扩斜面）",
+    "recoilCavTopZ": "前护木双复进杆腔顶面 Z（距拆解拨杆孔留 1.55 mm 实心桥）",
+    "recoilCavBotZ": "前护木双复进杆腔底面 Z（留 2.8 mm 厚纤薄护木底壁）",
+    "recoilCavHalfW": "双复进杆腔半宽",
+    "recoilCavEndX": "复进杆腔前端止挡壁 X",
+    "stopPinX": "空仓挂机拨杆枢转孔 X",
+    "stopPinZ": "空仓挂机拨杆枢转孔 Z",
+    "screw1X": "前护木合模 M3 螺钉 X",
+    "screw1Z": "前护木合模 M3 螺钉 Z",
+    "screw2X": "扳机护圈前合模 M3 螺钉 X",
+    "screw2Z": "扳机护圈前合模 M3 螺钉 Z",
+    "screw3X": "握把后上部紧固 M3 螺钉 X（兼锁握把片）",
+    "screw3Z": "握把后上部紧固 M3 螺钉 Z",
+    "screw4X": "握把后下部紧固 M3 螺钉 X（兼锁握把片）",
+    "screw4Z": "握把后下部紧固 M3 螺钉 Z",
+    "peg1X": "握把前上定位销孔 X",
+    "peg1Z": "握把前上定位销孔 Z",
+    "peg2X": "握把前下定位销孔 X",
+    "peg2Z": "握把前下定位销孔 Z"
+  },
+  "features": [
+    {
+      "id": "sk_frame_outline",
+      "name": "沙漠之鹰下机匣侧面外轮廓",
+      "intent": "高还原 Mark XIX 纤薄修长防尘罩、前探战术方型扳机护圈、高切握把指槽、掌腹微凸握把背与流线圆润海狸尾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "slideRearX + 2",
+              "frameRailTopZ"
+            ],
+            [
+              "portFrontX",
+              "frameRailTopZ"
+            ],
+            [
+              "portFrontX",
+              9
+            ],
+            [
+              152.5,
+              9
+            ],
+            [
+              155,
+              0
+            ],
+            {
+              "to": [
+                152.5,
+                -11.5
+              ],
+              "r": 2
+            },
+            {
+              "to": [
+                147.5,
+                "dustZ"
+              ],
+              "r": 2.5
+            },
+            {
+              "to": [
+                27,
+                "dustZ"
+              ],
+              "r": 2.5
+            },
+            {
+              "to": [
+                21.5,
+                -44.5
+              ],
+              "r": 3.5
+            },
+            {
+              "to": [
+                -21.5,
+                -44.5
+              ],
+              "r": 3.5
+            },
+            {
+              "to": [
+                -26.2,
+                -47.2
+              ],
+              "r": 2.5
+            },
+            {
+              "to": [
+                -43.9,
+                "gripBotZ"
+              ],
+              "r": 2
+            },
+            {
+              "to": [
+                -105.9,
+                "gripBotZ"
+              ],
+              "r": 3
+            },
+            {
+              "to": [
+                -85.5,
+                -36
+              ],
+              "via": [
+                -97.2,
+                -70
+              ]
+            },
+            {
+              "to": [
+                -82.5,
+                -23.5
+              ],
+              "r": 6
+            },
+            {
+              "to": [
+                -98,
+                -10.5
+              ],
+              "via": [
+                -88,
+                -14.5
+              ]
+            },
+            {
+              "to": [
+                -97.5,
+                -2.5
+              ],
+              "via": [
+                -102.2,
+                -6.5
+              ]
+            },
+            {
+              "to": [
+                -86,
+                0
+              ],
+              "r": 2.5
+            },
+            [
+              "slideRearX + 2",
+              0
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            {
+              "to": [
+                -19.5,
+                -20
+              ],
+              "r": 3.5
+            },
+            {
+              "to": [
+                16.5,
+                -20
+              ],
+              "r": 3.5
+            },
+            {
+              "to": [
+                14,
+                -39
+              ],
+              "r": 3.5
+            },
+            {
+              "to": [
+                -19.5,
+                -39
+              ],
+              "r": 3.5
+            }
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "ext_frame_left_body",
+      "name": "左机匣基体拉伸",
+      "intent": "从对称面 Y=0 向左（+Y）拉伸出 14 mm 厚左机匣半体，外侧面 Y=+14 平贴打印床。",
+      "op": "extrude",
+      "sketch": "sk_frame_outline",
+      "distance": "frameW/2",
+      "mode": "add",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_magwell",
+      "name": "16.7°斜向弹匣井内腔草图",
+      "intent": "从握把底面贯穿至机匣顶面的 16.7° 弹匣井，单边留足 0.25–0.4 mm 间隙保证弹匣自由掉落。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "magZ0X + gripSlope*(gripBotZ - 1) - magWellD/2",
+              "gripBotZ - 1"
+            ],
+            [
+              "magZ0X + gripSlope*(gripBotZ - 1) + magWellD/2",
+              "gripBotZ - 1"
+            ],
+            [
+              "magZ0X + gripSlope*10 + magWellD/2",
+              10
+            ],
+            [
+              "magZ0X + gripSlope*10 - magWellD/2",
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_magwell",
+      "name": "切出左半弹匣井",
+      "intent": "从分型面 Y=0 向外切深 9.25 mm（保留 4.75 mm 厚坚固握把外侧壁），打印朝上无悬空。",
+      "op": "extrude",
+      "sketch": "sk_magwell",
+      "distance": "magWellHalfW",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_barrel_lock_ch",
+      "name": "固定枪管燕尾锁止导槽截面",
+      "intent": "与枪管底部 44° 燕尾槽精准互锁的前机匣通道，单边留 0.25–0.35 mm 间隙且外侧面朝下打印零悬空。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "portFrontX"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1,
+              -0.25
+            ],
+            [
+              12.25,
+              -0.25
+            ],
+            [
+              12.25,
+              2.65
+            ],
+            [
+              10.3,
+              4.6
+            ],
+            [
+              10.3,
+              5.3
+            ],
+            [
+              14.5,
+              9.5
+            ],
+            [
+              -1,
+              9.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_barrel_lock_ch",
+      "name": "切出枪管防脱导槽",
+      "intent": "从 X=32 向前切穿至枪口，使枪管只能沿纵向拆装而绝不上下晃动。",
+      "op": "extrude",
+      "sketch": "sk_barrel_lock_ch",
+      "distance": 126,
+      "mode": "cut",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_chamber_seat",
+      "name": "弹膛延伸块承托槽草图",
+      "intent": "承托固定枪管后延伸块底部（Y=±9.4，留 0.3 mm 间隙），并在其外侧保留 2.3 mm 厚壁支撑套筒 V 形导槽。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "portFrontX - chamberRearX + 1.0",
+          "h": 11,
+          "center": [
+            "(portFrontX + chamberRearX)/2 - 0.3",
+            5.25
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_chamber_seat",
+      "name": "切出弹膛延伸块槽",
+      "intent": "从 Y=0 向外切深 9.7 mm 承托枪管后端。",
+      "op": "extrude",
+      "sketch": "sk_chamber_seat",
+      "distance": 9.7,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_feed_ramp",
+      "name": "机匣进弹坡草图",
+      "intent": "衔接弹匣井前壁与枪管弹膛入口的平滑进弹导坡，引导装饰弹顺滑爬坡入膛。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -23.5,
+              -2.5
+            ],
+            [
+              "chamberRearX + 0.5",
+              4.8
+            ],
+            [
+              "chamberRearX + 0.5",
+              10
+            ],
+            [
+              -23.5,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_feed_ramp",
+      "name": "切出进弹坡",
+      "intent": "切深 5.8 mm（左右合并 11.6 mm 宽），精准托导 Ø12 装饰弹弹尖。",
+      "op": "extrude",
+      "sketch": "sk_feed_ramp",
+      "distance": 5.8,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_slide_vgroove",
+      "name": "套筒42°V形导轨槽草图",
+      "intent": "沿机匣后上部外侧切出 42.5° 自支撑 V 形导槽，与套筒内 V 形凸轨形成高精度直线滑轨且打印零悬空。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "slideRearX + 1"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "frameW/2 + 0.4",
+              1.5
+            ],
+            [
+              12,
+              3.7
+            ],
+            [
+              "frameW/2 + 0.4",
+              5.9
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_slide_vgroove",
+      "name": "切出外侧套筒V形滑槽",
+      "intent": "从机匣尾端延伸至 X=32，构成完整活动套筒往复导轨。",
+      "op": "extrude",
+      "sketch": "sk_slide_vgroove",
+      "distance": "(portFrontX - 2) - (slideRearX + 1)",
+      "mode": "cut",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_recoil_cavity",
+      "name": "双复进导杆前腔草图",
+      "intent": "前护木内部收纳双导杆复进架的空腔，底部留 2.8 mm 厚壁，上方距拆解轴留 1.55 mm 实心桥。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "recoilCavEndX - portFrontX",
+          "h": "recoilCavTopZ - recoilCavBotZ",
+          "center": [
+            "(recoilCavEndX + portFrontX)/2",
+            "(recoilCavTopZ + recoilCavBotZ)/2"
+          ],
+          "r": 1.5
+        }
+      ]
+    },
+    {
+      "id": "cut_recoil_cavity",
+      "name": "切出双复进导杆腔",
+      "intent": "从 Y=0 向外切深 8.2 mm 容纳双导杆复进架及复位橡皮筋/弹簧。",
+      "op": "extrude",
+      "sketch": "sk_recoil_cavity",
+      "distance": "recoilCavHalfW",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_trigger_pocket",
+      "name": "扳机与弹性复位尾腔草图",
+      "intent": "容纳可扣动扳机及其一体化打印复位弹片的内部空腔，向下贯通扳机护圈。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -18,
+              -21
+            ],
+            [
+              10,
+              -21
+            ],
+            [
+              10,
+              -4.5
+            ],
+            [
+              -18,
+              -4.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_trigger_pocket",
+      "name": "切出扳机内腔",
+      "intent": "切深 3.9 mm（合并 7.8 mm 宽，留 0.4 mm 单边间隙给 7 mm 厚扳机）。",
+      "op": "extrude",
+      "sketch": "sk_trigger_pocket",
+      "distance": 3.9,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_hammer_pocket",
+      "name": "外露击锤运动腔草图",
+      "intent": "位于海狸尾上方的击锤槽，容纳可旋转击锤，向上与向后敞开供套筒压锤。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -87,
+              -12.5
+            ],
+            [
+              -67.5,
+              -12.5
+            ],
+            [
+              -67.5,
+              9
+            ],
+            [
+              -87,
+              9
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_hammer_pocket",
+      "name": "切出击锤槽",
+      "intent": "切深 3.9 mm（合并 7.8 mm 宽，留 0.4 mm 单边间隙给 7 mm 厚击锤）。",
+      "op": "extrude",
+      "sketch": "sk_hammer_pocket",
+      "distance": 3.9,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_pivot_bosses",
+      "name": "一体化扳机与击锤转轴半柱草图",
+      "intent": "从腔底直立生长出的 Ø3.6 mm 一体打印半转轴（距对称面留 0.15 mm 间隙），免额外金属销即可顺滑枢转。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 3.9
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pinD - 0.4",
+          "center": [
+            "trigPinX",
+            "trigPinZ"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "pinD - 0.4",
+          "center": [
+            "hammerPinX",
+            "hammerPinZ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_pivot_bosses",
+      "name": "一体打印扳机/击锤转轴",
+      "intent": "沿 -Y 长出 3.75 mm 至 Y=+0.15，与右半机匣对置转轴共同支撑扳机和击锤。",
+      "op": "extrude",
+      "sketch": "sk_pivot_bosses",
+      "distance": 3.75,
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_mag_rel_tunnel",
+      "name": "弹匣释放钮横向滑道草图",
+      "intent": "位于扳机护圈后方、弹匣井前壁内的横向通孔，供按压式弹匣释放钮顺滑左右往复。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 4.6,
+          "h": 7.6,
+          "center": [
+            "magRelX",
+            "magRelZ"
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "cut_mag_rel_tunnel",
+      "name": "切出左侧弹匣释放钮通孔",
+      "intent": "贯穿左机匣外侧壁，使拇指按压钮露出于左机匣外侧。",
+      "op": "extrude",
+      "sketch": "sk_mag_rel_tunnel",
+      "mode": "cut",
+      "direction": "both",
+      "through": true
+    },
+    {
+      "id": "sk_takedown_bore",
+      "name": "旋转拆解拨杆通孔草图",
+      "intent": "位于枪管底部锁止槽正下方的圆孔（留 0.25 mm 单边转动间隙），供拆解拨杆旋转 90° 解锁枪管。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "takedownD + 2*clr",
+          "center": [
+            "takedownX",
+            "takedownZ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_takedown_bore",
+      "name": "切出拆解拨杆轴孔",
+      "intent": "贯穿左机匣壁，让拆解拨杆手柄位于左侧机匣外表面。",
+      "op": "extrude",
+      "sketch": "sk_takedown_bore",
+      "mode": "cut",
+      "direction": "both",
+      "through": true
+    },
+    {
+      "id": "sk_frame_bolts",
+      "name": "左右机匣合模M3通孔与握把定位孔草图",
+      "intent": "4 处 M3 紧固螺钉通孔（Ø3.4）加 2 处握把片前缘定位销孔（Ø4.4），贯穿无悬空。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.4,
+          "center": [
+            "screw1X",
+            "screw1Z"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.4,
+          "center": [
+            "screw2X",
+            "screw2Z"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.4,
+          "center": [
+            "screw3X",
+            "screw3Z"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.4,
+          "center": [
+            "screw4X",
+            "screw4Z"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4.4,
+          "center": [
+            "peg1X",
+            "peg1Z"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4.4,
+          "center": [
+            "peg2X",
+            "peg2Z"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4.4,
+          "center": [
+            "stopPinX",
+            "stopPinZ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_frame_bolts",
+      "name": "贯穿合模螺钉孔与定位孔",
+      "intent": "通切全部紧固与定位孔。",
+      "op": "extrude",
+      "sketch": "sk_frame_bolts",
+      "mode": "cut",
+      "direction": "both",
+      "through": true
+    },
+    {
+      "id": "hole_csink_front",
+      "name": "前部两颗M3沉头锥窝",
+      "intent": "在左侧机匣外表面为前两颗 M3 平头沉头螺钉加工 45° 沉孔，螺钉齐平且打印零悬空。",
+      "op": "hole",
+      "on": {
+        "plane": "XZ",
+        "offset": "frameW/2"
+      },
+      "at": [
+        [
+          "screw1X",
+          "screw1Z"
+        ],
+        [
+          "screw2X",
+          "screw2Z"
+        ]
+      ],
+      "standard": {
+        "size": "M3",
+        "head": "csink"
+      },
+      "reverse": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "frame_l_overhang",
+      "said": "左机匣外侧面平放无支撑打印",
+      "kind": "overhang",
+      "max": 45,
+      "up": "-Y"
+    },
+    {
+      "id": "frame_l_min_wall",
+      "said": "左机匣最小壁厚适配 0.4 喷嘴",
+      "kind": "min_wall",
+      "min": 1.2
+    },
+    {
+      "id": "frame_l_bed",
+      "said": "左机匣外侧面贴床面积充足",
+      "kind": "bed",
+      "up": "-Y",
+      "min": 4000
+    }
+  ],
+  "appearance": {
+    "color": "#9BA3AE",
+    "finish": "metal"
+  }
+}

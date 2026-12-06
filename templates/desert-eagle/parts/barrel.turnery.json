@@ -1,0 +1,622 @@
+{
+  "uses": "../desert-eagle.params.json",
+  "params": {
+    "barrelSideW": 30,
+    "dovetailBaseW": 24,
+    "dovetailNeckW": 20,
+    "slotW": 5,
+    "slotDepth": 3,
+    "slotPitch": 15.5,
+    "slotCount": 6
+  },
+  "paramNotes": {
+    "barrelSideW": "暴露枪管下部直立侧壁外宽（沿 Y）",
+    "dovetailBaseW": "枪管底部燕尾底座宽（沿 Y，平贴打印底板）",
+    "dovetailNeckW": "枪管底部燕尾缩颈槽宽（沿 Y，与机匣内凸导轨互锁）",
+    "slotW": "顶部导轨横向槽宽",
+    "slotDepth": "顶部导轨槽深",
+    "slotPitch": "顶部导轨槽中心距",
+    "slotCount": "顶部导轨槽数量"
+  },
+  "features": [
+    {
+      "id": "sk_barrel_section",
+      "name": "三角枪管截面草图",
+      "intent": "沙漠之鹰标志性的三角梯形重型枪管截面，底部设 44° 自支撑燕尾槽与机匣防脱互锁，顶部为 21 mm 韦弗导轨面。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "portFrontX"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-dovetailBaseW/2",
+              0
+            ],
+            [
+              "dovetailBaseW/2",
+              0
+            ],
+            [
+              "dovetailBaseW/2",
+              2.5
+            ],
+            [
+              "dovetailNeckW/2",
+              4.5
+            ],
+            [
+              "dovetailNeckW/2",
+              5.5
+            ],
+            [
+              "barrelSideW/2",
+              10.8
+            ],
+            [
+              "barrelSideW/2",
+              16.5
+            ],
+            [
+              "railTopW/2",
+              32
+            ],
+            [
+              "railTopW/2",
+              "upperH-0.6"
+            ],
+            [
+              "railTopW/2-0.6",
+              "upperH"
+            ],
+            [
+              "-railTopW/2+0.6",
+              "upperH"
+            ],
+            [
+              "-railTopW/2",
+              "upperH-0.6"
+            ],
+            [
+              "-railTopW/2",
+              32
+            ],
+            [
+              "-barrelSideW/2",
+              16.5
+            ],
+            [
+              "-barrelSideW/2",
+              10.8
+            ],
+            [
+              "-dovetailNeckW/2",
+              5.5
+            ],
+            [
+              "-dovetailNeckW/2",
+              4.5
+            ],
+            [
+              "-dovetailBaseW/2",
+              2.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_barrel_front",
+      "name": "固定三角枪管主体",
+      "intent": "从抛壳窗前端向前拉伸至枪口端盖拼接面 muzzleCapX，构成 6 英寸重型固定枪管主体。",
+      "op": "extrude",
+      "sketch": "sk_barrel_section",
+      "distance": "muzzleCapX - portFrontX",
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_barrel_rear_slope",
+      "name": "枪管后端前倾肩切角草图",
+      "intent": "在暴露枪管顶部导轨后端切出 45° 阶梯斜肩，顺接下沉至 Z=30.5 的封闭弹膛外壳。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "portFrontX - 0.5",
+              29.8
+            ],
+            [
+              "portFrontX + 6.7",
+              "upperH + 1"
+            ],
+            [
+              "portFrontX - 0.5",
+              "upperH + 1"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_barrel_rear_slope",
+      "name": "枪管后端斜肩切角",
+      "intent": "切出枪管后端过渡斜肩。",
+      "op": "extrude",
+      "sketch": "sk_barrel_rear_slope",
+      "mode": "cut",
+      "direction": "both",
+      "through": true
+    },
+    {
+      "id": "sk_chamber_ext",
+      "name": "封闭式阶梯弹膛外壳截面",
+      "intent": "还原沙漠之鹰 Mark XIX 经典的微下沉顶部封闭弹膛外筒（Z=30.5），套筒闭锁时完全包裹上膛装饰弹，下段缩窄避让机匣滑槽。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "portFrontX"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -9.4,
+              0
+            ],
+            [
+              9.4,
+              0
+            ],
+            [
+              9.4,
+              7.5
+            ],
+            [
+              12,
+              10.2
+            ],
+            [
+              12,
+              17.5
+            ],
+            [
+              8.4,
+              29.5
+            ],
+            [
+              7.4,
+              30.5
+            ],
+            [
+              -7.4,
+              30.5
+            ],
+            [
+              -8.4,
+              29.5
+            ],
+            [
+              -12,
+              17.5
+            ],
+            [
+              -12,
+              10.2
+            ],
+            [
+              -9.4,
+              7.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_chamber_ext",
+      "name": "封闭弹膛延伸块",
+      "intent": "从固定枪管后端向后延伸至弹膛入口，完整封闭包裹上膛装饰弹。",
+      "op": "extrude",
+      "sketch": "sk_chamber_ext",
+      "distance": "portFrontX - chamberRearX",
+      "mode": "add",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_chamber_cradle",
+      "name": "封闭式模拟弹膛内腔草图（43°水滴顶）",
+      "intent": "封闭弹膛内腔采用 43° 自支撑水滴尖顶（上方留 4.3 mm 实心顶壁），平放打印零悬空，闭锁时彻底遮蔽装饰弹。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "chamberRearX"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -4.6,
+              "boreZ + 4.3"
+            ],
+            {
+              "to": [
+                0,
+                "boreZ - 6.3"
+              ],
+              "via": [
+                -6.3,
+                "boreZ"
+              ]
+            },
+            {
+              "to": [
+                4.6,
+                "boreZ + 4.3"
+              ],
+              "via": [
+                6.3,
+                "boreZ"
+              ]
+            },
+            [
+              0,
+              "boreZ + 9.2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_chamber_cradle",
+      "name": "切出封闭模拟弹膛（前端实心封死）",
+      "intent": "切深至 chamberFrontX 即止，前方为 130 mm 实心不可发射封堵结构。",
+      "op": "extrude",
+      "sketch": "sk_chamber_cradle",
+      "distance": "chamberFrontX - chamberRearX",
+      "mode": "cut",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_chamber_ramp",
+      "name": "弹膛入口进弹斜坡",
+      "intent": "在封闭弹膛后下入口切出 45° 进弹斜坡，顶部止于圆膛中心线 Z=boreZ，确保零悬空且顺滑导弹。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "chamberRearX - 1",
+              4.5
+            ],
+            [
+              "chamberRearX + 6.5",
+              "boreZ - chamberD/2 + 1.0"
+            ],
+            [
+              "chamberRearX + 6.5",
+              "boreZ"
+            ],
+            [
+              "chamberRearX - 1",
+              "boreZ"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_chamber_ramp",
+      "name": "切出弹膛进弹导向坡",
+      "intent": "在弹膛内径范围内对称切出宽 8.4 mm 的进弹引导斜面。",
+      "op": "extrude",
+      "sketch": "sk_chamber_ramp",
+      "distance": 8.4,
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "sk_takedown_notch",
+      "name": "底部拆解锁止卡槽草图",
+      "intent": "顶部 44° 人字坡的横向锁止槽（打印无悬空），与旋转拆解拨杆的 D 形凸轮轴啮合锁紧枪管。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "takedownX - takedownD/2 - 1.5",
+              -0.5
+            ],
+            [
+              "takedownX + takedownD/2 + 1.5",
+              -0.5
+            ],
+            [
+              "takedownX + takedownD/2 + 1.5",
+              0.2
+            ],
+            [
+              "takedownX",
+              "takedownZ + takedownD/2 + 2.0"
+            ],
+            [
+              "takedownX - takedownD/2 - 1.5",
+              0.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_takedown_notch",
+      "name": "底部拆解锁止卡槽",
+      "intent": "贯穿枪管底部的横向拆解锁止槽。",
+      "op": "extrude",
+      "sketch": "sk_takedown_notch",
+      "mode": "cut",
+      "direction": "both",
+      "through": true
+    },
+    {
+      "id": "sk_rail_slot",
+      "name": "顶部韦弗导轨槽草图",
+      "intent": "Mark XIX 顶部导轨横向槽。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "slotW",
+          "h": "slotDepth + 1",
+          "center": [
+            46,
+            "upperH - slotDepth/2 + 0.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_rail_slot",
+      "name": "首个顶部导轨槽",
+      "intent": "切出第一个横向韦弗导轨槽。",
+      "op": "extrude",
+      "sketch": "sk_rail_slot",
+      "mode": "cut",
+      "direction": "both",
+      "through": true
+    },
+    {
+      "id": "pat_rail_slots",
+      "name": "顶部导轨槽阵列",
+      "intent": "沿枪管长度均匀阵列 6 道战术导轨槽。",
+      "op": "linear_pattern",
+      "features": [
+        "cut_rail_slot"
+      ],
+      "dir": "+X",
+      "count": "slotCount",
+      "spacing": "slotPitch"
+    },
+    {
+      "id": "sk_front_sight",
+      "name": "斜坡式前准星草图",
+      "intent": "沙漠之鹰经典的后斜坡战术前准星，位于枪口端盖拼接面之前，无支撑打印。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "muzzleCapX - 16.5",
+              "upperH - 0.5"
+            ],
+            [
+              "muzzleCapX - 1.5",
+              "upperH - 0.5"
+            ],
+            [
+              "muzzleCapX - 1.5",
+              "upperH + 6.0"
+            ],
+            [
+              "muzzleCapX - 8.5",
+              "upperH + 6.0"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_front_sight",
+      "name": "前准星",
+      "intent": "对称拉伸出 3.6 mm 宽前准星片。",
+      "op": "extrude",
+      "sketch": "sk_front_sight",
+      "distance": 3.6,
+      "mode": "add",
+      "direction": "both"
+    },
+    {
+      "id": "sk_side_vflute",
+      "name": "枪管侧壁44°V形装饰线草图",
+      "intent": "采用 44° 自支撑 V 形截面切出两侧装饰凹线，打印零悬空且锐利清晰。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 44
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "barrelSideW/2 + 0.5",
+              12.2
+            ],
+            [
+              "barrelSideW/2 - 1.0",
+              13.7
+            ],
+            [
+              "barrelSideW/2 + 0.5",
+              15.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-barrelSideW/2 - 0.5",
+              12.2
+            ],
+            [
+              "-barrelSideW/2 + 1.0",
+              13.7
+            ],
+            [
+              "-barrelSideW/2 - 0.5",
+              15.3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_side_vflute",
+      "name": "双侧V形装饰凹槽",
+      "intent": "沿枪管长度切出双侧对称的 V 形装饰棱槽。",
+      "op": "extrude",
+      "sketch": "sk_side_vflute",
+      "distance": 103,
+      "mode": "cut",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_muzzle_spigot",
+      "name": "枪口端盖同轴圆形定位榫草图",
+      "intent": "与 .50 AE 枪口严格同轴的 Ø11.7 圆柱定位榫（单边留 0.25 mm 间隙嵌入端盖 Ø12.2 正圆膛口），前端全实心不可发射。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "muzzleCapX"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 11.7,
+          "center": [
+            0,
+            "boreZ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_muzzle_spigot",
+      "name": "枪口端盖同轴定位榫",
+      "intent": "向前伸出 2.6 mm 嵌入正圆枪口端盖内实现高精度同轴定位。",
+      "op": "extrude",
+      "sketch": "sk_muzzle_spigot",
+      "distance": 2.6,
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_spigot_bevel",
+      "name": "定位榫底部43°自支撑削坡草图",
+      "intent": "将定位榫底部微削 43° 自支撑斜面，确保枪管水平贴床打印时定位榫 100% 零悬空，同时保留上部超 200° 完整同轴圆柱面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "muzzleCapX",
+              "boreZ - 6.5"
+            ],
+            [
+              "muzzleCapX + 3.0",
+              "boreZ - 6.5"
+            ],
+            [
+              "muzzleCapX + 3.0",
+              "boreZ - 0.8"
+            ],
+            [
+              "muzzleCapX",
+              "boreZ - 4.0"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_spigot_bevel",
+      "name": "定位榫底面自支撑倒坡",
+      "intent": "切出定位榫底面 43° 自支撑坡，免支撑打印且不影响同轴对位。",
+      "op": "extrude",
+      "sketch": "sk_spigot_bevel",
+      "distance": 14,
+      "mode": "cut",
+      "direction": "both"
+    }
+  ],
+  "checks": [
+    {
+      "id": "barrel_overhang",
+      "said": "固定枪管底面平放无支撑打印",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z"
+    },
+    {
+      "id": "barrel_min_wall",
+      "said": "固定枪管壁厚适配 0.4 喷嘴",
+      "kind": "min_wall",
+      "min": 1.2
+    },
+    {
+      "id": "barrel_bed",
+      "said": "固定枪管底面贴合面积充足",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 2500
+    }
+  ],
+  "appearance": {
+    "color": "#CFD5DC",
+    "finish": "metal"
+  }
+}

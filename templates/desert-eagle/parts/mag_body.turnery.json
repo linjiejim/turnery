@@ -1,0 +1,498 @@
+{
+  "uses": "../desert-eagle.params.json",
+  "params": {
+    "flangeOutY": 10.6,
+    "lipRampBotZ": 5.5,
+    "lipTopFlatZ": 8
+  },
+  "paramNotes": {
+    "flangeOutY": "弹匣底部燕尾滑槽外伸半宽（与底盖燕尾槽锁合）",
+    "lipRampBotZ": "弹匣顶部供弹唇 42° 内收坡起点 Z",
+    "lipTopFlatZ": "供弹唇收窄至 9.4 mm 开口的 Z 高度"
+  },
+  "features": [
+    {
+      "id": "sk_mag_outer",
+      "name": "16.7°斜向弹匣外轮廓草图",
+      "intent": "严格跟随 16.7° 握把倾角（远低于 45° 悬垂极限），底面水平平放打印零悬空。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "magZ0X + gripSlope*magBotZ - magOuterD/2",
+              "magBotZ"
+            ],
+            [
+              "magZ0X + gripSlope*magBotZ + magOuterD/2",
+              "magBotZ"
+            ],
+            [
+              "magZ0X + gripSlope*magTopZ + magOuterD/2",
+              "magTopZ"
+            ],
+            [
+              "magZ0X + gripSlope*magTopZ - magOuterD/2",
+              "magTopZ"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_mag_outer",
+      "name": "弹匣主体外形",
+      "intent": "对称拉伸出 18 mm 外宽弹匣主体（在 18.5 mm 弹匣井内留单边 0.25 mm 顺滑下落间隙）。",
+      "op": "extrude",
+      "sketch": "sk_mag_outer",
+      "distance": "magOuterW",
+      "mode": "add",
+      "direction": "both"
+    },
+    {
+      "id": "sk_bottom_flange",
+      "name": "底盖燕尾滑轨翼缘截面",
+      "intent": "伸出握把底部下方（Z=-111 到 -106.6）的双侧 43° 自支撑燕尾翼缘，供弹匣底盖水平滑入锁紧。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "magZ0X + gripSlope*magBotZ - magOuterD/2 + 1.0"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-flangeOutY",
+              "magBotZ"
+            ],
+            [
+              "flangeOutY",
+              "magBotZ"
+            ],
+            [
+              "flangeOutY",
+              "magBotZ + 2.4"
+            ],
+            [
+              "magOuterW/2",
+              "magBotZ + 4.3"
+            ],
+            [
+              "-magOuterW/2",
+              "magBotZ + 4.3"
+            ],
+            [
+              "-flangeOutY",
+              "magBotZ + 2.4"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_bottom_flange",
+      "name": "底部燕尾滑轨翼缘",
+      "intent": "沿底面水平方向拉伸出与底盖配合的燕尾导轨。",
+      "op": "extrude",
+      "sketch": "sk_bottom_flange",
+      "distance": "magOuterD - 1.0",
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_mag_cavity_main",
+      "name": "弹匣主装弹内腔草图",
+      "intent": "容纳 Ø12×35 mm 装饰弹、托弹板与打印弹簧的 16.7° 斜向内腔，升至供弹唇斜坡下缘为止。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "magZ0X + gripSlope*(magBotZ - 1) - magInnerD/2",
+              "magBotZ - 1"
+            ],
+            [
+              "magZ0X + gripSlope*(magBotZ - 1) + magInnerD/2",
+              "magBotZ - 1"
+            ],
+            [
+              "magZ0X + gripSlope*lipRampBotZ + magInnerD/2",
+              "lipRampBotZ"
+            ],
+            [
+              -60,
+              "lipRampBotZ"
+            ],
+            [
+              -61.4,
+              4.1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_mag_cavity_main",
+      "name": "切出弹匣主内腔",
+      "intent": "对称切出 14 mm 宽内腔（留 2 mm 坚固侧壁）。",
+      "op": "extrude",
+      "sketch": "sk_mag_cavity_main",
+      "distance": "magInnerW",
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "sk_feed_lip_throat",
+      "name": "顶部供弹唇开口草图",
+      "intent": "9.4 mm 宽供弹唇净口，挡住 Ø12 装饰弹不向上弹出，同时让 8.6 mm 套筒推弹肋从正中穿过推弹。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "magZ0X + gripSlope*(lipRampBotZ - 1) - magInnerD/2",
+              "lipRampBotZ - 1"
+            ],
+            [
+              "magZ0X + gripSlope*(lipRampBotZ - 1) + magInnerD/2",
+              "lipRampBotZ - 1"
+            ],
+            [
+              "magZ0X + gripSlope*(magTopZ + 1) + magInnerD/2",
+              "magTopZ + 1"
+            ],
+            [
+              "magZ0X + gripSlope*(magTopZ + 1) - magInnerD/2",
+              "magTopZ + 1"
+            ]
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 8,
+          "h": 4,
+          "center": [
+            "magZ0X + gripSlope*magTopZ - magOuterD/2 + 1.0",
+            9.6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_feed_lip_throat",
+      "name": "切出供弹唇净口",
+      "intent": "对称切穿 9.4 mm 宽供弹唇顶口。",
+      "op": "extrude",
+      "sketch": "sk_feed_lip_throat",
+      "distance": "magLipGap",
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "sk_lip_ramp_bevel",
+      "name": "供弹唇内侧42°自支撑过渡坡草图",
+      "intent": "将 14 mm 内腔以 42° 坡度收窄至 9.4 mm 供弹唇口，彻底消除打印悬空并顺滑引导最上方装饰弹居顶。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -60
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-magInnerW/2",
+              "lipRampBotZ - 0.5"
+            ],
+            [
+              "magInnerW/2",
+              "lipRampBotZ - 0.5"
+            ],
+            [
+              "magInnerW/2",
+              "lipRampBotZ"
+            ],
+            [
+              "magLipGap/2",
+              "lipTopFlatZ"
+            ],
+            [
+              "magLipGap/2",
+              "magTopZ + 1"
+            ],
+            [
+              "-magLipGap/2",
+              "magTopZ + 1"
+            ],
+            [
+              "-magLipGap/2",
+              "lipTopFlatZ"
+            ],
+            [
+              "-magInnerW/2",
+              "lipRampBotZ"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_lip_ramp_bevel",
+      "name": "切出供弹唇42°内收坡",
+      "intent": "从后内壁向前贯穿至供弹前口，形成零悬空供弹唇内腔。",
+      "op": "extrude",
+      "sketch": "sk_lip_ramp_bevel",
+      "distance": "magInnerD + 4.0",
+      "mode": "cut",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_front_feed_window",
+      "name": "前壁出弹缺口草图",
+      "intent": "在弹匣顶部前壁开出 Ø12.6 宽度向上的前出弹口，使推弹肋将顶发装饰弹顺畅推出上进弹坡。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "magZ0X + gripSlope*magTopZ + magInnerD/2 - 14.0"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "roundD + 0.8",
+          "h": 9,
+          "center": [
+            0,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_front_feed_window",
+      "name": "切出顶部前出弹口",
+      "intent": "向前切穿弹匣前壁上部，保留后段供弹唇牢固扣住弹壳尾部。",
+      "op": "extrude",
+      "sketch": "sk_front_feed_window",
+      "distance": 18,
+      "mode": "cut",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_catch_notch",
+      "name": "右侧弹匣锁止卡槽草图（42°人字顶）",
+      "intent": "在弹匣右侧壁（Y=-9）开出与机匣弹匣卡榫啮合的锁止窗口，顶部 42° 尖顶保证无支撑打印。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-magOuterW/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "magRelX - 13.0",
+              "magRelZ - 3.8"
+            ],
+            [
+              "magRelX - 7.4",
+              "magRelZ - 3.8"
+            ],
+            [
+              "magRelX - 7.4",
+              "magRelZ + 3.8"
+            ],
+            [
+              "magRelX - 10.2",
+              "magRelZ + 6.9"
+            ],
+            [
+              "magRelX - 13.0",
+              "magRelZ + 3.8"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_catch_notch",
+      "name": "切出右侧弹匣卡榫锁止口",
+      "intent": "向内切穿 2.2 mm 右侧壁，使弹匣卡榫勾爪深入 1.3 mm 牢固锁死弹匣。",
+      "op": "extrude",
+      "sketch": "sk_catch_notch",
+      "distance": 2.4,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_witness_windows",
+      "name": "双侧菱形余弹观察窗草图",
+      "intent": "42° 菱形余弹观察窗（打印零悬空），可从外部直接看到弹匣内黄铜装饰弹与亮橙色托弹板位置。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "magZ0X + gripSlope*(-11) - 3.5",
+              -11
+            ],
+            [
+              "magZ0X + gripSlope*(-11)",
+              -15
+            ],
+            [
+              "magZ0X + gripSlope*(-11) + 3.5",
+              -11
+            ],
+            [
+              "magZ0X + gripSlope*(-11)",
+              -7
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "magZ0X + gripSlope*(-24) - 3.5",
+              -24
+            ],
+            [
+              "magZ0X + gripSlope*(-24)",
+              -28
+            ],
+            [
+              "magZ0X + gripSlope*(-24) + 3.5",
+              -24
+            ],
+            [
+              "magZ0X + gripSlope*(-24)",
+              -20
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "magZ0X + gripSlope*(-40) - 3.5",
+              -40
+            ],
+            [
+              "magZ0X + gripSlope*(-40)",
+              -44
+            ],
+            [
+              "magZ0X + gripSlope*(-40) + 3.5",
+              -40
+            ],
+            [
+              "magZ0X + gripSlope*(-40)",
+              -36
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "magZ0X + gripSlope*(-58) - 3.5",
+              -58
+            ],
+            [
+              "magZ0X + gripSlope*(-58)",
+              -62
+            ],
+            [
+              "magZ0X + gripSlope*(-58) + 3.5",
+              -58
+            ],
+            [
+              "magZ0X + gripSlope*(-58)",
+              -54
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "magZ0X + gripSlope*(-76) - 3.5",
+              -76
+            ],
+            [
+              "magZ0X + gripSlope*(-76)",
+              -80
+            ],
+            [
+              "magZ0X + gripSlope*(-76) + 3.5",
+              -76
+            ],
+            [
+              "magZ0X + gripSlope*(-76)",
+              -72
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_witness_windows",
+      "name": "通切双侧余弹观察窗",
+      "intent": "左右贯穿切出 5 组菱形余弹观察窗。",
+      "op": "extrude",
+      "sketch": "sk_witness_windows",
+      "mode": "cut",
+      "direction": "both",
+      "through": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "magbody_overhang",
+      "said": "弹匣壳体底面平放无支撑打印",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z"
+    },
+    {
+      "id": "magbody_min_wall",
+      "said": "弹匣壳体壁厚适配 0.4 喷嘴",
+      "kind": "min_wall",
+      "min": 1.2
+    },
+    {
+      "id": "magbody_bed",
+      "said": "弹匣壳体底面贴床面积充足",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 300
+    }
+  ],
+  "appearance": {
+    "color": "#383D45",
+    "finish": "metal"
+  }
+}

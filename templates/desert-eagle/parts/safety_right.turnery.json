@@ -1,0 +1,180 @@
+{
+  "uses": "../desert-eagle.params.json",
+  "params": {
+    "safetyX": -66,
+    "safetyZ": 23,
+    "paddleOuterY": 17.6,
+    "paddleBlankT": 5.8
+  },
+  "paramNotes": {
+    "safetyX": "保险轴中心 X",
+    "safetyZ": "保险轴中心 Z",
+    "paddleOuterY": "右侧拨片外侧面（贴床面）距中心面距离",
+    "paddleBlankT": "拨片内斜削前毛坯厚度（经贴合套筒斜肩削平后与套筒保持 0.4 mm 均匀间隙）"
+  },
+  "features": [
+    {
+      "id": "sk_paddle_r",
+      "name": "右侧双边保险翼片轮廓",
+      "intent": "与左侧完全对称的楔形拇指保险翼片，外侧面平贴打印床。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-paddleOuterY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            {
+              "to": [
+                "safetyX + 4.5",
+                "safetyZ - 3.6"
+              ],
+              "r": 1.5
+            },
+            {
+              "to": [
+                "safetyX + 4.5",
+                "safetyZ + 3.6"
+              ],
+              "r": 1.5
+            },
+            {
+              "to": [
+                "safetyX - 11.5",
+                "safetyZ + 5.8"
+              ],
+              "r": 1.8
+            },
+            {
+              "to": [
+                "safetyX - 13.0",
+                "safetyZ + 0.5"
+              ],
+              "r": 1.8
+            },
+            {
+              "to": [
+                "safetyX - 4.5",
+                "safetyZ - 3.6"
+              ],
+              "r": 1.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_paddle_r",
+      "name": "右侧保险翼片毛坯",
+      "intent": "沿 +Y（草图反向）拉伸出贴合套筒斜肩的翼片毛坯。",
+      "op": "extrude",
+      "sketch": "sk_paddle_r",
+      "distance": "paddleBlankT",
+      "mode": "add",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_cheek_bevel_r",
+      "name": "右侧套筒斜肩贴合内斜面草图",
+      "intent": "精确跟随套筒右侧上斜面斜率（留 0.4 mm 均匀间隙），彻底消除悬空缝隙并朝上收缩零悬空打印。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "safetyX - 16"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -10,
+              18
+            ],
+            [
+              -16.25,
+              18
+            ],
+            [
+              -11.68,
+              30
+            ],
+            [
+              -10,
+              30
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_cheek_bevel_r",
+      "name": "削出右侧贴合套筒内斜面",
+      "intent": "切出与套筒右侧斜面平行的贴合内壁。",
+      "op": "extrude",
+      "sketch": "sk_cheek_bevel_r",
+      "distance": 26,
+      "mode": "cut",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_socket_r",
+      "name": "防转扁孔草图",
+      "intent": "留单边 0.2 mm 插装间隙，套合在左侧保险轴右端扁轴上实现双边同步拨动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -12.8
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "3.8 + 2*fitClr",
+          "h": "4.4 + 2*fitClr",
+          "center": [
+            "safetyX",
+            "safetyZ"
+          ],
+          "r": 0.6
+        }
+      ]
+    },
+    {
+      "id": "cut_socket_r",
+      "name": "防转插接盲孔",
+      "intent": "切至 Y = -16.2（保留 1.4 mm 实心外底壁厚），无穿透外表面且紧密配合左轴扁端。",
+      "op": "extrude",
+      "sketch": "sk_socket_r",
+      "distance": 3.4,
+      "mode": "cut",
+      "direction": "normal"
+    }
+  ],
+  "checks": [
+    {
+      "id": "safety_r_overhang",
+      "said": "右保险外侧面平放无支撑打印",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Y"
+    },
+    {
+      "id": "safety_r_min_wall",
+      "said": "右保险壁厚适配 0.4 喷嘴",
+      "kind": "min_wall",
+      "min": 1.2
+    },
+    {
+      "id": "safety_r_bed",
+      "said": "右保险贴床面积充足",
+      "kind": "bed",
+      "up": "+Y",
+      "min": 100
+    }
+  ],
+  "appearance": {
+    "color": "#23262B",
+    "finish": "matte"
+  }
+}
