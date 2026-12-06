@@ -234,6 +234,11 @@ const FEATURE_TOOLS = new Set<string>(Feature.options.map((o) => o.shape.op.valu
 const STUDIO_TOOL_NAMES = new Set(Object.keys(agentTools()))
 /** Agent-side commands the window may run too. */
 const WINDOW_OK = new Set(["undo", "redo"])
+/**
+ * The window's edits that coalesce: the parameter panel, a dimension typed on the model, a feature's form.
+ * One that a newer edit of the same part already waits behind isn't built; the newer one builds both.
+ */
+const COALESCED = new Set(["set_params", "edit_feature", "edit_tree"])
 /** What still runs on a part whose file a newer Turnery saved over: looking, nothing that writes. */
 const READS_ONLY = new Set(["get_state", "get_notes", "inspect", "measure", "look", "show"])
 
@@ -342,6 +347,8 @@ export class Engine {
   private sessions = new Map<string, string>()
   private listeners = new Set<(e: EngineEvent) => void>()
   private chain: Promise<unknown> = Promise.resolve()
+  /** The person's coalescing edits (COALESCED) queued or running, by part. */
+  private waiting = new Map<string, number>()
   /** After dispose: changes on disk are no longer followed (the CLI exits as soon as its command is done). */
   private disposed = false
   /** The tree each part's kernel last built (absent: it must build again). */
@@ -434,7 +441,9 @@ export class Engine {
       kind: isAssembly(d.path) ? ("assembly" as const) : ("part" as const),
     }))
     const l = this.loading
-    const loading: LoadState | null = l ? { path: l.path, name: l.name, startedAt: l.startedAt, progress: this.opts.kernel.progress, cancellable: Boolean(l.cancellable && this.opts.kernel.cancel && this.stopping !== l) } : null
+    const loading: LoadState | null = l
+      ? { path: l.path, name: l.name, startedAt: l.startedAt, progress: this.opts.kernel.progress, cancellable: Boolean(l.cancellable && this.opts.kernel.cancel && this.stopping !== l), ...(l.cancellable ? {} : { rebuild: true }) }
+      : null
     return { parts, active: this.active, kernel: this.opts.kernel.phase, agent: { ...this.agent }, project: this.projectSummary(), loading }
   }
 
@@ -523,11 +532,29 @@ export class Engine {
       if (name === "open_part" && ctx.actor === "user" && this.loading?.by === "user" && this.loading.path !== this.partKey(String(data.path ?? ""), ctx.cwd)) void this.cancelLoading()
       // Waits for the person outside the queue (and without "agent busy"): the window answers through kernel calls.
       if (name === "request_pick") return await this.requestPick(data, ctx)
-      return await this.track(ctx, name, () => this.exclusive(() => this.runLocked(name, data, ctx)))
+      const key = ctx.actor === "user" && COALESCED.has(name) ? this.partKey(ctx.part ?? this.active ?? "", ctx.cwd) : null
+      if (key) this.waiting.set(key, (this.waiting.get(key) ?? 0) + 1)
+      try {
+        return await this.track(ctx, name, () => this.exclusive(() => this.runLocked(name, data, ctx)))
+      } finally {
+        if (key) {
+          const left = (this.waiting.get(key) ?? 1) - 1
+          if (left > 0) this.waiting.set(key, left)
+          else this.waiting.delete(key)
+        }
+      }
     } catch (e) {
       if (e instanceof BuildStopped) return cancelled()
       return fail(e instanceof InputError ? e.message : ta(`出错了：${(e as Error)?.message ?? e}`, `Error: ${(e as Error)?.message ?? e}`))
     }
+  }
+
+  /**
+   * The person's edit of this part that a newer one already waits behind (typing a value, then the next one
+   * while the first still builds): it changes the tree, file and undo as usual but isn't built.
+   */
+  private superseded(doc: Doc, name: string, ctx: CallContext) {
+    return ctx.actor === "user" && COALESCED.has(name) && (this.waiting.get(doc.path) ?? 0) > 1
   }
 
   /**
@@ -652,11 +679,14 @@ export class Engine {
     }
     if (name === "inspect" && input.what === "tree") return { ok: true, text: treeText(doc.tree, await this.ensureKernel(doc), this.sharedOf(doc)) }
     if (STUDIO_TOOL_NAMES.has(name)) {
-      await this.ensureKernel(doc)
+      const later = this.superseded(doc, name, ctx)
+      // The window's edits build their own tree next: catching the kernel up on the last one first (an
+      // edit that a newer one superseded) would build it for nothing.
+      if (!(ctx.actor === "user" && COALESCED.has(name))) await this.ensureKernel(doc)
       // With shared parameters merged in, so expressions that use them check out; saved without them.
       const before = this.effective(doc, doc.tree)
-      const run = await executeTool(this.port(doc, name !== "check"), before, name, input)
-      if (run.tree !== before) await this.adopt(doc, this.unshare(doc, run.tree), ctx.actor, { report: run.report })
+      const run = await executeTool(later ? this.unbuilt(doc) : this.port(doc, name !== "check"), before, name, input)
+      if (run.tree !== before) await this.adopt(doc, this.unshare(doc, run.tree), ctx.actor, later ? { unbuilt: true } : { report: run.report })
       else if (run.report) doc.report = run.report
       return { ok: run.output.ok, text: run.output.text }
     }
@@ -670,7 +700,7 @@ export class Engine {
         if (base !== undefined && base !== doc.rev)
           return fail(ta(`模型已经是第 ${doc.rev} 版了（你基于第 ${base} 版）：先用 get_state 看最新的，再改。`, `The model is already at version ${doc.rev} (you based this on version ${base}): call get_state to see the latest, then change it.`))
         const group = name === "edit_tree" ? (input.group as string | undefined) : undefined
-        await this.adopt(doc, await this.stripShared(doc, input.tree as Tree, ctx), ctx.actor, { group })
+        await this.adopt(doc, await this.stripShared(doc, input.tree as Tree, ctx), ctx.actor, { group, unbuilt: this.superseded(doc, name, ctx) })
         return { ok: this.allOk(doc), text: `${ta(`已替换特征树（第 ${doc.rev} 版）。`, `Replaced the feature tree (version ${doc.rev}).`)}\n${this.treeOut(doc)}` }
       }
       case "move_feature": {
@@ -1595,7 +1625,7 @@ export class Engine {
     doc: Doc,
     tree: Tree,
     actor: CallContext["actor"],
-    opts: { report?: BuildReport; save?: boolean; summary?: string; undoable?: boolean; files?: FileEdit[]; group?: string } = {},
+    opts: { report?: BuildReport; save?: boolean; summary?: string; undoable?: boolean; files?: FileEdit[]; group?: string; unbuilt?: boolean } = {},
   ) {
     if (doc.newer) throw new InputError(doc.newer)
     // A form's later edit, nothing having changed the tree since its last one: one undo step back to
@@ -1623,7 +1653,9 @@ export class Engine {
     doc.rev += 1
     doc.error = undefined
     if (usesChanged) await this.refreshShared(doc)
-    if (opts.report && this.slot === doc.path && this.built.get(doc.path) === tree) doc.report = opts.report
+    // Superseded: the report stays the last build's until the newer edit builds (the kernel knows it holds an older tree).
+    if (opts.unbuilt) this.built.delete(doc.path)
+    else if (opts.report && this.slot === doc.path && this.built.get(doc.path) === tree) doc.report = opts.report
     else if (!(await this.restyle(doc, prev))) await this.ensureKernel(doc, true)
     const earlier = doc.changes.slice(line ? 1 : 0)
     doc.changes = (undone && line ? earlier : [{ rev: doc.rev, actor, at: Date.now(), summary, seq: ++doc.seq, ...(opts.group ? { group: opts.group } : {}) }, ...earlier]).slice(0, MAX_CHANGES)
@@ -2221,6 +2253,14 @@ export class Engine {
     if (/\.json$/i.test(p)) return `text:${(await this.opts.files.read(p)) ?? ""}`
     const st = (await this.opts.files.stat?.(p)) ?? null
     return st ? `stat:${st.size}:${st.mtimeMs}` : "missing"
+  }
+
+  /** A superseded edit's port: no build, the last report stands in (the edit's own reply is all that reads it). */
+  private unbuilt(doc: Doc): KernelPort {
+    return {
+      rebuild: async () => doc.report ?? (await this.ensureKernel(doc)),
+      inspect: (what, selector) => this.opts.kernel.inspect(what, selector),
+    }
   }
 
   private port(doc: Doc, background = true): KernelPort {
