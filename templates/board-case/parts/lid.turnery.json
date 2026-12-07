@@ -1,0 +1,838 @@
+{
+  "uses": "../board-case.params.json",
+  "params": {
+    "gx": 32.5,
+    "gl": 51,
+    "gw": 6,
+    "vn": 7,
+    "vp": 5,
+    "vw": 2.5,
+    "vl": 26,
+    "vx": 30,
+    "vy": 26
+  },
+  "paramNotes": {
+    "gx": "GPIO 排针中心离板子左边：排针在上面一排安装孔的连线上，离左边的孔 29",
+    "gl": "GPIO 槽长：2×20 排针长 50.8，槽长 51 正好在两根上盖柱子之间",
+    "gw": "GPIO 槽宽：两排针加杜邦线的胶壳约 5.1",
+    "vn": "散热槽条数",
+    "vp": "散热槽间距（中心到中心）",
+    "vw": "散热槽宽",
+    "vl": "散热槽长，沿 Y",
+    "vx": "这一排散热槽的中心离板子左边（估的：在处理器上面）",
+    "vy": "散热槽中心离板子下边（估的）"
+  },
+  "features": [
+    {
+      "id": "sk_outer",
+      "name": "外形",
+      "intent": "和底壳一样大、一样的圆角，合上后四边平齐。原点在板子左下角，z = 0 是分型面，也就是板子上表面",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L",
+          "h": "W",
+          "center": [
+            "bl/2",
+            "bw/2"
+          ],
+          "r": "r"
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "盖体",
+      "intent": "从分型面往上拉出板面以上的空间 ch 再加顶板 t 的实心块，后面再挖内腔",
+      "op": "extrude",
+      "sketch": "sk_outer",
+      "distance": "ch+t"
+    },
+    {
+      "id": "top_edge",
+      "name": "顶边倒角",
+      "intent": "倒过来打印时顶板贴平台，外缘倒角抵消第一层的象脚",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "d": "cb"
+    },
+    {
+      "id": "sk_cavity",
+      "name": "内腔轮廓",
+      "intent": "和底壳的内腔一样：板子四周各留 gap，角半径 r − t",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "bl+2*gap",
+          "h": "bw+2*gap",
+          "center": [
+            "bl/2",
+            "bw/2"
+          ],
+          "r": "r-t"
+        }
+      ]
+    },
+    {
+      "id": "cavity",
+      "name": "内腔",
+      "intent": "从分型面往上挖 ch，留下厚 t 的顶板；板子上最高的 USB 口也碰不到顶",
+      "op": "extrude",
+      "sketch": "sk_cavity",
+      "distance": "ch",
+      "mode": "cut"
+    },
+    {
+      "id": "rim",
+      "name": "下沿倒角",
+      "intent": "和底壳上沿的倒角合成一道阴影线；倒过来打印时这条边在最上面，不影响打印",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        },
+        "outer": true
+      },
+      "d": "cb"
+    },
+    {
+      "id": "sk_pillars",
+      "name": "压板柱轮廓",
+      "intent": "和底壳的铜柱同一个位置、同一个外径，画在分型面上",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "post_d",
+          "center": [
+            "he",
+            "he"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "post_d",
+          "center": [
+            "he+hx",
+            "he"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "post_d",
+          "center": [
+            "he",
+            "he+hy"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "post_d",
+          "center": [
+            "he+hx",
+            "he+hy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pillars",
+      "name": "压板柱",
+      "intent": "从板子上表面一直长到顶板：柱底压住板子，和底壳的铜柱一上一下把板子夹住。改 ch 时柱子跟着变长变短",
+      "op": "extrude",
+      "sketch": "sk_pillars",
+      "until": "next"
+    },
+    {
+      "id": "inserts",
+      "name": "热熔螺母孔",
+      "intent": "柱底压进 M2.5 热熔螺母，从底壳下面拧上来的螺丝咬住它；打印件反复拆装也不滑牙。上盖倒过来打印时孔口朝上，烙铁好压",
+      "op": "hole",
+      "on": {
+        "plane": "XY"
+      },
+      "at": [
+        [
+          "he",
+          "he"
+        ],
+        [
+          "he+hx",
+          "he"
+        ],
+        [
+          "he",
+          "he+hy"
+        ],
+        [
+          "he+hx",
+          "he+hy"
+        ]
+      ],
+      "standard": {
+        "size": "M2.5",
+        "fit": "insert"
+      },
+      "reverse": true
+    },
+    {
+      "id": "sk_usbc",
+      "name": "USB-C 缺口轮廓",
+      "intent": "和底壳上的缺口同一个位置、同样宽，从分型面往上到板面上 port_hi",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "face": {
+          "normal": "-Y",
+          "extreme": "-Y"
+        }
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "usb_w",
+          "h": "2*port_hi",
+          "center": [
+            "usb_x",
+            0
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "usbc",
+      "name": "USB-C 缺口",
+      "intent": "切穿前壁，和底壳上的缺口合成 USB-C 供电口的开孔；倒过来打印时缺口朝上，不用架桥",
+      "op": "extrude",
+      "sketch": "sk_usbc",
+      "distance": "t+gap/2",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_hdmi",
+      "name": "HDMI 缺口轮廓",
+      "intent": "两个 micro HDMI 并排，和底壳上的缺口对齐",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "face": {
+          "normal": "-Y",
+          "extreme": "-Y"
+        }
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "hdmi_w",
+          "h": "2*port_hi",
+          "center": [
+            "hdmi_x1",
+            0
+          ],
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "w": "hdmi_w",
+          "h": "2*port_hi",
+          "center": [
+            "hdmi_x2",
+            0
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "hdmi",
+      "name": "HDMI 缺口",
+      "intent": "切穿前壁，和底壳上的缺口合成两个 micro HDMI 的开孔",
+      "op": "extrude",
+      "sketch": "sk_hdmi",
+      "distance": "t+gap/2",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_audio",
+      "name": "音频口缺口轮廓",
+      "intent": "和底壳上的缺口对齐，耳机插头的胶壳从这里伸进来",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "face": {
+          "normal": "-Y",
+          "extreme": "-Y"
+        }
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "au_w",
+          "h": "2*port_hi",
+          "center": [
+            "au_x",
+            0
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "name": "音频口缺口",
+      "intent": "切穿前壁，和底壳上的缺口合成音频口的开孔",
+      "op": "extrude",
+      "sketch": "sk_audio",
+      "distance": "t+gap/2",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_io",
+      "name": "USB/网口缺口轮廓",
+      "intent": "右端（+X）的大开口：宽 io_w，对着板子中线，从分型面往上到板面上 io_hi",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "normal": "+X",
+          "extreme": "+X"
+        }
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "io_w",
+          "h": "2*io_hi",
+          "center": [
+            "bw/2",
+            0
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "io",
+      "name": "USB/网口缺口",
+      "intent": "切穿右端的壁，四个 USB 口和网口都露在外面；顶上留一道梁连着两边",
+      "op": "extrude",
+      "sketch": "sk_io",
+      "distance": "t+gap/2",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_sd",
+      "name": "左端缺口轮廓",
+      "intent": "和底壳左端的缺口对齐，从分型面往上到板面上 sd_hi",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "normal": "-X",
+          "extreme": "-X"
+        }
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "sd_w",
+          "h": "2*sd_hi",
+          "center": [
+            "sd_y",
+            0
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "sd",
+      "name": "左端缺口",
+      "intent": "切穿左端的壁，让开树莓派 5 伸出板边的 PCIe 排线座，电源键也按得到",
+      "op": "extrude",
+      "sketch": "sk_sd",
+      "distance": "t+gap/2",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_gpio",
+      "name": "GPIO 槽轮廓",
+      "intent": "顶板上对着 GPIO 排针的长槽：中心离板子左边 gx，在上面一排安装孔的连线上",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "gl",
+          "h": "gw",
+          "center": [
+            "gx",
+            "he+hy"
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "gpio",
+      "name": "GPIO 槽",
+      "intent": "切穿顶板，杜邦线和排线从这里接到 GPIO 上，不用开盖",
+      "op": "extrude",
+      "sketch": "sk_gpio",
+      "distance": "t",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_vent",
+      "name": "散热槽轮廓",
+      "intent": "顶板上第一条散热槽，沿 Y 放，之后往 +X 阵列成一排，整排的中心在 vx",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "vl",
+          "width": "vw",
+          "center": [
+            "vx-(vn-1)*vp/2",
+            "vy"
+          ],
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "vent",
+      "name": "散热槽",
+      "intent": "切穿顶板，处理器的热气从这里出去",
+      "op": "extrude",
+      "sketch": "sk_vent",
+      "distance": "t",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "vents",
+      "name": "散热槽阵列",
+      "intent": "vn 条等距的槽，条数和间距可以直接改",
+      "op": "linear_pattern",
+      "features": [
+        "vent"
+      ],
+      "dir": "+X",
+      "count": "vn",
+      "spacing": "vp"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "上盖 91 × 62 × 20：板面以上留 18，顶板 2",
+      "kind": "size",
+      "expect": [
+        91,
+        62,
+        20
+      ]
+    },
+    {
+      "id": "top",
+      "said": "顶板厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z",
+        "extreme": "+Z"
+      },
+      "expect": 2
+    },
+    {
+      "id": "wall",
+      "said": "壁厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Y",
+        "extreme": "+Y"
+      },
+      "expect": 2
+    },
+    {
+      "id": "headroom",
+      "said": "板面到上盖内顶 18，USB 口高 16 也放得下",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            "bl/2",
+            "bw+gap+t/2",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "ch"
+          }
+        }
+      },
+      "expect": 18
+    },
+    {
+      "id": "pillars",
+      "said": "4 根压板柱，外径 6，和铜柱一样",
+      "kind": "holes",
+      "faces": {
+        "of": "pillars",
+        "kind": "cylinder"
+      },
+      "count": 4,
+      "d": 6
+    },
+    {
+      "id": "inserts",
+      "said": "4 个 M2.5 热熔螺母孔",
+      "kind": "holes",
+      "faces": {
+        "of": "inserts",
+        "kind": "cylinder"
+      },
+      "count": 4,
+      "d": 4
+    },
+    {
+      "id": "pitch_x",
+      "said": "安装孔距 58",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "inserts",
+          "kind": "cylinder",
+          "near": [
+            "he",
+            "he",
+            1
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "inserts",
+          "kind": "cylinder",
+          "near": [
+            "he+hx",
+            "he",
+            1
+          ]
+        }
+      },
+      "expect": 58
+    },
+    {
+      "id": "pitch_y",
+      "said": "安装孔距 49",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "inserts",
+          "kind": "cylinder",
+          "near": [
+            "he",
+            "he",
+            1
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "inserts",
+          "kind": "cylinder",
+          "near": [
+            "he",
+            "he+hy",
+            1
+          ]
+        }
+      },
+      "expect": 49
+    },
+    {
+      "id": "port_hi",
+      "said": "长边开孔顶到板面上 6.5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            "usb_x-usb_w",
+            "-gap-t/2",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "usbc",
+          "normal": "-Z"
+        }
+      },
+      "expect": 6.5
+    },
+    {
+      "id": "io_hi",
+      "said": "USB/网口大开口顶到板面上 17",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            "bl/2",
+            "bw+gap+t/2",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "io",
+          "normal": "-Z"
+        }
+      },
+      "expect": 17
+    },
+    {
+      "id": "sd_hi",
+      "said": "左端开口顶到板面上 3.5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            "bl/2",
+            "bw+gap+t/2",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "sd",
+          "normal": "-Z"
+        }
+      },
+      "expect": 3.5
+    },
+    {
+      "id": "gpio_x",
+      "said": "GPIO 排针中心离板子左边 32.5",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "gpio",
+          "normal": "-Y"
+        }
+      },
+      "axis": "X",
+      "expect": 32.5
+    },
+    {
+      "id": "gpio_l",
+      "said": "GPIO 槽长 51",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "gpio",
+          "normal": "+X"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "gpio",
+          "normal": "-X"
+        }
+      },
+      "expect": 51
+    },
+    {
+      "id": "gpio_w",
+      "said": "GPIO 槽宽 6",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "gpio",
+          "normal": "+Y"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "gpio",
+          "normal": "-Y"
+        }
+      },
+      "expect": 6
+    },
+    {
+      "id": "vent_n",
+      "said": "7 条散热槽（每条两端的圆弧各算一个孔：14 个）",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "vw/2"
+      },
+      "count": 14,
+      "d": 2.5
+    },
+    {
+      "id": "vent_p",
+      "said": "散热槽间距 5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "near": [
+            "vx-(vn-1)*vp/2-vw/2",
+            "vy",
+            "ch+t/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "near": [
+            "vx-(vn-1)*vp/2-vw/2+vp",
+            "vy",
+            "ch+t/2"
+          ]
+        }
+      },
+      "expect": 5
+    },
+    {
+      "id": "vent_l",
+      "said": "散热槽长 26：两端圆弧的圆心相距 26 − 2.5 = 23.5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "vw/2",
+          "near": [
+            "vx-(vn-1)*vp/2",
+            "vy-(vl-vw)/2",
+            "ch+t/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "vw/2",
+          "near": [
+            "vx-(vn-1)*vp/2",
+            "vy+(vl-vw)/2",
+            "ch+t/2"
+          ]
+        }
+      },
+      "expect": 23.5
+    },
+    {
+      "id": "vent_x",
+      "said": "这排散热槽的中心离板子左边 30（中间那条在这里）",
+      "kind": "position",
+      "at": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "vw/2",
+          "near": [
+            "vx",
+            "vy+(vl-vw)/2",
+            "ch+t/2"
+          ]
+        }
+      },
+      "axis": "X",
+      "expect": 30
+    },
+    {
+      "id": "vent_y",
+      "said": "散热槽中心离板子下边 26",
+      "kind": "position",
+      "at": {
+        "face": {
+          "normal": "+X",
+          "near": [
+            "vx-vw/2",
+            "vy",
+            "ch+t/2"
+          ]
+        }
+      },
+      "axis": "Y",
+      "expect": 26
+    },
+    {
+      "id": "overhang",
+      "said": "倒过来打印（顶板贴平台），不用支撑：开孔都是从下沿切进去的缺口",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "顶板贴平台，放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "-Z"
+    }
+  ],
+  "appearance": {
+    "color": "#e9e4d8",
+    "finish": "matte"
+  }
+}
