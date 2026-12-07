@@ -21,6 +21,7 @@
 import { getOC, measureShapeVolumeProperties, type AnyShape, type Shape3D } from "replicad"
 import { closest, TOUCH } from "./proximity"
 import { ta } from "../../lib/agent-lang"
+import { looseBoundsOf } from "./body"
 import { compoundOf, solidsOf } from "./topo"
 
 type V3 = [number, number, number]
@@ -266,27 +267,6 @@ function each(shape: { wrapped: unknown }, kind: string, avoid: string): Raw[] {
   return out
 }
 
-/** A box around the shape, larger rather than smaller (tolerances, mesh deflection); null when empty. */
-function boxOf(raw: unknown): Box | null {
-  const oc: OC = getOC()
-  const box = new oc.Bnd_Box()
-  try {
-    oc.BRepBndLib.Add(raw, box, true)
-    if (box.IsVoid()) return null
-    const lo = box.CornerMin()
-    const hi = box.CornerMax()
-    const out: Box = [
-      [lo.X(), lo.Y(), lo.Z()],
-      [hi.X(), hi.Y(), hi.Z()],
-    ]
-    lo.delete()
-    hi.delete()
-    return out
-  } finally {
-    box.delete()
-  }
-}
-
 /** An oriented box around the shape (null when empty or OpenCascade can't fit one). */
 function obbOf(raw: unknown): Obb | null {
   const oc: OC = getOC()
@@ -371,7 +351,7 @@ function piecesOf(shape: AnyShape): Piece[] {
   const E = ENUM(oc)
   const type = (shape.wrapped as { ShapeType(): unknown }).ShapeType()
   const whole = (solid: boolean): Piece[] => {
-    const box = boxOf(shape.wrapped)
+    const box = looseBoundsOf(shape.wrapped)
     return box ? [{ shape, box, solid, owned: false }] : []
   }
   if (type === E.TopAbs_SOLID) return whole(true)
@@ -380,7 +360,7 @@ function piecesOf(shape: AnyShape): Piece[] {
   if (!solids.length) return whole(false)
   const out: Piece[] = []
   for (const s of solids) {
-    const box = boxOf(s.wrapped)
+    const box = looseBoundsOf(s.wrapped)
     if (box) out.push({ shape: s, box, solid: true, owned: true })
     else s.delete()
   }
@@ -388,7 +368,7 @@ function piecesOf(shape: AnyShape): Piece[] {
   if (loose.length) {
     const rest = compoundOf(loose.map((x) => ({ wrapped: x })))
     loose.forEach((x) => x.delete())
-    const box = boxOf(rest.wrapped)
+    const box = looseBoundsOf(rest.wrapped)
     if (box) out.push({ shape: rest, box, solid: false, owned: true })
     else rest.delete()
   }
@@ -399,7 +379,7 @@ function piecesOf(shape: AnyShape): Piece[] {
 function boundaryOf(p: Piece) {
   if (!p.boundary) {
     p.boundary = [...each(p.shape, "TopAbs_FACE", "TopAbs_SHAPE"), ...each(p.shape, "TopAbs_EDGE", "TopAbs_FACE")].flatMap((shape) => {
-      const box = boxOf(shape)
+      const box = looseBoundsOf(shape)
       if (box) return [{ box, shape }]
       shape.delete()
       return []

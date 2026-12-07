@@ -1,14 +1,14 @@
 // The desktop engine, hosted in the website's workbench: projects are folders in the browser's own
-// storage (browser-files.ts), the kernel is the site's Worker (worker-kernel.ts). What the window does
+// storage (browser-files.ts), the kernel is in the site's Worker (worker-kernel.ts). What the window does
 // with files in the app (Finder, save dialogs) the page does here: projects, uploads, downloads.
 import { Engine, type KernelHost, type Screen } from "@/desktop/core/engine"
 import { baseName, isAssemblyFile, isPartFile, partFileName, stripEnding } from "@/desktop/core/project"
 import type { CommandResult, ExportFormat, LookRequest, TurneryBridge } from "@/desktop/core/protocol"
 import { ASM_EXT, PARAMS_EXT } from "@/desktop/core/sources"
 import { t } from "@/lib/i18n"
-import type { KernelClient } from "../client"
 import { saveBlob } from "../download"
 import { EMPTY_TREE, Tree } from "../dsl"
+import { BuildStopped, type DisplayData } from "../kernel/build"
 import { treeFileText } from "../format"
 import { ORIGIN, originText, PACKAGE_EXT, readPackage, type Origin } from "@/desktop/core/package"
 import { siteTemplateCards, siteTemplates, TEMPLATES_BASE } from "@/lib/site-templates"
@@ -17,7 +17,6 @@ import { parseTreeJson } from "../import"
 import { checkTree } from "../limits"
 import { unzip, zipStore } from "../zip"
 import { BrowserFiles, normPath, type FileData, type FileStore } from "./browser-files"
-import { WorkerKernelHost } from "./worker-kernel"
 
 export const WEB_HOME = "/web"
 export const PROJECTS = `${WEB_HOME}/projects`
@@ -58,8 +57,8 @@ const extOf = (name: string) => {
 const isStep = (name: string) => /\.(step|stp)$/i.test(name)
 const looksLikeStep = (bytes: Uint8Array) => new TextDecoder().decode(bytes.subarray(0, 200)).includes("ISO-10303-21")
 
-/** The kernel port, and (the Worker's) a way to hear its loading progress. */
-type HostKernel = KernelHost & { onChange?(cb: () => void): () => void; dispose?(): void }
+/** The kernel port, and (the Worker's) ways to hear its progress and an assembly's early geometry. */
+type HostKernel = KernelHost & { onChange?(cb: () => void): () => void; onPreview?(cb: (display: DisplayData, slot: string) => void): () => void; dispose?(): unknown }
 
 export class WebHost {
   readonly files: BrowserFiles
@@ -84,6 +83,7 @@ export class WebHost {
     const screen = (): Screen | null => (this.render ? { look: this.render } : null)
     this.engine = new Engine({ kernel, files, screen, home: WEB_HOME })
     kernel.onChange?.(() => this.engine.kernelChanged())
+    kernel.onPreview?.((display, slot) => this.engine.kernelPreview(display, slot))
     // Remember where the person was (the file, and the assembly it was edited in), to come back to it next time.
     this.engine.on((e) => {
       if (e.type !== "doc") return
@@ -92,12 +92,10 @@ export class WebHost {
     })
   }
 
-  /** Open the files kept in this browser and start the engine on them (`store`: tests). */
-  static async start(client: KernelClient, store?: FileStore): Promise<WebHost> {
-    return WebHost.withKernel(new WorkerKernelHost(client), store)
-  }
-
-  /** On any kernel port: the kernel in this thread for tests (DirectKernel). */
+  /**
+   * Open the files kept in this browser and start the engine on them, on any kernel port: the page's
+   * Worker (WebKernel), or the kernel in this thread for tests (DirectKernel). `store`: tests.
+   */
   static async withKernel(kernel: HostKernel, store?: FileStore): Promise<WebHost> {
     return new WebHost(await BrowserFiles.open(store), kernel)
   }
@@ -117,6 +115,8 @@ export class WebHost {
 
   private async must(r: Promise<CommandResult>) {
     const res = await r
+    // The person cancelled the load: what was under way stops, with nothing to report (studio.tsx's `run`).
+    if (res.cancelled) throw new BuildStopped()
     if (!res.ok) throw new Error(res.text.replace(/^✗ /, ""))
     return res
   }

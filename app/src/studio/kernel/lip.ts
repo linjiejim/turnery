@@ -10,7 +10,7 @@ import { ta } from "../../lib/agent-lang"
 import { InputError } from "./errors"
 import { overlapVolume } from "./pieces"
 import { closest, TOUCH } from "./proximity"
-import { countOf, faceProps, facesOf, solidsOf } from "./topo"
+import { countOf, faceProps, facesOf, normalOf, solidsOf } from "./topo"
 
 type V3 = [number, number, number]
 
@@ -171,12 +171,7 @@ export function addLip(holder: Shape3D, other: Shape3D, otherName: string, whole
   const cut = facesOf(other).filter((f) => {
     if (f.geomType !== "PLANE") return false
     const { center } = faceProps(f)
-    const n = f.normalAt()
-    try {
-      return Math.abs(dot([n.x, n.y, n.z], into)) > 0.999 && Math.abs(dot(sub(center, origin), into)) < 1e-6
-    } finally {
-      n.delete?.()
-    }
+    return Math.abs(dot(normalOf(f), into)) > 0.999 && Math.abs(dot(sub(center, origin), into)) < 1e-6
   })
   const holes: { wire: Wire; area: number }[] = []
   for (const f of cut) {

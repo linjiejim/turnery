@@ -8,55 +8,82 @@
 
 ```
 app/src/studio/
-  dsl.ts           特征树的 JSON 格式（zod schema）：参数表 + 有序特征 + 语义选择器
+  dsl.ts           特征树的 JSON 格式（zod schema）：参数表 + 有序特征 + 需求核对；Feature 由 features/index.ts 里各特征的 schema 拼成
   expr.ts          参数表达式求值（自己写的解析器，不用 eval）
+  features/        每种特征一个文件夹 features/<op>/，按在哪里运行分开：
+    <op>/meta.ts     schema、中英文名（哪里都用）；另有 doc：给 agent 的工具说明（只有 tools.ts 读，不进内核 Worker）
+    <op>/kernel.ts   怎么建（build）、尺寸（dims）、OCCT 失败时的解释和修法（failed）；在内核 Worker 和 Node 里跑，不能引入界面代码
+    <op>/codegen.ts  导出 build123d 时这一步的几行
+    <op>/ui.ts       图标；能用表单建的写 form：改哪些字段、需要前面有什么、id 前缀、缺省值、还缺什么
+    <op>/form.tsx    表单上的字段（只有表单能建的特征有）
+    index.ts       META 和 DOCS；META 的顺序就是 Feature 的顺序，也是特征工具的顺序
+    kernel.ts / codegen.ts / ui.ts / forms.tsx   内核、build123d、界面、表单字段的登记表，按 op 键，漏一种 tsc 报错
+    fields.ts      各特征 schema 共用的零件：数值、选择器、草图平面、每个特征都有的字段
+    form.ts        表单共用的逻辑：新特征前面有什么、读写草稿的字段
   kernel/          解释器，浏览器和 Node 通用
-    build.ts       Kernel：逐特征重建、按树前缀缓存、面的来源与新/改/未变状态
+    build.ts       Kernel：逐特征重建、按树前缀缓存、面的来源与新/改/未变状态；宿主用的类型从这里导出
+    types.ts       报告、步骤、零件等类型；OpContext：一个特征的 build 能从内核拿到的东西
+    plane.ts       草图平面：基准面（偏移、倾斜）或贴在面上
+    sketch.ts      草图共用：点、轮廓、闭合区域
+    tool-body.ts   工具体：加料、切除、求交，阵列镜像的复制，重叠笔画的合并（mergeOverlaps）
+    parts.ts       多零件：加料写新零件名开新零件；拆件以后在每个零件上各跑一次
+    assembly.ts    装配的零件：各在自己的内核里建、按内容缓存、摆放、颜色沿 trail 找
+    body.ts        每个实体只算一次的：面的哈希、包围盒、体积和质心；只要「够大」时用的快速宽松包围盒
+    store.ts       步骤存盘（StepStore）和下次打开时取回
+    display.ts     给窗口画的数据：网格、面的状态和来源、零件、参考体、螺纹圈
+    inspect.ts     inspect 的文字：包围盒、面、边、接缝
+    pick.ts        点选、为点中的面/边写选择器、按选择器找面、测量
+    refs.ts        参考体：选择器写了 of 时去哪找面
+    diagnose.ts    提示极小的面、窄缝和薄壁
+    export.ts      导出 STEP、STL、3MF
+    drawing-pages.ts  装配工程图里每个零件一页
     select.ts      语义选择器 → 面 / 边
     mesh.ts        网格化与几何分类（移植自 spikes/replicad-kernel）
     measure.ts     测量：一个面或边的尺寸，两个之间的距离、角度
-    features2.ts   第二批特征：成形到（下一面 / 某个面）、薄壁（封闭轮廓 / 开放的线）、拉伸拔模、筋
+    features2.ts   拉伸、筋的几何：成形到（下一面 / 某个面）、薄壁（封闭轮廓 / 开放的线）、拉伸拔模、筋
+    draft.ts       拔模（拔模特征和拉伸拔模共用）：不用 replicad 的 draft，它不让拔模顺着相切的面传下去，圆柱面拔不了、圆角拔出来角度不对，失败了也不说
     drawing.ts     工程图：第一角三视图（可加轴测图），消隐、去重的虚线、中心线、尺寸投影；一次一个视图，装配分页
     check.ts       需求核对：外形、壁厚、孔、距离、节圆、角度、体积，由内核量出来
     pieces.ts      零件之间的干涉、间隙、距离：按实体逐对算，包围盒和点判断先筛，太大时报「太复杂」
-    dims.ts        尺寸：每个建成的特征有哪些数、来自哪里、画在模型的哪里
-    topo.ts        列出面、边、实体（按哈希去重，替代 replicad 的 O(n²) 列举）和面的面积、中心
-    errors.ts      OCCT 异常 → 中文解释 + 修法建议
+    dims.ts        尺寸的类型和画法；每种特征有哪些尺寸写在它的 kernel.ts（dims）
+    topo.ts        列出面、边、实体（按哈希去重，替代 replicad 的 O(n²) 列举）和面的面积、中心；面的单位法向（normalOf：replicad 的 normalAt 在曲面上长度等于半径）；接过 OpenCascade 新做的形体并释放原句柄（own）
+    errors.ts      OCCT 异常 → 人话；修法由各特征的 failed 给
     fonts.ts       草图文字：按需加载字体，按字体的填充规则把字形变成轮廓
     node.ts        Node 下初始化内核（评测、单元测试），两套字体一起加载
   fonts/           文字用的字体子集（思源黑体 SC，scripts/build-fonts.py 生成）
-  worker.ts        浏览器里的内核 Worker（加载 23 MB 的 OpenCascade wasm）
-  client.ts        Worker 的 Promise 封装；wasm 堆过大时自动重启并重建
-  boot.ts          一进 /studio 路由就启动内核，和页面代码并行下载 wasm
-  tools.ts         给模型的 19 个工具（引擎、桌面版内置助手和评测共用定义）
-  apply.ts         执行一次工具调用：改树 → 重建 → 纯文本结果
-  prompt.ts        系统提示词（每次请求都一样）和模型状态（附在用户的消息上）
+  worker.ts        浏览器里的内核 Worker：下载、编译 23 MB 的 OpenCascade wasm（或用页面交来的、上一个 Worker 编译好的），请求交给和桌面版共用的 desktop/core/kernel-serve.ts
+  boot.ts          一进 /studio 路由就先起内核 Worker，和页面代码并行下载 wasm（只起 Worker，模块很小；宿主随页面代码来接手）
+  tools.ts         给 agent 的建模工具，一套：每种特征一个（说明是 meta.ts 的 doc），加 set_params、edit_feature、delete_feature、check、inspect，共 23 个；命令表 desktop/core/catalog.ts 从这里列出
+  apply.ts         执行一次建模工具调用：改树 → 重建 → 纯文本结果
+  prompt.ts        agent 指南里讲建模写法的几节（数值、坐标、扫掠放样拔模、习惯、文字、选择器），catalog.ts 接在指南后面；内置助手的状态附在用户的消息上（withState）
   trim.ts          发给模型前裁剪历史：只留最近的图和本轮的思考
   look.ts          离屏渲染四视图（look 工具），可以画上编号图钉
-  annotations.ts   标注：类型、校验、发给模型的文字（桌面版和评测共用）
+  annotations.ts   标注：类型、校验、发给模型的文字
   use-annotations.ts  标注的状态：待发、已发、卡片、高亮
-  feature-forms.ts 手动建特征：表单管哪些特征和字段、「＋」的菜单、新特征插在哪、缺省值、还缺什么
+  codegen.ts       特征树 → build123d 代码；build123d.ts：表达式解析后重新生成、注释去换行、选择器和平面的写法
+  feature-forms.ts 手动建特征：表单管哪些特征（各特征 ui.ts 的 form）、「＋」的菜单、插在哪、缺省值、还缺什么
+  feature-icon.ts  每种步骤的图标（各特征 ui.ts 的 icon）
   forget-chat.ts   打开工作台时删掉网页对话留在浏览器里的 key 和记录
   web-host/        工作台里跑的桌面版引擎（见下面「工作台里的项目」）
     browser-files.ts  引擎的文件系统：内存里一份，写透到 IndexedDB
-    worker-kernel.ts  引擎的内核端口：现有的内核 Worker
+    worker-kernel.ts  引擎的内核端口：和桌面版同一个内核宿主（ThreadKernel），跑在 Worker 上
     web-host.ts    引擎、项目（新建、改名、删除）、导入、导出、桥（turnery）
     use-web-host.ts   页面挂载时启动引擎；引擎 → Studio 的适配（复用桌面版的 useDesktopStudio）
     use-web-structure.ts  装配的「结构」和选择（桌面版窗口同样的逻辑，没有备注）
   md-blocks.ts     流式 Markdown：按段切开，只重渲最后一段，补上没写完的 ** 和 `
   ui/              视口（点选与图钉）、叠在视口底部的特征时间线、步骤详情、
-                   特征表单（feature-form.tsx）、视口工具（测量、剖视）、参数和代码面板
+                   特征表单（feature-form.tsx 外壳，form-fields.tsx 共用字段）、视口工具（测量、剖视）、参数和代码面板、
+                   右上角的「在桌面版打开」（open-in-desktop.tsx：下载 .turnery 分享包，双击在桌面版打开）
   param-uses.ts    参数用在哪里、影响哪些特征（参数面板用）
   dim-source.ts    尺寸的数来自哪里：参数、参数的倍数、字面值，或由公式算出（不标在模型上）
   dimension-layer.ts  把尺寸画到模型上：尺寸线、箭头、引线、节圆和可点的标签，重叠的标签自动错开
   holes.ts         标准孔：公制螺钉的过孔、攻丝底孔、沉孔、埋头孔
   section.ts       剖视的平面
-  evals.ts         17 道评测题和自动检查
+  evals.ts         23 道评测题和自动检查；怎么跑一道题在 desktop/core/eval-run.ts
   limits.ts        别人给的特征树的上限（大小、特征数、字符串长度、阵列个数），导入时检查
   import.ts        导入特征树 JSON（导出的特征树，或分享快照的原始 JSON）
-  codegen.ts       特征树 → build123d 代码；表达式解析后重新生成，注释去换行
 app/routes/studio.tsx         工作台（项目、导入、导出）
-app/scripts/studio-eval.ts    评测（npm run eval:studio）；走哪条路调模型、每次花了多少钱在 eval-models.ts
+app/scripts/studio-eval.ts    评测（npm run eval:studio，按需跑）；走哪条路调模型、每次花了多少钱在 eval-models.ts
 ```
 
 ## 工作台里的项目
@@ -64,7 +91,7 @@ app/scripts/studio-eval.ts    评测（npm run eval:studio）；走哪条路调�
 工作台（`/studio`）和桌面版用同一个引擎（`app/src/desktop/core/engine.ts`）。引擎不绑平台：文件系统（`Files`）和内核（`KernelHost`）从外面传进来。Electron 主进程给它磁盘和内核线程，CLI 和单元测试给它内存里的文件和同线程的内核，网页给它：
 
 - `BrowserFiles`：所有文件在内存里一份，每次写入按顺序写进 IndexedDB（库 `turnery-web`，表 `files`，键是虚拟路径）。项目放在 `/web/projects/<项目名>/`，每个项目文件夹里有一个空的 `.turnery-project`，空项目也算一个文件夹。IndexedDB 打不开或写失败（无痕窗口、配额）时退回内存，页面顶上说明关掉就没了。
-- `WorkerKernelHost`：现有的内核 Worker（`worker.ts`），协议加了 `setAssets`、`setComponents`、`setContext`、`restyle`、`looks` 和重建选项。只有一个内核、不分槽，切文件就重建。堆超过 1400 MB 时 `KernelClient` 换一个 Worker，把最后交过的文件、组件、上下文和树重新交给它。
+- `WebKernel`（`web-host/worker-kernel.ts`）：和桌面版同一个内核宿主 `ThreadKernel`（`app/src/desktop/core/thread-kernel.ts`），线程是 Worker（`worker.ts`）。协议、每个零件一个内核（最近用的 4 个，切回来不重建）、建模进度、装配先出预览、取消加载、堆超过 1400 MB 时换一个 Worker 并把当前零件的文件、组件、上下文和树重新交给它，都和桌面版一样。网页没有步骤缓存，也没有后台检查线程（检查在重建里做完）。第一个 Worker 编译好的内核（`WebAssembly.Module`）交回页面，之后换的 Worker 直接用，不再下载和编译。堆超过 1400 MB 时 `KernelClient` 换一个 Worker，把最后交过的文件、组件、上下文和树重新交给它。
 - 桥：`web-host.ts` 的 `webBridge` 实现 `TurneryBridge`，页面挂载时用 `installBridge` 装上（`desktop/bridge.ts` 的 `turnery` 依次找 Electron 的、装上的、都没有就报「只能在 App 里用」）。所以桌面版的 `useEngine`、`useDesktopStudio`、`PartsSidebar`、`AddPartMenu` 在网页里原样能用。
 
 页面自己做的：项目菜单（切换、新建、改名、删除、导出 zip）、导入（零件和装配 JSON、共享参数、STEP 加进当前项目，zip 新建项目）、导出（引擎的 `export` 写到 `/web/.exports`，读出来下载再删掉）、选文件的对话框（`host.setAsk`）。
@@ -77,7 +104,7 @@ app/scripts/studio-eval.ts    评测（npm run eval:studio）；走哪条路调�
 
 桌面版先并行准备独立零件，再放置装配。零件工作线程同时输出原生 B-rep、包围盒、体积和显示网格；网格中的面/边序号跨线程传输，在交互内核中重新绑定本地哈希。刚体放置同时变换网格，装配显示不再重新三角化每个零件。
 
-打开和修改装配时，`ThreadKernel` 返回 `checksPending`，精确干涉和需求检查在独立工作线程运行，完成后通过 `kernelDiagnostics` 更新报告。显式 `check` 仍返回完整结果。依赖变化或再次重建会取消旧检查，工作线程失败会显示 `checksError`；没有结果时不能显示“全部满足”。
+打开和修改装配时，`DesktopKernel`（`desktop/src/engine/kernel-host.ts`）返回 `checksPending`，精确干涉和需求检查在独立工作线程运行，完成后通过 `kernelDiagnostics` 更新报告。显式 `check` 仍返回完整结果。依赖变化或再次重建会取消旧检查，工作线程失败会显示 `checksError`；没有结果时不能显示“全部满足”。
 
 零件之间的干涉、间隙和距离（装配的重叠提示，interference / clearance / gap 核对，两个零件之间的 measure）都在 `kernel/pieces.ts` 里按实体逐对算，不把一个零件当成一整个复合体交给 OpenCascade。外购件的 STEP 往往是一个几百个实体的复合体：2026-11-18 用微雪 ESP32-S3-Touch-LCD-3.5B 的官方模型（546 个实体、2.7 万个面）测，前壳和它的一次布尔求交要 17 分钟，一轮核对把 wasm 堆撑到 4 GB 后崩溃（`memory access out of bounds`）。现在的做法：
 
@@ -111,7 +138,7 @@ app/scripts/studio-eval.ts    评测（npm run eval:studio）；走哪条路调�
 
 一个零件每一步建完，内核还要做诊断：新面是从哪个特征来的（面签名、分类）、有没有极小的面和窄缝、实体量不量得出。2026-11-25 在一块 55 步的放样面板上测（`--cpu-prof`），85 秒里布尔运算只占 21 秒，其余多是这些诊断在整块实体上反复做：精确包围盒（`AddOptimal`，放样体上约 0.6 秒一次，每个草图都对整个实体算一次）、体积积两遍、每步把整个实体重新三角化（`ReplicadMeshExtractor` 不复用已有网格）、没变的面每步重算面积和投影。现在每步只处理这一步造出或改动的面：没变的面沿用上一步的签名和面积，只给新面三角化，整体的显示网格等显示时才做；包围盒按实体缓存，草图平面明显在实体中间时不算（网格的盒子已经说明它贴不到边）；体积只积一次，实体的尺寸和体积只在最后一个实体上量。
 
-建过的步骤落盘（`kernel/build.ts` 的 `StepStore`，桌面版在 `desktop/src/engine/step-store.ts`）：每一步按它的完整键（参数、到这一步为止的所有特征、导入文件的哈希、语言、装配上下文）存下 B-rep、面的来源、签名、草图和工具体；最后一个实体连显示网格和需求核对的结果一起存，面和边按序号存，取回时换成当前进程的哈希。重建时内存里没有的步骤先按键去取，实体等用到时才从 B-rep 读出，所以再打开同一个零件只读最后一个实体，改了后面某个特征也只从那一步重建。存在 `~/.turnery/cache/steps/<构建哈希>/`（构建哈希和组件缓存的一样，换了内核或 wasm 就不命中），所有构建合计 1 GB、2 万个文件以内，按最近使用淘汰。内核线程空闲 400 ms 后分片写（每片约 120 ms，窗口的调用最多等一片）；建了超过 1 秒的步骤当场写，线程被结束或 App 退出也不丢。`TURNERY_PROFILE=1` 的 `REBUILD` 行写出有几步是取回的，`TURNERY_NO_STEP_CACHE=1` 关掉它测冷启动。
+建过的步骤落盘（`kernel/store.ts`，接口 `StepStore` 从 `kernel/build.ts` 导出；桌面版在 `desktop/src/engine/step-store.ts`）：每一步按它的完整键（参数、到这一步为止的所有特征、导入文件的哈希、语言、装配上下文）存下 B-rep、面的来源、签名、草图和工具体；最后一个实体连显示网格和需求核对的结果一起存，面和边按序号存，取回时换成当前进程的哈希。重建时内存里没有的步骤先按键去取，实体等用到时才从 B-rep 读出，所以再打开同一个零件只读最后一个实体，改了后面某个特征也只从那一步重建。存在 `~/.turnery/cache/steps/<构建哈希>/`（构建哈希和组件缓存的一样，换了内核或 wasm 就不命中），所有构建合计 1 GB、2 万个文件以内，按最近使用淘汰。内核线程空闲 400 ms 后分片写（每片约 120 ms，窗口的调用最多等一片）；建了超过 1 秒的步骤当场写，线程被结束或 App 退出也不丢。`TURNERY_PROFILE=1` 的 `REBUILD` 行写出有几步是取回的，`TURNERY_NO_STEP_CACHE=1` 关掉它测冷启动。
 
 `~/.turnery/cache` 下的缓存都是一个构建一个文件夹，换了版本或从源码重新构建，旧文件夹就再也不会被读到。所以每个缓存的根目录整体限量，各构建的文件夹合在一起算（`desktop/src/engine/cache-trim.ts` 的 `trimCacheRoot`）：
 - **限量**：组件 B-rep 和装配预览（`cache/components/`）合计 1 GB、2000 个文件。每个构建自己的文件夹另外各限 128 个、256 MB。步骤缓存是上面说的 1 GB。
@@ -122,6 +149,12 @@ app/scripts/studio-eval.ts    评测（npm run eval:studio）；走哪条路调�
 同一块面板（机器负载很高时测）：`turnery --no-app call inspect` 从 67 秒到冷 30 秒、热 0.7 秒；桌面窗口里热打开到精确几何就绪约 1.2 秒。冷打开的下限是模型本身的布尔：一圈约 100 段 1 mm 折线的凹槽一刀就要 8–18 秒。
 
 加载可以取消：加载卡片上有「取消加载」，窗口在加载时打开别的零件也会自动取消它自己发起的加载（agent 打开的零件、正在应用的修改不取消）。内核在特征之间检查和宿主共享的停止计数（`SharedArrayBuffer`），停下时已建的步骤留在内存里；卡在一个长特征里 600 ms 还没停，就结束内核线程重开，其他零件从步骤缓存读回。进度和预览带着请求的代次，取消之后到的旧消息直接丢掉，不会画到新零件上。第一次打开就被取消的零件会关掉；已经打开的标「已取消加载」，窗口要画它时不会把它重新启动，再点一次才接着加载。
+
+这一层网站和桌面版共用：宿主是 `app/src/desktop/core/thread-kernel.ts` 的 `ThreadKernel`（消息见 `kernel-protocol.ts`），线程里处理请求的是 `kernel-serve.ts`；桌面版（`desktop/src/engine/kernel-host.ts`）加上组件线程池、装配缓存、后台检查和步骤缓存，网站（`studio/web-host/worker-kernel.ts`）加上 wasm 下载进度。网站在 GitHub Pages 上发不了 COOP/COEP 头，页面不是跨源隔离的，没有 `SharedArrayBuffer`：Worker 看不到停止计数，取消时同样等 600 ms，没建完就结束 Worker（`reset`），下一个 Worker 用上一个编译好的内核，不重新下载。网站的加载卡片也有「取消加载」，在加载时打开别的零件同样会取消它。
+
+OpenCascade 的对象由 replicad 的包装对象持有。replicad 1.2.1 有几处做完就扔的句柄从来不释放：`cast` 接过的新形体（布尔、圆角、变换……的结果）、`iterTopo` 列过的子形体、建边时内联的 builder、拉伸出来的 prism，一次重建漏几 MB。`app/patches/replicad+1.2.1.patch` 补上这些，`npm install` 时由 patch-package 打上；升级 replicad 时要对新版本重新做这个补丁（版本对不上时安装会报错）。我们自己从 OpenCascade 拿新形体时用 `topo.ts` 的 `own`。其余的包装对象要等 JS 垃圾回收时才释放，它们本身很小，V8 很少回收，wasm 堆却跟着涨：桌面版的内核线程空闲 250 ms 后做一次完整回收（`kernel-serve.ts` 的 `collect`），浏览器里做不到。
+
+在窗口里改参数、在模型上改尺寸、改特征表单，这些改动连着来时（前一个还在建，后一个已经到了），排在后面还有新改动的那些只改特征树、文件和撤销，不建模型，由最新的那个一次建好（`engine.ts` 的 `COALESCED`）；agent 的每次调用照常各建各的。改动在建时加载卡片写「正在重建」和建到第几步，0.4 秒内建完的不出卡片，模型直接换成新的；「正在恢复精确几何」只用在打开零件时先显示缓存预览的情况。
 
 ## 本地开发
 
@@ -201,7 +234,7 @@ npm run dev                       # 网站，http://localhost:5287
 
 网页和桌面版共用：时间线最后的「＋」（`tree-overlay.tsx` 的 `NewStepMenu`）和步骤面板的「编辑」打开同一张表单（`ui/feature-form.tsx`），放在步骤详情的位置。
 
-- **管哪些特征**：草图、拉伸（含「拉伸切除」）、旋转、放样、孔、圆角、倒角、抽壳、拔模、线性阵列、圆周阵列、镜像（`FORM_OPS`）。每种表单改哪些字段写在 `FORM_FIELDS`、`PLANE_FIELDS`、`SHAPE_FIELDS`；特征上别的字段（agent 写的 `until`、`thin`、圆弧折线……）原样保留，表单上写一句「原样保留」。扫掠、筋、螺纹、拆件、导入、装配零件没有表单，照常能改尺寸。`feature-forms.test.ts` 检查每道练习的参考答案都能用表单写出来。
+- **管哪些特征**：草图、拉伸（含「拉伸切除」）、旋转、放样、孔、圆角、倒角、抽壳、拔模、线性阵列、圆周阵列、镜像（各特征 `ui.ts` 里写了 `form` 的，汇总成 `FORM_OPS`）。每种表单改哪些字段写在它的 `form.fields`（汇总成 `FORM_FIELDS`），草图平面和图形的字段在 `features/form.ts` 的 `PLANE_FIELDS`、`SHAPE_FIELDS`；特征上别的字段（agent 写的 `until`、`thin`、圆弧折线……）原样保留，表单上写一句「原样保留」。扫掠、筋、螺纹、拆件、导入、装配零件没有表单，照常能改尺寸。`feature-forms.test.ts` 检查每道练习的参考答案都能用表单写出来。
 - **插在哪**：时间线回滚到某一步（或打开着某一步）时插在它后面，否则在最后；具体位置沿用 `applyEdit` 的规则（排在用到的特征后面、文字特征前面）。插在中间时视图回滚到新的这一步。
 - **缺省值**（`startDraft`）：打开就能建出来，选择类的除外。空零件里只有「草图」能点；拉伸、旋转要一个还没被用过的草图（「先画一个新草图」）；圆角、倒角、拔模打开时选择框直接激活。id 取第一个没用过的（`fillet2`、`cut1`），名字留空显示为「圆角2」。
 - **实时重建**：表单停 300 ms 就写进特征树（`studio.editTree(change, { group })`）。还缺东西（`missing`：圆角还没选边）时不写，表单上说还差什么。数值框收数或参数表达式，语法错就地提示、不写进去。
@@ -244,29 +277,29 @@ npm run dev                       # 网站，http://localhost:5287
 - **重叠笔画和自交轮廓**：思源黑体的汉字保留了重叠的笔画，有的轮廓还和自己相交（「4」的横穿过竖，「&」的圈，「量」）。replicad 自带的文字把「在另一条轮廓里面的轮廓」都当成孔，结果会出现体积为负的实体、被填上的字腔。`fonts.ts` 按字体自己的非零环绕规则处理：
   - 和自己相交的轮廓在交点处拆成几个简单的环。环绕数逐环相加，方向和外轮廓相反的环就是孔。
   - 每个孔只从完全包住它的那条轮廓里挖掉。
-  - 重叠的笔画在二维里保持分开：replicad 的二维合并对很多汉字会报错，有的不报错却悄悄丢掉笔画。拉伸成实体后，`build.ts` 的 `mergeOverlaps` 用一次 OpenCascade 三维布尔把它们合并起来（第一个实体作参数，其余都作工具），比两两合并快约 5 倍。
+  - 重叠的笔画在二维里保持分开：replicad 的二维合并对很多汉字会报错，有的不报错却悄悄丢掉笔画。拉伸成实体后，`kernel/tool-body.ts` 的 `mergeOverlaps` 用一次 OpenCascade 三维布尔把它们合并起来（第一个实体作参数，其余都作工具），比两两合并快约 5 倍。
   - 所有轮廓都画成折线，离曲线 5 µm 以内，看不出来。在这个 wasm 版本里，和样条侧壁做布尔（合并笔画、凸字并到实体上）每个字会让堆涨几十 MB，而且不会回落；侧壁是平面就好得多，切和网格化也更快。
   - 折线在曲线内侧，「.」「:」这种小圆点的面积少约 1%；其余字符都在 0.3% 以内。
   - 校验：`src/tests/unit/glyph-area.ts` 按非零规则在细网格上算出真实面积，单元测试拿刻出来的体积逐字对比。逐字扫过 ASCII 94 个和 GB2312 一级汉字 3755 个：全部能建，面积误差都在 1% 以内，大多在 0.3% 以内。
 - **镜像**：草图贴在背面、底面、左面这类朝向与基准面法向相反的面上时，从外面看草图的 x 是反的，内核会自动镜像文字，让它从外面看是正的。基准面平移到实体最外侧、与这类面重合时也一样。
 - **加载**：浏览器的 Worker 在重建前按需下载字体，下载失败时只有文字那一步报错。Node 里 `initNodeKernel` 会把两套字体都先加载好。
 - **耗时**（整次重建，Node 里量的）：一行英文凸字约 0.4 秒；刻五个笔画多的汉字约 0.95 秒，大头是实体和字之间的布尔。文字特征要放在最后。
-- **内存**：每次重建，凸一行英文 wasm 堆涨约 18 MB，刻五个汉字约 45 MB；普通模型不涨。超过 1400 MB 时，`client.ts` 会重启 Worker 并重建，刻字模型大约每改三十次重启一次。
+- **内存**：每次重建，凸一行英文 wasm 堆涨约 2 MB，刻五个汉字约 3 MB（桌面版空闲时做垃圾回收，约 1 MB 和 2.4 MB，见「内核宿主」）；普通模型基本不涨。超过 1400 MB 时，内核宿主（`desktop/core/thread-kernel.ts`）会在下一次调用前换一个 Worker 并重建，刻字模型要改几百次才重启一次。
 - **导出代码**：build123d 用 `Text(..., font="Noto Sans SC")`，需要本机装有这个字体。镜像不会带到导出代码里。
 
 ## 特征树格式
 
 - 参数：`{ "L": 80, "inner": "L - 2*t" }`，任何数值字段都可以写参数名或表达式。
-- 特征：`sketch`、`extrude`、`revolve`、`fillet`、`chamfer`、`shell`、`hole`、`linear_pattern`、`circular_pattern`、`mirror`、`sweep`、`loft`、`draft`、`rib`、`split`；还有只在桌面版 Turnery 里用的 `import`（读 STEP 文件，`tools.ts` 的 `DESKTOP_OPS`；网页内核遇到它会报错）。
-- 拉伸的几种写法（`kernel/features2.ts`）：
+- 特征：`sketch`、`extrude`、`revolve`、`fillet`、`chamfer`、`shell`、`hole`、`linear_pattern`、`circular_pattern`、`mirror`、`sweep`、`loft`、`draft`、`rib`、`split`；还有 `thread`；读项目里文件的 `import`（STEP）和装配用的 `component`：没在项目里打开时内核读不到文件，会报错。
+- 拉伸的几种写法（`features/extrude/kernel.ts`，几何在 `kernel/features2.ts`）：
   - `distance`、`through`、`until` 三者正好写一个。`until: "next"`：拉得很长，加料时减去实体、切除时与实体求交，只留贴着草图平面的那几块，所以挡住它的面是斜的、弯的都行；`until: { face }`：平行的面就是算好的距离，斜面用 replicad 的 `extrudeUntil`。
   - `thin`：封闭轮廓用 `Drawing.offset` 偏出一圈（向外偏时凸角会变圆）；开放的线（草图图形 `path`，圆弧按 5 µm 离散）按折线偏移、端头平齐，`inside` 是线拐弯的那一侧。
-  - `draft`：先直拉，再把不平行于草图平面的面拔模；拔模失败（例如圆柱面）就改为原轮廓和内缩轮廓之间的直纹放样。
-- 拆件 `split`（`build.ts` 的 `split`、`onParts`）：用一个平面把实体（或 `of` 指定的零件）切成两个有名字的零件，背面一侧在前。每一步存一张零件表 `parts`，`body` 是各零件拼成的整体（`topo.ts` 的 `compoundOf`，不能用 replicad 的 makeCompound，它会释放传进去的形状），选择、显示、测量照旧用整体。
+  - `draft`：先直拉，再把不平行于草图平面的面拔模（`kernel/draft.ts`）；OpenCascade 只能给平面、圆柱面、圆锥面拔模，轮廓里有样条（例如文字）时拔模失败，改为原轮廓和内缩轮廓之间的直纹放样。
+- 拆件 `split`（`features/split/kernel.ts`；拆件以后的特征见 `kernel/parts.ts` 的 `onParts`）：用一个平面把实体（或 `of` 指定的零件）切成两个有名字的零件，背面一侧在前。每一步存一张零件表 `parts`，`body` 是各零件拼成的整体（`topo.ts` 的 `compoundOf`，不能用 replicad 的 makeCompound，它会释放传进去的形状），选择、显示、测量照旧用整体。
   - 拆开以后的改实体特征在每个零件上各跑一次：写了 `part` 的只改那个零件；切除和孔改到所有碰到的零件；加料必须正好接上一个零件；抽壳、拔模、整体镜像必须写 `part`。
   - 爆炸：每个零件带一个位移向量，切开时法向一侧的零件沿法向移开（至少 15 mm）。视图里炸开或隐藏零件时，每个零件单独成网格，这时不能点选。
   - 导出：STEP 里每个零件是一个带名字的实体（非 ASCII 的名字转成 `\X2\…\X0\`）；STL 是一个 zip，每个零件一个文件（`zip.ts`，只存储不压缩，不加依赖）。build123d 导出用一个 `parts` 字典。
-- 筋 `rib`：一条 `path` 两端延长很远，在线的一侧围成一大块，厚 `t` 横跨草图平面；和实体包围盒求交、减去实体，只留不碰包围盒外框的块（被实体围住的空腔）。两侧都有时取靠近实体中心的一侧，`flip` 换另一侧。字段见 `dsl.ts`，每个字段都有中文 `describe`，同时也是给模型看的说明。
+- 筋 `rib`：一条 `path` 两端延长很远，在线的一侧围成一大块，厚 `t` 横跨草图平面；和实体包围盒求交、减去实体，只留不碰包围盒外框的块（被实体围住的空腔）。两侧都有时取靠近实体中心的一侧，`flip` 换另一侧。字段见 `features/rib/meta.ts`，每个字段都有 `describe`，同时也是给模型看的说明。
 - 阵列个数、多边形边数也可以写参数或表达式，结果必须是整数。
 - `paramNotes`：每个参数一句说明，只给人看，不参与计算。
 - 草图平面 `on`：
@@ -285,12 +318,16 @@ npm run dev                       # 网站，http://localhost:5287
   这正是拓扑命名问题的解法：引用「是什么」，而不是「第几个」。
 - 圆柱面上的接缝线不算边，选择器不会选中它。第一个实体也会合并同一曲面上的面和边，所以拉伸一个圆得到的上下两圈各是一条整圆边（和 build123d 默认的 `clean` 一样）。
 
-加一种特征时，要改这几处：
+加一种特征：
 
-1. `dsl.ts`：加 schema，并写进 `OP_NAMES`。
-2. `kernel/build.ts`：在 `apply` 里加一个分支。
-3. `tools.ts`：在 `OP_DOCS` 里写说明。
-4. `components/op-icon.tsx`：加图标（时间线、步骤详情和工具图鉴共用）。
+1. 新建 `features/<op>/`：
+   - `meta.ts`：schema（用 `features/fields.ts` 的零件；每个字段都写 `describe`，那是给 agent 看的说明）、`name`；用工具体加料或切除、能被阵列镜像的写 `tool: true`，会加料（能开新零件）的写 `adds`；另导出 `doc`：工具说明，中英两种。
+   - `kernel.ts`：`build(f, ctx)`，从 `ctx`（`kernel/types.ts` 的 `OpContext`）拿上一步的实体、参数、草图平面、前面的草图和工具体；会改实体的写 `body: true`（拆件以后在每个零件上各跑一次）；有尺寸写 `dims`，OCCT 常见的失败写 `failed`。不能引入界面代码。
+   - `codegen.ts`：导出 build123d 的几行，值都经 `build123d.ts` 写出。
+   - `ui.ts`：`icon`；要用表单建就写 `form`，再加 `form.tsx`。
+2. 登记：`features/index.ts` 的 `META` 和 `DOCS`（在 `META` 里的位置就是它在 agent 工具列表里的位置）、`features/kernel.ts`、`features/codegen.ts`、`features/ui.ts`；有表单的还有 `features/forms.tsx` 和 `feature-forms.ts` 的 `menuGroups`。漏了哪个 tsc 会报。
+3. `format.ts` 的 `SINCE` 记上新特征、新字段从哪一版文件格式起有（`format.test.ts` 会列出来）。
+4. 要新图标的话加在 `components/op-icon.tsx` 和 `content/ops.ts` 的 `OpId`。
 5. 评测题和单元测试。
 
 ## 评测
@@ -303,10 +340,10 @@ node --env-file=… node_modules/.bin/tsx scripts/studio-eval.ts flange mug --th
 
 `npm run eval:studio` 跑的是同一个脚本，key 要已经在环境变量里。
 
-- 评的是桌面版内置助手也在用的系统提示词（`prompt.ts`）和工具（`tools.ts`）。
+- 每道题跑一遍桌面版的内置助手（`src/desktop/core/eval-run.ts`）：引擎在内存里的项目上执行命令，工具、工具说明和 agent 指南都和外部 agent 经 MCP 拿到的一样（`catalog.ts`）。带标注的题先用窗口自己的 `add_note` 把备注钉在面或边上，助手像在窗口里一样从状态里读到它。
+- 什么时候跑：改了工具说明、agent 指南或 DSL 之后按需跑，不定期跑。没有 key 时 `src/tests/unit/eval-run.test.ts` 用脚本化的假模型把两道题跑通，保证评测本身还能跑。
 - 走哪条路调模型、每次花了多少钱在 `scripts/eval-models.ts`（原来在 `app/server/`，网页去掉对话时搬过来）：有 `OPENROUTER_API_KEY` 就走 OpenRouter，否则直连 DeepSeek（`DEEPSEEK_API_KEY`）；`--model=…` 换模型。
-- 评测里工具直接调内核执行，没有浏览器，所以没有 `look`（模型调用它会得到「不能渲染」，这不算失败）。
-- 同一步里的多个工具调用按顺序一个个执行，和桌面版内置助手一致（AI SDK 默认并发执行，会互相覆盖特征树）。
+- 没有窗口，所以没有 `look` 的图：助手按「这个模型看不了图」的说明工作（`vision: false`），调用 `look` 得到的只有文字，这不算失败。
 - 每题检查这几项：
   - 重建全部成功；
   - 尺寸误差 ±2%，`upright` 题还检查方向；
@@ -315,14 +352,15 @@ node --env-file=… node_modules/.bin/tsx scripts/studio-eval.ts flange mug --th
   - 至少有 2 个参数；
   - 必需的特征类型都用到了。
 - 报告写在 `app/.tmp/evals/`，里面有每次工具调用的输入和结果。
-- 改系统提示词、工具说明或 DSL 时都要跑一遍，通过率不能下降。评测要花钱，所以不放进 CI。
+- 改了这些以后通过率不能下降。评测要花钱，所以不放进 CI。
 - 每次请求都会变的内容（模型状态）不放进系统提示词和工具说明，附在用户的消息上（`prompt.ts` 的 `withState`）。DeepSeek 按前缀缓存，命中的部分价格约是未命中的 1/50；状态写在系统提示词里时实测命中率约 6%，挂在消息上是 99%。
 
-现在共 17 道：
-- 10 道从零建模；
-- 2 道新工具：四角 M4 螺纹孔（检查底孔 ⌀3.3）、斜面中心立一个凸台；
-- 3 道带标注：在点的位置开孔、只给点的那条棱倒圆角、把点的凸台加高；
-- 2 道刻字：铭牌顶面刻英文；方块背面刻中文，检查字刻在背面里。
+现在共 23 道：
+- 9 道从零建模；
+- 4 道带标注：在点的位置开孔、在斜面上点的位置垂直开孔、只给点的那条棱倒圆角、把点的凸台加高；
+- 2 道刻字：铭牌顶面刻英文；方块背面刻中文，检查字刻在背面里；
+- 2 道螺纹孔和斜面：四角 M4 螺纹孔（检查底孔 ⌀3.3）、斜面中心立一个凸台；
+- 6 道设计意图：成形到下一面、薄壁拉伸、加强筋、拆件（两道）、带筋的板。
 
 ### OpenRouter 的路由
 
