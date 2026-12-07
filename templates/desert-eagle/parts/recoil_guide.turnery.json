@@ -1,0 +1,257 @@
+{
+  "uses": "../desert-eagle.params.json",
+  "params": {
+    "guideRearX": 34,
+    "guideFrontX": 134,
+    "bridgeW": 15.4,
+    "bridgeH": 6.8
+  },
+  "paramNotes": {
+    "guideRearX": "双导杆复进架后端抵靠面 X",
+    "guideFrontX": "双导杆复进架前端止位面 X（距腔底留 2 mm 间隙）",
+    "bridgeW": "前后连接桥总宽（留单边 0.5 mm 间隙于 16.4 mm 前腔内）",
+    "bridgeH": "复进架总高（采用 44° 倒角截面贴床零悬空打印）"
+  },
+  "features": [
+    {
+      "id": "sk_recoil_rods",
+      "name": "八边形双平行复进导杆截面",
+      "intent": "沙漠之鹰标志性的双平行复进导杆，八边形 44° 斜棱底面平贴打印床实现 100% 零悬空无支撑打印。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "guideRearX"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "recoilY - 1.5",
+              "recoilZ - 3.3"
+            ],
+            [
+              "recoilY + 1.5",
+              "recoilZ - 3.3"
+            ],
+            [
+              "recoilY + 2.7",
+              "recoilZ - 2.0"
+            ],
+            [
+              "recoilY + 2.7",
+              "recoilZ + 1.0"
+            ],
+            [
+              "recoilY + 1.5",
+              "recoilZ + 2.3"
+            ],
+            [
+              "recoilY - 1.5",
+              "recoilZ + 2.3"
+            ],
+            [
+              "recoilY - 2.7",
+              "recoilZ + 1.0"
+            ],
+            [
+              "recoilY - 2.7",
+              "recoilZ - 2.0"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-recoilY - 1.5",
+              "recoilZ - 3.3"
+            ],
+            [
+              "-recoilY + 1.5",
+              "recoilZ - 3.3"
+            ],
+            [
+              "-recoilY + 2.7",
+              "recoilZ - 2.0"
+            ],
+            [
+              "-recoilY + 2.7",
+              "recoilZ + 1.0"
+            ],
+            [
+              "-recoilY + 1.5",
+              "recoilZ + 2.3"
+            ],
+            [
+              "-recoilY - 1.5",
+              "recoilZ + 2.3"
+            ],
+            [
+              "-recoilY - 2.7",
+              "recoilZ + 1.0"
+            ],
+            [
+              "-recoilY - 2.7",
+              "recoilZ - 2.0"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_recoil_rods",
+      "name": "双平行复进导杆",
+      "intent": "沿 +X 拉伸 100 mm 形成双平行复进弹簧导杆（可套入标准 Ø6.5 复进弹簧或钩挂橡皮筋）。",
+      "op": "extrude",
+      "sketch": "sk_recoil_rods",
+      "distance": "guideFrontX - guideRearX",
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_rear_yoke",
+      "name": "后端连接抵靠桥草图",
+      "intent": "将双导杆后端合为整体定位桥，底面与导杆底面完全齐平贴床，底部采用 44° 倒角无悬空。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "guideRearX"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-bridgeW/2 + 0.8",
+              "recoilZ - 3.3"
+            ],
+            [
+              "bridgeW/2 - 0.8",
+              "recoilZ - 3.3"
+            ],
+            [
+              "bridgeW/2",
+              "recoilZ - 2.4"
+            ],
+            [
+              "bridgeW/2",
+              "recoilZ + 2.6"
+            ],
+            [
+              "bridgeW/2 - 0.9",
+              "recoilZ + 3.5"
+            ],
+            [
+              "-bridgeW/2 + 0.9",
+              "recoilZ + 3.5"
+            ],
+            [
+              "-bridgeW/2",
+              "recoilZ + 2.6"
+            ],
+            [
+              "-bridgeW/2",
+              "recoilZ - 2.4"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_rear_yoke",
+      "name": "后端定位抵靠桥",
+      "intent": "拉伸 8 mm 厚后端抵靠块。",
+      "op": "extrude",
+      "sketch": "sk_rear_yoke",
+      "distance": 8,
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_front_cap",
+      "name": "前端限位挡板草图",
+      "intent": "前端双导杆弹簧挡板，与底面齐平零悬空。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "guideFrontX - 7.0"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-bridgeW/2 + 0.8",
+              "recoilZ - 3.3"
+            ],
+            [
+              "bridgeW/2 - 0.8",
+              "recoilZ - 3.3"
+            ],
+            [
+              "bridgeW/2",
+              "recoilZ - 2.4"
+            ],
+            [
+              "bridgeW/2",
+              "recoilZ + 2.6"
+            ],
+            [
+              "bridgeW/2 - 0.9",
+              "recoilZ + 3.5"
+            ],
+            [
+              "-bridgeW/2 + 0.9",
+              "recoilZ + 3.5"
+            ],
+            [
+              "-bridgeW/2",
+              "recoilZ + 2.6"
+            ],
+            [
+              "-bridgeW/2",
+              "recoilZ - 2.4"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_front_cap",
+      "name": "前端弹簧挡板",
+      "intent": "拉伸 7 mm 厚前端挡板固定双复进弹簧。",
+      "op": "extrude",
+      "sketch": "sk_front_cap",
+      "distance": 7,
+      "mode": "add",
+      "direction": "normal"
+    }
+  ],
+  "checks": [
+    {
+      "id": "recoil_overhang",
+      "said": "双导杆复进架平放无支撑打印",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z"
+    },
+    {
+      "id": "recoil_min_wall",
+      "said": "双导杆复进架壁厚适配 0.4 喷嘴",
+      "kind": "min_wall",
+      "min": 1.2
+    },
+    {
+      "id": "recoil_bed",
+      "said": "双导杆复进架贴床面积充足",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 300
+    }
+  ],
+  "appearance": {
+    "color": "#6D7580",
+    "finish": "metal"
+  }
+}

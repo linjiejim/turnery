@@ -1,0 +1,163 @@
+{
+  "uses": "../desert-eagle.params.json",
+  "params": {
+    "sightLen": 15.5,
+    "sightH": 6,
+    "notchW": 3.8
+  },
+  "paramNotes": {
+    "sightLen": "后照门纵向长度（滑入套筒 16 mm 燕尾槽）",
+    "sightH": "后照门高出套筒顶面的高度（与前准星 6 mm 齐平）",
+    "notchW": "U 形缺口宽度"
+  },
+  "features": [
+    {
+      "id": "sk_sight_base",
+      "name": "后照门燕尾底座截面",
+      "intent": "与套筒后燕尾槽单边留 0.2 mm 间隙的燕尾底座，加高出套筒顶面的瞄准主体，平放打印零悬空。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "slideRearX"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -6.35,
+              "upperH - 2.35"
+            ],
+            [
+              6.35,
+              "upperH - 2.35"
+            ],
+            [
+              4.75,
+              "upperH - 0.1"
+            ],
+            [
+              4.75,
+              "upperH + 0.2"
+            ],
+            [
+              8.2,
+              "upperH + 3.8"
+            ],
+            [
+              8.2,
+              "upperH + sightH"
+            ],
+            [
+              "notchW/2",
+              "upperH + sightH"
+            ],
+            [
+              "notchW/2",
+              "upperH + 2.2"
+            ],
+            [
+              "-notchW/2",
+              "upperH + 2.2"
+            ],
+            [
+              "-notchW/2",
+              "upperH + sightH"
+            ],
+            [
+              -8.2,
+              "upperH + sightH"
+            ],
+            [
+              -8.2,
+              "upperH + 3.8"
+            ],
+            [
+              -4.75,
+              "upperH + 0.2"
+            ],
+            [
+              -4.75,
+              "upperH - 0.1"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_sight_body",
+      "name": "后照门主体拉伸",
+      "intent": "从套筒尾端面向前拉伸形成完整燕尾式战术缺口后照门。",
+      "op": "extrude",
+      "sketch": "sk_sight_base",
+      "distance": "sightLen",
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_sight_front_ramp",
+      "name": "后照门前坡防挂倒角草图",
+      "intent": "削出沙漠之鹰低轮廓防挂战术前斜坡。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "slideRearX + 6.5",
+              "upperH + sightH + 1"
+            ],
+            [
+              "slideRearX + sightLen + 1",
+              "upperH + sightH + 1"
+            ],
+            [
+              "slideRearX + sightLen + 1",
+              "upperH + 0.2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_sight_front_ramp",
+      "name": "后照门前斜坡",
+      "intent": "切出防挂前斜坡，让外观更流线且无悬空。",
+      "op": "extrude",
+      "sketch": "sk_sight_front_ramp",
+      "mode": "cut",
+      "direction": "both",
+      "through": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "sight_overhang",
+      "said": "后照门底面平放无支撑打印",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z"
+    },
+    {
+      "id": "sight_min_wall",
+      "said": "后照门壁厚适配 0.4 喷嘴",
+      "kind": "min_wall",
+      "min": 1.2
+    },
+    {
+      "id": "sight_bed",
+      "said": "后照门底面贴床面积充足",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 150
+    }
+  ],
+  "appearance": {
+    "color": "#23262B",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,661 @@
+{
+  "uses": "../desert-eagle.params.json",
+  "params": {
+    "slideUpperInnerW": 25.2,
+    "slideLowerInnerW": 28.6,
+    "slideRailTipW": 24.8,
+    "feedRibW": 8.6,
+    "boltBlockW": 12.4,
+    "serrCount": 8,
+    "serrPitch": 3.5,
+    "safetyX": -66,
+    "safetyZ": 23,
+    "safetyShaftD": 6.4
+  },
+  "paramNotes": {
+    "slideUpperInnerW": "套筒上段内腔宽（包裹枪管后延伸块留 0.6 mm 单边间隙）",
+    "slideLowerInnerW": "套筒下段导轨裙内腔宽（包裹 28 mm 机匣留 0.3 mm 单边间隙）",
+    "slideRailTipW": "套筒内凸 42° V 形滑轨两尖端间距（嵌入机匣 V 形导槽防脱滑行）",
+    "feedRibW": "套筒底部推弹肋宽（穿过 9.4 mm 弹匣供弹唇间隙推弹入膛）",
+    "boltBlockW": "实心模拟枪机头宽（无击针孔，不可发射）",
+    "serrCount": "套筒尾部防滑纹条数",
+    "serrPitch": "防滑纹间距",
+    "safetyX": "双边保险横轴中心 X 坐标",
+    "safetyZ": "双边保险横轴中心 Z 坐标",
+    "safetyShaftD": "双边保险横轴孔径"
+  },
+  "features": [
+    {
+      "id": "sk_slide_outer",
+      "name": "套筒外轮廓与内V形导轨截面",
+      "intent": "与三角枪管顺接的梯形外轮廓，内壁下段设 42° V 形凸轨嵌入机匣 V 形导槽实现零旷量顺滑往复，且沿 +X 竖立打印零悬空。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "slideRearX"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-upperW/2",
+              0
+            ],
+            [
+              "-slideLowerInnerW/2",
+              0
+            ],
+            [
+              "-slideLowerInnerW/2",
+              1.9
+            ],
+            [
+              "-slideRailTipW/2",
+              3.7
+            ],
+            [
+              "-slideLowerInnerW/2",
+              5.5
+            ],
+            [
+              "-slideLowerInnerW/2",
+              8.2
+            ],
+            [
+              "-slideUpperInnerW/2",
+              9.6
+            ],
+            [
+              "-slideUpperInnerW/2",
+              16.5
+            ],
+            [
+              -8.4,
+              28.5
+            ],
+            [
+              8.4,
+              28.5
+            ],
+            [
+              "slideUpperInnerW/2",
+              16.5
+            ],
+            [
+              "slideUpperInnerW/2",
+              9.6
+            ],
+            [
+              "slideLowerInnerW/2",
+              8.2
+            ],
+            [
+              "slideLowerInnerW/2",
+              5.5
+            ],
+            [
+              "slideRailTipW/2",
+              3.7
+            ],
+            [
+              "slideLowerInnerW/2",
+              1.9
+            ],
+            [
+              "slideLowerInnerW/2",
+              0
+            ],
+            [
+              "upperW/2",
+              0
+            ],
+            [
+              "upperW/2",
+              16.5
+            ],
+            [
+              "railTopW/2",
+              32
+            ],
+            [
+              "railTopW/2",
+              "upperH-0.6"
+            ],
+            [
+              "railTopW/2-0.6",
+              "upperH"
+            ],
+            [
+              "-railTopW/2+0.6",
+              "upperH"
+            ],
+            [
+              "-railTopW/2",
+              "upperH-0.6"
+            ],
+            [
+              "-railTopW/2",
+              32
+            ],
+            [
+              "-upperW/2",
+              16.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_slide_body",
+      "name": "套筒主体拉伸",
+      "intent": "从套筒尾端面拉伸至抛壳窗前端，构成后半截活动套筒基体。",
+      "op": "extrude",
+      "sketch": "sk_slide_outer",
+      "distance": "(portFrontX - 0.4) - slideRearX",
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_bolt_and_feedrib",
+      "name": "模拟枪机头与底部推弹肋截面",
+      "intent": "上宽（12.4 mm 实心平面模拟枪机头，高于弹匣唇 1 mm）下窄（8.6 mm 推弹肋穿过供弹唇），无击针孔不可发射。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "slideRearX"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-feedRibW/2",
+              8.5
+            ],
+            [
+              "feedRibW/2",
+              8.5
+            ],
+            [
+              "feedRibW/2",
+              11.2
+            ],
+            [
+              "boltBlockW/2",
+              13
+            ],
+            [
+              "boltBlockW/2",
+              29.5
+            ],
+            [
+              "-boltBlockW/2",
+              29.5
+            ],
+            [
+              "-boltBlockW/2",
+              13
+            ],
+            [
+              "-feedRibW/2",
+              11.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_bolt_and_feedrib",
+      "name": "实心模拟枪机与推弹肋",
+      "intent": "从套筒尾部延伸至 chamberRearX - 0.4，闭锁时顶在装填装饰弹尾部后方 0.6 mm，复进时推弹入膛。",
+      "op": "extrude",
+      "sketch": "sk_bolt_and_feedrib",
+      "distance": "(chamberRearX - 0.4) - slideRearX",
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_rear_bulkhead",
+      "name": "套筒尾部实心封闭挡板草图",
+      "intent": "封死套筒后视两侧空腔并完全融入套筒侧壁与顶盖（留出下部 Z=8.2 以下供机匣滑轨穿行），消除后视镂空感并大幅增大打印贴床面积。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "slideRearX"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -15,
+              8.2
+            ],
+            [
+              15,
+              8.2
+            ],
+            [
+              15,
+              16.8
+            ],
+            [
+              9.5,
+              30.5
+            ],
+            [
+              -9.5,
+              30.5
+            ],
+            [
+              -15,
+              16.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_rear_bulkhead",
+      "name": "套筒尾端实心封闭后壁",
+      "intent": "从尾端面向前拉伸 5.0 mm 形成厚实整洁的后视金属尾板，沿 +X 打印贴床零悬空。",
+      "op": "extrude",
+      "sketch": "sk_rear_bulkhead",
+      "distance": 5,
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_ejection_window",
+      "name": "套筒前翼与封闭闭锁对接阶梯草图",
+      "intent": "下段沿 X = chamberRearX - 0.4 与封闭枪管弹膛后端面对齐闭锁（留 0.4 mm 缝隙），Z=30.2 以上做对称 45° 阶梯斜坡衔接套筒顶面，向后拉动套筒即可敞开抛壳窗。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "chamberRearX - 0.4",
+              16.5
+            ],
+            [
+              "portFrontX + 2",
+              16.5
+            ],
+            [
+              "portFrontX + 2",
+              "upperH + 2"
+            ],
+            [
+              "chamberRearX - 6.8",
+              "upperH + 2"
+            ],
+            [
+              "chamberRearX - 0.4",
+              30.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_ejection_window",
+      "name": "切出抛壳窗",
+      "intent": "切去套筒前上部形成宽大开放抛壳窗，拉栓装弹过程一览无余。",
+      "op": "extrude",
+      "sketch": "sk_ejection_window",
+      "mode": "cut",
+      "direction": "both",
+      "through": true
+    },
+    {
+      "id": "sk_hammer_cut",
+      "name": "击锤避让与压锤斜坡草图",
+      "intent": "位于 5 mm 实心后壁前方的 41° 压锤斜坡，向后拉套筒时顺滑压倒外露击锤，沿 +X 打印零悬空。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "slideRearX + 5.0",
+              7
+            ],
+            [
+              "slideRearX + 24",
+              7
+            ],
+            [
+              "slideRearX + 13.5",
+              16
+            ],
+            [
+              "slideRearX + 5.0",
+              16
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_hammer_ramp",
+      "name": "切出击锤避让与压锤斜坡",
+      "intent": "对称切出宽 13.0 mm 的内部压锤通道（位于后壁前方，彻底消除斜棱薄壁）。",
+      "op": "extrude",
+      "sketch": "sk_hammer_cut",
+      "distance": 13,
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "sk_rear_hammer_slot",
+      "name": "后壁紧凑击锤槽草图",
+      "intent": "在 5 mm 实心尾板上切出仅宽 8.8 mm（单边留 1.0 mm 间隙）的紧凑击锤通道，使后视效果严密利落。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "slideRearX - 0.5"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 8.8,
+          "h": 9,
+          "center": [
+            0,
+            11.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_rear_hammer_slot",
+      "name": "切出后壁紧凑击锤槽",
+      "intent": "向前切穿 5 mm 实心后壁，与内部击锤压坡顺畅贯通且打印零悬空。",
+      "op": "extrude",
+      "sketch": "sk_rear_hammer_slot",
+      "distance": 6,
+      "mode": "cut",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_rear_sight_dovetail",
+      "name": "纵向燕尾后照门插槽草图",
+      "intent": "从套筒后端滑入的纵向燕尾槽，沿 +X 竖立打印零悬空，牢固夹持后照门。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "slideRearX"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -5,
+              "upperH + 0.5"
+            ],
+            [
+              5,
+              "upperH + 0.5"
+            ],
+            [
+              5,
+              "upperH - 0.4"
+            ],
+            [
+              6.6,
+              "upperH - 2.6"
+            ],
+            [
+              -6.6,
+              "upperH - 2.6"
+            ],
+            [
+              -5,
+              "upperH - 0.4"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_rear_sight_dovetail",
+      "name": "后照门燕尾槽",
+      "intent": "从尾端面向前切入 16 mm 供燕尾后照门滑入定位。",
+      "op": "extrude",
+      "sketch": "sk_rear_sight_dovetail",
+      "distance": 16,
+      "mode": "cut",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_dovetail_bevel",
+      "name": "燕尾槽前端42°自支撑收坡草图",
+      "intent": "消除后照门燕尾槽前端 90° 悬空面，与槽端严格齐平避免碎缝。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "slideRearX + 16.0",
+              "upperH - 2.6"
+            ],
+            [
+              "slideRearX + 19.5",
+              "upperH + 0.5"
+            ],
+            [
+              "slideRearX + 16.0",
+              "upperH + 0.5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_dovetail_bevel",
+      "name": "燕尾槽前端收坡",
+      "intent": "全宽切出燕尾槽前端 42° 过渡坡。",
+      "op": "extrude",
+      "sketch": "sk_dovetail_bevel",
+      "distance": 13.2,
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "sk_safety_bore",
+      "name": "双边保险横轴水滴孔草图",
+      "intent": "朝 +X 方向带 42° 水滴尖顶的保险横孔（竖立打印零悬空），贯穿套筒安装双边联动保险。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "safetyX + 2.15",
+              "safetyZ - 2.37"
+            ],
+            {
+              "to": [
+                "safetyX - 3.2",
+                "safetyZ"
+              ],
+              "via": [
+                "safetyX",
+                "safetyZ - 3.2"
+              ]
+            },
+            {
+              "to": [
+                "safetyX + 2.15",
+                "safetyZ + 2.37"
+              ],
+              "via": [
+                "safetyX",
+                "safetyZ + 3.2"
+              ]
+            },
+            [
+              "safetyX + 4.9",
+              "safetyZ"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_safety_bore",
+      "name": "贯穿双边保险横轴孔",
+      "intent": "横穿套筒后桥，供双边保险轴转动。",
+      "op": "extrude",
+      "sketch": "sk_safety_bore",
+      "mode": "cut",
+      "direction": "both",
+      "through": true
+    },
+    {
+      "id": "sk_serration_v",
+      "name": "套筒尾部全高41°V形防滑纹草图",
+      "intent": "贯穿套筒竖直侧裙全高（Z=2.0..16.2）的 41° 对称锐利 V 形防滑纹（竖立打印零悬空，保留 ≥ 1.35 mm 厚壁），高度还原真枪拉栓防滑区。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "slideRearX + 4.5",
+              "upperW/2 + 0.5"
+            ],
+            [
+              "slideRearX + 5.95",
+              "upperW/2 - 0.75"
+            ],
+            [
+              "slideRearX + 7.4",
+              "upperW/2 + 0.5"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "slideRearX + 4.5",
+              "-upperW/2 - 0.5"
+            ],
+            [
+              "slideRearX + 5.95",
+              "-upperW/2 + 0.75"
+            ],
+            [
+              "slideRearX + 7.4",
+              "-upperW/2 - 0.5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_serration_v",
+      "name": "首组双侧全高V形防滑纹",
+      "intent": "向上拉伸 14.2 mm 切出贯通侧裙全高的第一组左右对称锐利防滑纹。",
+      "op": "extrude",
+      "sketch": "sk_serration_v",
+      "distance": 14.2,
+      "mode": "cut",
+      "direction": "normal"
+    },
+    {
+      "id": "pat_serrations",
+      "name": "防滑纹线性阵列",
+      "intent": "沿套筒后部阵列 8 道清晰全高防滑纹。",
+      "op": "linear_pattern",
+      "features": [
+        "cut_serration_v"
+      ],
+      "dir": "+X",
+      "count": "serrCount",
+      "spacing": "serrPitch"
+    },
+    {
+      "id": "sk_vrail_front_relief",
+      "name": "套筒前限位让位槽草图",
+      "intent": "在套筒前翼最前端 2.2 mm 处让开 V 形凸轨，与机匣 X=30 处的前限位挡墙留 0.4 mm 间隙并防止滑脱。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "portFrontX - 2.4"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "slideLowerInnerW",
+          "h": 9,
+          "center": [
+            0,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_vrail_front_relief",
+      "name": "切出前限位让位",
+      "intent": "向前切穿套筒最前端 2.4 mm 的 V 形凸轨，形成自然的前止挡面且竖立打印零悬空。",
+      "op": "extrude",
+      "sketch": "sk_vrail_front_relief",
+      "distance": 3,
+      "mode": "cut",
+      "direction": "normal"
+    }
+  ],
+  "checks": [
+    {
+      "id": "slide_overhang",
+      "said": "活动套筒尾端面朝下无支撑打印",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+X"
+    },
+    {
+      "id": "slide_min_wall",
+      "said": "活动套筒最小壁厚适配 0.4 喷嘴",
+      "kind": "min_wall",
+      "min": 1.2
+    },
+    {
+      "id": "slide_bed",
+      "said": "活动套筒尾端面贴床面积充足",
+      "kind": "bed",
+      "up": "+X",
+      "min": 400
+    }
+  ],
+  "appearance": {
+    "color": "#D5DBE2",
+    "finish": "metal"
+  }
+}

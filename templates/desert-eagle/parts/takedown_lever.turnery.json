@@ -1,0 +1,135 @@
+{
+  "uses": "../desert-eagle.params.json",
+  "params": {
+    "leverInnerY": 14.3,
+    "leverT": 3.2
+  },
+  "paramNotes": {
+    "leverInnerY": "左侧拆解拨柄内侧面距中心面距离（留 0.3 mm 避让左机匣外壁）",
+    "leverT": "拆解拨柄厚度"
+  },
+  "features": [
+    {
+      "id": "sk_lever_arm",
+      "name": "左侧旋转拆解拨柄外形",
+      "intent": "沙漠之鹰经典左侧水平拆解锁止拨柄，向下旋转 90° 即可使 D 形扁面朝上并向前抽出固定枪管。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "leverInnerY + leverT"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            {
+              "to": [
+                "takedownX + 4.8",
+                "takedownZ - 4.5"
+              ],
+              "r": 2
+            },
+            {
+              "to": [
+                "takedownX + 4.8",
+                "takedownZ + 4.5"
+              ],
+              "r": 2
+            },
+            {
+              "to": [
+                "takedownX - 18.0",
+                "takedownZ + 3.2"
+              ],
+              "r": 1.8
+            },
+            {
+              "to": [
+                "takedownX - 18.0",
+                "takedownZ - 3.2"
+              ],
+              "r": 1.8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_lever_arm",
+      "name": "左侧拆解拨柄",
+      "intent": "从最外侧 Y=+17.5 向内（-Y）拉伸 3.2 mm，外侧面平贴打印床。",
+      "op": "extrude",
+      "sketch": "sk_lever_arm",
+      "distance": "leverT",
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "sk_cam_shaft",
+      "name": "D形枪管锁止凸轮轴截面",
+      "intent": "水平锁止状态下圆弧上半部伸入枪管底部卡槽锁死枪管；向下旋转 90° 后前侧 D 形扁面转至顶部 Z=-0.2 彻底放行枪管。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "leverInnerY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "takedownX",
+              "takedownZ - (takedownD - 0.3)/2"
+            ],
+            {
+              "to": [
+                "takedownX",
+                "takedownZ + (takedownD - 0.3)/2"
+              ],
+              "via": [
+                "takedownX - (takedownD - 0.3)/2",
+                "takedownZ"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_cam_shaft",
+      "name": "D形锁止凸轮轴",
+      "intent": "从左拨柄内面横穿机匣伸入右机匣轴承盲孔（至 Y=-11.0，留 0.5 mm 轴端间隙）。",
+      "op": "extrude",
+      "sketch": "sk_cam_shaft",
+      "distance": "leverInnerY + 11.0",
+      "mode": "add",
+      "direction": "normal"
+    }
+  ],
+  "checks": [
+    {
+      "id": "takedown_overhang",
+      "said": "拆解拨杆外侧面平放无支撑打印",
+      "kind": "overhang",
+      "max": 45,
+      "up": "-Y"
+    },
+    {
+      "id": "takedown_min_wall",
+      "said": "拆解拨杆壁厚适配 0.4 喷嘴",
+      "kind": "min_wall",
+      "min": 1.2
+    },
+    {
+      "id": "takedown_bed",
+      "said": "拆解拨杆贴床面积充足",
+      "kind": "bed",
+      "up": "-Y",
+      "min": 120
+    }
+  ],
+  "appearance": {
+    "color": "#23262B",
+    "finish": "matte"
+  }
+}

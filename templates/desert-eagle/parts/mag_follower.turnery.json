@@ -1,0 +1,116 @@
+{
+  "uses": "../desert-eagle.params.json",
+  "params": {
+    "folW": 13.4,
+    "folD": 37.8,
+    "folBotZ": -48,
+    "folTopZ": -30.5
+  },
+  "paramNotes": {
+    "folW": "托弹板宽度（在 14 mm 弹匣内腔留 0.3 mm 单边滑动间隙）",
+    "folD": "托弹板水平前后长（在 39 mm 内腔留 0.6 mm 防卡滞间隙）",
+    "folBotZ": "托弹板裙底 Z 坐标（接触打印弹簧顶面）",
+    "folTopZ": "托弹板顶面 Z 坐标（承托最下方装饰弹）"
+  },
+  "features": [
+    {
+      "id": "sk_follower_body",
+      "name": "防倾倒托弹板侧面轮廓",
+      "intent": "16.7° 斜向防倾倒长导裙托弹板，顶部微抬前仰 3° 引导装饰弹弹尖自然对准进弹坡。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "magZ0X + gripSlope*folBotZ - folD/2",
+              "folBotZ"
+            ],
+            [
+              "magZ0X + gripSlope*folBotZ + folD/2",
+              "folBotZ"
+            ],
+            [
+              "magZ0X + gripSlope*folTopZ + folD/2",
+              "folTopZ + 1.2"
+            ],
+            [
+              "magZ0X + gripSlope*folTopZ - folD/2",
+              "folTopZ - 0.5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext_follower_body",
+      "name": "托弹板主体",
+      "intent": "对称拉伸出 13.4 mm 宽亮橙色高辨识度托弹板，底面平放打印零悬空。",
+      "op": "extrude",
+      "sketch": "sk_follower_body",
+      "distance": "folW",
+      "mode": "add",
+      "direction": "both"
+    },
+    {
+      "id": "sk_follower_cradle",
+      "name": "顶部圆弧托弹槽草图",
+      "intent": "匹配 Ø12 装饰弹的圆弧承托槽，让每发装饰弹居中不偏摆。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "magZ0X + gripSlope*folTopZ - folD/2 - 2"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "roundD + 0.4",
+          "center": [
+            0,
+            "folTopZ + roundD/2 - 0.9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_follower_cradle",
+      "name": "切出顶部圆弧托弹摇篮",
+      "intent": "贯穿托弹板顶面切出圆弧槽。",
+      "op": "extrude",
+      "sketch": "sk_follower_cradle",
+      "distance": "folD + 6",
+      "mode": "cut",
+      "direction": "normal"
+    }
+  ],
+  "checks": [
+    {
+      "id": "follower_overhang",
+      "said": "托弹板底面平放无支撑打印",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z"
+    },
+    {
+      "id": "follower_min_wall",
+      "said": "托弹板壁厚适配 0.4 喷嘴",
+      "kind": "min_wall",
+      "min": 1.2
+    },
+    {
+      "id": "follower_bed",
+      "said": "托弹板底面贴床面积充足",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 350
+    }
+  ],
+  "appearance": {
+    "color": "#E86A28",
+    "finish": "matte"
+  }
+}
