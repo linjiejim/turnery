@@ -44,6 +44,9 @@ jobs:
           # Optional sign-in and progress sync (app/src/auth/): set the repository variable to the account
           # center once it has Turnery registered; unset, the site stays local-only (docs/deploy.md).
           VITE_ACCOUNT_BASE: ${{ vars.VITE_ACCOUNT_BASE }}
+          # Cloudflare Web Analytics, "domain=token" (vite.config.ts → cfWebAnalytics); unset in forks.
+          # Every page and its <page>.html copy below comes from dist/index.html, so all carry it.
+          CF_WEB_ANALYTICS: ${{ vars.CF_WEB_ANALYTICS }}
 
       # Shape dist/ for GitHub Pages (docs/deploy.md → "GitHub Pages"):
       # - Pages compresses on its own and never serves the precompressed copies, so drop them.
