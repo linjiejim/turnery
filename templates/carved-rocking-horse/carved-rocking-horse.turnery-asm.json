@@ -1,0 +1,447 @@
+{
+  "uses": "dimensions.params.json",
+  "params": {
+    "spread": 0,
+    "rock": 0
+  },
+  "paramNotes": {
+    "spread": "设为 1 分开零件以查看连接面",
+    "rock": "绕圆弧中心滚动的俯仰角，单位为度"
+  },
+  "features": [
+    {
+      "id": "barrel",
+      "name": "栗木马身",
+      "intent": "渐缩截面雕出马腹与后臀，肩部和臀部的开口槽分别夹住颈榫和尾榫。",
+      "op": "component",
+      "file": "parts/barrel.turnery.json",
+      "at": [
+        "(0)*cos(rock)+((0)-160)*sin(rock)+160*rock*pi/180",
+        0,
+        "-(0)*sin(rock)+((0)-160)*cos(rock)+160"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "poll",
+      "name": "马首与鬃颈",
+      "intent": "耳尖、鼻梁及下颌由多层收分截面成形；颈根的方孔套在前肩横梁上。",
+      "op": "component",
+      "file": "parts/head.turnery.json",
+      "at": [
+        "((0)*cos(rock)+((0)-160)*sin(rock)+160*rock*pi/180)+(14*spread)",
+        0,
+        "(-(0)*sin(rock)+((0)-160)*cos(rock)+160)+(39*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "tail",
+      "name": "流苏马尾",
+      "intent": "尾根从后上方落入臀槽，后肩横梁贯穿尾根使其无法滑出。",
+      "op": "component",
+      "file": "parts/tail.turnery.json",
+      "at": [
+        "((0)*cos(rock)+((0)-160)*sin(rock)+160*rock*pi/180)+(-20*spread)",
+        0,
+        "(-(0)*sin(rock)+((0)-160)*cos(rock)+160)+(26*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "saddle",
+      "name": "双榫皮鞍",
+      "intent": "鞍面在鞍桥与后鞍间下凹，两条长榫穿入臀部，并由后肩横梁锁住。",
+      "op": "component",
+      "file": "parts/saddle.turnery.json",
+      "at": [
+        "(0)*cos(rock)+((0)-160)*sin(rock)+160*rock*pi/180",
+        0,
+        "(-(0)*sin(rock)+((0)-160)*cos(rock)+160)+(45*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "rail0",
+      "name": "圆弧摇轨左",
+      "intent": "中段为半径 160 mm 的圆弧，两端接相切平面形成止摇落脚面。",
+      "op": "component",
+      "file": "parts/runner.turnery.json",
+      "at": [
+        "(0)*cos(rock)+((0)-160)*sin(rock)+160*rock*pi/180",
+        "(-1*track/2)+(-28*spread)",
+        "(-(0)*sin(rock)+((0)-160)*cos(rock)+160)+(-12*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "fore0",
+      "name": "前腿左",
+      "intent": "两端方榫眼分别套入肩梁和底梁；膝部偏移，蹄部加宽。",
+      "op": "component",
+      "file": "parts/foreleg.turnery.json",
+      "at": [
+        "(0)*cos(rock)+((0)-160)*sin(rock)+160*rock*pi/180",
+        "(-15.1)+(-19*spread)",
+        "(-(0)*sin(rock)+((0)-160)*cos(rock)+160)+(6*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "hind0",
+      "name": "后腿左",
+      "intent": "两端方榫眼分别套入肩梁和底梁；膝部偏移，蹄部加宽。",
+      "op": "component",
+      "file": "parts/hindleg.turnery.json",
+      "at": [
+        "(0)*cos(rock)+((0)-160)*sin(rock)+160*rock*pi/180",
+        "(-15.1)+(-19*spread)",
+        "(-(0)*sin(rock)+((0)-160)*cos(rock)+160)+(6*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "rail1",
+      "name": "圆弧摇轨右",
+      "intent": "中段为半径 160 mm 的圆弧，两端接相切平面形成止摇落脚面。",
+      "op": "component",
+      "file": "parts/runner.turnery.json",
+      "at": [
+        "(0)*cos(rock)+((0)-160)*sin(rock)+160*rock*pi/180",
+        "(1*track/2)+(28*spread)",
+        "(-(0)*sin(rock)+((0)-160)*cos(rock)+160)+(-12*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "fore1",
+      "name": "前腿右",
+      "intent": "两端方榫眼分别套入肩梁和底梁；膝部偏移，蹄部加宽。",
+      "op": "component",
+      "file": "parts/foreleg.turnery.json",
+      "at": [
+        "(0)*cos(rock)+((0)-160)*sin(rock)+160*rock*pi/180",
+        "(15.1)+(19*spread)",
+        "(-(0)*sin(rock)+((0)-160)*cos(rock)+160)+(6*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "hind1",
+      "name": "后腿右",
+      "intent": "两端方榫眼分别套入肩梁和底梁；膝部偏移，蹄部加宽。",
+      "op": "component",
+      "file": "parts/hindleg.turnery.json",
+      "at": [
+        "(0)*cos(rock)+((0)-160)*sin(rock)+160*rock*pi/180",
+        "(15.1)+(19*spread)",
+        "(-(0)*sin(rock)+((0)-160)*cos(rock)+160)+(6*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "beam0",
+      "name": "轨间横梁后",
+      "intent": "一端带挡肩，另一端的竖向槽接纳可拔楔销，横梁同时固定两侧零件。",
+      "op": "component",
+      "file": "parts/lower-stretcher.turnery.json",
+      "at": [
+        "(-42)*cos(rock)+((12.5)-160)*sin(rock)+160*rock*pi/180",
+        "-98*spread",
+        "-(-42)*sin(rock)+((12.5)-160)*cos(rock)+160"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "key0",
+      "name": "止退楔 1",
+      "intent": "斜面靠自重落入横梁末端的方眼，拔起宽头即可拆卸。",
+      "op": "component",
+      "file": "parts/tusk-key.turnery.json",
+      "at": [
+        "(-42)*cos(rock)+((12.5)-160)*sin(rock)+160*rock*pi/180",
+        "((track/2+2.5)+2)+(35*spread)",
+        "(-(-42)*sin(rock)+((12.5)-160)*cos(rock)+160)+(24*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "beam1",
+      "name": "轨间横梁前",
+      "intent": "一端带挡肩，另一端的竖向槽接纳可拔楔销，横梁同时固定两侧零件。",
+      "op": "component",
+      "file": "parts/lower-stretcher.turnery.json",
+      "at": [
+        "(42)*cos(rock)+((12.5)-160)*sin(rock)+160*rock*pi/180",
+        "-98*spread",
+        "-(42)*sin(rock)+((12.5)-160)*cos(rock)+160"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "key1",
+      "name": "止退楔 2",
+      "intent": "斜面靠自重落入横梁末端的方眼，拔起宽头即可拆卸。",
+      "op": "component",
+      "file": "parts/tusk-key.turnery.json",
+      "at": [
+        "(42)*cos(rock)+((12.5)-160)*sin(rock)+160*rock*pi/180",
+        "((track/2+2.5)+2)+(35*spread)",
+        "(-(42)*sin(rock)+((12.5)-160)*cos(rock)+160)+(24*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "beam2",
+      "name": "肩部横梁后",
+      "intent": "一端带挡肩，另一端的竖向槽接纳可拔楔销，横梁同时固定两侧零件。",
+      "op": "component",
+      "file": "parts/shoulder-stretcher.turnery.json",
+      "at": [
+        "(-23)*cos(rock)+((46)-160)*sin(rock)+160*rock*pi/180",
+        "-83*spread",
+        "-(-23)*sin(rock)+((46)-160)*cos(rock)+160"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "key2",
+      "name": "止退楔 3",
+      "intent": "斜面靠自重落入横梁末端的方眼，拔起宽头即可拆卸。",
+      "op": "component",
+      "file": "parts/tusk-key.turnery.json",
+      "at": [
+        "(-23)*cos(rock)+((46)-160)*sin(rock)+160*rock*pi/180",
+        "((17.6)+2)+(35*spread)",
+        "(-(-23)*sin(rock)+((46)-160)*cos(rock)+160)+(24*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "beam3",
+      "name": "肩部横梁前",
+      "intent": "一端带挡肩，另一端的竖向槽接纳可拔楔销，横梁同时固定两侧零件。",
+      "op": "component",
+      "file": "parts/shoulder-stretcher.turnery.json",
+      "at": [
+        "(23)*cos(rock)+((46)-160)*sin(rock)+160*rock*pi/180",
+        "-83*spread",
+        "-(23)*sin(rock)+((46)-160)*cos(rock)+160"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "key3",
+      "name": "止退楔 4",
+      "intent": "斜面靠自重落入横梁末端的方眼，拔起宽头即可拆卸。",
+      "op": "component",
+      "file": "parts/tusk-key.turnery.json",
+      "at": [
+        "(23)*cos(rock)+((46)-160)*sin(rock)+160*rock*pi/180",
+        "((17.6)+2)+(35*spread)",
+        "(-(23)*sin(rock)+((46)-160)*cos(rock)+160)+(24*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "mane0",
+      "name": "雕花鬃饰左",
+      "intent": "鬃片沿颈侧贴合；方形鬃根套在贯穿颈部的手柄上，拆楔后可左右取出。",
+      "op": "component",
+      "file": "parts/mane.turnery.json",
+      "at": [
+        "(0)*cos(rock)+((0)-160)*sin(rock)+160*rock*pi/180",
+        "(-5.75)+(-25*spread)",
+        "(-(0)*sin(rock)+((0)-160)*cos(rock)+160)+(37*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "mane1",
+      "name": "雕花鬃饰右",
+      "intent": "鬃片沿颈侧贴合；方形鬃根套在贯穿颈部的手柄上，拆楔后可左右取出。",
+      "op": "component",
+      "file": "parts/mane.turnery.json",
+      "at": [
+        "(0)*cos(rock)+((0)-160)*sin(rock)+160*rock*pi/180",
+        "(5.75)+(25*spread)",
+        "(-(0)*sin(rock)+((0)-160)*cos(rock)+160)+(37*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "handle",
+      "name": "颈部横柄",
+      "intent": "方中段锁住两侧鬃片，端部留出指握位；可抽楔的结构与横梁相同。",
+      "op": "component",
+      "file": "parts/handle.turnery.json",
+      "at": [
+        "(34)*cos(rock)+((84)-160)*sin(rock)+160*rock*pi/180",
+        "-60*spread",
+        "(-(34)*sin(rock)+((84)-160)*cos(rock)+160)+(35*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    },
+    {
+      "id": "handlekey",
+      "name": "止退楔颈部",
+      "intent": "斜面靠自重落入横梁末端的方眼，拔起宽头即可拆卸。",
+      "op": "component",
+      "file": "parts/tusk-key.turnery.json",
+      "at": [
+        "(34)*cos(rock)+((84)-160)*sin(rock)+160*rock*pi/180",
+        "(8.8)+(38*spread)",
+        "(-(34)*sin(rock)+((84)-160)*cos(rock)+160)+(40*spread)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "rock"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "rail_space",
+      "said": "间隙 · 圆弧摇轨左 / 圆弧摇轨右",
+      "kind": "gap",
+      "a": {
+        "part": "圆弧摇轨左"
+      },
+      "b": {
+        "part": "圆弧摇轨右"
+      },
+      "min": 33
+    },
+    {
+      "id": "fore_space",
+      "said": "间隙 · 前腿左 / 前腿右",
+      "kind": "gap",
+      "a": {
+        "part": "前腿左"
+      },
+      "b": {
+        "part": "前腿右"
+      },
+      "min": 20
+    },
+    {
+      "id": "hoof_to_rail",
+      "said": "前蹄避开摇轨内侧",
+      "kind": "gap",
+      "a": {
+        "part": "前腿左"
+      },
+      "b": {
+        "part": "圆弧摇轨左"
+      },
+      "min": 0.35
+    }
+  ]
+}

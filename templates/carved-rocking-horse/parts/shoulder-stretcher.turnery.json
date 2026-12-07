@@ -1,0 +1,165 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "shaft_profile",
+      "name": "方截面梁轮廓",
+      "intent": "一端带挡肩，另一端的竖向槽接纳可拔楔销，横梁同时固定两侧零件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "(17.6)+5.5"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 5,
+          "h": 5
+        }
+      ]
+    },
+    {
+      "id": "shaft",
+      "name": "方截面梁",
+      "intent": "一端带挡肩，另一端的竖向槽接纳可拔楔销，横梁同时固定两侧零件。",
+      "op": "extrude",
+      "sketch": "shaft_profile",
+      "distance": "2*(17.6)+5.6",
+      "mode": "add"
+    },
+    {
+      "id": "head_profile",
+      "name": "挡肩帽轮廓",
+      "intent": "一端带挡肩，另一端的竖向槽接纳可拔楔销，横梁同时固定两侧零件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-(17.6)-.1"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 8.6,
+          "h": 8.6,
+          "r": 1.5
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "name": "挡肩帽",
+      "intent": "一端带挡肩，另一端的竖向槽接纳可拔楔销，横梁同时固定两侧零件。",
+      "op": "extrude",
+      "sketch": "head_profile",
+      "distance": 2.4,
+      "mode": "add"
+    },
+    {
+      "id": "keyway_profile",
+      "name": "竖向楔眼轮廓",
+      "intent": "一端带挡肩，另一端的竖向槽接纳可拔楔销，横梁同时固定两侧零件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -3
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            "(17.6)+2.0"
+          ],
+          "w": "2+2*fit",
+          "h": 3.1
+        }
+      ]
+    },
+    {
+      "id": "keyway",
+      "name": "竖向楔眼",
+      "intent": "一端带挡肩，另一端的竖向槽接纳可拔楔销，横梁同时固定两侧零件。",
+      "op": "extrude",
+      "sketch": "keyway_profile",
+      "distance": 6,
+      "mode": "cut"
+    },
+    {
+      "id": "print_flat_profile",
+      "name": "横梁贴床弦面轮廓",
+      "intent": "一端带挡肩，另一端的竖向槽接纳可拔楔销，横梁同时固定两侧零件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -6
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 20,
+          "h": 85
+        }
+      ]
+    },
+    {
+      "id": "print_flat",
+      "name": "横梁贴床弦面",
+      "intent": "一端带挡肩，另一端的竖向槽接纳可拔楔销，横梁同时固定两侧零件。",
+      "op": "extrude",
+      "sketch": "print_flat_profile",
+      "distance": 3.5,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#ac7148",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        8.6,
+        43.2,
+        6.8
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Z",
+      "max": 45,
+      "area": 1
+    }
+  ]
+}
