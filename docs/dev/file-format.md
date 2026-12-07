@@ -22,7 +22,7 @@
 
 ### 给格式加东西时
 
-改了 [`dsl.ts`](../../app/src/studio/dsl.ts) 里的 schema（新的 `op`、新字段、`enum` 新选项）以后，`format.test.ts` 会列出还没登记的路径。逐条加进 `SINCE`：
+改了特征的 schema（[`features/<op>/meta.ts`](../../app/src/studio/features)、[`features/fields.ts`](../../app/src/studio/features/fields.ts)）或 [`dsl.ts`](../../app/src/studio/dsl.ts) 里的其余格式（新的 `op`、新字段、`enum` 新选项）以后，`format.test.ts` 会列出还没登记的路径。逐条加进 `SINCE`：
 
 ```ts
 export const SINCE: Record<string, { rev: number; app: string }> = {

@@ -1,0 +1,1006 @@
+{
+  "uses": "../engine.params.json",
+  "params": {
+    "vanes": 13
+  },
+  "paramNotes": {
+    "vanes": "导向支板数量"
+  },
+  "features": [
+    {
+      "id": "hub_sk",
+      "name": "出口导叶内毂与风扇轴颈截面",
+      "intent": "外伸圆轴颈比叶轮长 0.35 mm，端部由整流锥限位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              17,
+              0
+            ],
+            [
+              17,
+              4.5
+            ],
+            [
+              15.5,
+              7
+            ],
+            [
+              15.5,
+              9.4
+            ],
+            [
+              14.9,
+              10
+            ],
+            [
+              "journalR",
+              10
+            ],
+            [
+              "journalR",
+              22.0
+            ],
+            [
+              "journalR-0.35",
+              22.35
+            ],
+            [
+              0,
+              22.35
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hub",
+      "name": "出口导叶内毂与风扇轴颈",
+      "intent": "外伸圆轴颈比叶轮长 0.35 mm，端部由整流锥限位。",
+      "op": "revolve",
+      "sketch": "hub_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "vane_sk",
+      "name": "弧形支板轮廓",
+      "intent": "让内毂与外环共同落在打印平面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              15.94308,
+              -1.3484
+            ],
+            {
+              "via": [
+                33.21064,
+                -5.60321
+              ],
+              "to": [
+                48.17055,
+                -13.40143
+              ]
+            },
+            [
+              48.82366,
+              -10.78195
+            ],
+            {
+              "via": [
+                33.55269,
+                -2.92569
+              ],
+              "to": [
+                15.94308,
+                1.3484
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vane",
+      "name": "弧形支板",
+      "intent": "让内毂与外环共同落在打印平面。",
+      "op": "extrude",
+      "sketch": "vane_sk",
+      "distance": 5.5,
+      "mode": "add"
+    },
+    {
+      "id": "vanes",
+      "name": "导向支板环列",
+      "intent": "支板承担机匣和轴套之间的支撑。",
+      "op": "circular_pattern",
+      "axis": "Z",
+      "features": [
+        "vane"
+      ],
+      "count": "vanes"
+    },
+    {
+      "id": "case_sk",
+      "name": "滚圆进气唇与风扇机匣截面",
+      "intent": "进气唇内外圆滑过渡；两道外箍之间留出前托架坐面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              48.45,
+              0
+            ],
+            [
+              53.2,
+              0
+            ],
+            [
+              53.2,
+              1.2
+            ],
+            [
+              51.8,
+              2.6
+            ],
+            [
+              51.8,
+              5.3
+            ],
+            [
+              53.3,
+              6.8
+            ],
+            [
+              53.3,
+              7.4
+            ],
+            [
+              52,
+              8.7
+            ],
+            [
+              52,
+              14.2
+            ],
+            [
+              53.35,
+              15.55
+            ],
+            [
+              53.35,
+              16.35
+            ],
+            [
+              52.6,
+              17.1
+            ],
+            [
+              52.6,
+              21.5
+            ],
+            [
+              52.95,
+              21.85
+            ],
+            [
+              52.95,
+              22.6
+            ],
+            [
+              52.5,
+              23.05
+            ],
+            [
+              52.5,
+              29.5
+            ],
+            {
+              "via": [
+                52.3,
+                32.4
+              ],
+              "to": [
+                50.3,
+                34
+              ]
+            },
+            {
+              "via": [
+                48.05,
+                33.5
+              ],
+              "to": [
+                47.55,
+                31.8
+              ]
+            },
+            [
+              47.55,
+              23.5
+            ],
+            [
+              48.0,
+              20
+            ],
+            [
+              48.0,
+              8
+            ],
+            [
+              48.45,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "case",
+      "name": "滚圆进气唇与风扇机匣",
+      "intent": "进气唇内外圆滑过渡；两道外箍之间留出前托架坐面。",
+      "op": "revolve",
+      "sketch": "case_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "splitter_sk",
+      "name": "外涵分流环截面",
+      "intent": "在导叶后缘形成分流环，并为核心机匣的插销提供厚边。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              31.25,
+              0
+            ],
+            [
+              37.25,
+              0
+            ],
+            [
+              37.25,
+              3.5
+            ],
+            [
+              35.1,
+              6
+            ],
+            [
+              34,
+              7.1
+            ],
+            [
+              33.1,
+              7.1
+            ],
+            [
+              31.25,
+              5.1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "splitter",
+      "name": "外涵分流环",
+      "intent": "在导叶后缘形成分流环，并为核心机匣的插销提供厚边。",
+      "op": "revolve",
+      "sketch": "splitter_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "panel0_sk",
+      "name": "检修盖板凸缘截面",
+      "intent": "薄凸边沿机匣曲率贴合，两端以斜坡收平。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              52.38,
+              23.7
+            ],
+            [
+              52.48,
+              23.7
+            ],
+            [
+              52.95,
+              24.3
+            ],
+            [
+              52.95,
+              27.8
+            ],
+            [
+              52.48,
+              28.3
+            ],
+            [
+              52.38,
+              28.3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "panel0",
+      "name": "检修盖板凸缘",
+      "intent": "薄凸边沿机匣曲率贴合，两端以斜坡收平。",
+      "op": "revolve",
+      "sketch": "panel0_sk",
+      "axis": "Z",
+      "start": 15,
+      "angle": 43
+    },
+    {
+      "id": "panel1_sk",
+      "name": "检修盖板凸缘截面",
+      "intent": "薄凸边沿机匣曲率贴合，两端以斜坡收平。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              52.38,
+              23.7
+            ],
+            [
+              52.48,
+              23.7
+            ],
+            [
+              52.95,
+              24.3
+            ],
+            [
+              52.95,
+              27.8
+            ],
+            [
+              52.48,
+              28.3
+            ],
+            [
+              52.38,
+              28.3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "panel1",
+      "name": "检修盖板凸缘",
+      "intent": "薄凸边沿机匣曲率贴合，两端以斜坡收平。",
+      "op": "revolve",
+      "sketch": "panel1_sk",
+      "axis": "Z",
+      "start": 135,
+      "angle": 43
+    },
+    {
+      "id": "panel2_sk",
+      "name": "检修盖板凸缘截面",
+      "intent": "薄凸边沿机匣曲率贴合，两端以斜坡收平。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              52.38,
+              23.7
+            ],
+            [
+              52.48,
+              23.7
+            ],
+            [
+              52.95,
+              24.3
+            ],
+            [
+              52.95,
+              27.8
+            ],
+            [
+              52.48,
+              28.3
+            ],
+            [
+              52.38,
+              28.3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "panel2",
+      "name": "检修盖板凸缘",
+      "intent": "薄凸边沿机匣曲率贴合，两端以斜坡收平。",
+      "op": "revolve",
+      "sketch": "panel2_sk",
+      "axis": "Z",
+      "start": 255,
+      "angle": 43
+    },
+    {
+      "id": "fasteners_sk",
+      "name": "进气唇沉头钉窝轮廓",
+      "intent": "浅孔沿唇口均布，保留完整的圆滑进气边。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 35
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            50.25,
+            0.0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            48.53777,
+            13.00566
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            43.51778,
+            25.125
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            35.53212,
+            35.53212
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            25.125,
+            43.51778
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            13.00566,
+            48.53777
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            0.0,
+            50.25
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            -13.00566,
+            48.53777
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            -25.125,
+            43.51778
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            -35.53212,
+            35.53212
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            -43.51778,
+            25.125
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            -48.53777,
+            13.00566
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            -50.25,
+            0.0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            -48.53777,
+            -13.00566
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            -43.51778,
+            -25.125
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            -35.53212,
+            -35.53212
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            -25.125,
+            -43.51778
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            -13.00566,
+            -48.53777
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            -0.0,
+            -50.25
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            13.00566,
+            -48.53777
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            25.125,
+            -43.51778
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            35.53212,
+            -35.53212
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            43.51778,
+            -25.125
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 1.65,
+          "center": [
+            48.53777,
+            -13.00566
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fasteners",
+      "name": "进气唇沉头钉窝",
+      "intent": "浅孔沿唇口均布，保留完整的圆滑进气边。",
+      "op": "extrude",
+      "sketch": "fasteners_sk",
+      "distance": 1.95,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sockets_sk",
+      "name": "机匣定位销孔轮廓",
+      "intent": "双销固定剖口朝向；盲孔略深于半个销长。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pegD+2*fit",
+          "center": [
+            -34.25,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "pegD+2*fit",
+          "center": [
+            0,
+            34.25
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sockets",
+      "name": "机匣定位销孔",
+      "intent": "双销固定剖口朝向；盲孔略深于半个销长。",
+      "op": "extrude",
+      "sketch": "sockets_sk",
+      "distance": 3.6,
+      "mode": "cut"
+    },
+    {
+      "id": "socketslip0",
+      "name": "定位孔顶起始截面",
+      "intent": "孔底做成锥顶，减少悬空桥接。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.495
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pegD+2*fit",
+          "center": [
+            -34.25,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socketstip0",
+      "name": "定位孔顶端",
+      "intent": "锥尖收至极小平面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5.45
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 0.38,
+          "center": [
+            -34.25,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socketsroof0",
+      "name": "自承锥形孔底",
+      "intent": "锥顶两侧有材料连续支撑。",
+      "op": "loft",
+      "sketches": [
+        "socketslip0",
+        "socketstip0"
+      ],
+      "mode": "cut",
+      "ruled": true
+    },
+    {
+      "id": "socketslip1",
+      "name": "定位孔顶起始截面",
+      "intent": "孔底做成锥顶，减少悬空桥接。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.495
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pegD+2*fit",
+          "center": [
+            0,
+            34.25
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socketstip1",
+      "name": "定位孔顶端",
+      "intent": "锥尖收至极小平面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5.45
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 0.38,
+          "center": [
+            0,
+            34.25
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socketsroof1",
+      "name": "自承锥形孔底",
+      "intent": "锥顶两侧有材料连续支撑。",
+      "op": "loft",
+      "sketches": [
+        "socketslip1",
+        "socketstip1"
+      ],
+      "mode": "cut",
+      "ruled": true
+    },
+    {
+      "id": "pipe_socket_sk",
+      "name": "管接头方榫孔轮廓",
+      "intent": "方孔给独立管组定向，榫头留出滑配间隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-17.695173+fit*(1.392728)",
+              "-27.712152+fit*(0.245576)"
+            ],
+            [
+              "-19.301187+fit*(0.245576)",
+              "-30.005777+fit*(-1.392729)"
+            ],
+            [
+              "-21.594813+fit*(-1.392728)",
+              "-28.399763+fit*(-0.245576)"
+            ],
+            [
+              "-19.988799+fit*(-0.245575)",
+              "-26.106138+fit*(1.392729)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pipe_socket",
+      "name": "管接头方榫孔",
+      "intent": "方孔给独立管组定向，榫头留出滑配间隙。",
+      "op": "extrude",
+      "sketch": "pipe_socket_sk",
+      "distance": 3.7,
+      "mode": "cut"
+    },
+    {
+      "id": "socket_bottom",
+      "name": "方榫孔底",
+      "intent": "盲孔底端在床面上方逐层收拢。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.592
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-17.695173+fit*(1.392728)",
+              "-27.712152+fit*(0.245576)"
+            ],
+            [
+              "-19.301187+fit*(0.245576)",
+              "-30.005777+fit*(-1.392729)"
+            ],
+            [
+              "-21.594813+fit*(-1.392728)",
+              "-28.399763+fit*(-0.245576)"
+            ],
+            [
+              "-19.988799+fit*(-0.245575)",
+              "-26.106138+fit*(1.392729)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socket_roof",
+      "name": "方榫孔顶",
+      "intent": "只有小面积孔顶跨空。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -19.477866,
+              -28.026488
+            ],
+            [
+              -19.615524,
+              -28.223085
+            ],
+            [
+              -19.81212,
+              -28.085427
+            ],
+            [
+              -19.674462,
+              -27.88883
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socket_tent",
+      "name": "管组孔顶",
+      "intent": "两端都可直接从平法兰面插入。",
+      "op": "loft",
+      "sketches": [
+        "socket_bottom",
+        "socket_roof"
+      ],
+      "ruled": true,
+      "mode": "cut"
+    },
+    {
+      "id": "key_sk",
+      "name": "扁轴孔轮廓",
+      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "shaftH+2*fit",
+          "h": "shaftW+2*fit",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "扁轴孔",
+      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "op": "extrude",
+      "sketch": "key_sk",
+      "distance": 23.2,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#587d8b",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}

@@ -1,9 +1,11 @@
 // The common features added after tier 1: thin walls (closed outline or open
 // path), extrude up to a face or the next face, tapered extrusions, and ribs.
 // Plain 2D geometry for open paths lives here too (offset, discretising arcs).
-import { draw, makeBox, makeCompound, Plane, type Drawing, type Shape3D } from "replicad"
+import { draw, FaceFinder, makeBox, makeCompound, Plane, type Drawing, type Shape3D } from "replicad"
 import type { FaceSelector } from "../dsl"
 import type { Scope } from "../expr"
+import { boundsOf } from "./body"
+import { draftFaces } from "./draft"
 import { InputError } from "./errors"
 import { ta } from "../../lib/agent-lang"
 import { disposeInfos, faceInfos, selectFaces } from "./select"
@@ -252,12 +254,14 @@ export function tapered(straight: () => Shape3D, loft: () => Shape3D, start: V3,
   if (!(Math.abs(angle) < 45)) throw new InputError(ta("拔模角要在 -45°–45° 之间（常用 1–3°）", "The draft angle must be between -45° and 45° (1–3° is common)"))
   const tool = straight()
   const neutral = new Plane(start, x, dir)
+  // The side walls: every face but the two ends.
+  const walls = new FaceFinder().not((f) => f.parallelTo(neutral)).find(tool)
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return tool.draft(angle, (f: any) => f.not((g: any) => g.parallelTo(neutral)), neutral)
+    return draftFaces(tool, walls, angle, neutral)
   } catch {
     return loft()
   } finally {
+    for (const w of walls) w.delete()
     neutral.delete()
     tool.delete()
   }
@@ -277,7 +281,7 @@ export function ribTool(body: Shape3D, path: V2[], plane: Frame, t: number, far:
   const d1 = unit2([path[n][0] - path[n - 1][0], path[n][1] - path[n - 1][1]])
   const ext: V2[] = [[path[0][0] - d0[0] * far, path[0][1] - d0[1] * far], ...path.slice(1, -1), [path[n][0] + d1[0] * far, path[n][1] + d1[1] * far]]
   const along = unit2([ext[ext.length - 1][0] - ext[0][0], ext[ext.length - 1][1] - ext[0][1]])
-  const [lo, hi] = body.boundingBox.bounds as [V3, V3]
+  const [lo, hi] = boundsOf(body)
   const box = makeBox(lo, hi) as unknown as Shape3D
   const eps = 1e-3
   const inside = (s: Shape3D) => {

@@ -1,0 +1,98 @@
+{
+  "uses": "../engine.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "pin_sk",
+      "name": "平底横键轮廓",
+      "intent": "一端斜削导入，另一端加宽作为拔手。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1.4,
+              -9.5
+            ],
+            [
+              -0.95,
+              -10.5
+            ],
+            [
+              0.95,
+              -10.5
+            ],
+            [
+              1.4,
+              -9.5
+            ],
+            [
+              1.4,
+              9.6
+            ],
+            [
+              2.2,
+              9.6
+            ],
+            [
+              2.2,
+              11.5
+            ],
+            [
+              -2.2,
+              11.5
+            ],
+            [
+              -2.2,
+              9.6
+            ],
+            [
+              -1.4,
+              9.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "name": "平底横键",
+      "intent": "一端斜削导入，另一端加宽作为拔手。",
+      "op": "extrude",
+      "sketch": "pin_sk",
+      "distance": 2.5,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#867762",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}

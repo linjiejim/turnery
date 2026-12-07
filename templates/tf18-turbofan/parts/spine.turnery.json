@@ -1,0 +1,162 @@
+{
+  "uses": "../engine.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "bar_sk",
+      "name": "展示轴轮廓",
+      "intent": "整根轴侧放打印。贯穿的横键孔垂直于床面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 157,
+          "h": "shaftH",
+          "center": [
+            80.5,
+            0
+          ],
+          "r": 0.45
+        }
+      ]
+    },
+    {
+      "id": "bar",
+      "name": "展示轴",
+      "intent": "整根轴侧放打印。贯穿的横键孔垂直于床面。",
+      "op": "extrude",
+      "sketch": "bar_sk",
+      "distance": "shaftW",
+      "mode": "add"
+    },
+    {
+      "id": "cross5_sk",
+      "name": "横键通孔轮廓",
+      "intent": "孔口直达床面，长边走线沿着展示轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "2.8+2*fit",
+          "h": "2.5+2*fit",
+          "center": [
+            5,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross5",
+      "name": "横键通孔",
+      "intent": "孔口直达床面，长边走线沿着展示轴。",
+      "op": "extrude",
+      "sketch": "cross5_sk",
+      "distance": "shaftW+0.2",
+      "mode": "cut"
+    },
+    {
+      "id": "cross155_5_sk",
+      "name": "横键通孔轮廓",
+      "intent": "孔口直达床面，长边走线沿着展示轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "2.8+2*fit",
+          "h": "2.5+2*fit",
+          "center": [
+            155.5,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross155_5",
+      "name": "横键通孔",
+      "intent": "孔口直达床面，长边走线沿着展示轴。",
+      "op": "extrude",
+      "sketch": "cross155_5_sk",
+      "distance": "shaftW+0.2",
+      "mode": "cut"
+    },
+    {
+      "id": "arrow_sk",
+      "name": "轴首方向记号轮廓",
+      "intent": "三角箭头朝进气端，拆装时用它区分两端。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "shaftW"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              10.4,
+              0
+            ],
+            [
+              15.8,
+              -1.6
+            ],
+            [
+              15.8,
+              1.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arrow",
+      "name": "轴首方向记号",
+      "intent": "三角箭头朝进气端，拆装时用它区分两端。",
+      "op": "extrude",
+      "sketch": "arrow_sk",
+      "distance": 0.5,
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "appearance": {
+    "color": "#44535c",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}

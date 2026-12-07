@@ -1,0 +1,413 @@
+{
+  "uses": "../engine.params.json",
+  "params": {
+    "vanes": 8
+  },
+  "paramNotes": {
+    "vanes": "导向支板数量"
+  },
+  "features": [
+    {
+      "id": "inner_sk",
+      "name": "燃烧室内环截面",
+      "intent": "内环贯穿火焰筒，中央保留装配键孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              14.8,
+              0
+            ],
+            [
+              15.5,
+              0.7
+            ],
+            [
+              15.5,
+              2.8
+            ],
+            [
+              13.4,
+              5.3
+            ],
+            [
+              12.8,
+              14.8
+            ],
+            [
+              14.5,
+              17
+            ],
+            [
+              14.5,
+              19
+            ],
+            [
+              0,
+              19
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inner",
+      "name": "燃烧室内环",
+      "intent": "内环贯穿火焰筒，中央保留装配键孔。",
+      "op": "revolve",
+      "sketch": "inner_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "vane_sk",
+      "name": "弧形支板轮廓",
+      "intent": "让内毂与外环共同落在打印平面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              12.95135,
+              -1.1236
+            ],
+            {
+              "via": [
+                18.45603,
+                0.38281
+              ],
+              "to": [
+                23.36001,
+                2.56127
+              ]
+            },
+            [
+              23.00816,
+              4.78272
+            ],
+            {
+              "via": [
+                18.27257,
+                2.62392
+              ],
+              "to": [
+                12.95135,
+                1.1236
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vane",
+      "name": "弧形支板",
+      "intent": "让内毂与外环共同落在打印平面。",
+      "op": "extrude",
+      "sketch": "vane_sk",
+      "distance": 2.5,
+      "mode": "add"
+    },
+    {
+      "id": "vanes",
+      "name": "导向支板环列",
+      "intent": "支板承担机匣和轴套之间的支撑。",
+      "op": "circular_pattern",
+      "axis": "Z",
+      "features": [
+        "vane"
+      ],
+      "count": "vanes"
+    },
+    {
+      "id": "liner_sk",
+      "name": "环形火焰筒截面",
+      "intent": "加强箍把壳面分成两排开孔带；筒口与内环之间留出环形通道。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              20.2,
+              0
+            ],
+            [
+              24.1,
+              0
+            ],
+            [
+              24.9,
+              0.8
+            ],
+            [
+              24.9,
+              1.8
+            ],
+            [
+              24.1,
+              2.6
+            ],
+            [
+              23.7,
+              7.8
+            ],
+            [
+              24.7,
+              8.8
+            ],
+            [
+              24.7,
+              9.8
+            ],
+            [
+              23.65,
+              10.85
+            ],
+            [
+              23.4,
+              15.6
+            ],
+            [
+              24.55,
+              16.75
+            ],
+            [
+              24.55,
+              18
+            ],
+            [
+              23.55,
+              19
+            ],
+            [
+              20.8,
+              19
+            ],
+            [
+              21.1,
+              16.8
+            ],
+            [
+              21.2,
+              10
+            ],
+            [
+              21.45,
+              3.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "liner",
+      "name": "环形火焰筒",
+      "intent": "加强箍把壳面分成两排开孔带；筒口与内环之间留出环形通道。",
+      "op": "revolve",
+      "sketch": "liner_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "primary_sk",
+      "name": "火焰筒开孔轮廓",
+      "intent": "尖拱孔顶让侧壁逐层收拢，两排孔沿圆周错开。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 27
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -2.2,
+              5.3
+            ],
+            {
+              "via": [
+                0,
+                3.0999999999999996
+              ],
+              "to": [
+                2.2,
+                5.3
+              ]
+            },
+            [
+              1.826,
+              6.51
+            ],
+            [
+              0,
+              8.424
+            ],
+            [
+              -1.826,
+              6.51
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "primary",
+      "name": "火焰筒开孔",
+      "intent": "尖拱孔顶让侧壁逐层收拢，两排孔沿圆周错开。",
+      "op": "extrude",
+      "sketch": "primary_sk",
+      "distance": 9,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "primaryrow",
+      "name": "周向气孔",
+      "intent": "复制开孔，留下连续的承力筋。",
+      "op": "circular_pattern",
+      "axis": "Z",
+      "features": [
+        "primary"
+      ],
+      "count": 14
+    },
+    {
+      "id": "dilution_sk",
+      "name": "火焰筒开孔轮廓",
+      "intent": "尖拱孔顶让侧壁逐层收拢，两排孔沿圆周错开。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 27
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.5500000000000003,
+              13.2
+            ],
+            {
+              "via": [
+                4.4,
+                11.35
+              ],
+              "to": [
+                6.25,
+                13.2
+              ]
+            },
+            [
+              5.9355,
+              14.2175
+            ],
+            [
+              4.4,
+              15.826999999999998
+            ],
+            [
+              2.8645000000000005,
+              14.2175
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dilution",
+      "name": "火焰筒开孔",
+      "intent": "尖拱孔顶让侧壁逐层收拢，两排孔沿圆周错开。",
+      "op": "extrude",
+      "sketch": "dilution_sk",
+      "distance": 9,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "dilutionrow",
+      "name": "周向气孔",
+      "intent": "复制开孔，留下连续的承力筋。",
+      "op": "circular_pattern",
+      "axis": "Z",
+      "features": [
+        "dilution"
+      ],
+      "count": 14
+    },
+    {
+      "id": "key_sk",
+      "name": "扁轴孔轮廓",
+      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "shaftH+2*fit",
+          "h": "shaftW+2*fit",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "扁轴孔",
+      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "op": "extrude",
+      "sketch": "key_sk",
+      "distance": 20,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#c8874f",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}

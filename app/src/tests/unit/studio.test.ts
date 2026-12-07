@@ -272,6 +272,38 @@ describe("kernel", () => {
     expect(picks.some((p) => !p.smooth)).toBe(true)
   }, 60_000)
 
+  it("tells tangent lines from corners on small fillets and big curved faces alike", () => {
+    const picksOf = (tree: Tree) => {
+      k.rebuild(tree)
+      const d = k.display()
+      const e = d.edges!
+      return d.edgeGroups
+        .map((g) => k.pick({ kind: "edge", hash: g.hash, point: [0, 1, 2].map((c) => (e[g.start * 3 + c] + e[(g.start + 1) * 3 + c]) / 2) as [number, number, number] }))
+        .filter((p) => p !== null)
+    }
+    // R0.5 on the four upright edges: each fillet meets its two side walls along a tangent line.
+    const small = picksOf({
+      params: {},
+      features: [
+        { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 20, h: 20 }] },
+        { id: "e", op: "extrude", sketch: "s", distance: 10 },
+        { id: "f", op: "fillet", edges: { parallel: "Z", expect: 4 }, r: 0.5 },
+      ],
+    })
+    expect(small.filter((p) => p.smooth)).toHaveLength(8)
+    // A 45° chamfer round an R10 cylinder's rim: both of its edges are corners.
+    const chamfered = picksOf({
+      params: {},
+      features: [
+        { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "circle", d: 20 }] },
+        { id: "e", op: "extrude", sketch: "s", distance: 20 },
+        { id: "c", op: "chamfer", edges: { kind: "circle", extreme: "+Z", expect: 1 }, d: 2 },
+      ],
+    })
+    expect(chamfered.length).toBeGreaterThanOrEqual(3)
+    expect(chamfered.filter((p) => p.smooth)).toEqual([])
+  }, 60_000)
+
   it("keeps pointing at one face after a parameter change, and tells the model where to sketch", () => {
     const tree: Tree = {
       params: { L: 80, W: 50, H: 30 },

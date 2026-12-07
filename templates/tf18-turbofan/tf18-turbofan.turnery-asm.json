@@ -1,0 +1,510 @@
+{
+  "uses": "engine.params.json",
+  "params": {
+    "spread": 0
+  },
+  "paramNotes": {
+    "spread": "分解展示，0 为装配，1 为沿轴摊开"
+  },
+  "features": [
+    {
+      "id": "stand",
+      "name": "双托展示支架",
+      "intent": "两处弧托承重，尾托槽固定剖面方向。",
+      "op": "component",
+      "file": "parts/stand.turnery.json",
+      "at": [
+        "0+spread*(0)",
+        "0+spread*(0)",
+        "-44*spread"
+      ]
+    },
+    {
+      "id": "spine",
+      "name": "扁截面展示轴",
+      "intent": "长轴固定各叶盘的朝向，两端以横键锁住。",
+      "op": "component",
+      "file": "parts/spine.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "0+spread*(0)",
+        "shaftW/2",
+        "axisH+(0)+spread*(71)"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "nose_key",
+      "name": "前锥横键",
+      "intent": "横向抽出可卸前锥。",
+      "op": "component",
+      "file": "parts/nose-key.turnery.json",
+      "at": [
+        "5+spread*(-130)",
+        "0.85+spread*(45)",
+        "axisH+(-1.25)+spread*(4)"
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "spinner",
+      "name": "前整流锥",
+      "intent": "宽端靠住轴套，风扇端面留有自由间隙。",
+      "op": "component",
+      "file": "parts/spinner.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "at": [
+        "11.65+spread*(-116)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "-X"
+    },
+    {
+      "id": "fan",
+      "name": "后掠宽弦风扇",
+      "intent": "单独套在圆形轴颈上，装好后可手拨。",
+      "op": "component",
+      "file": "parts/fan.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "at": [
+        "23.825+spread*(-82)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "-X"
+    },
+    {
+      "id": "fan_case",
+      "name": "风扇机匣与出口导叶",
+      "intent": "外壁、分流环、出口导叶和风扇轴套连成一件。",
+      "op": "component",
+      "file": "parts/fan-case.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "at": [
+        "34+spread*(-32)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "-X"
+    },
+    {
+      "id": "core_case",
+      "name": "剖开式核心机匣",
+      "intent": "前后双销确定开口位置，取下外壳即可看到完整的叶盘。",
+      "op": "component",
+      "file": "parts/core-case.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "34+spread*(0)",
+        "0+spread*(53)",
+        "axisH+(0)+spread*(25)"
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "service_lines",
+      "name": "外部双管组件",
+      "intent": "两端方榫插入前后框；拔出尾框即可整组取下。",
+      "op": "component",
+      "file": "parts/service-lines.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -145
+        }
+      ],
+      "at": [
+        "0+spread*(15)",
+        "-0.803006+spread*(-28)",
+        "axisH+(1.1468129999999945)+spread*(0)"
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "front_dowel_1",
+      "name": "前法兰定位销 1",
+      "intent": "两端各进入一个盲孔，留下导入和深度余量。",
+      "op": "component",
+      "file": "parts/dowel.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "31+spread*(-17)",
+        "0+spread*(18)",
+        "axisH+(-34.25)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "front_dowel_2",
+      "name": "前法兰定位销 2",
+      "intent": "两端各进入一个盲孔，留下导入和深度余量。",
+      "op": "component",
+      "file": "parts/dowel.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "31+spread*(-17)",
+        "34.25+spread*(18)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "rear_dowel_1",
+      "name": "后法兰定位销 1",
+      "intent": "两端各进入一个盲孔，留下导入和深度余量。",
+      "op": "component",
+      "file": "parts/dowel.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "126+spread*(91)",
+        "0+spread*(18)",
+        "axisH+(-30.6)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "rear_dowel_2",
+      "name": "后法兰定位销 2",
+      "intent": "两端各进入一个盲孔，留下导入和深度余量。",
+      "op": "component",
+      "file": "parts/dowel.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "126+spread*(91)",
+        "30.6+spread*(18)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "compressor_1",
+      "name": "一级压气叶轮",
+      "intent": "沿中央展示轴安装，端面与相邻模块相接。",
+      "op": "component",
+      "file": "parts/compressor-1.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "34+spread*(-11)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "compressor_stator_1",
+      "name": "一级压气静叶",
+      "intent": "沿中央展示轴安装，端面与相邻模块相接。",
+      "op": "component",
+      "file": "parts/compressor-stator-1.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "46+spread*(0)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "compressor_2",
+      "name": "二级压气叶轮",
+      "intent": "沿中央展示轴安装，端面与相邻模块相接。",
+      "op": "component",
+      "file": "parts/compressor-2.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "54+spread*(12)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "compressor_stator_2",
+      "name": "二级压气静叶",
+      "intent": "沿中央展示轴安装，端面与相邻模块相接。",
+      "op": "component",
+      "file": "parts/compressor-stator-2.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "65+spread*(24)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "compressor_3",
+      "name": "三级压气叶轮",
+      "intent": "沿中央展示轴安装，端面与相邻模块相接。",
+      "op": "component",
+      "file": "parts/compressor-3.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "72+spread*(36)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "combustor",
+      "name": "环形燃烧室火焰筒",
+      "intent": "沿中央展示轴安装，端面与相邻模块相接。",
+      "op": "component",
+      "file": "parts/combustor.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "82+spread*(53)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "nozzle_guide",
+      "name": "涡轮喷嘴导叶",
+      "intent": "沿中央展示轴安装，端面与相邻模块相接。",
+      "op": "component",
+      "file": "parts/nozzle-guide.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "101+spread*(69)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "hp_turbine",
+      "name": "高压涡轮叶盘",
+      "intent": "沿中央展示轴安装，端面与相邻模块相接。",
+      "op": "component",
+      "file": "parts/hp-turbine.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "107+spread*(82)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "lp_turbine",
+      "name": "低压涡轮叶盘",
+      "intent": "沿中央展示轴安装，端面与相邻模块相接。",
+      "op": "component",
+      "file": "parts/lp-turbine.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "117+spread*(96)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "exhaust",
+      "name": "尾喷口与支承框",
+      "intent": "沿中央展示轴安装，端面与相邻模块相接。",
+      "op": "component",
+      "file": "parts/exhaust.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "129+spread*(115)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "tail_cone",
+      "name": "排气整流锥",
+      "intent": "沿中央展示轴安装，端面与相邻模块相接。",
+      "op": "component",
+      "file": "parts/tail-cone.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "at": [
+        "137+spread*(144)",
+        "0+spread*(0)",
+        "axisH+(0)+spread*(0)"
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "tail_key",
+      "name": "尾锥横键",
+      "intent": "装配的最后一件；从喷口后方的外露孔拔出即可拆解。",
+      "op": "component",
+      "file": "parts/tail-key.turnery.json",
+      "at": [
+        "155.5+spread*(152)",
+        "1.7+spread*(44)",
+        "axisH+(-1.25)+spread*(7)"
+      ],
+      "explode": "+Y"
+    }
+  ],
+  "checks": [
+    {
+      "id": "fan_back",
+      "said": "叶轮与固定机架之间至少留出 0.15 mm",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "fan",
+          "normal": "+X",
+          "kind": "plane",
+          "near": [
+            "23.825-82*spread",
+            10,
+            "axisH"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "fan_case",
+          "normal": "-X",
+          "kind": "plane",
+          "near": [
+            "24-32*spread",
+            10,
+            "axisH"
+          ]
+        }
+      },
+      "min": 0.15
+    },
+    {
+      "id": "fan_front",
+      "said": "风扇与前锥之间至少留出 0.15 mm",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "fan",
+          "normal": "-X",
+          "kind": "plane",
+          "near": [
+            "11.825-82*spread",
+            10,
+            "axisH"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "spinner",
+          "normal": "+X",
+          "kind": "plane",
+          "near": [
+            "11.65-116*spread",
+            10,
+            "axisH"
+          ]
+        }
+      },
+      "min": 0.15
+    }
+  ]
+}

@@ -9,7 +9,9 @@ import { Engine, type KernelHost } from "@/desktop/core/engine"
 import type { KernelPhase, Snapshot } from "@/desktop/core/protocol"
 import { BuildStopped, type BuildReport, type DisplayData } from "@/studio/kernel/build"
 import type { Tree } from "@/studio/dsl"
-import { ThreadKernel } from "../../../../desktop/src/engine/kernel-host"
+import type { KernelRequest, KernelSetup, KernelThread, ThreadEvents } from "@/desktop/core/kernel-protocol"
+import { ThreadKernel } from "@/desktop/core/thread-kernel"
+import { DesktopKernel } from "../../../../desktop/src/engine/kernel-host"
 import { memFiles } from "./mem-files"
 
 const report = (tree: Tree): BuildReport => ({ params: {}, features: [], lastOk: tree.features.length - 1, body: null, ms: 0 })
@@ -285,7 +287,7 @@ describe("stopping the kernel thread", () => {
       appendFileSync(${JSON.stringify(started)}, 'x');
       ${WORKER.replace("p.postMessage({ type: 'ready' });", "setTimeout(() => p.postMessage({ type: 'ready' }), 1500);")}
     `)
-    const kernel = new ThreadKernel(pathToFileURL(file))
+    const kernel = new DesktopKernel(pathToFileURL(file))
     const tree: Tree = { params: { how: "steps" }, features: [] } as unknown as Tree
     try {
       // The app starts the thread at launch; the first open arrives before it is ready.
@@ -313,7 +315,7 @@ describe("stopping the kernel thread", () => {
     const dir = await mkdtemp(path.join(tmpdir(), "turnery-cancel-"))
     const file = path.join(dir, "worker.mjs")
     await writeFile(file, WORKER)
-    const kernel = new ThreadKernel(pathToFileURL(file))
+    const kernel = new DesktopKernel(pathToFileURL(file))
     const tree = (how: string): Tree => ({ params: { how }, features: [] }) as unknown as Tree
     try {
       await kernel.use("big")
@@ -342,4 +344,63 @@ describe("stopping the kernel thread", () => {
       await rm(dir, { recursive: true, force: true })
     }
   }, 20_000)
+
+  // The site's case: a page that isn't cross-origin isolated has no SharedArrayBuffer, so its Worker never
+  // sees the stop count. An in-process stand-in for the Worker: "rebuild" never answers, like a build busy
+  // inside OpenCascade.
+  class BusyWorkerKernel extends ThreadKernel {
+    opened: KernelSetup[] = []
+    ended = 0
+    progressFor: number[] = []
+    protected open(setup: KernelSetup, on: ThreadEvents): KernelThread {
+      this.opened.push(setup)
+      setTimeout(() => on.message({ type: "ready" }))
+      return {
+        postMessage: (m: KernelRequest) => {
+          if (m.op === "rebuild") {
+            this.progressFor.push(m.gen ?? -1)
+            setTimeout(() => on.message({ type: "progress", progress: { stage: "build", completed: 1, total: 2 }, gen: m.gen }), 30)
+            return
+          }
+          setTimeout(() => on.message({ id: m.id, ok: true, result: m.op === "use" ? false : null, heapMB: 1 }))
+        },
+        terminate: () => void this.ended++,
+      }
+    }
+  }
+
+  it("without shared memory, ends the thread once the grace is over and starts a fresh one", async () => {
+    const g = globalThis as { crossOriginIsolated?: boolean }
+    const before = g.crossOriginIsolated
+    g.crossOriginIsolated = false
+    try {
+      const kernel = new BusyWorkerKernel()
+      await kernel.use("big")
+      expect(kernel.opened).toEqual([{}])
+      const busy = kernel.rebuild({ params: {}, features: [] } as unknown as Tree).catch((e) => e)
+      // The thread has the request (stopped before that, it never gets it).
+      for (let i = 0; i < 100 && !kernel.progressFor.length; i++) await new Promise((r) => setTimeout(r, 2))
+      const t0 = Date.now()
+      expect(await kernel.cancel()).toBe("reset")
+      expect(Date.now() - t0).toBeGreaterThanOrEqual(500)
+      expect(await busy).toBeInstanceOf(BuildStopped)
+      expect(kernel.ended).toBe(1)
+      // The stopped build's progress, arriving late, isn't shown.
+      await new Promise((r) => setTimeout(r, 50))
+      expect(kernel.progress).toBeNull()
+      // The next call gets a new thread.
+      await expect(kernel.use("small")).resolves.toBe(false)
+      expect(kernel.opened).toHaveLength(2)
+      await kernel.dispose()
+    } finally {
+      g.crossOriginIsolated = before
+    }
+  })
+
+  it("hands the stop count to the thread where memory can be shared", async () => {
+    const kernel = new BusyWorkerKernel()
+    await kernel.use("a")
+    expect(kernel.opened[0].stop).toBeInstanceOf(SharedArrayBuffer)
+    await kernel.dispose()
+  })
 })
