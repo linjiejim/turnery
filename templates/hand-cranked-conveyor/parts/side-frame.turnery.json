@@ -1,0 +1,141 @@
+{
+  "uses": "../hand-cranked-conveyor.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "outline_profile",
+      "name": "桥式架板轮廓",
+      "intent": "下部拱口露出回程带，底部两脚用螺钉夹紧。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -17,
+              0
+            ],
+            [
+              11,
+              0
+            ],
+            [
+              16,
+              12
+            ],
+            [
+              "span-15",
+              12
+            ],
+            [
+              "span-7",
+              0
+            ],
+            [
+              "span+24",
+              0
+            ],
+            [
+              "span+22",
+              25
+            ],
+            [
+              "span+15",
+              37
+            ],
+            [
+              "span-5",
+              38
+            ],
+            [
+              5,
+              39
+            ],
+            [
+              -12,
+              35
+            ],
+            [
+              -17,
+              24
+            ]
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "8+2*fit",
+          "center": [
+            0,
+            23
+          ],
+          "cut": true
+        },
+        {
+          "type": "slot",
+          "length": "8+8+2*fit",
+          "width": "8+2*fit",
+          "center": [
+            "span+4",
+            23
+          ],
+          "angle": 0,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            -9,
+            7
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            "span+13",
+            7
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "outline",
+      "name": "桥式架板",
+      "intent": "下部拱口露出回程带，底部两脚用螺钉夹紧。",
+      "op": "extrude",
+      "sketch": "outline_profile",
+      "distance": 4
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}

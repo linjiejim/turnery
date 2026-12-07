@@ -1,0 +1,136 @@
+{
+  "uses": "modular-tabletop-marble-track.params.json",
+  "params": {
+    "slope": 0,
+    "route": 1,
+    "probe_x": -35
+  },
+  "paramNotes": {
+    "slope": "0 等坡，1 前缓后陡。两个坡段的接缝位置不变。",
+    "route": "1 向上侧分岔，-1 向下侧分岔。",
+    "probe_x": "示例钢球中心沿 X 的位置；使用 -60 到 69 mm。"
+  },
+  "features": [
+    {
+      "id": "dock",
+      "name": "燕尾色定位底板",
+      "intent": "底板用四枚圆柱定位两种轨道件，导轨可直拔。",
+      "op": "component",
+      "file": "parts/dock.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "ramp_even",
+      "name": "等坡轨段",
+      "intent": "两个版本边界高度和定位孔相同，坡度分布可以更换。",
+      "op": "component",
+      "file": "parts/ramp-even.turnery.json",
+      "at": [
+        0,
+        "-62*(slope)",
+        4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "ramp_two_stage",
+      "name": "双坡轨段",
+      "intent": "两个版本边界高度和定位孔相同，坡度分布可以更换。",
+      "op": "component",
+      "file": "parts/ramp-two-stage.turnery.json",
+      "at": [
+        0,
+        "-62*(1-slope)",
+        4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "fork",
+      "name": "双出口分岔段",
+      "intent": "从直线入口逐步分成上下两路，底面定位孔配分体底板。",
+      "op": "component",
+      "file": "parts/fork.turnery.json",
+      "at": [
+        0,
+        0,
+        4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "turnout",
+      "name": "可反插转向舌",
+      "intent": "低矮斜块让测试球偏向所选支路，拔出可反面安装。",
+      "op": "component",
+      "file": "parts/turnout.turnery.json",
+      "at": [
+        25,
+        0,
+        12
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180*(1-route)/2"
+        }
+      ]
+    },
+    {
+      "id": "marble_reference",
+      "name": "圆球实测包络",
+      "intent": "代表一枚玻璃球，用于检查通道净高与接缝。",
+      "op": "component",
+      "file": "parts/marble-reference.turnery.json",
+      "at": [
+        "probe_x",
+        "route*max(0,min(7.4,(probe_x-6)*0.62)+max(0,probe_x-31)*0.36)",
+        "4+max(8,(1-slope)*(8-19*(probe_x+0.2)/65.8)+slope*(min(24-3*(probe_x+40)/26,8-16*(probe_x+0.2)/39.8)))+ball_d/2+0.52"
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_dock",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "燕尾色定位底板"
+    },
+    {
+      "id": "clear_ramp_even",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "等坡轨段"
+    },
+    {
+      "id": "clear_ramp_two_stage",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "双坡轨段"
+    },
+    {
+      "id": "clear_fork",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "双出口分岔段"
+    },
+    {
+      "id": "clear_turnout",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "可反插转向舌"
+    },
+    {
+      "id": "clear_marble_reference",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "圆球实测包络"
+    }
+  ]
+}

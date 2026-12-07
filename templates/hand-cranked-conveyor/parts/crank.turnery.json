@@ -1,0 +1,121 @@
+{
+  "uses": "../hand-cranked-conveyor.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "arm_profile",
+      "name": "短摆杆轮廓",
+      "intent": "圆头杆末端加手指握钮。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 34,
+          "width": 9,
+          "center": [
+            12.5,
+            0
+          ],
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "arm",
+      "name": "短摆杆",
+      "intent": "圆头杆末端加手指握钮。",
+      "op": "extrude",
+      "sketch": "arm_profile",
+      "distance": 4
+    },
+    {
+      "id": "stem_profile",
+      "name": "传动六角键轮廓",
+      "intent": "间隙允许向轴外拔出摇柄。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -5
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": 5.25,
+          "center": [
+            0,
+            0
+          ],
+          "rotate": 0
+        }
+      ]
+    },
+    {
+      "id": "stem",
+      "name": "传动六角键",
+      "intent": "间隙允许向轴外拔出摇柄。",
+      "op": "extrude",
+      "sketch": "stem_profile",
+      "distance": 5,
+      "mode": "add"
+    },
+    {
+      "id": "grip_profile",
+      "name": "拇指握钮轮廓",
+      "intent": "握钮与支承架保持距离。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 9,
+          "center": [
+            24,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grip",
+      "name": "拇指握钮",
+      "intent": "握钮与支承架保持距离。",
+      "op": "extrude",
+      "sketch": "grip_profile",
+      "distance": 8,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Z",
+      "area": 250
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#ed8546",
+    "finish": "matte"
+  }
+}

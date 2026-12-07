@@ -1,0 +1,169 @@
+{
+  "uses": "hand-cranked-conveyor.params.json",
+  "params": {
+    "turn": 28
+  },
+  "paramNotes": {
+    "turn": "手摇输入角度，可取一整圈。"
+  },
+  "features": [
+    {
+      "id": "left_frame",
+      "name": "左侧架板",
+      "intent": "主滚筒的孔固定，张紧滚筒轴同时穿过两面同向槽。",
+      "op": "component",
+      "file": "parts/side-frame.turnery.json",
+      "at": [
+        0,
+        "1*(belt_w/2+10.5)+2",
+        0
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "right_frame",
+      "name": "右侧架板",
+      "intent": "主滚筒的孔固定，张紧滚筒轴同时穿过两面同向槽。",
+      "op": "component",
+      "file": "parts/side-frame.turnery.json",
+      "at": [
+        0,
+        "-1*(belt_w/2+10.5)+2",
+        0
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "drive_roller",
+      "name": "主动滚筒",
+      "intent": "两片挡边之间留出带宽，端部轴颈与架板孔或槽配合。",
+      "op": "component",
+      "file": "parts/flanged-roller.turnery.json",
+      "at": [
+        0,
+        "belt_w/2+14.75",
+        23
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "turn"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "idler_roller",
+      "name": "张紧滚筒",
+      "intent": "两片挡边之间留出带宽，端部轴颈与架板孔或槽配合。",
+      "op": "component",
+      "file": "parts/flanged-roller.turnery.json",
+      "at": [
+        "span+takeup",
+        "belt_w/2+14.75",
+        23
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "turn"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "belt_reference",
+      "name": "不可打印弹性皮带",
+      "intent": "闭环带的几何只表示安装包络，实物使用可伸缩带。",
+      "op": "component",
+      "file": "parts/belt-reference.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "crank",
+      "name": "带键手摇柄",
+      "intent": "六角键插在主滚筒端，助力柄位于带体外侧。",
+      "op": "component",
+      "file": "parts/crank.turnery.json",
+      "at": [
+        0,
+        "-belt_w/2-15.25",
+        23
+      ],
+      "explode": "-Y",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "turn"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_left_frame",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "左侧架板"
+    },
+    {
+      "id": "clear_right_frame",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "右侧架板"
+    },
+    {
+      "id": "clear_drive_roller",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "主动滚筒"
+    },
+    {
+      "id": "clear_idler_roller",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "张紧滚筒"
+    },
+    {
+      "id": "clear_belt_reference",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "不可打印弹性皮带"
+    },
+    {
+      "id": "clear_crank",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "带键手摇柄"
+    }
+  ]
+}

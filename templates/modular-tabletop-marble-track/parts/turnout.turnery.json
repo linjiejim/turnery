@@ -1,0 +1,108 @@
+{
+  "uses": "../modular-tabletop-marble-track.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "wedge_profile",
+      "name": "分流斜舌轮廓",
+      "intent": "从入口渐窄，尖端连到分岔前的中心线。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -7,
+              0
+            ],
+            [
+              -3.4,
+              -3.9
+            ],
+            [
+              3.4,
+              -3.9
+            ],
+            [
+              7,
+              0
+            ],
+            [
+              3.4,
+              1.1
+            ],
+            [
+              -3.4,
+              1.1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wedge",
+      "name": "分流斜舌",
+      "intent": "从入口渐窄，尖端连到分岔前的中心线。",
+      "op": "extrude",
+      "sketch": "wedge_profile",
+      "distance": 4
+    },
+    {
+      "id": "pin_profile",
+      "name": "转向销轮廓",
+      "intent": "销深入底板而不穿透底部。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -2.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "name": "转向销",
+      "intent": "销深入底板而不穿透底部。",
+      "op": "extrude",
+      "sketch": "pin_profile",
+      "distance": 2.8,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#ed8546",
+    "finish": "matte"
+  }
+}

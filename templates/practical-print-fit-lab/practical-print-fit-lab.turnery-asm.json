@@ -1,0 +1,315 @@
+{
+  "uses": "practical-print-fit-lab.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "station_1",
+      "name": "紧配合试片底",
+      "intent": "圆孔、滑槽、卡舌窗口均以相同的单边数值变化。",
+      "op": "component",
+      "file": "parts/station-1.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "pin_1",
+      "name": "1 号圆销",
+      "intent": "同一 6 mm 轴用三种错开的孔径拟合。",
+      "op": "component",
+      "file": "parts/pin-coupon.turnery.json",
+      "at": [
+        0,
+        -20,
+        5.85
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "slide_1",
+      "name": "1 号滑条",
+      "intent": "标称 9.6 mm 宽的标准带与三条导槽相配。",
+      "op": "component",
+      "file": "parts/slider-coupon.turnery.json",
+      "at": [
+        0,
+        0,
+        4.15
+      ],
+      "explode": "-X"
+    },
+    {
+      "id": "snap_1",
+      "name": "1 号卡舌",
+      "intent": "宽端是抓手，长细臂可在打印方向允许的范围内弯开。",
+      "op": "component",
+      "file": "parts/snap-coupon.turnery.json",
+      "at": [
+        0,
+        21,
+        4.15
+      ],
+      "explode": "-X"
+    },
+    {
+      "id": "station_2",
+      "name": "中配合试片底",
+      "intent": "圆孔、滑槽、卡舌窗口均以相同的单边数值变化。",
+      "op": "component",
+      "file": "parts/station-2.turnery.json",
+      "at": [
+        80,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "pin_2",
+      "name": "2 号圆销",
+      "intent": "同一 6 mm 轴用三种错开的孔径拟合。",
+      "op": "component",
+      "file": "parts/pin-coupon.turnery.json",
+      "at": [
+        80,
+        -20,
+        5.85
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "slide_2",
+      "name": "2 号滑条",
+      "intent": "标称 9.6 mm 宽的标准带与三条导槽相配。",
+      "op": "component",
+      "file": "parts/slider-coupon.turnery.json",
+      "at": [
+        80,
+        0,
+        4.15
+      ],
+      "explode": "-X"
+    },
+    {
+      "id": "snap_2",
+      "name": "2 号卡舌",
+      "intent": "宽端是抓手，长细臂可在打印方向允许的范围内弯开。",
+      "op": "component",
+      "file": "parts/snap-coupon.turnery.json",
+      "at": [
+        80,
+        21,
+        4.15
+      ],
+      "explode": "-X"
+    },
+    {
+      "id": "station_3",
+      "name": "松配合试片底",
+      "intent": "圆孔、滑槽、卡舌窗口均以相同的单边数值变化。",
+      "op": "component",
+      "file": "parts/station-3.turnery.json",
+      "at": [
+        160,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "pin_3",
+      "name": "3 号圆销",
+      "intent": "同一 6 mm 轴用三种错开的孔径拟合。",
+      "op": "component",
+      "file": "parts/pin-coupon.turnery.json",
+      "at": [
+        160,
+        -20,
+        5.85
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "slide_3",
+      "name": "3 号滑条",
+      "intent": "标称 9.6 mm 宽的标准带与三条导槽相配。",
+      "op": "component",
+      "file": "parts/slider-coupon.turnery.json",
+      "at": [
+        160,
+        0,
+        4.15
+      ],
+      "explode": "-X"
+    },
+    {
+      "id": "snap_3",
+      "name": "3 号卡舌",
+      "intent": "宽端是抓手，长细臂可在打印方向允许的范围内弯开。",
+      "op": "component",
+      "file": "parts/snap-coupon.turnery.json",
+      "at": [
+        160,
+        21,
+        4.15
+      ],
+      "explode": "-X"
+    }
+  ],
+  "checks": [
+    {
+      "id": "pin_fit_1",
+      "said": "销和量规圆孔保留正间隙",
+      "kind": "gap",
+      "a": {
+        "part": "紧配合试片底"
+      },
+      "b": {
+        "part": "1 号圆销"
+      },
+      "min": 0.1,
+      "max": 0.49
+    },
+    {
+      "id": "slide_fit_1",
+      "said": "滑条和两片导轨之间保留间隙",
+      "kind": "gap",
+      "a": {
+        "part": "紧配合试片底"
+      },
+      "b": {
+        "part": "1 号滑条"
+      },
+      "min": 0.1,
+      "max": 0.45
+    },
+    {
+      "id": "pin_fit_2",
+      "said": "销和量规圆孔保留正间隙",
+      "kind": "gap",
+      "a": {
+        "part": "中配合试片底"
+      },
+      "b": {
+        "part": "2 号圆销"
+      },
+      "min": 0.1,
+      "max": 0.49
+    },
+    {
+      "id": "slide_fit_2",
+      "said": "滑条和两片导轨之间保留间隙",
+      "kind": "gap",
+      "a": {
+        "part": "中配合试片底"
+      },
+      "b": {
+        "part": "2 号滑条"
+      },
+      "min": 0.1,
+      "max": 0.45
+    },
+    {
+      "id": "pin_fit_3",
+      "said": "销和量规圆孔保留正间隙",
+      "kind": "gap",
+      "a": {
+        "part": "松配合试片底"
+      },
+      "b": {
+        "part": "3 号圆销"
+      },
+      "min": 0.1,
+      "max": 0.49
+    },
+    {
+      "id": "slide_fit_3",
+      "said": "滑条和两片导轨之间保留间隙",
+      "kind": "gap",
+      "a": {
+        "part": "松配合试片底"
+      },
+      "b": {
+        "part": "3 号滑条"
+      },
+      "min": 0.1,
+      "max": 0.45
+    },
+    {
+      "id": "clear_station_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "紧配合试片底"
+    },
+    {
+      "id": "clear_pin_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号圆销"
+    },
+    {
+      "id": "clear_slide_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号滑条"
+    },
+    {
+      "id": "clear_snap_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号卡舌"
+    },
+    {
+      "id": "clear_station_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "中配合试片底"
+    },
+    {
+      "id": "clear_pin_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号圆销"
+    },
+    {
+      "id": "clear_slide_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号滑条"
+    },
+    {
+      "id": "clear_snap_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号卡舌"
+    },
+    {
+      "id": "clear_station_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "松配合试片底"
+    },
+    {
+      "id": "clear_pin_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "3 号圆销"
+    },
+    {
+      "id": "clear_slide_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "3 号滑条"
+    },
+    {
+      "id": "clear_snap_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "3 号卡舌"
+    }
+  ]
+}

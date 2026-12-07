@@ -1,0 +1,177 @@
+{
+  "uses": "../hand-cranked-conveyor.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "shaft_profile",
+      "name": "贯通轴颈轮廓",
+      "intent": "细轴两头分别伸出两侧架板。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 8,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shaft",
+      "name": "贯通轴颈",
+      "intent": "细轴两头分别伸出两侧架板。",
+      "op": "extrude",
+      "sketch": "shaft_profile",
+      "distance": "belt_w+30"
+    },
+    {
+      "id": "drum_profile",
+      "name": "皮带滚筒圆面轮廓",
+      "intent": "等径滚筒使直段带保持平行。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 24,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drum",
+      "name": "皮带滚筒圆面",
+      "intent": "等径滚筒使直段带保持平行。",
+      "op": "extrude",
+      "sketch": "drum_profile",
+      "distance": "belt_w+1.5",
+      "mode": "add"
+    },
+    {
+      "id": "flanges_profile",
+      "name": "挡边一轮廓",
+      "intent": "径向凸缘保持低速教具示意带居中。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 12.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 29,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flanges",
+      "name": "挡边一",
+      "intent": "径向凸缘保持低速教具示意带居中。",
+      "op": "extrude",
+      "sketch": "flanges_profile",
+      "distance": 1.8,
+      "mode": "add"
+    },
+    {
+      "id": "outer_profile",
+      "name": "挡边二轮廓",
+      "intent": "两边之间留出 1.5 mm 横向富余。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "belt_w+15.5"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 29,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outer",
+      "name": "挡边二",
+      "intent": "两边之间留出 1.5 mm 横向富余。",
+      "op": "extrude",
+      "sketch": "outer_profile",
+      "distance": 1.8,
+      "mode": "add"
+    },
+    {
+      "id": "drive_flat_profile",
+      "name": "轴端驱动孔轮廓",
+      "intent": "可卸手柄的六角端插入主动滚筒或检查滚筒。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "belt_w+24"
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": 5.8,
+          "center": [
+            0,
+            0
+          ],
+          "rotate": 0
+        }
+      ]
+    },
+    {
+      "id": "drive_flat",
+      "name": "轴端驱动孔",
+      "intent": "可卸手柄的六角端插入主动滚筒或检查滚筒。",
+      "op": "extrude",
+      "sketch": "drive_flat_profile",
+      "distance": 6,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 850
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#247c9f",
+    "finish": "matte"
+  }
+}

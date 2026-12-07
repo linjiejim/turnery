@@ -1,0 +1,331 @@
+{
+  "uses": "../modular-tabletop-marble-track.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "floor_profile",
+      "name": "分岔底板轮廓",
+      "intent": "近端与两种坡段平齐，远端留口便于接球。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              -12
+            ],
+            [
+              6,
+              -12
+            ],
+            [
+              24,
+              -21
+            ],
+            [
+              73,
+              -38
+            ],
+            [
+              77,
+              -38
+            ],
+            [
+              77,
+              38
+            ],
+            [
+              73,
+              38
+            ],
+            [
+              24,
+              21
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              0,
+              12
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor",
+      "name": "分岔底板",
+      "intent": "近端与两种坡段平齐，远端留口便于接球。",
+      "op": "extrude",
+      "sketch": "floor_profile",
+      "distance": 8
+    },
+    {
+      "id": "rail_left_profile",
+      "name": "下支路外挡边轮廓",
+      "intent": "护边逐渐向外展开，球沿两条独立通道穿过。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              -12
+            ],
+            [
+              6,
+              -12
+            ],
+            [
+              24,
+              -21
+            ],
+            [
+              73,
+              -38
+            ],
+            [
+              77,
+              -38
+            ],
+            [
+              77,
+              -34.5
+            ],
+            [
+              73,
+              -34.5
+            ],
+            [
+              24,
+              -17.5
+            ],
+            [
+              6,
+              -8.5
+            ],
+            [
+              0,
+              -8.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rail_left",
+      "name": "下支路外挡边",
+      "intent": "护边逐渐向外展开，球沿两条独立通道穿过。",
+      "op": "extrude",
+      "sketch": "rail_left_profile",
+      "distance": 4.8,
+      "mode": "add"
+    },
+    {
+      "id": "rail_right_profile",
+      "name": "上支路外挡边轮廓",
+      "intent": "护边逐渐向外展开，球沿两条独立通道穿过。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              12
+            ],
+            [
+              6,
+              12
+            ],
+            [
+              24,
+              21
+            ],
+            [
+              73,
+              38
+            ],
+            [
+              77,
+              38
+            ],
+            [
+              77,
+              34.5
+            ],
+            [
+              73,
+              34.5
+            ],
+            [
+              24,
+              17.5
+            ],
+            [
+              6,
+              8.5
+            ],
+            [
+              0,
+              8.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rail_right",
+      "name": "上支路外挡边",
+      "intent": "护边逐渐向外展开，球沿两条独立通道穿过。",
+      "op": "extrude",
+      "sketch": "rail_right_profile",
+      "distance": 4.8,
+      "mode": "add"
+    },
+    {
+      "id": "island_profile",
+      "name": "中央分岔岛轮廓",
+      "intent": "分岔尖端靠后，给转向样片及两路滚动包络让位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              34,
+              0
+            ],
+            [
+              77,
+              -13
+            ],
+            [
+              77,
+              13
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "island",
+      "name": "中央分岔岛",
+      "intent": "分岔尖端靠后，给转向样片及两路滚动包络让位。",
+      "op": "extrude",
+      "sketch": "island_profile",
+      "distance": 5,
+      "mode": "add"
+    },
+    {
+      "id": "sockets_profile",
+      "name": "分岔定位盲槽轮廓",
+      "intent": "沿 +Z 可连同转向块拆下。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "5+2*fit",
+          "center": [
+            12,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "5+2*fit",
+          "center": [
+            56,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sockets",
+      "name": "分岔定位盲槽",
+      "intent": "沿 +Z 可连同转向块拆下。",
+      "op": "extrude",
+      "sketch": "sockets_profile",
+      "distance": 3.3,
+      "mode": "cut"
+    },
+    {
+      "id": "gate_socket_profile",
+      "name": "双向拨块定位口轮廓",
+      "intent": "中央孔容纳可拔转向销；球经过侧路。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "3+2*fit",
+          "center": [
+            25,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate_socket",
+      "name": "双向拨块定位口",
+      "intent": "中央孔容纳可拔转向销；球经过侧路。",
+      "op": "extrude",
+      "sketch": "gate_socket_profile",
+      "distance": 3,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 54
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#aecf45",
+    "finish": "matte"
+  }
+}

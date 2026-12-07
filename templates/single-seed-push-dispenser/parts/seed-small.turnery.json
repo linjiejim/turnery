@@ -1,0 +1,40 @@
+{
+  "uses": "../single-seed-push-dispenser.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "seed_profile",
+      "name": "种粒形状近似轮廓",
+      "intent": "局部尺寸小于相应计量孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "small_w+0.65",
+          "width": "small_w",
+          "center": [
+            0,
+            0
+          ],
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "seed",
+      "name": "种粒形状近似",
+      "intent": "局部尺寸小于相应计量孔。",
+      "op": "extrude",
+      "sketch": "seed_profile",
+      "distance": 2.45
+    }
+  ],
+  "checks": [],
+  "appearance": {
+    "color": "#e7d9bb",
+    "finish": "matte"
+  }
+}

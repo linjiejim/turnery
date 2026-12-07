@@ -1,0 +1,220 @@
+{
+  "uses": "../practical-print-fit-lab.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "plate_profile",
+      "name": "三用量规底板轮廓",
+      "intent": "独立底板可单独打样，左侧留出取放位置。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 39,
+          "h": 69,
+          "center": [
+            0,
+            0
+          ],
+          "r": 5
+        },
+        {
+          "type": "circle",
+          "d": "6+2*c_high",
+          "center": [
+            0,
+            -20
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "plate",
+      "name": "三用量规底板",
+      "intent": "独立底板可单独打样，左侧留出取放位置。",
+      "op": "extrude",
+      "sketch": "plate_profile",
+      "distance": 4
+    },
+    {
+      "id": "slide_profile",
+      "name": "双导轨量规轮廓",
+      "intent": "滑道净宽等于 9.6 mm 加两侧标注间隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 31,
+          "h": 2.3,
+          "center": [
+            0,
+            "-1*(4.8+c_high+1.15)"
+          ],
+          "r": 0.8
+        },
+        {
+          "type": "rect",
+          "w": 31,
+          "h": 2.3,
+          "center": [
+            0,
+            "1*(4.8+c_high+1.15)"
+          ],
+          "r": 0.8
+        }
+      ]
+    },
+    {
+      "id": "slide",
+      "name": "双导轨量规",
+      "intent": "滑道净宽等于 9.6 mm 加两侧标注间隙。",
+      "op": "extrude",
+      "sketch": "slide_profile",
+      "distance": 3,
+      "mode": "add"
+    },
+    {
+      "id": "catch_profile",
+      "name": "卡舌量规窗口轮廓",
+      "intent": "窗口两端随单边间隙移位。接近侧留弹性弯曲区。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "17-c_high",
+          "h": 3,
+          "center": [
+            "(-11-c_high)/2",
+            "21+2.2+1.5"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "8-c_high",
+          "h": 3,
+          "center": [
+            "(24+c_high)/2",
+            "21+2.2+1.5"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 31,
+          "h": 2,
+          "center": [
+            0,
+            14.1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catch",
+      "name": "卡舌量规窗口",
+      "intent": "窗口两端随单边间隙移位。接近侧留弹性弯曲区。",
+      "op": "extrude",
+      "sketch": "catch_profile",
+      "distance": 3,
+      "mode": "add"
+    },
+    {
+      "id": "mark_profile",
+      "name": "组别刻线轮廓",
+      "intent": "一、二、三道刻线对应三个单边间隙参数。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 6,
+          "h": 1.6,
+          "center": [
+            11,
+            -22.0
+          ],
+          "r": 0.4
+        },
+        {
+          "type": "rect",
+          "w": 6,
+          "h": 1.6,
+          "center": [
+            11,
+            -19.2
+          ],
+          "r": 0.4
+        },
+        {
+          "type": "rect",
+          "w": 6,
+          "h": 1.6,
+          "center": [
+            11,
+            -16.4
+          ],
+          "r": 0.4
+        }
+      ]
+    },
+    {
+      "id": "mark",
+      "name": "组别刻线",
+      "intent": "一、二、三道刻线对应三个单边间隙参数。",
+      "op": "extrude",
+      "sketch": "mark_profile",
+      "distance": 0.8,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        39,
+        69,
+        7
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}

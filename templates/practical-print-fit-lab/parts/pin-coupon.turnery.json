@@ -1,0 +1,98 @@
+{
+  "uses": "../practical-print-fit-lab.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "handle_profile",
+      "name": "圆销提柄轮廓",
+      "intent": "加宽顶部用于进退。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 10,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "handle",
+      "name": "圆销提柄",
+      "intent": "加宽顶部用于进退。",
+      "op": "extrude",
+      "sketch": "handle_profile",
+      "distance": 3.5
+    },
+    {
+      "id": "shank_profile",
+      "name": "标称 6 mm 销轴轮廓",
+      "intent": "三组均使用这一把公用销。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -5.7
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 6,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shank",
+      "name": "标称 6 mm 销轴",
+      "intent": "三组均使用这一把公用销。",
+      "op": "extrude",
+      "sketch": "shank_profile",
+      "distance": 5.7,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        10,
+        10,
+        9.2
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#e5b04c",
+    "finish": "matte"
+  }
+}

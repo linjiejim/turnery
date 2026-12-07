@@ -1,0 +1,259 @@
+{
+  "uses": "pull-out-spool-rack.params.json",
+  "params": {
+    "draw": 0,
+    "pin_lift": 0
+  },
+  "paramNotes": {
+    "draw": "中间抽屉的拉出量。先拔中位销，再从 0 拉到 72 mm。",
+    "pin_lift": "中间销抬升量，0 锁定；70 mm 为完全移开销的示意位置。"
+  },
+  "features": [
+    {
+      "id": "rack",
+      "name": "分隔底轨",
+      "intent": "每个轨道容纳一个独立托盘。增减位置时保持同样的导轨配合。",
+      "op": "component",
+      "file": "parts/rack.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "cradle_1",
+      "name": "1 号独立托盘",
+      "intent": "线轴下部贴住两个斜座，前缘拉柄不碰旁边托盘。",
+      "op": "component",
+      "file": "parts/cradle.turnery.json",
+      "at": [
+        0,
+        0,
+        4
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "spool_1",
+      "name": "1 号线轴包络",
+      "intent": "一对可视挡盘及卷料圆柱代表通用示例线轴。",
+      "op": "component",
+      "file": "parts/spool-reference.turnery.json",
+      "at": [
+        "(0)-spool_w/2",
+        0,
+        35
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "stop_1",
+      "name": "1 号限位销",
+      "intent": "放入时穿过两个底孔，拔出后托盘可独立拉动。",
+      "op": "component",
+      "file": "parts/stop-pin.turnery.json",
+      "at": [
+        0,
+        -32,
+        8
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "cradle_2",
+      "name": "2 号独立托盘",
+      "intent": "线轴下部贴住两个斜座，前缘拉柄不碰旁边托盘。",
+      "op": "component",
+      "file": "parts/cradle.turnery.json",
+      "at": [
+        "pitch",
+        "-draw",
+        4
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "spool_2",
+      "name": "2 号线轴包络",
+      "intent": "一对可视挡盘及卷料圆柱代表通用示例线轴。",
+      "op": "component",
+      "file": "parts/spool-reference.turnery.json",
+      "at": [
+        "(pitch)-spool_w/2",
+        "-draw",
+        35
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "stop_2",
+      "name": "2 号限位销",
+      "intent": "放入时穿过两个底孔，拔出后托盘可独立拉动。",
+      "op": "component",
+      "file": "parts/stop-pin.turnery.json",
+      "at": [
+        "pitch",
+        -32,
+        "8+pin_lift"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "cradle_3",
+      "name": "3 号独立托盘",
+      "intent": "线轴下部贴住两个斜座，前缘拉柄不碰旁边托盘。",
+      "op": "component",
+      "file": "parts/cradle.turnery.json",
+      "at": [
+        "2*pitch+(3-modules)*45",
+        0,
+        4
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "spool_3",
+      "name": "3 号线轴包络",
+      "intent": "一对可视挡盘及卷料圆柱代表通用示例线轴。",
+      "op": "component",
+      "file": "parts/spool-reference.turnery.json",
+      "at": [
+        "(2*pitch+(3-modules)*45)-spool_w/2",
+        0,
+        35
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "stop_3",
+      "name": "3 号限位销",
+      "intent": "放入时穿过两个底孔，拔出后托盘可独立拉动。",
+      "op": "component",
+      "file": "parts/stop-pin.turnery.json",
+      "at": [
+        "2*pitch+(3-modules)*45",
+        -32,
+        8
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "spool_seat_1",
+      "said": "线轴挡盘落在托盘座上",
+      "kind": "gap",
+      "a": {
+        "part": "1 号独立托盘"
+      },
+      "b": {
+        "part": "1 号线轴包络"
+      },
+      "max": 0
+    },
+    {
+      "id": "spool_seat_2",
+      "said": "线轴挡盘落在托盘座上",
+      "kind": "gap",
+      "a": {
+        "part": "2 号独立托盘"
+      },
+      "b": {
+        "part": "2 号线轴包络"
+      },
+      "max": 0
+    },
+    {
+      "id": "spool_seat_3",
+      "said": "线轴挡盘落在托盘座上",
+      "kind": "gap",
+      "a": {
+        "part": "3 号独立托盘"
+      },
+      "b": {
+        "part": "3 号线轴包络"
+      },
+      "max": 0
+    },
+    {
+      "id": "clear_rack",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "分隔底轨"
+    },
+    {
+      "id": "clear_cradle_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号独立托盘"
+    },
+    {
+      "id": "clear_spool_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号线轴包络"
+    },
+    {
+      "id": "clear_stop_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号限位销"
+    },
+    {
+      "id": "clear_cradle_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号独立托盘"
+    },
+    {
+      "id": "clear_spool_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号线轴包络"
+    },
+    {
+      "id": "clear_stop_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号限位销"
+    },
+    {
+      "id": "clear_cradle_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "3 号独立托盘"
+    },
+    {
+      "id": "clear_spool_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "3 号线轴包络"
+    },
+    {
+      "id": "clear_stop_3",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "3 号限位销"
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "uses": "../modular-tabletop-marble-track.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "floor_profile",
+      "name": "连续下降滚动面轮廓",
+      "intent": "坡面从 27 mm 降到 8 mm，在出口接上分岔件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "(track_w+7)/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -66,
+              0
+            ],
+            [
+              -0.2,
+              0
+            ],
+            [
+              -0.2,
+              8
+            ],
+            [
+              -40,
+              24
+            ],
+            [
+              -66,
+              27
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor",
+      "name": "连续下降滚动面",
+      "intent": "坡面从 27 mm 降到 8 mm，在出口接上分岔件。",
+      "op": "extrude",
+      "sketch": "floor_profile",
+      "distance": "track_w+7"
+    },
+    {
+      "id": "rail_0_profile",
+      "name": "左导边轮廓",
+      "intent": "导边贯通到接缝，防止球离开槽。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "(track_w+7)/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -66,
+              27
+            ],
+            [
+              -40,
+              24
+            ],
+            [
+              -0.2,
+              8
+            ],
+            [
+              -0.2,
+              12.8
+            ],
+            [
+              -40,
+              28.8
+            ],
+            [
+              -66,
+              31.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rail_0",
+      "name": "左导边",
+      "intent": "导边贯通到接缝，防止球离开槽。",
+      "op": "extrude",
+      "sketch": "rail_0_profile",
+      "distance": 3.5,
+      "mode": "add"
+    },
+    {
+      "id": "rail_1_profile",
+      "name": "右导边轮廓",
+      "intent": "导边贯通到接缝，防止球离开槽。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-track_w/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -66,
+              27
+            ],
+            [
+              -40,
+              24
+            ],
+            [
+              -0.2,
+              8
+            ],
+            [
+              -0.2,
+              12.8
+            ],
+            [
+              -40,
+              28.8
+            ],
+            [
+              -66,
+              31.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rail_1",
+      "name": "右导边",
+      "intent": "导边贯通到接缝，防止球离开槽。",
+      "op": "extrude",
+      "sketch": "rail_1_profile",
+      "distance": 3.5,
+      "mode": "add"
+    },
+    {
+      "id": "sockets_profile",
+      "name": "两只定位盲槽轮廓",
+      "intent": "两个坡件共用这组止口。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "5+2*fit",
+          "center": [
+            -57,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "5+2*fit",
+          "center": [
+            -10,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sockets",
+      "name": "两只定位盲槽",
+      "intent": "两个坡件共用这组止口。",
+      "op": "extrude",
+      "sketch": "sockets_profile",
+      "distance": 3.3,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 54
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#247c9f",
+    "finish": "matte"
+  }
+}

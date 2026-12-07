@@ -1,0 +1,284 @@
+{
+  "uses": "flip-dot-pixel-board.params.json",
+  "params": {
+    "pixel_a": 0,
+    "pixel_b": 180
+  },
+  "paramNotes": {
+    "pixel_a": "第一枚像素的翻转角，可在 0–180° 内转动。",
+    "pixel_b": "第二枚像素的翻转角，0 为亮面，180 为深色面。"
+  },
+  "features": [
+    {
+      "id": "base",
+      "name": "双位模块底座",
+      "intent": "底座用两组矮定位柱承住像素匣。",
+      "op": "component",
+      "file": "parts/base.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "module_1",
+      "name": "1 号像素匣",
+      "intent": "外框两侧轴耳承托圆片，模块可从短柱拔出。",
+      "op": "component",
+      "file": "parts/cassette.turnery.json",
+      "at": [
+        0,
+        -22,
+        3.2
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "dot_1",
+      "name": "1 号深色圆片",
+      "intent": "深色盘与两侧轴座一体成形。",
+      "op": "component",
+      "file": "parts/dot-core.turnery.json",
+      "at": [
+        0,
+        -22,
+        18.2
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "pixel_a"
+        }
+      ]
+    },
+    {
+      "id": "cap_1",
+      "name": "1 号亮色片",
+      "intent": "亮面贴在圆盘正端，由两个小孔定位。",
+      "op": "component",
+      "file": "parts/bright-face.turnery.json",
+      "at": [
+        0,
+        "-22-2.6*sin(pixel_a)",
+        "18.2+2.6*cos(pixel_a)"
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "pixel_a"
+        }
+      ]
+    },
+    {
+      "id": "rod_1_left",
+      "name": "1 号左半轴",
+      "intent": "表示两根可拔 Ø3 mm 杆的装配间隙。",
+      "op": "component",
+      "file": "parts/axle-reference.turnery.json",
+      "at": [
+        -12.2,
+        -22,
+        18.2
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ]
+    },
+    {
+      "id": "rod_1_right",
+      "name": "1 号右半轴",
+      "intent": "表示两根可拔 Ø3 mm 杆的装配间隙。",
+      "op": "component",
+      "file": "parts/axle-reference.turnery.json",
+      "at": [
+        12.2,
+        -22,
+        18.2
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "module_2",
+      "name": "2 号像素匣",
+      "intent": "外框两侧轴耳承托圆片，模块可从短柱拔出。",
+      "op": "component",
+      "file": "parts/cassette.turnery.json",
+      "at": [
+        0,
+        22,
+        3.2
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "dot_2",
+      "name": "2 号深色圆片",
+      "intent": "深色盘与两侧轴座一体成形。",
+      "op": "component",
+      "file": "parts/dot-core.turnery.json",
+      "at": [
+        0,
+        22,
+        18.2
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "pixel_b"
+        }
+      ]
+    },
+    {
+      "id": "cap_2",
+      "name": "2 号亮色片",
+      "intent": "亮面贴在圆盘正端，由两个小孔定位。",
+      "op": "component",
+      "file": "parts/bright-face.turnery.json",
+      "at": [
+        0,
+        "22-2.6*sin(pixel_b)",
+        "18.2+2.6*cos(pixel_b)"
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "pixel_b"
+        }
+      ]
+    },
+    {
+      "id": "rod_2_left",
+      "name": "2 号左半轴",
+      "intent": "表示两根可拔 Ø3 mm 杆的装配间隙。",
+      "op": "component",
+      "file": "parts/axle-reference.turnery.json",
+      "at": [
+        -12.2,
+        22,
+        18.2
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ]
+    },
+    {
+      "id": "rod_2_right",
+      "name": "2 号右半轴",
+      "intent": "表示两根可拔 Ø3 mm 杆的装配间隙。",
+      "op": "component",
+      "file": "parts/axle-reference.turnery.json",
+      "at": [
+        12.2,
+        22,
+        18.2
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_base",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "双位模块底座"
+    },
+    {
+      "id": "clear_module_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号像素匣"
+    },
+    {
+      "id": "clear_dot_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号深色圆片"
+    },
+    {
+      "id": "clear_cap_1",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号亮色片"
+    },
+    {
+      "id": "clear_rod_1_left",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号左半轴"
+    },
+    {
+      "id": "clear_rod_1_right",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "1 号右半轴"
+    },
+    {
+      "id": "clear_module_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号像素匣"
+    },
+    {
+      "id": "clear_dot_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号深色圆片"
+    },
+    {
+      "id": "clear_cap_2",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号亮色片"
+    },
+    {
+      "id": "clear_rod_2_left",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号左半轴"
+    },
+    {
+      "id": "clear_rod_2_right",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "2 号右半轴"
+    }
+  ]
+}

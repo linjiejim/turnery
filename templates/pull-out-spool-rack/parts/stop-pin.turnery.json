@@ -1,0 +1,87 @@
+{
+  "uses": "../pull-out-spool-rack.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "head_profile",
+      "name": "宽手柄轮廓",
+      "intent": "冠部不同颜色便于辨认锁止件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 8,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "name": "宽手柄",
+      "intent": "冠部不同颜色便于辨认锁止件。",
+      "op": "extrude",
+      "sketch": "head_profile",
+      "distance": 4
+    },
+    {
+      "id": "shaft_profile",
+      "name": "限位轴轮廓",
+      "intent": "轴长覆盖底板与托板并留底端余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -7.7
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shaft",
+      "name": "限位轴",
+      "intent": "轴长覆盖底板与托板并留底端余量。",
+      "op": "extrude",
+      "sketch": "shaft_profile",
+      "distance": 7.7,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#e5b04c",
+    "finish": "matte"
+  }
+}

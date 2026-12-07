@@ -1,0 +1,145 @@
+{
+  "uses": "../modular-drip-manifold.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "block_profile",
+      "name": "带端耳的歧管体轮廓",
+      "intent": "两端翼片可固定到接水容器上方。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 106,
+          "h": 38,
+          "center": [
+            0,
+            0
+          ],
+          "r": 7
+        }
+      ]
+    },
+    {
+      "id": "block",
+      "name": "带端耳的歧管体",
+      "intent": "两端翼片可固定到接水容器上方。",
+      "op": "extrude",
+      "sketch": "block_profile",
+      "distance": 18
+    },
+    {
+      "id": "main_profile",
+      "name": "贯穿主孔轮廓",
+      "intent": "主孔可从两端冲洗，轴线也定义进口和盲塞。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -53
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 9,
+          "center": [
+            0,
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "name": "贯穿主孔",
+      "intent": "主孔可从两端冲洗，轴线也定义进口和盲塞。",
+      "op": "extrude",
+      "sketch": "main_profile",
+      "distance": 106,
+      "mode": "cut"
+    },
+    {
+      "id": "branches_profile",
+      "name": "三支路贯通孔轮廓",
+      "intent": "三条横孔切进主孔，留下同一定位口径以交换支管。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "10+2*fit",
+          "center": [
+            "-1*pitch",
+            9
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "10+2*fit",
+          "center": [
+            "0*pitch",
+            9
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "10+2*fit",
+          "center": [
+            "1*pitch",
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "id": "branches",
+      "name": "三支路贯通孔",
+      "intent": "三条横孔切进主孔，留下同一定位口径以交换支管。",
+      "op": "extrude",
+      "sketch": "branches_profile",
+      "distance": 19,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+X",
+      "area": 560
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+X",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        106,
+        38,
+        18
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}
