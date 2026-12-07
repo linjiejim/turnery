@@ -11,6 +11,7 @@
     "zh": "将 spread 调到 1 查看拆解；把共享参数 column 从 150 改为 130 mm，观察身段变短。",
     "en": "Set spread to 1 to see the joints. Shorten the shared column from 150 to 130 mm to change the silhouette."
   },
+  "category": "kits",
   "entry": "falcon9-display.turnery-asm.json",
   "en": {
     "长柱的肩到肩高度。取 130–165 mm 可改变桌面模型的身段。": "Shoulder-to-shoulder column height. Use 130–165 mm to change the silhouette.",

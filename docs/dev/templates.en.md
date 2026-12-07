@@ -22,11 +22,15 @@ templates/knob/
   "title":   { "zh": "旋钮", "en": "Knob" },
   "summary": { "zh": "一句话：是什么、能改什么", "en": "One sentence: what it is, what you can change" },
   "try":     { "zh": "一个马上能试的改法", "en": "One change to try right away" },
+  "category": "workshop",
   "entry": "knob.turnery.json",
   "en": { "握持棱": "Grip ridges", "D 形轴孔": "D-shaped bore" }
 }
 ```
 
+- `category` is the shelf it goes on, required: `storage`, `home`, `workshop`, `plants`, `mechanisms` (mechanisms and toys) or `kits` (model kits). They are `TEMPLATE_CATEGORIES` in `app/src/desktop/core/templates.ts`, with their names in both languages.
+- `featured` is optional, a number: it puts the template among the featured ones, lower numbers first. The desktop welcome page's row shows the first 4, and the library's “All” tab starts with all of them. No two templates share a number. Most templates leave it out.
+- The order: shelf by shelf in the order above; on each, the featured ones first, then the ones with fewer files (single parts) before the big assemblies, then by id.
 - `entry` is the part or assembly a template opens with. Every file the model reads (`uses`, `import`, `component`) must be in the folder, by a relative path.
 - The model's files are written in Chinese (feature names, design intents, parameter notes, checks' `said`, part names). `en` is a dictionary: every string in the files that contains Chinese, and its English. An English user's copy has each of those strings replaced (part names used as keys too), so a part name stays the same wherever it appears. One missing and the build fails.
 

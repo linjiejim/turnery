@@ -11,6 +11,7 @@
     "zh": "把 span 从 72 改到 82 mm，再把 takeup 在 0–8 mm 之间试一试。",
     "en": "Change span from 72 to 82 mm, then compare takeup from 0 to 8 mm."
   },
+  "category": "mechanisms",
   "entry": "hand-cranked-conveyor.turnery-asm.json",
   "en": {
     "两滚筒的名义轴距，试 82 mm，范围 68–88 mm。": "Nominal roller spacing. Try 82 mm within 68–88 mm.",

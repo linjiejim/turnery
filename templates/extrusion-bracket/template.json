@@ -11,6 +11,7 @@
     "zh": "把 L 从 40 改成 50：两条边各长出 10，孔位和加强筋不动；「横边长 40，从外角量」「竖边长 40，从外角量」和外形三项核对变红。",
     "en": "Change L from 40 to 50: both legs grow 10 mm longer while the holes and the gusset stay put; the “Horizontal leg 40 long, from the outer corner”, “Vertical leg 40 long, from the outer corner” and overall size checks turn red."
   },
+  "category": "workshop",
   "entry": "extrusion-bracket.turnery.json",
   "en": {
     "型材边长，也是角码的宽（沿 Y）。换 3030：pw 30、sw 8.2、hd 6.4（M6）、cd 11、kd 2、nl 12，L、h1、hp、gl 都放大一半；换 4040（8 系槽）：pw 40、sw 8.2、hd 8.4（M8）、cd 14、t 7、nl 16，L、h1、hp、gl 放大一倍": "Profile size, which is also the bracket's width (along Y). For 3030: pw 30, sw 8.2, hd 6.4 (M6), cd 11, kd 2, nl 12, and L, h1, hp, gl half as big again; for 4040 (8 mm slot): pw 40, sw 8.2, hd 8.4 (M8), cd 14, t 7, nl 16, and L, h1, hp, gl doubled",

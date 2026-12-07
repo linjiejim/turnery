@@ -11,6 +11,7 @@
     "zh": "把 s 改成 120、hs 改成 105，换成 120 风扇：框、开口和安装孔一起放大，蜂窝自动多铺几圈；外形、两项孔距和网格开口几项核对变红。",
     "en": "Change s to 120 and hs to 105 for a 120 fan: the frame, opening and mounting holes grow with it and the honeycomb gains a few rings; the outer size, the two hole spacing and the grill opening checks turn red."
   },
+  "category": "workshop",
   "entry": "fan-guard.turnery.json",
   "en": {
     "风扇边长：40、50、60、70、80、92、120、140；换风扇时 hs 一起改": "Fan size: 40, 50, 60, 70, 80, 92, 120 or 140; change hs with it when you switch fans",

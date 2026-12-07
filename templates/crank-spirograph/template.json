@@ -11,6 +11,7 @@
     "zh": "选 30 针或 36 针内圈，转动 orbit；试把 pen_offset 从 5 改到 8 mm。",
     "en": "Select the 30- or 36-pin ring and change orbit. Try increasing pen_offset from 5 to 8 mm."
   },
+  "category": "mechanisms",
   "entry": "crank-spirograph.turnery-asm.json",
   "en": {
     "画笔偏心距，试 8 mm，范围 4.5–8 mm。": "Pen offset. Try 8 mm within 4.5–8 mm.",

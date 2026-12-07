@@ -11,6 +11,7 @@
     "zh": "分别调整 leftDoor、rightDoor（0–65°）与 spin，观察弧槽限位与轮辋转动。",
     "en": "Set leftDoor and rightDoor independently from 0 to 65 degrees and turn spin to watch the rims."
   },
+  "category": "kits",
   "entry": "mesa-trailster.turnery-asm.json",
   "en": {
     "滑配面每侧余量（毫米）": "Sliding clearance per side in millimetres",

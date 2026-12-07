@@ -11,6 +11,7 @@
     "zh": "在「参数」里把 t 改成 3：壁变厚，「壁厚 2」这项核对变红。",
     "en": "Change t to 3 under Parameters: the walls get thicker and the “2 mm walls” check turns red."
   },
+  "category": "workshop",
   "entry": "enclosure.turnery.json",
   "en": {
     "外形草图": "Outline sketch",

@@ -11,6 +11,7 @@
     "zh": "把 ball_d 从 12 改到 13 mm 并把 slope 改为 1，检查更大的球沿换坡后的两条轨道通过。",
     "en": "Try ball_d at 13 mm and slope at 1 to check a larger ball on either path after swapping ramps."
   },
+  "category": "mechanisms",
   "entry": "modular-tabletop-marble-track.turnery-asm.json",
   "en": {
     "玻璃球的实测直径，试 13 mm，支持几何 11.5–13 mm。": "Measured marble diameter. Try 13 mm within 11.5–13 mm.",

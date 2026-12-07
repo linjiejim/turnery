@@ -8,9 +8,10 @@ import { notify } from "@/components/ui/toast"
 import { locale, t } from "@/lib/i18n"
 import { turnery, inApp } from "../bridge"
 import type { RecentProject, TemplateCard } from "../core/protocol"
-import { TemplateGrid } from "@/components/template-grid"
+import { TemplateLibrary } from "@/components/template-grid"
+import { featuredTemplates } from "../core/templates"
 
-/** Templates on the welcome page: one row; the rest, and what each one is, are behind 「查看全部」. */
+/** Templates on the welcome page: one row of the featured ones; the rest, and what each one is, are behind 「查看全部」. */
 const SHOWN = 4
 
 /** Nothing open yet: the mark, one line, the three ways in, the projects opened lately, and the templates. */
@@ -44,6 +45,8 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
       <div className="grid h-full place-items-center p-8 text-body text-muted-foreground">{t("这个页面是 Turnery 桌面版的窗口，要在 Turnery App 里打开。", "This page is the Turnery desktop app’s window. Open it in the Turnery app.")}</div>
     )
   const home = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, "~")
+  const featured = featuredTemplates(templates)
+  const row = (featured.length ? featured : templates).slice(0, SHOWN)
   return (
     <div className="grid h-full place-items-center overflow-y-auto p-8">
       <div className="flex w-full max-w-md flex-col items-center text-center">
@@ -123,7 +126,7 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
                 {templates.length > SHOWN ? t(`查看全部 ${templates.length} 个`, `See all ${templates.length}`) : t("查看介绍", "What they are")}
               </button>
             </div>
-            <TemplateRow items={templates.slice(0, SHOWN)} onOpen={(x) => void openTemplate(x)} pending={opening} />
+            <TemplateRow items={row} onOpen={(x) => void openTemplate(x)} pending={opening} />
           </section>
         )}
       </div>
@@ -131,7 +134,7 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
         <DialogContent size="lg">
           <DialogHeader title={t("从模板开始", "Start from a template")} description={t("复制一份成新项目，改参数，或者让 agent 接着改。", "Copies it into a new project: change its parameters, or have your agent take it from there.")} />
           <DialogBody>
-            <TemplateGrid items={templates} columns={2} onOpen={(x) => void openTemplate(x)} pending={opening} />
+            <TemplateLibrary items={templates} columns={2} onOpen={(x) => void openTemplate(x)} pending={opening} />
           </DialogBody>
         </DialogContent>
       </Dialog>

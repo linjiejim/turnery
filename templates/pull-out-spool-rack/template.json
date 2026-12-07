@@ -11,6 +11,7 @@
     "zh": "把 spool_w 从 32 改到 38 mm，再比较 2 与 3 个 modules。",
     "en": "Try spool_w at 38 mm instead of 32, then compare modules set to 2 and 3."
   },
+  "category": "storage",
   "entry": "pull-out-spool-rack.turnery-asm.json",
   "en": {
     "线轴示例总宽，试 38 mm，建议 28–42 mm。": "Illustrative spool width. Try 38 mm within 28–42 mm.",

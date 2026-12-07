@@ -11,6 +11,7 @@
     "zh": "测量自己的瓶颈和支承凸缘。先试 neck_d 从 30 改到 32 mm，再把 depth 从 30 改到 35 mm。",
     "en": "Measure the actual bottle neck and support flange. Try neck_d at 32 mm instead of 30, and depth at 35 mm instead of 30."
   },
+  "category": "plants",
   "entry": "bottle-seedling-station.turnery-asm.json",
   "en": {
     "瓶颈外径的测量示例 30 mm，范围 28–33 mm；与 flange_d 一起检查。": "Example measured neck outer diameter is 30 mm. Use 28–33 mm and check it against flange_d.",

@@ -13,7 +13,7 @@ import { t } from "@/lib/i18n"
 import { fileStem } from "@/desktop/ui/words"
 import type { NewKind, WebProject } from "../web-host/web-host"
 import type { TemplateCard } from "@/desktop/core/protocol"
-import { TemplateGrid } from "@/components/template-grid"
+import { TemplateLibrary } from "@/components/template-grid"
 import { siteTemplateCards } from "@/lib/site-templates"
 
 /** What the project menu can do; the page carries each one out. */
@@ -364,7 +364,7 @@ export function TemplateDialog({ open, onOpenChange, onPick }: { open: boolean; 
         <DialogBody>
           {error && <p className="mb-3 text-small text-destructive">{error}</p>}
           {!items && !error && <p className="text-small text-muted-foreground">{t("正在读取模板…", "Loading the templates…")}</p>}
-          {items && <TemplateGrid items={items} columns={2} onOpen={(x) => void pick(x)} pending={opening} />}
+          {items && <TemplateLibrary items={items} columns={2} onOpen={(x) => void pick(x)} pending={opening} />}
         </DialogBody>
       </DialogContent>
     </Dialog>

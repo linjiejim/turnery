@@ -11,6 +11,7 @@
     "zh": "把 lift 从 0 改成 20：盖子提起来，看得见瓶口的螺纹；「盖子拧到底，盖顶压住罐口」和外形两项核对变红。",
     "en": "Change lift from 0 to 20: the lid rises and the neck’s thread shows, and the “Lid screwed home, its top pressing on the rim” and outer size checks turn red."
   },
+  "category": "storage",
   "entry": "screw-jar.turnery-asm.json",
   "en": {
     "罐身": "Jar",

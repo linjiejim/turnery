@@ -38,7 +38,7 @@ import type { MeasureResult, MeasureSpec } from "../../studio/kernel/measure"
 import { STARTERS } from "../../studio/starters"
 import { newerFormat, treeFileText, withoutHeader } from "../../studio/format"
 import { buildPackage, folderName, ORIGIN, originText, PACKAGE_LIMITS, readOrigin, readPackage, type Origin } from "./package"
-import type { TemplateSource } from "./templates"
+import { CATEGORY_TITLES, templatesByCategory, type TemplateSource } from "./templates"
 import { resolveParams } from "../../studio/expr"
 import { ASM_EXT, asmExtOf, besides, effectiveTree, gather, isAssembly, loadShared, shadowed, sharedNameClash, sharedText, type Shared, normalizePath } from "./sources"
 import { baseName, canBeRoot, defaultExportPath, dirName, inside, isAssemblyFile, partFileName, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, type Scan, type ScanCache } from "./project"
@@ -1380,13 +1380,14 @@ export class Engine {
     if (!source || !list.length) return fail(ta("这里没有模板库。", "There is no template library here."))
     const lang = agentLang()
     if (!input.id) {
-      const lines = list.map((t) => {
+      const line = (t: (typeof list)[number]) => {
         const kind = t.kind === "assembly" ? ta("装配", "assembly") : ta("零件", "part")
         return ta(
           `- ${t.id}：${t.title[lang]}（${kind}，${t.files} 个文件）— ${t.summary[lang]} 试试：${t.try[lang]}`,
           `- ${t.id}: ${t.title[lang]} (${kind}, ${plural(t.files, "file")}) — ${t.summary[lang]} Try: ${t.try[lang]}`,
         )
-      })
+      }
+      const lines = templatesByCategory(list).flatMap((g) => [ta(`${CATEGORY_TITLES[g.category][lang]}：`, `${CATEGORY_TITLES[g.category][lang]}:`), ...g.items.map(line)])
       return {
         ok: true,
         text: `${ta(`模板（${list.length} 个）：`, `Templates (${list.length}):`)}\n${lines.join("\n")}\n${ta("用 template id=<id> into=<文件夹> 从一个模板开始。", "Start from one with template id=<id> into=<folder>.")}`,

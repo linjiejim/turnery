@@ -11,6 +11,7 @@
     "zh": "把 coarse 从 0 调到 2，再把 turns 从 0 调到 4；试把 pitch 从 12 改到 14 mm。",
     "en": "Change coarse from 0 to 2, then turns from 0 to 4. Try pitch at 14 mm instead of 12."
   },
+  "category": "workshop",
   "entry": "quick-angle-clamp.turnery-asm.json",
   "en": {
     "粗调孔距，试 14 mm，范围 12–15 mm。": "Coarse pitch. Try 14 mm within 12–15 mm.",

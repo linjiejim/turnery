@@ -11,6 +11,8 @@
     "zh": "把 nd 从 1 改成 2：多一块隔板，内腔分成三格，「一块隔板分成两格，每格宽 39.95」这项核对变红。",
     "en": "Change nd from 1 to 2: another divider splits the inside into three, and the “One divider making two compartments, each 39.95 wide” check turns red."
   },
+  "category": "storage",
+  "featured": 2,
   "entry": "gridfinity-bin.turnery.json",
   "en": {
     "沿 X 占几格": "Grid units along X",

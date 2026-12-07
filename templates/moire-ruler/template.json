@@ -11,6 +11,7 @@
     "zh": "把 angle 从 0 改到 8°，再把 pitch 从 4 改到 4.5 mm。",
     "en": "Compare angle at 0° and 8°, then change pitch from 4 to 4.5 mm."
   },
+  "category": "mechanisms",
   "entry": "moire-ruler.turnery-asm.json",
   "en": {
     "基础格栅节距，试 4.5 mm，范围 3.8–4.5 mm。": "Base grating pitch. Try 4.5 mm within 3.8–4.5 mm.",

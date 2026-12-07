@@ -11,6 +11,7 @@
     "zh": "先比较 0.15、0.25 和 0.40 mm。需要更细时把中间值 c_mid 改为 0.30 mm。",
     "en": "Compare 0.15, 0.25 and 0.40 mm per side. Try c_mid at 0.30 mm for a finer comparison."
   },
+  "category": "workshop",
   "entry": "practical-print-fit-lab.turnery-asm.json",
   "en": {
     "紧配合组单边间隙，范围 0.12–0.19 mm。": "Tight station clearance per side, 0.12–0.19 mm.",

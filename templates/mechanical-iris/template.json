@@ -11,6 +11,7 @@
     "zh": "把 turn 从 0 调到 24°，再把 throw 从 12 改到 14 mm。",
     "en": "Change turn from 0° to 24°, then try throw at 14 mm instead of 12."
   },
+  "category": "mechanisms",
   "entry": "mechanical-iris.turnery-asm.json",
   "en": {
     "24° 内的径向总行程，试 14 mm，范围 10–14 mm。": "Radial travel over 24°. Try 14 mm within 10–14 mm.",

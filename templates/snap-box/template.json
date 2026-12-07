@@ -11,6 +11,7 @@
     "zh": "把 snap 从 0.4 改成 0.2（打出来太紧、按不下去时就这样调）：盖子上的凸筋变矮，盒壁里的凹槽跟着变浅，「卡扣过盈 0.4」这项核对变红。",
     "en": "Change snap from 0.4 to 0.2 (the fix when a printed lid is too tight to press on): the lid's beads get lower and the groove in the box wall shallower with them, and the “Snap interference 0.4” check turns red."
   },
+  "category": "storage",
   "entry": "snap-box.turnery-asm.json",
   "en": {
     "盒身": "Box",

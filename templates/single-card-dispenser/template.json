@@ -11,6 +11,7 @@
     "zh": "试 card_t = 2.0 mm，再把 stroke 从 0 改到 24 mm。",
     "en": "Try card_t = 2.0 mm, then change stroke from 0 to 24 mm."
   },
+  "category": "mechanisms",
   "entry": "single-card-dispenser.turnery-asm.json",
   "en": {
     "示例为 1.8 mm 硬卡，适用几何 1.6–2.2 mm，试 2.0 mm。": "Example 1.8 mm rigid card. Geometric range is 1.6–2.2 mm. Try 2.0 mm.",

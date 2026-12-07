@@ -11,6 +11,7 @@
     "zh": "把 height 从 86 改到 96 mm。上下止口位置会随弧肋长度调整。",
     "en": "Change height from 86 to 96 mm. The upper ring follows the rib length."
   },
+  "category": "home",
   "entry": "flat-pack-lampshade.turnery-asm.json",
   "en": {
     "上下环底面之间的高度。试 96 mm，建议 75–100 mm。": "Height between the bottom faces of the rings. Try 96 mm within 75–100 mm.",

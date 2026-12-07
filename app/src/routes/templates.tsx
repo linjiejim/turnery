@@ -1,12 +1,13 @@
-import { Link } from "react-router"
+import { Link, useSearchParams } from "react-router"
 import { Download, PencilRuler } from "lucide-react"
 import { CodeBlock } from "@/components/code-block"
-import { TemplateGrid } from "@/components/template-grid"
+import { TemplateLibrary } from "@/components/template-grid"
 import { Button } from "@/components/ui/button"
 import { Page, PageHeader } from "@/components/ui/page"
 import { StateView } from "@/components/ui/state"
 import { locale, t } from "@/lib/i18n"
 import { sourceUrl } from "@/lib/site"
+import { templateShelf } from "@/desktop/core/templates"
 import { siteTemplateCards, TEMPLATES_BASE } from "@/lib/site-templates"
 import { useAsync } from "@/lib/use-async"
 
@@ -14,7 +15,7 @@ import { useAsync } from "@/lib/use-async"
 export function TemplatesPage() {
   const list = useAsync(siteTemplateCards, [])
   const guide = sourceUrl(locale === "en" ? "docs/dev/templates.en.md" : "docs/dev/templates.md")
-  const first = list.data?.[0]?.id ?? "knob"
+  const [params, setParams] = useSearchParams()
   return (
     <Page width="wide">
       <PageHeader
@@ -36,8 +37,15 @@ export function TemplatesPage() {
             </div>
           )}
           {list.data && (
-            <TemplateGrid
+            <TemplateLibrary
               items={list.data}
+              shelf={templateShelf(params.get("category"))}
+              onShelfChange={(shelf) => {
+                const next = new URLSearchParams(params)
+                if (shelf === "all") next.delete("category")
+                else next.set("category", shelf)
+                setParams(next, { replace: true })
+              }}
               showTry
               actions={(x) => (
                 <>
@@ -68,7 +76,7 @@ export function TemplatesPage() {
             "The desktop app carries these templates. With your agent connected, say which one to start from and what to change; it copies the template into a new project and changes that:",
           )}
         </p>
-        <CodeBlock code={t(`用 turnery 从模板 ${first} 开始，把它改成适合 6.35 mm 的轴，做完核对一遍。`, `Use turnery to start from the ${first} template, make it fit a 6.35 mm shaft, and check it when you're done.`)} className="mt-3" />
+        <CodeBlock code={t("用 turnery 从模板 knob 开始，把它改成适合 6.35 mm 的轴，做完核对一遍。", "Use turnery to start from the knob template, make it fit a 6.35 mm shaft, and check it when you're done.")} className="mt-3" />
         <p className="mt-3 text-body text-muted-foreground">
           {t("下载的 .turnery 文件在桌面版里双击就能打开，同样是一个新项目。", "A downloaded .turnery file opens in the desktop app with a double-click, also as a new project.")}{" "}
           <Link to="/desktop" className="font-medium text-foreground underline-offset-4 hover:underline">

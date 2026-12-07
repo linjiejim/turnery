@@ -11,6 +11,7 @@
     "zh": "将 spread 调到 1 查看分解图，调整 span 可改变翼展。",
     "en": "Set spread to 1 to see the components, or change span to resize the wings."
   },
+  "category": "kits",
   "entry": "ta40-airliner.turnery-asm.json",
   "en": {
     "一体式翼下吊架": "Integral underwing pylon",
