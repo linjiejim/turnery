@@ -1,0 +1,207 @@
+{
+  "uses": "display.params.json",
+  "params": {
+    "spread": 0
+  },
+  "paramNotes": {
+    "spread": "取 0 合拢，取 1 沿实际提离方向完全展开。"
+  },
+  "features": [
+    {
+      "id": "plinth",
+      "name": "三弧底座",
+      "intent": "平面向下放置，为所有高度提供基准。",
+      "op": "component",
+      "file": "parts/plinth.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "heel",
+      "name": "折纹底靴",
+      "intent": "把封闭靴底放进三个外侧挡边之间。",
+      "op": "component",
+      "file": "parts/heel.turnery.json",
+      "at": [
+        0,
+        0,
+        "seatZ+8*spread"
+      ]
+    },
+    {
+      "id": "column",
+      "name": "象牙白长柱",
+      "intent": "四道外侧浅槽沿腿纹向下滑到肩面。",
+      "op": "component",
+      "file": "parts/column.turnery.json",
+      "at": [
+        0,
+        0,
+        "seatZ+footH+46*spread"
+      ]
+    },
+    {
+      "id": "waist",
+      "name": "菱格腰段",
+      "intent": "用错位双键对准腰段，留出长柱接缝供手提分离。",
+      "op": "component",
+      "file": "parts/waist.turnery.json",
+      "at": [
+        0,
+        0,
+        "seatZ+footH+column+60*spread"
+      ]
+    },
+    {
+      "id": "stem",
+      "name": "褶肩短柱",
+      "intent": "短柱的平底落在深色腰段上。",
+      "op": "component",
+      "file": "parts/stem.turnery.json",
+      "at": [
+        0,
+        0,
+        "seatZ+footH+column+waistH+71*spread"
+      ]
+    },
+    {
+      "id": "window_band",
+      "name": "石墨窗带",
+      "intent": "将窗带轻放在冠肩的短键上。",
+      "op": "component",
+      "file": "parts/window-band.turnery.json",
+      "at": [
+        0,
+        0,
+        "seatZ+footH+column+waistH+stemH+79*spread"
+      ]
+    },
+    {
+      "id": "crown",
+      "name": "钝圆冠帽",
+      "intent": "让三道窗槽套住深色窗舌，圆帽最后落座。",
+      "op": "component",
+      "file": "parts/crown.turnery.json",
+      "at": [
+        0,
+        0,
+        "seatZ+footH+column+waistH+stemH+maskH+92*spread"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_plinth",
+      "kind": "interference",
+      "said": "三弧底座与其余零件无实体重叠。",
+      "ref": "三弧底座"
+    },
+    {
+      "id": "clear_heel",
+      "kind": "interference",
+      "said": "折纹底靴与其余零件无实体重叠。",
+      "ref": "折纹底靴"
+    },
+    {
+      "id": "clear_column",
+      "kind": "interference",
+      "said": "象牙白长柱与其余零件无实体重叠。",
+      "ref": "象牙白长柱"
+    },
+    {
+      "id": "clear_waist",
+      "kind": "interference",
+      "said": "菱格腰段与其余零件无实体重叠。",
+      "ref": "菱格腰段"
+    },
+    {
+      "id": "clear_stem",
+      "kind": "interference",
+      "said": "褶肩短柱与其余零件无实体重叠。",
+      "ref": "褶肩短柱"
+    },
+    {
+      "id": "clear_window_band",
+      "kind": "interference",
+      "said": "石墨窗带与其余零件无实体重叠。",
+      "ref": "石墨窗带"
+    },
+    {
+      "id": "clear_crown",
+      "kind": "interference",
+      "said": "钝圆冠帽与其余零件无实体重叠。",
+      "ref": "钝圆冠帽"
+    },
+    {
+      "id": "key_flank",
+      "kind": "gap",
+      "said": "宽键侧面至少留 0.17 mm，合拢后等于单侧余量。",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": -0.9
+          },
+          "near": [
+            -0.9,
+            -3,
+            "seatZ+footH+column+46*spread+3"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "-0.9+fit"
+          },
+          "near": [
+            "-0.9+fit",
+            -3,
+            "seatZ+footH+column+60*spread+3"
+          ]
+        }
+      },
+      "min": 0.17
+    },
+    {
+      "id": "key_roof",
+      "kind": "gap",
+      "said": "宽键顶端至少留 0.49 mm，承重面先落座。",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "seatZ+footH+column+46*spread+6"
+          },
+          "near": [
+            -3.9,
+            -3,
+            "seatZ+footH+column+46*spread+6"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "seatZ+footH+column+60*spread+6+relief"
+          },
+          "near": [
+            -3.9,
+            -3,
+            "seatZ+footH+column+60*spread+6+relief"
+          ]
+        }
+      },
+      "min": 0.49
+    }
+  ]
+}

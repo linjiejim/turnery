@@ -1,0 +1,246 @@
+{
+  "uses": "../display.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "outline",
+      "name": "回转母线",
+      "intent": "肩部略宽于柱身，细腰线把冠肩和直柱分开。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              9.65,
+              0
+            ],
+            [
+              10,
+              0.4
+            ],
+            [
+              10,
+              "stemH-13.5"
+            ],
+            [
+              9.65,
+              "stemH-13.1"
+            ],
+            [
+              9.65,
+              "stemH-12.3"
+            ],
+            [
+              11.45,
+              "stemH-10.1"
+            ],
+            [
+              11.45,
+              "stemH-1.1"
+            ],
+            [
+              10.5,
+              "stemH"
+            ],
+            [
+              0,
+              "stemH"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "turned",
+      "name": "短柱与冠肩",
+      "intent": "肩部略宽于柱身，细腰线把冠肩和直柱分开。",
+      "op": "revolve",
+      "sketch": "outline",
+      "axis": "Z"
+    },
+    {
+      "id": "seat_plan",
+      "name": "盲槽轮廓",
+      "intent": "盲槽各边跟随滑配余量，顶部另留避空。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "5.5+2*fit",
+          "h": "3+2*fit",
+          "center": [
+            3.5,
+            -3
+          ],
+          "r": "0.65+fit"
+        },
+        {
+          "type": "rect",
+          "w": "3+2*fit",
+          "h": "4+2*fit",
+          "center": [
+            -4,
+            3.3
+          ],
+          "r": "0.65+fit"
+        }
+      ]
+    },
+    {
+      "id": "seat",
+      "name": "双盲槽",
+      "intent": "盲槽各边跟随滑配余量，顶部另留避空。",
+      "op": "extrude",
+      "sketch": "seat_plan",
+      "distance": "4+relief",
+      "mode": "cut"
+    },
+    {
+      "id": "pleat_section",
+      "name": "肩肋侧形",
+      "intent": "一组短肋围在冠肩外表，顶端向里收回。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -0.62
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              9.8,
+              "stemH-12"
+            ],
+            [
+              10.05,
+              "stemH-12"
+            ],
+            [
+              12.25,
+              "stemH-9.5"
+            ],
+            [
+              12.25,
+              "stemH-5"
+            ],
+            [
+              11.35,
+              "stemH-1.9"
+            ],
+            [
+              9.8,
+              "stemH-1.9"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pleat",
+      "name": "短折肋",
+      "intent": "一组短肋围在冠肩外表，顶端向里收回。",
+      "op": "extrude",
+      "sketch": "pleat_section",
+      "distance": 1.24
+    },
+    {
+      "id": "pleats",
+      "name": "冠肩褶纹",
+      "intent": "一组短肋围在冠肩外表，顶端向里收回。",
+      "op": "circular_pattern",
+      "axis": "Z",
+      "count": 12,
+      "features": [
+        "pleat"
+      ]
+    },
+    {
+      "id": "key_plan",
+      "name": "错位扁键轮廓",
+      "intent": "错开放置两个不同的圆角扁键，靠肩面定位朝向。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "stemH"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 4.5,
+          "h": 2.6,
+          "center": [
+            -4,
+            2
+          ],
+          "r": 0.65
+        },
+        {
+          "type": "rect",
+          "w": 3.8,
+          "h": 2.6,
+          "center": [
+            3.5,
+            -3
+          ],
+          "r": 0.65
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "肩面扁键",
+      "intent": "错开放置两个不同的圆角扁键，靠肩面定位朝向。",
+      "op": "extrude",
+      "sketch": "key_plan",
+      "distance": 2.2
+    }
+  ],
+  "appearance": {
+    "color": "#e9e6dc",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "短柱连肩肋与扁键为 24.5 × 24.5 × 53.2 mm。",
+      "expect": [
+        24.5,
+        24.5,
+        53.2
+      ]
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "竖印时核对向下的面。短盲槽顶面按桥接面积核对。",
+      "up": "+Z",
+      "area": 47
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "名义壁厚至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "contact",
+      "kind": "bed",
+      "said": "平底贴板，核对首层接触面积。",
+      "up": "+Z",
+      "min": 230
+    }
+  ]
+}

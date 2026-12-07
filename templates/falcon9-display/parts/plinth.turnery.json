@@ -1,0 +1,179 @@
+{
+  "uses": "../display.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "outline",
+      "name": "回转母线",
+      "intent": "底边宽，承托台低。外圈的双斜面夹出一条环形阴影线。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              32.8,
+              0
+            ],
+            [
+              34,
+              1.2
+            ],
+            [
+              34,
+              3.3
+            ],
+            [
+              33.45,
+              3.85
+            ],
+            [
+              33.45,
+              4.8
+            ],
+            [
+              34,
+              5.35
+            ],
+            [
+              34,
+              5.8
+            ],
+            [
+              32.4,
+              7.4
+            ],
+            [
+              18.8,
+              7.4
+            ],
+            [
+              17.2,
+              9
+            ],
+            [
+              17.2,
+              "seatZ"
+            ],
+            [
+              0,
+              "seatZ"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "turned",
+      "name": "阶梯圆座",
+      "intent": "底边宽，承托台低。外圈的双斜面夹出一条环形阴影线。",
+      "op": "revolve",
+      "sketch": "outline",
+      "axis": "Z"
+    },
+    {
+      "id": "lip_section",
+      "name": "挡边截面",
+      "intent": "三段挡边从外侧围住平底靴，留出手指空位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "10.6+fit",
+              "seatZ-0.4"
+            ],
+            [
+              14.6,
+              "seatZ-0.4"
+            ],
+            [
+              14.6,
+              "seatZ+1.8"
+            ],
+            [
+              13.6,
+              "seatZ+3.4"
+            ],
+            [
+              "11.2+fit",
+              "seatZ+3.4"
+            ],
+            [
+              "10.6+fit",
+              "seatZ+2.8"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arc",
+      "name": "弧形挡边",
+      "intent": "三段挡边从外侧围住平底靴，留出手指空位。",
+      "op": "revolve",
+      "sketch": "lip_section",
+      "axis": "Z",
+      "angle": 74,
+      "start": -37
+    },
+    {
+      "id": "cradle",
+      "name": "三点围合",
+      "intent": "三段挡边从外侧围住平底靴，留出手指空位。",
+      "op": "circular_pattern",
+      "axis": "Z",
+      "count": 3,
+      "features": [
+        "arc"
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#52687a",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "底座外径 68 mm，高 13.4 mm。",
+      "expect": [
+        68,
+        68,
+        13.4
+      ]
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "竖印时核对向下的面。短盲槽顶面按桥接面积核对。",
+      "up": "+Z",
+      "area": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "名义壁厚至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "contact",
+      "kind": "bed",
+      "said": "平底贴板，核对首层接触面积。",
+      "up": "+Z",
+      "min": 3000
+    }
+  ]
+}
