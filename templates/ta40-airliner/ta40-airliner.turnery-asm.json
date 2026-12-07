@@ -1,0 +1,279 @@
+{
+  "uses": "airliner.params.json",
+  "params": {
+    "spread": 0
+  },
+  "paramNotes": {
+    "spread": "分解展示，0 为组装，1 为完全展开。"
+  },
+  "features": [
+    {
+      "id": "stand",
+      "op": "component",
+      "name": "巡航展示架",
+      "intent": "宽底板和后掠支柱把飞机托在巡航姿态。",
+      "file": "parts/stand.turnery.json",
+      "at": [
+        0,
+        0,
+        "0+spread*(-24)"
+      ]
+    },
+    {
+      "id": "belly",
+      "op": "component",
+      "name": "下机身与支架座",
+      "intent": "宽底板和后掠支柱把飞机托在巡航姿态。",
+      "file": "parts/belly.turnery.json",
+      "at": [
+        0,
+        0,
+        43
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "cabin",
+      "op": "component",
+      "name": "上机身与窗框",
+      "intent": "遮光嵌条从腰线装入，窗框由上机身一体成形。",
+      "file": "parts/cabin.turnery.json",
+      "at": [
+        0,
+        0,
+        "43+spread*(65)"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "wing",
+      "op": "component",
+      "name": "后掠主翼与翼梢小翼",
+      "intent": "两根横梁限定翼面安装角，合上机腹后锁定。",
+      "file": "parts/wing.turnery.json",
+      "at": [
+        0,
+        0,
+        "43+spread*(14)"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "tailplane",
+      "op": "component",
+      "name": "水平尾翼",
+      "intent": "两根横梁限定翼面安装角，合上机腹后锁定。",
+      "file": "parts/tailplane.turnery.json",
+      "at": [
+        "0+spread*(-12)",
+        0,
+        "43+spread*(15)"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "fin",
+      "op": "component",
+      "name": "垂直尾翼",
+      "intent": "龙骨穿过上机身，由后横键固定。",
+      "file": "parts/fin.turnery.json",
+      "at": [
+        "0+spread*(-20)",
+        1.5,
+        "43+spread*(76)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "pod_starboard",
+      "op": "component",
+      "name": "右发动机短舱",
+      "intent": "吊架的燕尾肩咬合在翼下滑槽内。",
+      "file": "parts/nacelle.turnery.json",
+      "at": [
+        "-11.6+spread*(19)",
+        "-31+spread*(-10)",
+        "31.7+spread*(-4)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "windows_starboard",
+      "op": "component",
+      "name": "右舷窗嵌条",
+      "intent": "遮光嵌条从腰线装入，窗框由上机身一体成形。",
+      "file": "parts/glazing.turnery.json",
+      "at": [
+        0,
+        "-6.45+spread*(-19)",
+        "43+spread*(36)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "pod_port",
+      "op": "component",
+      "name": "左发动机短舱",
+      "intent": "吊架的燕尾肩咬合在翼下滑槽内。",
+      "file": "parts/nacelle.turnery.json",
+      "at": [
+        "-11.6+spread*(19)",
+        "31+spread*(10)",
+        "31.7+spread*(-4)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "windows_port",
+      "op": "component",
+      "name": "左舷窗嵌条",
+      "intent": "遮光嵌条从腰线装入，窗框由上机身一体成形。",
+      "file": "parts/glazing.turnery.json",
+      "at": [
+        0,
+        "8.05+spread*(19)",
+        "43+spread*(36)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "cockpit",
+      "op": "component",
+      "name": "驾驶舱风挡",
+      "intent": "驾驶舱嵌块由机腹托住，斜面透过风挡开口可见。",
+      "file": "parts/cockpit.turnery.json",
+      "at": [
+        "0+spread*(13)",
+        0,
+        "43+spread*(40)"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "key0",
+      "op": "component",
+      "name": "前横键",
+      "intent": "横键穿过腰线，宽肩同时扣住上下半身。",
+      "file": "parts/cross-key.turnery.json",
+      "at": [
+        50,
+        "0+spread*(-39)",
+        40.55
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "key1",
+      "op": "component",
+      "name": "后横键",
+      "intent": "横键穿过腰线，宽肩同时扣住上下半身。",
+      "file": "parts/cross-key.turnery.json",
+      "at": [
+        -44,
+        "0+spread*(39)",
+        40.55
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "fan_starboard",
+      "op": "component",
+      "name": "右进气风扇",
+      "intent": "方轴与风扇背面的渐缩孔配合，短舱装妥后仍可从进气口取下风扇。",
+      "file": "parts/fan-insert.turnery.json",
+      "at": [
+        "6.7+spread*(44)",
+        "-31+spread*(-10)",
+        "31.7+spread*(-4)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "fan_port",
+      "op": "component",
+      "name": "左进气风扇",
+      "intent": "方轴与风扇背面的渐缩孔配合，短舱装妥后仍可从进气口取下风扇。",
+      "file": "parts/fan-insert.turnery.json",
+      "at": [
+        "6.7+spread*(44)",
+        "31+spread*(10)",
+        "31.7+spread*(-4)"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "explode": "+X"
+    }
+  ],
+  "checks": [
+    {
+      "id": "pod_right_room",
+      "kind": "gap",
+      "a": {
+        "part": "右发动机短舱"
+      },
+      "b": {
+        "part": "后掠主翼与翼梢小翼"
+      },
+      "min": 0.14,
+      "said": "右吊架与翼槽保留滑动间隙。"
+    },
+    {
+      "id": "pod_left_room",
+      "kind": "gap",
+      "a": {
+        "part": "左发动机短舱"
+      },
+      "b": {
+        "part": "后掠主翼与翼梢小翼"
+      },
+      "min": 0.14,
+      "said": "左吊架与翼槽保留滑动间隙。"
+    }
+  ]
+}

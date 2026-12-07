@@ -1,0 +1,125 @@
+{
+  "uses": "../airliner.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "glass_0",
+      "name": "深色风挡嵌块1轮廓",
+      "intent": "驾驶舱嵌块由机腹托住，斜面透过风挡开口可见。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 56
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -8.5,
+              0
+            ],
+            [
+              8.5,
+              0
+            ],
+            [
+              8.5,
+              0.25
+            ],
+            [
+              0.55,
+              9.0
+            ],
+            [
+              -0.55,
+              9.0
+            ],
+            [
+              -8.5,
+              0.25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glass_1",
+      "name": "深色风挡嵌块2轮廓",
+      "intent": "驾驶舱嵌块由机腹托住，斜面透过风挡开口可见。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 73
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -5.7,
+              0
+            ],
+            [
+              5.7,
+              0
+            ],
+            [
+              5.7,
+              0.25
+            ],
+            [
+              0.55,
+              5.45
+            ],
+            [
+              -0.55,
+              5.45
+            ],
+            [
+              -5.7,
+              0.25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glass",
+      "name": "深色风挡嵌块",
+      "intent": "驾驶舱嵌块由机腹托住，斜面透过风挡开口可见。",
+      "op": "loft",
+      "sketches": [
+        "glass_0",
+        "glass_1"
+      ],
+      "ruled": true,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#233848",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 3,
+      "said": "平面朝下贴床。"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "检查 0.8 mm 名义最小壁厚。"
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "up": "+Z",
+      "said": "检查打印方向上的悬垂面。"
+    }
+  ]
+}

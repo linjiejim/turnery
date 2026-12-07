@@ -1,0 +1,312 @@
+{
+  "uses": "../airliner.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "keel_sk",
+      "name": "垂尾龙骨与后掠垂尾轮廓",
+      "intent": "龙骨穿过上机身，由后横键固定。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0.0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -59,
+              0
+            ],
+            [
+              -40,
+              0
+            ],
+            [
+              -40,
+              12.1
+            ],
+            [
+              -46,
+              13.4
+            ],
+            [
+              -64,
+              33.8
+            ],
+            [
+              -74.6,
+              33.8
+            ],
+            [
+              -75.3,
+              32.2
+            ],
+            [
+              -62.5,
+              12.9
+            ],
+            [
+              -59,
+              11.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "keel",
+      "name": "垂尾龙骨与后掠垂尾",
+      "intent": "龙骨穿过上机身，由后横键固定。",
+      "op": "extrude",
+      "sketch": "keel_sk",
+      "distance": 3,
+      "mode": "add"
+    },
+    {
+      "id": "cross_sk",
+      "name": "尾部横键槽轮廓",
+      "intent": "横键穿过腰线，宽肩同时扣住上下半身。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-45.75-fit",
+              -0.2
+            ],
+            [
+              "-42.25+fit",
+              -0.2
+            ],
+            [
+              "-41.15+fit",
+              "1.35+fit"
+            ],
+            [
+              "-41.15+fit",
+              "2.45+fit"
+            ],
+            [
+              "-46.85-fit",
+              "2.45+fit"
+            ],
+            [
+              "-46.85-fit",
+              "1.35+fit"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross",
+      "name": "尾部横键槽",
+      "intent": "横键穿过腰线，宽肩同时扣住上下半身。",
+      "op": "extrude",
+      "sketch": "cross_sk",
+      "distance": 4,
+      "mode": "cut"
+    },
+    {
+      "id": "stripe0_sk",
+      "name": "垂尾斜纹轮廓",
+      "intent": "两面浅槽可填入对比色。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.02
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -80,
+              27
+            ],
+            [
+              -50,
+              16
+            ],
+            [
+              -50,
+              17
+            ],
+            [
+              -80,
+              28
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stripe0",
+      "name": "垂尾斜纹",
+      "intent": "两面浅槽可填入对比色。",
+      "op": "extrude",
+      "sketch": "stripe0_sk",
+      "distance": 0.5,
+      "mode": "cut"
+    },
+    {
+      "id": "farstripe0_sk",
+      "name": "另一侧垂尾斜纹轮廓",
+      "intent": "两面浅槽可填入对比色。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.53
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -80,
+              27
+            ],
+            [
+              -50,
+              16
+            ],
+            [
+              -50,
+              17
+            ],
+            [
+              -80,
+              28
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "farstripe0",
+      "name": "另一侧垂尾斜纹",
+      "intent": "两面浅槽可填入对比色。",
+      "op": "extrude",
+      "sketch": "farstripe0_sk",
+      "distance": 0.5,
+      "mode": "cut"
+    },
+    {
+      "id": "stripe1_sk",
+      "name": "垂尾斜纹轮廓",
+      "intent": "两面浅槽可填入对比色。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.02
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -80,
+              30
+            ],
+            [
+              -50,
+              19
+            ],
+            [
+              -50,
+              20
+            ],
+            [
+              -80,
+              31
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stripe1",
+      "name": "垂尾斜纹",
+      "intent": "两面浅槽可填入对比色。",
+      "op": "extrude",
+      "sketch": "stripe1_sk",
+      "distance": 0.5,
+      "mode": "cut"
+    },
+    {
+      "id": "farstripe1_sk",
+      "name": "另一侧垂尾斜纹轮廓",
+      "intent": "两面浅槽可填入对比色。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.53
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -80,
+              30
+            ],
+            [
+              -50,
+              19
+            ],
+            [
+              -50,
+              20
+            ],
+            [
+              -80,
+              31
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "farstripe1",
+      "name": "另一侧垂尾斜纹",
+      "intent": "两面浅槽可填入对比色。",
+      "op": "extrude",
+      "sketch": "farstripe1_sk",
+      "distance": 0.5,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#168b94",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 3,
+      "said": "平面朝下贴床。"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "检查 0.8 mm 名义最小壁厚。"
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "up": "+Z",
+      "said": "垂尾平放，背面涂装凹线有窄桥。",
+      "area": 62
+    }
+  ]
+}
