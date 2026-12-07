@@ -1,0 +1,287 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "cushion_0",
+      "name": "坐垫与侧翼1截面",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 15,
+          "h": 15,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "cushion_1",
+      "name": "坐垫与侧翼2截面",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.8
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 20,
+          "h": 19,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "cushion_2",
+      "name": "坐垫与侧翼3截面",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -0.3,
+            0
+          ],
+          "w": 19,
+          "h": 18.5,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "cushion",
+      "name": "坐垫与侧翼",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "loft",
+      "sketches": [
+        "cushion_0",
+        "cushion_1",
+        "cushion_2"
+      ],
+      "ruled": true,
+      "mode": "add"
+    },
+    {
+      "id": "back_0",
+      "name": "斜靠背与头枕1截面",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.6
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -7.3,
+            0
+          ],
+          "w": 4,
+          "h": 18.5,
+          "r": 1.4
+        }
+      ]
+    },
+    {
+      "id": "back_1",
+      "name": "斜靠背与头枕2截面",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 9
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -9,
+            0
+          ],
+          "w": 4.5,
+          "h": 19.5,
+          "r": 1.4
+        }
+      ]
+    },
+    {
+      "id": "back_2",
+      "name": "斜靠背与头枕3截面",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 15
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -11.2,
+            0
+          ],
+          "w": 4.2,
+          "h": 17.5,
+          "r": 1.4
+        }
+      ]
+    },
+    {
+      "id": "back_3",
+      "name": "斜靠背与头枕4截面",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 17
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -12,
+            0
+          ],
+          "w": 3.8,
+          "h": 15,
+          "r": 1.4
+        }
+      ]
+    },
+    {
+      "id": "back_4",
+      "name": "斜靠背与头枕5截面",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 18.4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -12.3,
+            0
+          ],
+          "w": 3.4,
+          "h": 10,
+          "r": 1.4
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "name": "斜靠背与头枕",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "loft",
+      "sketches": [
+        "back_0",
+        "back_1",
+        "back_2",
+        "back_3",
+        "back_4"
+      ],
+      "ruled": true,
+      "mode": "add"
+    },
+    {
+      "id": "tabs_profile",
+      "name": "座椅双榫轮廓",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -2.5
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -5,
+            0
+          ],
+          "w": 4,
+          "h": 3
+        },
+        {
+          "type": "rect",
+          "center": [
+            3,
+            0
+          ],
+          "w": 4,
+          "h": 3
+        }
+      ]
+    },
+    {
+      "id": "tabs",
+      "name": "座椅双榫",
+      "intent": "座垫与带侧翼的靠背连成一件，底下的两个插榫防止座椅转动。",
+      "op": "extrude",
+      "sketch": "tabs_profile",
+      "distance": 2.6,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#9f7350",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        24.0,
+        19.5,
+        20.9
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Z",
+      "max": 45,
+      "area": 225
+    }
+  ]
+}

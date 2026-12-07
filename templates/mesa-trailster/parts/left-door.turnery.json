@@ -1,0 +1,376 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "skin_profile",
+      "name": "折边门板轮廓",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -1.3
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -34,
+              3.6
+            ],
+            [
+              -3.2,
+              3.6
+            ],
+            [
+              -1.6,
+              7
+            ],
+            [
+              -1.6,
+              17
+            ],
+            [
+              -5,
+              17
+            ],
+            [
+              -12,
+              13
+            ],
+            [
+              -25,
+              13
+            ],
+            [
+              -29.5,
+              16
+            ],
+            [
+              -34,
+              16
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skin",
+      "name": "折边门板",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "extrude",
+      "sketch": "skin_profile",
+      "distance": 2.6,
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "belt_profile",
+      "name": "门板腰线轮廓",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -1.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -33,
+              5
+            ],
+            [
+              -4,
+              5
+            ],
+            [
+              -5,
+              6.3
+            ],
+            [
+              -32,
+              6.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "belt",
+      "name": "门板腰线",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "extrude",
+      "sketch": "belt_profile",
+      "distance": 1.2,
+      "mode": "add",
+      "direction": "reverse"
+    },
+    {
+      "id": "pull_profile",
+      "name": "车门拉手轮廓",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -1.4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -29.8,
+            11.5
+          ],
+          "w": 5.4,
+          "h": 1.8,
+          "r": 0.7
+        }
+      ]
+    },
+    {
+      "id": "pull",
+      "name": "车门拉手",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "extrude",
+      "sketch": "pull_profile",
+      "distance": 2,
+      "mode": "add",
+      "direction": "reverse"
+    },
+    {
+      "id": "hinge_profile",
+      "name": "转动铰耳轮廓",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.6
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -2.6,
+            -1.6
+          ],
+          "w": 7,
+          "h": 4.8,
+          "r": 1
+        },
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 7.8
+        }
+      ]
+    },
+    {
+      "id": "hinge",
+      "name": "转动铰耳",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "extrude",
+      "sketch": "hinge_profile",
+      "distance": 6.4,
+      "mode": "add"
+    },
+    {
+      "id": "follower_bridge_profile",
+      "name": "限位臂轮廓",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.3
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -3,
+            0
+          ],
+          "w": 9,
+          "h": 5.8,
+          "r": 1
+        },
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 7.8
+        }
+      ]
+    },
+    {
+      "id": "follower_bridge",
+      "name": "限位臂",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "extrude",
+      "sketch": "follower_bridge_profile",
+      "distance": 1.3,
+      "mode": "add"
+    },
+    {
+      "id": "follower_profile",
+      "name": "弧槽止动块轮廓",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0.9
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -5.12179,
+              -0.53832
+            ],
+            [
+              -7.01138,
+              -0.73693
+            ],
+            {
+              "via": [
+                -7.05,
+                0.0
+              ],
+              "to": [
+                -7.01138,
+                0.73693
+              ]
+            },
+            [
+              -5.12179,
+              0.53832
+            ],
+            {
+              "via": [
+                -5.15,
+                0.0
+              ],
+              "to": [
+                -5.12179,
+                -0.53832
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "follower",
+      "name": "弧槽止动块",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "extrude",
+      "sketch": "follower_profile",
+      "distance": 1.5,
+      "mode": "add"
+    },
+    {
+      "id": "top_relief_profile",
+      "name": "固定铰耳避空轮廓",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 10.05
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 10.2
+        }
+      ]
+    },
+    {
+      "id": "top_relief",
+      "name": "固定铰耳避空",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "extrude",
+      "sketch": "top_relief_profile",
+      "distance": 10,
+      "mode": "cut"
+    },
+    {
+      "id": "eye_profile",
+      "name": "铰销孔轮廓",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "4.8+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "eye",
+      "name": "铰销孔",
+      "intent": "门底扇形凸耳进入弧槽，门板绕可拆铰销转动，两端由槽壁限位。",
+      "op": "extrude",
+      "sketch": "eye_profile",
+      "distance": 10,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#729185",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Y",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        37.9,
+        7.9,
+        16.1
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Y",
+      "max": 45,
+      "area": 435
+    }
+  ]
+}

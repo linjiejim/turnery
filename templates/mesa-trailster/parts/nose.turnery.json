@@ -1,0 +1,290 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "face_profile",
+      "name": "前格栅面板轮廓",
+      "intent": "带浅凹灯碗的前脸用双销插入发动机罩；格栅孔露出后方壳体。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -20,
+              28
+            ],
+            [
+              20,
+              28
+            ],
+            [
+              21,
+              31
+            ],
+            [
+              20,
+              39
+            ],
+            [
+              16,
+              40
+            ],
+            [
+              -16,
+              40
+            ],
+            [
+              -20,
+              39
+            ],
+            [
+              -21,
+              31
+            ]
+          ]
+        },
+        {
+          "type": "rect",
+          "center": [
+            -9,
+            34
+          ],
+          "w": 1.9,
+          "h": 8,
+          "r": 0.85,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "center": [
+            -6,
+            34
+          ],
+          "w": 1.9,
+          "h": 8,
+          "r": 0.85,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "center": [
+            -3,
+            34
+          ],
+          "w": 1.9,
+          "h": 8,
+          "r": 0.85,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "center": [
+            0,
+            34
+          ],
+          "w": 1.9,
+          "h": 8,
+          "r": 0.85,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "center": [
+            3,
+            34
+          ],
+          "w": 1.9,
+          "h": 8,
+          "r": 0.85,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "center": [
+            6,
+            34
+          ],
+          "w": 1.9,
+          "h": 8,
+          "r": 0.85,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "center": [
+            9,
+            34
+          ],
+          "w": 1.9,
+          "h": 8,
+          "r": 0.85,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "face",
+      "name": "前格栅面板",
+      "intent": "带浅凹灯碗的前脸用双销插入发动机罩；格栅孔露出后方壳体。",
+      "op": "extrude",
+      "sketch": "face_profile",
+      "distance": 2.6,
+      "mode": "add"
+    },
+    {
+      "id": "lamps_profile",
+      "name": "圆形前灯圈轮廓",
+      "intent": "带浅凹灯碗的前脸用双销插入发动机罩；格栅孔露出后方壳体。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 2.6
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -15.4,
+            35.3
+          ],
+          "d": 8
+        },
+        {
+          "type": "circle",
+          "center": [
+            15.4,
+            35.3
+          ],
+          "d": 8
+        }
+      ]
+    },
+    {
+      "id": "lamps",
+      "name": "圆形前灯圈",
+      "intent": "带浅凹灯碗的前脸用双销插入发动机罩；格栅孔露出后方壳体。",
+      "op": "extrude",
+      "sketch": "lamps_profile",
+      "distance": 1.4,
+      "mode": "add"
+    },
+    {
+      "id": "lens_profile",
+      "name": "内凹透镜轮廓",
+      "intent": "带浅凹灯碗的前脸用双销插入发动机罩；格栅孔露出后方壳体。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 3.1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -15.4,
+            35.3
+          ],
+          "d": 5.5
+        },
+        {
+          "type": "circle",
+          "center": [
+            15.4,
+            35.3
+          ],
+          "d": 5.5
+        }
+      ]
+    },
+    {
+      "id": "lens",
+      "name": "内凹透镜",
+      "intent": "带浅凹灯碗的前脸用双销插入发动机罩；格栅孔露出后方壳体。",
+      "op": "extrude",
+      "sketch": "lens_profile",
+      "distance": 1.1,
+      "mode": "cut"
+    },
+    {
+      "id": "pegs_profile",
+      "name": "面板双销轮廓",
+      "intent": "带浅凹灯碗的前脸用双销插入发动机罩；格栅孔露出后方壳体。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -3.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -15,
+            34
+          ],
+          "d": 3
+        },
+        {
+          "type": "circle",
+          "center": [
+            15,
+            34
+          ],
+          "d": 3
+        }
+      ]
+    },
+    {
+      "id": "pegs",
+      "name": "面板双销",
+      "intent": "带浅凹灯碗的前脸用双销插入发动机罩；格栅孔露出后方壳体。",
+      "op": "extrude",
+      "sketch": "pegs_profile",
+      "distance": 3.8,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#d8c4a0",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "-X",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        7.8,
+        42.0,
+        12.0
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "-X",
+      "max": 45,
+      "area": 375
+    }
+  ]
+}

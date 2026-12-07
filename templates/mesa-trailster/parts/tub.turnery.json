@@ -1,0 +1,1769 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "floor_profile",
+      "name": "车厢底板轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 25.2
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 142,
+          "h": 51,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "floor",
+      "name": "车厢底板",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "floor_profile",
+      "distance": 2.8,
+      "mode": "add"
+    },
+    {
+      "id": "beltfalse_profile",
+      "name": "车身侧围右轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -24
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -71,
+              25.2
+            ],
+            [
+              -71,
+              39
+            ],
+            [
+              -67,
+              43.3
+            ],
+            [
+              -26,
+              43.3
+            ],
+            [
+              -20,
+              39
+            ],
+            [
+              -20,
+              28.2
+            ],
+            [
+              15.8,
+              28.2
+            ],
+            [
+              18.2,
+              42
+            ],
+            [
+              26,
+              45
+            ],
+            [
+              65,
+              42
+            ],
+            [
+              71,
+              40
+            ],
+            [
+              71,
+              25.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beltfalse",
+      "name": "车身侧围右",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "beltfalse_profile",
+      "distance": 3,
+      "mode": "add"
+    },
+    {
+      "id": "wing10_profile",
+      "name": "轮拱罩右1轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -25.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -70,
+              24
+            ],
+            [
+              -70,
+              29
+            ],
+            {
+              "via": [
+                -47,
+                44
+              ],
+              "to": [
+                -24,
+                29
+              ]
+            },
+            [
+              -24,
+              24
+            ],
+            [
+              -26.3,
+              24
+            ],
+            {
+              "via": [
+                -47,
+                41.6
+              ],
+              "to": [
+                -67.7,
+                24
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wing10",
+      "name": "轮拱罩右1",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "wing10_profile",
+      "distance": 8.5,
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "wing11_profile",
+      "name": "轮拱罩右2轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -25.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              24,
+              24
+            ],
+            [
+              24,
+              29
+            ],
+            {
+              "via": [
+                47,
+                44
+              ],
+              "to": [
+                70,
+                29
+              ]
+            },
+            [
+              70,
+              24
+            ],
+            [
+              67.7,
+              24
+            ],
+            {
+              "via": [
+                47,
+                41.6
+              ],
+              "to": [
+                26.3,
+                24
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wing11",
+      "name": "轮拱罩右2",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "wing11_profile",
+      "distance": 8.5,
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "wells1_profile",
+      "name": "轮胎扫掠空间右轮廓",
+      "intent": "轮拱切口让胎块从翼缘下方通过。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -34.5
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -47,
+            20
+          ],
+          "d": 43
+        },
+        {
+          "type": "circle",
+          "center": [
+            47,
+            20
+          ],
+          "d": 43
+        }
+      ]
+    },
+    {
+      "id": "wells1",
+      "name": "轮胎扫掠空间右",
+      "intent": "轮拱切口让胎块从翼缘下方通过。",
+      "op": "extrude",
+      "sketch": "wells1_profile",
+      "distance": 11.4,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "foot1_profile",
+      "name": "门铰链底座右轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 22
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            18,
+            -27
+          ],
+          "w": 9.4,
+          "h": 12,
+          "r": 1.2
+        },
+        {
+          "type": "circle",
+          "center": [
+            16,
+            -32.4
+          ],
+          "d": 18
+        }
+      ]
+    },
+    {
+      "id": "foot1",
+      "name": "门铰链底座右",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "foot1_profile",
+      "distance": 3.2,
+      "mode": "add"
+    },
+    {
+      "id": "bearing1_profile",
+      "name": "下铰轴套右轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 20.15
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            16,
+            -32.4
+          ],
+          "d": 9.2
+        }
+      ]
+    },
+    {
+      "id": "bearing1",
+      "name": "下铰轴套右",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "bearing1_profile",
+      "distance": 2.15,
+      "mode": "add"
+    },
+    {
+      "id": "sector1_profile",
+      "name": "限位弧槽右轮廓",
+      "intent": "弧槽两端约束止动凸耳，保留足够的槽外壁厚。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 23.15
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              11.4252,
+              -31.919169999999998
+            ],
+            [
+              8.44163,
+              -31.60558
+            ],
+            {
+              "via": [
+                9.59023,
+                -36.48348
+              ],
+              "to": [
+                13.52568,
+                -39.58594
+              ]
+            },
+            [
+              14.50239,
+              -36.74939
+            ],
+            {
+              "via": [
+                12.1204,
+                -34.87158
+              ],
+              "to": [
+                11.4252,
+                -31.919169999999998
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sector1",
+      "name": "限位弧槽右",
+      "intent": "弧槽两端约束止动凸耳，保留足够的槽外壁厚。",
+      "op": "extrude",
+      "sketch": "sector1_profile",
+      "distance": 2.3,
+      "mode": "cut"
+    },
+    {
+      "id": "bore1_profile",
+      "name": "垂直铰销孔右轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 20
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            16,
+            -32.4
+          ],
+          "d": "4.8+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "bore1",
+      "name": "垂直铰销孔右",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "bore1_profile",
+      "distance": 20,
+      "mode": "cut"
+    },
+    {
+      "id": "belttrue_profile",
+      "name": "车身侧围左轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 27
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -71,
+              25.2
+            ],
+            [
+              -71,
+              39
+            ],
+            [
+              -67,
+              43.3
+            ],
+            [
+              -26,
+              43.3
+            ],
+            [
+              -20,
+              39
+            ],
+            [
+              -20,
+              28.2
+            ],
+            [
+              15.8,
+              28.2
+            ],
+            [
+              18.2,
+              42
+            ],
+            [
+              26,
+              45
+            ],
+            [
+              65,
+              42
+            ],
+            [
+              71,
+              40
+            ],
+            [
+              71,
+              25.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "belttrue",
+      "name": "车身侧围左",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "belttrue_profile",
+      "distance": 3,
+      "mode": "add"
+    },
+    {
+      "id": "wing30_profile",
+      "name": "轮拱罩左1轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 25.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -70,
+              24
+            ],
+            [
+              -70,
+              29
+            ],
+            {
+              "via": [
+                -47,
+                44
+              ],
+              "to": [
+                -24,
+                29
+              ]
+            },
+            [
+              -24,
+              24
+            ],
+            [
+              -26.3,
+              24
+            ],
+            {
+              "via": [
+                -47,
+                41.6
+              ],
+              "to": [
+                -67.7,
+                24
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wing30",
+      "name": "轮拱罩左1",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "wing30_profile",
+      "distance": 8.5,
+      "mode": "add",
+      "direction": "reverse"
+    },
+    {
+      "id": "wing31_profile",
+      "name": "轮拱罩左2轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 25.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              24,
+              24
+            ],
+            [
+              24,
+              29
+            ],
+            {
+              "via": [
+                47,
+                44
+              ],
+              "to": [
+                70,
+                29
+              ]
+            },
+            [
+              70,
+              24
+            ],
+            [
+              67.7,
+              24
+            ],
+            {
+              "via": [
+                47,
+                41.6
+              ],
+              "to": [
+                26.3,
+                24
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wing31",
+      "name": "轮拱罩左2",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "wing31_profile",
+      "distance": 8.5,
+      "mode": "add",
+      "direction": "reverse"
+    },
+    {
+      "id": "wells3_profile",
+      "name": "轮胎扫掠空间左轮廓",
+      "intent": "轮拱切口让胎块从翼缘下方通过。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 34.5
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -47,
+            20
+          ],
+          "d": 43
+        },
+        {
+          "type": "circle",
+          "center": [
+            47,
+            20
+          ],
+          "d": 43
+        }
+      ]
+    },
+    {
+      "id": "wells3",
+      "name": "轮胎扫掠空间左",
+      "intent": "轮拱切口让胎块从翼缘下方通过。",
+      "op": "extrude",
+      "sketch": "wells3_profile",
+      "distance": 11.4,
+      "mode": "cut",
+      "direction": "normal"
+    },
+    {
+      "id": "foot3_profile",
+      "name": "门铰链底座左轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 22
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            18,
+            27
+          ],
+          "w": 9.4,
+          "h": 12,
+          "r": 1.2
+        },
+        {
+          "type": "circle",
+          "center": [
+            16,
+            32.4
+          ],
+          "d": 18
+        }
+      ]
+    },
+    {
+      "id": "foot3",
+      "name": "门铰链底座左",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "foot3_profile",
+      "distance": 3.2,
+      "mode": "add"
+    },
+    {
+      "id": "bearing3_profile",
+      "name": "下铰轴套左轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 20.15
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            16,
+            32.4
+          ],
+          "d": 9.2
+        }
+      ]
+    },
+    {
+      "id": "bearing3",
+      "name": "下铰轴套左",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "bearing3_profile",
+      "distance": 2.15,
+      "mode": "add"
+    },
+    {
+      "id": "sector3_profile",
+      "name": "限位弧槽左轮廓",
+      "intent": "弧槽两端约束止动凸耳，保留足够的槽外壁厚。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 23.15
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              11.4252,
+              31.919169999999998
+            ],
+            [
+              8.44163,
+              31.60558
+            ],
+            {
+              "via": [
+                9.59023,
+                36.48348
+              ],
+              "to": [
+                13.52568,
+                39.58594
+              ]
+            },
+            [
+              14.50239,
+              36.74939
+            ],
+            {
+              "via": [
+                12.1204,
+                34.87158
+              ],
+              "to": [
+                11.4252,
+                31.919169999999998
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sector3",
+      "name": "限位弧槽左",
+      "intent": "弧槽两端约束止动凸耳，保留足够的槽外壁厚。",
+      "op": "extrude",
+      "sketch": "sector3_profile",
+      "distance": 2.3,
+      "mode": "cut"
+    },
+    {
+      "id": "bore3_profile",
+      "name": "垂直铰销孔左轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 20
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            16,
+            32.4
+          ],
+          "d": "4.8+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "bore3",
+      "name": "垂直铰销孔左",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "bore3_profile",
+      "distance": 20,
+      "mode": "cut"
+    },
+    {
+      "id": "bonnet_0",
+      "name": "分段隆起发动机罩1截面",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 18.8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -23.8,
+              27
+            ],
+            [
+              23.8,
+              27
+            ],
+            [
+              23.8,
+              41
+            ],
+            [
+              20.8,
+              44
+            ],
+            {
+              "via": [
+                0,
+                45.1
+              ],
+              "to": [
+                -20.8,
+                44
+              ]
+            },
+            [
+              -23.8,
+              41
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bonnet_1",
+      "name": "分段隆起发动机罩2截面",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 24
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -25,
+              27
+            ],
+            [
+              25,
+              27
+            ],
+            [
+              25,
+              42
+            ],
+            [
+              22,
+              45
+            ],
+            {
+              "via": [
+                0,
+                46.1
+              ],
+              "to": [
+                -22,
+                45
+              ]
+            },
+            [
+              -25,
+              42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bonnet_2",
+      "name": "分段隆起发动机罩3截面",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 49
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -24.5,
+              27
+            ],
+            [
+              24.5,
+              27
+            ],
+            [
+              24.5,
+              40.6
+            ],
+            [
+              21.5,
+              43.6
+            ],
+            {
+              "via": [
+                0,
+                44.7
+              ],
+              "to": [
+                -21.5,
+                43.6
+              ]
+            },
+            [
+              -24.5,
+              40.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bonnet_3",
+      "name": "分段隆起发动机罩4截面",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 68
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -22.5,
+              27
+            ],
+            [
+              22.5,
+              27
+            ],
+            [
+              22.5,
+              39
+            ],
+            [
+              19.5,
+              42
+            ],
+            {
+              "via": [
+                0,
+                43.1
+              ],
+              "to": [
+                -19.5,
+                42
+              ]
+            },
+            [
+              -22.5,
+              39
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bonnet_4",
+      "name": "分段隆起发动机罩5截面",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 71
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -21,
+              27
+            ],
+            [
+              21,
+              27
+            ],
+            [
+              21,
+              37.8
+            ],
+            [
+              18,
+              40.8
+            ],
+            {
+              "via": [
+                0,
+                41.9
+              ],
+              "to": [
+                -18,
+                40.8
+              ]
+            },
+            [
+              -21,
+              37.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bonnet",
+      "name": "分段隆起发动机罩",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "loft",
+      "sketches": [
+        "bonnet_0",
+        "bonnet_1",
+        "bonnet_2",
+        "bonnet_3",
+        "bonnet_4"
+      ],
+      "ruled": true,
+      "mode": "add"
+    },
+    {
+      "id": "louvers_profile",
+      "name": "发动机罩散热槽轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 42.7
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            29,
+            -13
+          ],
+          "w": 1.8,
+          "h": 10,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            29,
+            13
+          ],
+          "w": 1.8,
+          "h": 10,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            32.5,
+            -13
+          ],
+          "w": 1.8,
+          "h": 10,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            32.5,
+            13
+          ],
+          "w": 1.8,
+          "h": 10,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            36,
+            -13
+          ],
+          "w": 1.8,
+          "h": 10,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            36,
+            13
+          ],
+          "w": 1.8,
+          "h": 10,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            39.5,
+            -13
+          ],
+          "w": 1.8,
+          "h": 10,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            39.5,
+            13
+          ],
+          "w": 1.8,
+          "h": 10,
+          "r": 0.7
+        }
+      ]
+    },
+    {
+      "id": "louvers",
+      "name": "发动机罩散热槽",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "louvers_profile",
+      "distance": 5,
+      "mode": "cut"
+    },
+    {
+      "id": "feet_profile",
+      "name": "风挡垫座轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 44
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            22.5,
+            -19
+          ],
+          "w": 5.7,
+          "h": 6.3,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            22.5,
+            19
+          ],
+          "w": 5.7,
+          "h": 6.3,
+          "r": 0.7
+        }
+      ]
+    },
+    {
+      "id": "feet",
+      "name": "风挡垫座",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "feet_profile",
+      "distance": 2.2,
+      "mode": "add"
+    },
+    {
+      "id": "cowl_bores_profile",
+      "name": "挡风框插座轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 39
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            22.5,
+            -19
+          ],
+          "w": "3+2*fit",
+          "h": "3.4+2*fit"
+        },
+        {
+          "type": "rect",
+          "center": [
+            22.5,
+            19
+          ],
+          "w": "3+2*fit",
+          "h": "3.4+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "cowl_bores",
+      "name": "挡风框插座",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "cowl_bores_profile",
+      "distance": 12,
+      "mode": "cut"
+    },
+    {
+      "id": "radiator_profile",
+      "name": "格栅定位孔轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 66
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -15,
+            34
+          ],
+          "d": "3+2*fit"
+        },
+        {
+          "type": "circle",
+          "center": [
+            15,
+            34
+          ],
+          "d": "3+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "radiator",
+      "name": "格栅定位孔",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "radiator_profile",
+      "distance": 7,
+      "mode": "cut"
+    },
+    {
+      "id": "deck_profile",
+      "name": "尾部行李台轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 37
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -49,
+            0
+          ],
+          "w": 44,
+          "h": 50,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "deck",
+      "name": "尾部行李台",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "deck_profile",
+      "distance": 3.4,
+      "mode": "add"
+    },
+    {
+      "id": "ribs_profile",
+      "name": "行李台压筋轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 40.4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -49,
+            -18
+          ],
+          "w": 36,
+          "h": 1.6,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            -49,
+            -12
+          ],
+          "w": 36,
+          "h": 1.6,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            -49,
+            -6
+          ],
+          "w": 36,
+          "h": 1.6,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            -49,
+            0
+          ],
+          "w": 36,
+          "h": 1.6,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            -49,
+            6
+          ],
+          "w": 36,
+          "h": 1.6,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            -49,
+            12
+          ],
+          "w": 36,
+          "h": 1.6,
+          "r": 0.7
+        },
+        {
+          "type": "rect",
+          "center": [
+            -49,
+            18
+          ],
+          "w": 36,
+          "h": 1.6,
+          "r": 0.7
+        }
+      ]
+    },
+    {
+      "id": "ribs",
+      "name": "行李台压筋",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "ribs_profile",
+      "distance": 1.2,
+      "mode": "add"
+    },
+    {
+      "id": "tailgate_profile",
+      "name": "折边尾板轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -71
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -24,
+              27
+            ],
+            [
+              24,
+              27
+            ],
+            [
+              24,
+              39
+            ],
+            [
+              21,
+              41
+            ],
+            [
+              -21,
+              41
+            ],
+            [
+              -24,
+              39
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tailgate",
+      "name": "折边尾板",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "tailgate_profile",
+      "distance": 3.1,
+      "mode": "add"
+    },
+    {
+      "id": "lugs_profile",
+      "name": "车身定位耳轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 15.5
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -47,
+            -14.4
+          ],
+          "w": 10.5,
+          "h": 3.6,
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "center": [
+            -47,
+            14.4
+          ],
+          "w": 10.5,
+          "h": 3.6,
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "center": [
+            47,
+            -14.4
+          ],
+          "w": 10.5,
+          "h": 3.6,
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "center": [
+            47,
+            14.4
+          ],
+          "w": 10.5,
+          "h": 3.6,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "lugs",
+      "name": "车身定位耳",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "lugs_profile",
+      "distance": 10,
+      "mode": "add"
+    },
+    {
+      "id": "thrust1_profile",
+      "name": "车轮止推套右轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -15.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -47,
+            20
+          ],
+          "d": 9
+        },
+        {
+          "type": "circle",
+          "center": [
+            47,
+            20
+          ],
+          "d": 9
+        }
+      ]
+    },
+    {
+      "id": "thrust1",
+      "name": "车轮止推套右",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "thrust1_profile",
+      "distance": 12.2,
+      "mode": "add",
+      "direction": "normal"
+    },
+    {
+      "id": "thrust3_profile",
+      "name": "车轮止推套左轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 15.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -47,
+            20
+          ],
+          "d": 9
+        },
+        {
+          "type": "circle",
+          "center": [
+            47,
+            20
+          ],
+          "d": 9
+        }
+      ]
+    },
+    {
+      "id": "thrust3",
+      "name": "车轮止推套左",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "thrust3_profile",
+      "distance": 12.2,
+      "mode": "add",
+      "direction": "reverse"
+    },
+    {
+      "id": "axles_profile",
+      "name": "共用轮轴孔轮廓",
+      "intent": "贯通车壳耳座的孔对准底盘轴承，拔掉轮轴即可提起车壳。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 28.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -47,
+            20
+          ],
+          "d": "5.2+2*fit"
+        },
+        {
+          "type": "circle",
+          "center": [
+            47,
+            20
+          ],
+          "d": "5.2+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "axles",
+      "name": "共用轮轴孔",
+      "intent": "贯通车壳耳座的孔对准底盘轴承，拔掉轮轴即可提起车壳。",
+      "op": "extrude",
+      "sketch": "axles_profile",
+      "distance": 56.4,
+      "mode": "cut"
+    },
+    {
+      "id": "seatholes_profile",
+      "name": "座椅定位孔轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 24.8
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -5,
+            -12
+          ],
+          "w": "4+2*fit",
+          "h": "3+2*fit"
+        },
+        {
+          "type": "rect",
+          "center": [
+            -5,
+            12
+          ],
+          "w": "4+2*fit",
+          "h": "3+2*fit"
+        },
+        {
+          "type": "rect",
+          "center": [
+            3,
+            -12
+          ],
+          "w": "4+2*fit",
+          "h": "3+2*fit"
+        },
+        {
+          "type": "rect",
+          "center": [
+            3,
+            12
+          ],
+          "w": "4+2*fit",
+          "h": "3+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "seatholes",
+      "name": "座椅定位孔",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "seatholes_profile",
+      "distance": 4,
+      "mode": "cut"
+    },
+    {
+      "id": "dashholes_profile",
+      "name": "前围仪表座轮廓",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 18.6
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -12,
+            40
+          ],
+          "d": "2.6+2*fit"
+        },
+        {
+          "type": "circle",
+          "center": [
+            12,
+            40
+          ],
+          "d": "2.6+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "dashholes",
+      "name": "前围仪表座",
+      "intent": "拱形翼子板包住轮胎上缘；两组底部耳座跨过底盘轴座并共用轮轴。",
+      "op": "extrude",
+      "sketch": "dashholes_profile",
+      "distance": 4,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#729185",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        142.0,
+        82.8,
+        30.7
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Z",
+      "max": 45,
+      "area": 12670
+    }
+  ]
+}

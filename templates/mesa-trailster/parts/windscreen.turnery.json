@@ -1,0 +1,248 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "outline_0",
+      "name": "挡风框外廓1截面",
+      "intent": "倾斜双窗框的长脚插入前围，中央细柱分隔视野。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 45
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            21,
+            0
+          ],
+          "w": 3.2,
+          "h": 48,
+          "r": 0.7
+        }
+      ]
+    },
+    {
+      "id": "outline_1",
+      "name": "挡风框外廓2截面",
+      "intent": "倾斜双窗框的长脚插入前围，中央细柱分隔视野。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 48
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            20,
+            0
+          ],
+          "w": 3.2,
+          "h": 49,
+          "r": 0.7
+        }
+      ]
+    },
+    {
+      "id": "outline_2",
+      "name": "挡风框外廓3截面",
+      "intent": "倾斜双窗框的长脚插入前围，中央细柱分隔视野。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 64
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            13,
+            0
+          ],
+          "w": 3.2,
+          "h": 45,
+          "r": 0.7
+        }
+      ]
+    },
+    {
+      "id": "outline_3",
+      "name": "挡风框外廓4截面",
+      "intent": "倾斜双窗框的长脚插入前围，中央细柱分隔视野。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 66
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            12.4,
+            0
+          ],
+          "w": 3.2,
+          "h": 43,
+          "r": 0.7
+        }
+      ]
+    },
+    {
+      "id": "outline",
+      "name": "挡风框外廓",
+      "intent": "倾斜双窗框的长脚插入前围，中央细柱分隔视野。",
+      "op": "loft",
+      "sketches": [
+        "outline_0",
+        "outline_1",
+        "outline_2",
+        "outline_3"
+      ],
+      "ruled": true,
+      "mode": "add"
+    },
+    {
+      "id": "lights_profile",
+      "name": "分体风窗轮廓",
+      "intent": "倾斜双窗框的长脚插入前围，中央细柱分隔视野。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1.1,
+              48
+            ],
+            [
+              -21,
+              48
+            ],
+            [
+              -19.3,
+              63.6
+            ],
+            [
+              -1.1,
+              63.6
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.1,
+              48
+            ],
+            [
+              21,
+              48
+            ],
+            [
+              19.3,
+              63.6
+            ],
+            [
+              1.1,
+              63.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lights",
+      "name": "分体风窗",
+      "intent": "倾斜双窗框的长脚插入前围，中央细柱分隔视野。",
+      "op": "extrude",
+      "sketch": "lights_profile",
+      "distance": 17,
+      "mode": "cut"
+    },
+    {
+      "id": "tabs_profile",
+      "name": "挡风框插脚轮廓",
+      "intent": "倾斜双窗框的长脚插入前围，中央细柱分隔视野。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 40
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            21,
+            -19
+          ],
+          "w": 3,
+          "h": 3.4
+        },
+        {
+          "type": "rect",
+          "center": [
+            21,
+            19
+          ],
+          "w": 3,
+          "h": 3.4
+        }
+      ]
+    },
+    {
+      "id": "tabs",
+      "name": "挡风框插脚",
+      "intent": "倾斜双窗框的长脚插入前围，中央细柱分隔视野。",
+      "op": "extrude",
+      "sketch": "tabs_profile",
+      "distance": 5.3,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#313a3a",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        11.8,
+        49.0,
+        26.0
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Z",
+      "max": 45,
+      "area": 285
+    }
+  ]
+}
