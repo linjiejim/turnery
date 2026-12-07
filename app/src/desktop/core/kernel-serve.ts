@@ -1,0 +1,88 @@
+// The kernel's side of a kernel thread: the host's requests (kernel-protocol.ts) run on a DirectKernel,
+// one at a time. The thread's own entry sets OpenCascade up and passes what differs by platform: the
+// site's Worker (studio/worker.ts) loads fonts on demand, the desktop app's thread
+// (desktop/src/engine/kernel-thread.ts) keeps built steps on disk.
+import { setAgentLang } from "../../lib/agent-lang"
+import { BuildStopped, compileComponent, type StepStore } from "../../studio/kernel/build"
+import { DirectKernel, wasmHeapMB } from "./direct-kernel"
+import type { KernelReply, KernelRequest } from "./kernel-protocol"
+
+/** The thread's end of the channel to its host. */
+export type HostChannel = {
+  post(m: KernelReply, transfer?: ArrayBuffer[]): void
+  listen(on: (req: KernelRequest) => void): void
+}
+
+export type ServeOptions = {
+  /** Resolves once OpenCascade is set up (setOC); a rejection is the thread's failure. */
+  ready: Promise<unknown>
+  /** The host's stop count (KernelSetup.stop). */
+  stop?: SharedArrayBuffer
+  /** Where the parts' kernels keep what they built. */
+  store?: StepStore | null
+  /** Until what the store does in the background is done: the host is about to end the thread. */
+  flush?: () => Promise<unknown>
+  /** Before a request runs (the site fetches the fonts its text needs). */
+  before?: (req: KernelRequest) => Promise<void>
+  /**
+   * A full garbage collection, where the platform lets the thread ask for one (Node does, a browser
+   * doesn't). replicad frees an OpenCascade object when its JS wrapper is collected; the wrappers are
+   * small, so V8 seldom bothers while the wasm heap they hold grows by megabytes a rebuild.
+   */
+  collect?: () => void
+}
+
+/** Quiet this long after the last request, the thread collects: not between edits typed in a row. */
+const COLLECT_IDLE_MS = 250
+
+export function serveKernel(host: HostChannel, opts: ServeOptions) {
+  const stopCount = opts.stop ? new Int32Array(opts.stop) : null
+  /** The stop count of the request being worked on. */
+  let gen = 0
+  const ready = opts.ready.then(
+    () =>
+      new DirectKernel(
+        {
+          progress: (progress) => host.post({ type: "progress", progress, gen }),
+          preview: (display) => host.post({ type: "preview", display, gen }),
+          stop: () => stopCount !== null && gen >= 0 && Atomics.load(stopCount, 0) !== gen,
+        },
+        opts.store ?? null,
+      ),
+  )
+  ready.then(
+    () => host.post({ type: "ready" }),
+    (e) => host.post({ type: "failed", error: String((e as Error)?.message ?? e) }),
+  )
+
+  let busy = 0
+  let idle: ReturnType<typeof setTimeout> | undefined
+  host.listen(async (req) => {
+    if (req.lang) setAgentLang(req.lang)
+    busy++
+    clearTimeout(idle)
+    try {
+      const k = await ready
+      if (opts.before) await opts.before(req)
+      gen = req.gen ?? (stopCount ? Atomics.load(stopCount, 0) : 0)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = req.op === "compileComponent" ? compileComponent(req.args[0] as Parameters<typeof compileComponent>[0]) : await (k as any)[req.op](...req.args)
+      const transfer: ArrayBuffer[] = []
+      if (req.op === "display" && result) {
+        const d = result as { mesh: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array } | null; edges: Float32Array | null; sketch: Float32Array | null }
+        if (d.mesh) transfer.push(d.mesh.vertices.buffer as ArrayBuffer, d.mesh.normals.buffer as ArrayBuffer, d.mesh.triangles.buffer as ArrayBuffer)
+        if (d.edges) transfer.push(d.edges.buffer as ArrayBuffer)
+        if (d.sketch) transfer.push(d.sketch.buffer as ArrayBuffer)
+      }
+      if (req.op === "exportBody" && result) transfer.push((result as Uint8Array).buffer as ArrayBuffer)
+      // Waits for what `persist` wrote, so a host about to end the thread loses nothing.
+      if (req.op === "persist" && req.args[1] === true) await opts.flush?.()
+      host.post({ id: req.id, ok: true, result, heapMB: wasmHeapMB() }, transfer)
+    } catch (e) {
+      host.post({ id: req.id, ok: false, error: String((e as Error)?.message ?? e), ...(e instanceof BuildStopped ? { stopped: true } : {}) })
+    } finally {
+      const collect = opts.collect
+      if (--busy === 0 && collect) idle = setTimeout(() => busy === 0 && collect(), COLLECT_IDLE_MS)
+    }
+  })
+}

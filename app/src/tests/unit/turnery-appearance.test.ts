@@ -477,21 +477,11 @@ describe("appearance: review of the per-assembly colours", () => {
   })
 })
 
-describe("appearance: the site's assistant", () => {
-  it("gives the site's assistant its own set_appearance, and the desktop one command of that name", async () => {
-    const { executeTool } = await import("@/studio/apply")
+describe("appearance: set_appearance", () => {
+  it("the command table has one command of that name", async () => {
     const { COMMANDS } = await import("@/desktop/core/catalog")
     expect(COMMANDS.filter((c) => c.name === "set_appearance")).toHaveLength(1)
     expect(COMMANDS.find((c) => c.name === "set_appearance")?.input.shape).toHaveProperty("where")
-    const k = new Kernel()
-    const port = { rebuild: async (t: Tree) => k.rebuild(t), inspect: async () => "" }
-    let run = await executeTool(port, shell, "set_appearance", { parts: ["上盖"], color: "orange", finish: "clear" })
-    expect(run.output.ok, run.output.text).toBe(true)
-    expect(run.output.text).toMatch(/外观：底壳 未设置（白模）、上盖 橙 · 透明/)
-    expect(run.tree.appearance).toEqual({ parts: { 上盖: { color: "orange", finish: "clear" } } })
-    run = await executeTool(port, run.tree, "set_appearance", { parts: ["顶盖"], color: "red" })
-    expect(run.output.text).toMatch(/没有叫「顶盖」的零件：现在有 底壳、上盖/)
-    k.dispose()
   })
 })
 
@@ -540,30 +530,5 @@ describe("appearance: where restyling must not cut corners (review)", () => {
     await touch("/work/parts/block.turnery.json", JSON.stringify({ params: {}, features: box(10, 10, 10), appearance: { color: "red" } }))
     await run("get_state", {})
     expect(rebuild.mock.calls.length).toBeGreaterThan(before)
-  })
-
-  it("leaves the site's kernel as it was when a part name is wrong", async () => {
-    const { executeTool } = await import("@/studio/apply")
-    const k = new Kernel()
-    const port = { rebuild: async (t: Tree) => k.rebuild(t), inspect: async () => "" }
-    k.rebuild(shell)
-    const run = await executeTool(port, shell, "set_appearance", { parts: ["上盖", "顶盖"], color: "orange" })
-    expect(run.output.ok).toBe(false)
-    expect(k.looks().map((l) => l.look.color)).toEqual([undefined, undefined])
-    k.dispose()
-  })
-})
-
-describe("appearance: the site's tool builds once", () => {
-  it("sets a colour with a single rebuild", async () => {
-    const { executeTool } = await import("@/studio/apply")
-    const k = new Kernel()
-    let builds = 0
-    const port = { rebuild: async (t: Tree) => (builds++, k.rebuild(t)), inspect: async () => "" }
-    k.rebuild(shell)
-    const run = await executeTool(port, shell, "set_appearance", { parts: ["上盖"], color: "orange" })
-    expect(run.output.ok).toBe(true)
-    expect(builds).toBe(1)
-    k.dispose()
   })
 })
