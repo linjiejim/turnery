@@ -768,6 +768,27 @@ describe("turnery: seam review measures what it claims", () => {
     }
   }, 60_000)
 
+  it("measures a small pin off its bore's axis as closely as a big one", () => {
+    const k = new Kernel()
+    try {
+      // ⌀0.8 pin 0.03 off the axis of a ⌀1 bore: 0.13 on one side, 0.07 on the other.
+      const r = k.rebuild({
+        params: {},
+        features: [
+          ...plate("base", 0, 5, "底板"),
+          { id: "sp", op: "sketch", on: { plane: "XY", offset: 5 }, shapes: [{ type: "circle", d: 0.8, center: [0.03, 0] }] },
+          { id: "pin", op: "extrude", sketch: "sp", distance: 5, part: "底板" },
+          ...plate("top", 5, 8, "顶板"),
+          { id: "h", op: "hole", on: { plane: "XY", offset: 5 }, at: [[0, 0]], d: 1, depth: 5.3, reverse: true, part: "顶板" },
+        ],
+      })
+      expect(r.features.every((f) => f.state === "ok")).toBe(true)
+      expect(analyzeSeams(parts(k))[0].radialClearance).toBeCloseTo(0.07, 2)
+    } finally {
+      k.dispose()
+    }
+  }, 60_000)
+
   it("doesn't count a tilted pin that stops short of its collar as engaged", () => {
     const k = new Kernel()
     try {

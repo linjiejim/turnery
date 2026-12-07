@@ -6,7 +6,7 @@ import { Engine, type FileOpener, type Screen } from "../../../app/src/desktop/c
 import { templateSource, type TemplateSource } from "../../../app/src/desktop/core/templates"
 import { nodeFiles } from "./files"
 import { addRecent, readRecent } from "./home"
-import { ThreadKernel } from "./kernel-host"
+import { DesktopKernel } from "./kernel-host"
 
 declare const __TURNERY_VERSION__: string | undefined
 
@@ -24,7 +24,7 @@ export function templateLibrary(distDir: URL) {
 /** `distDir`: the folder with kernel/kernel-thread.mjs (the build output). */
 export function startEngine(opts: { distDir: URL; screen?: () => Screen | null; openFile?: FileOpener; onKernel?: () => void }) {
   let engine: Engine | null = null
-  const kernel = new ThreadKernel(new URL("kernel/kernel-thread.mjs", opts.distDir), () => {
+  const kernel = new DesktopKernel(new URL("kernel/kernel-thread.mjs", opts.distDir), () => {
     opts.onKernel?.()
     engine?.kernelChanged()
   }, (display, slot) => engine?.kernelPreview(display, slot), (path, report) => engine?.kernelDiagnostics(path, report))

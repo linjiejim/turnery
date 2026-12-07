@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { expect, it } from "vitest"
-import { ThreadKernel } from "../../../../desktop/src/engine/kernel-host"
+import { DesktopKernel } from "../../../../desktop/src/engine/kernel-host"
 import type { Tree } from "@/studio/dsl"
 import type { BuildReport } from "@/studio/kernel/build"
 
@@ -35,7 +35,7 @@ it("keeps interaction responsive during checks, remaps hashes, rejects stale res
   `)
   const reports: BuildReport[] = []
   let receive: ((r: BuildReport) => void) | undefined
-  const kernel = new ThreadKernel(pathToFileURL(file), undefined, undefined, (_slot, r) => { reports.push(r); receive?.(r) })
+  const kernel = new DesktopKernel(pathToFileURL(file), undefined, undefined, (_slot, r) => { reports.push(r); receive?.(r) })
   const tree: Tree = { params: {}, features: [{ id: "a", op: "component", file: "part" }] }
   const nextReport = () => new Promise<BuildReport>((resolve) => { receive = resolve })
   try {

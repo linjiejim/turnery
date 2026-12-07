@@ -2,14 +2,14 @@
 // where they come from (dim-source.ts) and where to draw them. The kernel
 // records a little geometry per step while building (`StepGeom`); everything
 // here is plain arithmetic on it, so it runs after every rebuild for free.
+// Each kind of feature says what its dimensions are (`dims` in features/<op>/kernel.ts).
 import type { Feature, Tree } from "../dsl"
 import { num, type Scope } from "../expr"
 import { dimSource, dimText, type DimKind, type DimSource } from "../dim-source"
 import { fieldLabel } from "../param-uses"
-import { standardHole } from "../holes"
 import { ta } from "../../lib/agent-lang"
+import { add, mul, sub, unit, type V3 } from "./vec"
 
-type V3 = [number, number, number]
 type V2 = [number, number]
 export type Frame = { origin: V3; x: V3; y: V3; normal: V3 }
 
@@ -46,42 +46,52 @@ export type Dim = {
   editable: boolean
 }
 
-const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k]
-const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-const unit = (a: V3): V3 => mul(a, 1 / (Math.hypot(...a) || 1))
-const AXIS: Record<string, V3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] }
-const DIRS: Record<string, V3> = { "+X": [1, 0, 0], "-X": [-1, 0, 0], "+Y": [0, 1, 0], "-Y": [0, -1, 0], "+Z": [0, 0, 1], "-Z": [0, 0, -1] }
 const PRIORITY: Record<DimSource["type"], number> = { param: 3, factor: 2, literal: 1, derived: 0 }
 
-type Ctx = { tree: Tree; scope: Scope; off: number; geoms: Map<string, StepGeom> }
+/** What a feature's dimensions (`dims` in features/<op>/kernel.ts) are worked out and drawn with. */
+export type DimDraw = {
+  tree: Tree
+  scope: Scope
+  /** What each step that built left for its dimensions, by feature id. */
+  geoms: Map<string, StepGeom>
+  /** How far dimension lines stand off the part. */
+  off: number
+  /** Holes copied by a circular pattern: their position is drawn as the pitch circle instead. */
+  pitched: Set<string>
+  n: (v: number | string) => number
+  /** Add a dimension (`raw`: the field as written) and return it, to adjust its text or label. */
+  push: (path: (string | number)[], kind: DimKind, raw: number | string, geom: DimGeom, o?: { value?: number; count?: number; words?: string; editable?: boolean; source?: DimSource; label?: string }) => Dim
+  line: (a: V3, b: V3, offset: V3) => DimGeom
+  leader: (at: V3, dir: V3) => DimGeom
+}
 
-/** All dimensions of the features that built, in tree order. `off` = how far dimension lines stand off the part. */
-export function dimensionsOf(tree: Tree, scope: Scope, geoms: Map<string, StepGeom>, off: number): Dim[] {
-  const ctx: Ctx = { tree, scope, off, geoms }
+/** A kind of feature's dimensions, from what its build left in `g`. */
+export type OpDims = (f: Feature, g: StepGeom, d: DimDraw) => void
+
+/** All dimensions of the features that built, in tree order. `off` = how far dimension lines stand off the part; `dimsOf`: each kind's. */
+export function dimensionsOf(tree: Tree, scope: Scope, geoms: Map<string, StepGeom>, off: number, dimsOf: (op: Feature["op"]) => OpDims | undefined): Dim[] {
   // Holes copied by a circular pattern: their position is drawn as the pitch circle instead.
   const pitched = new Set(tree.features.flatMap((f) => (f.op === "circular_pattern" ? f.features : [])))
   return tree.features.flatMap((f) => {
     const g = geoms.get(f.id)
     if (!g) return []
     try {
-      return featureDims(f, g, ctx, pitched)
+      return featureDims(f, g, { tree, scope, off, geoms }, pitched, dimsOf(f.op))
     } catch {
       return []
     }
   })
 }
 
-function featureDims(f: Feature, g: StepGeom, ctx: Ctx, pitched: Set<string>): Dim[] {
+function featureDims(f: Feature, g: StepGeom, ctx: { tree: Tree; scope: Scope; off: number; geoms: Map<string, StepGeom> }, pitched: Set<string>, dims: OpDims | undefined): Dim[] {
   const out: Dim[] = []
   const n = (v: number | string) => num(v, ctx.scope)
-  const push = (path: (string | number)[], kind: DimKind, raw: number | string, geom: DimGeom, o: { value?: number; count?: number; words?: string; editable?: boolean; source?: DimSource; label?: string } = {}) => {
+  const push: DimDraw["push"] = (path, kind, raw, geom, o = {}) => {
     const value = o.value ?? n(raw)
     const source = o.source ?? dimSource(raw, ctx.scope)
     const bound = source.type === "param" || source.type === "factor" ? ctx.tree.paramNotes?.[source.name] : undefined
     const text = dimText(kind, value, source, o.count)
-    out.push({
+    const dim: Dim = {
       id: `${f.id}:${path.join(".")}`,
       feature: f.id,
       path,
@@ -93,215 +103,26 @@ function featureDims(f: Feature, g: StepGeom, ctx: Ctx, pitched: Set<string>): D
       geom,
       priority: PRIORITY[source.type],
       editable: o.editable ?? true,
-    })
+    }
+    out.push(dim)
+    return dim
   }
   const line = (a: V3, b: V3, offset: V3): DimGeom => ({ type: "line", a, b, offset })
   const leader = (at: V3, dir: V3): DimGeom => ({ type: "leader", at, dir: unit(dir) })
-  const off = ctx.off
-
-  if (f.op === "sketch" && g.op === "sketch") {
-    const P = at(g.plane)
-    const { x, y } = g.plane
-    planeOffset(f.on, g.plane, ["on", "offset"], push, line, n, off)
-    // The same number on the same axis is drawn once (a profile has many points at x = R).
-    const seen = new Set<string>()
-    const coord = (path: (string | number)[], raw: number | string, axis: "x" | "y", p: V2) => {
-      const v = n(raw)
-      if (Math.abs(v) < 1e-9) return
-      const key = `${axis}:${typeof raw === "string" ? raw.trim() : v}`
-      if (seen.has(key)) return
-      seen.add(key)
-      const label = `${path.includes("center") ? ta("中心", "Center") : path[0] === "at" ? ta("孔位", "Hole position") : ta("轮廓点", "Outline point")} ${axis}`
-      if (axis === "x") push(path, "linear", raw, line(P(0, p[1]), P(p[0], p[1]), mul(y, 0.4 * off * Math.sign(p[1] || 1))), { label })
-      else push(path, "linear", raw, line(P(p[0], 0), P(p[0], p[1]), mul(x, 0.4 * off * Math.sign(p[0] || 1))), { label })
-    }
-    f.shapes.forEach((s, i) => {
-      const base = ["shapes", i]
-      const c: V2 = "center" in s && s.center ? [n(s.center[0]), n(s.center[1])] : [0, 0]
-      const center = () => {
-        if (!("center" in s) || !s.center) return
-        coord([...base, "center", 0], s.center[0], "x", [c[0], 0])
-        coord([...base, "center", 1], s.center[1], "y", c)
-      }
-      switch (s.type) {
-        case "rect": {
-          const w = n(s.w)
-          const h = n(s.h)
-          const [x0, x1, y0, y1] = [c[0] - w / 2, c[0] + w / 2, c[1] - h / 2, c[1] + h / 2]
-          push([...base, "w"], "linear", s.w, line(P(x0, y0), P(x1, y0), mul(y, -off)))
-          push([...base, "h"], "linear", s.h, line(P(x1, y0), P(x1, y1), mul(x, off)))
-          if (s.r !== undefined) {
-            const r = n(s.r)
-            push([...base, "r"], "radius", s.r, leader(P(x1 - r * (1 - Math.SQRT1_2), y1 - r * (1 - Math.SQRT1_2)), add(x, y)))
-          }
-          center()
-          break
-        }
-        case "circle":
-        case "polygon": {
-          const r = n(s.d) / 2
-          push([...base, "d"], "diameter", s.d, leader(P(c[0] + r * Math.SQRT1_2, c[1] + r * Math.SQRT1_2), add(x, y)), {
-            words: s.type === "polygon" ? ta(`${n(s.sides)} 边 `, `${n(s.sides)} sides `) : undefined,
-          })
-          center()
-          break
-        }
-        case "slot": {
-          const len = n(s.length)
-          const a = s.angle !== undefined ? (n(s.angle) * Math.PI) / 180 : 0
-          const u: V2 = [Math.cos(a), Math.sin(a)]
-          const v: V2 = [-u[1], u[0]]
-          const wid = n(s.width)
-          const end = (k: number, side: number): V2 => [c[0] + (u[0] * len * k) / 2 + (v[0] * wid * side) / 2, c[1] + (u[1] * len * k) / 2 + (v[1] * wid * side) / 2]
-          const dir3 = (d: V2): V3 => add(mul(x, d[0]), mul(y, d[1]))
-          push([...base, "length"], "linear", s.length, line(P(...end(-1, -1)), P(...end(1, -1)), mul(dir3(v), -off)), { words: ta("长 ", "Length ") })
-          push([...base, "width"], "linear", s.width, line(P(...end(1, -1)), P(...end(1, 1)), mul(dir3(u), off)), { words: ta("宽 ", "Width ") })
-          center()
-          break
-        }
-        case "text":
-          push([...base, "size"], "callout", s.size, leader(P(c[0], c[1]), y), { words: ta("字号 ", "Size ") })
-          center()
-          break
-        case "polyline":
-          s.points.forEach((pt, j) => {
-            // A spline's points have no single coordinate to label: its end point carries no dimension.
-            if (!Array.isArray(pt) && "spline" in pt) return
-            const xy = Array.isArray(pt) ? pt : pt.to
-            const path = Array.isArray(pt) ? [...base, "points", j] : [...base, "points", j, "to"]
-            const p: V2 = [n(xy[0]), n(xy[1])]
-            coord([...path, 0], xy[0], "x", p)
-            coord([...path, 1], xy[1], "y", p)
-          })
-          break
-      }
-    })
-    return out
-  }
-
-  if (f.op === "extrude" && g.op === "extrude") {
-    const { x, y } = g.plane
-    const [lo, hi] = g.box
-    const a = add(g.start, add(mul(x, hi[0]), mul(y, lo[1])))
-    if (f.distance !== undefined) push(["distance"], "linear", f.distance, line(a, add(a, mul(g.dir, n(f.distance))), mul(unit(sub(x, y)), off)))
-    const corner = add(g.start, add(mul(x, lo[0]), mul(y, hi[1])))
-    if (f.thin) push(["thin", "t"], "callout", f.thin.t, leader(corner, sub(y, x)), { words: ta("壁厚 ", "Wall ") })
-    if (f.draft !== undefined) push(["draft"], "angle", f.draft, leader(add(corner, mul(g.dir, 0.5 * off)), sub(y, x)), { words: ta("拔模 ", "Draft ") })
-    return out
-  }
-
-  if (f.op === "rib" && g.op === "faces") {
-    push(["t"], "callout", f.t, leader(g.at, g.out), { words: ta("筋厚 ", "Rib ") })
-    return out
-  }
-
-  if (f.op === "revolve" && g.op === "revolve") {
-    if (f.angle !== undefined && n(f.angle) < 360 - 1e-9) push(["angle"], "angle", f.angle, leader(g.plane.origin, g.plane.normal))
-    return out
-  }
-
-  if ((f.op === "fillet" || f.op === "chamfer") && g.op === "edges") {
-    const raw = f.op === "fillet" ? f.r : f.d
-    push([f.op === "fillet" ? "r" : "d"], f.op === "fillet" ? "radius" : "chamfer", raw, leader(g.at, g.out), { count: g.count })
-    return out
-  }
-
-  if (f.op === "shell" && g.op === "shell") {
-    push(["t"], "linear", f.t, line(g.at, add(g.at, mul(g.inward, n(f.t))), mul(g.out, 0.6 * off)), { words: ta("壁厚 ", "Wall ") })
-    return out
-  }
-
-  if (f.op === "hole" && g.op === "hole") {
-    const { x, y } = g.plane
-    const c0 = g.centers[0]
-    const rim = add(c0, mul(unit(add(x, y)), g.r))
-    const count = g.centers.length
-    if (f.standard) {
-      const std = standardHole(f.standard)
-      push(["standard"], "callout", 0, leader(rim, add(x, y)), { value: std.d, source: { type: "literal" }, editable: false })
-      // Without the numbers in brackets (holes.ts, either language).
-      out[out.length - 1].text = `${count > 1 ? `${count}×` : ""}${std.label.replace(/（.*）| \(.*\)/, "")}`
-    } else if (f.d !== undefined) {
-      push(["d"], "diameter", f.d, leader(rim, add(x, y)), { count })
-      if (f.depth !== undefined) out[out.length - 1].text += ` ↧${n(f.depth)}`
-    }
-    planeOffset(f.on, g.plane, ["on", "offset"], push, line, n, off)
-    if (!pitched.has(f.id) && f.at[0]) {
-      const [u, v] = f.at[0]
-      const P = at(g.plane)
-      const p: V2 = [n(u), n(v)]
-      if (Math.abs(p[0]) > 1e-9) push(["at", 0, 0], "linear", u, line(P(0, p[1]), P(p[0], p[1]), mul(y, 0.4 * off * Math.sign(p[1] || 1))))
-      if (Math.abs(p[1]) > 1e-9) push(["at", 0, 1], "linear", v, line(P(p[0], 0), P(p[0], p[1]), mul(x, 0.4 * off * Math.sign(p[0] || 1))))
-    }
-    return out
-  }
-
-  if (f.op === "circular_pattern" && g.op === "pattern") {
-    const axis = AXIS[f.axis]
-    const seedHole = f.features.map((id) => ctx.tree.features.find((x) => x.id === id)).find((x) => x?.op === "hole")
-    const hg = seedHole ? ctx.geoms.get(seedHole.id) : undefined
-    const seed = hg?.op === "hole" ? hg.centers[0] : g.seed
-    if (seed) {
-      const foot = mul(axis, dot(seed, axis))
-      const r = Math.hypot(...sub(seed, foot))
-      if (r > 1e-9 && seedHole?.op === "hole" && hg?.op === "hole") {
-        // The pitch circle: whichever coordinate of the seed hole carries the radius.
-        const [u, v] = seedHole.at[0]
-        const [pu, pv] = [n(u), n(v)]
-        const k = Math.abs(pu) >= Math.abs(pv) ? 0 : 1
-        const raw = k === 0 ? u : v
-        const src = dimSource(raw, ctx.scope)
-        const value = 2 * r
-        const source: DimSource =
-          src.type === "factor" && Math.abs(Math.abs(2 * src.k) - 1) < 1e-9
-            ? { type: "param", name: src.name }
-            : src.type === "param"
-              ? { type: "factor", name: src.name, k: 2, expr: `2×${src.name}` }
-              : src
-        // Editable through its parameter only: the field holds a radius, the label a diameter.
-        push(["pcd"], "diameter", 0, { type: "circle", center: foot, normal: axis, r }, { value, source, editable: source.type === "param" || source.type === "factor" })
-        const last = out[out.length - 1]
-        const pcd = ta("节圆直径", "Pitch circle diameter")
-        last.label = source.type === "param" ? (ctx.tree.paramNotes?.[source.name] ?? pcd) : pcd
-      }
-      push(["count"], "count", f.count, leader(foot, axis), { words: "", count: 1 })
-      const cnt = out[out.length - 1]
-      cnt.text = `${n(f.count)}× ${ta("均布", "equally spaced")}${cnt.source.type === "param" ? `（${(cnt.source as { name: string }).name}）` : ""}`
-    }
-    return out
-  }
-
-  if (f.op === "linear_pattern" && g.op === "pattern" && g.seed) {
-    const step = mul(DIRS[f.dir], n(f.spacing))
-    const side = Math.abs(DIRS[f.dir][2]) > 0.9 ? ([1, 0, 0] as V3) : ([0, 0, 1] as V3)
-    push(["spacing"], "linear", f.spacing, line(g.seed, add(g.seed, step), mul(side, 0.6 * off)), { words: ta(`${n(f.count)}× 间距 `, `${n(f.count)}× spacing `) })
-    return out
-  }
-
-  if (f.op === "draft" && g.op === "faces") {
-    push(["angle"], "angle", f.angle, leader(g.at, g.out), { words: ta("拔模 ", "Draft ") })
-    return out
-  }
+  dims?.(f, g, { ...ctx, pitched, n, push, line, leader })
   return out
 }
 
-const at =
+/** A point of a plane's frame, by its sketch coordinates. */
+export const framePoint =
   (p: Frame) =>
   (u: number, v: number): V3 =>
     add(p.origin, add(mul(p.x, u), mul(p.y, v)))
 
 /** A datum plane moved along its normal: drawn from the datum to the sketch plane. */
-function planeOffset(
-  on: { offset?: number | string; face?: unknown } | undefined,
-  plane: Frame,
-  path: (string | number)[],
-  push: (path: (string | number)[], kind: DimKind, raw: number | string, geom: DimGeom, o?: { words?: string }) => void,
-  line: (a: V3, b: V3, offset: V3) => DimGeom,
-  n: (v: number | string) => number,
-  off: number,
-) {
+export function planeOffset(on: { offset?: number | string; face?: unknown } | undefined, plane: Frame, path: (string | number)[], d: DimDraw) {
   if (!on || on.offset === undefined || on.face) return
-  const d = n(on.offset)
-  if (Math.abs(d) < 1e-9) return
-  push(path, "linear", on.offset, line(sub(plane.origin, mul(plane.normal, d)), plane.origin, mul(plane.x, -off)), { words: ta("偏移 ", "Offset ") })
+  const v = d.n(on.offset)
+  if (Math.abs(v) < 1e-9) return
+  d.push(path, "linear", on.offset, d.line(sub(plane.origin, mul(plane.normal, v)), plane.origin, mul(plane.x, -d.off)), { words: ta("偏移 ", "Offset ") })
 }

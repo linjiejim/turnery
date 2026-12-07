@@ -31,10 +31,10 @@ Turnery 自己的代码用 MIT（[`LICENSE`](LICENSE)），课程文字和文档
 | IBM Plex Mono（经 `@fontsource/ibm-plex-mono` 打包） | 5.3.0 | SIL OFL 1.1 | 等宽字体 | <https://github.com/IBM/plex> |
 | IBM Plex Sans SC（Medium、SemiBold 的子集，改名 Turnery Sans SC：`app/src/styles/fonts/turnery-sans-sc-*.woff2`，取自 `@ibm/plex-sans-sc` 1.1.0） | 1.1.0 | SIL OFL 1.1；保留字体名「Plex」，所以子集改了名。许可全文在 `app/src/styles/fonts/OFL.txt` | 标题和按钮里的中文 | <https://github.com/IBM/plex> |
 | **planegcs**（`@salusoft89/planegcs`） | 1.3.0 | **LGPL-2.1**，见下 | 「几何约束与自由度」课的草图求解器 | <https://github.com/Salusoft89/planegcs> |
-| replicad | 1.2.0 | MIT | 工作台的建模 API（浏览器里的 Web Worker） | <https://github.com/sgenoud/replicad> |
+| replicad | 1.2.1 | MIT | 工作台的建模 API（浏览器里的 Web Worker） | <https://github.com/sgenoud/replicad> |
 | opentype.js（replicad 依赖） | 2.0.0 | MIT | 读取字体轮廓，做草图文字 | <https://github.com/opentypejs/opentype.js> |
 | 思源黑体 SC（Noto Sans SC Regular 的子集：`app/src/studio/fonts/text-*.ttf`，取自 `@expo-google-fonts/noto-sans-sc` 0.4.4） | 2.004 | SIL OFL 1.1，许可全文在 `app/src/studio/fonts/OFL.txt` | 工作台草图文字（刻字、凸字）的字形 | <https://github.com/notofonts/noto-cjk> |
-| **replicad-opencascadejs** | 1.1.0 | **LGPL-2.1-only**，见下 | 工作台的几何内核：OpenCascade 编译成的 WebAssembly | <https://github.com/sgenoud/replicad> |
+| **replicad-opencascadejs** | 1.2.1 | **LGPL-2.1-only**，见下 | 工作台的几何内核：OpenCascade 编译成的 WebAssembly | <https://github.com/sgenoud/replicad> |
 | AI SDK（`ai`） | 7.0 | Apache-2.0 | 工作台引擎里的工具定义（和桌面版共用） | <https://github.com/vercel/ai> |
 | Zod | 4.6.7 | MIT | 工作台特征树和工具参数的 schema | <https://github.com/colinhacks/zod> |
 | jim-learn（客户端核心；构建时给了 `VITE_ACCOUNT_BASE` 才打进包。它的 `jim-learn/testing` 和本地账号服务只在测试和开发时用） | 0.1.0 | MIT | 可选登录和学习进度同步（共用账号中心） | <https://github.com/linjiejim/jim-learn> |
@@ -64,7 +64,7 @@ Turnery 自己的代码用 MIT（[`LICENSE`](LICENSE)），课程文字和文档
 - **怎么分发**：
   - 只在工作台（`/studio`）里由 Web Worker 加载，胶水代码在工作台的 Worker 分块里，wasm 是单独的文件（`assets/replicad_single-*.wasm`，构建时另存一份 `.br` / `.gz` 压缩版）。
   - 换成自己编译的版本，替换这个 wasm 文件（需与胶水代码版本匹配），或改 `app/package.json` 里的版本后重新构建。
-- **源码**：npm 包 `replicad-opencascadejs` 1.1.0 由 <https://github.com/sgenoud/replicad>（`packages/replicad-opencascadejs`）构建；上游 OCCT 在 <https://github.com/Open-Cascade-SAS/OCCT>。我们没有修改它。
+- **源码**：npm 包 `replicad-opencascadejs` 1.2.1 由 <https://github.com/sgenoud/replicad>（`packages/replicad-opencascadejs`）用 <https://github.com/taucad/opencascade.js> 3.1.0 构建，OCCT 版本 8.0.1；上游 OCCT 在 <https://github.com/Open-Cascade-SAS/OCCT>。我们没有修改它。
 - **许可证全文**：安装依赖后在 `app/node_modules/replicad-opencascadejs/LICENSE`。
 
 ### 桌面版 Turnery（`desktop/`，随安装包分发）
@@ -78,7 +78,7 @@ Turnery 的窗口和网站共用上面「随网站发布」的前端组件（Rea
 | `@ai-sdk/openai-compatible`、`@ai-sdk/anthropic`、`@ai-sdk/deepseek`、`ai` | 3.0.87 / 4.0.99 / 3.0.80 / 7.0 | Apache-2.0 | 内置助手调用模型（`turnery ask`） | <https://github.com/vercel/ai> |
 | `@ai-sdk/react` | 4.0 | Apache-2.0 | 内置助手的对话面板 | <https://github.com/vercel/ai> |
 | react-markdown、remark-gfm | 10.1.0 / 4.0.1 | MIT | 内置助手回复里的 Markdown 渲染 | <https://github.com/remarkjs/react-markdown> |
-| replicad-opencascadejs | 1.1.0 | LGPL-2.1-only | 几何内核，见上一节 | 同上 |
+| replicad-opencascadejs | 1.2.1 | LGPL-2.1-only | 几何内核，见上一节 | 同上 |
 | `@agentclientprotocol/sdk` | 2.9.1 | Apache-2.0 | 对话窗口用 ACP 和本机的 coding agent 说话 | <https://github.com/agentclientprotocol/typescript-sdk> |
 | `@agentclientprotocol/codex-acp`（单文件产物，在 `dist/agents/codex-acp.mjs`，许可证在旁边的 `codex-acp.LICENSE`） | 2.10.0 | Apache-2.0 | 把用户自己装的 Codex CLI 接到对话窗口；不含 Codex 本身 | <https://github.com/agentclientprotocol/codex-acp> |
 
