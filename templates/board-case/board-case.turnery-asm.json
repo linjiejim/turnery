@@ -1,0 +1,239 @@
+{
+  "uses": "board-case.params.json",
+  "params": {
+    "lift": 0
+  },
+  "paramNotes": {
+    "lift": "上盖从合上的位置提起多高：0 是合上；改成 25 左右，看得见里面的铜柱和压板柱"
+  },
+  "features": [
+    {
+      "id": "base",
+      "name": "底壳",
+      "intent": "底壳是装配的基准：原点在板子左下角，壳底在 z = 0",
+      "op": "component",
+      "file": "parts/base.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "lid",
+      "name": "上盖",
+      "intent": "上盖的 z = 0 是它的下沿，对到底壳上沿 zs（板子上表面），四边平齐；lift 把它往上提",
+      "op": "component",
+      "file": "parts/lid.turnery.json",
+      "at": [
+        0,
+        0,
+        "zs+lift"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "合上：91 × 62 × 28.4",
+      "kind": "size",
+      "expect": [
+        91,
+        62,
+        28.4
+      ]
+    },
+    {
+      "id": "closed",
+      "said": "上盖落在底壳上沿上，中间没有缝",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "zs"
+          },
+          "near": [
+            "bl/2",
+            "bw+gap+t/2",
+            "zs"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "zs+lift"
+          },
+          "near": [
+            "bl/2",
+            "bw+gap+t/2",
+            "zs+lift"
+          ]
+        }
+      },
+      "max": 0
+    },
+    {
+      "id": "clamp",
+      "said": "铜柱顶和压板柱底之间正好夹住 1.4 厚的板子",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "t+post_h"
+          },
+          "near": [
+            "he",
+            "he",
+            "t+post_h"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "zs+lift"
+          },
+          "near": [
+            "he+post_d/2-0.5",
+            "he",
+            "zs+lift"
+          ]
+        }
+      },
+      "expect": 1.4
+    },
+    {
+      "id": "align_x",
+      "said": "上盖的螺母孔和底壳的螺丝孔对得上：左右孔距 58",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "(hd+0.2)/2",
+          "near": [
+            "he",
+            "he",
+            "t"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": 2,
+          "near": [
+            "he+hx",
+            "he",
+            "zs+lift+1"
+          ]
+        }
+      },
+      "expect": 58
+    },
+    {
+      "id": "align_y",
+      "said": "上盖的螺母孔和底壳的螺丝孔对得上：前后孔距 49",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "(hd+0.2)/2",
+          "near": [
+            "he",
+            "he",
+            "t"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": 2,
+          "near": [
+            "he",
+            "he+hy",
+            "zs+lift+1"
+          ]
+        }
+      },
+      "expect": 49
+    },
+    {
+      "id": "usbc_h",
+      "said": "USB-C 开孔高 8.5：板面下 2、板面上 6.5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "usb_x",
+            "-gap-t/2",
+            "zs-port_lo"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "near": [
+            "usb_x",
+            "-gap-t/2",
+            "zs+lift+port_hi"
+          ]
+        }
+      },
+      "expect": 8.5
+    },
+    {
+      "id": "io_h",
+      "said": "USB/网口大开口高 19：板面下 2、板面上 17",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "bl+gap+t/2",
+            "bw/2",
+            "zs-port_lo"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "near": [
+            "bl+gap+t/2",
+            "bw/2",
+            "zs+lift+io_hi"
+          ]
+        }
+      },
+      "expect": 19
+    },
+    {
+      "id": "apart",
+      "said": "上盖和底壳不互相穿过",
+      "kind": "interference",
+      "ref": "底壳"
+    },
+    {
+      "id": "seam",
+      "said": "上盖和底壳的接缝：平面对平面，靠四颗螺丝拉紧",
+      "kind": "seam",
+      "parts": [
+        "底壳",
+        "上盖"
+      ],
+      "min_clearance": 0.15
+    }
+  ]
+}

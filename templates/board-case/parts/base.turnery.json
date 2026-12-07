@@ -1,0 +1,835 @@
+{
+  "uses": "../board-case.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "sk_outer",
+      "name": "外形",
+      "intent": "俯视的圆角矩形：板子 bl × bw 四周各加间隙 gap 和壁厚 t。原点在板子左下角，所以中心在板子中心",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L",
+          "h": "W",
+          "center": [
+            "bl/2",
+            "bw/2"
+          ],
+          "r": "r"
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "壳体",
+      "intent": "拉到分型面 zs，也就是板子上表面的高度：板子整个落在底壳里，接口开孔被分型面一分为二，两半都是从边上切进去的缺口，打印不用架桥",
+      "op": "extrude",
+      "sketch": "sk_outer",
+      "distance": "zs"
+    },
+    {
+      "id": "sk_cavity",
+      "name": "内腔轮廓",
+      "intent": "画在壳底上面（z = t）：板子四周各留 gap，角半径 r − t，四周壁厚一样",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "t"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "bl+2*gap",
+          "h": "bw+2*gap",
+          "center": [
+            "bl/2",
+            "bw/2"
+          ],
+          "r": "r-t"
+        }
+      ]
+    },
+    {
+      "id": "cavity",
+      "name": "内腔",
+      "intent": "从壳底往上切穿上沿，留下厚 t 的壳底和四面壁",
+      "op": "extrude",
+      "sketch": "sk_cavity",
+      "distance": "zs-t",
+      "mode": "cut"
+    },
+    {
+      "id": "foot",
+      "name": "底边倒角",
+      "intent": "壳底贴平台打印，外缘倒角抵消第一层的象脚",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "d": "cb"
+    },
+    {
+      "id": "rim",
+      "name": "上沿倒角",
+      "intent": "上沿外缘和上盖下缘各倒一点，合上后是一道阴影线，两件差一点也看不出来",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "d": "cb"
+    },
+    {
+      "id": "sk_posts",
+      "name": "铜柱轮廓",
+      "intent": "四个圆对准板子的四个安装孔：左下角那个离两条边 he，另外三个按孔距 hx、hy 排开",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "t"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "post_d",
+          "center": [
+            "he",
+            "he"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "post_d",
+          "center": [
+            "he+hx",
+            "he"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "post_d",
+          "center": [
+            "he",
+            "he+hy"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "post_d",
+          "center": [
+            "he+hx",
+            "he+hy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "posts",
+      "name": "铜柱",
+      "intent": "从壳底往上长 post_h，柱顶托住板子底面；外径不超过安装孔周围的空地，碰不到板子上的元件",
+      "op": "extrude",
+      "sketch": "sk_posts",
+      "distance": "post_h"
+    },
+    {
+      "id": "screw_holes",
+      "name": "沉头螺丝孔",
+      "intent": "从壳底往上打穿铜柱：M2.5×12 沉头螺丝从下面穿过铜柱和板子，拧进上盖柱子里的热熔螺母，四颗螺丝同时固定板子和上盖。锥口 ⌀5 让螺丝头和壳底齐平，45° 的锥面正着打印不用支撑",
+      "op": "hole",
+      "on": {
+        "plane": "XY"
+      },
+      "at": [
+        [
+          "he",
+          "he"
+        ],
+        [
+          "he+hx",
+          "he"
+        ],
+        [
+          "he",
+          "he+hy"
+        ],
+        [
+          "he+hx",
+          "he+hy"
+        ]
+      ],
+      "d": "hd+0.2",
+      "csink": {
+        "d": 5
+      },
+      "reverse": true
+    },
+    {
+      "id": "sk_usbc",
+      "name": "USB-C 缺口轮廓",
+      "intent": "画在前面（−Y）的外壁上：中心离板子左边 usb_x，高度以分型面为中线，往下伸到板面下 port_lo",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "face": {
+          "normal": "-Y",
+          "extreme": "-Y"
+        }
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "usb_w",
+          "h": "2*port_lo",
+          "center": [
+            "usb_x",
+            "zs"
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "usbc",
+      "name": "USB-C 缺口",
+      "intent": "切穿前壁，切进间隙一半就停，碰不到铜柱；和上盖上的缺口合成 USB-C 供电口的开孔",
+      "op": "extrude",
+      "sketch": "sk_usbc",
+      "distance": "t+gap/2",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_hdmi",
+      "name": "HDMI 缺口轮廓",
+      "intent": "两个 micro HDMI 并排，中心离板子左边 hdmi_x1、hdmi_x2，高度和 USB-C 一样",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "face": {
+          "normal": "-Y",
+          "extreme": "-Y"
+        }
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "hdmi_w",
+          "h": "2*port_lo",
+          "center": [
+            "hdmi_x1",
+            "zs"
+          ],
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "w": "hdmi_w",
+          "h": "2*port_lo",
+          "center": [
+            "hdmi_x2",
+            "zs"
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "hdmi",
+      "name": "HDMI 缺口",
+      "intent": "切穿前壁，和上盖上的缺口合成两个 micro HDMI 的开孔",
+      "op": "extrude",
+      "sketch": "sk_hdmi",
+      "distance": "t+gap/2",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_audio",
+      "name": "音频口缺口轮廓",
+      "intent": "中心离板子左边 au_x，高度和 USB-C 一样",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "face": {
+          "normal": "-Y",
+          "extreme": "-Y"
+        }
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "au_w",
+          "h": "2*port_lo",
+          "center": [
+            "au_x",
+            "zs"
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "name": "音频口缺口",
+      "intent": "树莓派 4 的耳机口伸出板边，这里不开口板子就放不进去",
+      "op": "extrude",
+      "sketch": "sk_audio",
+      "distance": "t+gap/2",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_io",
+      "name": "USB/网口缺口轮廓",
+      "intent": "画在右端（+X）外壁上：宽 io_w，中心对着板子中线，往下伸到板面下 port_lo",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "normal": "+X",
+          "extreme": "+X"
+        }
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "io_w",
+          "h": "2*port_lo",
+          "center": [
+            "bw/2",
+            "zs"
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "io",
+      "name": "USB/网口缺口",
+      "intent": "切穿右端的壁：USB 和网口伸出板边约 3，正好伸进这块开口，插头胶壳也有地方",
+      "op": "extrude",
+      "sketch": "sk_io",
+      "distance": "t+gap/2",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_sd",
+      "name": "左端缺口轮廓",
+      "intent": "画在左端（−X）外壁上：宽 sd_w，中心离板子下边 sd_y，往下伸到板面下 sd_lo",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "normal": "-X",
+          "extreme": "-X"
+        }
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "sd_w",
+          "h": "2*sd_lo",
+          "center": [
+            "sd_y",
+            "zs"
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "sd",
+      "name": "左端缺口",
+      "intent": "切穿左端的壁：microSD 卡伸出板边，从这里插拔；树莓派 5 的电源键和 PCIe 排线座也在这一段",
+      "op": "extrude",
+      "sketch": "sk_sd",
+      "distance": "t+gap/2",
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "底壳 91 × 62 × 8.4：板子 85 × 56 四周各加间隙 1、壁厚 2",
+      "kind": "size",
+      "expect": [
+        91,
+        62,
+        8.4
+      ]
+    },
+    {
+      "id": "wall",
+      "said": "壁厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Y",
+        "extreme": "+Y"
+      },
+      "expect": 2
+    },
+    {
+      "id": "floor",
+      "said": "壳底厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z",
+        "extreme": "-Z"
+      },
+      "expect": 2
+    },
+    {
+      "id": "inside_l",
+      "said": "板长 85，两端各留间隙 1：内腔长 87",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-gap"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "bl+gap"
+          }
+        }
+      },
+      "expect": 87
+    },
+    {
+      "id": "inside_w",
+      "said": "板宽 56，两边各留间隙 1：内腔宽 58",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "-gap"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "bw+gap"
+          }
+        }
+      },
+      "expect": 58
+    },
+    {
+      "id": "corners",
+      "said": "外壳四个竖角圆角 R4",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "r"
+      },
+      "count": 4,
+      "d": 8
+    },
+    {
+      "id": "post_h",
+      "said": "铜柱高 5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "t"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "of": "posts",
+          "normal": "+Z",
+          "near": [
+            "he",
+            "he",
+            "t+post_h"
+          ]
+        }
+      },
+      "expect": 5
+    },
+    {
+      "id": "post_d",
+      "said": "4 根铜柱，外径 6",
+      "kind": "holes",
+      "faces": {
+        "of": "posts",
+        "kind": "cylinder"
+      },
+      "count": 4,
+      "d": 6
+    },
+    {
+      "id": "screws",
+      "said": "4 个 M2.5 沉头过孔：板子的孔 2.7 放大 0.2 是 2.9",
+      "kind": "holes",
+      "faces": {
+        "of": "screw_holes",
+        "kind": "cylinder"
+      },
+      "count": 4,
+      "d": 2.9
+    },
+    {
+      "id": "pitch_x",
+      "said": "安装孔距 58",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "screw_holes",
+          "kind": "cylinder",
+          "near": [
+            "he",
+            "he",
+            "t"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "screw_holes",
+          "kind": "cylinder",
+          "near": [
+            "he+hx",
+            "he",
+            "t"
+          ]
+        }
+      },
+      "expect": 58
+    },
+    {
+      "id": "pitch_y",
+      "said": "安装孔距 49",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "screw_holes",
+          "kind": "cylinder",
+          "near": [
+            "he",
+            "he",
+            "t"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "screw_holes",
+          "kind": "cylinder",
+          "near": [
+            "he",
+            "he+hy",
+            "t"
+          ]
+        }
+      },
+      "expect": 49
+    },
+    {
+      "id": "hole_edge_x",
+      "said": "孔中心离板边 3.5",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "screw_holes",
+          "kind": "cylinder",
+          "near": [
+            "he",
+            "he",
+            "t"
+          ]
+        }
+      },
+      "axis": "X",
+      "expect": 3.5
+    },
+    {
+      "id": "hole_edge_y",
+      "said": "孔中心离板边 3.5",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "screw_holes",
+          "kind": "cylinder",
+          "near": [
+            "he",
+            "he",
+            "t"
+          ]
+        }
+      },
+      "axis": "Y",
+      "expect": 3.5
+    },
+    {
+      "id": "usbc_x",
+      "said": "USB-C 中心离板子左边 11.2",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "usbc",
+          "normal": "+Z"
+        }
+      },
+      "axis": "X",
+      "expect": 11.2
+    },
+    {
+      "id": "usbc_w",
+      "said": "USB-C 开孔宽 12",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "usbc",
+          "normal": "+X"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "usbc",
+          "normal": "-X"
+        }
+      },
+      "expect": 12
+    },
+    {
+      "id": "port_lo",
+      "said": "长边开孔伸到板面下 2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "usbc",
+          "normal": "+Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            "usb_x-usb_w",
+            "-gap-t/2",
+            "zs"
+          ]
+        }
+      },
+      "expect": 2
+    },
+    {
+      "id": "hdmi1_x",
+      "said": "第一个 micro HDMI 中心离板子左边 25.8",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "hdmi",
+          "normal": "+Z",
+          "near": [
+            "hdmi_x1",
+            "-gap-t/2",
+            "zs-port_lo"
+          ]
+        }
+      },
+      "axis": "X",
+      "expect": 25.8
+    },
+    {
+      "id": "hdmi2_x",
+      "said": "第二个 micro HDMI 中心离板子左边 39.2",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "hdmi",
+          "normal": "+Z",
+          "near": [
+            "hdmi_x2",
+            "-gap-t/2",
+            "zs-port_lo"
+          ]
+        }
+      },
+      "axis": "X",
+      "expect": 39.2
+    },
+    {
+      "id": "hdmi_w",
+      "said": "micro HDMI 开孔宽 11",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "hdmi",
+          "normal": "+X",
+          "near": [
+            "hdmi_x1-hdmi_w/2",
+            "-gap-t/2",
+            "zs-1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "hdmi",
+          "normal": "-X",
+          "near": [
+            "hdmi_x1+hdmi_w/2",
+            "-gap-t/2",
+            "zs-1"
+          ]
+        }
+      },
+      "expect": 11
+    },
+    {
+      "id": "audio_x",
+      "said": "音频口开孔中心离板子左边 54",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "audio",
+          "normal": "+Z"
+        }
+      },
+      "axis": "X",
+      "expect": 54
+    },
+    {
+      "id": "audio_w",
+      "said": "音频口开孔宽 8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "audio",
+          "normal": "+X"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "audio",
+          "normal": "-X"
+        }
+      },
+      "expect": 8
+    },
+    {
+      "id": "io_w",
+      "said": "USB/网口大开口宽 55，比板宽少 1",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "io",
+          "normal": "+Y"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "io",
+          "normal": "-Y"
+        }
+      },
+      "expect": 55
+    },
+    {
+      "id": "sd_w",
+      "said": "左端开口宽 32",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "sd",
+          "normal": "+Y"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "sd",
+          "normal": "-Y"
+        }
+      },
+      "expect": 32
+    },
+    {
+      "id": "sd_y",
+      "said": "左端开口中心离板子下边 26",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "sd",
+          "normal": "+Z"
+        }
+      },
+      "axis": "Y",
+      "expect": 26
+    },
+    {
+      "id": "sd_lo",
+      "said": "左端开口伸到板面下 4.5，捏得住 microSD 卡",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "sd",
+          "normal": "+Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            "-gap-t/2",
+            "sd_y-sd_w",
+            "zs"
+          ]
+        }
+      },
+      "expect": 4.5
+    },
+    {
+      "id": "overhang",
+      "said": "正放打印（壳底贴平台），不用支撑：沉头锥口和底边倒角都是 45°",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "壳底贴平台，放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#3b3f45",
+    "finish": "matte"
+  }
+}
