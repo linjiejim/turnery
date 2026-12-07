@@ -1,0 +1,849 @@
+{
+  "uses": "skadis-kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "board",
+      "name": "洞洞板（参考）",
+      "intent": "只用来核对配合，不打印；最大的 76×56 cm SKÅDIS",
+      "op": "component",
+      "file": "parts/skadis-board.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "c_shL1",
+      "name": "挂扣-长层板左",
+      "intent": "主排 X=-320、Z=480 的槽，下定位销进 Z=440 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        -320,
+        0,
+        480
+      ]
+    },
+    {
+      "id": "c_shL2",
+      "name": "挂扣-长层板右",
+      "intent": "主排 X=-160、Z=480 的槽，下定位销进 Z=440 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        -160,
+        0,
+        480
+      ]
+    },
+    {
+      "id": "c_binL1",
+      "name": "挂扣-长收纳盒左",
+      "intent": "错位排 X=-300、Z=380 的槽，下定位销进 Z=340 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        -300,
+        0,
+        380
+      ]
+    },
+    {
+      "id": "c_binL2",
+      "name": "挂扣-长收纳盒右",
+      "intent": "错位排 X=-180、Z=380 的槽，下定位销进 Z=340 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        -180,
+        0,
+        380
+      ]
+    },
+    {
+      "id": "c_cb1",
+      "name": "挂扣-钳子架左",
+      "intent": "主排 X=-280、Z=240 的槽，下定位销进 Z=200 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        -280,
+        0,
+        240
+      ]
+    },
+    {
+      "id": "c_cb2",
+      "name": "挂扣-钳子架右",
+      "intent": "主排 X=-200、Z=240 的槽，下定位销进 Z=200 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        -200,
+        0,
+        240
+      ]
+    },
+    {
+      "id": "c_wr1",
+      "name": "挂扣-扳手架左",
+      "intent": "主排 X=-280、Z=80 的槽，下定位销进 Z=40 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        -280,
+        0,
+        80
+      ]
+    },
+    {
+      "id": "c_wr2",
+      "name": "挂扣-扳手架右",
+      "intent": "主排 X=-200、Z=80 的槽，下定位销进 Z=40 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        -200,
+        0,
+        80
+      ]
+    },
+    {
+      "id": "c_sh1",
+      "name": "挂扣-层板左",
+      "intent": "主排 X=-40、Z=480 的槽，下定位销进 Z=440 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        -40,
+        0,
+        480
+      ]
+    },
+    {
+      "id": "c_sh2",
+      "name": "挂扣-层板右",
+      "intent": "主排 X=40、Z=480 的槽，下定位销进 Z=440 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        40,
+        0,
+        480
+      ]
+    },
+    {
+      "id": "c_bin1",
+      "name": "挂扣-收纳盒左",
+      "intent": "错位排 X=-20、Z=380 的槽，下定位销进 Z=340 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        -20,
+        0,
+        380
+      ]
+    },
+    {
+      "id": "c_bin2",
+      "name": "挂扣-收纳盒右",
+      "intent": "错位排 X=20、Z=380 的槽，下定位销进 Z=340 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        20,
+        0,
+        380
+      ]
+    },
+    {
+      "id": "c_rk1",
+      "name": "挂扣-插排左",
+      "intent": "错位排 X=-20、Z=260 的槽，下定位销进 Z=220 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        -20,
+        0,
+        260
+      ]
+    },
+    {
+      "id": "c_rk2",
+      "name": "挂扣-插排右",
+      "intent": "错位排 X=20、Z=260 的槽，下定位销进 Z=220 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        20,
+        0,
+        260
+      ]
+    },
+    {
+      "id": "c_hm1",
+      "name": "挂扣-锤子架左",
+      "intent": "错位排 X=-20、Z=100 的槽，下定位销进 Z=60 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        -20,
+        0,
+        100
+      ]
+    },
+    {
+      "id": "c_hm2",
+      "name": "挂扣-锤子架右",
+      "intent": "错位排 X=20、Z=100 的槽，下定位销进 Z=60 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        20,
+        0,
+        100
+      ]
+    },
+    {
+      "id": "c_sp",
+      "name": "挂扣-耗材轴",
+      "intent": "主排 X=240、Z=480 的槽，下定位销进 Z=440 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        240,
+        0,
+        480
+      ]
+    },
+    {
+      "id": "c_cup",
+      "name": "挂扣-笔筒",
+      "intent": "主排 X=200、Z=320 的槽，下定位销进 Z=280 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        200,
+        0,
+        320
+      ]
+    },
+    {
+      "id": "c_hk",
+      "name": "挂扣-挂钩",
+      "intent": "主排 X=320、Z=320 的槽，下定位销进 Z=280 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        320,
+        0,
+        320
+      ]
+    },
+    {
+      "id": "c_hl",
+      "name": "挂扣-长挂钩",
+      "intent": "主排 X=240、Z=200 的槽，下定位销进 Z=160 的槽",
+      "op": "component",
+      "file": "parts/clip.turnery.json",
+      "at": [
+        240,
+        0,
+        200
+      ]
+    },
+    {
+      "id": "shelf_long",
+      "name": "长层板",
+      "intent": "两个挂扣同一行相距 160",
+      "op": "component",
+      "file": "parts/shelf-long.turnery.json",
+      "at": [
+        -240,
+        "-tp",
+        "480 + wz - shL_zc"
+      ]
+    },
+    {
+      "id": "bin_long",
+      "name": "长收纳盒",
+      "intent": "两个挂扣同一行相距 120，分 3 格",
+      "op": "component",
+      "file": "parts/bin-long.turnery.json",
+      "at": [
+        -240,
+        "-tp",
+        "380 + wz - binL_zc"
+      ]
+    },
+    {
+      "id": "comb",
+      "name": "钳子剪刀架",
+      "intent": "钳柄、剪刀从槽里垂下去",
+      "op": "component",
+      "file": "parts/comb.turnery.json",
+      "at": [
+        -240,
+        "-tp",
+        "240 + wz - cb_zc"
+      ]
+    },
+    {
+      "id": "comb_wrench",
+      "name": "扳手架",
+      "intent": "扳手杆从窄槽里垂下去，扳手头架在顶上",
+      "op": "component",
+      "file": "parts/comb-wrench.turnery.json",
+      "at": [
+        -240,
+        "-tp",
+        "80 + wz - wr_zc"
+      ]
+    },
+    {
+      "id": "shelf",
+      "name": "层板",
+      "intent": "背面贴挂扣竖板前面（Y=-tp），菱形窗落到挂扣托臂上",
+      "op": "component",
+      "file": "parts/shelf.turnery.json",
+      "at": [
+        0,
+        "-tp",
+        "480 + wz - sh_zc"
+      ]
+    },
+    {
+      "id": "bin",
+      "name": "收纳盒",
+      "intent": "挂在 Z=380 那排两个挂扣上",
+      "op": "component",
+      "file": "parts/bin.turnery.json",
+      "at": [
+        0,
+        "-tp",
+        "380 + wz - bin_zc"
+      ]
+    },
+    {
+      "id": "rack",
+      "name": "工具插排",
+      "intent": "挂在 Z=260 那排两个挂扣上",
+      "op": "component",
+      "file": "parts/rack.turnery.json",
+      "at": [
+        0,
+        "-tp",
+        "260 + wz - rk_zc"
+      ]
+    },
+    {
+      "id": "holster",
+      "name": "锤子胶枪架",
+      "intent": "挂在 Z=100 那排两个挂扣上",
+      "op": "component",
+      "file": "parts/holster.turnery.json",
+      "at": [
+        0,
+        "-tp",
+        "100 + wz - hm_zc"
+      ]
+    },
+    {
+      "id": "spool",
+      "name": "耗材挂轴",
+      "intent": "一个挂扣；盘子挂在轴上，往下垂到笔筒上方",
+      "op": "component",
+      "file": "parts/spool.turnery.json",
+      "at": [
+        240,
+        "-tp",
+        "480 + wz - sp_zc"
+      ]
+    },
+    {
+      "id": "cup",
+      "name": "笔筒",
+      "intent": "挂在 X=200、Z=320 的挂扣上",
+      "op": "component",
+      "file": "parts/cup.turnery.json",
+      "at": [
+        200,
+        "-tp",
+        "320 + wz - cup_zc"
+      ]
+    },
+    {
+      "id": "hook",
+      "name": "宽挂钩",
+      "intent": "挂在 X=320、Z=320 的挂扣上",
+      "op": "component",
+      "file": "parts/hook.turnery.json",
+      "at": [
+        320,
+        "-tp",
+        "320 + wz - hk_zc"
+      ]
+    },
+    {
+      "id": "hook_long",
+      "name": "长挂钩",
+      "intent": "挂在 X=240、Z=200 的挂扣上",
+      "op": "component",
+      "file": "parts/hook-long.turnery.json",
+      "at": [
+        240,
+        "-tp",
+        "200 + wz - hl_zc"
+      ]
+    },
+    {
+      "id": "spool_ref",
+      "name": "耗材盘（参考）",
+      "intent": "1 kg 盘的外形包络：轴孔（Ø52）上沿压在挂轴顶面两条倒角边上，后侧离后挡 2（让开挡块根部的圆角）；不打印",
+      "op": "component",
+      "file": "parts/spool-ref.turnery.json",
+      "at": [
+        240,
+        "-tp-(wb+9+6)-2",
+        "480 + wz - sp_zc + sp_At - sqrt(26*26 - (sp_W/2-2.5)*(sp_W/2-2.5)) + 0.05"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat_bin1",
+      "said": "其他挂上的可以各式各样：收纳盒挂在左挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "收纳盒"
+      },
+      "b": {
+        "part": "挂扣-收纳盒左"
+      },
+      "max": 0
+    },
+    {
+      "id": "seat_bin2",
+      "said": "收纳盒挂在右挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "收纳盒"
+      },
+      "b": {
+        "part": "挂扣-收纳盒右"
+      },
+      "max": 0
+    },
+    {
+      "id": "seat_sh1",
+      "said": "层板挂在左挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "层板"
+      },
+      "b": {
+        "part": "挂扣-层板左"
+      },
+      "max": 0
+    },
+    {
+      "id": "seat_sh2",
+      "said": "层板挂在右挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "层板"
+      },
+      "b": {
+        "part": "挂扣-层板右"
+      },
+      "max": 0
+    },
+    {
+      "id": "seat_rk1",
+      "said": "插排挂在左挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "工具插排"
+      },
+      "b": {
+        "part": "挂扣-插排左"
+      },
+      "max": 0
+    },
+    {
+      "id": "seat_rk2",
+      "said": "插排挂在右挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "工具插排"
+      },
+      "b": {
+        "part": "挂扣-插排右"
+      },
+      "max": 0
+    },
+    {
+      "id": "seat_hk",
+      "said": "宽挂钩挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "宽挂钩"
+      },
+      "b": {
+        "part": "挂扣-挂钩"
+      },
+      "max": 0
+    },
+    {
+      "id": "seat_cup",
+      "said": "笔筒挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "笔筒"
+      },
+      "b": {
+        "part": "挂扣-笔筒"
+      },
+      "max": 0
+    },
+    {
+      "id": "clip_board_a",
+      "said": "匹配宜家洞洞板：挂扣竖板贴在板面上（主排）",
+      "kind": "gap",
+      "a": {
+        "part": "挂扣-层板左"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "max": 0
+    },
+    {
+      "id": "clip_board_b",
+      "said": "匹配宜家洞洞板：挂扣竖板贴在板面上（错位排）",
+      "kind": "gap",
+      "a": {
+        "part": "挂扣-收纳盒左"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "max": 0
+    },
+    {
+      "id": "off_board_sh",
+      "said": "挂件只挂在挂扣上，不碰板",
+      "kind": "gap",
+      "a": {
+        "part": "层板"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "min": 3
+    },
+    {
+      "id": "off_board_bin",
+      "said": "挂件只挂在挂扣上，不碰板",
+      "kind": "gap",
+      "a": {
+        "part": "收纳盒"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "min": 3
+    },
+    {
+      "id": "off_board_rk",
+      "said": "挂件只挂在挂扣上，不碰板",
+      "kind": "gap",
+      "a": {
+        "part": "工具插排"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "min": 3
+    },
+    {
+      "id": "off_board_hk",
+      "said": "挂件只挂在挂扣上，不碰板",
+      "kind": "gap",
+      "a": {
+        "part": "宽挂钩"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "min": 3
+    },
+    {
+      "id": "off_board_cup",
+      "said": "挂件只挂在挂扣上，不碰板",
+      "kind": "gap",
+      "a": {
+        "part": "笔筒"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "min": 3
+    },
+    {
+      "id": "no_clash_board",
+      "said": "能够匹配宜家洞洞板：所有挂扣穿槽不干涉，只贴板面",
+      "kind": "interference",
+      "ref": "洞洞板（参考）"
+    },
+    {
+      "id": "seat_shL1",
+      "said": "长层板挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "长层板"
+      },
+      "b": {
+        "part": "挂扣-长层板左"
+      },
+      "max": 0
+    },
+    {
+      "id": "seat_shL2",
+      "said": "长层板挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "长层板"
+      },
+      "b": {
+        "part": "挂扣-长层板右"
+      },
+      "max": 0
+    },
+    {
+      "id": "off_board_shL",
+      "said": "挂件只挂在挂扣上，不碰板",
+      "kind": "gap",
+      "a": {
+        "part": "长层板"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "min": 3
+    },
+    {
+      "id": "seat_binL1",
+      "said": "长收纳盒挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "长收纳盒"
+      },
+      "b": {
+        "part": "挂扣-长收纳盒左"
+      },
+      "max": 0
+    },
+    {
+      "id": "seat_binL2",
+      "said": "长收纳盒挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "长收纳盒"
+      },
+      "b": {
+        "part": "挂扣-长收纳盒右"
+      },
+      "max": 0
+    },
+    {
+      "id": "off_board_binL",
+      "said": "挂件只挂在挂扣上，不碰板",
+      "kind": "gap",
+      "a": {
+        "part": "长收纳盒"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "min": 3
+    },
+    {
+      "id": "seat_cb1",
+      "said": "钳子剪刀架挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "钳子剪刀架"
+      },
+      "b": {
+        "part": "挂扣-钳子架左"
+      },
+      "max": 0
+    },
+    {
+      "id": "seat_cb2",
+      "said": "钳子剪刀架挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "钳子剪刀架"
+      },
+      "b": {
+        "part": "挂扣-钳子架右"
+      },
+      "max": 0
+    },
+    {
+      "id": "off_board_cb",
+      "said": "挂件只挂在挂扣上，不碰板",
+      "kind": "gap",
+      "a": {
+        "part": "钳子剪刀架"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "min": 3
+    },
+    {
+      "id": "seat_wr1",
+      "said": "扳手架挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "扳手架"
+      },
+      "b": {
+        "part": "挂扣-扳手架左"
+      },
+      "max": 0
+    },
+    {
+      "id": "seat_wr2",
+      "said": "扳手架挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "扳手架"
+      },
+      "b": {
+        "part": "挂扣-扳手架右"
+      },
+      "max": 0
+    },
+    {
+      "id": "off_board_wr",
+      "said": "挂件只挂在挂扣上，不碰板",
+      "kind": "gap",
+      "a": {
+        "part": "扳手架"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "min": 3
+    },
+    {
+      "id": "seat_hm1",
+      "said": "锤子胶枪架挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "锤子胶枪架"
+      },
+      "b": {
+        "part": "挂扣-锤子架左"
+      },
+      "max": 0
+    },
+    {
+      "id": "seat_hm2",
+      "said": "锤子胶枪架挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "锤子胶枪架"
+      },
+      "b": {
+        "part": "挂扣-锤子架右"
+      },
+      "max": 0
+    },
+    {
+      "id": "off_board_hm",
+      "said": "挂件只挂在挂扣上，不碰板",
+      "kind": "gap",
+      "a": {
+        "part": "锤子胶枪架"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "min": 3
+    },
+    {
+      "id": "seat_sp1",
+      "said": "耗材挂轴挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "耗材挂轴"
+      },
+      "b": {
+        "part": "挂扣-耗材轴"
+      },
+      "max": 0
+    },
+    {
+      "id": "off_board_sp",
+      "said": "挂件只挂在挂扣上，不碰板",
+      "kind": "gap",
+      "a": {
+        "part": "耗材挂轴"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "min": 3
+    },
+    {
+      "id": "seat_hl1",
+      "said": "长挂钩挂在挂扣上",
+      "kind": "gap",
+      "a": {
+        "part": "长挂钩"
+      },
+      "b": {
+        "part": "挂扣-长挂钩"
+      },
+      "max": 0
+    },
+    {
+      "id": "off_board_hl",
+      "said": "挂件只挂在挂扣上，不碰板",
+      "kind": "gap",
+      "a": {
+        "part": "长挂钩"
+      },
+      "b": {
+        "part": "洞洞板（参考）"
+      },
+      "min": 3
+    },
+    {
+      "id": "spool_clear",
+      "said": "耗材盘挂上去不碰别的东西",
+      "kind": "interference",
+      "ref": "耗材盘（参考）"
+    },
+    {
+      "id": "spool_seat",
+      "said": "可以让我挂 3D 打印耗材的轴：盘子挂在轴上（轴孔压在两条棱上是线接触，允许 0.1）",
+      "tol": 0.1,
+      "kind": "gap",
+      "a": {
+        "part": "耗材盘（参考）"
+      },
+      "b": {
+        "part": "耗材挂轴"
+      },
+      "max": 0
+    }
+  ]
+}

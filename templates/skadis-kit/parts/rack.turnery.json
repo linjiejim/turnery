@@ -1,0 +1,310 @@
+{
+  "uses": "../skadis-kit.params.json",
+  "params": {
+    "Hb": "rk_zc + wh",
+    "d1": 9,
+    "n1": 6,
+    "s1": 12,
+    "y1": "-(rk_D - 11)",
+    "d2": 5,
+    "n2": 7,
+    "s2": 9,
+    "y2": -13,
+    "ft": 12
+  },
+  "paramNotes": {
+    "Hb": "背板总高",
+    "d1": "前排大孔径（螺丝刀杆）",
+    "n1": "前排孔数",
+    "s1": "前排孔距，沿 X",
+    "y1": "前排孔中心 Y：离前沿 11，把手不碰后面的钩齿",
+    "d2": "后排小孔径（六角扳手、批头）",
+    "n2": "后排孔数",
+    "s2": "后排孔距",
+    "y2": "后排孔中心 Y：在钩齿前面",
+    "ft": "斜托落地的平脚深，沿 Y：正放打印时站得稳"
+  },
+  "features": [
+    {
+      "id": "block_sk",
+      "name": "插排侧面轮廓",
+      "intent": "顶面平，底下斜托落到一段 ft 深的平脚上：斜面比 45° 陡，正放打印不用支撑，平脚让它在平台上站稳",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "rk_Zt"
+            ],
+            [
+              "-rk_D",
+              "rk_Zt"
+            ],
+            [
+              "-rk_D",
+              "rk_Zt-rk_T"
+            ],
+            [
+              "-ft",
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "block",
+      "name": "插排拉伸",
+      "intent": "整宽",
+      "op": "extrude",
+      "sketch": "block_sk",
+      "distance": "rk_W",
+      "direction": "both"
+    },
+    {
+      "id": "back_sk",
+      "name": "背板轮廓",
+      "intent": "背板伸到插排顶面以上开挂窗",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "rk_W",
+          "h": "Hb",
+          "center": [
+            0,
+            "Hb/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "name": "背板拉伸",
+      "intent": "厚 wb",
+      "op": "extrude",
+      "sketch": "back_sk",
+      "distance": "wb"
+    },
+    {
+      "id": "win_sk",
+      "name": "菱形挂窗",
+      "intent": "两个挂扣，相距 P",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-P/2",
+              "rk_zc+wa"
+            ],
+            [
+              "-P/2+wa",
+              "rk_zc"
+            ],
+            [
+              "-P/2",
+              "rk_zc-wa"
+            ],
+            [
+              "-P/2-wa",
+              "rk_zc"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "P/2",
+              "rk_zc+wa"
+            ],
+            [
+              "P/2+wa",
+              "rk_zc"
+            ],
+            [
+              "P/2",
+              "rk_zc-wa"
+            ],
+            [
+              "P/2-wa",
+              "rk_zc"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "name": "挂窗切穿背板",
+      "intent": "只切背板",
+      "op": "extrude",
+      "sketch": "win_sk",
+      "distance": "wb",
+      "mode": "cut"
+    },
+    {
+      "id": "h1_sk",
+      "name": "前排大孔",
+      "intent": "插螺丝刀：杆穿过去，把手架在顶面",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "rk_Zt"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "d1",
+          "center": [
+            "-(n1-1)*s1/2",
+            "y1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "h1",
+      "name": "前排孔切穿",
+      "intent": "从顶面往下切穿斜托",
+      "op": "extrude",
+      "sketch": "h1_sk",
+      "mode": "cut",
+      "direction": "reverse",
+      "through": true
+    },
+    {
+      "id": "h1_pat",
+      "name": "前排孔阵列",
+      "intent": "个数、孔距都能拖参数改",
+      "op": "linear_pattern",
+      "features": [
+        "h1"
+      ],
+      "dir": "+X",
+      "count": "n1",
+      "spacing": "s1"
+    },
+    {
+      "id": "h2_sk",
+      "name": "后排小孔",
+      "intent": "插六角扳手、批头",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "rk_Zt"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "d2",
+          "center": [
+            "-(n2-1)*s2/2",
+            "y2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "h2",
+      "name": "后排孔切穿",
+      "intent": "切穿",
+      "op": "extrude",
+      "sketch": "h2_sk",
+      "mode": "cut",
+      "direction": "reverse",
+      "through": true
+    },
+    {
+      "id": "h2_pat",
+      "name": "后排孔阵列",
+      "intent": "个数、孔距可调",
+      "op": "linear_pattern",
+      "features": [
+        "h2"
+      ],
+      "dir": "+X",
+      "count": "n2",
+      "spacing": "s2"
+    },
+    {
+      "id": "back_fl",
+      "name": "背板顶角圆角",
+      "intent": "磨圆顶角",
+      "op": "fillet",
+      "edges": {
+        "parallel": "Y",
+        "extreme": "+Z",
+        "expect": 2
+      },
+      "r": "6"
+    },
+    {
+      "id": "front_fl",
+      "name": "前沿圆角",
+      "intent": "插排前上棱磨圆，手不刮；圆角面朝上，打印没问题",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "near": [
+          0,
+          -36,
+          48
+        ],
+        "expect": 1
+      },
+      "r": "2"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外形 76 × 36 × 69.6",
+      "kind": "size",
+      "expect": [
+        76,
+        36,
+        69.6
+      ]
+    },
+    {
+      "id": "print_overhang",
+      "said": "打印面要足够强所以要考虑角度：正放打印不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "print_wall",
+      "said": "能打印（0.4 喷嘴）",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "print_bed",
+      "said": "正放打印，底面贴平台要站得稳",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 800
+    }
+  ],
+  "appearance": {
+    "color": "#3d405b"
+  }
+}

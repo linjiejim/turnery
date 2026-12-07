@@ -1,0 +1,256 @@
+{
+  "uses": "../skadis-kit.params.json",
+  "params": {
+    "Hb": "shL_zc + wh",
+    "ts": 3.5,
+    "hl": 8,
+    "tl": 3,
+    "bk": 5
+  },
+  "paramNotes": {
+    "Hb": "背板总高",
+    "ts": "板面厚",
+    "hl": "前挡边高出板面多少",
+    "tl": "前挡边厚",
+    "bk": "斜撑厚（竖直方向量）"
+  },
+  "features": [
+    {
+      "id": "prof_sk",
+      "name": "层板侧面轮廓",
+      "intent": "背板 + 板面 + 前挡边 + 斜撑画在一个侧面里，整件侧躺打印：板面受弯、斜撑受压都顺着打印线，最结实",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "wb",
+          "h": "Hb",
+          "center": [
+            "-wb/2",
+            "Hb/2"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "shL_D-wb+0.5",
+          "h": "ts",
+          "center": [
+            "-(shL_D+wb-0.5)/2",
+            "shL_Zs-ts/2"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "tl",
+          "h": "hl+1",
+          "center": [
+            "-shL_D+tl/2",
+            "shL_Zs+(hl-1)/2"
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-wb",
+              0
+            ],
+            [
+              "-wb-(shL_Zs-ts)-0.5",
+              "shL_Zs-ts+0.5"
+            ],
+            [
+              "-wb-(shL_Zs-ts-bk)-0.5",
+              "shL_Zs-ts+0.5"
+            ],
+            [
+              "-wb+0.5",
+              "bk"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "prof",
+      "name": "层板拉伸",
+      "intent": "沿 X 拉整宽",
+      "op": "extrude",
+      "sketch": "prof_sk",
+      "distance": "shL_W",
+      "direction": "both"
+    },
+    {
+      "id": "fl_under",
+      "name": "板面下方圆角",
+      "intent": "斜撑、背板和板面下表面交接处倒圆，分散应力",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "at": {
+          "axis": "Z",
+          "value": "shL_Zs-ts"
+        },
+        "expect": 4
+      },
+      "r": "2"
+    },
+    {
+      "id": "fl_top",
+      "name": "板面上方圆角",
+      "intent": "板面和背板、挡边的内角倒圆，好擦灰也更结实",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "at": {
+          "axis": "Z",
+          "value": "shL_Zs"
+        },
+        "expect": 2
+      },
+      "r": "2"
+    },
+    {
+      "id": "fl_brace",
+      "name": "斜撑根部圆角",
+      "intent": "斜撑和背板下端的内角倒圆",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "near": [
+          0,
+          -3,
+          5.5
+        ],
+        "expect": 1
+      },
+      "r": "3"
+    },
+    {
+      "id": "fl_lip",
+      "name": "挡边顶圆角",
+      "intent": "挡边顶上磨圆",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "at": {
+          "axis": "Z",
+          "value": "shL_Zs+hl"
+        },
+        "expect": 2
+      },
+      "r": "1.2"
+    },
+    {
+      "id": "win_sk",
+      "name": "菱形挂窗",
+      "intent": "两个挂扣在同一行，相距 shL_ws（160），长层板两端都有支点",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-shL_ws/2",
+              "shL_zc+wa"
+            ],
+            [
+              "-shL_ws/2+wa",
+              "shL_zc"
+            ],
+            [
+              "-shL_ws/2",
+              "shL_zc-wa"
+            ],
+            [
+              "-shL_ws/2-wa",
+              "shL_zc"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "shL_ws/2",
+              "shL_zc+wa"
+            ],
+            [
+              "shL_ws/2+wa",
+              "shL_zc"
+            ],
+            [
+              "shL_ws/2",
+              "shL_zc-wa"
+            ],
+            [
+              "shL_ws/2-wa",
+              "shL_zc"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "name": "挂窗切穿背板",
+      "intent": "只切背板；菱形的尖朝 ±X，侧躺打印时窗顶也是 45°，不用搭桥",
+      "op": "extrude",
+      "sketch": "win_sk",
+      "distance": "wb",
+      "mode": "cut"
+    },
+    {
+      "id": "back_ch",
+      "name": "背板顶角倒角",
+      "intent": "侧躺打印时贴平台那一侧的圆角会悬空，改成 45° 倒角正好不用支撑",
+      "op": "chamfer",
+      "edges": {
+        "parallel": "Y",
+        "extreme": "+Z",
+        "expect": 2
+      },
+      "d": "6"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外形 196 × 75 × 66.6",
+      "kind": "size",
+      "expect": [
+        196,
+        75,
+        66.6
+      ]
+    },
+    {
+      "id": "print_overhang",
+      "said": "打印面要足够强所以要考虑角度：侧躺打印（轮廓贴平台）不加支撑",
+      "kind": "overhang",
+      "up": "+X"
+    },
+    {
+      "id": "print_wall",
+      "said": "能打印（0.4 喷嘴）",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "print_bed",
+      "said": "侧躺打印，整个侧面贴平台",
+      "kind": "bed",
+      "up": "+X",
+      "min": 500
+    }
+  ],
+  "appearance": {
+    "color": "#d9b26f"
+  }
+}

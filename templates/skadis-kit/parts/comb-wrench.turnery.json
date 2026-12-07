@@ -1,0 +1,259 @@
+{
+  "uses": "../skadis-kit.params.json",
+  "params": {
+    "Hb": "wr_zc + wh",
+    "ft": 10,
+    "web": 6
+  },
+  "paramNotes": {
+    "Hb": "背板总高",
+    "ft": "斜托落地的平脚深，沿 Y：正放打印站得稳",
+    "web": "槽底到背板之间留的实心连接深度，把各个齿连成一体"
+  },
+  "features": [
+    {
+      "id": "block_sk",
+      "name": "架体侧面轮廓",
+      "intent": "顶面平，底下比 45° 陡的斜托落在平脚上：正放打印不用支撑，齿根最深、受弯最大的地方最厚",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "wr_Zt"
+            ],
+            [
+              "-wr_D",
+              "wr_Zt"
+            ],
+            [
+              "-wr_D",
+              "wr_Zt-wr_T"
+            ],
+            [
+              "-ft",
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "block",
+      "name": "架体拉伸",
+      "intent": "整宽",
+      "op": "extrude",
+      "sketch": "block_sk",
+      "distance": "wr_W",
+      "direction": "both"
+    },
+    {
+      "id": "back_sk",
+      "name": "背板轮廓",
+      "intent": "背板伸到架体顶面以上开挂窗",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "wr_W",
+          "h": "Hb",
+          "center": [
+            0,
+            "Hb/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "name": "背板拉伸",
+      "intent": "厚 wb",
+      "op": "extrude",
+      "sketch": "back_sk",
+      "distance": "wb"
+    },
+    {
+      "id": "win_sk",
+      "name": "菱形挂窗",
+      "intent": "两个挂扣在同一行，相距 wr_ws",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-wr_ws/2",
+              "wr_zc+wa"
+            ],
+            [
+              "-wr_ws/2+wa",
+              "wr_zc"
+            ],
+            [
+              "-wr_ws/2",
+              "wr_zc-wa"
+            ],
+            [
+              "-wr_ws/2-wa",
+              "wr_zc"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "wr_ws/2",
+              "wr_zc+wa"
+            ],
+            [
+              "wr_ws/2+wa",
+              "wr_zc"
+            ],
+            [
+              "wr_ws/2",
+              "wr_zc-wa"
+            ],
+            [
+              "wr_ws/2-wa",
+              "wr_zc"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "name": "挂窗切穿背板",
+      "intent": "只切背板",
+      "op": "extrude",
+      "sketch": "win_sk",
+      "distance": "wb",
+      "mode": "cut"
+    },
+    {
+      "id": "slot_sk",
+      "name": "工具槽",
+      "intent": "前面开口、后端半圆的长槽：工具的杆或钳柄从前面推进槽里往下垂，头部架在两边齿上",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "wr_Zt"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "wr_D + 15 - wb - web",
+          "width": "wr_s",
+          "center": [
+            "-(wr_n-1)*wr_p/2",
+            "-(wr_D + 15 + wb + web)/2"
+          ],
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "slot",
+      "name": "工具槽切穿",
+      "intent": "从顶面往下切穿整个斜托，齿和齿之间上下贯通，钳柄能一直垂下去",
+      "op": "extrude",
+      "sketch": "slot_sk",
+      "mode": "cut",
+      "direction": "reverse",
+      "through": true
+    },
+    {
+      "id": "slot_pat",
+      "name": "工具槽阵列",
+      "intent": "槽数、槽距都能拖参数改",
+      "op": "linear_pattern",
+      "features": [
+        "slot"
+      ],
+      "dir": "+X",
+      "count": "wr_n",
+      "spacing": "wr_p"
+    },
+    {
+      "id": "slot_ch",
+      "name": "槽口倒角",
+      "intent": "顶面槽边倒一点角，工具放进去顺手，也不刮手",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "wr_Zt"
+          }
+        },
+        "not": {
+          "parallel": "X"
+        }
+      },
+      "d": "1"
+    },
+    {
+      "id": "back_fl",
+      "name": "背板顶角圆角",
+      "intent": "磨圆顶角",
+      "op": "fillet",
+      "edges": {
+        "parallel": "Y",
+        "extreme": "+Z",
+        "expect": 2
+      },
+      "r": "6"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外形 116 × 32 × 53.6",
+      "kind": "size",
+      "expect": [
+        116,
+        32,
+        53.6
+      ]
+    },
+    {
+      "id": "print_overhang",
+      "said": "打印面要足够强所以要考虑角度：正放打印不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "print_wall",
+      "said": "能打印（0.4 喷嘴）",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "print_bed",
+      "said": "正放打印，底面贴平台要站得稳",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 700
+    }
+  ],
+  "appearance": {
+    "color": "#3d405b"
+  }
+}
