@@ -129,7 +129,8 @@ export type ProjectFile = {
 export type ProjectSummary = { root: string; name: string; files: ProjectFile[]; truncated: boolean }
 
 /** `cancellable`: opening a part (not applying an edit), on a host that can stop it: the window offers to cancel. */
-export type LoadState = { path: string; name: string; startedAt: number; progress?: BuildProgress | null; cancellable?: boolean }
+/** `rebuild`: an edit being built into a part that is already shown, not the part being opened. */
+export type LoadState = { path: string; name: string; startedAt: number; progress?: BuildProgress | null; cancellable?: boolean; rebuild?: boolean }
 export type Snapshot = { parts: PartSummary[]; active: string | null; kernel: KernelPhase; agent: AgentActivity; project: ProjectSummary | null; loading?: LoadState | null }
 
 /** The agent asks the person to click a face or an edge. */

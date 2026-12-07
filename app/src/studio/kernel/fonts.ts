@@ -92,7 +92,7 @@ type Piece = Blueprint | CompoundBlueprint
  * keep overlapping strokes, which a plain "inside another contour = hole" pass
  * (what replicad's text does) turns into inverted solids. Here a hole only
  * cuts the outline that wholly contains it; overlapping strokes are fused in
- * 3D after extruding (`mergeOverlaps` in build.ts).
+ * 3D after extruding (`mergeOverlaps` in tool-body.ts).
  */
 function outline(font: Font, line: string, size: number): Piece[] {
   const contours = contoursOf(font.getPath(line, 0, 0, size).commands)

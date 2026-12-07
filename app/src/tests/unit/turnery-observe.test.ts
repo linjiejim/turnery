@@ -8,7 +8,7 @@ import { Engine, type Screen } from "@/desktop/core/engine"
 import type { CallContext, LookRequest } from "@/desktop/core/protocol"
 import { initNodeKernel } from "@/studio/kernel/node"
 import { autoFocus, mmPerPixel } from "@/studio/look-plan"
-import { DESKTOP_TOOLS, STUDIO_TOOLS } from "@/studio/tools"
+import { agentTools } from "@/studio/tools"
 import { memFiles } from "./mem-files"
 
 const AGENT: CallContext = { actor: "agent", session: "s1", cwd: "/work" }
@@ -238,12 +238,10 @@ describe("turnery checks: position and gap", () => {
     expect(res.text).toMatch(/✓[^\n]*盖压在底上/)
   })
 
-  it("keeps the new kinds out of the site assistant's check tool", () => {
-    const web = JSON.stringify(z.toJSONSchema(STUDIO_TOOLS.check.inputSchema as z.ZodType, { io: "input", unrepresentable: "any" }))
-    const desk = JSON.stringify(z.toJSONSchema(DESKTOP_TOOLS.check.inputSchema as z.ZodType, { io: "input", unrepresentable: "any" }))
-    expect(web).not.toMatch(/"position"|"gap"/)
-    expect(desk).toMatch(/"position"/)
-    expect(desk).toMatch(/"gap"/)
+  it("gives the new kinds to the check tool", () => {
+    const check = JSON.stringify(z.toJSONSchema(agentTools().check.inputSchema as z.ZodType, { io: "input", unrepresentable: "any" }))
+    expect(check).toMatch(/"position"/)
+    expect(check).toMatch(/"gap"/)
   })
 })
 
