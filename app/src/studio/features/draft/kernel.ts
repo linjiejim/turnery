@@ -1,8 +1,9 @@
-import { makePlane, Plane } from "replicad"
+import { makePlane, Plane, type Shape3D } from "replicad"
 import type { FeatureOf } from "../../dsl"
 import { ta } from "../../../lib/agent-lang"
 import type { StepGeom } from "../../kernel/dims"
 import { InputError } from "../../kernel/errors"
+import { draftFaces } from "../../kernel/draft"
 import { planeFace } from "../../kernel/features2"
 import { PLANES } from "../../kernel/plane"
 import { disposeInfos, faceInfos, selectFaces } from "../../kernel/select"
@@ -32,7 +33,12 @@ export const draft: OpKernel<FeatureOf<"draft">> = {
         origin[PLANES[f.neutral.plane].axis] = f.neutral.offset !== undefined ? n(f.neutral.offset) : 0
         neutral = makePlane(f.neutral.plane, origin)
       }
-      const next = body.draft(angle, (ff) => ff.inList(list), neutral)
+      let next: Shape3D
+      try {
+        next = draftFaces(body, list, angle, neutral)
+      } finally {
+        neutral.delete()
+      }
       const geom: StepGeom = { op: "faces", at: sel[0].center, out: sel[0].normal ?? [0, 0, 1] }
       return { body: next, selected: sel.length, geom, summary: ta(
           `${fmt(angle)}° · ${sel.length} 个面 · 中性面 ${f.neutral.face ? "选中的面" : PLANES[f.neutral.plane].label}`,
@@ -52,8 +58,8 @@ export const draft: OpKernel<FeatureOf<"draft">> = {
   failed: (raw) => ({
     message: ta(`拔模失败（${raw}）`, `Draft failed (${raw})`),
     hint: ta(
-      "选中的面要与中性面相交；拔模角太大或面上已有圆角时也会失败，先拔模再倒圆角。",
-      "The selected faces must intersect the neutral plane. Draft also fails when the angle is too big or the faces already have fillets: draft first, then fillet.",
+      "只有平面、圆柱面、圆锥面能拔模，选中的面要与中性面相交；拔模角太大或面上已有圆角时也会失败，先拔模再倒圆角。",
+      "Only planar, cylindrical and conical faces can be drafted, and they must intersect the neutral plane. Draft also fails when the angle is too big or the faces already have fillets: draft first, then fillet.",
     ),
   }),
 }
