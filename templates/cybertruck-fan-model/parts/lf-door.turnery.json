@@ -1,0 +1,413 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "skin_s0",
+      "name": "门皮与下折线截面",
+      "intent": "下折线将门槛上方的窄面与宽门皮分开。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -1.3
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.85,
+              14.4
+            ],
+            [
+              -0.72,
+              14.4
+            ],
+            [
+              -1.75,
+              21.15
+            ],
+            [
+              -2.05,
+              36.4
+            ],
+            [
+              -1.98,
+              37.85
+            ],
+            [
+              2.15,
+              37.85
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skin_s1",
+      "name": "门皮与下折线截面",
+      "intent": "下折线将门槛上方的窄面与宽门皮分开。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 28.799999999999997
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.85,
+              14.4
+            ],
+            [
+              -0.72,
+              14.4
+            ],
+            [
+              -1.75,
+              21.15
+            ],
+            [
+              -2.05,
+              36.4
+            ],
+            [
+              -1.98,
+              37.85
+            ],
+            [
+              2.15,
+              37.85
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skin",
+      "name": "门皮与下折线",
+      "intent": "下折线将门槛上方的窄面与宽门皮分开。",
+      "op": "loft",
+      "sketches": [
+        "skin_s0",
+        "skin_s1"
+      ],
+      "ruled": true,
+      "mode": "add"
+    },
+    {
+      "id": "relief_sk",
+      "name": "门轴承台避让截面",
+      "intent": "盲孔在轴端上方留有余量，门重落在轴肩上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 13.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 6.8
+        }
+      ]
+    },
+    {
+      "id": "relief",
+      "name": "门轴承台避让",
+      "intent": "盲孔在轴端上方留有余量，门重落在轴肩上。",
+      "op": "extrude",
+      "sketch": "relief_sk",
+      "distance": 3.7,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "knuckle_sk",
+      "name": "加强门轴套截面",
+      "intent": "盲孔在轴端上方留有余量，门重落在轴肩上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 17.5
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 5.5
+        }
+      ]
+    },
+    {
+      "id": "knuckle",
+      "name": "加强门轴套",
+      "intent": "盲孔在轴端上方留有余量，门重落在轴肩上。",
+      "op": "extrude",
+      "sketch": "knuckle_sk",
+      "distance": 12.3,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "hinge_sk",
+      "name": "滑配铰孔截面",
+      "intent": "盲孔在轴端上方留有余量，门重落在轴肩上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 17.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "3.2+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "hinge",
+      "name": "滑配铰孔",
+      "intent": "盲孔在轴端上方留有余量，门重落在轴肩上。",
+      "op": "extrude",
+      "sketch": "hinge_sk",
+      "distance": 11.15,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "glasspockets_sk",
+      "name": "窗片榫槽截面",
+      "intent": "窗片在车顶下方向内倾斜，两只扁脚插入门板。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 33.1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.35,
+              -0.96
+            ],
+            [
+              11.65,
+              -0.96
+            ],
+            [
+              11.65,
+              0.96
+            ],
+            [
+              6.35,
+              0.96
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              20.65,
+              -0.96
+            ],
+            [
+              25.949999999999996,
+              -0.96
+            ],
+            [
+              25.949999999999996,
+              0.96
+            ],
+            [
+              20.65,
+              0.96
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glasspockets",
+      "name": "窗片榫槽",
+      "intent": "窗片在车顶下方向内倾斜，两只扁脚插入门板。",
+      "op": "extrude",
+      "sketch": "glasspockets_sk",
+      "distance": 8.9,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "mirrorarm_sk",
+      "name": "后视镜短支臂截面",
+      "intent": "短支臂将三角镜壳与前门连为一件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 35.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2,
+              -0.5
+            ],
+            [
+              6,
+              -0.5
+            ],
+            [
+              5,
+              -6
+            ],
+            [
+              2.5,
+              -6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mirrorarm",
+      "name": "后视镜短支臂",
+      "intent": "短支臂将三角镜壳与前门连为一件。",
+      "op": "extrude",
+      "sketch": "mirrorarm_sk",
+      "distance": 1.45,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "mirror_s0",
+      "name": "三角后视镜截面",
+      "intent": "短支臂将三角镜壳与前门连为一件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 35.65
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.7,
+              -4
+            ],
+            [
+              7.2,
+              -4
+            ],
+            [
+              5.5,
+              -8.25
+            ],
+            [
+              2.3,
+              -8.25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mirror_s1",
+      "name": "三角后视镜截面",
+      "intent": "短支臂将三角镜壳与前门连为一件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 38.55
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2,
+              -4.4
+            ],
+            [
+              6.8,
+              -4.4
+            ],
+            [
+              5.6,
+              -7.9
+            ],
+            [
+              2.8,
+              -7.9
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mirror",
+      "name": "三角后视镜",
+      "intent": "短支臂将三角镜壳与前门连为一件。",
+      "op": "loft",
+      "sketches": [
+        "mirror_s0",
+        "mirror_s1"
+      ],
+      "ruled": true,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#a8adaf",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "零件在装配坐标中的基准外形尺寸",
+      "expect": [
+        31.55,
+        11.0,
+        24.15
+      ],
+      "tol": 0.06
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "-X",
+      "min": 1,
+      "said": "首层接触面积"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "检查相对壁面是否至少相隔 0.8 mm"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "-X",
+      "max": 48,
+      "area": 650,
+      "said": "按指定朝向检查需支撑的面积"
+    }
+  ]
+}

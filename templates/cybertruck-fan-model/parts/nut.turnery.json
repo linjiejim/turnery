@@ -1,0 +1,91 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "hex_sk",
+      "name": "六角螺母外形截面",
+      "intent": "螺母从底部装入轮轴槽，两侧平面防止随螺钉旋转。螺孔简化为螺纹外径。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.75,
+              1.58771
+            ],
+            [
+              0.0,
+              3.17543
+            ],
+            [
+              -2.75,
+              1.58771
+            ],
+            [
+              -2.75,
+              -1.58771
+            ],
+            [
+              -0.0,
+              -3.17543
+            ],
+            [
+              2.75,
+              -1.58771
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hex",
+      "name": "六角螺母外形",
+      "intent": "螺母从底部装入轮轴槽，两侧平面防止随螺钉旋转。螺孔简化为螺纹外径。",
+      "op": "extrude",
+      "sketch": "hex_sk",
+      "distance": 2.4,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "thread_sk",
+      "name": "螺母通孔截面",
+      "intent": "螺母从底部装入轮轴槽，两侧平面防止随螺钉旋转。螺孔简化为螺纹外径。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 3
+        }
+      ]
+    },
+    {
+      "id": "thread",
+      "name": "螺母通孔",
+      "intent": "螺母从底部装入轮轴槽，两侧平面防止随螺钉旋转。螺孔简化为螺纹外径。",
+      "op": "extrude",
+      "sketch": "thread_sk",
+      "distance": 2.6,
+      "direction": "normal",
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#9ca1a4",
+    "finish": "metal"
+  }
+}

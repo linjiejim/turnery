@@ -1,0 +1,1271 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "floor_sk",
+      "name": "座舱地板截面",
+      "intent": "内饰随地板整体取下，中央显示屏面向座位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              36.8,
+              -18.65
+            ],
+            [
+              46.6,
+              -18.65
+            ],
+            [
+              48,
+              -21.5
+            ],
+            [
+              112.7,
+              -21.5
+            ],
+            [
+              112.7,
+              21.5
+            ],
+            [
+              48,
+              21.5
+            ],
+            [
+              46.6,
+              18.65
+            ],
+            [
+              36.8,
+              18.65
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor",
+      "name": "座舱地板",
+      "intent": "内饰随地板整体取下，中央显示屏面向座位。",
+      "op": "extrude",
+      "sketch": "floor_sk",
+      "distance": 2.2,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "tabs_sk",
+      "name": "座舱定位脚截面",
+      "intent": "底盘凸台嵌入内胆底板，装车后限制平移。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 13.8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              52.2,
+              -3.3
+            ],
+            [
+              57.8,
+              -3.3
+            ],
+            [
+              57.8,
+              3.3
+            ],
+            [
+              52.2,
+              3.3
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              96.2,
+              -3.3
+            ],
+            [
+              101.8,
+              -3.3
+            ],
+            [
+              101.8,
+              3.3
+            ],
+            [
+              96.2,
+              3.3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tabs",
+      "name": "座舱定位脚",
+      "intent": "底盘凸台嵌入内胆底板，装车后限制平移。",
+      "op": "extrude",
+      "sketch": "tabs_sk",
+      "distance": 2.7,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "dash_sk",
+      "name": "贯穿仪表台截面",
+      "intent": "内饰随地板整体取下，中央显示屏面向座位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -18.6
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              38,
+              16
+            ],
+            [
+              40,
+              16
+            ],
+            [
+              44,
+              29
+            ],
+            [
+              52,
+              30.5
+            ],
+            [
+              52.5,
+              33.8
+            ],
+            [
+              39,
+              35.25
+            ],
+            [
+              36.8,
+              33.25
+            ],
+            [
+              38.7,
+              29
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dash",
+      "name": "贯穿仪表台",
+      "intent": "内饰随地板整体取下，中央显示屏面向座位。",
+      "op": "extrude",
+      "sketch": "dash_sk",
+      "distance": 37.2,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "display_sk",
+      "name": "中控触摸屏截面",
+      "intent": "内饰随地板整体取下，中央显示屏面向座位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -5.3
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              51,
+              32
+            ],
+            [
+              53.55,
+              32
+            ],
+            [
+              54.55,
+              38
+            ],
+            [
+              53.2,
+              38
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "display",
+      "name": "中控触摸屏",
+      "intent": "内饰随地板整体取下，中央显示屏面向座位。",
+      "op": "extrude",
+      "sketch": "display_sk",
+      "distance": 10.6,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "column_sk",
+      "name": "转向柱截面",
+      "intent": "转向柱将带握孔的方向盘固定在左前座位前方。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -14.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              50.5,
+              30.4
+            ],
+            [
+              52,
+              30.4
+            ],
+            [
+              57.3,
+              34.1
+            ],
+            [
+              56.3,
+              35.3
+            ],
+            [
+              51.2,
+              32.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "column",
+      "name": "转向柱",
+      "intent": "转向柱将带握孔的方向盘固定在左前座位前方。",
+      "op": "extrude",
+      "sketch": "column_sk",
+      "distance": 3.0,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "yoke_sk",
+      "name": "切角方向盘截面",
+      "intent": "转向柱将带握孔的方向盘固定在左前座位前方。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 55.6
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -18.5,
+              33
+            ],
+            [
+              -16.3,
+              31.5
+            ],
+            [
+              -9.1,
+              31.5
+            ],
+            [
+              -7.2,
+              33
+            ],
+            [
+              -7.2,
+              36.6
+            ],
+            [
+              -8.8,
+              37.5
+            ],
+            [
+              -17,
+              37.5
+            ],
+            [
+              -18.5,
+              36.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yoke",
+      "name": "切角方向盘",
+      "intent": "转向柱将带握孔的方向盘固定在左前座位前方。",
+      "op": "extrude",
+      "sketch": "yoke_sk",
+      "distance": 1.85,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "wheel_ports_sk",
+      "name": "方向盘握孔截面",
+      "intent": "转向柱将带握孔的方向盘固定在左前座位前方。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 55.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -16.9,
+              33.5
+            ],
+            [
+              -14.25,
+              33.5
+            ],
+            [
+              -14.25,
+              36.1
+            ],
+            [
+              -16.9,
+              36.1
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -11.0,
+              33.5
+            ],
+            [
+              -8.7,
+              33.5
+            ],
+            [
+              -8.7,
+              36.1
+            ],
+            [
+              -11.0,
+              36.1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wheel_ports",
+      "name": "方向盘握孔",
+      "intent": "转向柱将带握孔的方向盘固定在左前座位前方。",
+      "op": "extrude",
+      "sketch": "wheel_ports_sk",
+      "distance": 2.6,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "front0base_sk",
+      "name": "斜面座垫与座轨截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -20.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              62,
+              16
+            ],
+            [
+              72,
+              16
+            ],
+            [
+              73,
+              18.7
+            ],
+            [
+              75,
+              20
+            ],
+            [
+              74,
+              22.8
+            ],
+            [
+              63,
+              23.5
+            ],
+            [
+              61,
+              22.2
+            ],
+            [
+              61,
+              20.2
+            ],
+            [
+              63,
+              19.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "front0base",
+      "name": "斜面座垫与座轨",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "front0base_sk",
+      "distance": 15.2,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "front0back_sk",
+      "name": "后倾靠背截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -19.95
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              71,
+              21
+            ],
+            [
+              74.3,
+              20.5
+            ],
+            [
+              78.1,
+              32.8
+            ],
+            [
+              77,
+              34.3
+            ],
+            [
+              74.7,
+              33.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "front0back",
+      "name": "后倾靠背",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "front0back_sk",
+      "distance": 14.3,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "front0rest_sk",
+      "name": "独立头枕截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -15.799999999999999
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              75,
+              32.6
+            ],
+            [
+              77.8,
+              32.2
+            ],
+            [
+              79,
+              36.8
+            ],
+            [
+              78.3,
+              38
+            ],
+            [
+              75.9,
+              37.7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "front0rest",
+      "name": "独立头枕",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "front0rest_sk",
+      "distance": 6.0,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "front1base_sk",
+      "name": "斜面座垫与座轨截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 5.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              62,
+              16
+            ],
+            [
+              72,
+              16
+            ],
+            [
+              73,
+              18.7
+            ],
+            [
+              75,
+              20
+            ],
+            [
+              74,
+              22.8
+            ],
+            [
+              63,
+              23.5
+            ],
+            [
+              61,
+              22.2
+            ],
+            [
+              61,
+              20.2
+            ],
+            [
+              63,
+              19.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "front1base",
+      "name": "斜面座垫与座轨",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "front1base_sk",
+      "distance": 15.2,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "front1back_sk",
+      "name": "后倾靠背截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 5.65
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              71,
+              21
+            ],
+            [
+              74.3,
+              20.5
+            ],
+            [
+              78.1,
+              32.8
+            ],
+            [
+              77,
+              34.3
+            ],
+            [
+              74.7,
+              33.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "front1back",
+      "name": "后倾靠背",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "front1back_sk",
+      "distance": 14.3,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "front1rest_sk",
+      "name": "独立头枕截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 9.799999999999999
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              75,
+              32.6
+            ],
+            [
+              77.8,
+              32.2
+            ],
+            [
+              79,
+              36.8
+            ],
+            [
+              78.3,
+              38
+            ],
+            [
+              75.9,
+              37.7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "front1rest",
+      "name": "独立头枕",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "front1rest_sk",
+      "distance": 6.0,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "rear0base_sk",
+      "name": "斜面座垫与座轨截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -20.4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              92,
+              16
+            ],
+            [
+              102,
+              16
+            ],
+            [
+              103,
+              18.7
+            ],
+            [
+              105,
+              20
+            ],
+            [
+              104,
+              22.8
+            ],
+            [
+              93,
+              23.5
+            ],
+            [
+              91,
+              22.2
+            ],
+            [
+              91,
+              20.2
+            ],
+            [
+              93,
+              19.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rear0base",
+      "name": "斜面座垫与座轨",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "rear0base_sk",
+      "distance": 13.3,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "rear0back_sk",
+      "name": "后倾靠背截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -19.95
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              101,
+              21
+            ],
+            [
+              104.3,
+              20.5
+            ],
+            [
+              108.1,
+              32.8
+            ],
+            [
+              107,
+              34.3
+            ],
+            [
+              104.7,
+              33.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rear0back",
+      "name": "后倾靠背",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "rear0back_sk",
+      "distance": 12.4,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "rear0rest_sk",
+      "name": "独立头枕截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -16.75
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              105,
+              32.6
+            ],
+            [
+              107.8,
+              32.2
+            ],
+            [
+              109,
+              36.8
+            ],
+            [
+              108.3,
+              38
+            ],
+            [
+              105.9,
+              37.7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rear0rest",
+      "name": "独立头枕",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "rear0rest_sk",
+      "distance": 6.0,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "rear1base_sk",
+      "name": "斜面座垫与座轨截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -6.7
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              92,
+              16
+            ],
+            [
+              102,
+              16
+            ],
+            [
+              103,
+              18.7
+            ],
+            [
+              105,
+              20
+            ],
+            [
+              104,
+              22.8
+            ],
+            [
+              93,
+              23.5
+            ],
+            [
+              91,
+              22.2
+            ],
+            [
+              91,
+              20.2
+            ],
+            [
+              93,
+              19.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rear1base",
+      "name": "斜面座垫与座轨",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "rear1base_sk",
+      "distance": 13.4,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "rear1back_sk",
+      "name": "后倾靠背截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -6.25
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              101,
+              21
+            ],
+            [
+              104.3,
+              20.5
+            ],
+            [
+              108.1,
+              32.8
+            ],
+            [
+              107,
+              34.3
+            ],
+            [
+              104.7,
+              33.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rear1back",
+      "name": "后倾靠背",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "rear1back_sk",
+      "distance": 12.5,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "rear1rest_sk",
+      "name": "独立头枕截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -3.0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              105,
+              32.6
+            ],
+            [
+              107.8,
+              32.2
+            ],
+            [
+              109,
+              36.8
+            ],
+            [
+              108.3,
+              38
+            ],
+            [
+              105.9,
+              37.7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rear1rest",
+      "name": "独立头枕",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "rear1rest_sk",
+      "distance": 6.0,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "rear2base_sk",
+      "name": "斜面座垫与座轨截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 7.1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              92,
+              16
+            ],
+            [
+              102,
+              16
+            ],
+            [
+              103,
+              18.7
+            ],
+            [
+              105,
+              20
+            ],
+            [
+              104,
+              22.8
+            ],
+            [
+              93,
+              23.5
+            ],
+            [
+              91,
+              22.2
+            ],
+            [
+              91,
+              20.2
+            ],
+            [
+              93,
+              19.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rear2base",
+      "name": "斜面座垫与座轨",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "rear2base_sk",
+      "distance": 13.3,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "rear2back_sk",
+      "name": "后倾靠背截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 7.55
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              101,
+              21
+            ],
+            [
+              104.3,
+              20.5
+            ],
+            [
+              108.1,
+              32.8
+            ],
+            [
+              107,
+              34.3
+            ],
+            [
+              104.7,
+              33.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rear2back",
+      "name": "后倾靠背",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "rear2back_sk",
+      "distance": 12.4,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "rear2rest_sk",
+      "name": "独立头枕截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 10.75
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              105,
+              32.6
+            ],
+            [
+              107.8,
+              32.2
+            ],
+            [
+              109,
+              36.8
+            ],
+            [
+              108.3,
+              38
+            ],
+            [
+              105.9,
+              37.7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rear2rest",
+      "name": "独立头枕",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "rear2rest_sk",
+      "distance": 6.0,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "console_sk",
+      "name": "中央扶手截面",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -3.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              60,
+              16
+            ],
+            [
+              75,
+              16
+            ],
+            [
+              75,
+              25.3
+            ],
+            [
+              63,
+              25.3
+            ],
+            [
+              60,
+              23
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "console",
+      "name": "中央扶手",
+      "intent": "前排独立座椅和后三座都与地板连接，靠背向后倾。",
+      "op": "extrude",
+      "sketch": "console_sk",
+      "distance": 7.0,
+      "direction": "reverse",
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#44494a",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "零件在装配坐标中的基准外形尺寸",
+      "expect": [
+        75.9,
+        43.0,
+        24.0
+      ],
+      "tol": 0.06
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1,
+      "said": "首层接触面积"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "检查相对壁面是否至少相隔 0.8 mm"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 48,
+      "area": 800,
+      "said": "按指定朝向检查需支撑的面积"
+    }
+  ]
+}

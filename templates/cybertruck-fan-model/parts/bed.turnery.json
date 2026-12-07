@@ -1,0 +1,1475 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "deck_sk",
+      "name": "货斗底板截面",
+      "intent": "货斗前壁与承载底板相连，给可拆内衬提供基座。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 22.9
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              113.6,
+              -22.6
+            ],
+            [
+              171.4,
+              -22.6
+            ],
+            [
+              171.4,
+              22.6
+            ],
+            [
+              113.6,
+              22.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deck",
+      "name": "货斗底板",
+      "intent": "货斗前壁与承载底板相连，给可拆内衬提供基座。",
+      "op": "extrude",
+      "sketch": "deck_sk",
+      "distance": 2.55,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "header_sk",
+      "name": "货斗前挡板截面",
+      "intent": "货斗前壁与承载底板相连，给可拆内衬提供基座。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -25.65
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              113.6,
+              23
+            ],
+            [
+              118.25,
+              23
+            ],
+            [
+              118.25,
+              47.85
+            ],
+            [
+              113.6,
+              48.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "header",
+      "name": "货斗前挡板",
+      "intent": "货斗前壁与承载底板相连，给可拆内衬提供基座。",
+      "op": "extrude",
+      "sketch": "header_sk",
+      "distance": 51.3,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "sail0_s0",
+      "name": "从座舱向尾门下降的帆形侧板截面",
+      "intent": "上缘从车顶向尾灯下降，下缘绕开后轮。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 114.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -21.35,
+              14.5
+            ],
+            [
+              -29.15,
+              14.5
+            ],
+            [
+              -30.15,
+              22
+            ],
+            [
+              -30.15,
+              36
+            ],
+            [
+              -25.8,
+              49.65
+            ],
+            [
+              -24.1,
+              49.65
+            ],
+            [
+              -21.8,
+              34
+            ],
+            [
+              -21.35,
+              32
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sail0_s1",
+      "name": "从座舱向尾门下降的帆形侧板截面",
+      "intent": "上缘从车顶向尾灯下降，下缘绕开后轮。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 122
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -21.35,
+              14.5
+            ],
+            [
+              -29.15,
+              14.5
+            ],
+            [
+              -30.15,
+              22
+            ],
+            [
+              -30.15,
+              36
+            ],
+            [
+              -26.9,
+              48.55
+            ],
+            [
+              -25.2,
+              48.55
+            ],
+            [
+              -21.8,
+              34
+            ],
+            [
+              -21.35,
+              32
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sail0_s2",
+      "name": "从座舱向尾门下降的帆形侧板截面",
+      "intent": "上缘从车顶向尾灯下降，下缘绕开后轮。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 173.1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -21.35,
+              14.5
+            ],
+            [
+              -29.15,
+              14.5
+            ],
+            [
+              -30.15,
+              22
+            ],
+            [
+              -30.15,
+              36
+            ],
+            [
+              -29,
+              41.55
+            ],
+            [
+              -27.3,
+              41.55
+            ],
+            [
+              -21.8,
+              34
+            ],
+            [
+              -21.35,
+              32
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sail0_s3",
+      "name": "从座舱向尾门下降的帆形侧板截面",
+      "intent": "上缘从车顶向尾灯下降，下缘绕开后轮。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 176.85
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -21.35,
+              14.5
+            ],
+            [
+              -29.15,
+              14.5
+            ],
+            [
+              -30.15,
+              22
+            ],
+            [
+              -30.15,
+              36
+            ],
+            [
+              -28.8,
+              41.1
+            ],
+            [
+              -27.1,
+              41.1
+            ],
+            [
+              -21.8,
+              34
+            ],
+            [
+              -21.35,
+              32
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sail0",
+      "name": "从座舱向尾门下降的帆形侧板",
+      "intent": "上缘从车顶向尾灯下降，下缘绕开后轮。",
+      "op": "loft",
+      "sketches": [
+        "sail0_s0",
+        "sail0_s1",
+        "sail0_s2",
+        "sail0_s3"
+      ],
+      "ruled": true,
+      "mode": "add"
+    },
+    {
+      "id": "well0_sk",
+      "name": "五折翼子板下缘截面",
+      "intent": "让开轮罩上缘及内侧五金，便于上车身从上方装入。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -18.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              120.05000000000001,
+              -2
+            ],
+            [
+              162.05,
+              -2
+            ],
+            [
+              162.05,
+              14.35
+            ],
+            [
+              160.45000000000002,
+              14.35
+            ],
+            [
+              160.45000000000002,
+              19.85
+            ],
+            [
+              152.25,
+              31.6
+            ],
+            [
+              129.85000000000002,
+              31.6
+            ],
+            [
+              121.65,
+              19.85
+            ],
+            [
+              121.65,
+              14.35
+            ],
+            [
+              120.05000000000001,
+              14.35
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "well0",
+      "name": "五折翼子板下缘",
+      "intent": "让开轮罩上缘及内侧五金，便于上车身从上方装入。",
+      "op": "extrude",
+      "sketch": "well0_sk",
+      "distance": 14.5,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "bumper_cut0_sk",
+      "name": "后保险杠让位截面",
+      "intent": "给底盘后端的折面保险杠留出装配空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -19.0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              162,
+              0
+            ],
+            [
+              180,
+              0
+            ],
+            [
+              180,
+              21.55
+            ],
+            [
+              166,
+              21.15
+            ],
+            [
+              164,
+              14.4
+            ],
+            [
+              162,
+              14.4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bumper_cut0",
+      "name": "后保险杠让位",
+      "intent": "给底盘后端的折面保险杠留出装配空间。",
+      "op": "extrude",
+      "sketch": "bumper_cut0_sk",
+      "distance": 14.0,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "aftrelief0_sk",
+      "name": "保险杠上缘间隙截面",
+      "intent": "给底盘后端的折面保险杠留出装配空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 13.9
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              164.0,
+              -32
+            ],
+            [
+              177.0,
+              -32
+            ],
+            [
+              177.0,
+              -20
+            ],
+            [
+              164.0,
+              -20
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aftrelief0",
+      "name": "保险杠上缘间隙",
+      "intent": "给底盘后端的折面保险杠留出装配空间。",
+      "op": "extrude",
+      "sketch": "aftrelief0_sk",
+      "distance": 7.5,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "gate00_sk",
+      "name": "尾门横向轴孔截面",
+      "intent": "两道横孔分别供铰轴转动与上锁销穿入。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -19
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            174.2,
+            25.5
+          ],
+          "d": "2.8+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "gate00",
+      "name": "尾门横向轴孔",
+      "intent": "两道横孔分别供铰轴转动与上锁销穿入。",
+      "op": "extrude",
+      "sketch": "gate00_sk",
+      "distance": 14,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "gate01_sk",
+      "name": "尾门横向轴孔截面",
+      "intent": "两道横孔分别供铰轴转动与上锁销穿入。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -19
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            174.2,
+            38.7
+          ],
+          "d": "2.8+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "gate01",
+      "name": "尾门横向轴孔",
+      "intent": "两道横孔分别供铰轴转动与上锁销穿入。",
+      "op": "extrude",
+      "sketch": "gate01_sk",
+      "distance": 14,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "sail1_s0",
+      "name": "从座舱向尾门下降的帆形侧板截面",
+      "intent": "上缘从车顶向尾灯下降，下缘绕开后轮。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 114.2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              21.35,
+              14.5
+            ],
+            [
+              29.15,
+              14.5
+            ],
+            [
+              30.15,
+              22
+            ],
+            [
+              30.15,
+              36
+            ],
+            [
+              25.8,
+              49.65
+            ],
+            [
+              24.1,
+              49.65
+            ],
+            [
+              21.8,
+              34
+            ],
+            [
+              21.35,
+              32
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sail1_s1",
+      "name": "从座舱向尾门下降的帆形侧板截面",
+      "intent": "上缘从车顶向尾灯下降，下缘绕开后轮。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 122
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              21.35,
+              14.5
+            ],
+            [
+              29.15,
+              14.5
+            ],
+            [
+              30.15,
+              22
+            ],
+            [
+              30.15,
+              36
+            ],
+            [
+              26.9,
+              48.55
+            ],
+            [
+              25.2,
+              48.55
+            ],
+            [
+              21.8,
+              34
+            ],
+            [
+              21.35,
+              32
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sail1_s2",
+      "name": "从座舱向尾门下降的帆形侧板截面",
+      "intent": "上缘从车顶向尾灯下降，下缘绕开后轮。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 173.1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              21.35,
+              14.5
+            ],
+            [
+              29.15,
+              14.5
+            ],
+            [
+              30.15,
+              22
+            ],
+            [
+              30.15,
+              36
+            ],
+            [
+              29,
+              41.55
+            ],
+            [
+              27.3,
+              41.55
+            ],
+            [
+              21.8,
+              34
+            ],
+            [
+              21.35,
+              32
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sail1_s3",
+      "name": "从座舱向尾门下降的帆形侧板截面",
+      "intent": "上缘从车顶向尾灯下降，下缘绕开后轮。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 176.85
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              21.35,
+              14.5
+            ],
+            [
+              29.15,
+              14.5
+            ],
+            [
+              30.15,
+              22
+            ],
+            [
+              30.15,
+              36
+            ],
+            [
+              28.8,
+              41.1
+            ],
+            [
+              27.1,
+              41.1
+            ],
+            [
+              21.8,
+              34
+            ],
+            [
+              21.35,
+              32
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sail1",
+      "name": "从座舱向尾门下降的帆形侧板",
+      "intent": "上缘从车顶向尾灯下降，下缘绕开后轮。",
+      "op": "loft",
+      "sketches": [
+        "sail1_s0",
+        "sail1_s1",
+        "sail1_s2",
+        "sail1_s3"
+      ],
+      "ruled": true,
+      "mode": "add"
+    },
+    {
+      "id": "well1_sk",
+      "name": "五折翼子板下缘截面",
+      "intent": "让开轮罩上缘及内侧五金，便于上车身从上方装入。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 18.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              120.05000000000001,
+              -2
+            ],
+            [
+              162.05,
+              -2
+            ],
+            [
+              162.05,
+              14.35
+            ],
+            [
+              160.45000000000002,
+              14.35
+            ],
+            [
+              160.45000000000002,
+              19.85
+            ],
+            [
+              152.25,
+              31.6
+            ],
+            [
+              129.85000000000002,
+              31.6
+            ],
+            [
+              121.65,
+              19.85
+            ],
+            [
+              121.65,
+              14.35
+            ],
+            [
+              120.05000000000001,
+              14.35
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "well1",
+      "name": "五折翼子板下缘",
+      "intent": "让开轮罩上缘及内侧五金，便于上车身从上方装入。",
+      "op": "extrude",
+      "sketch": "well1_sk",
+      "distance": 14.5,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "bumper_cut1_sk",
+      "name": "后保险杠让位截面",
+      "intent": "给底盘后端的折面保险杠留出装配空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 19.0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              162,
+              0
+            ],
+            [
+              180,
+              0
+            ],
+            [
+              180,
+              21.55
+            ],
+            [
+              166,
+              21.15
+            ],
+            [
+              164,
+              14.4
+            ],
+            [
+              162,
+              14.4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bumper_cut1",
+      "name": "后保险杠让位",
+      "intent": "给底盘后端的折面保险杠留出装配空间。",
+      "op": "extrude",
+      "sketch": "bumper_cut1_sk",
+      "distance": 14.0,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "aftrelief1_sk",
+      "name": "保险杠上缘间隙截面",
+      "intent": "给底盘后端的折面保险杠留出装配空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 13.9
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              164.0,
+              20
+            ],
+            [
+              177.0,
+              20
+            ],
+            [
+              177.0,
+              32
+            ],
+            [
+              164.0,
+              32
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aftrelief1",
+      "name": "保险杠上缘间隙",
+      "intent": "给底盘后端的折面保险杠留出装配空间。",
+      "op": "extrude",
+      "sketch": "aftrelief1_sk",
+      "distance": 7.5,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "gate10_sk",
+      "name": "尾门横向轴孔截面",
+      "intent": "两道横孔分别供铰轴转动与上锁销穿入。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 19
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            174.2,
+            25.5
+          ],
+          "d": "2.8+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "gate10",
+      "name": "尾门横向轴孔",
+      "intent": "两道横孔分别供铰轴转动与上锁销穿入。",
+      "op": "extrude",
+      "sketch": "gate10_sk",
+      "distance": 14,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "gate11_sk",
+      "name": "尾门横向轴孔截面",
+      "intent": "两道横孔分别供铰轴转动与上锁销穿入。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 19
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            174.2,
+            38.7
+          ],
+          "d": "2.8+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "gate11",
+      "name": "尾门横向轴孔",
+      "intent": "两道横孔分别供铰轴转动与上锁销穿入。",
+      "op": "extrude",
+      "sketch": "gate11_sk",
+      "distance": 14,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "liner_locators_sk",
+      "name": "货斗内衬定位孔截面",
+      "intent": "扁榫限制内衬滑动，向上提起露出定位孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 22.8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              122.8,
+              -1.8
+            ],
+            [
+              127.2,
+              -1.8
+            ],
+            [
+              127.2,
+              1.8
+            ],
+            [
+              122.8,
+              1.8
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              156.8,
+              -1.8
+            ],
+            [
+              161.2,
+              -1.8
+            ],
+            [
+              161.2,
+              1.8
+            ],
+            [
+              156.8,
+              1.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "liner_locators",
+      "name": "货斗内衬定位孔",
+      "intent": "扁榫限制内衬滑动，向上提起露出定位孔。",
+      "op": "extrude",
+      "sketch": "liner_locators_sk",
+      "distance": 2.9,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "stop0_sk",
+      "name": "尾门水平限位台截面",
+      "intent": "尾门放平时外板内段抵住限位台，载荷传入货斗。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -16
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              168,
+              22
+            ],
+            [
+              173,
+              21.35
+            ],
+            [
+              177.55,
+              21.6
+            ],
+            [
+              177.55,
+              22.45
+            ],
+            [
+              171.15,
+              22.45
+            ],
+            [
+              170,
+              23.8
+            ],
+            [
+              168,
+              23.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stop0",
+      "name": "尾门水平限位台",
+      "intent": "尾门放平时外板内段抵住限位台，载荷传入货斗。",
+      "op": "extrude",
+      "sketch": "stop0_sk",
+      "distance": 2.5,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "stop1_sk",
+      "name": "尾门水平限位台截面",
+      "intent": "尾门放平时外板内段抵住限位台，载荷传入货斗。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 16
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              168,
+              22
+            ],
+            [
+              173,
+              21.35
+            ],
+            [
+              177.55,
+              21.6
+            ],
+            [
+              177.55,
+              22.45
+            ],
+            [
+              171.15,
+              22.45
+            ],
+            [
+              170,
+              23.8
+            ],
+            [
+              168,
+              23.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stop1",
+      "name": "尾门水平限位台",
+      "intent": "尾门放平时外板内段抵住限位台，载荷传入货斗。",
+      "op": "extrude",
+      "sketch": "stop1_sk",
+      "distance": 2.5,
+      "direction": "reverse",
+      "mode": "add"
+    },
+    {
+      "id": "mount_sk",
+      "name": "后锁销座截面",
+      "intent": "桥座将一对带孔定位脚连至车身。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14.0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              164.5,
+              -16
+            ],
+            [
+              170.5,
+              -16
+            ],
+            [
+              170.5,
+              16
+            ],
+            [
+              164.5,
+              16
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mount",
+      "name": "后锁销座",
+      "intent": "桥座将一对带孔定位脚连至车身。",
+      "op": "extrude",
+      "sketch": "mount_sk",
+      "distance": 9.2,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "rearfoot0_sk",
+      "name": "底盘定位脚截面",
+      "intent": "桥座将一对带孔定位脚连至车身。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 8.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              164.5,
+              -15
+            ],
+            [
+              170.5,
+              -15
+            ],
+            [
+              170.5,
+              -11
+            ],
+            [
+              164.5,
+              -11
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rearfoot0",
+      "name": "底盘定位脚",
+      "intent": "桥座将一对带孔定位脚连至车身。",
+      "op": "extrude",
+      "sketch": "rearfoot0_sk",
+      "distance": 6.0,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "rearfoot1_sk",
+      "name": "底盘定位脚截面",
+      "intent": "桥座将一对带孔定位脚连至车身。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 8.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              164.5,
+              11
+            ],
+            [
+              170.5,
+              11
+            ],
+            [
+              170.5,
+              15
+            ],
+            [
+              164.5,
+              15
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rearfoot1",
+      "name": "底盘定位脚",
+      "intent": "桥座将一对带孔定位脚连至车身。",
+      "op": "extrude",
+      "sketch": "rearfoot1_sk",
+      "distance": 6.0,
+      "direction": "normal",
+      "mode": "add"
+    },
+    {
+      "id": "rearfoothole_sk",
+      "name": "横锁孔截面",
+      "intent": "同轴孔使横销能穿过定位脚，限制上提。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -17
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            167.5,
+            12.7
+          ],
+          "d": "2.8+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "rearfoothole",
+      "name": "横锁孔",
+      "intent": "同轴孔使横销能穿过定位脚，限制上提。",
+      "op": "extrude",
+      "sketch": "rearfoothole_sk",
+      "distance": 34,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "roofpockets_sk",
+      "name": "后顶盖定位孔截面",
+      "intent": "四个插接点限定车顶朝向，提起即可拆卸。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 44
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              114.51,
+              -18
+            ],
+            [
+              117.29,
+              -18
+            ],
+            [
+              117.29,
+              -14
+            ],
+            [
+              114.51,
+              -14
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              114.51,
+              14
+            ],
+            [
+              117.29,
+              14
+            ],
+            [
+              117.29,
+              18
+            ],
+            [
+              114.51,
+              18
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roofpockets",
+      "name": "后顶盖定位孔",
+      "intent": "四个插接点限定车顶朝向，提起即可拆卸。",
+      "op": "extrude",
+      "sketch": "roofpockets_sk",
+      "distance": 7,
+      "direction": "normal",
+      "mode": "cut"
+    },
+    {
+      "id": "roofseat_sk",
+      "name": "后顶盖斜座截面",
+      "intent": "斜座沿玻璃下表面布置，保持折面连续。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -26
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              113.5,
+              49.03
+            ],
+            [
+              116.15,
+              48.68
+            ],
+            [
+              116.15,
+              52
+            ],
+            [
+              113.5,
+              52
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roofseat",
+      "name": "后顶盖斜座",
+      "intent": "斜座沿玻璃下表面布置，保持折面连续。",
+      "op": "extrude",
+      "sketch": "roofseat_sk",
+      "distance": 52,
+      "direction": "reverse",
+      "mode": "cut"
+    },
+    {
+      "id": "rear_window_sk",
+      "name": "后风窗开口截面",
+      "intent": "座舱后窗嵌在货斗前挡板的开口前方。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 40.8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              113,
+              -11.8
+            ],
+            [
+              119,
+              -11.8
+            ],
+            [
+              119,
+              11.8
+            ],
+            [
+              113,
+              11.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rear_window",
+      "name": "后风窗开口",
+      "intent": "座舱后窗嵌在货斗前挡板的开口前方。",
+      "op": "extrude",
+      "sketch": "rear_window_sk",
+      "distance": 10.2,
+      "direction": "normal",
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#a8adaf",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "零件在装配坐标中的基准外形尺寸",
+      "expect": [
+        63.95,
+        60.3,
+        40.95
+      ],
+      "tol": 0.06
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1,
+      "said": "首层接触面积"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "检查相对壁面是否至少相隔 0.8 mm"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 48,
+      "area": 3500,
+      "said": "按指定朝向检查需支撑的面积"
+    }
+  ]
+}

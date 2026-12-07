@@ -1,0 +1,186 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "glass_s0",
+      "name": "内倾侧窗截面",
+      "intent": "窗片在车顶下方向内倾斜，两只扁脚插入门板。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -1.1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.85,
+              38.6
+            ],
+            [
+              -0.85,
+              38.6
+            ],
+            [
+              5.221666666666669,
+              52.4094
+            ],
+            [
+              6.671666666666669,
+              52.4094
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glass_s1",
+      "name": "内倾侧窗截面",
+      "intent": "窗片在车顶下方向内倾斜，两只扁脚插入门板。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 29.599999999999998
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.85,
+              38.6
+            ],
+            [
+              -0.85,
+              38.6
+            ],
+            [
+              3.4308333333333336,
+              48.3263
+            ],
+            [
+              4.880833333333333,
+              48.3263
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glass",
+      "name": "内倾侧窗",
+      "intent": "窗片在车顶下方向内倾斜，两只扁脚插入门板。",
+      "op": "loft",
+      "sketches": [
+        "glass_s0",
+        "glass_s1"
+      ],
+      "ruled": true,
+      "mode": "add"
+    },
+    {
+      "id": "tenons_sk",
+      "name": "双扁榫截面",
+      "intent": "窗片在车顶下方向内倾斜，两只扁脚插入门板。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 33.6
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.65,
+              -0.65
+            ],
+            [
+              11.35,
+              -0.65
+            ],
+            [
+              11.35,
+              0.65
+            ],
+            [
+              6.65,
+              0.65
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              21.949999999999996,
+              -0.65
+            ],
+            [
+              26.65,
+              -0.65
+            ],
+            [
+              26.65,
+              0.65
+            ],
+            [
+              21.949999999999996,
+              0.65
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tenons",
+      "name": "双扁榫",
+      "intent": "窗片在车顶下方向内倾斜，两只扁脚插入门板。",
+      "op": "extrude",
+      "sketch": "tenons_sk",
+      "distance": 5.0,
+      "direction": "normal",
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#26343b",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "零件在装配坐标中的基准外形尺寸",
+      "expect": [
+        30.7,
+        7.52,
+        18.81
+      ],
+      "tol": 0.06
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "-X",
+      "min": 1,
+      "said": "首层接触面积"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "检查相对壁面是否至少相隔 0.8 mm"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "-X",
+      "max": 48,
+      "area": 180,
+      "said": "按指定朝向检查需支撑的面积"
+    }
+  ]
+}
