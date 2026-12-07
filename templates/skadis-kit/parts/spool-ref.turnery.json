@@ -1,0 +1,55 @@
+{
+  "uses": "../skadis-kit.params.json",
+  "params": {
+    "SD": 200,
+    "SH": 52,
+    "SWd": 67
+  },
+  "paramNotes": {
+    "SD": "耗材盘外径（常见 1 kg 盘 200）",
+    "SH": "耗材盘轴孔径（常见 52–56，硬纸盘有 38 的小孔）",
+    "SWd": "耗材盘宽（常见 1 kg 盘 63–70）"
+  },
+  "features": [
+    {
+      "id": "disc_sk",
+      "name": "耗材盘外形",
+      "intent": "只当外形包络用，核对挂上去碰不碰别的东西；不打印",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "SD",
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "SH",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "disc",
+      "name": "耗材盘拉伸",
+      "intent": "盘宽 SWd，往前（-Y）",
+      "op": "extrude",
+      "sketch": "disc_sk",
+      "distance": "SWd"
+    }
+  ],
+  "appearance": {
+    "color": "#9aa5ab",
+    "finish": "clear"
+  }
+}

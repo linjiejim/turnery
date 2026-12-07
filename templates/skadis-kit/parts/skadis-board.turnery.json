@@ -1,0 +1,147 @@
+{
+  "params": {
+    "BW": 760,
+    "BH": 560,
+    "B0": -20,
+    "nAx": 19,
+    "nAz": 14,
+    "nBx": 18,
+    "nBz": 13
+  },
+  "features": [
+    {
+      "id": "board_sk",
+      "name": "板片外形",
+      "intent": "参考用的一段 SKÅDIS 纤维板，正面在 Y=0，往墙那边（+Y）厚 T",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "BW",
+          "h": "BH",
+          "center": [
+            0,
+            "B0+BH/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "board",
+      "name": "板厚",
+      "intent": "从正面往后（+Y）拉板厚",
+      "op": "extrude",
+      "sketch": "board_sk",
+      "distance": "T",
+      "direction": "reverse"
+    },
+    {
+      "id": "slotA_sk",
+      "name": "主排槽",
+      "intent": "5×15 竖槽，两端半圆；主排在 X=40i、槽底最低点在 Z=40j-zr",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "sl",
+          "width": "sw",
+          "center": [
+            "-(nAx-1)*P/2",
+            "sl/2-zr"
+          ],
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "slotA",
+      "name": "主排槽切穿",
+      "intent": "切穿板厚",
+      "op": "extrude",
+      "sketch": "slotA_sk",
+      "mode": "cut",
+      "direction": "reverse",
+      "through": true
+    },
+    {
+      "id": "slotA_pat",
+      "name": "主排槽阵列",
+      "intent": "横向孔距 P、纵向孔距 P 铺满板片",
+      "op": "linear_pattern",
+      "features": [
+        "slotA"
+      ],
+      "dir": "+X",
+      "count": "nAx",
+      "spacing": "P",
+      "dir2": "+Z",
+      "count2": "nAz",
+      "spacing2": "P"
+    },
+    {
+      "id": "slotB_sk",
+      "name": "错位排槽",
+      "intent": "相邻一排横竖各错开 P/2",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "sl",
+          "width": "sw",
+          "center": [
+            "-(nBx-1)*P/2",
+            "P/2+sl/2-zr"
+          ],
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "slotB",
+      "name": "错位排槽切穿",
+      "intent": "切穿板厚",
+      "op": "extrude",
+      "sketch": "slotB_sk",
+      "mode": "cut",
+      "direction": "reverse",
+      "through": true
+    },
+    {
+      "id": "slotB_pat",
+      "name": "错位排槽阵列",
+      "intent": "同样孔距铺满",
+      "op": "linear_pattern",
+      "features": [
+        "slotB"
+      ],
+      "dir": "+X",
+      "count": "nBx",
+      "spacing": "P",
+      "dir2": "+Z",
+      "count2": "nBz",
+      "spacing2": "P"
+    }
+  ],
+  "uses": "../skadis-kit.params.json",
+  "paramNotes": {
+    "BW": "参考板宽，沿 X（最大的 76 cm SKÅDIS）",
+    "BH": "参考板高，沿 Z（56 cm）",
+    "B0": "板片下沿的 Z：第一排槽底在 -zr，板往下再多留一点",
+    "nAx": "主排每行几个槽",
+    "nAz": "主排几行",
+    "nBx": "错位排每行几个槽",
+    "nBz": "错位排几行"
+  },
+  "appearance": {
+    "color": "#e9e6df"
+  }
+}

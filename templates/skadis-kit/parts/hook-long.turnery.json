@@ -1,0 +1,212 @@
+{
+  "uses": "../skadis-kit.params.json",
+  "params": {
+    "ha": 10,
+    "tw": 8,
+    "hu": 26
+  },
+  "paramNotes": {
+    "ha": "钩臂厚，沿 Z",
+    "tw": "钩尖厚，沿 Y",
+    "hu": "钩尖高（从底面算）：挡住耳机、线圈不滑出去"
+  },
+  "features": [
+    {
+      "id": "prof_sk",
+      "name": "挂钩侧面轮廓",
+      "intent": "背板 + 钩臂 + 钩尖画在一个侧面里，侧躺打印：钩臂受弯顺着打印线",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "wb",
+          "h": "hl_Hb",
+          "center": [
+            "-wb/2",
+            "hl_Hb/2"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "hl_L-wb+0.5",
+          "h": "ha",
+          "center": [
+            "-(hl_L+wb-0.5)/2",
+            "ha/2"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "tw",
+          "h": "hu",
+          "center": [
+            "-hl_L+tw/2",
+            "hu/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "prof",
+      "name": "挂钩拉伸",
+      "intent": "沿 X 拉宽 hl_W，宽钩面不勒耳机头梁",
+      "op": "extrude",
+      "sketch": "prof_sk",
+      "distance": "hl_W",
+      "direction": "both"
+    },
+    {
+      "id": "saddle_fl",
+      "name": "钩窝圆角",
+      "intent": "钩臂顶面和钩尖内侧之间做成大圆弧窝，耳机头梁、线圈落在里面不压出折痕",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "near": [
+          0,
+          "-hl_L+tw",
+          "ha"
+        ],
+        "expect": 1
+      },
+      "r": "7"
+    },
+    {
+      "id": "root_fl",
+      "name": "钩臂根部圆角",
+      "intent": "钩臂和背板的内角是受弯最大的地方，倒圆分散应力",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "near": [
+          0,
+          "-wb",
+          "ha"
+        ],
+        "expect": 1
+      },
+      "r": "4"
+    },
+    {
+      "id": "tip_fl",
+      "name": "钩尖圆头",
+      "intent": "钩尖顶磨圆，不刮东西",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "at": {
+          "axis": "Z",
+          "value": "hu"
+        },
+        "expect": 2
+      },
+      "r": "3.5"
+    },
+    {
+      "id": "nose_fl",
+      "name": "钩头下角圆角",
+      "intent": "外侧下角磨圆",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "near": [
+          0,
+          "-hl_L",
+          0
+        ],
+        "expect": 1
+      },
+      "r": "6"
+    },
+    {
+      "id": "win_sk",
+      "name": "菱形挂窗",
+      "intent": "一个挂扣，窗在背板上部；钩臂在最下面，背板下端顶住挂扣竖板抵抗力矩",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "hl_zc+wa"
+            ],
+            [
+              "wa",
+              "hl_zc"
+            ],
+            [
+              0,
+              "hl_zc-wa"
+            ],
+            [
+              "-wa",
+              "hl_zc"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "name": "挂窗切穿背板",
+      "intent": "只切背板",
+      "op": "extrude",
+      "sketch": "win_sk",
+      "distance": "wb",
+      "mode": "cut"
+    },
+    {
+      "id": "back_ch",
+      "name": "背板顶角倒角",
+      "intent": "侧躺打印，用 45° 倒角代替圆角",
+      "op": "chamfer",
+      "edges": {
+        "parallel": "Y",
+        "extreme": "+Z",
+        "expect": 2
+      },
+      "d": "3"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外形 22 × 100 × 60",
+      "kind": "size",
+      "expect": [
+        22,
+        100,
+        60
+      ]
+    },
+    {
+      "id": "print_overhang",
+      "said": "打印面要足够强所以要考虑角度：侧躺打印不加支撑",
+      "kind": "overhang",
+      "up": "+X"
+    },
+    {
+      "id": "print_wall",
+      "said": "能打印（0.4 喷嘴）",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "print_bed",
+      "said": "侧躺打印，整个侧面贴平台",
+      "kind": "bed",
+      "up": "+X",
+      "min": 500
+    }
+  ],
+  "appearance": {
+    "color": "#3d405b"
+  }
+}

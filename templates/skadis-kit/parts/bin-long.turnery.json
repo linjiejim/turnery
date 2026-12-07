@@ -1,0 +1,286 @@
+{
+  "uses": "../skadis-kit.params.json",
+  "params": {
+    "wall": 1.8,
+    "Hb": "binL_zc + wh",
+    "nc": 3,
+    "dt": 1.6
+  },
+  "paramNotes": {
+    "wall": "盒壁和盒底厚",
+    "Hb": "背板总高（顶在钩齿顶以上 1.2）",
+    "nc": "分几格（至少 3 格；不要分格就在特征树里压缩「分格板」三步）",
+    "dt": "分格板厚"
+  },
+  "features": [
+    {
+      "id": "box_sk",
+      "name": "盒体外形",
+      "intent": "背面在 Y=0 贴挂扣，盒体往前（-Y）伸",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "binL_W",
+          "h": "binL_D",
+          "center": [
+            0,
+            "-binL_D/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "box",
+      "name": "盒体拉伸",
+      "intent": "先拉到后沿高，前口再斜切",
+      "op": "extrude",
+      "sketch": "box_sk",
+      "distance": "binL_H"
+    },
+    {
+      "id": "box_fl",
+      "name": "前角圆角",
+      "intent": "前面两条竖棱倒圆，抽壳后里面也是圆角，好清理；后面两角留直角贴背板",
+      "op": "fillet",
+      "edges": {
+        "parallel": "Z",
+        "extreme": "-Y",
+        "expect": 2
+      },
+      "r": "6"
+    },
+    {
+      "id": "box_sh",
+      "name": "抽壳",
+      "intent": "顶面开口，四壁和底都留 wall",
+      "op": "shell",
+      "open": {
+        "normal": "+Z",
+        "extreme": "+Z"
+      },
+      "t": "wall"
+    },
+    {
+      "id": "div_sk",
+      "name": "分格板",
+      "intent": "从背板到前壁的竖隔板，把长盒分成 nc 格放螺丝、小零件；先拉满高，后面的前口斜切会把它顶上修成和侧壁一样的斜线",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "dt",
+          "h": "binL_D - 1",
+          "center": [
+            "-(binL_W-2*wall)/2 + (binL_W-2*wall)/nc",
+            "-(binL_D-1)/2 - 0.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "div",
+      "name": "分格板拉伸",
+      "intent": "从盒底拉到后沿高",
+      "op": "extrude",
+      "sketch": "div_sk",
+      "distance": "binL_H"
+    },
+    {
+      "id": "div_pat",
+      "name": "分格板阵列",
+      "intent": "nc 格就有 nc-1 块隔板，等分内宽",
+      "op": "linear_pattern",
+      "features": [
+        "div"
+      ],
+      "dir": "+X",
+      "count": "nc-1",
+      "spacing": "(binL_W-2*wall)/nc"
+    },
+    {
+      "id": "scoop_sk",
+      "name": "前口斜切轮廓",
+      "intent": "侧壁从后沿 binL_H 斜到前沿 binL_Hf，伸手好拿；斜面朝上，正放打印没问题",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-wb",
+              "binL_H"
+            ],
+            [
+              "-binL_D-2",
+              "binL_Hf-2*(binL_H-binL_Hf)/(binL_D-wb)"
+            ],
+            [
+              "-binL_D-2",
+              "binL_H+10"
+            ],
+            [
+              "-wb",
+              "binL_H+10"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scoop",
+      "name": "前口斜切",
+      "intent": "整个宽度切掉",
+      "op": "extrude",
+      "sketch": "scoop_sk",
+      "distance": "binL_W+10",
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "back_sk",
+      "name": "背板轮廓",
+      "intent": "整宽背板一直伸到盒沿以上，挂窗开在这一截上",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "binL_W",
+          "h": "Hb",
+          "center": [
+            0,
+            "Hb/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "name": "背板拉伸",
+      "intent": "厚 wb，就是挂进挂扣钩口的横梁厚",
+      "op": "extrude",
+      "sketch": "back_sk",
+      "distance": "wb"
+    },
+    {
+      "id": "win_sk",
+      "name": "菱形挂窗",
+      "intent": "四边都是 45°，正放侧放都不用支撑；两个窗相距 binL_ws",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-binL_ws/2",
+              "binL_zc+wa"
+            ],
+            [
+              "-binL_ws/2+wa",
+              "binL_zc"
+            ],
+            [
+              "-binL_ws/2",
+              "binL_zc-wa"
+            ],
+            [
+              "-binL_ws/2-wa",
+              "binL_zc"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "binL_ws/2",
+              "binL_zc+wa"
+            ],
+            [
+              "binL_ws/2+wa",
+              "binL_zc"
+            ],
+            [
+              "binL_ws/2",
+              "binL_zc-wa"
+            ],
+            [
+              "binL_ws/2-wa",
+              "binL_zc"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "name": "挂窗切穿背板",
+      "intent": "只切穿背板厚 wb；窗前面是盒沿以上的空处，钩齿伸进来不碰东西",
+      "op": "extrude",
+      "sketch": "win_sk",
+      "distance": "wb",
+      "mode": "cut"
+    },
+    {
+      "id": "back_fl",
+      "name": "背板顶角圆角",
+      "intent": "背板上面两个角磨圆，好看也不扎手；圆角面朝上，正放打印没问题",
+      "op": "fillet",
+      "edges": {
+        "parallel": "Y",
+        "extreme": "+Z",
+        "expect": 2
+      },
+      "r": "6"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外形 156 × 55 × 66.5",
+      "kind": "size",
+      "expect": [
+        156,
+        55,
+        66.5
+      ]
+    },
+    {
+      "id": "print_overhang",
+      "said": "打印面要足够强所以要考虑角度：正放打印不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "print_wall",
+      "said": "能打印（0.4 喷嘴）",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "print_bed",
+      "said": "正放打印，盒底贴平台",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 2000
+    }
+  ],
+  "appearance": {
+    "color": "#3a7ca5"
+  }
+}

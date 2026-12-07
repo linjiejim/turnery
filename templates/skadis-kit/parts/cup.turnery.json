@@ -1,0 +1,216 @@
+{
+  "uses": "../skadis-kit.params.json",
+  "params": {
+    "wall": 1.8,
+    "Hb": "cup_zc + wh",
+    "cy": "-(wb + cup_D/2 - 1.5)",
+    "bt": 2.4
+  },
+  "paramNotes": {
+    "wall": "筒壁厚",
+    "Hb": "背板总高",
+    "cy": "筒轴线的 Y：筒后壁吃进背板 1.5，合成一体",
+    "bt": "筒底厚"
+  },
+  "features": [
+    {
+      "id": "cup_sk",
+      "name": "筒身截面",
+      "intent": "圆筒后壁吃进背板，打印成一体",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "cup_D",
+          "center": [
+            0,
+            "cy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cup",
+      "name": "筒身拉伸",
+      "intent": "筒高 cup_H",
+      "op": "extrude",
+      "sketch": "cup_sk",
+      "distance": "cup_H"
+    },
+    {
+      "id": "spine_sk",
+      "name": "背板连接块",
+      "intent": "把背板到筒中心之间填实（宽同背板），挖内腔后只剩筒后壁和背板之间的实心连接，吊重时不从接缝撕开",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "cup_W",
+          "h": "-cy-wb+1",
+          "center": [
+            0,
+            "(cy-wb+1)/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spine",
+      "name": "连接块拉伸",
+      "intent": "和筒一样高",
+      "op": "extrude",
+      "sketch": "spine_sk",
+      "distance": "cup_H"
+    },
+    {
+      "id": "bore_sk",
+      "name": "筒内腔",
+      "intent": "留壁厚 wall、底厚 bt",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "bt"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "cup_D - 2*wall",
+          "center": [
+            0,
+            "cy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "挖内腔",
+      "intent": "从筒底往上挖穿杯口",
+      "op": "extrude",
+      "sketch": "bore_sk",
+      "distance": "cup_H",
+      "mode": "cut"
+    },
+    {
+      "id": "back_sk",
+      "name": "背板轮廓",
+      "intent": "背板从底一直伸到杯口以上，挂窗开在杯口上面那一截",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "cup_W",
+          "h": "Hb",
+          "center": [
+            0,
+            "Hb/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "name": "背板拉伸",
+      "intent": "厚 wb",
+      "op": "extrude",
+      "sketch": "back_sk",
+      "distance": "wb"
+    },
+    {
+      "id": "win_sk",
+      "name": "菱形挂窗",
+      "intent": "一个挂扣，窗在正中",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "cup_zc+wa"
+            ],
+            [
+              "wa",
+              "cup_zc"
+            ],
+            [
+              0,
+              "cup_zc-wa"
+            ],
+            [
+              "-wa",
+              "cup_zc"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "name": "挂窗切穿背板",
+      "intent": "只切背板",
+      "op": "extrude",
+      "sketch": "win_sk",
+      "distance": "wb",
+      "mode": "cut"
+    },
+    {
+      "id": "back_fl",
+      "name": "背板顶角圆角",
+      "intent": "磨圆顶角",
+      "op": "fillet",
+      "edges": {
+        "parallel": "Y",
+        "extreme": "+Z",
+        "expect": 2
+      },
+      "r": "8"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外形 60 × 61.5 × 91.6",
+      "kind": "size",
+      "expect": [
+        60,
+        61.5,
+        91.6
+      ]
+    },
+    {
+      "id": "print_overhang",
+      "said": "打印面要足够强所以要考虑角度：正放打印不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "print_wall",
+      "said": "能打印（0.4 喷嘴）",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "print_bed",
+      "said": "正放打印，筒底贴平台",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 2000
+    }
+  ],
+  "appearance": {
+    "color": "#5b9e7a"
+  }
+}

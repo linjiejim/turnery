@@ -1,0 +1,289 @@
+{
+  "uses": "../skadis-kit.params.json",
+  "params": {
+    "Hb": "sp_zc + wh",
+    "cb0": 9,
+    "cbw": 6,
+    "cr": 6,
+    "tr": 7,
+    "tsw": 8
+  },
+  "paramNotes": {
+    "Hb": "背板总高",
+    "cb0": "后挡离背面多远（沿 Y）：让开挂扣的钩齿，盘子的后侧缘也碰不到挂扣",
+    "cbw": "后挡厚，沿 Y",
+    "cr": "后挡高出臂顶多少",
+    "tr": "前挡高出臂顶多少：盘子转的时候不会滑出去",
+    "tsw": "前挡厚，沿 Y"
+  },
+  "features": [
+    {
+      "id": "prof_sk",
+      "name": "挂轴侧面轮廓",
+      "intent": "背板 + 悬臂轴 + 后挡 + 前挡画在一个侧面里，整件侧躺打印：轴受弯顺着打印线，不会在根部沿层间断",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "wb",
+          "h": "Hb",
+          "center": [
+            "-wb/2",
+            "Hb/2"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "sp_L-wb+0.5",
+          "h": "sp_A",
+          "center": [
+            "-(sp_L+wb-0.5)/2",
+            "sp_At-sp_A/2"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "cbw",
+          "h": "cr+1",
+          "center": [
+            "-(wb+cb0+cbw/2)",
+            "sp_At+(cr-1)/2"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "tsw",
+          "h": "tr+1",
+          "center": [
+            "-sp_L+tsw/2",
+            "sp_At+(tr-1)/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "prof",
+      "name": "挂轴拉伸",
+      "intent": "沿 X 拉宽 sp_W",
+      "op": "extrude",
+      "sketch": "prof_sk",
+      "distance": "sp_W",
+      "direction": "both"
+    },
+    {
+      "id": "axle_ch",
+      "name": "轴顶棱倒角",
+      "intent": "轴顶两条长棱倒成 45°：盘子轴孔转动时接触更顺，侧躺打印贴平台那条棱也不悬空；放在圆角之前，棱还是直的",
+      "op": "chamfer",
+      "edges": {
+        "parallel": "Y",
+        "at": {
+          "axis": "Z",
+          "value": "sp_At"
+        },
+        "expect": 4
+      },
+      "d": "2.5"
+    },
+    {
+      "id": "root_fl",
+      "name": "轴根部圆角",
+      "intent": "轴和背板的下内角受拉最大，倒大圆角分散应力",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "near": [
+          0,
+          "-wb",
+          "sp_At-sp_A"
+        ],
+        "expect": 1
+      },
+      "r": "6"
+    },
+    {
+      "id": "stop_fl",
+      "name": "挡块内角圆角",
+      "intent": "前后挡和轴顶面的内角倒圆，盘子侧缘不卡",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "at": {
+          "axis": "Z",
+          "value": "sp_At"
+        },
+        "not": {
+          "near": [
+            0,
+            "-wb",
+            "sp_At"
+          ]
+        },
+        "expect": 3
+      },
+      "r": "1.5"
+    },
+    {
+      "id": "top_fl",
+      "name": "后挡顶圆角",
+      "intent": "后挡顶上磨圆，推盘到底时不刮盘子侧缘",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "at": {
+          "axis": "Z",
+          "value": "sp_At+cr"
+        },
+        "expect": 2
+      },
+      "r": "2"
+    },
+    {
+      "id": "tip_fl",
+      "name": "前挡顶圆角",
+      "intent": "前挡顶磨圆",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "at": {
+          "axis": "Z",
+          "value": "sp_At+tr"
+        },
+        "expect": 2
+      },
+      "r": "3"
+    },
+    {
+      "id": "nose_fl",
+      "name": "轴头下角圆角",
+      "intent": "轴头外下角磨圆",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "near": [
+          0,
+          "-sp_L",
+          "sp_At-sp_A"
+        ],
+        "expect": 1
+      },
+      "r": "5"
+    },
+    {
+      "id": "win_sk",
+      "name": "菱形挂窗",
+      "intent": "一个挂扣；轴顶在窗下面，挂上、取下时钩齿不碰轴",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "sp_zc+wa"
+            ],
+            [
+              "wa",
+              "sp_zc"
+            ],
+            [
+              0,
+              "sp_zc-wa"
+            ],
+            [
+              "-wa",
+              "sp_zc"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "name": "挂窗切穿背板",
+      "intent": "只切背板",
+      "op": "extrude",
+      "sketch": "win_sk",
+      "distance": "wb",
+      "mode": "cut"
+    },
+    {
+      "id": "back_ch",
+      "name": "背板顶角倒角",
+      "intent": "侧躺打印，用 45° 倒角代替圆角",
+      "op": "chamfer",
+      "edges": {
+        "parallel": "Y",
+        "extreme": "+Z",
+        "expect": 2
+      },
+      "d": "3"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外形 24 × 101 × 54.5",
+      "kind": "size",
+      "expect": [
+        24,
+        101,
+        54.5
+      ]
+    },
+    {
+      "id": "print_overhang",
+      "said": "打印面要足够强所以要考虑角度：侧躺打印不加支撑",
+      "kind": "overhang",
+      "up": "+X"
+    },
+    {
+      "id": "print_wall",
+      "said": "能打印（0.4 喷嘴）",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "print_bed",
+      "said": "侧躺打印，整个侧面贴平台",
+      "kind": "bed",
+      "up": "+X",
+      "min": 1000
+    },
+    {
+      "id": "spool_room",
+      "said": "可以让我挂 3D 打印耗材的轴：前后挡之间放得下 75 宽的盘",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Y",
+          "near": [
+            0,
+            "-(wb+cb0+cbw)",
+            "sp_At+3"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Y",
+          "near": [
+            0,
+            "-sp_L+tsw",
+            "sp_At+3"
+          ]
+        }
+      },
+      "expect": 75
+    }
+  ],
+  "appearance": {
+    "color": "#8e6c8a"
+  }
+}

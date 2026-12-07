@@ -1,0 +1,242 @@
+{
+  "uses": "../skadis-kit.params.json",
+  "params": {
+    "wall": 1.8,
+    "Hb": "bin_zc + wh"
+  },
+  "paramNotes": {
+    "wall": "盒壁和盒底厚",
+    "Hb": "背板总高（顶在钩齿顶以上 1.2）"
+  },
+  "features": [
+    {
+      "id": "box_sk",
+      "name": "盒体外形",
+      "intent": "背面在 Y=0 贴挂扣，盒体往前（-Y）伸",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "bin_W",
+          "h": "bin_D",
+          "center": [
+            0,
+            "-bin_D/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "box",
+      "name": "盒体拉伸",
+      "intent": "先拉到后沿高，前口再斜切",
+      "op": "extrude",
+      "sketch": "box_sk",
+      "distance": "bin_H"
+    },
+    {
+      "id": "box_fl",
+      "name": "前角圆角",
+      "intent": "前面两条竖棱倒圆，抽壳后里面也是圆角，好清理；后面两角留直角贴背板",
+      "op": "fillet",
+      "edges": {
+        "parallel": "Z",
+        "extreme": "-Y",
+        "expect": 2
+      },
+      "r": "6"
+    },
+    {
+      "id": "box_sh",
+      "name": "抽壳",
+      "intent": "顶面开口，四壁和底都留 wall",
+      "op": "shell",
+      "open": {
+        "normal": "+Z",
+        "extreme": "+Z"
+      },
+      "t": "wall"
+    },
+    {
+      "id": "scoop_sk",
+      "name": "前口斜切轮廓",
+      "intent": "侧壁从后沿 bin_H 斜到前沿 bin_Hf，伸手好拿；斜面朝上，正放打印没问题",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-wb",
+              "bin_H"
+            ],
+            [
+              "-bin_D-2",
+              "bin_Hf-2*(bin_H-bin_Hf)/(bin_D-wb)"
+            ],
+            [
+              "-bin_D-2",
+              "bin_H+10"
+            ],
+            [
+              "-wb",
+              "bin_H+10"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scoop",
+      "name": "前口斜切",
+      "intent": "整个宽度切掉",
+      "op": "extrude",
+      "sketch": "scoop_sk",
+      "distance": "bin_W+10",
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "back_sk",
+      "name": "背板轮廓",
+      "intent": "整宽背板一直伸到盒沿以上，挂窗开在这一截上",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "bin_W",
+          "h": "Hb",
+          "center": [
+            0,
+            "Hb/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "name": "背板拉伸",
+      "intent": "厚 wb，就是挂进挂扣钩口的横梁厚",
+      "op": "extrude",
+      "sketch": "back_sk",
+      "distance": "wb"
+    },
+    {
+      "id": "win_sk",
+      "name": "菱形挂窗",
+      "intent": "四边都是 45°，正放侧放都不用支撑；两个窗相距 bin_ws",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-bin_ws/2",
+              "bin_zc+wa"
+            ],
+            [
+              "-bin_ws/2+wa",
+              "bin_zc"
+            ],
+            [
+              "-bin_ws/2",
+              "bin_zc-wa"
+            ],
+            [
+              "-bin_ws/2-wa",
+              "bin_zc"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "bin_ws/2",
+              "bin_zc+wa"
+            ],
+            [
+              "bin_ws/2+wa",
+              "bin_zc"
+            ],
+            [
+              "bin_ws/2",
+              "bin_zc-wa"
+            ],
+            [
+              "bin_ws/2-wa",
+              "bin_zc"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "win",
+      "name": "挂窗切穿背板",
+      "intent": "只切穿背板厚 wb；窗前面是盒沿以上的空处，钩齿伸进来不碰东西",
+      "op": "extrude",
+      "sketch": "win_sk",
+      "distance": "wb",
+      "mode": "cut"
+    },
+    {
+      "id": "back_fl",
+      "name": "背板顶角圆角",
+      "intent": "背板上面两个角磨圆，好看也不扎手；圆角面朝上，正放打印没问题",
+      "op": "fillet",
+      "edges": {
+        "parallel": "Y",
+        "extreme": "+Z",
+        "expect": 2
+      },
+      "r": "6"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外形 76 × 55 × 66.5",
+      "kind": "size",
+      "expect": [
+        76,
+        55,
+        66.5
+      ]
+    },
+    {
+      "id": "print_overhang",
+      "said": "打印面要足够强所以要考虑角度：正放打印不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "print_wall",
+      "said": "能打印（0.4 喷嘴）",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "print_bed",
+      "said": "正放打印，盒底贴平台",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 2000
+    }
+  ],
+  "appearance": {
+    "color": "#3a7ca5"
+  }
+}

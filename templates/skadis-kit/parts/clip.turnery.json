@@ -1,0 +1,252 @@
+{
+  "uses": "../skadis-kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "plate_sk",
+      "name": "竖板和前钩轮廓",
+      "intent": "侧面轮廓一次画全：贴板的竖板、往前伸的托臂、朝上的钩齿；整件侧躺打印，受力都在层内",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "-pb"
+            ],
+            [
+              0,
+              "ta+ht"
+            ],
+            [
+              "-tp",
+              "ta+ht"
+            ],
+            [
+              "-tp",
+              "ta"
+            ],
+            [
+              "-(tp+wb+cl)",
+              "ta"
+            ],
+            [
+              "-(tp+wb+cl)",
+              "ta+ht"
+            ],
+            [
+              "-(tp+wb+cl+th)",
+              "ta+ht"
+            ],
+            [
+              "-(tp+wb+cl+th)",
+              0
+            ],
+            [
+              "-tp",
+              0
+            ],
+            [
+              "-tp",
+              "-pb"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plate",
+      "name": "竖板拉伸",
+      "intent": "沿 X 对称拉出挂扣厚 cw，正好穿过 5 mm 宽的槽",
+      "op": "extrude",
+      "sketch": "plate_sk",
+      "distance": "cw",
+      "direction": "both"
+    },
+    {
+      "id": "hook_sk",
+      "name": "颈部和卡舌轮廓",
+      "intent": "颈部穿过上槽坐在槽底承重，卡舌在板背面往下伸 Lt，挂件往外拽时顶住板背面",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1,
+              0
+            ],
+            [
+              "T+g",
+              0
+            ],
+            [
+              "T+g",
+              "-Lt"
+            ],
+            [
+              "T+g+tt",
+              "-Lt"
+            ],
+            [
+              "T+g+tt",
+              "hn"
+            ],
+            [
+              -1,
+              "hn"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hook",
+      "name": "颈部和卡舌拉伸",
+      "intent": "和竖板同厚，侧躺打印时与竖板同一批层",
+      "op": "extrude",
+      "sketch": "hook_sk",
+      "distance": "cw",
+      "direction": "both"
+    },
+    {
+      "id": "peg_sk",
+      "name": "下定位销轮廓",
+      "intent": "插进正下方 P 处的槽，防止挂扣在板面内转动；底面比落座高 pg，不分担承重",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "T+1",
+          "h": "hp",
+          "center": [
+            "(T-1)/2",
+            "-P+pg+hp/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "peg",
+      "name": "下定位销拉伸",
+      "intent": "同厚，侧躺打印",
+      "op": "extrude",
+      "sketch": "peg_sk",
+      "distance": "cw",
+      "direction": "both"
+    },
+    {
+      "id": "hook_ch",
+      "name": "颈部棱边倒角",
+      "intent": "槽两端是半圆：颈部底棱倒角后能落进槽底，顶棱倒角让挂扣能提得更高、卡舌才退得出来；45° 侧躺打印也不用支撑",
+      "op": "chamfer",
+      "edges": {
+        "of": "hook",
+        "parallel": "Y",
+        "expect": 6
+      },
+      "d": "ch"
+    },
+    {
+      "id": "peg_ch",
+      "name": "定位销棱边倒角",
+      "intent": "同样为了半圆槽端：提起挂扣时定位销上棱不顶槽顶",
+      "op": "chamfer",
+      "edges": {
+        "of": "peg",
+        "parallel": "Y",
+        "expect": 4
+      },
+      "d": "ch"
+    },
+    {
+      "id": "seat_ch",
+      "name": "托臂座面倒角",
+      "intent": "托臂顶面两条棱倒成 45°，和挂件菱形窗上沿的两条 45° 边面贴面，挂件自己落到正中",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "ta"
+          }
+        },
+        "parallel": "Y",
+        "expect": 2
+      },
+      "d": "sc"
+    },
+    {
+      "id": "tooth_ch",
+      "name": "钩齿前顶倒角",
+      "intent": "挂件往下落时菱形窗不卡钩齿尖，看起来也不那么扎手",
+      "op": "chamfer",
+      "edges": {
+        "parallel": "X",
+        "near": [
+          0,
+          -10.9,
+          9
+        ],
+        "expect": 1
+      },
+      "d": "1.5"
+    },
+    {
+      "id": "base_fl",
+      "name": "竖板底角圆角",
+      "intent": "竖板下端两个角磨圆，不刮洞洞板漆面",
+      "op": "fillet",
+      "edges": {
+        "parallel": "X",
+        "extreme": "-Z"
+      },
+      "r": "1.5"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外形 4.6 × 20.1 × 53",
+      "kind": "size",
+      "expect": [
+        4.6,
+        20.1,
+        53
+      ]
+    },
+    {
+      "id": "print_overhang",
+      "said": "打印面要足够强所以要考虑角度：侧躺打印不加支撑",
+      "kind": "overhang",
+      "up": "+X"
+    },
+    {
+      "id": "print_wall",
+      "said": "能打印（0.4 喷嘴）",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "print_bed",
+      "said": "侧躺打印，整面贴平台",
+      "kind": "bed",
+      "up": "+X",
+      "min": 300
+    }
+  ],
+  "appearance": {
+    "color": "#e8743b"
+  }
+}
