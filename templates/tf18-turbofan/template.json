@@ -11,6 +11,8 @@
     "zh": "将 spread 从 0 调到 1，沿轴分开各级叶盘，再移回 0 组装。",
     "en": "Set spread to 1 to separate the stages along the shaft, then return it to 0 to reassemble them."
   },
+  "category": "kits",
+  "featured": 1,
   "entry": "tf18-turbofan.turnery-asm.json",
   "en": {
     "0.4 mm 喷嘴的最小壁厚": "Minimum wall for a 0.4 mm nozzle",

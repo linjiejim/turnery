@@ -11,6 +11,8 @@
     "zh": "把 bend 从 90° 改为 45°，看回头弯变成直角弯。复制坡轨，高端对高端就能回到地面。",
     "en": "Change bend from 90° to 45° to turn the hairpin into a right angle. Join a second ramp high end to high end to return to ground level."
   },
+  "category": "kits",
+  "featured": 3,
   "entry": "modular-railway.turnery-asm.json",
   "en": {
     "直轨两道端面的距离，示例列车需要至少 168 mm。": "Distance between the straight end faces. The sample train needs at least 168 mm.",

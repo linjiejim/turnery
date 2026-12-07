@@ -11,6 +11,7 @@
     "zh": "将 press 从 0 调至 5，观察中音区下沉；取下撑杆后可合盖。",
     "en": "Set press from 0 to 5 to lower the middle octave. Remove the stay before closing the lid."
   },
+  "category": "kits",
   "entry": "salon-grand.turnery-asm.json",
   "en": {
     "滑配面每侧余量（毫米）": "Sliding clearance per side in millimetres",

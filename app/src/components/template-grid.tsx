@@ -1,7 +1,83 @@
 import * as React from "react"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { TemplateCard } from "@/desktop/core/protocol"
+import { CATEGORY_TITLES, featuredTemplates, templatesByCategory, templateShelf, type TemplateShelf } from "@/desktop/core/templates"
 import { locale, t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+
+type GridProps = Omit<React.ComponentProps<typeof TemplateGrid>, "items">
+
+/**
+ * The whole library: a tab per shelf with how many are on it. 「全部」 shows the featured ones first,
+ * then every shelf under its name; a shelf's tab shows only its own. Give `shelf` and `onShelfChange`
+ * to keep the tab somewhere (the site's page keeps it in the address); left out, the tabs keep it.
+ */
+export function TemplateLibrary({
+  items,
+  shelf,
+  onShelfChange,
+  ...grid
+}: GridProps & { items: TemplateCard[]; shelf?: TemplateShelf; onShelfChange?: (shelf: TemplateShelf) => void }) {
+  const [own, setOwn] = React.useState<TemplateShelf>("all")
+  const groups = templatesByCategory(items)
+  const featured = featuredTemplates(items)
+  const current = shelf ?? own
+  const value = current === "all" || groups.some((g) => g.category === current) ? current : "all"
+  const label = (text: string, n: number) => (
+    <>
+      {text}
+      <span className="font-normal tabular-nums text-faint-foreground">{n}</span>
+    </>
+  )
+  return (
+    <Tabs
+      value={value}
+      onValueChange={(v) => {
+        const next = templateShelf(v)
+        setOwn(next)
+        onShelfChange?.(next)
+      }}
+    >
+      <TabsList aria-label={t("模板分类", "Template categories")}>
+        <TabsTrigger value="all">{label(t("全部", "All"), items.length)}</TabsTrigger>
+        {groups.map((g) => (
+          <TabsTrigger key={g.category} value={g.category}>
+            {label(CATEGORY_TITLES[g.category][locale], g.items.length)}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      <TabsContent value="all" className="flex flex-col gap-8 pt-4">
+        {featured.length > 0 && (
+          <Shelf title={t("精选", "Featured")}>
+            <TemplateGrid items={featured} {...grid} />
+          </Shelf>
+        )}
+        {groups.map((g) => (
+          <Shelf key={g.category} title={CATEGORY_TITLES[g.category][locale]}>
+            <TemplateGrid items={g.items} {...grid} />
+          </Shelf>
+        ))}
+      </TabsContent>
+      {groups.map((g) => (
+        <TabsContent key={g.category} value={g.category} className="pt-4">
+          <TemplateGrid items={g.items} {...grid} />
+        </TabsContent>
+      ))}
+    </Tabs>
+  )
+}
+
+function Shelf({ title, children }: { title: string; children: React.ReactNode }) {
+  const id = React.useId()
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="mb-2 text-small font-medium text-muted-foreground">
+        {title}
+      </h2>
+      {children}
+    </section>
+  )
+}
 
 /** What a template is, in a few words: a part or an assembly of n files. */
 function templateKind(x: TemplateCard) {

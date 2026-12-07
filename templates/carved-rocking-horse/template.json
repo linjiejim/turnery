@@ -11,6 +11,7 @@
     "zh": "将 rock 在 −20.49° 到 20.49° 之间调整，观察接触点从轨底移向端部。",
     "en": "Move rock from −20.49° to 20.49° to carry the contact point from the crown onto a landing flat."
   },
+  "category": "kits",
   "entry": "carved-rocking-horse.turnery-asm.json",
   "en": {
     "滑配面每侧余量（毫米）": "Sliding clearance per side in millimetres",

@@ -193,6 +193,7 @@ describe("starting from a package or a template", () => {
       title: { zh: "螺纹罐", en: "Screw jar" },
       summary: { zh: "带螺纹盖的小罐", en: "A small jar with a screw lid" },
       try: { zh: "把 d 改成 30", en: "Change d to 30" },
+      category: "storage",
       kind: "assembly",
       files: 5,
       preview: "screw-jar.png",
@@ -207,7 +208,7 @@ describe("starting from a package or a template", () => {
     const mem = memFiles()
     const engine = new Engine({ kernel: new DirectKernel(), files: mem.files, home: "/home/jim", templates: source })
     const list = await engine.run("template", {}, AGENT)
-    expect(list.text).toMatch(/screw-jar/)
+    expect(list.text).toMatch(/^收纳整理：\n- screw-jar：/m)
     const made = await engine.run("template", { id: "screw-jar" }, AGENT)
     expect(made.ok, made.text).toBe(true)
     expect(mem.disk.has("/home/jim/work/screw-jar/jar.turnery-asm.json")).toBe(true)

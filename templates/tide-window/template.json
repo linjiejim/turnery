@@ -11,6 +11,7 @@
     "zh": "把 ecc 从 5 改成 2.5，再把装配里的 turn 在 0 和 180 之间来回改：高潮到低潮的浪高落差立刻从 10 mm 变成 5 mm（也可把 pull 改成 20 演示拔销抽轴换盘）。",
     "en": "Change ecc from 5 to 2.5, then switch turn between 0 and 180 in the assembly: the wave stroke immediately drops from 10 mm to 5 mm (or set pull to 20 to preview pulling the locking clip before sliding out the shaft)."
   },
+  "category": "mechanisms",
   "entry": "tide-window.turnery-asm.json",
   "en": {
     "偏心距（mm）：轴心到圆盘中心的偏移，旋钮转一整圈时浪线总升降幅度为 2 × ecc（默认 10 mm）。建议 2–6 mm，改这个数再导出一片偏心盘即可换盘对比不同浪高": "Eccentricity (mm): offset from shaft axis to disc center; total wave stroke per full turn is 2 × ecc (10 mm by default). Suggested range 2–6 mm; change it and export another disc to swap and compare wave height",

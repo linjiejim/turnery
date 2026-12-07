@@ -11,6 +11,8 @@
     "zh": "把 ang 从 65 改成 72：手机立得更直，背板顶往前收，底板跟着缩短到 44.7；「和桌面成 65°」「底板往后伸 53.8」和外形三项核对变红。",
     "en": "Change ang from 65 to 72: the phone stands more upright, the top of the back rest comes forward and the base shortens with it to 44.7; the “65° to the desk”, “the base reaches 53.8 back” and overall size checks turn red."
   },
+  "category": "home",
+  "featured": 4,
   "entry": "phone-stand.turnery.json",
   "en": {
     "手机靠上去和桌面的夹角": "Angle between the leaning phone and the desk",

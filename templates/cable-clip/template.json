@@ -11,6 +11,7 @@
     "zh": "把 T 从 20 改成 25（你的桌板有多厚就填多少）：夹口跟着变宽，「夹在 20 厚的桌板上」和外形两项核对变红。",
     "en": "Change T from 20 to 25 (whatever your desk measures): the opening widens with it, and the “Fits a 20 mm desk” and outer size checks turn red."
   },
+  "category": "storage",
   "entry": "cable-clip.turnery.json",
   "en": {
     "桌板厚，常见 18–25": "Desk thickness, usually 18–25",

@@ -11,6 +11,7 @@
     "zh": "把 ts 从 13 改成 12：字变小，最细的笔画只剩 0.77 mm，「0.4 喷嘴能打，字的笔画不细于 0.8」这项核对变红。",
     "en": "Change ts from 13 to 12: the text gets smaller, its thinnest strokes drop to 0.77 mm and the “Prints with a 0.4 mm nozzle: no stroke thinner than 0.8” check turns red."
   },
+  "category": "home",
   "entry": "name-tag.turnery.json",
   "en": {
     "铭牌长，沿 X；字放不下（「字的右端离边框至少 2」变红）时先加长它": "Tag length, along X; when the text doesn't fit (“Right end of the text at least 2 mm from the rim” turns red), lengthen this first",

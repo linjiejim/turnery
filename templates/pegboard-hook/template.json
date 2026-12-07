@@ -11,6 +11,7 @@
     "zh": "把 bt 从 6.35 改成 3.2（⅛ 英寸的薄板）：弯头往前收，挂在薄板上不晃；「弯头勾到板背面」和外形两项核对变红。",
     "en": "Change bt from 6.35 to 3.2 (⅛\" board): the bent end comes forward, so the hook doesn't wobble on a thin board; the “hooks behind the board” and overall size checks turn red."
   },
+  "category": "storage",
   "entry": "pegboard-hook.turnery.json",
   "en": {
     "孔距：上下两个孔的中心距，¼ 英寸洞洞板是 1 英寸（25.4）。公制洞洞板（比如 5 mm 孔、25 mm 孔距）把 p 改成 25、pd 改成 4.5 就能用；宜家 SKÅDIS 那种长条孔的板是另一套挂法，这个挂钩挂不上": "Hole pitch: center to center of two holes one above the other; 1\" (25.4) on ¼\" pegboard. Metric pegboard (say 5 mm holes 25 mm apart) works by changing p to 25 and pd to 4.5; slotted boards like IKEA SKÅDIS are a different system that this hook doesn't fit",

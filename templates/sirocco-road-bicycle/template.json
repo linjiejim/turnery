@@ -11,6 +11,8 @@
     "zh": "将 steer 改为 25°，拨动 phase 转动曲柄；将 pairs 从 8 改为 10，比较轮组编法。",
     "en": "Set steer to 25°, turn the crank with phase, or change pairs from 8 to 10 to compare the wheel lacing."
   },
+  "category": "kits",
+  "featured": 5,
   "entry": "sirocco.turnery-asm.json",
   "en": {
     "0.4 mm 喷嘴的最小壁厚": "Minimum wall for a 0.4 mm nozzle",

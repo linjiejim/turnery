@@ -22,11 +22,15 @@ templates/knob/
   "title":   { "zh": "旋钮", "en": "Knob" },
   "summary": { "zh": "一句话：是什么、能改什么", "en": "One sentence" },
   "try":     { "zh": "一个马上能试的改法", "en": "One change to try right away" },
+  "category": "workshop",
   "entry": "knob.turnery.json",
   "en": { "握持棱": "Grip ridges", "D 形轴孔": "D-shaped bore" }
 }
 ```
 
+- `category` 是它放在哪一类，必填：`storage` 收纳整理、`home` 桌面家居、`workshop` 工坊零件、`plants` 种植、`mechanisms` 机关玩具、`kits` 拼装模型（`app/src/desktop/core/templates.ts` 的 `TEMPLATE_CATEGORIES`，各类的名字也在那里）。
+- `featured` 可选，填数字：放进「精选」，数字小的在前。桌面版欢迎页那一排显示前 4 个，模板库「全部」最上面是全部精选。两个模板不能用同一个数字。大多数模板不填。
+- 顺序：按上面分类的顺序，同一类里精选的在前，然后文件少的（单个零件）排在大装配前面，最后按 id。
 - `entry` 是打开模板时打开的零件或装配。模型读到的文件（`uses`、`import`、`component`）都要在这个文件夹里，用相对路径。
 - 模型文件用中文写（特征名、设计意图、参数说明、核对的 `said`、零件名）。`en` 是一张对照表：文件里每一个含中文的字符串对应的英文。英文用户拿到的副本把这些字符串（包括作键的零件名）逐一换掉，所以同一个零件名在哪里都一致。少一条，构建就失败。
 

@@ -11,6 +11,7 @@
     "zh": "把 fit 从 0.25 改成 0.1：盖板、注水盖和视窗片的配合间隙小于 0.15，「检查零件之间的配合」几项核对变红。",
     "en": "Change fit from 0.25 to 0.1: the lid, fill cap and window insert fit with less than 0.15 mm clearance, and the “Check the fits between parts” items turn red."
   },
+  "category": "plants",
   "entry": "hydro-planter.turnery-asm.json",
   "en": {
     "储水箱外长，沿 X": "Reservoir outer length, along X",

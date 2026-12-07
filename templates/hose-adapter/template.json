@@ -11,6 +11,7 @@
     "zh": "把 h1 从 0.8 改成 1：A 端倒刺更高，套上软管更紧，「A 端倒刺外径 9.6，撑紧 8 的软管」这项核对变红。",
     "en": "Change h1 from 0.8 to 1: the A-end barbs stand taller and grip the hose tighter, and the “A-end barbs ⌀9.6 to grip the 8 mm hose” check turns red."
   },
+  "category": "workshop",
   "entry": "hose-adapter.turnery.json",
   "en": {
     "A 端（上端）套的软管内径；倒刺根部就是这个直径": "Inner diameter of the hose on end A (the top); the barbs' roots are this diameter",

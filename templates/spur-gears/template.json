@@ -11,6 +11,8 @@
     "zh": "把 z1 从 15 改成 20：小齿轮变大，大齿轮跟着挪远，还是正好啮合；「中心距 45」和小齿轮的齿顶圆、齿根圆三项核对变红。",
     "en": "Change z1 from 15 to 20: the pinion grows and the gear moves out to stay in mesh; the “Center distance 45” check and the pinion's tip and root diameter checks turn red."
   },
+  "category": "workshop",
+  "featured": 6,
   "entry": "spur-gears.turnery-asm.json",
   "en": {
     "模数：齿的大小，分度圆直径 = m × 齿数；一对齿轮的模数必须相同": "Module: the size of the teeth; pitch diameter = m × tooth count. Two gears that mesh must have the same module",

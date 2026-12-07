@@ -11,6 +11,7 @@
     "zh": "轴承压不进去？把 fit 从 0.1 改成 0.2：座孔变成 ⌀22.2，「608 轴承压进 ⌀22.1 的座孔：外径 22 加 0.1 压配余量」这项核对变红。",
     "en": "Bearing won't go in? Change fit from 0.1 to 0.2: the seat becomes ⌀22.2 and the “608 bearing presses into a ⌀22.1 seat: 22 OD plus 0.1 press-fit allowance” check turns red."
   },
+  "category": "workshop",
   "entry": "bearing-block.turnery.json",
   "en": {
     "轴承外径。608 是 22；625（16 × 5 × 5）和 688（16 × 8 × 5）都是 16": "Bearing outer diameter. 22 for a 608; 16 for both the 625 (16 × 5 × 5) and the 688 (16 × 8 × 5)",

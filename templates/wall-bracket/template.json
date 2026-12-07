@@ -11,6 +11,7 @@
     "zh": "把 t 从 5 改成 6：两条边都变厚，外形不变，「板厚 5」两项核对变红。",
     "en": "Change t from 5 to 6: both legs get thicker, the outer size stays, and the two “5 mm thick” checks turn red."
   },
+  "category": "home",
   "entry": "wall-bracket.turnery.json",
   "en": {
     "竖边长：贴墙那条边，沿 Z": "Wall leg length: the leg against the wall, along Z",

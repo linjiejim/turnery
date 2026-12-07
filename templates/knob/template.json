@@ -11,6 +11,7 @@
     "zh": "把 n 从 16 改成 20：防滑纹变密，「一圈 16 道防滑纹」这项核对变红。",
     "en": "Change n from 16 to 20: the flutes get denser and the “16 grip flutes round the rim” check turns red."
   },
+  "category": "workshop",
   "entry": "knob.turnery.json",
   "en": {
     "旋钮外径": "Knob outer diameter",

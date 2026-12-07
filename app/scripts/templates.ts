@@ -18,7 +18,7 @@ import type { Files } from "../src/desktop/core/engine"
 import { buildPackage, modelFiles } from "../src/desktop/core/package"
 import { isAssemblyFile, isPartFile } from "../src/desktop/core/project"
 import { PARAMS_EXT } from "../src/desktop/core/sources"
-import { TEMPLATE_INDEX, TemplateFile, translateFile, type TemplateEntry } from "../src/desktop/core/templates"
+import { sortTemplates, TEMPLATE_INDEX, TemplateFile, translateFile, type TemplateEntry } from "../src/desktop/core/templates"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 export const TEMPLATES_DIR = path.resolve(here, "../../templates")
@@ -94,17 +94,21 @@ export async function buildTemplates(out: string) {
       title: t.title,
       summary: t.summary,
       try: t.try,
+      category: t.category,
+      ...(t.featured !== undefined && { featured: t.featured }),
       kind: isAssemblyFile(t.entry) ? "assembly" : "part",
       files: zh.manifest.files.length,
       preview: `${id}.png`,
       packages: { zh: `${id}.turnery`, en: `${id}.en.turnery` },
     })
   }
+  const places = new Map<number, string[]>()
+  for (const x of index) if (x.featured !== undefined) places.set(x.featured, [...(places.get(x.featured) ?? []), x.id])
+  for (const [n, ids] of places) if (ids.length > 1) problems.push(`templates ${ids.join(", ")}: all featured at ${n}; each featured place is one template's`)
   if (problems.length) throw new Error(`The template library has problems:\n${problems.join("\n")}`)
-  // The order people see: the first-launch example first, then by title.
-  index.sort((a, b) => Number(b.id === "sensor-enclosure") - Number(a.id === "sensor-enclosure") || a.id.localeCompare(b.id))
-  await writeFile(path.join(out, TEMPLATE_INDEX), `${JSON.stringify(index, null, 2)}\n`)
-  return index
+  const sorted = sortTemplates(index)
+  await writeFile(path.join(out, TEMPLATE_INDEX), `${JSON.stringify(sorted, null, 2)}\n`)
+  return sorted
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

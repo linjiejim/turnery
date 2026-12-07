@@ -9,7 +9,7 @@ import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine, type Files } from "@/desktop/core/engine"
 import { modelFiles } from "@/desktop/core/package"
 import type { CallContext } from "@/desktop/core/protocol"
-import { TemplateFile, translateFile } from "@/desktop/core/templates"
+import { featuredTemplates, sortTemplates, TemplateFile, templatesByCategory, translateFile, type TemplateEntry } from "@/desktop/core/templates"
 import { initNodeKernel } from "@/studio/kernel/node"
 
 const ROOT = path.resolve(__dirname, "../../../../templates")
@@ -46,6 +46,38 @@ function overlay(): Files {
 beforeAll(async () => {
   await initNodeKernel()
 }, 60_000)
+
+describe("the library's order", () => {
+  const files = ids.map((id) => TemplateFile.parse(JSON.parse(readFileSync(path.join(ROOT, id, "template.json"), "utf8"))))
+
+  it("fills the welcome page's row with featured templates, each in a place of its own", () => {
+    const places = files.flatMap((f) => (f.featured === undefined ? [] : [f.featured]))
+    expect(places.length).toBeGreaterThanOrEqual(4)
+    expect(new Set(places).size).toBe(places.length)
+  })
+
+  it("goes shelf by shelf, featured first, then the smaller models, then by id", () => {
+    const entry = (id: string, category: TemplateEntry["category"], files: number, featured?: number): TemplateEntry => ({
+      id,
+      title: { zh: id, en: id },
+      summary: { zh: id, en: id },
+      try: { zh: id, en: id },
+      category,
+      ...(featured !== undefined && { featured }),
+      kind: files > 1 ? "assembly" : "part",
+      files,
+      preview: `${id}.png`,
+      packages: { zh: `${id}.turnery`, en: `${id}.en.turnery` },
+    })
+    const sorted = sortTemplates([entry("train", "kits", 9, 1), entry("horse", "kits", 14), entry("bin", "storage", 1, 2), entry("jar", "storage", 3), entry("clip", "storage", 1), entry("hook", "storage", 1)])
+    expect(sorted.map((x) => x.id)).toEqual(["bin", "clip", "hook", "jar", "train", "horse"])
+    expect(featuredTemplates(sorted).map((x) => x.id)).toEqual(["train", "bin"])
+    expect(templatesByCategory(sorted).map((g) => [g.category, g.items.map((x) => x.id)])).toEqual([
+      ["storage", ["bin", "clip", "hook", "jar"]],
+      ["kits", ["train", "horse"]],
+    ])
+  })
+})
 
 describe.each(ids)("template %s", (id) => {
   const dir = path.join(ROOT, id)

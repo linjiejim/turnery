@@ -11,6 +11,7 @@
     "zh": "将 doorAngle 设为 50 度开门，再把 gate 从 0 调至 1，先退销后放下尾门。",
     "en": "Set doorAngle to 50 degrees, then move gate from 0 to 1 to withdraw the latch and lower the tailgate."
   },
+  "category": "kits",
   "entry": "cybertruck.turnery-asm.json",
   "en": {
     "0 至 0.5 抽出锁销，0.5 至 1 放下尾门": "From 0 to 0.5 withdraw the latch pin, then lower the tailgate from 0.5 to 1",
