@@ -1,0 +1,350 @@
+{
+  "uses": "../engine.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "plinth_sk",
+      "name": "长圆角展示底板轮廓",
+      "intent": "四周连续落地，支承环正下方留出整条横梁。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 180,
+          "h": 82,
+          "center": [
+            77,
+            0
+          ],
+          "r": 7
+        },
+        {
+          "type": "rect",
+          "w": 93,
+          "h": 47,
+          "center": [
+            78,
+            2
+          ],
+          "r": 6,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "plinth",
+      "name": "长圆角展示底板",
+      "intent": "四周连续落地，支承环正下方留出整条横梁。",
+      "op": "extrude",
+      "sketch": "plinth_sk",
+      "distance": 6,
+      "mode": "add"
+    },
+    {
+      "id": "bevel",
+      "name": "底板边缘倒角",
+      "intent": "顶部倒角让薄边便于握持。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "d": 1.1
+    },
+    {
+      "id": "inlet_sk",
+      "name": "前托弧座轮廓",
+      "intent": "弧面托住机匣，两侧肩部限制前后窜动。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 20.1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -39,
+              4
+            ],
+            [
+              39,
+              4
+            ],
+            [
+              39,
+              9
+            ],
+            [
+              45.3677411,
+              "axisH-32"
+            ],
+            [
+              41.3677411,
+              "axisH-(32.0)"
+            ],
+            {
+              "via": [
+                36.4669973,
+                "axisH-(37.4893066)"
+              ],
+              "to": [
+                30.8443266,
+                "axisH-(42.2364477)"
+              ]
+            },
+            [
+              21.1556734,
+              "axisH-(47.8301943)"
+            ],
+            {
+              "via": [
+                0.0,
+                "axisH-(52.3)"
+              ],
+              "to": [
+                -21.1556734,
+                "axisH-(47.8301943)"
+              ]
+            },
+            [
+              -30.8443266,
+              "axisH-(42.2364477)"
+            ],
+            {
+              "via": [
+                -36.4669973,
+                "axisH-(37.4893066)"
+              ],
+              "to": [
+                -41.3677411,
+                "axisH-(32.0)"
+              ]
+            },
+            [
+              -45.3677411,
+              "axisH-32"
+            ],
+            [
+              -39,
+              9
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inlet",
+      "name": "前托弧座",
+      "intent": "弧面托住机匣，两侧肩部限制前后窜动。",
+      "op": "extrude",
+      "sketch": "inlet_sk",
+      "distance": 5.1,
+      "mode": "add"
+    },
+    {
+      "id": "aft_sk",
+      "name": "尾托弧座轮廓",
+      "intent": "弧面托住机匣，两侧肩部限制前后窜动。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 136.3
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -34,
+              4
+            ],
+            [
+              34,
+              4
+            ],
+            [
+              34,
+              9
+            ],
+            [
+              30.9005576,
+              "axisH-15"
+            ],
+            [
+              26.9005576,
+              "axisH-(15.0)"
+            ],
+            {
+              "via": [
+                23.3958707,
+                "axisH-(20.0318056)"
+              ],
+              "to": [
+                18.9638255,
+                "axisH-(24.2695967)"
+              ]
+            },
+            [
+              11.5361745,
+              "axisH-(28.557953)"
+            ],
+            {
+              "via": [
+                0.0,
+                "axisH-(30.8)"
+              ],
+              "to": [
+                -11.5361745,
+                "axisH-(28.557953)"
+              ]
+            },
+            [
+              -18.9638255,
+              "axisH-(24.2695967)"
+            ],
+            {
+              "via": [
+                -23.3958707,
+                "axisH-(20.0318056)"
+              ],
+              "to": [
+                -26.9005576,
+                "axisH-(15.0)"
+              ]
+            },
+            [
+              -30.9005576,
+              "axisH-15"
+            ],
+            [
+              -34,
+              9
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -17,
+              9.5
+            ],
+            [
+              17,
+              9.5
+            ],
+            [
+              0,
+              27.7
+            ]
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "aft",
+      "name": "尾托弧座",
+      "intent": "弧面托住机匣，两侧肩部限制前后窜动。",
+      "op": "extrude",
+      "sketch": "aft_sk",
+      "distance": 5.3,
+      "mode": "add"
+    },
+    {
+      "id": "notch_sk",
+      "name": "防转键槽轮廓",
+      "intent": "两侧留滑配间隙，整机可从支架上方取出。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 136
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "5.5+2*fit",
+          "h": 6.2,
+          "center": [
+            0,
+            "axisH-31.4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notch",
+      "name": "防转键槽",
+      "intent": "两侧留滑配间隙，整机可从支架上方取出。",
+      "op": "extrude",
+      "sketch": "notch_sk",
+      "distance": 6.2,
+      "mode": "cut"
+    },
+    {
+      "id": "legend_sk",
+      "name": "底座铭刻轮廓",
+      "intent": "型号与剖视展示标识刻在近侧横梁上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 6
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "TF-18   /   TURBOFAN",
+          "size": 7.2,
+          "center": [
+            80,
+            -33
+          ]
+        }
+      ]
+    },
+    {
+      "id": "legend",
+      "name": "底座铭刻",
+      "intent": "型号与剖视展示标识刻在近侧横梁上。",
+      "op": "extrude",
+      "sketch": "legend_sk",
+      "distance": 0.55,
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "appearance": {
+    "color": "#2d414b",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}

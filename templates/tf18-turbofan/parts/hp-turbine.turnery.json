@@ -1,0 +1,310 @@
+{
+  "uses": "../engine.params.json",
+  "params": {
+    "blades": 21
+  },
+  "paramNotes": {
+    "blades": "周向叶片数量"
+  },
+  "features": [
+    {
+      "id": "drum_sk",
+      "name": "阶梯轮毂截面",
+      "intent": "轮毂两端承担轴向定位，肩部与叶片熔合。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              14.95,
+              0
+            ],
+            [
+              15.2,
+              0.35
+            ],
+            [
+              15.2,
+              8
+            ],
+            [
+              14.5,
+              8.7
+            ],
+            [
+              14.5,
+              9.55
+            ],
+            [
+              14.05,
+              10
+            ],
+            [
+              0,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drum",
+      "name": "阶梯轮毂",
+      "intent": "轮毂两端承担轴向定位，肩部与叶片熔合。",
+      "op": "revolve",
+      "sketch": "drum_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "blade_section0",
+      "name": "叶片后缘",
+      "intent": "两端剖面的弯度与错角共同形成叶身扭转。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              13.50366,
+              -1.11972
+            ],
+            {
+              "via": [
+                19.18997,
+                0.03476
+              ],
+              "to": [
+                25.063,
+                3.45485
+              ]
+            },
+            [
+              24.73315,
+              5.32555
+            ],
+            {
+              "via": [
+                19.07383,
+                2.10834
+              ],
+              "to": [
+                13.50366,
+                1.11972
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blade_section1",
+      "name": "叶片前缘",
+      "intent": "两端剖面的弯度与错角共同形成叶身扭转。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 8.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              13.53457,
+              0.64653
+            ],
+            {
+              "via": [
+                18.92622,
+                3.17083
+              ],
+              "to": [
+                23.87107,
+                8.38226
+              ]
+            },
+            [
+              23.17488,
+              10.14963
+            ],
+            {
+              "via": [
+                18.47273,
+                5.19754
+              ],
+              "to": [
+                13.24323,
+                2.86694
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blade",
+      "name": "扭转叶片",
+      "intent": "叶根深入轮毂，形成可整体取下的叶盘。",
+      "op": "loft",
+      "sketches": [
+        "blade_section0",
+        "blade_section1"
+      ],
+      "ruled": true
+    },
+    {
+      "id": "cascade",
+      "name": "环列叶栅",
+      "intent": "以同一片叶型为母体，等角分布。",
+      "op": "circular_pattern",
+      "axis": "Z",
+      "features": [
+        "blade"
+      ],
+      "count": "blades"
+    },
+    {
+      "id": "key_sk",
+      "name": "扁轴孔轮廓",
+      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "shaftH+2*fit",
+          "h": "shaftW+2*fit",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "扁轴孔",
+      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "op": "extrude",
+      "sketch": "key_sk",
+      "distance": 11,
+      "mode": "cut"
+    },
+    {
+      "id": "mark_sk",
+      "name": "叶盘识别刻字轮廓",
+      "intent": "叶盘背面标有装配代号，拆下后仍可辨认。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 10
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1.84,
+              6.11
+            ],
+            [
+              -1.84,
+              11.99
+            ],
+            [
+              -0.86,
+              11.99
+            ],
+            [
+              -0.86,
+              9.54
+            ],
+            [
+              0.86,
+              9.54
+            ],
+            [
+              0.86,
+              11.99
+            ],
+            [
+              1.84,
+              11.99
+            ],
+            [
+              1.84,
+              6.11
+            ],
+            [
+              0.86,
+              6.11
+            ],
+            [
+              0.86,
+              8.56
+            ],
+            [
+              -0.86,
+              8.56
+            ],
+            [
+              -0.86,
+              6.11
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mark",
+      "name": "叶盘识别刻字",
+      "intent": "叶盘背面标有装配代号，拆下后仍可辨认。",
+      "op": "extrude",
+      "sketch": "mark_sk",
+      "distance": 0.45,
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "appearance": {
+    "color": "#825d4d",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}

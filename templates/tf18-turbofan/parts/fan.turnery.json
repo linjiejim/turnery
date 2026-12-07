@@ -1,0 +1,234 @@
+{
+  "uses": "../engine.params.json",
+  "params": {
+    "blades": 18
+  },
+  "paramNotes": {
+    "blades": "周向叶片数量"
+  },
+  "features": [
+    {
+      "id": "drum_sk",
+      "name": "阶梯轮毂截面",
+      "intent": "轮毂两端承担轴向定位，肩部与叶片熔合。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              14.75,
+              0
+            ],
+            [
+              15.0,
+              0.35
+            ],
+            [
+              15.0,
+              10
+            ],
+            [
+              14.3,
+              10.7
+            ],
+            [
+              14.3,
+              11.55
+            ],
+            [
+              13.850000000000001,
+              12
+            ],
+            [
+              0,
+              12
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drum",
+      "name": "阶梯轮毂",
+      "intent": "轮毂两端承担轴向定位，肩部与叶片熔合。",
+      "op": "revolve",
+      "sketch": "drum_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "blade_section0",
+      "name": "叶片后缘",
+      "intent": "两端剖面的弯度与错角共同形成叶身扭转。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              13.26531,
+              -1.50132
+            ],
+            {
+              "via": [
+                29.2804,
+                2.71496
+              ],
+              "to": [
+                42.93824,
+                18.6158
+              ]
+            },
+            [
+              41.86069,
+              20.92659
+            ],
+            {
+              "via": [
+                28.89175,
+                5.47537
+              ],
+              "to": [
+                13.26531,
+                1.50132
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blade_section1",
+      "name": "叶片前缘",
+      "intent": "两端剖面的弯度与错角共同形成叶身扭转。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 10.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              13.34862,
+              0.19174
+            ],
+            {
+              "via": [
+                28.4746,
+                7.34234
+              ],
+              "to": [
+                38.50466,
+                26.60134
+              ]
+            },
+            [
+              36.9988,
+              28.65884
+            ],
+            {
+              "via": [
+                27.6514,
+                10.00566
+              ],
+              "to": [
+                12.96813,
+                3.17017
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blade",
+      "name": "扭转叶片",
+      "intent": "叶根深入轮毂，形成可整体取下的叶盘。",
+      "op": "loft",
+      "sketches": [
+        "blade_section0",
+        "blade_section1"
+      ],
+      "ruled": true
+    },
+    {
+      "id": "cascade",
+      "name": "环列叶栅",
+      "intent": "以同一片叶型为母体，等角分布。",
+      "op": "circular_pattern",
+      "axis": "Z",
+      "features": [
+        "blade"
+      ],
+      "count": "blades"
+    },
+    {
+      "id": "journal_sk",
+      "name": "风扇滑动轴承轮廓",
+      "intent": "圆孔套在固定轴套上，轴向留出端隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*(journalR+fit)",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "journal",
+      "name": "风扇滑动轴承",
+      "intent": "圆孔套在固定轴套上，轴向留出端隙。",
+      "op": "extrude",
+      "sketch": "journal_sk",
+      "distance": 13,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#8199ac",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}

@@ -1,0 +1,605 @@
+{
+  "uses": "../railway.params.json",
+  "params": {
+    "span": "run-20",
+    "blendR": "(span^2+rise^2)/(4*rise)",
+    "halfA": "atan(rise/span)"
+  },
+  "paramNotes": {
+    "span": "两段水平平台之间的变坡长度。",
+    "blendR": "两段相切竖曲线的共同半径。",
+    "halfA": "坡面最大倾角的一半，用来定位圆弧中点。"
+  },
+  "features": [
+    {
+      "id": "s_viaduct",
+      "name": "双圆弧坡身轮廓",
+      "intent": "两段相切圆弧在坡中交接，进出口各有 10 mm 水平段，车轮通过接缝时不跳阶。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "bedH+lip"
+            ],
+            [
+              10,
+              "bedH+lip"
+            ],
+            {
+              "via": [
+                "10+blendR*sin(halfA)",
+                "bedH+lip+blendR*(1-cos(halfA))"
+              ],
+              "to": [
+                "run/2",
+                "bedH+lip+rise/2"
+              ]
+            },
+            {
+              "via": [
+                "run-10-blendR*sin(halfA)",
+                "bedH+lip+rise-blendR*(1-cos(halfA))"
+              ],
+              "to": [
+                "run-10",
+                "bedH+lip+rise"
+              ]
+            },
+            [
+              "run",
+              "bedH+lip+rise"
+            ],
+            [
+              "run",
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "viaduct",
+      "name": "双圆弧坡身",
+      "intent": "两段相切圆弧在坡中交接，进出口各有 10 mm 水平段，车轮通过接缝时不跳阶。",
+      "op": "extrude",
+      "sketch": "s_viaduct",
+      "distance": "trackW",
+      "direction": "both"
+    },
+    {
+      "id": "s_left",
+      "name": "左坡道轮槽轮廓",
+      "intent": "轮槽与坡面共用竖曲线，整段保持相同的导向深度。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "gauge/2+groove/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "bedH"
+            ],
+            [
+              10,
+              "bedH"
+            ],
+            {
+              "via": [
+                "10+blendR*sin(halfA)",
+                "bedH+blendR*(1-cos(halfA))"
+              ],
+              "to": [
+                "run/2",
+                "bedH+rise/2"
+              ]
+            },
+            {
+              "via": [
+                "run-10-blendR*sin(halfA)",
+                "bedH+rise-blendR*(1-cos(halfA))"
+              ],
+              "to": [
+                "run-10",
+                "bedH+rise"
+              ]
+            },
+            [
+              "run",
+              "bedH+rise"
+            ],
+            [
+              "run",
+              "rise+bedH+lip+2"
+            ],
+            [
+              0,
+              "rise+bedH+lip+2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "left",
+      "name": "左坡道轮槽",
+      "intent": "轮槽与坡面共用竖曲线，整段保持相同的导向深度。",
+      "op": "extrude",
+      "sketch": "s_left",
+      "distance": "groove",
+      "mode": "cut"
+    },
+    {
+      "id": "s_right",
+      "name": "右坡道轮槽轮廓",
+      "intent": "轮槽与坡面共用竖曲线，整段保持相同的导向深度。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-gauge/2+groove/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "bedH"
+            ],
+            [
+              10,
+              "bedH"
+            ],
+            {
+              "via": [
+                "10+blendR*sin(halfA)",
+                "bedH+blendR*(1-cos(halfA))"
+              ],
+              "to": [
+                "run/2",
+                "bedH+rise/2"
+              ]
+            },
+            {
+              "via": [
+                "run-10-blendR*sin(halfA)",
+                "bedH+rise-blendR*(1-cos(halfA))"
+              ],
+              "to": [
+                "run-10",
+                "bedH+rise"
+              ]
+            },
+            [
+              "run",
+              "bedH+rise"
+            ],
+            [
+              "run",
+              "rise+bedH+lip+2"
+            ],
+            [
+              0,
+              "rise+bedH+lip+2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "right",
+      "name": "右坡道轮槽",
+      "intent": "轮槽与坡面共用竖曲线，整段保持相同的导向深度。",
+      "op": "extrude",
+      "sketch": "s_right",
+      "distance": "groove",
+      "mode": "cut"
+    },
+    {
+      "id": "s_arches",
+      "name": "桥墩与尖拱轮廓",
+      "intent": "三个桥洞的拱顶随坡高上升，45° 拱腹可逐层收拢，墩脚与坡面连成一件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "run*0.52-min(5,rise*0.39)",
+              -1
+            ],
+            [
+              "run*0.52+min(5,rise*0.39)",
+              -1
+            ],
+            [
+              "run*0.52+min(5,rise*0.39)",
+              "rise*0.39-min(5,rise*0.39)"
+            ],
+            [
+              "run*0.52",
+              "rise*0.39"
+            ],
+            [
+              "run*0.52-min(5,rise*0.39)",
+              "rise*0.39-min(5,rise*0.39)"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "run*0.68-min(8,rise*0.62)",
+              -1
+            ],
+            [
+              "run*0.68+min(8,rise*0.62)",
+              -1
+            ],
+            [
+              "run*0.68+min(8,rise*0.62)",
+              "rise*0.62-min(8,rise*0.62)"
+            ],
+            [
+              "run*0.68",
+              "rise*0.62"
+            ],
+            [
+              "run*0.68-min(8,rise*0.62)",
+              "rise*0.62-min(8,rise*0.62)"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "run*0.86-min(10,rise*0.85)",
+              -1
+            ],
+            [
+              "run*0.86+min(10,rise*0.85)",
+              -1
+            ],
+            [
+              "run*0.86+min(10,rise*0.85)",
+              "rise*0.85-min(10,rise*0.85)"
+            ],
+            [
+              "run*0.86",
+              "rise*0.85"
+            ],
+            [
+              "run*0.86-min(10,rise*0.85)",
+              "rise*0.85-min(10,rise*0.85)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arches",
+      "name": "桥墩与尖拱",
+      "intent": "三个桥洞的拱顶随坡高上升，45° 拱腹可逐层收拢，墩脚与坡面连成一件。",
+      "op": "extrude",
+      "sketch": "s_arches",
+      "distance": "trackW+2",
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "s_in_tab",
+      "name": "入口燕尾榫轮廓",
+      "intent": "宽头窄颈与轨身一体，承受沿轨道方向的拉力。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1,
+              "-(keyAt-neck/2)"
+            ],
+            [
+              -0.8,
+              "-(keyAt-neck/2)"
+            ],
+            [
+              "-(keyLen-1)",
+              "-(keyAt-head/2)"
+            ],
+            [
+              "-keyLen",
+              "-(keyAt-head/2)"
+            ],
+            [
+              "-keyLen",
+              "-(keyAt+head/2)"
+            ],
+            [
+              "-(keyLen-1)",
+              "-(keyAt+head/2)"
+            ],
+            [
+              -0.8,
+              "-(keyAt+neck/2)"
+            ],
+            [
+              1,
+              "-(keyAt+neck/2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "in_tab",
+      "name": "入口燕尾榫",
+      "intent": "宽头窄颈与轨身一体，承受沿轨道方向的拉力。",
+      "op": "extrude",
+      "sketch": "s_in_tab",
+      "distance": "bedH+lip"
+    },
+    {
+      "id": "s_in_socket",
+      "name": "入口榫槽轮廓",
+      "intent": "从顶面落入相邻端的燕尾榫，槽深和两侧都留 fit。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1,
+              "-(-keyAt-neck/2-fit)"
+            ],
+            [
+              0.8,
+              "-(-keyAt-neck/2-fit)"
+            ],
+            [
+              "keyLen-1",
+              "-(-keyAt-head/2-fit)"
+            ],
+            [
+              "keyLen+fit",
+              "-(-keyAt-head/2-fit)"
+            ],
+            [
+              "keyLen+fit",
+              "-(-keyAt+head/2+fit)"
+            ],
+            [
+              "keyLen-1",
+              "-(-keyAt+head/2+fit)"
+            ],
+            [
+              0.8,
+              "-(-keyAt+neck/2+fit)"
+            ],
+            [
+              -1,
+              "-(-keyAt+neck/2+fit)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "in_socket",
+      "name": "入口榫槽",
+      "intent": "从顶面落入相邻端的燕尾榫，槽深和两侧都留 fit。",
+      "op": "extrude",
+      "sketch": "s_in_socket",
+      "distance": "bedH+lip",
+      "mode": "cut"
+    },
+    {
+      "id": "s_out_tab",
+      "name": "出口燕尾榫轮廓",
+      "intent": "宽头窄颈与轨身一体，承受沿轨道方向的拉力。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "rise"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "run-1",
+              "keyAt-neck/2"
+            ],
+            [
+              "run+0.8",
+              "keyAt-neck/2"
+            ],
+            [
+              "run+keyLen-1",
+              "keyAt-head/2"
+            ],
+            [
+              "run+keyLen",
+              "keyAt-head/2"
+            ],
+            [
+              "run+keyLen",
+              "keyAt+head/2"
+            ],
+            [
+              "run+keyLen-1",
+              "keyAt+head/2"
+            ],
+            [
+              "run+0.8",
+              "keyAt+neck/2"
+            ],
+            [
+              "run-1",
+              "keyAt+neck/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "out_tab",
+      "name": "出口燕尾榫",
+      "intent": "宽头窄颈与轨身一体，承受沿轨道方向的拉力。",
+      "op": "extrude",
+      "sketch": "s_out_tab",
+      "distance": "bedH+lip"
+    },
+    {
+      "id": "s_out_socket",
+      "name": "出口榫槽轮廓",
+      "intent": "榫槽贯通高端桥墩，两段坡轨高端相接时，对侧榫头可从桥底进入。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "run+1",
+              "-keyAt-neck/2-fit"
+            ],
+            [
+              "run-0.8",
+              "-keyAt-neck/2-fit"
+            ],
+            [
+              "run-keyLen+1",
+              "-keyAt-head/2-fit"
+            ],
+            [
+              "run-keyLen-fit",
+              "-keyAt-head/2-fit"
+            ],
+            [
+              "run-keyLen-fit",
+              "-keyAt+head/2+fit"
+            ],
+            [
+              "run-keyLen+1",
+              "-keyAt+head/2+fit"
+            ],
+            [
+              "run-0.8",
+              "-keyAt+neck/2+fit"
+            ],
+            [
+              "run+1",
+              "-keyAt+neck/2+fit"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "out_socket",
+      "name": "出口榫槽",
+      "intent": "榫槽贯通高端桥墩，两段坡轨高端相接时，对侧榫头可从桥底进入。",
+      "op": "extrude",
+      "sketch": "s_out_socket",
+      "distance": "rise+bedH+lip",
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "默认坡轨高端抬升 18 mm，两端各留水平拼接口。",
+      "kind": "size",
+      "expect": [
+        156,
+        41.8,
+        23.6
+      ]
+    },
+    {
+      "id": "crest_socket_through",
+      "said": "高端榫槽的后壁一直延伸到桥墩底面。",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "run-keyLen-fit"
+          },
+          "near": [
+            "run-keyLen-fit",
+            "-keyAt",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          },
+          "near": [
+            "run",
+            "-keyAt",
+            0
+          ]
+        }
+      },
+      "max": 0
+    },
+    {
+      "id": "overhang",
+      "said": "桥墩朝下，坡顶突出的短榫下可加局部支撑。",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 30
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按指定朝向检查首层接触面积。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100
+    }
+  ],
+  "appearance": {
+    "color": "#c29b67",
+    "finish": "matte"
+  }
+}

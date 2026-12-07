@@ -22,7 +22,7 @@ The code is in [`app/src/studio/format.ts`](../../app/src/studio/format.ts).
 
 ### Adding to the format
 
-After a change to the schema in [`dsl.ts`](../../app/src/studio/dsl.ts) (a new `op`, a new field, a new `enum` option), `format.test.ts` lists the paths not registered yet. Add each one to `SINCE`:
+After a change to a feature's schema ([`features/<op>/meta.ts`](../../app/src/studio/features), [`features/fields.ts`](../../app/src/studio/features/fields.ts)) or to the rest of the format in [`dsl.ts`](../../app/src/studio/dsl.ts) (a new `op`, a new field, a new `enum` option), `format.test.ts` lists the paths not registered yet. Add each one to `SINCE`:
 
 ```ts
 export const SINCE: Record<string, { rev: number; app: string }> = {
