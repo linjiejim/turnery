@@ -15,7 +15,8 @@
     "eval:studio": "tsx scripts/studio-eval.ts",
     "e2e": "playwright test",
     "e2e:smoke": "playwright test --grep-invert @full",
-    "e2e:ui": "playwright test --ui"
+    "e2e:ui": "playwright test --ui",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "2.9.1",
@@ -41,7 +42,7 @@
     "react-router": "^8.5.1",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
-    "replicad": "^1.2.1",
+    "replicad": "1.2.1",
     "replicad-opencascadejs": "^1.2.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.0",
@@ -63,6 +64,7 @@
     "culori": "^4.0.2",
     "esbuild": "^0.28.2",
     "oxlint": "^1.89.0",
+    "patch-package": "^8.0.1",
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",
     "vite": "^8.3.5",

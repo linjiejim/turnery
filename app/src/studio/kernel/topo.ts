@@ -6,7 +6,9 @@
 // - `face.center` integrates to 1e-7 adaptively. The default rule agrees to within
 //   1e-7 mm on every face we build and is 6–10 times faster.
 // - `face.normalAt` isn't unit length on a curved face (normalOf says why).
-import { cast, getOC, HASH_CODE_MAX, type Edge, type Face, type Shape3D } from "replicad"
+// - replicad's `cast` copies the handle it's given; for a shape OpenCascade just made, `own` also frees
+//   the one it came in, which otherwise keeps the whole shape alive.
+import { cast, getOC, HASH_CODE_MAX, type AnyShape, type Edge, type Face, type Shape3D } from "replicad"
 
 type V3 = [number, number, number]
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -63,6 +65,19 @@ export function normalOf(face: { normalAt(at?: V3): { x: number; y: number; z: n
   }
 }
 
+/**
+ * The replicad wrapper for a shape an OpenCascade call just returned, freeing the handle it came in.
+ * `cast` wraps a copy of the handle, and the original, if left, keeps every face and mesh of the shape
+ * in the wasm heap for good (megabytes a rebuild once a part is split).
+ */
+export function own<T extends AnyShape = Shape3D>(made: unknown): T {
+  try {
+    return cast(made as never) as T
+  } finally {
+    ;(made as Native).delete()
+  }
+}
+
 /** Area and centroid of a face in one integration. */
 export function faceProps(face: { wrapped: unknown }): { area: number; center: V3 } {
   const oc: OC = getOC()
@@ -110,7 +125,7 @@ export function bounded(shape: Shape3D): Shape3D {
     const fixer = new oc.ShapeFix_Solid(solid.wrapped)
     const progress = new oc.Message_ProgressRange()
     fixer.Perform(progress)
-    const out = cast(fixer.Solid()) as Shape3D
+    const out = own(fixer.Solid())
     progress.delete()
     fixer.delete()
     return out
@@ -139,5 +154,5 @@ export function compoundOf(shapes: { wrapped: unknown }[]): Shape3D {
   builder.MakeCompound(compound)
   for (const s of shapes) builder.Add(compound, s.wrapped)
   builder.delete()
-  return cast(compound as never) as Shape3D
+  return own(compound)
 }

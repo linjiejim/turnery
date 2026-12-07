@@ -1,0 +1,374 @@
+diff --git a/node_modules/replicad/dist/casting-BnJHCnOw.js b/node_modules/replicad/dist/casting-BnJHCnOw.js
+index 93958d4..299ac98 100644
+--- a/node_modules/replicad/dist/casting-BnJHCnOw.js
++++ b/node_modules/replicad/dist/casting-BnJHCnOw.js
+@@ -1210,18 +1210,19 @@ var asTopo = (entity) => definitions().shapeEnum[entity];
+ var downcastTo = (shape, entity) => definitions().downcast[entity](shape);
+ function* iterTopo(shape, topo) {
+ 	const explorer = new (getOC()).TopExp_Explorer(shape, asTopo(topo), asTopo("shape"));
++	const seen = [];
+ 	try {
+-		const seen = [];
+ 		while (explorer.More()) {
+ 			const item = explorer.Current();
+ 			if (!seen.some((s) => s.IsSame(item))) {
+ 				seen.push(item);
+ 				yield downcastTo(item, topo);
+-			}
++			} else item.delete();
+ 			explorer.Next();
+ 		}
+ 	} finally {
+ 		explorer.delete();
++		seen.forEach((s) => s.delete());
+ 	}
+ }
+ var shapeType = (shape) => {
+diff --git a/node_modules/replicad/dist/replicad.js b/node_modules/replicad/dist/replicad.js
+index 5668332..55e8534 100644
+--- a/node_modules/replicad/dist/replicad.js
++++ b/node_modules/replicad/dist/replicad.js
+@@ -2444,7 +2444,7 @@ function isChamferRadius(r) {
+ 	return false;
+ }
+ function deserializeShape(data) {
+-	return cast(deserializeTopoShape(data));
++	return castTemp(deserializeTopoShape(data));
+ }
+ var Shape = class extends WrappingObj {
+ 	constructor(ocShape) {
+@@ -2483,7 +2483,7 @@ var Shape = class extends WrappingObj {
+ 		const result = splitShape(this.wrapped, plane, offset, tolerance);
+ 		const castResult = (piece) => {
+ 			if (!piece) return null;
+-			const resultShape = cast(piece);
++			const resultShape = castTemp(piece);
+ 			if (resultShape instanceof Solid || resultShape instanceof Compound) return resultShape;
+ 			resultShape.delete();
+ 			throw new Error("Split produced an unexpected non-solid shape");
+@@ -2511,7 +2511,7 @@ var Shape = class extends WrappingObj {
+ 	simplify() {
+ 		const shapeUpgrader = new (getOC()).ShapeUpgrade_UnifySameDomain(this.wrapped, true, true, false);
+ 		shapeUpgrader.Build();
+-		const newShape = cast(shapeUpgrader.Shape());
++		const newShape = castTemp(shapeUpgrader.Shape());
+ 		shapeUpgrader.delete();
+ 		if (this.constructor !== newShape.constructor) throw new Error("unexpected types mismatch");
+ 		return newShape;
+@@ -2522,7 +2522,7 @@ var Shape = class extends WrappingObj {
+ 			yDist,
+ 			zDist
+ 		] : vectorOrxDist;
+-		const newShape = cast(translate(this.wrapped, translation));
++		const newShape = castTemp(translate(this.wrapped, translation));
+ 		this.delete();
+ 		if (this.constructor !== newShape.constructor) throw new Error("unexpected types mismatch");
+ 		return newShape;
+@@ -2577,7 +2577,7 @@ var Shape = class extends WrappingObj {
+ 		0,
+ 		1
+ 	]) {
+-		const newShape = cast(rotate(this.wrapped, angle, position, direction));
++		const newShape = castTemp(rotate(this.wrapped, angle, position, direction));
+ 		this.delete();
+ 		if (this.constructor !== newShape.constructor) throw new Error("unexpected types mismatch");
+ 		return newShape;
+@@ -2588,7 +2588,7 @@ var Shape = class extends WrappingObj {
+ 	* @category Shape Transformations
+ 	*/
+ 	mirror(inputPlane, origin) {
+-		const newShape = cast(mirror(this.wrapped, inputPlane, origin));
++		const newShape = castTemp(mirror(this.wrapped, inputPlane, origin));
+ 		this.delete();
+ 		if (this.constructor !== newShape.constructor) throw new Error("unexpected types mismatch");
+ 		return newShape;
+@@ -2603,7 +2603,7 @@ var Shape = class extends WrappingObj {
+ 		0,
+ 		0
+ 	]) {
+-		const newShape = cast(scale(this.wrapped, center, scale$1));
++		const newShape = castTemp(scale(this.wrapped, center, scale$1));
+ 		this.delete();
+ 		if (this.constructor !== newShape.constructor) throw new Error("unexpected types mismatch");
+ 		return newShape;
+@@ -2758,7 +2758,7 @@ var _1DShape = class extends Shape {
+ 		return "backward";
+ 	}
+ 	flipOrientation() {
+-		return cast(this.wrapped.Reversed());
++		return castTemp(this.wrapped.Reversed());
+ 	}
+ };
+ var Edge = class extends _1DShape {
+@@ -2778,7 +2778,7 @@ var Wire = class Wire extends _1DShape {
+ 		};
+ 		const offsetter = new this.oc.BRepOffsetAPI_MakeOffset(this.wrapped, kinds[kind], false);
+ 		offsetter.Perform(offset, 0);
+-		const newShape = cast(offsetter.Shape());
++		const newShape = castTemp(offsetter.Shape());
+ 		offsetter.delete();
+ 		this.delete();
+ 		if (!(newShape instanceof Wire)) throw new Error("Could not offset with a wire");
+@@ -2797,7 +2797,7 @@ var Face = class extends Shape {
+ 		return "backward";
+ 	}
+ 	flipOrientation() {
+-		return cast(this.wrapped.Reversed());
++		return castTemp(this.wrapped.Reversed());
+ 	}
+ 	get geomType() {
+ 		const surface = this.surface;
+@@ -2846,7 +2846,7 @@ var _3DShape = class extends Shape {
+ 	* @category Shape Modifications
+ 	*/
+ 	fuse(other, options = {}) {
+-		const newShape = cast(fuseShapes(this.wrapped, other.wrapped, options));
++		const newShape = castTemp(fuseShapes(this.wrapped, other.wrapped, options));
+ 		if (!isShape3D(newShape)) throw new Error("Could not fuse as a 3d shape");
+ 		return newShape;
+ 	}
+@@ -2859,7 +2859,7 @@ var _3DShape = class extends Shape {
+ 	* @category Shape Modifications
+ 	*/
+ 	cut(tool, options = {}) {
+-		const newShape = cast(cutShape(this.wrapped, tool.wrapped, options));
++		const newShape = castTemp(cutShape(this.wrapped, tool.wrapped, options));
+ 		if (!isShape3D(newShape)) throw new Error("Could not cut as a 3d shape");
+ 		return newShape;
+ 	}
+@@ -2872,7 +2872,7 @@ var _3DShape = class extends Shape {
+ 	* @category Shape Modifications
+ 	*/
+ 	intersect(tool, options) {
+-		const newShape = cast(intersectShapes(this.wrapped, tool.wrapped, options));
++		const newShape = castTemp(intersectShapes(this.wrapped, tool.wrapped, options));
+ 		if (!isShape3D(newShape)) throw new Error("Could not intersect as a 3d shape");
+ 		return newShape;
+ 	}
+@@ -2885,7 +2885,7 @@ var _3DShape = class extends Shape {
+ 	cutPlane(plane = "XY", offset = 0, keep = "positive") {
+ 		const result = cutShapeWithPlane(this.wrapped, plane, offset, keep);
+ 		if (!result) return null;
+-		const newShape = cast(result);
++		const newShape = castTemp(result);
+ 		if (!(newShape instanceof Solid) && !(newShape instanceof Compound)) {
+ 			newShape.delete();
+ 			throw new Error("Could not cut plane as a solid shape");
+@@ -2939,7 +2939,7 @@ var _3DShape = class extends Shape {
+ 			filter = thicknessOrConfig.filter;
+ 		}
+ 		const filteredFaces = filter.find(this);
+-		const newShape = cast(shellShape(this.wrapped, {
++		const newShape = castTemp(shellShape(this.wrapped, {
+ 			faces: filteredFaces,
+ 			thickness,
+ 			tolerance: tol
+@@ -2970,7 +2970,7 @@ var _3DShape = class extends Shape {
+ 			filter: filter(new EdgeFinder(), this)
+ 		};
+ 		const selectedEdges = selectEdgeRadii(this.wrapped, config, isFilletRadius, (edge) => new Edge(edge));
+-		const newShape = cast(filletShape(this.wrapped, selectedEdges));
++		const newShape = castTemp(filletShape(this.wrapped, selectedEdges));
+ 		if (!isShape3D(newShape)) throw new Error("Could not fillet as a 3d shape");
+ 		return newShape;
+ 	}
+@@ -3015,7 +3015,7 @@ var _3DShape = class extends Shape {
+ 				angle: radius.angle
+ 			};
+ 		});
+-		const newShape = cast(chamferShape(this.wrapped, chamfers));
++		const newShape = castTemp(chamferShape(this.wrapped, chamfers));
+ 		if (!isShape3D(newShape)) throw new Error("Could not chamfer as a 3d shape");
+ 		return newShape;
+ 	}
+@@ -3037,7 +3037,7 @@ var _3DShape = class extends Shape {
+ 	*/
+ 	draft(angle, faceFinder, neutralPlane = "XY") {
+ 		const faces = faceFinder(new FaceFinder(), this).find(this);
+-		const newShape = cast(draftShape(this.wrapped, {
++		const newShape = castTemp(draftShape(this.wrapped, {
+ 			faces,
+ 			angle,
+ 			neutralPlane
+@@ -3066,10 +3066,26 @@ var cast = makeCaster({
+ 	solidCompound: CompSolid,
+ 	compound: Compound
+ });
++/** The edge a builder made, freeing the builder (it keeps its own copy of the edge and its vertices). */
++var builtEdge = (builder) => {
++	try {
++		return new Edge(builder.Edge());
++	} finally {
++		builder.delete();
++	}
++};
++/** Casts a shape made for this call and frees the handle it came in: nobody else holds it. */
++var castTemp = (shape) => {
++	try {
++		return cast(shape);
++	} finally {
++		shape.delete();
++	}
++};
+ //#endregion
+ //#region src/shapeHelpers.ts
+ var makeLine = (v1, v2) => {
+-	return new Edge(new (getOC()).BRepBuilderAPI_MakeEdge(asPnt(v1), asPnt(v2)).Edge());
++	return builtEdge(new (getOC()).BRepBuilderAPI_MakeEdge(asPnt(v1), asPnt(v2)));
+ };
+ var makeCircle = (radius, center = [
+ 	0,
+@@ -3134,7 +3150,7 @@ var makeHelix = (pitch, height, radius, center = [
+ var makeThreePointArc = (v1, v2, v3) => {
+ 	const oc = getOC();
+ 	const curve = new oc.GC_MakeArcOfCircle(asPnt(v1), asPnt(v2), asPnt(v3)).Value();
+-	return new Edge(new oc.BRepBuilderAPI_MakeEdge(curve).Edge());
++	return builtEdge(new oc.BRepBuilderAPI_MakeEdge(curve));
+ };
+ var makeEllipseArc = (majorRadius, minorRadius, startAngle, endAngle, center = [
+ 	0,
+@@ -3174,7 +3190,7 @@ var makeBSplineApproximation = function makeBSplineApproximation(points, { toler
+ 		throw new Error("B-spline approximation failed");
+ 	}
+ 	const curve = r(r(splineBuilder.Curve()));
+-	const edge = new Edge(new oc.BRepBuilderAPI_MakeEdge(curve).Edge());
++	const edge = builtEdge(new oc.BRepBuilderAPI_MakeEdge(curve));
+ 	gc();
+ 	return edge;
+ };
+@@ -3185,7 +3201,7 @@ var makeBezierCurve = (points) => {
+ 		arrayOfPoints.SetValue(i + 1, asPnt(p));
+ 	});
+ 	const curve = new oc.Geom_BezierCurve(arrayOfPoints);
+-	return new Edge(new oc.BRepBuilderAPI_MakeEdge(curve).Edge());
++	return builtEdge(new oc.BRepBuilderAPI_MakeEdge(curve));
+ };
+ var makeTangentArc = (startPoint, startTgt, endPoint) => {
+ 	const oc = getOC();
+@@ -3245,7 +3261,7 @@ var makeNonPlanarFace = (wire) => {
+ 		faceBuilder.Add(r(edge).wrapped, oc.GeomAbs_Shape.GeomAbs_C0, true);
+ 	});
+ 	faceBuilder.Build();
+-	const newFace = cast(faceBuilder.Shape());
++	const newFace = castTemp(faceBuilder.Shape());
+ 	gc();
+ 	if (!(newFace instanceof Face)) throw new Error("Failed to create a face");
+ 	return newFace;
+@@ -3348,7 +3364,7 @@ var makeEllipsoid = (aLength, bLength, cLength) => {
+ 		const newPoint = transform.applyToPoint(baseSurface.Pole(u, v));
+ 		baseSurface.SetPole(u, v, newPoint);
+ 	}
+-	return makeSolid([cast(r(new oc.BRepBuilderAPI_MakeShell(baseSurface.UReversed(), false)).Shell())]);
++	return makeSolid([castTemp(r(new oc.BRepBuilderAPI_MakeShell(baseSurface.UReversed(), false)).Shell())]);
+ };
+ /**
+ * Creates a box with the given corner points.
+@@ -3373,7 +3389,7 @@ var makeOffset = (face, offset, tolerance = 1e-6) => {
+ 	const oc = getOC();
+ 	const offsetBuilder = new oc.BRepOffsetAPI_MakeOffsetShape();
+ 	offsetBuilder.PerformByJoin(face.wrapped, offset, tolerance, oc.BRepOffset_Mode.BRepOffset_Skin, false, false, oc.GeomAbs_JoinType.GeomAbs_Arc, false);
+-	const newShape = cast(downcast(offsetBuilder.Shape()));
++	const newShape = castTemp(offsetBuilder.Shape());
+ 	offsetBuilder.delete();
+ 	if (!isShape3D(newShape)) throw new Error("Could not offset to a 3d shape");
+ 	return newShape;
+@@ -3387,7 +3403,7 @@ var compoundShapes = (shapeArray) => {
+ 		builder.Add(compound, s.wrapped);
+ 		s.delete();
+ 	});
+-	return cast(compound);
++	return castTemp(compound);
+ };
+ var makeCompound = compoundShapes;
+ function _weld(facesOrShells) {
+@@ -3397,7 +3413,7 @@ function _weld(facesOrShells) {
+ 		shellBuilder.Add(wrapped);
+ 	});
+ 	shellBuilder.Perform();
+-	return cast(downcast(shellBuilder.SewedShape()));
++	return castTemp(shellBuilder.SewedShape());
+ }
+ /** Welds faces and shells into a single shell.
+ *
+@@ -3422,7 +3438,7 @@ function makeSolid(facesOrShells) {
+ 	const r = GCWithScope();
+ 	const oc = getOC();
+ 	const shell = _weld(facesOrShells);
+-	const solid = cast(r(new oc.ShapeFix_Solid()).SolidFromShell(shell.wrapped));
++	const solid = castTemp(r(new oc.ShapeFix_Solid()).SolidFromShell(shell.wrapped));
+ 	if (!(solid instanceof Solid)) throw new Error("Could not make a solid of faces and shells");
+ 	return solid;
+ }
+@@ -3631,7 +3647,9 @@ function extrudeFaceUntil(profile, target, extrusionDirection) {
+ //#region src/addThickness.ts
+ var basicFaceExtrusion = (face, extrusionVec) => {
+ 	const solidBuilder = new (getOC()).BRepPrimAPI_MakePrism(face.wrapped, extrusionVec.wrapped, false, true);
+-	const solid = new Solid(downcast(solidBuilder.Shape()));
++	const made = solidBuilder.Shape();
++	const solid = new Solid(downcast(made));
++	made.delete();
+ 	solidBuilder.delete();
+ 	return solid;
+ };
+@@ -3647,7 +3665,7 @@ var revolution = (face, center = [
+ 	const oc = getOC();
+ 	const ax = makeAx1(center, direction);
+ 	const revolBuilder = new oc.BRepPrimAPI_MakeRevol(face.wrapped, ax, angle * DEG2RAD, false);
+-	const shape = cast(revolBuilder.Shape());
++	const shape = castTemp(revolBuilder.Shape());
+ 	ax.delete();
+ 	revolBuilder.delete();
+ 	if (!isShape3D(shape)) throw new Error("Could not revolve to a 3d shape");
+@@ -3672,11 +3690,11 @@ function genericSweep(wire, spine, { frenet = false, auxiliarySpine, law = null,
+ 	else sweepBuilder.SetLaw(wire.wrapped, law, !!withContact, withCorrection);
+ 	sweepBuilder.Build();
+ 	if (!shellMode) sweepBuilder.MakeSolid();
+-	const shape = cast(sweepBuilder.Shape());
++	const shape = castTemp(sweepBuilder.Shape());
+ 	if (!isShape3D(shape)) throw new Error("Could not sweep to a 3d shape");
+ 	if (shellMode) {
+-		const startWire = cast(sweepBuilder.FirstShape());
+-		const endWire = cast(sweepBuilder.LastShape());
++		const startWire = castTemp(sweepBuilder.FirstShape());
++		const endWire = castTemp(sweepBuilder.LastShape());
+ 		if (!isWire(startWire)) throw new Error("Could not sweep with one start wire");
+ 		if (!isWire(endWire)) throw new Error("Could not sweep with one end wire");
+ 		sweepBuilder.delete();
+@@ -3735,7 +3753,7 @@ var loft = (wires, { ruled = true, startPoint, endPoint } = {}, returnShell = fa
+ 	wires.forEach((w) => loftBuilder.AddWire(w.wrapped));
+ 	if (endPoint) loftBuilder.AddVertex(r(makeVertex(endPoint)).wrapped);
+ 	loftBuilder.Build();
+-	const shape = cast(loftBuilder.Shape());
++	const shape = castTemp(loftBuilder.Shape());
+ 	gc();
+ 	if (!isShape3D(shape)) throw new Error("Could not loft to a 3d shape");
+ 	return shape;
+@@ -4176,7 +4194,9 @@ function curvesAsEdgesOnPlane(curves, plane) {
+ 	const oc = getOC();
+ 	const edges = curves.map((curve) => {
+ 		const curve3d = oc.GeomLib.To3d(ax, curve.wrapped);
+-		return new Edge(new oc.BRepBuilderAPI_MakeEdge(curve3d).Edge());
++		const edge = builtEdge(new oc.BRepBuilderAPI_MakeEdge(curve3d));
++		curve3d.delete();
++		return edge;
+ 	});
+ 	gc();
+ 	return edges;
+@@ -4459,7 +4479,7 @@ var Blueprint = class Blueprint {
+ 		const maker = gc(new oc.BRepFeat_MakeDPrism(shape.wrapped, hole.wrapped, foundFace.wrapped, draftAngle * DEG2RAD, 0, false));
+ 		if (height) maker.Perform(height);
+ 		else maker.PerformThruAll();
+-		return cast(maker.Shape());
++		return castTemp(maker.Shape());
+ 	}
+ 	toSVGPathD() {
+ 		const r = GCWithScope();
+@@ -4907,7 +4927,7 @@ var guessFaceFromWires = (wires) => {
+ 		});
+ 	});
+ 	faceBuilder.Build();
+-	const newFace = cast(faceBuilder.Shape());
++	const newFace = castTemp(faceBuilder.Shape());
+ 	faceBuilder.delete();
+ 	if (!(newFace instanceof Face)) throw new Error("Failed to create a face");
+ 	return newFace;

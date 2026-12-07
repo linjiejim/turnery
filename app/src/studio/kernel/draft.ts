@@ -1,5 +1,6 @@
 // Drafting faces of a solid, for the draft feature and tapered extrusions.
-import { asDir, cast, getOC, isShape3D, makePln, type Face, type Plane, type Shape3D } from "replicad"
+import { asDir, getOC, isShape3D, makePln, type AnyShape, type Face, type Plane, type Shape3D } from "replicad"
+import { own } from "./topo"
 import { ta } from "../../lib/agent-lang"
 
 /**
@@ -23,7 +24,7 @@ export function draftFaces(body: Shape3D, faces: Face[], angle: number, neutral:
     })
     builder.Build()
     if (!builder.IsDone()) throw failure(ta("拔模后的面没能接回一个实体", "the drafted faces couldn't be joined back into a solid"))
-    const out = cast(builder.ModifiedShape(body.wrapped))
+    const out = own<AnyShape>(builder.ModifiedShape(body.wrapped))
     if (!isShape3D(out)) {
       out.delete()
       throw failure(ta("拔模后不是实体", "the result isn't a solid"))
