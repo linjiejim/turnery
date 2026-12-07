@@ -626,7 +626,7 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
   rep.overlap = overlap
 
   if (overlap > 1e-6) {
-    // A screw or heat-set insert bites into its tap or insert hole on purpose (build.ts doesn't report it
+    // A screw or heat-set insert bites into its tap or insert hole on purpose (a component's build doesn't report it
     // either), but only into a hole on its own axis: driven through solid wall, it's interference.
     // A screw in a heat-set insert: both bite, either may be first.
     if ((A.part.bites && inHole(A, B, reach)) || (B.part.bites && inHole(B, A, reach))) {

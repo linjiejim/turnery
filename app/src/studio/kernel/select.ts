@@ -9,6 +9,7 @@ import { InputError } from "./errors"
 import { agentLang, byAgentLang, ta } from "../../lib/agent-lang"
 import { coneOf } from "./cone"
 import { edgesOf, faceProps, facesOf } from "./topo"
+import { add, mul, sub, unit } from "./vec"
 
 type V3 = [number, number, number]
 
@@ -486,4 +487,30 @@ function firstExact(candidates: Sel[], run: (sel: Sel) => number[], want: Set<nu
     }
   }
   return null
+}
+
+/** Does the cylinder face bulge outwards (a shaft) rather than inwards (a bore)? Its outward normal points away from the axis. */
+export function isConvexCylinder(f: FaceInfo, ax: { p: V3; d: V3 }): boolean {
+  const pt = f.face.pointOnSurface(0.5, 0.5)
+  const nrm = f.face.normalAt(pt)
+  try {
+    const p: V3 = [pt.x, pt.y, pt.z]
+    const k = dot(sub(p, ax.p), ax.d)
+    const radial = sub(p, add(ax.p, mul(ax.d, k)))
+    return dot([nrm.x, nrm.y, nrm.z], radial) > 0
+  } finally {
+    pt.delete()
+    nrm.delete()
+  }
+}
+
+/** Away from the part at an edge: the mean of its two faces' normals there. */
+export function outward(e: EdgeInfo, faces: FaceInfo[]): V3 {
+  let sum: V3 = [0, 0, 0]
+  for (const i of e.faces) {
+    const n = faces[i].face.normalAt(e.mid)
+    sum = add(sum, [n.x, n.y, n.z])
+    n.delete?.()
+  }
+  return unit(Math.hypot(...sum) > 1e-9 ? sum : [0, 0, 1])
 }

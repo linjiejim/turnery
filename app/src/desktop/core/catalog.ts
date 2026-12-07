@@ -5,14 +5,14 @@
 //
 // Descriptions and the guide are in the agent's language (lib/agent-lang.ts): COMMANDS and AGENT_GUIDE
 // are fixed when this module loads (`turnery mcp` and the CLI settle the language before any import,
-// desktop/src/lang-boot.ts); the website's server asks for each language with commandsIn / guideIn.
+// desktop/src/lang-boot.ts); commandsIn / guideIn give them in either language.
 import { z } from "zod"
 import { type AgentLang, agentLang, ta, withAgentLang } from "../../lib/agent-lang"
 import { EdgeSelector, FaceSelector, Num, PlaneRef, Tree } from "../../studio/dsl"
 import { Color, Finish } from "../../studio/appearance"
-import { systemPrompt } from "../../studio/prompt"
+import { guideSections } from "../../studio/prompt"
 import { STARTERS } from "../../studio/starters"
-import { desktopTools, studioTools as webTools } from "../../studio/tools"
+import { agentTools } from "../../studio/tools"
 
 /** agent: MCP / CLI; user: only the window; both: either. */
 export type Audience = "agent" | "user" | "both"
@@ -37,11 +37,8 @@ function build(): CommandSpec[] {
   const V3 = z.tuple([z.number(), z.number(), z.number()])
   const VIEWS = ["iso", "front", "top", "right", "back", "bottom", "left"] as const
 
-  /** Modelling tools of the web studio, as they are (look is replaced below: here it renders in the window). */
-  const studioTools: CommandSpec[] = Object.entries({ ...webTools(), ...desktopTools() })
-    // look renders in the window here; set_appearance also writes an assembly's part files (both below).
-    .filter(([name]) => name !== "look" && name !== "set_appearance")
-    .map(([name, t]) => ({ name, description: typeof t.description === "string" ? t.description : "", input: t.inputSchema as z.ZodObject, audience: "both" as const }))
+  /** The modelling tools (studio/tools.ts), as they are. */
+  const modelTools: CommandSpec[] = Object.entries(agentTools()).map(([name, t]) => ({ name, description: t.description, input: t.inputSchema, audience: "both" as const }))
 
   const own: CommandSpec[] = [
     {
@@ -543,12 +540,12 @@ function build(): CommandSpec[] {
     },
   ]
 
-  return [...own.slice(0, 2), ...studioTools, ...own.slice(2)]
+  return [...own.slice(0, 2), ...modelTools, ...own.slice(2)]
 }
 
 const built: Partial<Record<AgentLang, CommandSpec[]>> = {}
 
-/** Every command, described in `lang` (the website's server answers each request in its own language). */
+/** Every command, described in `lang`. */
 export const commandsIn = (lang: AgentLang) => (built[lang] ??= withAgentLang(lang, build))
 
 export const COMMANDS: CommandSpec[] = commandsIn(agentLang())
@@ -716,21 +713,6 @@ export function inputJsonSchema(spec: CommandSpec): Record<string, unknown> {
 /** Inputs that name files: resolved against the caller's directory before they reach the engine. */
 export const PATH_FIELDS: Record<string, string[]> = { open_part: ["path"], export: ["path"] }
 
-/** The sections of the web studio's system prompt that are about modelling, not teaching: their headings in each language. */
-const PROMPT_SECTIONS: [zh: string, en: string][] = [
-  ["数值", "Numbers"],
-  ["坐标与基准面", "Coordinates and datum planes"],
-  ["扫掠、放样、拔模", "Sweep, loft, draft"],
-  ["建模习惯", "Modeling habits"],
-  ["文字", "Text"],
-  ["选择器", "Selectors"],
-]
-
-function promptSections(lang: AgentLang) {
-  const blocks = systemPrompt(lang).split(/\n(?=## )/)
-  return blocks.filter((b) => PROMPT_SECTIONS.some(([zh, en]) => b.startsWith(`## ${lang === "en" ? en : zh}`))).join("\n\n")
-}
-
 const GUIDE_ZH = `# Turnery：用工具建参数化零件
 
 零件是一棵特征树（JSON 文件 *.turnery.json）：参数表 + 有序的特征（草图、拉伸、旋转、圆角、抽壳、孔、阵列……），几何由 OpenCascade 内核算出。几个零件可以组成装配（*.turnery-asm.json），共用一个参数文件。用户在 Turnery 窗口里实时看到你的每一步，可以拖参数、改特征、在面或边上留备注。
@@ -756,7 +738,7 @@ const GUIDE_ZH = `# Turnery：用工具建参数化零件
 7. 结果开头写着「自你上次调用以来……」时，说明用户或文件改过模型：以最新状态为准，不要把用户的改动改回去。
 8. 交付用 export（step / stl / 3mf / py / json / bom）；不写 path 时默认存进项目下的 exports/，不和源 JSON 混在一起。用户明确要求打印或去切片软件打开时，传 format: "3mf", open: true。要图就导出 png（图片）或 svg（黑白线稿，可标号，专利附图用）。特征树文件也可以直接读写，保存后窗口会自动重建；改完文件用 get_state 看重建结果。
 
-${promptSections("zh")}
+${guideSections("zh")}
 
 ## 零件和装配
 | 情况 | 用什么 |
@@ -845,7 +827,7 @@ This guide is long. If what you see is cut off, first call guide to read all of 
 7. When a result begins with "Since your last call…", the user or the file changed the model: go by the latest state, and don't change the user's changes back.
 8. Deliver with export (step / stl / 3mf / py / json / bom); omitting path writes to exports/ in the project so exports stay separate from source JSONs. When the user explicitly asks to print or open in a slicer, pass format: "3mf", open: true. For pictures, export png (an image) or svg (black-and-white line drawing, can carry reference numbers, for patent drawings). You can also read and write the feature tree file directly: when it is saved the window rebuilds automatically; after you edit the file, see the rebuild result with get_state.
 
-${promptSections("en")}
+${guideSections("en")}
 
 ## Parts and assemblies
 | Situation | Use |

@@ -4,6 +4,7 @@
 import { draw, makeBox, makeCompound, Plane, type Drawing, type Shape3D } from "replicad"
 import type { FaceSelector } from "../dsl"
 import type { Scope } from "../expr"
+import { boundsOf } from "./body"
 import { InputError } from "./errors"
 import { ta } from "../../lib/agent-lang"
 import { disposeInfos, faceInfos, selectFaces } from "./select"
@@ -277,7 +278,7 @@ export function ribTool(body: Shape3D, path: V2[], plane: Frame, t: number, far:
   const d1 = unit2([path[n][0] - path[n - 1][0], path[n][1] - path[n - 1][1]])
   const ext: V2[] = [[path[0][0] - d0[0] * far, path[0][1] - d0[1] * far], ...path.slice(1, -1), [path[n][0] + d1[0] * far, path[n][1] + d1[1] * far]]
   const along = unit2([ext[ext.length - 1][0] - ext[0][0], ext[ext.length - 1][1] - ext[0][1]])
-  const [lo, hi] = body.boundingBox.bounds as [V3, V3]
+  const [lo, hi] = boundsOf(body)
   const box = makeBox(lo, hi) as unknown as Shape3D
   const eps = 1e-3
   const inside = (s: Shape3D) => {

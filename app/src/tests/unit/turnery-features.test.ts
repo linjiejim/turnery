@@ -7,7 +7,7 @@ import { toBuild123d } from "@/studio/codegen"
 import type { Feature, Point, SketchShape, Tree } from "@/studio/dsl"
 import { Kernel } from "@/studio/kernel/build"
 import { initNodeKernel } from "@/studio/kernel/node"
-import { DESKTOP_TOOLS, STUDIO_TOOLS } from "@/studio/tools"
+import { agentTools } from "@/studio/tools"
 import { getOC, importSTEP, measureShapeVolumeProperties } from "replicad"
 
 let k: Kernel
@@ -353,7 +353,7 @@ describe("drafted extrusion of a sketch with holes or several regions", () => {
   })
 })
 
-describe("exports and the site assistant", () => {
+describe("exports and the agent's tools", () => {
   it("writes the new forms as build123d", () => {
     const code = toBuild123d({
       params: {},
@@ -384,16 +384,10 @@ describe("exports and the site assistant", () => {
     expect(onto).toMatch(/side = \(plane\.origin - axis\.position\)\.dot\(plane\.z_dir\)/)
   })
 
-  it("keeps the new fields out of the site assistant's tools, and gives them to the desktop agents", () => {
+  it("gives the new fields to the agent's tools", () => {
     const json = (tools: Record<string, { inputSchema: unknown }>) =>
       JSON.stringify(Object.fromEntries(Object.entries(tools).map(([k, t]) => [k, z.toJSONSchema(t.inputSchema as z.ZodType, { io: "input", unrepresentable: "any" })])))
-    const web = json(STUDIO_TOOLS as unknown as Record<string, { inputSchema: unknown }>)
-    const desk = json(DESKTOP_TOOLS as unknown as Record<string, { inputSchema: unknown }>)
-    for (const word of ['"intersect"', '"onto"', '"symmetric"', '"spline"', '"component"']) {
-      expect(web).not.toContain(word)
-      expect(desk).toContain(word)
-    }
-    // Nor in the descriptions the site's assistant reads.
-    expect(web).not.toMatch(/spline|样条|拐角倒|\{to, r\}|求交|等深/)
+    const tools = json(agentTools())
+    for (const word of ['"intersect"', '"onto"', '"symmetric"', '"spline"', '"component"']) expect(tools).toContain(word)
   })
 })
