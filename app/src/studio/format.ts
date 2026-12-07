@@ -12,7 +12,11 @@ import { z } from "zod"
 import { ta } from "../lib/agent-lang"
 import { EdgeSelector, FaceSelector, PlaneRef, Tree } from "./dsl"
 
-/** Path (as `shapePaths` names it) → the format revision that added it and the first release that reads it. */
+/**
+ * Path (as `shapePaths` names it) → the format revision that added it and the first release that reads it.
+ * One table for the whole format rather than a part of each feature's folder: paths also name selectors,
+ * checks and the tree's own fields, and one revision usually adds to several of them.
+ */
 export const SINCE: Record<string, { rev: number; app: string }> = {}
 
 /** The newest revision this build reads and writes. */

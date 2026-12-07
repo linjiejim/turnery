@@ -17,6 +17,7 @@ import { ModelLoading } from "@/desktop/ui/model-loading"
 import { PartsSidebar } from "@/desktop/ui/parts-sidebar"
 import { fileStem } from "@/desktop/ui/words"
 import { EMPTY_TREE, type Tree } from "@/studio/dsl"
+import { BuildStopped } from "@/studio/kernel/build"
 import { forgetChat } from "@/studio/forget-chat"
 import { readTreeFile } from "@/studio/import"
 import { PANEL_DEFAULT, PANEL_MIN, usePanelWidth } from "@/studio/ui/panel-width"
@@ -26,7 +27,7 @@ import type { Hover, PartsView } from "@/studio/scene"
 import { STARTERS } from "@/studio/starters"
 import { StudioViewport, type ViewCamera } from "@/studio/ui/studio-viewport"
 import { ConnectorOverlay } from "@/studio/ui/connector-overlay"
-import { DesktopBanner } from "@/studio/ui/desktop-banner"
+import { OpenInDesktop } from "@/studio/ui/open-in-desktop"
 import { DrawingSheet } from "@/studio/ui/drawing-sheet"
 import { useReselect } from "@/studio/use-reselect"
 import { TreeOverlay, type TimelineControl } from "@/studio/ui/tree-overlay"
@@ -105,7 +106,8 @@ function Workbench({ host }: { host: WebHost }) {
     try {
       await work()
     } catch (e) {
-      notify.error(errorText(e))
+      // A load the person cancelled isn't an error (the desktop window doesn't say so either).
+      if (!(e instanceof BuildStopped)) notify.error(errorText(e))
     }
   }, [])
 
@@ -381,6 +383,18 @@ function Workbench({ host }: { host: WebHost }) {
           <span className="flex-1" />
         )}
         <div className="flex items-center gap-1">
+          <OpenInDesktop
+            name={doc?.name ?? null}
+            download={async () => {
+              try {
+                await host.exportCurrent("turnery")
+                return true
+              } catch (e) {
+                notify.error(errorText(e))
+                return false
+              }
+            }}
+          />
           <IconButton label={t("撤销上一步", "Undo last step")} disabled={!doc?.canUndo} onClick={studio.undo}>
             <Undo2 />
           </IconButton>
@@ -437,8 +451,6 @@ function Workbench({ host }: { host: WebHost }) {
           }}
         />
       </header>
-      {/* Under the top bar, not over it: toasts open 56 px from the top and must not cover its actions. */}
-      <DesktopBanner />
       {otherTab && (
         <div role="status" className="flex h-9 shrink-0 items-center gap-2 border-b bg-warning/10 px-3 text-small text-foreground">
           <CircleAlert className="size-4 shrink-0 text-warning" />
@@ -572,7 +584,7 @@ function Workbench({ host }: { host: WebHost }) {
             </div>
           )}
           <div className="pointer-events-none absolute inset-x-0 top-3 z-(--z-bench-notice) flex flex-col items-center gap-2 px-16">
-            {loading && loading.startedAt > 0 && ready && <ModelLoading load={loading} visible={Boolean(studio.display?.mesh)} />}
+            {loading && loading.startedAt > 0 && ready && <ModelLoading load={loading} visible={Boolean(studio.display?.mesh)} onCancel={loading.cancellable ? () => void host.engine.cancelLoading() : undefined} />}
             {doc?.error && (
               <div role="alert" className="pointer-events-auto flex max-w-xl items-center gap-2.5 rounded-lg border border-destructive/40 bg-background px-3 py-1.5 text-body shadow-popover">
                 <CircleAlert className="size-4 shrink-0 text-destructive" />
