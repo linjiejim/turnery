@@ -1,0 +1,81 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "tube_sk",
+      "name": "车轴定距套轮廓",
+      "intent": "锁紧力经定距套传到另一只轴耳，花鼓可以在其外圆上转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 5.5,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.35,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "tube",
+      "name": "车轴定距套",
+      "intent": "锁紧力经定距套传到另一只轴耳，花鼓可以在其外圆上转动。",
+      "op": "extrude",
+      "sketch": "tube_sk",
+      "distance": 20.2,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#a8b9bd",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "foot",
+      "said": "打印面的落床面积",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "walls",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "undersides",
+      "said": "检查该朝向的悬垂面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 1
+    },
+    {
+      "id": "length",
+      "kind": "size",
+      "said": "定距套外径 5.5 mm，长 20.2 mm",
+      "expect": [
+        5.5,
+        5.5,
+        20.2
+      ]
+    }
+  ]
+}

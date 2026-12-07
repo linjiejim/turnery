@@ -1,0 +1,62 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "pin_sk",
+      "name": "耗材定位销轮廓",
+      "intent": "每根由 1.75 mm 耗材截成，穿过花鼓后进入两侧盲孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 1.75,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "name": "耗材定位销",
+      "intent": "每根由 1.75 mm 耗材截成，穿过花鼓后进入两侧盲孔。",
+      "op": "extrude",
+      "sketch": "pin_sk",
+      "distance": 11.5,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#a0adac",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "foot",
+      "said": "打印面的落床面积",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "walls",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "undersides",
+      "said": "检查该朝向的悬垂面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 1
+    }
+  ]
+}

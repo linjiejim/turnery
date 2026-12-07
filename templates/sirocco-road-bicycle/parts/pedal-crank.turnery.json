@@ -1,0 +1,225 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "arm_sk",
+      "name": "曲柄臂轮廓",
+      "intent": "曲柄从六角轴孔处向脚踏收窄。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 11,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              4.7
+            ],
+            [
+              15.8,
+              2.6
+            ],
+            [
+              19,
+              2.6
+            ],
+            [
+              19,
+              -2.65
+            ],
+            [
+              13,
+              -2.4
+            ],
+            [
+              0,
+              -4.8
+            ]
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 5.8,
+          "center": [
+            18,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arm",
+      "name": "曲柄臂",
+      "intent": "曲柄从六角轴孔处向脚踏收窄。",
+      "op": "extrude",
+      "sketch": "arm_sk",
+      "distance": 3.6,
+      "mode": "add"
+    },
+    {
+      "id": "hex_socket_sk",
+      "name": "曲柄六方盲孔轮廓",
+      "intent": "盲孔顶留出实心挡肩，螺钉和螺母压紧曲柄外端。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": "7+2*fit/cos(30)"
+        }
+      ]
+    },
+    {
+      "id": "hex_socket",
+      "name": "曲柄六方盲孔",
+      "intent": "盲孔顶留出实心挡肩，螺钉和螺母压紧曲柄外端。",
+      "op": "extrude",
+      "sketch": "hex_socket_sk",
+      "distance": 2.55,
+      "mode": "cut"
+    },
+    {
+      "id": "tie_hole_sk",
+      "name": "曲柄螺钉孔轮廓",
+      "intent": "圆孔只让螺杆穿过，螺钉头和螺母均压在挡肩上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tie_hole",
+      "name": "曲柄螺钉孔",
+      "intent": "圆孔只让螺杆穿过，螺钉头和螺母均压在挡肩上。",
+      "op": "extrude",
+      "sketch": "tie_hole_sk",
+      "distance": 1.5,
+      "mode": "cut"
+    },
+    {
+      "id": "step_sk",
+      "name": "脚踏轴台轮廓",
+      "intent": "脚踏轴台将脚踏面移到曲柄外侧。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.55
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 5,
+          "center": [
+            18,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step",
+      "name": "脚踏轴台",
+      "intent": "脚踏轴台将脚踏面移到曲柄外侧。",
+      "op": "extrude",
+      "sketch": "step_sk",
+      "distance": 3.3,
+      "mode": "add"
+    },
+    {
+      "id": "pedal_sk",
+      "name": "开窗脚踏轮廓",
+      "intent": "脚踏中的窗口保留前后两条踏边。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 6.85
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 9,
+          "h": 5.7,
+          "center": [
+            18,
+            0
+          ],
+          "r": 1.2
+        },
+        {
+          "type": "rect",
+          "w": 5.5,
+          "h": 2.7,
+          "center": [
+            18,
+            0
+          ],
+          "r": 0.6,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "pedal",
+      "name": "开窗脚踏",
+      "intent": "脚踏中的窗口保留前后两条踏边。",
+      "op": "extrude",
+      "sketch": "pedal_sk",
+      "distance": 4.4,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#303c46",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "foot",
+      "said": "打印面的落床面积",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "walls",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "undersides",
+      "said": "检查该朝向的悬垂面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 65
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "collar_sk",
+      "name": "阶梯端套截面",
+      "intent": "两端套与车轮合计比定距套短，锁紧车轴仍能转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              7.5,
+              0
+            ],
+            [
+              7.5,
+              3
+            ],
+            [
+              5.2,
+              5.3
+            ],
+            [
+              5.2,
+              6.7
+            ],
+            [
+              4.55,
+              7.4
+            ],
+            [
+              0,
+              7.4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "collar",
+      "name": "阶梯端套",
+      "intent": "两端套与车轮合计比定距套短，锁紧车轴仍能转动。",
+      "op": "revolve",
+      "sketch": "collar_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "bore_sk",
+      "name": "端套滑动轴孔轮廓",
+      "intent": "孔径随定距套的滑配余量改变。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "5.5+2*fit",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "端套滑动轴孔",
+      "intent": "孔径随定距套的滑配余量改变。",
+      "op": "extrude",
+      "sketch": "bore_sk",
+      "distance": 8,
+      "mode": "cut"
+    },
+    {
+      "id": "pins_sk",
+      "name": "双销盲孔轮廓",
+      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "1.75+2*fit",
+          "center": [
+            -5.2,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "1.75+2*fit",
+          "center": [
+            5.2,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pins",
+      "name": "双销盲孔",
+      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "op": "extrude",
+      "sketch": "pins_sk",
+      "distance": 2.75,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#303c46",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "foot",
+      "said": "打印面的落床面积",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "walls",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "undersides",
+      "said": "检查该朝向的悬垂面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 10
+    }
+  ]
+}

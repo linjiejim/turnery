@@ -1,0 +1,143 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "key_a_sk",
+      "name": "传动侧六方头轮廓",
+      "intent": "短六方头使曲柄贴住轴肩。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 1.15
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": 7
+        }
+      ]
+    },
+    {
+      "id": "key_a",
+      "name": "传动侧六方头",
+      "intent": "短六方头使曲柄贴住轴肩。",
+      "op": "extrude",
+      "sketch": "key_a_sk",
+      "distance": 2.25,
+      "mode": "add"
+    },
+    {
+      "id": "journal_sk",
+      "name": "曲轴轴颈轮廓",
+      "intent": "圆轴颈在五通及牙盘中转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.35
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 8.4,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "journal",
+      "name": "曲轴轴颈",
+      "intent": "圆轴颈在五通及牙盘中转动。",
+      "op": "extrude",
+      "sketch": "journal_sk",
+      "distance": 30.05,
+      "mode": "add"
+    },
+    {
+      "id": "key_b_sk",
+      "name": "左侧六方头轮廓",
+      "intent": "第二个六方头使左右曲柄反向安装。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 33.4
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": 7
+        }
+      ]
+    },
+    {
+      "id": "key_b",
+      "name": "左侧六方头",
+      "intent": "第二个六方头使左右曲柄反向安装。",
+      "op": "extrude",
+      "sketch": "key_b_sk",
+      "distance": 2.2,
+      "mode": "add"
+    },
+    {
+      "id": "bolt_sk",
+      "name": "曲轴锁紧孔轮廓",
+      "intent": "贯穿螺钉将两曲柄夹在轴肩上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bolt",
+      "name": "曲轴锁紧孔",
+      "intent": "贯穿螺钉将两曲柄夹在轴肩上。",
+      "op": "extrude",
+      "sketch": "bolt_sk",
+      "distance": 38,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#a8b9bd",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "foot",
+      "said": "打印面的落床面积",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "walls",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "undersides",
+      "said": "检查该朝向的悬垂面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 25
+    }
+  ]
+}
