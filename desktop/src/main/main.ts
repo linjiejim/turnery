@@ -106,7 +106,8 @@ let lookSeq = 0
 
 function newWorkspace(): Workspace {
   const ws = { id: ++wsSeq, win: null, ready: Promise.resolve(), markReady: () => {}, looks: new Map(), focusedAt: Date.now(), agentAt: 0 } as unknown as Workspace
-  const screen: Screen = { look: (req) => lookIn(ws, req) }
+  // Headless, the window renders but nobody sees it: open_part doesn't say it shows the part.
+  const screen: Screen = { look: (req) => lookIn(ws, req), shown: () => !headless }
   const { engine, kernel } = startEngine({
     distDir,
     screen: () => screen,

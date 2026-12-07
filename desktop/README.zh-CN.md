@@ -174,9 +174,12 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 - **引擎**（`app/src/desktop/core/engine.ts`）管打开的零件、撤销、备注和全部命令；和平台无关，Electron 主进程和命令行用的是同一份。
 - **内核**在 Node 的 worker 线程里跑（`desktop/src/engine/kernel-thread.ts`），每个零件一个内核（最近用的 4 个），切回一个零件时直接用上次的结果，不重建；wasm 堆超过 1.4 GB 就换一个线程，只重放当前零件，其余零件下次用到时再建。
-- **`turnery mcp`** 每次调用都转给正在运行的 App，所以窗口里能看到每一步；App 没开时会自动启动它（不抢焦点）；启动不了就在自己进程里起一个无窗口的引擎（这时 `look` 和 `request_pick` 不可用）。
+- **`turnery mcp`** 每次调用都转给正在运行的 App，所以窗口里能看到每一步；App 没开时会自动启动它（不抢焦点）；启动不了就在自己进程里起一个无窗口的引擎：这时 `look` 用机器上的 Chrome / Chromium 出图（见下面的「没有桌面」），`request_pick` 不可用。
 - **多个窗口时调用发到哪**：发到这个项目所在的窗口（零件或文件夹在哪个窗口的项目里）；`open_project` 打开一个还没打开的项目时，用空窗口或新开一个窗口；其余情况留在这个 agent 上次用的窗口。所以两个 agent 各做各的项目，各在各的窗口里。窗口关掉后，agent 10 分钟内还在用的引擎会留着（`look` 会再开窗口），否则释放。
 - **无窗口模式**：`turnery mcp --headless`（或环境变量 `TURNERY_HEADLESS=1`）在 App 没运行时把它在后台启动，不显示窗口也不占 Dock，`look` 在隐藏的窗口里照常出图。运行 Turnery 或 `turnery open` 会把窗口叫出来；agent 调 `request_pick` 时也会弹出窗口。没人调用 30 分钟后自动退出。已经在运行的 App 不管是不是无窗口，都直接用它。
+- **没有桌面**（Linux 服务器、CI、容器、没人登录的 Mac）：没有 App 可启动，或者加了 `--no-app` 时，引擎在 `turnery mcp` 或命令行自己的进程里跑，`look` 和导出 png 由机器上的 Chrome / Chromium 在后台、不开窗口地画，用的是窗口同一份画图代码，图一样（`src/engine/offscreen.ts`）。Turnery 不自带浏览器：设了 `TURNERY_CHROME=<路径>` 就用它，否则在 `PATH` 里找 `chrome-headless-shell`、`google-chrome`、`chromium` 等，再找常见的安装位置。找不到时 `look` 会说要装什么，其余命令照常。Mac 上只有登录在屏幕前的那个用户（包括这个用户 ssh 进来的会话）能启动 App，其他情况都像这样在本进程里跑。
+  - Linux 上没有 App：用 Node 22 或更新的版本直接跑构建产物 `node dist/cli.mjs`（自己构建 `desktop/`，或者从 Mac 上拷 `Turnery.app/Contents/Resources/app/dist`）。
+  - 本机的 agent 想用另一台机器上的 Turnery，可以经 ssh 启动 MCP 服务，比如 `claude mcp add turnery-remote -- ssh <主机> 'cd ~/work && /Applications/Turnery.app/Contents/Resources/bin/turnery mcp --headless'`。图随工具结果传回来；路径是远程机器上的。
 - **谁改的都算**：agent、窗口里的你、直接改文件（编辑器、git），每次改动都记在「动态」里、都能撤销。agent 下一次调用时，结果开头会写「自你上次调用以来，用户改了：W 40 → 45」，避免它把你的改动改回去。
 - **发现**：App 启动时把端口和随机 token 写进 `~/.turnery/engine.json`（权限 600），把怎么启动自己写进 `~/.turnery/app.json`；只监听 127.0.0.1，并检查 Host 头。
 
@@ -219,7 +222,7 @@ turnery call sketch @sketch.json --part box            # 参数从文件读；- 
 turnery check box '{"items":[{"id":"size","said":"80×50×30","kind":"size","expect":[80,50,30]}]}'
 turnery check box                                      # 再量一遍存着的核对项；不需要窗口，有 ✗ 时退出码为 1
 turnery export box out/box.step
-turnery look box -o shots/                             # 需要窗口，会自动打开 App
+turnery look box -o shots/                             # App 没运行会自动打开；没有 App 时用 Chrome 画
 turnery look box section.plane=XZ size=large -o shots/ # look 的参数都能用
 turnery setup                                          # 打印接入各个 agent 的命令
 ```
@@ -228,7 +231,7 @@ turnery setup                                          # 打印接入各个 agen
 - **参数**（`call`、`check`、`export`、`look` 都一样）：JSON（`'{"a":1}'`）、`@文件`、`-`（标准输入），或 `key=value`（值按 JSON 解析，不是 JSON 就当文字；`a.b=1` 写嵌套）。`key=value` 可以跟在前三种后面，改其中的值。
 - **作用在哪个零件**：同一个文件夹里跑的 `turnery` 算一个会话，和一个 MCP 连接一样：发到同一个窗口，作用在上次 `open_part` 的零件上。`--part <文件>` 指定零件；两个 agent 在同一个文件夹里干活时，各自设 `TURNERY_SESSION=<名字>` 分开。没有 App 时（`--no-app`，或者 App 启动不了），每次运行都是单独的，每次都要加 `--part`。
 - `--headless`：App 没运行时在后台启动它，不显示窗口（见上面的无窗口模式）。
-- `--no-app`：不连 App，在自己的进程里算（适合 CI 和脚本，这时要用 `--part` 指定零件；没有 `look`）。环境变量 `TURNERY_NO_APP=1`、`TURNERY_HEADLESS=1` 对 MCP 和命令行都一样。`--no-app` 就是以前的 `--headless`，0.5.0 起改名。
+- `--no-app`：不连 App，在自己的进程里算（适合服务器、CI 和脚本，这时要用 `--part` 指定零件；`look` 用 Chrome / Chromium 出图，见上面的「没有桌面」）。环境变量 `TURNERY_NO_APP=1`、`TURNERY_HEADLESS=1` 对 MCP 和命令行都一样。`--no-app` 就是以前的 `--headless`，0.5.0 起改名。
 
 ## 开发
 
@@ -237,7 +240,7 @@ cd app && npx vitest run src/tests/unit/desktop.test.ts   # 引擎的单元测�
 cd desktop && npm run check                               # 主进程、引擎、MCP、CLI 的类型检查
 npm test                                                   # 单元测试：更新、命令行参数、setup --link
 npm run build && npm run parity                            # MCP 和命令行列出的工具、返回的结果一样
-node scripts/smoke-mcp.mjs                                 # 用官方 MCP 客户端走一遍（无窗口）
+node scripts/smoke-mcp.mjs                                 # 用官方 MCP 客户端走一遍（不连 App；本机有 Chrome 时 look 也测）
 node scripts/smoke-mcp.mjs --app                           # 连正在运行的 App，含 look 和 show
 TURNERY_HOME=/tmp/turnery-dev npm start                         # 和装好的 Turnery 互不影响（单实例锁、~/.turnery 都换成这个目录）
 npm start -- --remote-debugging-port=9223                  # 然后：
@@ -255,7 +258,7 @@ python3 -I scripts/make-icons.py                           # 从标志生成 App
 | `app/src/desktop/` | 窗口：复用网页工作台的视口、特征树、参数、测量和剖视组件 |
 | `app/vite.desktop.config.ts`、`app/desktop.html` | 窗口的构建入口 |
 | `desktop/src/main/` | Electron 主进程、preload、接入命令 |
-| `desktop/src/engine/` | 内核线程、文件、`~/.turnery`、本机 HTTP、连接 App 或无窗口引擎 |
+| `desktop/src/engine/` | 内核线程、文件、`~/.turnery`、本机 HTTP、连接 App 或无窗口引擎，以及给它出图的后台浏览器 |
 | `desktop/src/mcp/`、`desktop/src/cli/` | `turnery mcp` 和 `turnery` 命令行 |
 
 ## 已知局限

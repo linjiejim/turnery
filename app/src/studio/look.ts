@@ -6,6 +6,13 @@ import { LOOK_PADDING, LOOK_SIZE, viewLabel, type LookSection, type LookShot } f
 import { modelObject } from "./scene"
 import { sectionPlane } from "./section"
 
+/**
+ * The labels' font. The window has no "Turnery Label" and uses the system's sans-serif; the page that draws
+ * these pictures without a window (src/desktop/look-page.ts) loads it from the kernel's own fonts, because a
+ * server may have no fonts at all, or none with Chinese.
+ */
+export const LABEL_FONT = `"Turnery Label", sans-serif`
+
 /** A numbered annotation pin at a point on the model. */
 export type Pin = { part?: string; n: number; point: [number, number, number] }
 
@@ -59,7 +66,7 @@ export function renderShots(d: DisplayData, shots: LookShot[], opts: ShotOptions
       ctx.fillRect(0, 0, W, H)
       ctx.globalCompositeOperation = "source-over"
       ctx.fillStyle = "black" // design-allow: label on the model-facing picture
-      ctx.font = "14px sans-serif"
+      ctx.font = `14px ${LABEL_FONT}`
       ctx.fillText(shot.label, 10, 22)
       for (const p of pins) drawPin(ctx, p, snap.camera, W, H)
       return canvas.toDataURL("image/png")
@@ -87,7 +94,7 @@ function drawPin(ctx: CanvasRenderingContext2D, pin: Pin, camera: THREE.Camera, 
   ctx.strokeStyle = "white" // design-allow: pin outline on the model-facing picture
   ctx.stroke()
   ctx.fillStyle = "white" // design-allow: pin number on the model-facing picture
-  ctx.font = "bold 13px sans-serif"
+  ctx.font = `bold 13px ${LABEL_FONT}`
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
   ctx.fillText(String(pin.n), x, y + 0.5)

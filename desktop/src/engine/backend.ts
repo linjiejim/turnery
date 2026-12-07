@@ -1,12 +1,14 @@
 // Where the MCP server and the CLI send commands: the running app's engine
 // (so the person sees every step), starting the app if needed, or, without a
-// window, an engine of their own in this process.
+// window, an engine of their own in this process (pictures drawn by a headless browser).
 import { spawn } from "node:child_process"
 import { randomBytes } from "node:crypto"
+import { statSync } from "node:fs"
 import { normalizePartPath } from "../../../app/src/desktop/core/engine"
 import type { CallContext, CommandResult } from "../../../app/src/desktop/core/protocol"
 import { readAppInfo, readEngineInfo, type EngineInfo } from "./home"
 import { startEngine } from "./host"
+import { OffscreenScreen } from "./offscreen"
 import { openExportedFile } from "./slicer"
 import type { CallBody } from "./rpc"
 import { ta } from "../../../app/src/lib/agent-lang"
@@ -26,7 +28,7 @@ export type ConnectOptions = {
   hidden?: boolean
   /** Never use the app, even when it runs (`--no-app`). */
   noApp?: boolean
-  /** Fall back to an in-process engine (no window: no look, no picks). */
+  /** Fall back to an in-process engine (no window: look drawn by a headless browser, no picks). */
   fallback: boolean
   /** The build output folder (has kernel/kernel-thread.mjs). */
   distDir: URL
@@ -66,15 +68,32 @@ class AppBackend implements Backend {
 class LocalBackend implements Backend {
   readonly kind = "local"
   private started: ReturnType<typeof startEngine>
+  private screen: OffscreenScreen
   constructor(distDir: URL, allowOpen = false) {
-    this.started = startEngine({ distDir, openFile: allowOpen ? openExportedFile : undefined })
+    const screen = new OffscreenScreen(distDir)
+    this.screen = screen
+    this.started = startEngine({ distDir, screen: () => screen, openFile: allowOpen ? openExportedFile : undefined })
   }
   call(command: string, input: unknown, ctx: Ctx) {
     return this.started.engine.run(command, input, { actor: "agent", ...ctx })
   }
   async close() {
     this.started.engine.dispose()
-    await this.started.kernel.dispose()
+    await Promise.all([this.started.kernel.dispose(), this.screen.close()])
+  }
+}
+
+/**
+ * Whether the app can open windows for this user. On a Mac only the person logged in at the screen has a
+ * desktop (an ssh session of theirs shares it); with nobody logged in, or someone else, the app can't
+ * start, so the engine runs here instead.
+ */
+function hasDesktop(platform = process.platform) {
+  if (platform !== "darwin") return true
+  try {
+    return statSync("/dev/console").uid === process.getuid?.()
+  } catch {
+    return true
   }
 }
 
@@ -109,7 +128,9 @@ export async function connect(opts: ConnectOptions): Promise<Backend> {
   if (opts.noApp) return new LocalBackend(opts.distDir)
   const running = await runningApp()
   if (running) return new AppBackend(running)
-  if (opts.launch && launchApp(opts.hidden)) {
+  const desktop = !opts.launch || hasDesktop()
+  if (!desktop) opts.log?.(ta("这台 Mac 上你没有登录桌面，开不了 Turnery App：在本进程里建模，看图用浏览器在后台画。", "You aren’t logged in to this Mac’s desktop, so the Turnery app can’t start: modeling runs in this process, and pictures are drawn by a browser in the background."))
+  if (opts.launch && desktop && launchApp(opts.hidden)) {
     opts.log?.(ta("正在启动 Turnery App…", "Starting the Turnery app…"))
     const info = await waitForApp(30_000)
     if (info) return new AppBackend(info)

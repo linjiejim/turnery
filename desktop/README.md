@@ -174,9 +174,12 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 - **The engine** (`app/src/desktop/core/engine.ts`) holds the open parts, undo, notes and every command. It does not depend on the platform: the Electron main process and the command line run the same code.
 - **The kernel** runs in a Node worker thread (`desktop/src/engine/kernel-thread.ts`), one kernel per part (the 4 most recently used). Switching back to a part reuses its last result, with no rebuild. When the wasm heap goes over 1.4 GB, the thread is replaced and only the current part is replayed; the other parts are rebuilt when they are next used.
-- **`turnery mcp`** passes every call to the running app, which is why each step shows in the window. If the app is not open, it starts it (without taking focus). If the app can't start, it runs an engine without a window in its own process (then `look` and `request_pick` are unavailable).
+- **`turnery mcp`** passes every call to the running app, which is why each step shows in the window. If the app is not open, it starts it (without taking focus). If the app can't start, it runs an engine without a window in its own process: `look` is then drawn by the machine's Chrome or Chromium (see "No desktop" below), and `request_pick` is unavailable.
 - **Which window a call goes to, with several open**: the window whose project contains the part or folder. `open_project` on a project that isn't open yet uses an empty window or opens a new one. Otherwise the call stays in the window this agent used last. So two agents working on two projects each get their own window. When a window is closed, its engine is kept as long as an agent has used it in the last 10 minutes (`look` opens the window again); otherwise it is released.
 - **Headless mode**: `turnery mcp --headless` (or the environment variable `TURNERY_HEADLESS=1`) starts the app in the background when it isn't running, with no window and no Dock icon; `look` still renders, in a hidden window. Launching Turnery or running `turnery open` brings the window up, and so does an agent calling `request_pick`. After 30 minutes without calls it quits. An app that is already running is used as it is, headless or not.
+- **No desktop** (a Linux server, CI, a container, a Mac nobody is logged in to): with no app to start, or with `--no-app`, the engine runs in the process of `turnery mcp` or the command line, and `look` and png exports are drawn by the machine's own Chrome or Chromium, started without a window on the window's drawing code, so the pictures are the same (`src/engine/offscreen.ts`). Turnery doesn't ship a browser: it takes `TURNERY_CHROME=<path>` when set, else `chrome-headless-shell`, `google-chrome`, `chromium` and the like on `PATH`, else the usual install places. Without one, `look` says what to install; everything else works. On a Mac the app starts only for the person logged in at the screen (their ssh sessions included); for anyone else the engine runs in-process like this.
+  - Linux has no app: run the command line from the build output with Node 22 or later, `node dist/cli.mjs` (build `desktop/`, or copy `Turnery.app/Contents/Resources/app/dist` from a Mac).
+  - A local agent can use Turnery on another machine by starting the server over ssh, for example `claude mcp add turnery-remote -- ssh <host> 'cd ~/work && /Applications/Turnery.app/Contents/Resources/bin/turnery mcp --headless'`. The pictures come back in the tool results; the paths are the remote machine's.
 - **Every edit counts, whoever makes it**: the agent, you in the window, or the file itself (an editor, git). Every change is recorded under “Activity” (动态) and can be undone. On the agent's next call, the result starts with “自你上次调用以来，用户改了：W 40 → 45” (since your last call, the user changed: W 40 → 45), so it does not change your edit back.
 - **Discovery**: on launch the app writes its port and a random token to `~/.turnery/engine.json` (mode 600) and how to start itself to `~/.turnery/app.json`. It listens on 127.0.0.1 only and checks the Host header.
 
@@ -219,7 +222,7 @@ turnery call sketch @sketch.json --part box            # parameters from a file;
 turnery check box '{"items":[{"id":"size","said":"80×50×30","kind":"size","expect":[80,50,30]}]}'
 turnery check box                                      # measures the saved checks again; no window needed, exit code 1 on ✗
 turnery export box out/box.step
-turnery look box -o shots/                             # needs the window; opens the app if it isn't running
+turnery look box -o shots/                             # opens the app if it isn't running; without one, Chrome draws
 turnery look box section.plane=XZ size=large -o shots/ # any look parameter
 turnery setup                                          # prints the commands that connect each agent
 ```
@@ -228,7 +231,7 @@ turnery setup                                          # prints the commands tha
 - **Parameters**, the same for `call`, `check`, `export` and `look`: JSON (`'{"a":1}'`), `@file`, `-` (stdin), or `key=value` (values parsed as JSON, else text; `a.b=1` nests). `key=value` can follow any of the first three to change single values.
 - **Which part**: runs of `turnery` from one folder are one session, like one MCP connection: they go to the same window and act on the part last opened with `open_part`. `--part <file>` names a part; when two agents work in one folder, give each its own `TURNERY_SESSION=<name>`. Without the app (`--no-app`, or when it can't start), each run stands alone: pass `--part` every time.
 - `--headless`: starts the app in the background when it isn't running, without a window (see headless mode above).
-- `--no-app`: doesn't connect to the app and computes in its own process (for CI and scripts; name the part with `--part`; no `look`). The environment variables `TURNERY_NO_APP=1` and `TURNERY_HEADLESS=1` do the same for MCP and the command line. `--no-app` is what `--headless` used to mean; it was renamed in 0.5.0.
+- `--no-app`: doesn't connect to the app and computes in its own process (for servers, CI and scripts; name the part with `--part`; `look` is drawn by Chrome or Chromium, see "No desktop" above). The environment variables `TURNERY_NO_APP=1` and `TURNERY_HEADLESS=1` do the same for MCP and the command line. `--no-app` is what `--headless` used to mean; it was renamed in 0.5.0.
 
 ## Development
 
@@ -237,7 +240,7 @@ cd app && npx vitest run src/tests/unit/desktop.test.ts   # the engine's unit te
 cd desktop && npm run check                               # type checks for the main process, engine, MCP and CLI
 npm test                                                   # unit tests: updater, CLI arguments, setup --link
 npm run build && npm run parity                            # MCP and the CLI list the same tools and return the same results
-node scripts/smoke-mcp.mjs                                 # a run through the official MCP client (no window)
+node scripts/smoke-mcp.mjs                                 # a run through the official MCP client (no app; look drawn by this machine's Chrome when it has one)
 node scripts/smoke-mcp.mjs --app                           # against the running app, including look and show
 TURNERY_HOME=/tmp/turnery-dev npm start                    # kept apart from the installed Turnery (the single-instance lock and ~/.turnery both move to this folder)
 npm start -- --remote-debugging-port=9223                  # then:
@@ -255,7 +258,7 @@ Where the code is:
 | `app/src/desktop/` | The window: reuses the web workbench's viewport, feature tree, parameter, measuring and section components |
 | `app/vite.desktop.config.ts`, `app/desktop.html` | The window's build entry |
 | `desktop/src/main/` | The Electron main process, preload, the connect commands |
-| `desktop/src/engine/` | The kernel thread, files, `~/.turnery`, the local HTTP server, connecting to the app or a windowless engine |
+| `desktop/src/engine/` | The kernel thread, files, `~/.turnery`, the local HTTP server, connecting to the app or a windowless engine, and the headless browser that draws its pictures |
 | `desktop/src/mcp/`, `desktop/src/cli/` | `turnery mcp` and the `turnery` command line |
 
 ## Known limitations

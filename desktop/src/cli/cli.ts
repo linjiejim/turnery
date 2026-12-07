@@ -55,7 +55,8 @@ const HELP_ZH = `turnery ${__TURNERY_VERSION__}：让 coding agent 在 Turnery �
   -o <目录>       图片存到哪里
   --headless      App 没在运行时在后台启动它，不显示窗口（look 照常出图）；
                   turnery mcp --headless 让 agent 这样用
-  --no-app        不连 App，在这个进程里起一个没有窗口的引擎（适合 CI；没有 look）
+  --no-app        不连 App，在这个进程里起一个没有窗口的引擎（适合服务器和 CI）；
+                  look 用本机的 Chrome / Chromium 在后台出图（TURNERY_CHROME 指定路径）
   --json          输出 JSON
   --max-steps <n> ask：最多调多少次命令（缺省 30）
 
@@ -98,7 +99,8 @@ Options:
   -o <dir>        Where images are saved
   --headless      If the app isn't running, start it in the background without a window (look still renders);
                   turnery mcp --headless makes the agent use it this way
-  --no-app        Don't connect to the app; start an engine without a window in this process (for CI; no look)
+  --no-app        Don't connect to the app; start an engine without a window in this process (servers, CI);
+                  look is drawn by this machine's Chrome / Chromium in the background (TURNERY_CHROME: its path)
   --json          Output JSON
   --max-steps <n> ask: the most commands to call (default 30)
 

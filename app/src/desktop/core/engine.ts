@@ -159,9 +159,13 @@ export interface Files {
   same?(a: string, b: string): Promise<boolean>
 }
 
-/** The window, when there is one: renders views for `look`. */
+/** What draws `look`'s pictures: the window, or without one a browser that has none (desktop/src/engine/offscreen.ts). */
 export interface Screen {
   look(req: LookRequest): Promise<string[]>
+  /** Pictures only, drawn by a browser without a window (no app): nobody watches, nothing can be picked. */
+  offscreen?: boolean
+  /** Whether the person can see the window now (not while the app runs headless). Default: yes. */
+  shown?(): boolean
 }
 
 export type EngineOptions = {
@@ -1051,7 +1055,9 @@ export class Engine {
         )
       : ""
     const asmHint = isAssembly(path) && !doc.tree.features.length ? ta("\n这是空装配：用 component 放零件（file 写零件文件，rotate、at 摆位置）。", "\nThis is an empty assembly: place parts with component (file: the part file; rotate and at: where it goes).") : ""
-    return { ok: true, text: `${head}${ta(`。Turnery 窗口已切到这个${what}。`, `. The Turnery window now shows this ${what}.`)}${warn}${notes}${inCtx}${asmHint}\n${this.treeOut(doc)}` }
+    const screen = this.opts.screen?.()
+    const shown = screen && !screen.offscreen && (screen.shown?.() ?? true) ? ta(`。Turnery 窗口已切到这个${what}。`, `. The Turnery window now shows this ${what}.`) : ta("。", ".")
+    return { ok: true, text: `${head}${shown}${warn}${notes}${inCtx}${asmHint}\n${this.treeOut(doc)}` }
   }
 
   private async listParts(): Promise<CommandResult> {
@@ -2756,7 +2762,8 @@ export class Engine {
   // ------------------------------------------------------------------ picks
 
   private async requestPick(input: Record<string, unknown>, ctx: CallContext): Promise<CommandResult> {
-    if (!this.opts.screen?.()) return fail(ta("要请用户在 Turnery 窗口里点选：先打开 Turnery App。", "To ask the user to pick in the Turnery window, open the Turnery app first."))
+    const screen = this.opts.screen?.()
+    if (!screen || screen.offscreen) return fail(ta("要请用户在 Turnery 窗口里点选：先打开 Turnery App。", "To ask the user to pick in the Turnery window, open the Turnery app first."))
     const doc = await this.exclusive(() => this.resolveDoc(ctx))
     if (!doc) return fail(ta("还没有打开零件：先用 open_part。", "No part is open yet: call open_part first."))
     const prompt = String(input.prompt)

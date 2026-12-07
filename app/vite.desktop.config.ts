@@ -21,6 +21,8 @@ export default defineConfig({
     outDir: path.resolve(import.meta.dirname, '../desktop/dist/renderer'),
     emptyOutDir: true,
     chunkSizeWarningLimit: 2000,
-    rolldownOptions: { input: path.resolve(import.meta.dirname, 'desktop.html') },
+    // look.html: the page a browser without a window draws look's pictures in, when there is no app
+    // (desktop/src/engine/offscreen.ts). It shares the window's chunks, so it adds next to nothing.
+    rolldownOptions: { input: { desktop: path.resolve(import.meta.dirname, 'desktop.html'), look: path.resolve(import.meta.dirname, 'look.html') } },
   },
 })
