@@ -1,0 +1,108 @@
+{
+  "uses": "../crank-spirograph.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "board_profile",
+      "name": "圆角底板轮廓",
+      "intent": "两侧翼托住内圈的定位耳。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 108,
+          "h": 94,
+          "center": [
+            0,
+            0
+          ],
+          "r": 13
+        }
+      ]
+    },
+    {
+      "id": "board",
+      "name": "圆角底板",
+      "intent": "两侧翼托住内圈的定位耳。",
+      "op": "extrude",
+      "sketch": "board_profile",
+      "distance": 3
+    },
+    {
+      "id": "register_profile",
+      "name": "定位凸台轮廓",
+      "intent": "凸台在纸面外，拔圈后仍可装另一规格。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 5,
+          "center": [
+            -48,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 5,
+          "center": [
+            48,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "register",
+      "name": "定位凸台",
+      "intent": "凸台在纸面外，拔圈后仍可装另一规格。",
+      "op": "extrude",
+      "sketch": "register_profile",
+      "distance": 3,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        108,
+        94,
+        6
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}

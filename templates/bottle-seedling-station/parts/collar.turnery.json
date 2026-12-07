@@ -1,0 +1,116 @@
+{
+  "uses": "../bottle-seedling-station.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "flange_profile",
+      "name": "扶持凸缘轮廓",
+      "intent": "宽凸缘把瓶重分到盖板上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 48,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "neck_d+2*fit",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "flange",
+      "name": "扶持凸缘",
+      "intent": "宽凸缘把瓶重分到盖板上。",
+      "op": "extrude",
+      "sketch": "flange_profile",
+      "distance": 3
+    },
+    {
+      "id": "register_profile",
+      "name": "盖板止口轮廓",
+      "intent": "40 mm 定位段与通用盖板配套，内孔按实测独立修改。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -4
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 40,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "neck_d+2*fit",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "register",
+      "name": "盖板止口",
+      "intent": "40 mm 定位段与通用盖板配套，内孔按实测独立修改。",
+      "op": "extrude",
+      "sketch": "register_profile",
+      "distance": 4,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "-Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        48,
+        48,
+        7
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#ed8546",
+    "finish": "matte"
+  }
+}

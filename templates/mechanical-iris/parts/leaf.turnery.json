@@ -1,0 +1,115 @@
+{
+  "uses": "../mechanical-iris.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "blade_profile",
+      "name": "削角叶板轮廓",
+      "intent": "宽叶头遮光，窄直柄兼作径向滑舌。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -37,
+              -13
+            ],
+            [
+              -35,
+              -18
+            ],
+            [
+              -18,
+              -18
+            ],
+            [
+              -10,
+              -5
+            ],
+            [
+              16,
+              -5
+            ],
+            [
+              16,
+              5
+            ],
+            [
+              -10,
+              5
+            ],
+            [
+              -18,
+              18
+            ],
+            [
+              -35,
+              18
+            ],
+            [
+              -37,
+              13
+            ]
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "3+2*fit",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "blade",
+      "name": "削角叶板",
+      "intent": "宽叶头遮光，窄直柄兼作径向滑舌。",
+      "op": "extrude",
+      "sketch": "blade_profile",
+      "distance": 1.8
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        53,
+        36,
+        1.8
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#198f85",
+    "finish": "matte"
+  }
+}

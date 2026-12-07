@@ -1,0 +1,151 @@
+{
+  "uses": "quick-angle-clamp.params.json",
+  "params": {
+    "coarse": 1,
+    "turns": 2
+  },
+  "paramNotes": {
+    "coarse": "插销档位 0、1 或 2；移动前拔销。",
+    "turns": "M6 螺钉推进圈数，示意 0–4 圈。"
+  },
+  "features": [
+    {
+      "id": "base",
+      "name": "直角底轨",
+      "intent": "互相垂直的挡面在高处成直角，粗定位孔放在平槽的一侧。",
+      "op": "component",
+      "file": "parts/base.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "carriage",
+      "name": "粗调滑车",
+      "intent": "带一只锁孔与上部六角螺母托。底面在导轨中滑动。",
+      "op": "component",
+      "file": "parts/carriage.turnery.json",
+      "at": [
+        "20+coarse*pitch",
+        0,
+        7
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "index_pin",
+      "name": "粗调提销",
+      "intent": "轴端穿过滑车后进入一只粗调孔，拉提环后脱离。",
+      "op": "component",
+      "file": "parts/index-pin.turnery.json",
+      "at": [
+        "20+coarse*pitch",
+        -8,
+        12
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "nut_reference",
+      "name": "M6 螺母包络",
+      "intent": "六角螺母在滑车侧腔内，孔以螺杆大径包络表示。",
+      "op": "component",
+      "file": "parts/nut-reference.turnery.json",
+      "at": [
+        "12+coarse*pitch",
+        5,
+        19.5
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "screw_reference",
+      "name": "M6 调节螺钉包络",
+      "intent": "圆柱是 M6 螺钉包络，实际用标准螺钉与螺母。",
+      "op": "component",
+      "file": "parts/screw-reference.turnery.json",
+      "at": [
+        "40+coarse*pitch-turns*thread_pitch",
+        5,
+        19.5
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "screw_pad",
+      "name": "可换软面垫头",
+      "intent": "圆窝套在螺钉端部，外表面用可更换薄垫片。",
+      "op": "component",
+      "file": "parts/screw-pad.turnery.json",
+      "at": [
+        "3+coarse*pitch-turns*thread_pitch",
+        5,
+        19.5
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_base",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "直角底轨"
+    },
+    {
+      "id": "clear_carriage",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "粗调滑车"
+    },
+    {
+      "id": "clear_index_pin",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "粗调提销"
+    },
+    {
+      "id": "clear_nut_reference",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "M6 螺母包络"
+    },
+    {
+      "id": "clear_screw_reference",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "M6 调节螺钉包络"
+    },
+    {
+      "id": "clear_screw_pad",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "可换软面垫头"
+    }
+  ]
+}

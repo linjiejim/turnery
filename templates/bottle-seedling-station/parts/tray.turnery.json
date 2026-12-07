@@ -1,0 +1,102 @@
+{
+  "uses": "../bottle-seedling-station.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "shell_profile",
+      "name": "盆底与边墙轮廓",
+      "intent": "保留 3 mm 的底板，将水与工作台隔开。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 130,
+          "h": 66,
+          "center": [
+            0,
+            0
+          ],
+          "r": 10
+        }
+      ]
+    },
+    {
+      "id": "shell",
+      "name": "盆底与边墙",
+      "intent": "保留 3 mm 的底板，将水与工作台隔开。",
+      "op": "extrude",
+      "sketch": "shell_profile",
+      "distance": 42
+    },
+    {
+      "id": "cavity_profile",
+      "name": "水盘内腔轮廓",
+      "intent": "开口朝上，给瓶口下缘和挖底篮留空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 123,
+          "h": 59,
+          "center": [
+            0,
+            0
+          ],
+          "r": 7
+        }
+      ]
+    },
+    {
+      "id": "cavity",
+      "name": "水盘内腔",
+      "intent": "开口朝上，给瓶口下缘和挖底篮留空间。",
+      "op": "extrude",
+      "sketch": "cavity_profile",
+      "distance": 39,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        130,
+        66,
+        42
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#247c9f",
+    "finish": "matte"
+  }
+}

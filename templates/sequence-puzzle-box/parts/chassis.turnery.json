@@ -1,0 +1,219 @@
+{
+  "uses": "../sequence-puzzle-box.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "platform_profile",
+      "name": "板式底盘轮廓",
+      "intent": "底部螺钉头落在脚垫之间，仍可沿贯通槽调整。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 116,
+          "h": 71,
+          "center": [
+            0,
+            0
+          ],
+          "r": 8
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "name": "板式底盘",
+      "intent": "底部螺钉头落在脚垫之间，仍可沿贯通槽调整。",
+      "op": "extrude",
+      "sketch": "platform_profile",
+      "distance": 4
+    },
+    {
+      "id": "paths_profile",
+      "name": "三处导槽轮廓",
+      "intent": "滑块仍可移除：从底部拧下孔内螺钉。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "travel_a+4+2*clearance",
+          "width": "4+2*clearance",
+          "center": [
+            "-20+travel_a/2",
+            0
+          ],
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "length": "14+4+2*clearance",
+          "width": "4+2*clearance",
+          "center": [
+            -36,
+            -15
+          ],
+          "angle": 90
+        },
+        {
+          "type": "slot",
+          "length": "18+4+2*clearance",
+          "width": "4+2*clearance",
+          "center": [
+            27,
+            -22
+          ],
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "paths",
+      "name": "三处导槽",
+      "intent": "滑块仍可移除：从底部拧下孔内螺钉。",
+      "op": "extrude",
+      "sketch": "paths_profile",
+      "distance": 4,
+      "mode": "cut"
+    },
+    {
+      "id": "lid_stands_profile",
+      "name": "盖板两支承脚轮廓",
+      "intent": "盖片底面落在两根低墩顶面，右侧收藏槽不挡锁舌。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 9,
+          "h": 11,
+          "center": [
+            19,
+            19
+          ],
+          "r": 1.4
+        },
+        {
+          "type": "rect",
+          "w": 8,
+          "h": 11,
+          "center": [
+            48,
+            20
+          ],
+          "r": 1.4
+        }
+      ]
+    },
+    {
+      "id": "lid_stands",
+      "name": "盖板两支承脚",
+      "intent": "盖片底面落在两根低墩顶面，右侧收藏槽不挡锁舌。",
+      "op": "extrude",
+      "sketch": "lid_stands_profile",
+      "distance": 7,
+      "mode": "add"
+    },
+    {
+      "id": "storage_profile",
+      "name": "浅置物格轮廓",
+      "intent": "盖下的矮壁围出可放小纸条的容腔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 28,
+          "h": 2,
+          "center": [
+            34,
+            26
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 28,
+          "h": 2,
+          "center": [
+            34,
+            11
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 2,
+          "h": 13,
+          "center": [
+            47,
+            18.5
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 2,
+          "h": 13,
+          "center": [
+            21,
+            18.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "name": "浅置物格",
+      "intent": "盖下的矮壁围出可放小纸条的容腔。",
+      "op": "extrude",
+      "sketch": "storage_profile",
+      "distance": 3,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        116,
+        71,
+        11
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#29394c",
+    "finish": "matte"
+  }
+}

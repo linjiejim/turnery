@@ -1,0 +1,99 @@
+{
+  "uses": "../low-water-flag.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "pennant_profile",
+      "name": "高对比旗片轮廓",
+      "intent": "尖端帮助分辨抬起和放下的状态。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -4,
+              -4
+            ],
+            [
+              4,
+              -4
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              20,
+              15
+            ],
+            [
+              10,
+              29
+            ],
+            [
+              -3,
+              19
+            ]
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.6,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "pennant",
+      "name": "高对比旗片",
+      "intent": "尖端帮助分辨抬起和放下的状态。",
+      "op": "extrude",
+      "sketch": "pennant_profile",
+      "distance": 2.4
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        24,
+        33,
+        2.4
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#c75257",
+    "finish": "matte"
+  }
+}

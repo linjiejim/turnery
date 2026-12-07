@@ -1,0 +1,97 @@
+{
+  "uses": "../bottle-seedling-station.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "neck_profile",
+      "name": "瓶颈外圆轮廓",
+      "intent": "以 neck_d 与 collar 内孔核对。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "neck_d",
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "neck_d-3",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "neck",
+      "name": "瓶颈外圆",
+      "intent": "以 neck_d 与 collar 内孔核对。",
+      "op": "extrude",
+      "sketch": "neck_profile",
+      "distance": 14
+    },
+    {
+      "id": "shoulder_profile",
+      "name": "支承凸缘轮廓",
+      "intent": "落在适配圈上，口沿向下到水盘。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "flange_d",
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "neck_d-3",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "shoulder",
+      "name": "支承凸缘",
+      "intent": "落在适配圈上，口沿向下到水盘。",
+      "op": "extrude",
+      "sketch": "shoulder_profile",
+      "distance": 4,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        38,
+        38,
+        18
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#76b9ce",
+    "finish": "matte"
+  }
+}

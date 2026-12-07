@@ -1,0 +1,154 @@
+{
+  "uses": "../mechanical-firefly.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "crosshead_profile",
+      "name": "尾柄与横梁轮廓",
+      "intent": "一体平板把施力点带到机身后端。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -9.5,
+              -3
+            ],
+            [
+              -4,
+              -3
+            ],
+            [
+              -4,
+              -35
+            ],
+            [
+              -8,
+              -44
+            ],
+            [
+              -7,
+              -48
+            ],
+            [
+              7,
+              -48
+            ],
+            [
+              8,
+              -44
+            ],
+            [
+              4,
+              -35
+            ],
+            [
+              4,
+              -3
+            ],
+            [
+              9.5,
+              -3
+            ],
+            [
+              9.5,
+              3
+            ],
+            [
+              -9.5,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crosshead",
+      "name": "尾柄与横梁",
+      "intent": "一体平板把施力点带到机身后端。",
+      "op": "extrude",
+      "sketch": "crosshead_profile",
+      "distance": 2.6
+    },
+    {
+      "id": "drive_slots_profile",
+      "name": "联动销横槽轮廓",
+      "intent": "两个槽允许翼销各有约 1.2 mm 的横移。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "2.5+pin_d+2*fit",
+          "width": "pin_d+2*fit",
+          "center": [
+            -5.5,
+            0
+          ],
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "length": "2.5+pin_d+2*fit",
+          "width": "pin_d+2*fit",
+          "center": [
+            5.5,
+            0
+          ],
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "drive_slots",
+      "name": "联动销横槽",
+      "intent": "两个槽允许翼销各有约 1.2 mm 的横移。",
+      "op": "extrude",
+      "sketch": "drive_slots_profile",
+      "distance": 2.6,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        19,
+        51,
+        2.6
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#ed8546",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "uses": "../moire-ruler.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "grip_rim_profile",
+      "name": "格栅外圆框轮廓",
+      "intent": "留足边框厚度，以指尖沿正面拿起。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 62,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 57,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "w": 9,
+          "h": 5,
+          "center": [
+            0,
+            30.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grip_rim",
+      "name": "格栅外圆框",
+      "intent": "留足边框厚度，以指尖沿正面拿起。",
+      "op": "extrude",
+      "sketch": "grip_rim_profile",
+      "distance": 1.6
+    },
+    {
+      "id": "bars_profile",
+      "name": "光学条纹轮廓",
+      "intent": "连续的透光缝隙与另一片叠加出粗条纹，改变节距会移动峰谷。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(-6*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "-6*(pitch)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(-5*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "-5*(pitch)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(-4*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "-4*(pitch)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(-3*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "-3*(pitch)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(-2*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "-2*(pitch)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(-1*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "-1*(pitch)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(0*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "0*(pitch)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(1*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "1*(pitch)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(2*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "2*(pitch)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(3*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "3*(pitch)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(4*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "4*(pitch)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(5*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "5*(pitch)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(29.8^2-(6*(pitch))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "6*(pitch)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bars",
+      "name": "光学条纹",
+      "intent": "连续的透光缝隙与另一片叠加出粗条纹，改变节距会移动峰谷。",
+      "op": "extrude",
+      "sketch": "bars_profile",
+      "distance": 1.6,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        62,
+        64,
+        1.6
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#252630",
+    "finish": "matte"
+  }
+}

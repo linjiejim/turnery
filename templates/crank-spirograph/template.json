@@ -1,0 +1,55 @@
+{
+  "title": {
+    "zh": "手摇内齿画轨器",
+    "en": "Hand-cranked spirograph"
+  },
+  "summary": {
+    "zh": "同一定位底座可换两套针齿内圈和行星轮。圆心手柄推行星轮，偏心笔孔画出不同闭合曲线。",
+    "en": "Swap two pin rings and planet gears on one registered base. A hand crank rolls the planet, and an offset pen traces different closed paths."
+  },
+  "try": {
+    "zh": "选 30 针或 36 针内圈，转动 orbit；试把 pen_offset 从 5 改到 8 mm。",
+    "en": "Select the 30- or 36-pin ring and change orbit. Try increasing pen_offset from 5 to 8 mm."
+  },
+  "entry": "crank-spirograph.turnery-asm.json",
+  "en": {
+    "画笔偏心距，试 8 mm，范围 4.5–8 mm。": "Pen offset. Try 8 mm within 4.5–8 mm.",
+    "画笔夹持段实测直径示例 3.2 mm，建议 2.7–3.5 mm。": "Example measured pen diameter 3.2 mm. Keep within 2.7–3.5 mm.",
+    "定位销、轴颈与笔孔单边设计间隙，试 0.28 mm，范围 0.20–0.30 mm。": "Clearance per side at the registration, journal and pen holes. Try 0.28 mm within 0.20–0.30 mm.",
+    "0 使用 30 针内圈，1 使用 36 针内圈。先抬出轮再换圈。": "0 uses the 30-pin ring. 1 uses the 36-pin ring. Lift the gear before swapping rings.",
+    "行星轮中心公转角。每套的闭合角可以在说明中找到。": "Planet center orbit angle. See the guide for the closure angle of each set.",
+    "沿零件坐标指定方向打印，核对需要支撑的面积": "Check support area in the indicated part-coordinate print orientation",
+    "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚": "Check a minimum 0.8 mm wall for a 0.4 mm nozzle",
+    "核对零件在打印平台上的接触面": "Check the contact patch on the print bed",
+    "圆角底板轮廓": "Rounded board profile",
+    "两侧翼托住内圈的定位耳。": "The side wings support the ring ears.",
+    "圆角底板": "Rounded board",
+    "定位凸台轮廓": "Registration bosses profile",
+    "凸台在纸面外，拔圈后仍可装另一规格。": "The bosses sit outside the paper area so either ring can lift off.",
+    "定位凸台": "Registration bosses",
+    "核对零件默认外形尺寸": "Check the part’s default overall dimensions",
+    "画纸底座": "Drawing board",
+    "底面平坦，两枚同距凸台给可换内圈定位。": "A flat board and two spaced bosses register either ring.",
+    "一体圆针齿圈轮廓": "Integral pin ring profile",
+    "在节圆上等分圆弧针齿，保持与对应包络齿形的固定中心距。": "Equally spaced round pin arcs share the matching envelope gear’s pitch geometry.",
+    "一体圆针齿圈": "Integral pin ring",
+    "十二齿行星轮轮廓": "Twelve-tooth planet profile",
+    "可编辑折线保留针齿包络，笔孔随 pen_offset 改变。": "The editable polygon retains the pin envelope, and the bore follows pen_offset.",
+    "十二齿行星轮": "Twelve-tooth planet",
+    "30 针内圈": "30-pin ring",
+    "针尖与圆弧根连成一圈，两个定位耳和底座配合。": "The round pin flanks blend into the root circle. Both ears fit the common board.",
+    "30 针配套行星轮": "Planet for the 30-pin ring",
+    "齿根由圆针的运动包络求出，中心孔独立于偏心笔孔。": "The tooth gaps follow the swept pins. The center journal is separate from the offset pen bore.",
+    "36 针内圈": "36-pin ring",
+    "36 针配套行星轮": "Planet for the 36-pin ring",
+    "短握头轮廓": "Short grip profile",
+    "十二边握头可从上方捏持。": "A twelve-sided grip gives a short pinch handle.",
+    "短握头": "Short grip",
+    "光圆轴颈轮廓": "Smooth journal profile",
+    "轴颈插入行星轮中心孔，取下仍能更换纸张。": "The journal drops into the planet and lifts away to change the paper.",
+    "光圆轴颈": "Smooth journal",
+    "空转手柄": "Spinning crank handle",
+    "立式手柄通过小轴让行星轮转动，手压轮靠在外圈。": "The vertical hand grip turns on its journal while hand pressure holds the planet against the ring.",
+    "整机中这件零件无实体穿插": "This part does not intersect any other solid in the assembly"
+  }
+}

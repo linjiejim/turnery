@@ -1,0 +1,149 @@
+{
+  "uses": "../sequence-puzzle-box.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "gate_profile",
+      "name": "互锁外形轮廓",
+      "intent": "门锁下缘压住盖片鞋，向左移出后盖片可提走。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 10,
+          "h": 7,
+          "center": [
+            36,
+            -22
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "name": "互锁外形",
+      "intent": "门锁下缘压住盖片鞋，向左移出后盖片可提走。",
+      "op": "extrude",
+      "sketch": "gate_profile",
+      "distance": 3.1
+    },
+    {
+      "id": "handle_profile",
+      "name": "扁滑钮轮廓",
+      "intent": "从顶面捏住滑钮可观察互锁状态。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 9,
+          "h": 7,
+          "center": [
+            36,
+            -22
+          ],
+          "r": 1.1
+        }
+      ]
+    },
+    {
+      "id": "handle",
+      "name": "扁滑钮",
+      "intent": "从顶面捏住滑钮可观察互锁状态。",
+      "op": "extrude",
+      "sketch": "handle_profile",
+      "distance": 3.2,
+      "mode": "add"
+    },
+    {
+      "id": "screw_pilot_profile",
+      "name": "固定螺钉底孔轮廓",
+      "intent": "底孔延伸进入手柄，配采购 M2.5 螺钉。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 2.2,
+          "center": [
+            36,
+            -22
+          ]
+        }
+      ]
+    },
+    {
+      "id": "screw_pilot",
+      "name": "固定螺钉底孔",
+      "intent": "底孔延伸进入手柄，配采购 M2.5 螺钉。",
+      "op": "extrude",
+      "sketch": "screw_pilot_profile",
+      "distance": 4.9,
+      "mode": "cut"
+    },
+    {
+      "id": "pad_clearance_profile",
+      "name": "盖鞋的下缺口轮廓",
+      "intent": "留出盖片金属色钩脚的下层空间，抬盖时会碰到锁肩。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 5,
+          "h": 7,
+          "center": [
+            39,
+            -22
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pad_clearance",
+      "name": "盖鞋的下缺口",
+      "intent": "留出盖片金属色钩脚的下层空间，抬盖时会碰到锁肩。",
+      "op": "extrude",
+      "sketch": "pad_clearance_profile",
+      "distance": 1.45,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 45
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#c75257",
+    "finish": "matte"
+  }
+}

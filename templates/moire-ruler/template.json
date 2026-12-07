@@ -1,0 +1,54 @@
+{
+  "title": {
+    "zh": "莫尔条纹尺",
+    "en": "Moiré ruler"
+  },
+  "summary": {
+    "zh": "旋转上层格栅，透过底层格栅显出疏密随角度变的条纹。两片均可从印有刻度的座中取出。",
+    "en": "Rotate the upper grating over the lower one to see fringes change spacing. Both gratings lift out of the indexed holder."
+  },
+  "try": {
+    "zh": "把 angle 从 0 改到 8°，再把 pitch 从 4 改到 4.5 mm。",
+    "en": "Compare angle at 0° and 8°, then change pitch from 4 to 4.5 mm."
+  },
+  "entry": "moire-ruler.turnery-asm.json",
+  "en": {
+    "基础格栅节距，试 4.5 mm，范围 3.8–4.5 mm。": "Base grating pitch. Try 4.5 mm within 3.8–4.5 mm.",
+    "两片节距差，建议 0.15–0.35 mm，试 0.3 mm。": "Pitch difference. Try 0.30 mm within 0.15–0.35 mm.",
+    "圆片定位面的单边间隙。试 0.26 mm，范围 0.18–0.30 mm。": "Side clearance at the locating faces. Try 0.26 mm within 0.18–0.30 mm.",
+    "上格栅相对底片的角度，比较 0°、4° 与 8°；±20° 均可观察。": "Upper grating angle. Compare 0°, 4° and 8°. Observe within ±20°.",
+    "沿零件坐标指定方向打印，核对需要支撑的面积": "Check support area in the indicated part-coordinate print orientation",
+    "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚": "Check a minimum 0.8 mm wall for a 0.4 mm nozzle",
+    "核对零件在打印平台上的接触面": "Check the contact patch on the print bed",
+    "空心握持座轮廓": "Open ruler handle profile",
+    "双端扩宽方便手持，窗口内圈托住底栅。": "Flared ends give a handhold. The window lip supports the lower grating.",
+    "空心握持座": "Open ruler handle",
+    "下片定位台轮廓": "Lower grating register profile",
+    "下环的浅台阶允许先装带定位耳的底片。": "The lower shoulder accepts the keyed base grating first.",
+    "下片定位台": "Lower grating register",
+    "旋转上片座轮廓": "Upper rotating seat profile",
+    "上层格栅直径 68 mm，可在独立支承面上任意转动。": "The 68 mm upper grating rotates on its own shoulder.",
+    "旋转上片座": "Upper rotating seat",
+    "观察刻线轮廓": "Index marks profile",
+    "从零位起每 4° 一个标记，用于重现叠片角度。": "Marks at 4° intervals help repeat the overlay angle.",
+    "观察刻线": "Index marks",
+    "核对零件默认外形尺寸": "Check the part’s default overall dimensions",
+    "格栅外圆框轮廓": "Outer grating rim profile",
+    "留足边框厚度，以指尖沿正面拿起。": "The rim leaves enough material to lift the grating with fingertips.",
+    "格栅外圆框": "Outer grating rim",
+    "光学条纹轮廓": "Optical stripes profile",
+    "连续的透光缝隙与另一片叠加出粗条纹，改变节距会移动峰谷。": "The open slits combine with the other plate to form broad fringes. Pitch changes move the peaks and troughs.",
+    "光学条纹": "Optical stripes",
+    "指针与提手轮廓": "Index and lift pad profile",
+    "短凸台指向刻度，取片时可从上面夹持。": "The raised pad points to the indices and gives a place to grip the plate from above.",
+    "指针与提手": "Index and lift pad",
+    "透光刻度座": "Indexed light-through holder",
+    "中央贯通透光，上下格栅各用一道不同直径的台阶。": "The opening admits backlight. Two stepped diameters seat the gratings at different heights.",
+    "固定底格栅": "Keyed lower grating",
+    "一体条纹用两侧圆框连接；沿 Z 方向装入对应止口。": "The circular rim joins the grating bars. Insert the plate along Z into its shoulder.",
+    "旋转顶格栅": "Rotating upper grating",
+    "底栅落入带键的台阶": "The lower grating is seated on the keyed shoulder",
+    "顶栅落在旋转支承面": "The upper grating is seated on its rotating shoulder",
+    "整机中这件零件无实体穿插": "This part does not intersect any other solid in the assembly"
+  }
+}

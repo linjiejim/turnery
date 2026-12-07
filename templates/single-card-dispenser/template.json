@@ -1,0 +1,61 @@
+{
+  "title": {
+    "zh": "单卡推送盒",
+    "en": "Single-card dispenser"
+  },
+  "summary": {
+    "zh": "从底层推出一张卡，按卡厚调节出口与推片。带限位盖的料仓保留下一张卡。",
+    "en": "Push one card from the bottom of the stack. The card thickness sets the gate and thumb shelf, and the outlet retains the next card."
+  },
+  "try": {
+    "zh": "试 card_t = 2.0 mm，再把 stroke 从 0 改到 24 mm。",
+    "en": "Try card_t = 2.0 mm, then change stroke from 0 to 24 mm."
+  },
+  "entry": "single-card-dispenser.turnery-asm.json",
+  "en": {
+    "示例为 1.8 mm 硬卡，适用几何 1.6–2.2 mm，试 2.0 mm。": "Example 1.8 mm rigid card. Geometric range is 1.6–2.2 mm. Try 2.0 mm.",
+    "示例卡宽 47 mm；配合卡仓与推片，建议 44–51 mm。": "Example card width. Use 44–51 mm so the magazine and slider remain aligned.",
+    "出口比单卡厚多出的量，建议 0.25–0.4 mm 且小于 card_t。": "Extra outlet height over one card. Use 0.25–0.40 mm and keep below card_t.",
+    "侧向导轨间隙，建议 0.20–0.35 mm。": "Side clearance at the guides. Suggested 0.20–0.35 mm.",
+    "推片位移，0 待装卡，24 mm 伸出取卡。": "Thumb travel. 0 is reload position and 24 mm presents the card.",
+    "沿零件坐标指定方向打印，核对需要支撑的面积": "Check support area in the indicated part-coordinate print orientation",
+    "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚": "Check a minimum 0.8 mm wall for a 0.4 mm nozzle",
+    "核对零件在打印平台上的接触面": "Check the contact patch on the print bed",
+    "圆角卡仓底轮廓": "Rounded magazine floor profile",
+    "底部保留 3 mm 裙边与左右滑轨承面。": "The floor leaves a 3 mm bottom and support surfaces for the side guides.",
+    "圆角卡仓底": "Rounded magazine floor",
+    "推片导向槽轮廓": "Thumb-slider trough profile",
+    "整条槽通到两端，抬起出口件后可抽出推片。": "The trough reaches both ends so the slider can withdraw once the bridge is removed.",
+    "推片导向槽": "Thumb-slider trough",
+    "左右挡墙轮廓": "Stack guide walls profile",
+    "两边合抱，前后留出进退空间。": "The stack is guided on both sides, leaving insertion and feed access.",
+    "左右挡墙": "Stack guide walls",
+    "后部叠卡定位块轮廓": "Rear stack stops profile",
+    "底卡后缘由推片定位，其余卡叠靠这对挡块定位。": "The slider aligns the first card. These blocks locate the rest of the stack.",
+    "后部叠卡定位块": "Rear stack stops",
+    "核对零件默认外形尺寸": "Check the part’s default overall dimensions",
+    "两端带腿的出口梁轮廓": "Gate bridge with feet profile",
+    "出口的上缘高度由卡厚决定，下一张卡抵在紫色梁后的竖面。": "Card thickness sets the top of the opening. The second card meets the inside face of the bridge.",
+    "两端带腿的出口梁": "Gate bridge with feet",
+    "卡仓导向片轮廓": "Guide shoe profile",
+    "导向片不顶起卡叠，伸出的一端作为手柄。": "The shoe stays below the card stack and protrudes as a thumb control.",
+    "卡仓导向片": "Guide shoe",
+    "单卡推唇轮廓": "Single-card feed lip profile",
+    "凸唇比 card_t 低 0.20 mm，不接触下一张卡。": "The lip is 0.20 mm below card_t and clears the next card.",
+    "单卡推唇": "Single-card feed lip",
+    "圆角卡片轮廓": "Rounded card blank profile",
+    "第一张与第二张都引用相同卡厚。": "The first and second cards use the same thickness.",
+    "圆角卡片": "Rounded card blank",
+    "侧壁卡仓": "Sidewall magazine",
+    "对称侧壁托住出口桥，中央浅槽让滑板与卡底齐平。": "Paired walls support the gate bridge. A shallow floor trough keeps the slider flush with the cards.",
+    "可拆厚度闸口": "Removable thickness gate",
+    "出口梁的下缘位于单卡厚度加间隙；两端脚压在卡仓顶面。": "The gate’s lower edge sits one card plus clearance above the floor. Its feet land on the magazine.",
+    "拇指推片": "Thumb slider",
+    "藏在底片下方的导向片只用后侧凸唇推动最下一张卡。": "The guide under the deck uses a rear lip to push just the bottom card.",
+    "送出的底卡": "Dispensed bottom card",
+    "用一张有圆角的实测硬卡表示实际卡片，不作为打印件。": "A measured rigid card with rounded corners represents the stack contents.",
+    "闸口保留的卡": "Card retained by the gate",
+    "闸口脚落在卡仓顶面": "Gate feet seat on the magazine",
+    "整机中这件零件无实体穿插": "This part does not intersect any other solid in the assembly"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "uses": "moire-ruler.params.json",
+  "params": {
+    "angle": 8
+  },
+  "paramNotes": {
+    "angle": "上格栅相对底片的角度，比较 0°、4° 与 8°；±20° 均可观察。"
+  },
+  "features": [
+    {
+      "id": "holder",
+      "name": "透光刻度座",
+      "intent": "中央贯通透光，上下格栅各用一道不同直径的台阶。",
+      "op": "component",
+      "file": "parts/holder.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "lower_grating",
+      "name": "固定底格栅",
+      "intent": "一体条纹用两侧圆框连接；沿 Z 方向装入对应止口。",
+      "op": "component",
+      "file": "parts/lower-grating.turnery.json",
+      "at": [
+        0,
+        0,
+        3
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "upper_grating",
+      "name": "旋转顶格栅",
+      "intent": "一体条纹用两侧圆框连接；沿 Z 方向装入对应止口。",
+      "op": "component",
+      "file": "parts/upper-grating.turnery.json",
+      "at": [
+        0,
+        0,
+        5.1
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "angle"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "bottom-seat",
+      "said": "底栅落入带键的台阶",
+      "kind": "gap",
+      "a": {
+        "part": "透光刻度座"
+      },
+      "b": {
+        "part": "固定底格栅"
+      },
+      "max": 0
+    },
+    {
+      "id": "top-seat",
+      "said": "顶栅落在旋转支承面",
+      "kind": "gap",
+      "a": {
+        "part": "透光刻度座"
+      },
+      "b": {
+        "part": "旋转顶格栅"
+      },
+      "max": 0
+    },
+    {
+      "id": "clear_holder",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "透光刻度座"
+    },
+    {
+      "id": "clear_lower_grating",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "固定底格栅"
+    },
+    {
+      "id": "clear_upper_grating",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "旋转顶格栅"
+    }
+  ]
+}

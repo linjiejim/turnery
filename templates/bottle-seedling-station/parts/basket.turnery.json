@@ -1,0 +1,268 @@
+{
+  "uses": "../bottle-seedling-station.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "pot_profile",
+      "name": "篮体轮廓",
+      "intent": "外径 39 mm 给盖板留可拆间隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 39,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pot",
+      "name": "篮体",
+      "intent": "外径 39 mm 给盖板留可拆间隙。",
+      "op": "extrude",
+      "sketch": "pot_profile",
+      "distance": "depth"
+    },
+    {
+      "id": "interior_profile",
+      "name": "介质孔轮廓",
+      "intent": "围出 2 mm 壁与 2 mm 带孔底。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 35,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "interior",
+      "name": "介质孔",
+      "intent": "围出 2 mm 壁与 2 mm 带孔底。",
+      "op": "extrude",
+      "sketch": "interior_profile",
+      "distance": "depth-2",
+      "mode": "cut"
+    },
+    {
+      "id": "seating_profile",
+      "name": "承板支承边轮廓",
+      "intent": "凸缘落在盖板上，遮光片从上方压住篮口。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "depth"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 47,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 35,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "seating",
+      "name": "承板支承边",
+      "intent": "凸缘落在盖板上，遮光片从上方压住篮口。",
+      "op": "extrude",
+      "sketch": "seating_profile",
+      "distance": 3,
+      "mode": "add"
+    },
+    {
+      "id": "drain_profile",
+      "name": "根部五孔轮廓",
+      "intent": "中央孔和四角孔贯通篮底。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 5,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 5,
+          "center": [
+            10,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 5,
+          "center": [
+            -10,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 5,
+          "center": [
+            0,
+            10
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 5,
+          "center": [
+            0,
+            -10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drain",
+      "name": "根部五孔",
+      "intent": "中央孔和四角孔贯通篮底。",
+      "op": "extrude",
+      "sketch": "drain_profile",
+      "distance": 2,
+      "mode": "cut"
+    },
+    {
+      "id": "root_slots_profile",
+      "name": "四条竖直根槽轮廓",
+      "intent": "开尖顶侧槽让水到达根部，同时保留连续凸缘。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 22
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -10.5,
+              8
+            ],
+            [
+              -7.5,
+              8
+            ],
+            [
+              -7.5,
+              17
+            ],
+            [
+              -9,
+              18.5
+            ],
+            [
+              -10.5,
+              17
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              7.5,
+              8
+            ],
+            [
+              10.5,
+              8
+            ],
+            [
+              10.5,
+              17
+            ],
+            [
+              9,
+              18.5
+            ],
+            [
+              7.5,
+              17
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "root_slots",
+      "name": "四条竖直根槽",
+      "intent": "开尖顶侧槽让水到达根部，同时保留连续凸缘。",
+      "op": "extrude",
+      "sketch": "root_slots_profile",
+      "distance": 44,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 630
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        47,
+        47,
+        33
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#198f85",
+    "finish": "matte"
+  }
+}

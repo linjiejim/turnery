@@ -1,0 +1,78 @@
+{
+  "uses": "../mechanical-iris.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "stand_profile",
+      "name": "错层垫柱轮廓",
+      "intent": "孔距与导轨及底盘一致，可拆紧固。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 17,
+          "h": 24,
+          "center": [
+            56,
+            0
+          ],
+          "r": 1.4
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            61,
+            -9.2
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 3.5,
+          "center": [
+            61,
+            9.2
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "stand",
+      "name": "错层垫柱",
+      "intent": "孔距与导轨及底盘一致，可拆紧固。",
+      "op": "extrude",
+      "sketch": "stand_profile",
+      "distance": 4.6
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#76b9ce",
+    "finish": "matte"
+  }
+}

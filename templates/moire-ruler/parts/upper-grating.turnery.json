@@ -1,0 +1,244 @@
+{
+  "uses": "../moire-ruler.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "grip_rim_profile",
+      "name": "格栅外圆框轮廓",
+      "intent": "留足边框厚度，以指尖沿正面拿起。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 68,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 63,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "grip_rim",
+      "name": "格栅外圆框",
+      "intent": "留足边框厚度，以指尖沿正面拿起。",
+      "op": "extrude",
+      "sketch": "grip_rim_profile",
+      "distance": 1.6
+    },
+    {
+      "id": "bars_profile",
+      "name": "光学条纹轮廓",
+      "intent": "连续的透光缝隙与另一片叠加出粗条纹，改变节距会移动峰谷。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(-6*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "-6*(pitch+delta)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(-5*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "-5*(pitch+delta)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(-4*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "-4*(pitch+delta)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(-3*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "-3*(pitch+delta)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(-2*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "-2*(pitch+delta)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(-1*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "-1*(pitch+delta)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(0*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "0*(pitch+delta)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(1*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "1*(pitch+delta)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(2*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "2*(pitch+delta)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(3*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "3*(pitch+delta)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(4*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "4*(pitch+delta)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(5*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "5*(pitch+delta)"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "2*sqrt(32.8^2-(6*(pitch+delta))^2)",
+          "h": 1.35,
+          "center": [
+            0,
+            "6*(pitch+delta)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bars",
+      "name": "光学条纹",
+      "intent": "连续的透光缝隙与另一片叠加出粗条纹，改变节距会移动峰谷。",
+      "op": "extrude",
+      "sketch": "bars_profile",
+      "distance": 1.6,
+      "mode": "add"
+    },
+    {
+      "id": "index_profile",
+      "name": "指针与提手轮廓",
+      "intent": "短凸台指向刻度，取片时可从上面夹持。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 1.6
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 2.1,
+          "center": [
+            32.65,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "name": "指针与提手",
+      "intent": "短凸台指向刻度，取片时可从上面夹持。",
+      "op": "extrude",
+      "sketch": "index_profile",
+      "distance": 1.6,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    },
+    {
+      "id": "size",
+      "said": "核对零件默认外形尺寸",
+      "kind": "size",
+      "expect": [
+        68,
+        68,
+        3.2
+      ],
+      "tol": 0.04
+    }
+  ],
+  "appearance": {
+    "color": "#198f85",
+    "finish": "matte"
+  }
+}

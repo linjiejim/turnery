@@ -1,0 +1,40 @@
+{
+  "uses": "../single-card-dispenser.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "card_profile",
+      "name": "圆角卡片轮廓",
+      "intent": "第一张与第二张都引用相同卡厚。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "card_w",
+          "h": 64,
+          "center": [
+            0,
+            0
+          ],
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "name": "圆角卡片",
+      "intent": "第一张与第二张都引用相同卡厚。",
+      "op": "extrude",
+      "sketch": "card_profile",
+      "distance": "card_t"
+    }
+  ],
+  "checks": [],
+  "appearance": {
+    "color": "#e7d9bb",
+    "finish": "matte"
+  }
+}

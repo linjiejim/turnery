@@ -1,0 +1,108 @@
+{
+  "uses": "quick-release-sensor-mount.params.json",
+  "params": {
+    "mount": 0
+  },
+  "paramNotes": {
+    "mount": "0 桌面，1 杆夹，2 竖壁；更换前先拔销。"
+  },
+  "features": [
+    {
+      "id": "table_base",
+      "name": "桌面三爪底座",
+      "intent": "滑道和销孔尺寸一致，底面轮廓适应不同安装位置。",
+      "op": "component",
+      "file": "parts/table-base.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "pole_base",
+      "name": "杆用绑带鞍座",
+      "intent": "滑道和销孔尺寸一致，底面轮廓适应不同安装位置。",
+      "op": "component",
+      "file": "parts/pole-base.turnery.json",
+      "at": [
+        93,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "wall_base",
+      "name": "竖壁螺孔背板",
+      "intent": "滑道和销孔尺寸一致，底面轮廓适应不同安装位置。",
+      "op": "component",
+      "file": "parts/wall-base.turnery.json",
+      "at": [
+        186,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "tray",
+      "name": "开边通用托盘",
+      "intent": "双孔固定被测件，中部滑舌和三种底座共用。",
+      "op": "component",
+      "file": "parts/tray.turnery.json",
+      "at": [
+        "93*mount",
+        0,
+        9.05
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "pull_pin",
+      "name": "快拆提销",
+      "intent": "提环形柄定位；圆轴穿入托盘和底座的共轴孔。",
+      "op": "component",
+      "file": "parts/pull-pin.turnery.json",
+      "at": [
+        "93*mount",
+        -12,
+        13.05
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_table_base",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "桌面三爪底座"
+    },
+    {
+      "id": "clear_pole_base",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "杆用绑带鞍座"
+    },
+    {
+      "id": "clear_wall_base",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "竖壁螺孔背板"
+    },
+    {
+      "id": "clear_tray",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "开边通用托盘"
+    },
+    {
+      "id": "clear_pull_pin",
+      "said": "整机中这件零件无实体穿插",
+      "kind": "interference",
+      "ref": "快拆提销"
+    }
+  ]
+}

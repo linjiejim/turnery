@@ -1,0 +1,121 @@
+{
+  "uses": "../single-card-dispenser.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "shoe_profile",
+      "name": "卡仓导向片轮廓",
+      "intent": "导向片不顶起卡叠，伸出的一端作为手柄。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -10.5,
+              -25
+            ],
+            [
+              10.5,
+              -25
+            ],
+            [
+              10.5,
+              48
+            ],
+            [
+              8,
+              52
+            ],
+            [
+              -8,
+              52
+            ],
+            [
+              -10.5,
+              48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shoe",
+      "name": "卡仓导向片",
+      "intent": "导向片不顶起卡叠，伸出的一端作为手柄。",
+      "op": "extrude",
+      "sketch": "shoe_profile",
+      "distance": 2
+    },
+    {
+      "id": "pusher_profile",
+      "name": "单卡推唇轮廓",
+      "intent": "凸唇比 card_t 低 0.20 mm，不接触下一张卡。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -8.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              32,
+              2
+            ],
+            [
+              32,
+              "2+card_t-0.2"
+            ],
+            [
+              33.4,
+              "2+card_t-0.2"
+            ],
+            [
+              36,
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pusher",
+      "name": "单卡推唇",
+      "intent": "凸唇比 card_t 低 0.20 mm，不接触下一张卡。",
+      "op": "extrude",
+      "sketch": "pusher_profile",
+      "distance": 17,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "overhang",
+      "said": "沿零件坐标指定方向打印，核对需要支撑的面积",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "用 0.4 mm 喷嘴时，核对最小 0.8 mm 壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "核对零件在打印平台上的接触面",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1
+    }
+  ],
+  "appearance": {
+    "color": "#ed8546",
+    "finish": "matte"
+  }
+}

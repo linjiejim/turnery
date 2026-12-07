@@ -1,0 +1,12 @@
+{
+  "params": {
+    "pitch": 12,
+    "fit": 0.25,
+    "thread_pitch": 1
+  },
+  "paramNotes": {
+    "pitch": "粗调孔距，试 14 mm，范围 12–15 mm。",
+    "fit": "导向和光杆孔单侧间隙，范围 0.20–0.35 mm。",
+    "thread_pitch": "示例 M6 粗牙实测螺距 1 mm；与所买螺母一致。"
+  }
+}

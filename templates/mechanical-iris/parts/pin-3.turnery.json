@@ -1,0 +1,38 @@
+{
+  "uses": "../mechanical-iris.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "pin_profile",
+      "name": "量规圆杆轮廓",
+      "intent": "直径 3 mm，用于核对槽宽。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "name": "量规圆杆",
+      "intent": "直径 3 mm，用于核对槽宽。",
+      "op": "extrude",
+      "sketch": "pin_profile",
+      "distance": 12.55
+    }
+  ],
+  "checks": [],
+  "appearance": {
+    "color": "#8d99a8",
+    "finish": "matte"
+  }
+}
