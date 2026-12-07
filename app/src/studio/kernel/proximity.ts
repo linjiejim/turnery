@@ -3,6 +3,7 @@
 // overlaps between whole parts, solid by solid, are in pieces.ts.
 import { getOC, type AnyShape } from "replicad"
 import { ta } from "../../lib/agent-lang"
+import { normalOf } from "./topo"
 
 type V3 = [number, number, number]
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,7 +55,7 @@ type FaceLike = {
   wrapped: unknown
   geomType: string
   boundingBox: { bounds: [number[], number[]] }
-  normalAt(p?: unknown): { x: number; y: number; z: number; delete?(): void }
+  normalAt(p?: V3): { x: number; y: number; z: number; delete?(): void }
 }
 
 /** A face's surface when it is a plane or a cylinder (where slits and thin walls are): else null. */
@@ -68,10 +69,7 @@ function geoOf(face: FaceLike): Geo {
     if (face.geomType === "PLANE") {
       const pl = ad.Plane()
       const loc = pl.Location()
-      const n = face.normalAt()
-      const out: Geo = { kind: "plane", n: [n.x, n.y, n.z], p: [loc.X(), loc.Y(), loc.Z()] }
-      n.delete?.()
-      return out
+      return { kind: "plane", n: normalOf(face), p: [loc.X(), loc.Y(), loc.Z()] }
     }
     const c = ad.Cylinder()
     const ax = c.Axis()
@@ -204,13 +202,11 @@ export function thinnestWall(faces: FaceLike[], limit: number, maxPairs = 400): 
 
 const dot3 = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
-/** Outward normal of a face at a point on it (null where OpenCascade can't tell). */
+/** Outward unit normal of a face at a point on it (null where OpenCascade can't tell). */
 function normalAt(face: FaceLike, p: V3): V3 | null {
   try {
-    const n = face.normalAt(p)
-    const out: V3 = [n.x, n.y, n.z]
-    n.delete?.()
-    return out
+    const n = normalOf(face, p)
+    return n[0] || n[1] || n[2] ? n : null
   } catch {
     return null
   }

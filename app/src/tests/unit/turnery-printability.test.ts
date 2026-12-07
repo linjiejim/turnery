@@ -97,6 +97,18 @@ describe("turnery: printability checks", () => {
   }, 60_000)
 })
 
+describe("turnery: thin walls on curved faces", () => {
+  it("finds a thin wall next to a small hole", async () => {
+    const run = await part()
+    await run("sketch", { id: "s", on: { plane: "XY" }, shapes: [{ type: "rect", w: 20, h: 20 }] })
+    await run("extrude", { id: "body", sketch: "s", distance: 10 })
+    // ⌀1.2 through the block, its side 0.3 inside the +X wall.
+    await run("hole", { id: "h", on: { plane: "XY", offset: 10 }, at: [[9.1, 0]], d: 1.2, through: true })
+    const res = await run("check", { items: [{ id: "wall", said: "壁不薄于 0.8", kind: "min_wall", min: 0.8 }] })
+    expect(res.text).toMatch(/✗ wall[^\n]*最薄 0.3 mm/)
+  }, 60_000)
+})
+
 describe("turnery: 3MF export", () => {
   it("writes one object per part, in millimetres, that unzips to a valid model", async () => {
     const mem = memFiles()

@@ -1,5 +1,5 @@
 // 练习：每道题的参考答案用真内核建出来，
-// 要求全部通过；起始状态至少一项不通过；题目只用网页助教能写的特征和核对项。
+// 要求全部通过；起始状态至少一项不通过；树和核对项都能原样写成工具调用。
 import { beforeAll, describe, expect, it } from "vitest"
 import type { z } from "zod"
 import { PRACTICE } from "@/content/practice"
@@ -7,7 +7,7 @@ import { LESSONS } from "@/content/lessons/index"
 import { EMPTY_TREE, Tree, type Feature } from "@/studio/dsl"
 import { Kernel } from "@/studio/kernel/build"
 import { initNodeKernel } from "@/studio/kernel/node"
-import { DESKTOP_OPS, STUDIO_TOOLS } from "@/studio/tools"
+import { agentTools } from "@/studio/tools"
 
 /** Lessons with a practice, in the order PRACTICE lists them (project steps come after, with no lesson). */
 const WITH_PRACTICE = [
@@ -26,21 +26,20 @@ const WITH_PRACTICE = [
   "living-hinge",
 ]
 
-/** Parses as the site's assistant would write it; zod drops keys it doesn't know, so anything dropped is desktop-only. */
-function expectWeb(schema: unknown, value: unknown, what: string) {
+/** Parses as a tool's input, as written; zod drops keys it doesn't know, so anything dropped is no field of it. */
+function expectInput(schema: unknown, value: unknown, what: string) {
   const r = (schema as z.ZodType).safeParse(value)
   expect(r.success, `${what}: ${r.success ? "" : r.error.message}`).toBe(true)
-  expect(r.data, `${what}: 有网页助教写不了的字段`).toEqual(value)
+  expect(r.data, `${what}: 有工具里没有的字段`).toEqual(value)
 }
 
-function expectWebTree(tree: Tree, what: string) {
+function expectToolTree(tree: Tree, what: string) {
   expect(Tree.safeParse(tree).success, what).toBe(true)
-  expect(tree.uses, `${what}: uses 只有桌面版有`).toBeUndefined()
+  expect(tree.uses, `${what}: 练习不用共享参数文件`).toBeUndefined()
   expect(tree.checks, `${what}: 要求放在练习的 checks 里，不放进树`).toBeUndefined()
   for (const f of tree.features) {
     const { op, ...input } = f as Feature & Record<string, unknown>
-    expect(DESKTOP_OPS.has(op), `${what} / ${f.id}: ${op} 只有桌面版有`).toBe(false)
-    expectWeb(STUDIO_TOOLS[op as keyof typeof STUDIO_TOOLS].inputSchema, input, `${what} / ${f.id}`)
+    expectInput(agentTools()[op].inputSchema, input, `${what} / ${f.id}`)
   }
 }
 
@@ -88,10 +87,10 @@ describe("practice data", () => {
     for (const text of [p.title, p.task, ...p.tips, ...p.checks.map((c) => c.said)]) expect(text).not.toMatch(/[!！]/)
   })
 
-  it.each(PRACTICE.map((p) => [p.id, p] as const))("%s: trees and checks are what the site's assistant can write", (_, p) => {
-    expectWebTree(p.solution, `${p.id} solution`)
-    if (p.start) expectWebTree(p.start, `${p.id} start`)
-    expectWeb(STUDIO_TOOLS.check.inputSchema, { items: p.checks }, `${p.id} checks`)
+  it.each(PRACTICE.map((p) => [p.id, p] as const))("%s: trees and checks are what an agent's tools take", (_, p) => {
+    expectToolTree(p.solution, `${p.id} solution`)
+    if (p.start) expectToolTree(p.start, `${p.id} start`)
+    expectInput(agentTools().check.inputSchema, { items: p.checks }, `${p.id} checks`)
   })
 
   it.each(PRACTICE.map((p) => [p.id, p] as const))("%s: the reference answer is a clean tree", (_, p) => {

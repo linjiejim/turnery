@@ -7,8 +7,10 @@ import { toBuild123d } from "@/studio/codegen"
 import type { Feature, Point, SketchShape, Tree } from "@/studio/dsl"
 import { Kernel } from "@/studio/kernel/build"
 import { initNodeKernel } from "@/studio/kernel/node"
-import { DESKTOP_TOOLS, STUDIO_TOOLS } from "@/studio/tools"
-import { getOC, importSTEP, measureShapeVolumeProperties } from "replicad"
+import { agentTools } from "@/studio/tools"
+import { drawRoundedRectangle, FaceFinder, getOC, importSTEP, makePlane, measureShapeVolumeProperties, type Shape3D } from "replicad"
+import { coneOf } from "@/studio/kernel/cone"
+import { draftFaces } from "@/studio/kernel/draft"
 
 let k: Kernel
 beforeAll(async () => {
@@ -294,6 +296,51 @@ describe("sketch with several cut shapes", () => {
   })
 })
 
+describe("draft", () => {
+  const t = Math.tan((3 * Math.PI) / 180)
+
+  it("drafts a cylinder into a cone", () => {
+    const r = build([
+      { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "circle", d: 20 }] },
+      { id: "e", op: "extrude", sketch: "s", distance: 20 },
+      { id: "d", op: "draft", faces: { kind: "cylinder" }, angle: 3, neutral: { plane: "XY" } },
+    ])
+    expect(states(r)).toEqual(["s:ok", "e:ok", "d:ok"])
+    const top = 10 - 20 * t
+    expect(r.body?.volume).toBeCloseTo(((Math.PI * 20) / 3) * (100 + 10 * top + top * top), 1)
+  })
+
+  it("tilts a rounded outline's corners by the same angle as its flat sides", () => {
+    const block = drawRoundedRectangle(40, 30, 5).sketchOnPlane("XY").extrude(20) as Shape3D
+    const xy = makePlane("XY")
+    const walls = new FaceFinder().not((f) => f.parallelTo(xy)).find(block)
+    const out = draftFaces(block, walls, 3, xy)
+    // Moved in by z·tan 3° all round at height z.
+    const area = (z: number) => (40 - 2 * t * z) * (30 - 2 * t * z) - (4 - Math.PI) * (5 - t * z) ** 2
+    const exact = (20 / 6) * (area(0) + 4 * area(10) + area(20))
+    expect(measureShapeVolumeProperties(out).volume).toBeCloseTo(exact, 2)
+    const sides = new FaceFinder().not((f) => f.parallelTo(xy)).find(out)
+    const corners = sides.filter((f) => f.geomType === "CONE").map((f) => coneOf(f)!)
+    expect(corners).toHaveLength(4)
+    for (const c of corners) {
+      expect((c.semiAngle * 180) / Math.PI).toBeCloseTo(3, 6)
+      expect([c.r0, c.r1].sort()).toEqual([expect.closeTo(5 - 20 * t, 6), expect.closeTo(5, 6)])
+    }
+    for (const f of sides.filter((f) => f.geomType === "PLANE")) expect(f.normalAt().z).toBeCloseTo(Math.sin((3 * Math.PI) / 180), 6)
+    for (const x of [block, out, xy, ...walls, ...sides]) x.delete()
+  })
+
+  it("says which selected face it couldn't draft", () => {
+    const r = build([
+      { id: "s", op: "sketch", on: { plane: "XZ" }, shapes: [{ type: "circle", d: 10, center: [20, 0] }] },
+      { id: "ring", op: "revolve", sketch: "s", axis: "Z", angle: 360 },
+      { id: "d", op: "draft", faces: { kind: "torus" }, angle: 3, neutral: { plane: "XY" } },
+    ])
+    expect(r.features[2].state).toBe("error")
+    expect(r.features[2].message).toMatch(/拔模失败（BRepOffsetAPI_DraftAngle: 选中的第 1 个面拔不了模）/)
+  })
+})
+
 describe("drafted extrusion of a sketch with holes or several regions", () => {
   const tan = Math.tan((3 * Math.PI) / 180) * 10
   // A ruled taper from a w × h rectangle to one moved in by `i` all round; a cone frustum for a hole.
@@ -353,7 +400,7 @@ describe("drafted extrusion of a sketch with holes or several regions", () => {
   })
 })
 
-describe("exports and the site assistant", () => {
+describe("exports and the agent's tools", () => {
   it("writes the new forms as build123d", () => {
     const code = toBuild123d({
       params: {},
@@ -384,16 +431,10 @@ describe("exports and the site assistant", () => {
     expect(onto).toMatch(/side = \(plane\.origin - axis\.position\)\.dot\(plane\.z_dir\)/)
   })
 
-  it("keeps the new fields out of the site assistant's tools, and gives them to the desktop agents", () => {
+  it("gives the new fields to the agent's tools", () => {
     const json = (tools: Record<string, { inputSchema: unknown }>) =>
       JSON.stringify(Object.fromEntries(Object.entries(tools).map(([k, t]) => [k, z.toJSONSchema(t.inputSchema as z.ZodType, { io: "input", unrepresentable: "any" })])))
-    const web = json(STUDIO_TOOLS as unknown as Record<string, { inputSchema: unknown }>)
-    const desk = json(DESKTOP_TOOLS as unknown as Record<string, { inputSchema: unknown }>)
-    for (const word of ['"intersect"', '"onto"', '"symmetric"', '"spline"', '"component"']) {
-      expect(web).not.toContain(word)
-      expect(desk).toContain(word)
-    }
-    // Nor in the descriptions the site's assistant reads.
-    expect(web).not.toMatch(/spline|样条|拐角倒|\{to, r\}|求交|等深/)
+    const tools = json(agentTools())
+    for (const word of ['"intersect"', '"onto"', '"symmetric"', '"spline"', '"component"']) expect(tools).toContain(word)
   })
 })

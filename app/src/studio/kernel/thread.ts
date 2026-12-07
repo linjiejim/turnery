@@ -17,8 +17,9 @@
 //    These booleans don't meet the helical faces.
 // 3. The body gives up the same ring-shaped space (plain coaxial cylinders) and takes the ring in, glued
 //    on faces that coincide exactly.
-import { assembleWire, cast, draw, genericSweep, getOC, makeCompound, makeCylinder, makeHelix, measureShapeVolumeProperties, twistExtrude, type Shape3D } from "replicad"
+import { assembleWire, draw, genericSweep, getOC, makeCompound, makeCylinder, makeHelix, measureShapeVolumeProperties, twistExtrude, type Shape3D } from "replicad"
 import { InputError } from "./errors"
+import { own } from "./topo"
 import { ta } from "../../lib/agent-lang"
 
 type V3 = [number, number, number]
@@ -160,7 +161,7 @@ function bop(kind: "cut" | "fuse" | "common", a: Shape3D, b: Shape3D, glue = fal
     if (glue) op.SetGlue(oc.BOPAlgo_GlueEnum.BOPAlgo_GlueShift)
     op.Build(progress)
     if (!op.IsDone()) throw new InputError(ta("螺纹没能并进实体（内核的布尔运算失败）", "Couldn't merge the thread into the solid (the kernel's boolean failed)"))
-    return cast(op.Shape()) as Shape3D
+    return own(op.Shape())
   } finally {
     for (const x of [op, progress, args, tools]) x.delete()
   }
