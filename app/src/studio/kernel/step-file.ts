@@ -1,6 +1,7 @@
 // STEP files the host hands over (`import`, an assembly's purchased parts): read through the wasm file
 // system, and told apart by content.
-import { cast, getOC, type AnyShape } from "replicad"
+import { getOC, type AnyShape } from "replicad"
+import { own } from "./topo"
 import { ta } from "../../lib/agent-lang"
 import { InputError } from "./errors"
 
@@ -28,7 +29,7 @@ export function readStep(bytes: Uint8Array): AnyShape {
       raw.delete()
       throw new InputError(ta("STEP 文件里没有形体", "The STEP file has no shapes"))
     }
-    return cast(raw)
+    return own<AnyShape>(raw)
   } finally {
     reader.delete()
     oc.FS.unlink(name)

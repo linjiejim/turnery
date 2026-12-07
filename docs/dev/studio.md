@@ -41,11 +41,12 @@ app/src/studio/
     mesh.ts        网格化与几何分类（移植自 spikes/replicad-kernel）
     measure.ts     测量：一个面或边的尺寸，两个之间的距离、角度
     features2.ts   拉伸、筋的几何：成形到（下一面 / 某个面）、薄壁（封闭轮廓 / 开放的线）、拉伸拔模、筋
+    draft.ts       拔模（拔模特征和拉伸拔模共用）：不用 replicad 的 draft，它不让拔模顺着相切的面传下去，圆柱面拔不了、圆角拔出来角度不对，失败了也不说
     drawing.ts     工程图：第一角三视图（可加轴测图），消隐、去重的虚线、中心线、尺寸投影；一次一个视图，装配分页
     check.ts       需求核对：外形、壁厚、孔、距离、节圆、角度、体积，由内核量出来
     pieces.ts      零件之间的干涉、间隙、距离：按实体逐对算，包围盒和点判断先筛，太大时报「太复杂」
     dims.ts        尺寸的类型和画法；每种特征有哪些尺寸写在它的 kernel.ts（dims）
-    topo.ts        列出面、边、实体（按哈希去重，替代 replicad 的 O(n²) 列举）和面的面积、中心
+    topo.ts        列出面、边、实体（按哈希去重，替代 replicad 的 O(n²) 列举）和面的面积、中心；面的单位法向（normalOf：replicad 的 normalAt 在曲面上长度等于半径）；接过 OpenCascade 新做的形体并释放原句柄（own）
     errors.ts      OCCT 异常 → 人话；修法由各特征的 failed 给
     fonts.ts       草图文字：按需加载字体，按字体的填充规则把字形变成轮廓
     node.ts        Node 下初始化内核（评测、单元测试），两套字体一起加载
@@ -150,6 +151,8 @@ app/scripts/studio-eval.ts    评测（npm run eval:studio，按需跑）；走�
 加载可以取消：加载卡片上有「取消加载」，窗口在加载时打开别的零件也会自动取消它自己发起的加载（agent 打开的零件、正在应用的修改不取消）。内核在特征之间检查和宿主共享的停止计数（`SharedArrayBuffer`），停下时已建的步骤留在内存里；卡在一个长特征里 600 ms 还没停，就结束内核线程重开，其他零件从步骤缓存读回。进度和预览带着请求的代次，取消之后到的旧消息直接丢掉，不会画到新零件上。第一次打开就被取消的零件会关掉；已经打开的标「已取消加载」，窗口要画它时不会把它重新启动，再点一次才接着加载。
 
 这一层网站和桌面版共用：宿主是 `app/src/desktop/core/thread-kernel.ts` 的 `ThreadKernel`（消息见 `kernel-protocol.ts`），线程里处理请求的是 `kernel-serve.ts`；桌面版（`desktop/src/engine/kernel-host.ts`）加上组件线程池、装配缓存、后台检查和步骤缓存，网站（`studio/web-host/worker-kernel.ts`）加上 wasm 下载进度。网站在 GitHub Pages 上发不了 COOP/COEP 头，页面不是跨源隔离的，没有 `SharedArrayBuffer`：Worker 看不到停止计数，取消时同样等 600 ms，没建完就结束 Worker（`reset`），下一个 Worker 用上一个编译好的内核，不重新下载。网站的加载卡片也有「取消加载」，在加载时打开别的零件同样会取消它。
+
+OpenCascade 的对象由 replicad 的包装对象持有。replicad 1.2.1 有几处做完就扔的句柄从来不释放：`cast` 接过的新形体（布尔、圆角、变换……的结果）、`iterTopo` 列过的子形体、建边时内联的 builder、拉伸出来的 prism，一次重建漏几 MB。`app/patches/replicad+1.2.1.patch` 补上这些，`npm install` 时由 patch-package 打上；升级 replicad 时要对新版本重新做这个补丁（版本对不上时安装会报错）。我们自己从 OpenCascade 拿新形体时用 `topo.ts` 的 `own`。其余的包装对象要等 JS 垃圾回收时才释放，它们本身很小，V8 很少回收，wasm 堆却跟着涨：桌面版的内核线程空闲 250 ms 后做一次完整回收（`kernel-serve.ts` 的 `collect`），浏览器里做不到。
 
 在窗口里改参数、在模型上改尺寸、改特征表单，这些改动连着来时（前一个还在建，后一个已经到了），排在后面还有新改动的那些只改特征树、文件和撤销，不建模型，由最新的那个一次建好（`engine.ts` 的 `COALESCED`）；agent 的每次调用照常各建各的。改动在建时加载卡片写「正在重建」和建到第几步，0.4 秒内建完的不出卡片，模型直接换成新的；「正在恢复精确几何」只用在打开零件时先显示缓存预览的情况。
 
@@ -281,7 +284,7 @@ npm run dev                       # 网站，http://localhost:5287
 - **镜像**：草图贴在背面、底面、左面这类朝向与基准面法向相反的面上时，从外面看草图的 x 是反的，内核会自动镜像文字，让它从外面看是正的。基准面平移到实体最外侧、与这类面重合时也一样。
 - **加载**：浏览器的 Worker 在重建前按需下载字体，下载失败时只有文字那一步报错。Node 里 `initNodeKernel` 会把两套字体都先加载好。
 - **耗时**（整次重建，Node 里量的）：一行英文凸字约 0.4 秒；刻五个笔画多的汉字约 0.95 秒，大头是实体和字之间的布尔。文字特征要放在最后。
-- **内存**：每次重建，凸一行英文 wasm 堆涨约 18 MB，刻五个汉字约 45 MB；普通模型不涨。超过 1400 MB 时，内核宿主（`desktop/core/thread-kernel.ts`）会在下一次调用前换一个 Worker 并重建，刻字模型大约每改三十次重启一次。
+- **内存**：每次重建，凸一行英文 wasm 堆涨约 2 MB，刻五个汉字约 3 MB（桌面版空闲时做垃圾回收，约 1 MB 和 2.4 MB，见「内核宿主」）；普通模型基本不涨。超过 1400 MB 时，内核宿主（`desktop/core/thread-kernel.ts`）会在下一次调用前换一个 Worker 并重建，刻字模型要改几百次才重启一次。
 - **导出代码**：build123d 用 `Text(..., font="Noto Sans SC")`，需要本机装有这个字体。镜像不会带到导出代码里。
 
 ## 特征树格式
@@ -291,7 +294,7 @@ npm run dev                       # 网站，http://localhost:5287
 - 拉伸的几种写法（`features/extrude/kernel.ts`，几何在 `kernel/features2.ts`）：
   - `distance`、`through`、`until` 三者正好写一个。`until: "next"`：拉得很长，加料时减去实体、切除时与实体求交，只留贴着草图平面的那几块，所以挡住它的面是斜的、弯的都行；`until: { face }`：平行的面就是算好的距离，斜面用 replicad 的 `extrudeUntil`。
   - `thin`：封闭轮廓用 `Drawing.offset` 偏出一圈（向外偏时凸角会变圆）；开放的线（草图图形 `path`，圆弧按 5 µm 离散）按折线偏移、端头平齐，`inside` 是线拐弯的那一侧。
-  - `draft`：先直拉，再把不平行于草图平面的面拔模；拔模失败（例如圆柱面）就改为原轮廓和内缩轮廓之间的直纹放样。
+  - `draft`：先直拉，再把不平行于草图平面的面拔模（`kernel/draft.ts`）；OpenCascade 只能给平面、圆柱面、圆锥面拔模，轮廓里有样条（例如文字）时拔模失败，改为原轮廓和内缩轮廓之间的直纹放样。
 - 拆件 `split`（`features/split/kernel.ts`；拆件以后的特征见 `kernel/parts.ts` 的 `onParts`）：用一个平面把实体（或 `of` 指定的零件）切成两个有名字的零件，背面一侧在前。每一步存一张零件表 `parts`，`body` 是各零件拼成的整体（`topo.ts` 的 `compoundOf`，不能用 replicad 的 makeCompound，它会释放传进去的形状），选择、显示、测量照旧用整体。
   - 拆开以后的改实体特征在每个零件上各跑一次：写了 `part` 的只改那个零件；切除和孔改到所有碰到的零件；加料必须正好接上一个零件；抽壳、拔模、整体镜像必须写 `part`。
   - 爆炸：每个零件带一个位移向量，切开时法向一侧的零件沿法向移开（至少 15 mm）。视图里炸开或隐藏零件时，每个零件单独成网格，这时不能点选。

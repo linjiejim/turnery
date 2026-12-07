@@ -13,9 +13,9 @@ import { slopeSketch } from "./plane"
 import { TOUCH } from "./proximity"
 import { facesSource, withRefs } from "./refs"
 import { axisDir, disposeInfos, edgeInfos, faceInfos, groupEdgeSelector, groupFaceSelector, selectEdges, selectFaces, uniqueEdgeSelector, uniqueFaceSelector, type EdgeInfo } from "./select"
-import { edgesOf, facesOf } from "./topo"
+import { edgesOf, facesOf, normalOf } from "./topo"
 import type { Ref, Step } from "./types"
-import { fmt, r2, type V3 } from "./vec"
+import { dot, fmt, r2, type V3 } from "./vec"
 import { many } from "./words"
 
 type Target = { kind: "face" | "edge"; hash: number; point: V3 }
@@ -105,10 +105,8 @@ function pickOn(step: Step, target: Target, tree: Tree, scope: Scope): PickInfo 
       // Tangent line between a fillet and its neighbour: drawn like an edge, but there's no corner there.
       let smooth = false
       if (edge.faces.length === 2) {
-        const [na, nb] = edge.faces.map((i) => faces[i].face.normalAt(edge.mid))
-        smooth = na.dot(nb) > 0.999
-        na.delete()
-        nb.delete()
+        const [na, nb] = edge.faces.map((i) => normalOf(faces[i].face, edge.mid))
+        smooth = dot(na, nb) > 0.999
       }
       return {
         kind: "edge",

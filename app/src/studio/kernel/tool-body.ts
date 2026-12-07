@@ -1,12 +1,12 @@
 // Tool bodies: what extrusions, revolves, holes, sweeps and lofts make, applied to the body (add, cut,
 // intersect) and copied by patterns and mirrors.
-import { cast, getOC, makeCompound, measureShapeVolumeProperties, type Shape3D } from "replicad"
+import { getOC, makeCompound, measureShapeVolumeProperties, type Shape3D } from "replicad"
 import { MAX_COUNT } from "../limits"
 import { ta } from "../../lib/agent-lang"
 import { looseBoundsOf, volumeOf } from "./body"
 import { InputError } from "./errors"
 import { closest, TOUCH } from "./proximity"
-import { countOf, solidsOf } from "./topo"
+import { countOf, own, solidsOf } from "./topo"
 import type { Tool } from "./types"
 import { fmt, type V3 } from "./vec"
 
@@ -137,7 +137,7 @@ export function mergeOverlaps(shape: Shape3D): Shape3D {
     fuse.SetTools(tools)
     fuse.Build(progress)
     if (!fuse.IsDone()) throw new Error(ta("重叠的笔画没能合并", "Couldn't merge the overlapping strokes"))
-    return cast(fuse.Shape() as never) as Shape3D
+    return own(fuse.Shape())
   } finally {
     for (const x of [fuse, progress, args, tools, ...solids, shape]) x.delete()
   }

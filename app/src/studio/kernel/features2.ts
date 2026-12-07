@@ -1,10 +1,11 @@
 // The common features added after tier 1: thin walls (closed outline or open
 // path), extrude up to a face or the next face, tapered extrusions, and ribs.
 // Plain 2D geometry for open paths lives here too (offset, discretising arcs).
-import { draw, makeBox, makeCompound, Plane, type Drawing, type Shape3D } from "replicad"
+import { draw, FaceFinder, makeBox, makeCompound, Plane, type Drawing, type Shape3D } from "replicad"
 import type { FaceSelector } from "../dsl"
 import type { Scope } from "../expr"
 import { boundsOf } from "./body"
+import { draftFaces } from "./draft"
 import { InputError } from "./errors"
 import { ta } from "../../lib/agent-lang"
 import { disposeInfos, faceInfos, selectFaces } from "./select"
@@ -253,12 +254,14 @@ export function tapered(straight: () => Shape3D, loft: () => Shape3D, start: V3,
   if (!(Math.abs(angle) < 45)) throw new InputError(ta("拔模角要在 -45°–45° 之间（常用 1–3°）", "The draft angle must be between -45° and 45° (1–3° is common)"))
   const tool = straight()
   const neutral = new Plane(start, x, dir)
+  // The side walls: every face but the two ends.
+  const walls = new FaceFinder().not((f) => f.parallelTo(neutral)).find(tool)
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return tool.draft(angle, (f: any) => f.not((g: any) => g.parallelTo(neutral)), neutral)
+    return draftFaces(tool, walls, angle, neutral)
   } catch {
     return loft()
   } finally {
+    for (const w of walls) w.delete()
     neutral.delete()
     tool.delete()
   }

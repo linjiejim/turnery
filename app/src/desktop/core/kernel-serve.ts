@@ -24,7 +24,16 @@ export type ServeOptions = {
   flush?: () => Promise<unknown>
   /** Before a request runs (the site fetches the fonts its text needs). */
   before?: (req: KernelRequest) => Promise<void>
+  /**
+   * A full garbage collection, where the platform lets the thread ask for one (Node does, a browser
+   * doesn't). replicad frees an OpenCascade object when its JS wrapper is collected; the wrappers are
+   * small, so V8 seldom bothers while the wasm heap they hold grows by megabytes a rebuild.
+   */
+  collect?: () => void
 }
+
+/** Quiet this long after the last request, the thread collects: not between edits typed in a row. */
+const COLLECT_IDLE_MS = 250
 
 export function serveKernel(host: HostChannel, opts: ServeOptions) {
   const stopCount = opts.stop ? new Int32Array(opts.stop) : null
@@ -46,8 +55,12 @@ export function serveKernel(host: HostChannel, opts: ServeOptions) {
     (e) => host.post({ type: "failed", error: String((e as Error)?.message ?? e) }),
   )
 
+  let busy = 0
+  let idle: ReturnType<typeof setTimeout> | undefined
   host.listen(async (req) => {
     if (req.lang) setAgentLang(req.lang)
+    busy++
+    clearTimeout(idle)
     try {
       const k = await ready
       if (opts.before) await opts.before(req)
@@ -67,6 +80,9 @@ export function serveKernel(host: HostChannel, opts: ServeOptions) {
       host.post({ id: req.id, ok: true, result, heapMB: wasmHeapMB() }, transfer)
     } catch (e) {
       host.post({ id: req.id, ok: false, error: String((e as Error)?.message ?? e), ...(e instanceof BuildStopped ? { stopped: true } : {}) })
+    } finally {
+      const collect = opts.collect
+      if (--busy === 0 && collect) idle = setTimeout(() => busy === 0 && collect(), COLLECT_IDLE_MS)
     }
   })
 }
