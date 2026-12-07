@@ -1,0 +1,102 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "staff_profile",
+      "name": "变截面斜头撑杆轮廓",
+      "intent": "方榫落入弦架，斜顶面压在盖底定位圈内；稍抬琴盖即可取出。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 2
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -2.5,
+              0
+            ],
+            [
+              2.5,
+              0
+            ],
+            [
+              2.5,
+              6.4
+            ],
+            [
+              3.2,
+              6.4
+            ],
+            [
+              2.1,
+              69.95516
+            ],
+            [
+              -2.1,
+              67.53029
+            ],
+            [
+              -3.2,
+              6.4
+            ],
+            [
+              -2.5,
+              6.4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "staff",
+      "name": "变截面斜头撑杆",
+      "intent": "方榫落入弦架，斜顶面压在盖底定位圈内；稍抬琴盖即可取出。",
+      "op": "extrude",
+      "sketch": "staff_profile",
+      "distance": 4,
+      "mode": "add"
+    }
+  ],
+  "appearance": {
+    "color": "#c38c53",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "+Y",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        6.4,
+        4.0,
+        70.0
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "+Y",
+      "max": 45,
+      "area": 1
+    }
+  ]
+}

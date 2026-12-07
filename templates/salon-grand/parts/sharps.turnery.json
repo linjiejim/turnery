@@ -1,0 +1,403 @@
+{
+  "uses": "../dimensions.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "bar_profile",
+      "name": "黑键后横档轮廓",
+      "intent": "黑键按二、三分组悬于白键之上。横档两端的支脚抵住琴臂。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            2
+          ],
+          "w": 101.5,
+          "h": 5,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "bar",
+      "name": "黑键后横档",
+      "intent": "黑键按二、三分组悬于白键之上。横档两端的支脚抵住琴臂。",
+      "op": "extrude",
+      "sketch": "bar_profile",
+      "distance": 3.4,
+      "mode": "add"
+    },
+    {
+      "id": "sharps_profile",
+      "name": "二三分组黑键轮廓",
+      "intent": "黑键按二、三分组悬于白键之上。横档两端的支脚抵住琴臂。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -43.775,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            -40.425,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            -33.725,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            -30.375,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            -27.025,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            -20.175,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            -16.825000000000003,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            -10.125,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            -6.775,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            -3.4250000000000007,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            3.4250000000000007,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            6.775,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            13.475000000000001,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            16.825000000000003,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            20.175,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            27.025,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            30.375,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            37.074999999999996,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            40.425,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        },
+        {
+          "type": "rect",
+          "center": [
+            43.775,
+            -5
+          ],
+          "w": 1.9,
+          "h": 12,
+          "r": 0.5
+        }
+      ]
+    },
+    {
+      "id": "sharps",
+      "name": "二三分组黑键",
+      "intent": "黑键按二、三分组悬于白键之上。横档两端的支脚抵住琴臂。",
+      "op": "extrude",
+      "sketch": "sharps_profile",
+      "distance": 2.8,
+      "mode": "add"
+    },
+    {
+      "id": "pegs_profile",
+      "name": "横档定位销轮廓",
+      "intent": "黑键按二、三分组悬于白键之上。横档两端的支脚抵住琴臂。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -2.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -49.9,
+            2
+          ],
+          "d": 2
+        },
+        {
+          "type": "circle",
+          "center": [
+            49.9,
+            2
+          ],
+          "d": 2
+        }
+      ]
+    },
+    {
+      "id": "pegs",
+      "name": "横档定位销",
+      "intent": "黑键按二、三分组悬于白键之上。横档两端的支脚抵住琴臂。",
+      "op": "extrude",
+      "sketch": "pegs_profile",
+      "distance": 2.8,
+      "mode": "add"
+    },
+    {
+      "id": "fallboard_profile",
+      "name": "键尾防尘板轮廓",
+      "intent": "黑键按二、三分组悬于白键之上。横档两端的支脚抵住琴臂。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.2
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            8.6
+          ],
+          "w": 93.5,
+          "h": 12.2,
+          "r": 1.3
+        }
+      ]
+    },
+    {
+      "id": "fallboard",
+      "name": "键尾防尘板",
+      "intent": "黑键按二、三分组悬于白键之上。横档两端的支脚抵住琴臂。",
+      "op": "extrude",
+      "sketch": "fallboard_profile",
+      "distance": 2.2,
+      "mode": "add"
+    },
+    {
+      "id": "rack_slots_profile",
+      "name": "谱架榫眼轮廓",
+      "intent": "黑键按二、三分组悬于白键之上。横档两端的支脚抵住琴臂。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -18,
+            8.22
+          ],
+          "w": "5+2*fit",
+          "h": "2.55+2*fit"
+        },
+        {
+          "type": "rect",
+          "center": [
+            18,
+            8.22
+          ],
+          "w": "5+2*fit",
+          "h": "2.55+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "rack_slots",
+      "name": "谱架榫眼",
+      "intent": "黑键按二、三分组悬于白键之上。横档两端的支脚抵住琴臂。",
+      "op": "extrude",
+      "sketch": "rack_slots_profile",
+      "distance": 3,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#34383a",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按指定方向贴床",
+      "up": "-Z",
+      "min": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "双道 0.4 mm 线宽",
+      "min": 0.8
+    },
+    {
+      "id": "stock",
+      "kind": "size",
+      "said": "零件外形包络",
+      "expect": [
+        101.8,
+        25.7,
+        7.2
+      ],
+      "tol": 0.17
+    },
+    {
+      "id": "undersides",
+      "kind": "overhang",
+      "said": "打印朝向下超过 45° 的表面积（含短桥）",
+      "up": "-Z",
+      "max": 45,
+      "area": 810
+    }
+  ]
+}
