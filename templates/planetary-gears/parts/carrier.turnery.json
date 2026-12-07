@@ -1,0 +1,377 @@
+{
+  "uses": "../planetary-gears.params.json",
+  "params": {
+    "h": "pin/2+3",
+    "rc": "2*h/sqrt(3)",
+    "lp": "2*play+b-1",
+    "rt": "m*(zr+2.5)/2+wall+2",
+    "rh": "shaft/2+fit+3",
+    "hb": "m*(zs-2.5)"
+  },
+  "paramNotes": {
+    "h": "臂宽的一半（推导值）：销子四周各留 3 mm",
+    "rc": "相邻两条臂内侧边相交的半径（推导值）",
+    "lp": "销子长（推导值）：伸过垫台和行星轮上面的间隙插进行星轮，销尖离行星轮底面还有 1 mm，不会顶到底板",
+    "rt": "指针尖的半径（推导值）：伸出内齿圈外圆 2 mm，正对外圈的刻度槽",
+    "rh": "中心毂的半径（推导值）：中心孔四周留 3 mm",
+    "hb": "垫台直径（推导值）：等于太阳轮齿根圆直径，压在太阳轮顶面上又碰不到行星轮的齿顶"
+  },
+  "features": [
+    {
+      "id": "sk_plate",
+      "name": "行星架轮廓",
+      "intent": "Y 形三臂加中心毂：三条臂通到 ⌀2·cd 圆上的三根销子，臂端是半圆；朝 +X 的那条臂伸出内齿圈外面，收成 90° 的尖当指针。臂之间是空的，从上面看得见太阳轮和行星轮",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "rc/2",
+              "-h"
+            ],
+            [
+              "rt-h",
+              "-h"
+            ],
+            [
+              "rt",
+              0
+            ],
+            [
+              "rt-h",
+              "h"
+            ],
+            [
+              "rc/2",
+              "h"
+            ],
+            [
+              "cd*cos(120)-(-h)*sin(120)",
+              "cd*sin(120)+(-h)*cos(120)"
+            ],
+            {
+              "to": [
+                "cd*cos(120)-(h)*sin(120)",
+                "cd*sin(120)+(h)*cos(120)"
+              ],
+              "via": [
+                "(cd+h)*cos(120)-(0)*sin(120)",
+                "(cd+h)*sin(120)+(0)*cos(120)"
+              ]
+            },
+            [
+              "-rc",
+              0
+            ],
+            [
+              "cd*cos(240)-(-h)*sin(240)",
+              "cd*sin(240)+(-h)*cos(240)"
+            ],
+            {
+              "to": [
+                "cd*cos(240)-(h)*sin(240)",
+                "cd*sin(240)+(h)*cos(240)"
+              ],
+              "via": [
+                "(cd+h)*cos(240)-(0)*sin(240)",
+                "(cd+h)*sin(240)+(0)*cos(240)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "2*rh"
+        }
+      ]
+    },
+    {
+      "id": "plate",
+      "name": "行星架板",
+      "intent": "拉出 tc 厚：模型按打印的方向画，板子贴平台、销子朝上；装配里翻过来，板子在上、销子朝下插进行星轮",
+      "op": "extrude",
+      "sketch": "sk_plate",
+      "distance": "tc"
+    },
+    {
+      "id": "ch_plate",
+      "name": "板边倒角",
+      "intent": "贴平台那面外缘倒 0.4，抵消象脚；装配里它朝上，摸着也顺手",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        },
+        "outer": true
+      },
+      "d": 0.4
+    },
+    {
+      "id": "sk_boss",
+      "name": "垫台截面",
+      "intent": "中心一圈 ⌀hb 的垫台，和太阳轮齿根圆一样大",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "tc"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "hb"
+        }
+      ]
+    },
+    {
+      "id": "boss",
+      "name": "垫台",
+      "intent": "高 2·play：行星架靠它压在太阳轮顶面上，板子比内齿圈顶面高 play，指针从齿圈上面扫过去；它比行星轮齿顶伸进来的地方小，碰不到行星轮",
+      "op": "extrude",
+      "sketch": "sk_boss",
+      "distance": "2*play"
+    },
+    {
+      "id": "sk_pin",
+      "name": "销子截面",
+      "intent": "第一根销子，圆心在 +X 方向、离中心 cd：正好是太阳轮和行星轮的中心距",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "tc"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pin",
+          "center": [
+            "cd",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin1",
+      "name": "第一根销子",
+      "intent": "从板面拉出 lp 长：插进行星轮的轴孔，行星轮绕它自转，它带着行星架公转",
+      "op": "extrude",
+      "sketch": "sk_pin",
+      "distance": "lp"
+    },
+    {
+      "id": "pins",
+      "name": "三根销子",
+      "intent": "绕 Z 轴均匀阵列 3 根，相隔 120°，和三个行星轮一一对应",
+      "op": "circular_pattern",
+      "features": [
+        "pin1"
+      ],
+      "axis": "Z",
+      "count": 3
+    },
+    {
+      "id": "ch_pin",
+      "name": "销尖倒角",
+      "intent": "销尖倒 0.5，插进行星轮时好对准；打印时朝上，不用支撑",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "+Z",
+        "expect": 3
+      },
+      "d": 0.5
+    },
+    {
+      "id": "sk_hole",
+      "name": "中心孔轮廓",
+      "intent": "套在太阳轮 ⌀shaft 轴上的圆孔，每边放 fit：行星架以太阳轮的轴为轴转，和内齿圈同心",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "shaft+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "hole",
+      "name": "中心孔",
+      "intent": "穿过板子和垫台：装的时候整个行星架从旋钮上面套下去",
+      "op": "extrude",
+      "sketch": "sk_hole",
+      "distance": "tc+2*play",
+      "mode": "cut"
+    },
+    {
+      "id": "ch_hole",
+      "name": "中心孔倒角",
+      "intent": "孔口上下各倒 0.4：套轴时好对准，贴平台那圈也抵消象脚",
+      "op": "chamfer",
+      "edges": {
+        "of": "hole",
+        "kind": "circle",
+        "expect": 2
+      },
+      "d": 0.4
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "行星架 59.63 × 49.97，连销子高 11.2",
+      "tol": 0.01,
+      "kind": "size",
+      "expect": [
+        59.625,
+        49.971,
+        11.2
+      ]
+    },
+    {
+      "id": "pins",
+      "said": "三根 ⌀5 的销子",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2"
+      },
+      "count": 3,
+      "d": 5
+    },
+    {
+      "id": "pcd",
+      "said": "三根销子均布在 ⌀45 的圆上：中心距 1.5 × (12 + 18) / 2 = 22.5",
+      "kind": "pcd",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2"
+      },
+      "count": 3,
+      "expect": 45,
+      "axis": "Z"
+    },
+    {
+      "id": "pin_len",
+      "said": "销子伸出板面 8.2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tc"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            "cd",
+            0,
+            "tc+lp"
+          ]
+        }
+      },
+      "expect": 8.2
+    },
+    {
+      "id": "plate",
+      "said": "板厚 3",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tc"
+          }
+        }
+      },
+      "expect": 3
+    },
+    {
+      "id": "hole",
+      "said": "中心孔套 ⌀12 的轴，每边放 0.2",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "shaft/2+fit"
+      },
+      "count": 1,
+      "d": 12.4
+    },
+    {
+      "id": "boss",
+      "said": "垫台 ⌀14.25，和太阳轮齿根圆一样大",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "hb/2"
+      },
+      "count": 1,
+      "d": 14.25
+    },
+    {
+      "id": "boss_h",
+      "said": "垫台高 1.2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tc"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tc+2*play"
+          }
+        }
+      },
+      "expect": 1.2
+    },
+    {
+      "id": "overhang",
+      "said": "板子贴平台、销子朝上打印，不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "行星架板贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#3f8f6b",
+    "finish": "matte"
+  }
+}

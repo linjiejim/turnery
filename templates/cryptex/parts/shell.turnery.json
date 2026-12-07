@@ -1,0 +1,340 @@
+{
+  "uses": "../cryptex.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "sk_shell",
+      "name": "外壳半截面",
+      "intent": "端盖、管身和前端台阶一笔画成半截面：管身外径 Ds 给环转，前端每边收进 st 给挡圈压配，内孔 Di 从底厚 tf 往上通到前端",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "dr/2",
+              0
+            ],
+            [
+              "dr/2",
+              "hf"
+            ],
+            [
+              "Ds/2",
+              "hf"
+            ],
+            [
+              "Ds/2",
+              "Ls-Hc"
+            ],
+            [
+              "Dsp/2",
+              "Ls-Hc"
+            ],
+            [
+              "Dsp/2",
+              "Ls"
+            ],
+            [
+              "Di/2",
+              "Ls"
+            ],
+            [
+              "Di/2",
+              "tf"
+            ],
+            [
+              0,
+              "tf"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shell",
+      "name": "外壳本体",
+      "intent": "半截面绕 Z 轴转一圈；竖着打印，端盖贴平台，管壁、台阶和内孔都是竖直壁或朝上的面",
+      "op": "revolve",
+      "sketch": "sk_shell",
+      "axis": "Z"
+    },
+    {
+      "id": "ch_cap",
+      "name": "端盖倒角",
+      "intent": "端盖上下外缘倒 cr：底边抵消象脚，上边和环 4 的下沿对成一道 V 形线",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "radius": "dr/2",
+        "expect": 2
+      },
+      "d": "cr"
+    },
+    {
+      "id": "sk_slot",
+      "name": "通槽轮廓",
+      "intent": "画在环 4 槽底的高度上：-Y 方向宽 ws 的方口，穿过整个管壁",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "hf+zg"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "ws",
+          "h": "Ds/2-Di/2+2",
+          "center": [
+            0,
+            "-(Di+Ds)/4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slot",
+      "name": "通槽",
+      "intent": "从环 4 的槽底一直切到前端：四个凸齿顺着它进出，也靠它让内芯在外壳里不能转；竖直的槽，打印不用支撑",
+      "op": "extrude",
+      "sketch": "sk_slot",
+      "distance": "Ls",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_flat",
+      "name": "定位平面轮廓",
+      "intent": "画在台阶肩上：+Y 方向离轴线 Dsp/2 − kd 以外的一条",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "Ls-Hc"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "Dsp+2",
+          "h": 4,
+          "center": [
+            0,
+            "Dsp/2-kd+2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flat",
+      "name": "定位平面",
+      "intent": "只切前端台阶那一段：挡圈内孔有同样的平面，只能按一个方向装，它的出口和刻线自动对准通槽",
+      "op": "extrude",
+      "sketch": "sk_flat",
+      "distance": "Hc+1",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_mark",
+      "name": "端盖刻线轮廓",
+      "intent": "端盖外缘 -Y 处一个宽 lw 的小方块，切进去 ed 深",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "lw",
+          "h": "2*ed",
+          "center": [
+            0,
+            "-dr/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mark",
+      "name": "端盖刻线",
+      "intent": "端盖上也刻一条对齐线，和挡圈上的刻线一上一下夹住要读的那一列数字",
+      "op": "extrude",
+      "sketch": "sk_mark",
+      "distance": "hf+1",
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外壳 ⌀40 × 58.3，含端盖",
+      "kind": "size",
+      "expect": [
+        40,
+        40,
+        58.3
+      ]
+    },
+    {
+      "id": "bore",
+      "said": "内孔 ⌀20.5：⌀20 的内芯每边留 0.25",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "Di/2"
+      },
+      "count": 1,
+      "d": 20.5
+    },
+    {
+      "id": "tube",
+      "said": "管身外径 26.5，密码环套在上面",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "Ds/2"
+      },
+      "count": 1,
+      "d": 26.5
+    },
+    {
+      "id": "step_d",
+      "said": "前端台阶外径 24.5，挡圈压在上面",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "Dsp/2"
+      },
+      "count": 1,
+      "d": 24.5
+    },
+    {
+      "id": "floor",
+      "said": "底厚 2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tf"
+          }
+        }
+      },
+      "expect": 2
+    },
+    {
+      "id": "cap",
+      "said": "端盖厚 4",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "hf"
+          }
+        }
+      },
+      "expect": 4
+    },
+    {
+      "id": "slot",
+      "said": "通槽宽 3.5：3 宽的凸齿每边留 0.25",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "slot",
+          "normal": "+X"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "slot",
+          "normal": "-X"
+        }
+      },
+      "expect": 3.5
+    },
+    {
+      "id": "slot_end",
+      "said": "通槽从 7.5 高处通到前端，和环 4 的槽底平齐",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "slot",
+          "normal": "+Z"
+        }
+      },
+      "axis": "Z",
+      "expect": 7.5
+    },
+    {
+      "id": "step",
+      "said": "前端台阶肩在 52.3 高：端盖 4 + 四个环 48 + 轴向间隙 0.3",
+      "kind": "position",
+      "at": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "Ls-Hc"
+          }
+        }
+      },
+      "axis": "Z",
+      "expect": 52.3
+    },
+    {
+      "id": "flat",
+      "said": "定位平面离轴线 11.45，那里管壁还剩 1.2",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "flat",
+          "normal": "+Y"
+        }
+      },
+      "axis": "Y",
+      "expect": 11.45
+    },
+    {
+      "id": "overhang",
+      "said": "竖着打印，端盖贴平台，不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "端盖底面贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#3b3f45",
+    "finish": "matte"
+  }
+}

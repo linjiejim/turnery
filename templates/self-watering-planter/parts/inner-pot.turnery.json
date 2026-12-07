@@ -1,0 +1,477 @@
+{
+  "uses": "../self-watering-planter.params.json",
+  "params": {
+    "zt": "H+rise-zb",
+    "zw": "zj-zb",
+    "zf": "(ro0-tw-cw-wk/2+zj)/(1-k)-zb",
+    "zi": "(ro0-2*tw-cw-wk/2+zj+t*sqrt(2))/(1-k)-zb"
+  },
+  "paramNotes": {
+    "zt": "内盆总高（推导值）：从吸水柱底到上沿",
+    "zw": "吸水柱从柱底到漏斗根部的长（推导值）",
+    "zf": "漏斗底面外缘的高（推导值）：从这里往上是贴着外盆的侧壁",
+    "zi": "漏斗内面和侧壁内面交线的高（推导值）"
+  },
+  "features": [
+    {
+      "id": "sk_wall",
+      "name": "内盆半截面",
+      "intent": "内盆的壁一笔画成半截面：上面一段侧壁和外盆内壁平行，留出间隙 cl；往下是 45° 漏斗，一直收到中间的吸水柱；柱底封住。漏斗底面外缘那一圈就坐在外盆的 45° 承托台阶上。盆底做成漏斗而不是平底，正着打印吸水柱四周不悬空，多余的水也流向中间",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "wk/2",
+              0
+            ],
+            [
+              "wk/2",
+              "zw"
+            ],
+            [
+              "wk/2+zf-zw",
+              "zf"
+            ],
+            [
+              "ro0-tw-cw+k*(H+rise)",
+              "zt"
+            ],
+            [
+              "ro0-2*tw-cw+k*(H+rise)",
+              "zt"
+            ],
+            [
+              "ro0-2*tw-cw+k*(zi+zb)",
+              "zi"
+            ],
+            [
+              "wk/2-t",
+              "zw+t*(sqrt(2)-1)"
+            ],
+            [
+              "wk/2-t",
+              "t"
+            ],
+            [
+              0,
+              "t"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pot",
+      "name": "内盆",
+      "intent": "半截面绕 Z 轴转一圈，得到带漏斗底和吸水柱的空心盆；吸水柱是空心的，装满土，土就是灯芯。和外盆一样从 225° 起转，接缝在侧面",
+      "op": "revolve",
+      "sketch": "sk_wall",
+      "axis": "Z",
+      "start": 225
+    },
+    {
+      "id": "sk_tube",
+      "name": "注水管外圆",
+      "intent": "注水管立在内盆靠 +Y 的边上，离侧壁留几毫米给土；管壁和盆壁一样厚",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "fd+2*t",
+          "center": [
+            0,
+            "fr"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tube",
+      "name": "注水管",
+      "intent": "先从柱底的高度一直拉到上沿，下面多出来的一截由下一步按漏斗底面切掉，管子就正好长在漏斗上",
+      "op": "extrude",
+      "sketch": "sk_tube",
+      "distance": "zt"
+    },
+    {
+      "id": "sk_hull",
+      "name": "内盆外轮廓",
+      "intent": "内盆外形的实心半截面（吸水柱、漏斗底面、侧壁外面），用来修掉伸出漏斗底面的注水管",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "wk/2",
+              0
+            ],
+            [
+              "wk/2",
+              "zw"
+            ],
+            [
+              "wk/2+zf-zw",
+              "zf"
+            ],
+            [
+              "ro0-tw-cw+k*(H+rise)",
+              "zt"
+            ],
+            [
+              0,
+              "zt"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trim",
+      "name": "修齐漏斗底面",
+      "intent": "只留下内盆外形以内的部分：注水管伸到漏斗下面的那截被切掉，管子和漏斗底面平齐，正着打印也是 45° 斜面，不用支撑",
+      "op": "revolve",
+      "sketch": "sk_hull",
+      "axis": "Z",
+      "start": 225,
+      "mode": "intersect"
+    },
+    {
+      "id": "sk_bore",
+      "name": "注水管内孔",
+      "intent": "和管子同心，直径 fd",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "fd",
+          "center": [
+            0,
+            "fr"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "注水通道",
+      "intent": "从下往上打穿漏斗和管子：从上沿倒水，水穿过漏斗直接落进下面的储水层，不用拿起内盆；管口在漏斗底面上、离承托台阶尖还有几毫米，水不会流到台阶上",
+      "op": "extrude",
+      "sketch": "sk_bore",
+      "distance": "zt+1",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_drain",
+      "name": "排水孔轮廓",
+      "intent": "一个排水孔画在 +X 方向、直径 dp 的圆上，再绕轴阵列",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "dh",
+          "center": [
+            "dp/2",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drain",
+      "name": "排水孔",
+      "intent": "竖直打穿漏斗：从上面浇多了的水漏回储水层。孔壁是竖直的，打在 45° 斜面上也不用支撑",
+      "op": "extrude",
+      "sketch": "sk_drain",
+      "distance": "zt",
+      "mode": "cut"
+    },
+    {
+      "id": "drains",
+      "name": "一圈排水孔",
+      "intent": "绕轴均布 dn 个排水孔，个数是参数",
+      "op": "circular_pattern",
+      "features": [
+        "drain"
+      ],
+      "axis": "Z",
+      "count": "dn"
+    },
+    {
+      "id": "sk_slot",
+      "name": "吸水槽轮廓",
+      "intent": "前视面上画一条竖直的槽：下端齐柱底内面，顶上 45° 尖顶不用搭桥，尖顶离漏斗根部还留 3",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-ws/2",
+              "t"
+            ],
+            [
+              "ws/2",
+              "t"
+            ],
+            [
+              "ws/2",
+              "zw-3-ws/2"
+            ],
+            [
+              0,
+              "zw-3"
+            ],
+            [
+              "-ws/2",
+              "zw-3-ws/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slot",
+      "name": "吸水槽",
+      "intent": "从轴线往 -Y 只切穿那一侧的柱壁，好绕轴阵列；水从槽里进到柱子里的土",
+      "op": "extrude",
+      "sketch": "sk_slot",
+      "distance": "wk",
+      "mode": "cut"
+    },
+    {
+      "id": "slots",
+      "name": "一圈吸水槽",
+      "intent": "绕吸水柱均布 wn 条槽，条数是参数",
+      "op": "circular_pattern",
+      "features": [
+        "slot"
+      ],
+      "axis": "Z",
+      "count": "wn"
+    },
+    {
+      "id": "foot",
+      "name": "柱底倒角",
+      "intent": "吸水柱底是贴打印平台的那一面，外缘倒 0.5 抵消象脚；贴平台的只有这一小块，切片时加一圈 brim 更稳",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "-Z",
+        "radius": "wk/2",
+        "expect": 1
+      },
+      "d": 0.5
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "内盆上口 ⌀114.35，高 105",
+      "tol": 0.01,
+      "kind": "size",
+      "expect": [
+        114.35,
+        114.35,
+        105
+      ]
+    },
+    {
+      "id": "wick",
+      "said": "吸水柱外径 20",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "wk/2"
+      },
+      "count": 1,
+      "d": 20
+    },
+    {
+      "id": "wick_wall",
+      "said": "吸水柱壁厚 2：里面 ⌀16 装土",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "wk/2-t",
+        "near": [
+          0,
+          0,
+          10
+        ]
+      },
+      "count": 1,
+      "d": 16
+    },
+    {
+      "id": "wick_floor",
+      "said": "柱底厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z",
+        "extreme": "-Z"
+      },
+      "expect": 2
+    },
+    {
+      "id": "funnel_wall",
+      "said": "漏斗壁厚 2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cone",
+          "radius": "wk/2+zf-zw"
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cone",
+          "radius": "ro0-2*tw-cw+k*(zi+zb)"
+        }
+      },
+      "expect": 2
+    },
+    {
+      "id": "side_wall",
+      "said": "侧壁厚 2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cone",
+          "radius": "ro0-tw-cw+k*(H+rise)"
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cone",
+          "radius": "ro0-2*tw-cw+k*(H+rise)"
+        }
+      },
+      "expect": 2
+    },
+    {
+      "id": "slot_w",
+      "said": "吸水槽宽 2.5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "near": [
+            -1.25,
+            -9,
+            10
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "near": [
+            1.25,
+            -9,
+            10
+          ]
+        }
+      },
+      "expect": 2.5
+    },
+    {
+      "id": "drain_d",
+      "said": "漏斗上 6 个 ⌀4 排水孔",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "dh/2"
+      },
+      "count": 6,
+      "d": 4
+    },
+    {
+      "id": "drain_pcd",
+      "said": "排水孔在 ⌀48 的圆上",
+      "kind": "pcd",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "dh/2"
+      },
+      "count": 6,
+      "expect": 48,
+      "axis": "Z"
+    },
+    {
+      "id": "fill_d",
+      "said": "注水管内径 12",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "fd/2"
+      },
+      "count": 1,
+      "d": 12
+    },
+    {
+      "id": "fill_at",
+      "said": "注水管中心离盆中心 40",
+      "kind": "position",
+      "at": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "fd/2"
+        }
+      },
+      "axis": "Y",
+      "expect": 40
+    },
+    {
+      "id": "overhang",
+      "said": "吸水柱底朝下正着打印，不用支撑（漏斗底面 45°）",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "吸水柱底贴平台，放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 250
+    }
+  ],
+  "appearance": {
+    "color": "#5d7a52",
+    "finish": "matte"
+  }
+}

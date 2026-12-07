@@ -1,0 +1,1023 @@
+{
+  "uses": "../dice-tower.params.json",
+  "params": {
+    "reach": "w/2",
+    "tip": 3,
+    "s": 2,
+    "zt2": "s+reach*tan(ang)+tip+max(gap/cos(ang),eh+3)",
+    "zt1": "zt2+tip+gap/cos(ang)",
+    "zb1": "zt1+(reach+t/2)*tan(ang)",
+    "fo": 8,
+    "hf": 10,
+    "hp": 18,
+    "zf": "max(H-hf-hp,zb1+6)",
+    "Ht": "zf+hf+hp",
+    "cw": 10,
+    "cd": 8,
+    "m": "(w+2*t+2*fo-2*cw)/3",
+    "sw": 6,
+    "sl": 18,
+    "zfs": "(zt2+reach*tan(ang)+zf)/2-(sl+sw/2)/2",
+    "zsb": "(s+0.75*w*tan(ang)+zt1-tip-(reach-w/4)*tan(ang))/2-(sl+sw/2)/2",
+    "zsu": "(zt2+(reach-w/4)*tan(ang)+zf)/2-(sl+sw/2)/2",
+    "ch": 0.4
+  },
+  "paramNotes": {
+    "reach": "上面两块斜板从墙上伸出多远（推导值，半个内宽）：两块的尖正好都在通道中线，从塔顶丢下的骰子至少碰到两块板",
+    "tip": "斜板尖端的竖直厚度",
+    "s": "出口门槛高：滑道在出口处停在塔底上面这么高，骰子从这里落到盘里",
+    "zt2": "中间斜板尖端上沿的高度（推导值）：滑道往上隔开斜板间距 gap；出口太高时再往上让，保证出口尖拱顶上还留 3 mm 墙",
+    "zt1": "最上一块斜板尖端上沿的高度（推导值）：中间斜板往上再隔开斜板间距 gap",
+    "zb1": "最上一块斜板贴后墙处的顶高（推导值），喇叭口要从它上面开始",
+    "fo": "喇叭口每边往外伸多少（估的）：塔顶开口比通道宽 2 × fo",
+    "hf": "喇叭口斜段高（估的）：外斜面和竖直方向成 atan(fo/hf) ≈ 39°，竖着打不用支撑",
+    "hp": "垛墙高（估的）：喇叭口上面那一圈竖直的墙，垛口就切在它上面",
+    "zf": "喇叭口起点的高度（推导值）：一般是塔高 H 减去喇叭口和垛墙；最上一块斜板太高时至少比它高 6",
+    "Ht": "塔身实际总高（推导值）：通常等于 H",
+    "cw": "垛口宽（估的）",
+    "cd": "垛口深（估的）",
+    "m": "垛子宽（推导值）：每面墙三个垛子、两个垛口，平均分",
+    "sw": "箭窗宽：比骰子窄得多，骰子掉不出去",
+    "sl": "箭窗直边高，上面再加一个 45° 尖顶",
+    "zfs": "前墙箭窗下沿的高度（推导值）：放在中间斜板顶和喇叭口之间的正中",
+    "zsb": "侧墙后半箭窗下沿的高度（推导值）：放在滑道和最上一块斜板之间的正中",
+    "zsu": "侧墙前半箭窗下沿的高度（推导值）：放在中间斜板顶和喇叭口之间的正中",
+    "ch": "塔底外缘倒角：抵消第一层的象脚，也让塔身好对准插座"
+  },
+  "features": [
+    {
+      "id": "sk_tube",
+      "name": "方管截面",
+      "intent": "俯视的方环，中心在原点：内腔 w × w 是骰子的通道，外面每边加一个壁厚 t；前面是 −Y",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "w+2*t",
+          "h": "w+2*t"
+        },
+        {
+          "type": "rect",
+          "w": "w",
+          "h": "w",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "tube",
+      "name": "塔身方管",
+      "intent": "从塔底一直拉到喇叭口起点 zf；底面敞开，立在托盘上由盘底封住",
+      "op": "extrude",
+      "sketch": "sk_tube",
+      "distance": "zf"
+    },
+    {
+      "id": "sk_flare0",
+      "name": "喇叭口外圈下沿",
+      "intent": "和塔身外形一样大，画在喇叭口起点 zf",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zf"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "w+2*t",
+          "h": "w+2*t"
+        }
+      ]
+    },
+    {
+      "id": "sk_flare1",
+      "name": "喇叭口外圈上沿",
+      "intent": "每边往外伸 fo，画在 zf + hf",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zf+hf"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "w+2*t+2*fo",
+          "h": "w+2*t+2*fo"
+        }
+      ]
+    },
+    {
+      "id": "flare",
+      "name": "喇叭口外斜面",
+      "intent": "两圈直纹放样出往外张开的斜台，像城堡塔顶挑出来的一圈；外斜面和竖直方向只差约 39°，竖着打不用支撑",
+      "op": "loft",
+      "sketches": [
+        "sk_flare0",
+        "sk_flare1"
+      ],
+      "ruled": true
+    },
+    {
+      "id": "sk_mouth0",
+      "name": "喇叭口内圈下沿",
+      "intent": "和通道一样大，接着塔身内腔往上",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zf"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "w",
+          "h": "w"
+        }
+      ]
+    },
+    {
+      "id": "sk_mouth1",
+      "name": "喇叭口内圈上沿",
+      "intent": "和外圈一样每边放大 fo，喇叭口一圈壁厚不变",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zf+hf"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "w+2*fo",
+          "h": "w+2*fo"
+        }
+      ]
+    },
+    {
+      "id": "mouth",
+      "name": "喇叭口",
+      "intent": "把斜台里面挖成往上张开的漏斗：塔顶开口比通道宽 2 × fo，骰子随手丢进去，碰到斜面也会滑进通道",
+      "op": "loft",
+      "sketches": [
+        "sk_mouth0",
+        "sk_mouth1"
+      ],
+      "ruled": true,
+      "mode": "cut"
+    },
+    {
+      "id": "sk_parapet",
+      "name": "垛墙截面",
+      "intent": "和喇叭口上沿一样大的方环，壁厚 t",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zf+hf"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "w+2*t+2*fo",
+          "h": "w+2*t+2*fo"
+        },
+        {
+          "type": "rect",
+          "w": "w+2*fo",
+          "h": "w+2*fo",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "parapet",
+      "name": "垛墙",
+      "intent": "喇叭口上面再竖直长高 hp，塔顶到这里是 H；垛口切在这圈墙上",
+      "op": "extrude",
+      "sketch": "sk_parapet",
+      "distance": "hp"
+    },
+    {
+      "id": "sk_cren_x",
+      "name": "前后垛口",
+      "intent": "前视图上两个方口，左右对称：每面墙分成三个一样宽的垛子 m 和两个垛口 cw，四个角都是垛子；方口往上多画 1，切的时候不留薄皮",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "cw",
+          "h": "cd+1",
+          "center": [
+            "-(m/2+cw/2)",
+            "Ht-cd/2+0.5"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "cw",
+          "h": "cd+1",
+          "center": [
+            "m/2+cw/2",
+            "Ht-cd/2+0.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cren_x",
+      "name": "切前后垛口",
+      "intent": "往前后两边一起切穿，前墙和后墙的垛口一刀切出来；垛口底朝上，打印没有悬空",
+      "op": "extrude",
+      "sketch": "sk_cren_x",
+      "distance": "w+2*t+2*fo+2",
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "sk_cren_y",
+      "name": "左右垛口",
+      "intent": "右视图上同样的两个方口",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "cw",
+          "h": "cd+1",
+          "center": [
+            "-(m/2+cw/2)",
+            "Ht-cd/2+0.5"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "cw",
+          "h": "cd+1",
+          "center": [
+            "m/2+cw/2",
+            "Ht-cd/2+0.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cren_y",
+      "name": "切左右垛口",
+      "intent": "左右两面墙一刀切出垛口，四面一样",
+      "op": "extrude",
+      "sketch": "sk_cren_y",
+      "distance": "w+2*t+2*fo+2",
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "sk_ramp",
+      "name": "滑道截面",
+      "intent": "侧视图（YZ）：上沿从前墙内面、门槛高 s 处，按 ang 一直斜到后墙里；板厚垂直于板面量是 t，下表面和上表面平行，伸到塔底贴平台。前面那一小段在前墙里，高 s",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(w/2+t/2)",
+              0
+            ],
+            [
+              "-(w/2+t/2)",
+              "s"
+            ],
+            [
+              "-w/2",
+              "s"
+            ],
+            [
+              "w/2+t/2",
+              "s+(w+t/2)*tan(ang)"
+            ],
+            [
+              "w/2+t/2",
+              "s+(w+t/2)*tan(ang)-t/cos(ang)"
+            ],
+            [
+              "-w/2+(t/cos(ang)-s)/tan(ang)",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ramp",
+      "name": "滑道（第三块斜板）",
+      "intent": "最后一块斜板从后墙斜到前墙，正好在出口的门槛上收住，骰子滚下来直接出门。左右各伸进侧墙半个壁厚连成一体；下表面也是 ang，从塔底贴平台的地方一层层往后长，竖着打不悬空",
+      "op": "extrude",
+      "sketch": "sk_ramp",
+      "distance": "w+t",
+      "direction": "both"
+    },
+    {
+      "id": "sk_b2",
+      "name": "中间斜板截面",
+      "intent": "侧视图：从前墙伸出 reach，上表面往后按 ang 往下斜，尖端竖直厚 tip；下表面从尖端按同样的 ang 斜回前墙，像一个托架。尖端在中线上，比滑道高出斜板间距 gap",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(w/2+t/2)",
+              "zt2+(reach+t/2)*tan(ang)"
+            ],
+            [
+              "reach-w/2",
+              "zt2"
+            ],
+            [
+              "reach-w/2",
+              "zt2-tip"
+            ],
+            [
+              "-(w/2+t/2)",
+              "zt2-tip-(reach+t/2)*tan(ang)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "name": "中间斜板",
+      "intent": "第二块斜板挂在前墙上，把骰子往后送。做成托架而不是薄板：薄板的尖端是悬在半空的最低点，竖着打第一层没地方落；托架的下表面从前墙按 ang 往上斜到尖端，每一层都踩在下面一层上。下表面和滑道平行，中间净空处处是 gap",
+      "op": "extrude",
+      "sketch": "sk_b2",
+      "distance": "w+t",
+      "direction": "both"
+    },
+    {
+      "id": "sk_b1",
+      "name": "最上斜板截面",
+      "intent": "和中间斜板前后对调：从后墙伸出 reach，尖端也在中线上，比中间斜板尖端高 tip + gap / cos(ang)",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "w/2+t/2",
+              "zt1+(reach+t/2)*tan(ang)"
+            ],
+            [
+              "w/2-reach",
+              "zt1"
+            ],
+            [
+              "w/2-reach",
+              "zt1-tip"
+            ],
+            [
+              "w/2+t/2",
+              "zt1-tip-(reach+t/2)*tan(ang)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "name": "最上斜板",
+      "intent": "第一块斜板挂在后墙上，把从后半边掉下来的骰子往前送；前半边掉下来的直接落到中间斜板上。它的下表面和中间斜板的上表面平行，骰子从中间斜板滚过它的尖端时净空也是 gap",
+      "op": "extrude",
+      "sketch": "sk_b1",
+      "distance": "w+t",
+      "direction": "both"
+    },
+    {
+      "id": "sk_exit",
+      "name": "出口轮廓",
+      "intent": "前墙外面画门洞：宽 ew，从门槛 s 起，顶上是 45° 尖拱，尖顶在门槛上 eh；尖拱的两个斜边竖着打正好 45°，不用支撑",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-(w/2+t)"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-ew/2",
+              "s"
+            ],
+            [
+              "ew/2",
+              "s"
+            ],
+            [
+              "ew/2",
+              "s+eh-ew/2"
+            ],
+            [
+              0,
+              "s+eh"
+            ],
+            [
+              "-ew/2",
+              "s+eh-ew/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exit",
+      "name": "出口",
+      "intent": "只切穿前墙一个壁厚，不碰里面的斜板；滑道在门槛上收住，骰子滚出来落进托盘",
+      "op": "extrude",
+      "sketch": "sk_exit",
+      "distance": "t",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_slit_f",
+      "name": "前箭窗轮廓",
+      "intent": "前墙正中一条窄窗：宽 sw，直边高 sl，顶上 45° 尖顶；放在中间斜板和喇叭口之间，背后是空的",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-(w/2+t)"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-sw/2",
+              "zfs"
+            ],
+            [
+              "sw/2",
+              "zfs"
+            ],
+            [
+              "sw/2",
+              "zfs+sl"
+            ],
+            [
+              0,
+              "zfs+sl+sw/2"
+            ],
+            [
+              "-sw/2",
+              "zfs+sl"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slit_f",
+      "name": "前箭窗",
+      "intent": "切穿前墙：看得见骰子掉下来，又比骰子窄得多，骰子出不来",
+      "op": "extrude",
+      "sketch": "sk_slit_f",
+      "distance": "t",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_slit_s",
+      "name": "侧箭窗轮廓",
+      "intent": "右墙上两条窄窗，一前一后、一高一低：后半边那条在滑道和最上斜板之间，前半边那条在中间斜板和喇叭口之间，都对着通道里空着的地方",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "w/2+t"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "w/4-sw/2",
+              "zsb"
+            ],
+            [
+              "w/4+sw/2",
+              "zsb"
+            ],
+            [
+              "w/4+sw/2",
+              "zsb+sl"
+            ],
+            [
+              "w/4",
+              "zsb+sl+sw/2"
+            ],
+            [
+              "w/4-sw/2",
+              "zsb+sl"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-w/4-sw/2",
+              "zsu"
+            ],
+            [
+              "-w/4+sw/2",
+              "zsu"
+            ],
+            [
+              "-w/4+sw/2",
+              "zsu+sl"
+            ],
+            [
+              "-w/4",
+              "zsu+sl+sw/2"
+            ],
+            [
+              "-w/4-sw/2",
+              "zsu+sl"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slit_s",
+      "name": "右箭窗",
+      "intent": "只切穿右墙一个壁厚，不碰里面的斜板",
+      "op": "extrude",
+      "sketch": "sk_slit_s",
+      "distance": "t",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "slit_s2",
+      "name": "左箭窗",
+      "intent": "以 YZ 面镜像到左墙，两边一样",
+      "op": "mirror",
+      "plane": "YZ",
+      "features": [
+        "slit_s"
+      ]
+    },
+    {
+      "id": "foot",
+      "name": "塔底倒角",
+      "intent": "塔底外缘倒一点：抵消第一层的象脚，插进托盘插座时也先对准",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        },
+        "outer": true
+      },
+      "d": "ch"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "塔身 68.8 × 68.8 × 200（量到垛墙最宽处）",
+      "kind": "size",
+      "expect": [
+        68.8,
+        68.8,
+        200
+      ]
+    },
+    {
+      "id": "inner_x",
+      "said": "通道内宽 48（左右）",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-w/2"
+          },
+          "near": [
+            "-w/2",
+            "-w/4",
+            "zf-4"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "w/2"
+          },
+          "near": [
+            "w/2",
+            "-w/4",
+            "zf-4"
+          ]
+        }
+      },
+      "expect": 48
+    },
+    {
+      "id": "inner_y",
+      "said": "通道内宽 48（前后）",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "-w/2"
+          },
+          "near": [
+            0,
+            "-w/2",
+            "zf-4"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "w/2"
+          },
+          "near": [
+            0,
+            "w/2",
+            "zf-4"
+          ]
+        }
+      },
+      "expect": 48
+    },
+    {
+      "id": "wall",
+      "said": "塔壁厚 2.4",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-X",
+        "at": {
+          "axis": "X",
+          "value": "-(w/2+t)"
+        }
+      },
+      "expect": 2.4
+    },
+    {
+      "id": "mouth",
+      "said": "喇叭口内宽 64，比通道每边宽 8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-(w/2+fo)"
+          },
+          "near": [
+            "-(w/2+fo)",
+            0,
+            "zf+hf+2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "w/2+fo"
+          },
+          "near": [
+            "w/2+fo",
+            0,
+            "zf+hf+2"
+          ]
+        }
+      },
+      "expect": 64
+    },
+    {
+      "id": "ang_b1",
+      "said": "斜板 50°（最上一块的上表面）",
+      "kind": "angle",
+      "a": {
+        "of": "b1",
+        "near": [
+          0,
+          "w/4",
+          "zt1+(reach-w/4)*tan(ang)"
+        ]
+      },
+      "b": {
+        "normal": "-Z",
+        "extreme": "-Z"
+      },
+      "expect": 50
+    },
+    {
+      "id": "ang_b2",
+      "said": "中间斜板的下表面也是 50°，竖着打不悬空",
+      "kind": "angle",
+      "a": {
+        "of": "b2",
+        "near": [
+          0,
+          "-w/4",
+          "zt2-tip-(reach-w/4)*tan(ang)"
+        ]
+      },
+      "b": {
+        "normal": "+Z",
+        "extreme": "+Z",
+        "near": [
+          0,
+          "-(w/2+fo+t/2)",
+          "Ht"
+        ]
+      },
+      "expect": 50
+    },
+    {
+      "id": "ang_ramp",
+      "said": "最下面的滑道 50°，把骰子送出出口",
+      "kind": "angle",
+      "a": {
+        "of": "ramp",
+        "near": [
+          0,
+          0,
+          "s+w/2*tan(ang)"
+        ]
+      },
+      "b": {
+        "normal": "-Z",
+        "extreme": "-Z"
+      },
+      "expect": 50
+    },
+    {
+      "id": "gap_low",
+      "said": "中间斜板和滑道之间净空 30",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "b2",
+          "near": [
+            0,
+            "-w/4",
+            "zt2-tip-(reach-w/4)*tan(ang)"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "ramp",
+          "near": [
+            0,
+            "-w/4",
+            "s+w/4*tan(ang)"
+          ]
+        }
+      },
+      "expect": 30
+    },
+    {
+      "id": "gap_high",
+      "said": "上面两块斜板之间净空 30",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "b1",
+          "near": [
+            0,
+            "w/4",
+            "zt1-tip-(reach-w/4)*tan(ang)"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "b2",
+          "near": [
+            0,
+            "-w/4",
+            "zt2+(reach-w/4)*tan(ang)"
+          ]
+        }
+      },
+      "expect": 30
+    },
+    {
+      "id": "exit_w",
+      "said": "出口宽 48，比骰子宽得多",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-ew/2"
+          },
+          "near": [
+            "-ew/2",
+            "-(w/2+t/2)",
+            "s+6"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "ew/2"
+          },
+          "near": [
+            "ew/2",
+            "-(w/2+t/2)",
+            "s+6"
+          ]
+        }
+      },
+      "expect": 48
+    },
+    {
+      "id": "exit_h",
+      "said": "出口高 42（门槛到尖拱顶）",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "s"
+          },
+          "near": [
+            0,
+            "-(w/2+t/2)",
+            "s"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            0,
+            "-(w/2+t/2)",
+            "s+eh"
+          ]
+        }
+      },
+      "expect": 42
+    },
+    {
+      "id": "slit",
+      "said": "箭窗宽 6，骰子掉不出去",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-sw/2"
+          },
+          "near": [
+            "-sw/2",
+            "-(w/2+t/2)",
+            "zfs+sl/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "sw/2"
+          },
+          "near": [
+            "sw/2",
+            "-(w/2+t/2)",
+            "zfs+sl/2"
+          ]
+        }
+      },
+      "expect": 6
+    },
+    {
+      "id": "cren_w",
+      "said": "垛口宽 10",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "m/2"
+          },
+          "near": [
+            "m/2",
+            "-(w/2+fo+t/2)",
+            "Ht-cd/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "m/2+cw"
+          },
+          "near": [
+            "m/2+cw",
+            "-(w/2+fo+t/2)",
+            "Ht-cd/2"
+          ]
+        }
+      },
+      "expect": 10
+    },
+    {
+      "id": "cren_d",
+      "said": "垛口深 8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "Ht-cd"
+          },
+          "near": [
+            "m/2+cw/2",
+            "-(w/2+fo+t/2)",
+            "Ht-cd"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            "-(w/2+fo+t/2)",
+            "Ht"
+          ]
+        }
+      },
+      "expect": 8
+    },
+    {
+      "id": "overhang",
+      "said": "竖着打（塔底贴平台），不加支撑：斜板 50°，出口、箭窗和喇叭口都不超过 45°",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "塔底贴平台，放得进 256 × 256 的打印平台，高 200 也在 256 以内",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#b3a78f",
+    "finish": "matte"
+  }
+}

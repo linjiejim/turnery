@@ -1,0 +1,154 @@
+{
+  "uses": "battery-holder.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "holder",
+      "name": "电池座",
+      "intent": "要打印的只有它：底面在 z = 0，孔区中心对着原点",
+      "op": "component",
+      "file": "parts/holder.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "batteries",
+      "name": "电池（参考）",
+      "intent": "参考电池，不打印：同轴插进最后一排（+Y）的每个孔，负极平底贴在孔底上，看得出插进去多深、露出多少；改排数列数、换电池型号，它跟着走",
+      "op": "component",
+      "file": "parts/battery.turnery.json",
+      "mates": [
+        {
+          "type": "coaxial",
+          "face": {
+            "kind": "cylinder",
+            "radius": "d/2"
+          },
+          "to": {
+            "part": "电池座",
+            "face": {
+              "kind": "cylinder",
+              "extreme": "+Y",
+              "radius": "hd/2"
+            }
+          }
+        },
+        {
+          "type": "contact",
+          "face": {
+            "normal": "-Z",
+            "extreme": "-Z"
+          },
+          "to": {
+            "part": "电池座",
+            "face": {
+              "normal": "+Z",
+              "at": {
+                "axis": "Z",
+                "value": "base"
+              },
+              "near": [
+                "-(cols-1)*p/2",
+                "(rows-1)*p/2",
+                "base"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "seated",
+      "said": "电池立在孔底上",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "near": [
+            "-(cols-1)*p/2",
+            "(rows-1)*p/2",
+            "base"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "-(cols-1)*p/2",
+            "(rows-1)*p/2",
+            "base"
+          ]
+        }
+      },
+      "max": 0
+    },
+    {
+      "id": "fit",
+      "said": "电池放得进去，不和座子干涉",
+      "kind": "interference",
+      "ref": "电池座"
+    },
+    {
+      "id": "gap",
+      "said": "孔比电池每边大 0.4",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "d/2",
+          "near": [
+            "-(cols-1)*p/2",
+            "(rows-1)*p/2+d/2",
+            "base+depth/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "hd/2",
+          "near": [
+            "-(cols-1)*p/2",
+            "(rows-1)*p/2+hd/2",
+            "base+depth/2"
+          ]
+        }
+      },
+      "min": 0.4,
+      "max": 0.4
+    },
+    {
+      "id": "exposed",
+      "said": "AA 插进去一半，上面露出 25.25 好拿",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            "-(cols-1)*p/2",
+            "(rows-1)*p/2",
+            "base+len"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "0",
+            "-D/2",
+            "H"
+          ]
+        }
+      },
+      "expect": 25.25
+    }
+  ]
+}

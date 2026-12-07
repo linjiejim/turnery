@@ -1,0 +1,377 @@
+{
+  "uses": "../card-deck-box.params.json",
+  "params": {
+    "bw": 8,
+    "yd": "W/4",
+    "xa": "L/2-fit-hb",
+    "cl": 0.4,
+    "gd": 0.6,
+    "gl": 30,
+    "gp": 3,
+    "gx": 8
+  },
+  "paramNotes": {
+    "bw": "每个卡位凸点沿 Y 的长度：越长卡得越紧",
+    "yd": "两个卡位凸点的中心离盖子中线多远（推导值，卡牌空间宽的四分之一）：躲开端壁正中的指扣，又在盖板最容易往上拱的地方",
+    "xa": "卡位凸点尖的位置（推导值）：盖子关到底时，凸点朝开口端的斜面离端壁内沿正好 fit",
+    "cl": "盖顶两端外缘的倒角：倒过来打印时盖顶贴平台，抵消第一层的象脚",
+    "gd": "盖顶推盖防滑纹的深度：V 形槽，两边 45°",
+    "gl": "防滑纹每条沿 Y 的长度",
+    "gp": "三条防滑纹之间的间距",
+    "gx": "最靠开口端的那条防滑纹离开口端多远"
+  },
+  "features": [
+    {
+      "id": "sk_lid",
+      "name": "盖子截面",
+      "intent": "画在挡头那端（x = −L/2）的截面，底面在 z = 0：底边半宽 yb，两条长边先竖直往上 dl，再沿 45° 往里收到盖顶，盖顶比盒口每边窄 √2 × fit。这样斜边和盒子燕尾槽的斜面平行、处处隔 fit，盖子往上拔不出来，只能沿长度方向抽",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-L/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-yb",
+              0
+            ],
+            [
+              "yb",
+              0
+            ],
+            [
+              "yb",
+              "dl"
+            ],
+            [
+              "W/2-sqrt(2)*fit",
+              "lt"
+            ],
+            [
+              "-(W/2-sqrt(2)*fit)",
+              "lt"
+            ],
+            [
+              "-yb",
+              "dl"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plate",
+      "name": "盖板",
+      "intent": "截面沿 +X 拉出 L + t：从挡头那端的端壁内侧一直到开口端的盒子外面，关上后两头分别贴住挡头、和盒子端面齐平。倒过来打印时盖顶整面贴平台，两条斜边朝下正好 45°，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_lid",
+      "distance": "L+t"
+    },
+    {
+      "id": "ch_top",
+      "name": "盖顶两端倒角",
+      "intent": "盖顶两端的外缘倒 cl：倒过来打印时它们在平台上，抵消象脚；两条长边上是 45° 斜边，不倒，免得燕尾顶上多出一道缝",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "parallel": "Y"
+      },
+      "d": "cl"
+    },
+    {
+      "id": "sk_grip",
+      "name": "防滑纹截面",
+      "intent": "在中间的竖直面（y = 0）上画一个尖朝下的三角形：尖在盖顶下 gd，两边 45°，往上多画 0.5 切得干净；离开口端 gx",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "L/2+t-gx-gd-0.5",
+              "lt+0.5"
+            ],
+            [
+              "L/2+t-gx",
+              "lt-gd"
+            ],
+            [
+              "L/2+t-gx+gd+0.5",
+              "lt+0.5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grip",
+      "name": "防滑纹",
+      "intent": "沿 Y 对称切出长 gl 的一条 V 形浅槽，横在靠开口端的盖顶上：大拇指按在这里往开口端推，盖子就滑出来；一眼也看得出盖子往哪边抽。倒过来打印时槽在第一层上，两个斜面朝下 45°，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_grip",
+      "distance": "gl",
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "grip_row",
+      "name": "三条防滑纹",
+      "intent": "往挡头那端每隔 gp 再复制两条，一共三条，拇指放哪条都推得动",
+      "op": "linear_pattern",
+      "features": [
+        "grip"
+      ],
+      "dir": "-X",
+      "count": 3,
+      "spacing": "gp"
+    },
+    {
+      "id": "sk_bump",
+      "name": "卡位凸点截面",
+      "intent": "在 y = yd 的竖直面上画一个尖朝下的三角形：尖在盖子底面下 hb，两边都是 45°，底边埋进盖板 0.5 和盖板连成一体；放在离开口端 t + fit + hb 的地方，盖子关到底时凸点刚好越过端壁内沿",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "yd"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "xa-hb-0.5",
+              0.5
+            ],
+            [
+              "xa",
+              "-hb"
+            ],
+            [
+              "xa+hb+0.5",
+              0.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bump",
+      "name": "卡位凸点",
+      "intent": "沿 Y 对称拉出长 bw 的一小段 V 形凸棱。推盖子时它先骑上开口端端壁的顶面，盖板中间被顶得往上拱，越过端壁内沿就落下去，咔一下卡住；往外抽时斜面顶着内沿，要用点力才拉得开。倒过来打印时凸点朝上长，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_bump",
+      "distance": "bw",
+      "direction": "both"
+    },
+    {
+      "id": "bump_mirror",
+      "name": "另一侧凸点",
+      "intent": "以 XZ 面镜像到另一侧，两个凸点对称地夹着端壁正中的指扣，盖子两边受力一样",
+      "op": "mirror",
+      "plane": "XZ",
+      "features": [
+        "bump"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "盖子外形 96 × 70.43 × 3.08（含卡位凸点），比常见的 256 × 256 打印床小得多",
+      "kind": "size",
+      "expect": [
+        96,
+        70.43,
+        3.08
+      ]
+    },
+    {
+      "id": "thick",
+      "said": "盖子厚 2.5",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z",
+        "extreme": "+Z"
+      },
+      "expect": 2.5
+    },
+    {
+      "id": "bevel",
+      "said": "燕尾斜边 45°",
+      "kind": "angle",
+      "a": {
+        "kind": "plane",
+        "near": [
+          0,
+          "yb-(lt-dl)/2",
+          "dl+(lt-dl)/2"
+        ]
+      },
+      "b": {
+        "normal": "-Z",
+        "at": {
+          "axis": "Z",
+          "value": 0
+        }
+      },
+      "expect": 45
+    },
+    {
+      "id": "land",
+      "said": "长边下面竖直的一段高 1",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "X",
+          "kind": "line",
+          "near": [
+            0,
+            "yb",
+            "dl"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          }
+        }
+      },
+      "expect": 1
+    },
+    {
+      "id": "grip_d",
+      "said": "防滑纹深 0.6",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "kind": "line",
+          "near": [
+            "L/2+t-gx",
+            0,
+            "lt-gd"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "expect": 0.6
+    },
+    {
+      "id": "grip_p",
+      "said": "三条防滑纹间距 3",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "kind": "line",
+          "near": [
+            "L/2+t-gx",
+            0,
+            "lt-gd"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "kind": "line",
+          "near": [
+            "L/2+t-gx-gp",
+            0,
+            "lt-gd"
+          ]
+        }
+      },
+      "expect": 3
+    },
+    {
+      "id": "bump_h",
+      "said": "卡位凸点高出盖子底面 0.58：过盈 0.3 加燕尾自由晃动的 0.28",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "kind": "line",
+          "near": [
+            "xa",
+            "yd",
+            "-hb"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          }
+        }
+      },
+      "expect": 0.58
+    },
+    {
+      "id": "bump_at",
+      "said": "卡位凸点尖离开口端 3.78：端壁厚 3、间隙 0.2 再加凸点半宽 0.58",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "kind": "line",
+          "near": [
+            "xa",
+            "yd",
+            "-hb"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "extreme": "+X"
+        }
+      },
+      "expect": 3.78
+    },
+    {
+      "id": "overhang",
+      "said": "倒过来打印（盖顶贴平台），不加支撑（燕尾斜边 45°）",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "盖顶贴平台",
+      "kind": "bed",
+      "up": "-Z"
+    }
+  ],
+  "appearance": {
+    "color": "#e9e4d8",
+    "finish": "matte"
+  }
+}

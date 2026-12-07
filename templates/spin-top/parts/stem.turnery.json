@@ -1,0 +1,223 @@
+{
+  "uses": "../spin-top.params.json",
+  "params": {
+    "grip_d": 6.4,
+    "cap_d": 10,
+    "cap_h": 1.2,
+    "flute_n": 12,
+    "flute_d": 0.8,
+    "taper_up": "(grip_d-taper_d)/(2*tan(taper_a))",
+    "pin_r": "taper_d/2-pin_l*tan(taper_a)",
+    "flute_z": "cap_h+(cap_d-grip_d)/2+1"
+  },
+  "paramNotes": {
+    "grip_d": "手指捏的那段的直径：细一点转得快，太细使不上劲",
+    "cap_d": "杆顶小帽的直径：打印时贴床，让细长的杆站得稳",
+    "cap_h": "杆顶小帽的厚度",
+    "flute_n": "防滑细槽的条数",
+    "flute_d": "防滑细槽的直径；圆心在杆的外圆上，槽深是它的一半",
+    "taper_up": "锥面在陀螺体顶面以上还延伸的长度（推导值）：孔打印偏小时销坐得高一点，还是整段锥面贴合",
+    "pin_r": "锥销末端的半径（推导值）",
+    "flute_z": "细槽起点的高度（推导值）：小帽的 45° 锥面以上 1 mm"
+  },
+  "features": [
+    {
+      "id": "sk_section",
+      "name": "捻杆半截面",
+      "intent": "按打印姿态画半截面：z=0 是杆顶小帽，贴床，锥销朝上。小帽底边倒角防象脚，再用 45° 锥面收到杆径，往上只会变细，不悬垂；锥销末端倒 0.4，好对准锥孔",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "cap_d/2-0.3",
+              0
+            ],
+            [
+              "cap_d/2",
+              0.5
+            ],
+            [
+              "cap_d/2",
+              "cap_h"
+            ],
+            [
+              "grip_d/2",
+              "cap_h+(cap_d-grip_d)/2"
+            ],
+            [
+              "grip_d/2",
+              "stem_h-taper_up"
+            ],
+            [
+              "pin_r",
+              "stem_h+pin_l"
+            ],
+            [
+              "pin_r-0.4",
+              "stem_h+pin_l+0.4"
+            ],
+            [
+              0,
+              "stem_h+pin_l+0.4"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stem",
+      "name": "捻杆",
+      "intent": "捻杆也是回转体：竖着打印截面最圆，锥销和杆身同轴，插上以后不偏心",
+      "op": "revolve",
+      "sketch": "sk_section",
+      "axis": "Z"
+    },
+    {
+      "id": "sk_flute",
+      "name": "防滑槽截面",
+      "intent": "圆心压在杆的外圆上的小圆：切出半圆形的细槽，手指捻的时候不打滑",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "flute_z"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "flute_d",
+          "center": [
+            "grip_d/2",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flute",
+      "name": "防滑槽",
+      "intent": "细槽从小帽上方一直切到销的末端：竖着打印时槽是直上直下的，槽顶没有悬垂；锥销往下变细，槽伸进锥孔约 4 mm 就自己收掉，下面那段锥面完整",
+      "op": "extrude",
+      "sketch": "sk_flute",
+      "distance": "stem_h+pin_l+0.4-flute_z",
+      "mode": "cut"
+    },
+    {
+      "id": "flutes",
+      "name": "一圈防滑槽",
+      "intent": "绕轴等分一圈：对称分布不影响平衡；改条数整圈跟着变",
+      "op": "circular_pattern",
+      "features": [
+        "flute"
+      ],
+      "axis": "Z",
+      "count": "flute_n"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "捻杆 ⌀10 × 38.4：露出 30，锥销 8，末端倒角 0.4",
+      "kind": "size",
+      "expect": [
+        10,
+        10,
+        38.4
+      ]
+    },
+    {
+      "id": "grip",
+      "said": "捏的那段 ⌀6.4",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "grip_d/2"
+      },
+      "count": 1,
+      "d": 6.4
+    },
+    {
+      "id": "cap",
+      "said": "杆顶小帽 ⌀10，厚 1.2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "edge": {
+          "kind": "circle",
+          "at": {
+            "axis": "Z",
+            "value": "cap_h"
+          },
+          "radius": "cap_d/2"
+        }
+      },
+      "expect": 1.2
+    },
+    {
+      "id": "pin",
+      "said": "锥销末端 ⌀5.16：从顶面处的 ⌀6 按 3° 收 8 mm，离小帽端面 38",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "edge": {
+          "kind": "circle",
+          "radius": 2.581
+        }
+      },
+      "expect": 38
+    },
+    {
+      "id": "flutes",
+      "said": "一圈 12 道防滑槽",
+      "kind": "pcd",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "flute_d/2"
+      },
+      "count": 12,
+      "expect": 6.4,
+      "axis": "Z"
+    },
+    {
+      "id": "overhang",
+      "said": "小帽朝下竖着打印，不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "小帽贴床，至少 60 mm²",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 60
+    }
+  ],
+  "appearance": {
+    "color": "#f2a541",
+    "finish": "matte"
+  }
+}

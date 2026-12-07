@@ -1,0 +1,620 @@
+{
+  "uses": "cable-chain.params.json",
+  "params": {
+    "cx": "3.5*p",
+    "Rp": "p/(2*sin(bend/2))"
+  },
+  "paramNotes": {
+    "cx": "回头弯弯心的 X（推导值）：前 4 节伸直，第 5 节的销轴在 4p，弯心在它后面半个节距",
+    "Rp": "弯段上销轴所在圆的半径（推导值）= p / (2 × sin(bend/2))，比 Rmin 稍大：Rmin 量到每节中段的销轴连线"
+  },
+  "features": [
+    {
+      "id": "fixed",
+      "name": "固定端座",
+      "intent": "拖链的起点：装在机架上不动，底面和链节底面平齐；它的孔轴线就是原点，第一节的销轴扣进来",
+      "op": "component",
+      "file": "parts/fixed-end.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "fixed_screws",
+      "name": "固定端螺钉",
+      "intent": "两颗 M3 × 8 内六角螺钉穿过法兰拧进机架：先和法兰上的两个孔同轴，再让螺钉头压在法兰上面",
+      "op": "component",
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "head": "socket",
+        "length": 8
+      },
+      "mates": [
+        {
+          "type": "coaxial",
+          "face": {
+            "kind": "cylinder"
+          },
+          "to": {
+            "part": "固定端座",
+            "face": {
+              "kind": "cylinder",
+              "radius": "sd/2"
+            }
+          }
+        },
+        {
+          "type": "contact",
+          "face": {
+            "normal": "-Z",
+            "extreme": "+Z"
+          },
+          "to": {
+            "part": "固定端座",
+            "face": {
+              "kind": "plane",
+              "near": [
+                "-m-fl/2",
+                0,
+                "bf-H/2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "link1",
+      "name": "链节 1",
+      "intent": "第一节的销轴扣进固定端座的孔，伸直放在原点；后面每节的销轴都扣进前一节的孔",
+      "op": "component",
+      "file": "parts/link.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "link2",
+      "name": "链节 2",
+      "intent": "伸直段：销轴扣进前一节的孔，沿 X 每节错开一个节距 p",
+      "op": "component",
+      "file": "parts/link.turnery.json",
+      "at": [
+        "p",
+        0,
+        0
+      ]
+    },
+    {
+      "id": "link3",
+      "name": "链节 3",
+      "intent": "伸直段：销轴扣进前一节的孔，沿 X 每节错开一个节距 p",
+      "op": "component",
+      "file": "parts/link.turnery.json",
+      "at": [
+        "2*p",
+        0,
+        0
+      ]
+    },
+    {
+      "id": "link4",
+      "name": "链节 4",
+      "intent": "伸直段：销轴扣进前一节的孔，沿 X 每节错开一个节距 p",
+      "op": "component",
+      "file": "parts/link.turnery.json",
+      "at": [
+        "3*p",
+        0,
+        0
+      ]
+    },
+    {
+      "id": "link5",
+      "name": "链节 5",
+      "intent": "弯段：比前一节多转 bend，每节都弯到限位斜面贴住；销轴都落在半径 Rp、圆心 (cx, Rmin) 的圆上，算式就是这个圆",
+      "op": "component",
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "-bend"
+        }
+      ],
+      "at": [
+        "cx+Rp*sin(bend/2)",
+        0,
+        "Rmin-Rp*cos(bend/2)"
+      ]
+    },
+    {
+      "id": "link6",
+      "name": "链节 6",
+      "intent": "弯段：比前一节多转 bend，每节都弯到限位斜面贴住；销轴都落在半径 Rp、圆心 (cx, Rmin) 的圆上，算式就是这个圆",
+      "op": "component",
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "-2*bend"
+        }
+      ],
+      "at": [
+        "cx+Rp*sin(1.5*bend)",
+        0,
+        "Rmin-Rp*cos(1.5*bend)"
+      ]
+    },
+    {
+      "id": "link7",
+      "name": "链节 7",
+      "intent": "弯段：比前一节多转 bend，每节都弯到限位斜面贴住；销轴都落在半径 Rp、圆心 (cx, Rmin) 的圆上，算式就是这个圆",
+      "op": "component",
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "-3*bend"
+        }
+      ],
+      "at": [
+        "cx+Rp*sin(2.5*bend)",
+        0,
+        "Rmin-Rp*cos(2.5*bend)"
+      ]
+    },
+    {
+      "id": "link8",
+      "name": "链节 8",
+      "intent": "弯段：比前一节多转 bend，每节都弯到限位斜面贴住；销轴都落在半径 Rp、圆心 (cx, Rmin) 的圆上，算式就是这个圆",
+      "op": "component",
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "-4*bend"
+        }
+      ],
+      "at": [
+        "cx+Rp*sin(3.5*bend)",
+        0,
+        "Rmin-Rp*cos(3.5*bend)"
+      ]
+    },
+    {
+      "id": "link9",
+      "name": "链节 9",
+      "intent": "弯段：比前一节多转 bend，每节都弯到限位斜面贴住；销轴都落在半径 Rp、圆心 (cx, Rmin) 的圆上，算式就是这个圆",
+      "op": "component",
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "-5*bend"
+        }
+      ],
+      "at": [
+        "cx+Rp*sin(4.5*bend)",
+        0,
+        "Rmin-Rp*cos(4.5*bend)"
+      ]
+    },
+    {
+      "id": "link10",
+      "name": "链节 10",
+      "intent": "弯段：比前一节多转 bend，每节都弯到限位斜面贴住；销轴都落在半径 Rp、圆心 (cx, Rmin) 的圆上，算式就是这个圆",
+      "op": "component",
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "-6*bend"
+        }
+      ],
+      "at": [
+        "cx+Rp*sin(5.5*bend)",
+        0,
+        "Rmin-Rp*cos(5.5*bend)"
+      ]
+    },
+    {
+      "id": "moving",
+      "name": "活动端座",
+      "intent": "拖链的终点：接在第 10 节带孔的一头，跟它同一个方向伸直，整个倒过来，底板朝上拧在移动的滑车上；销轴落在弯段那个圆上第 7 个点",
+      "op": "component",
+      "file": "parts/moving-end.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "-6*bend"
+        }
+      ],
+      "at": [
+        "cx+Rp*sin(6.5*bend)",
+        0,
+        "Rmin-Rp*cos(6.5*bend)"
+      ]
+    },
+    {
+      "id": "moving_screws",
+      "name": "活动端螺钉",
+      "intent": "两颗 M3 × 8 螺钉把活动端座拧在滑车上：先跟端座转同一个角度，再和两个孔同轴、螺钉头压在法兰上",
+      "op": "component",
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "head": "socket",
+        "length": 8
+      },
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "-6*bend"
+        }
+      ],
+      "mates": [
+        {
+          "type": "coaxial",
+          "face": {
+            "kind": "cylinder"
+          },
+          "to": {
+            "part": "活动端座",
+            "face": {
+              "kind": "cylinder",
+              "radius": "sd/2"
+            }
+          }
+        },
+        {
+          "type": "contact",
+          "face": {
+            "normal": "-Z",
+            "extreme": "+Z"
+          },
+          "to": {
+            "part": "活动端座",
+            "face": {
+              "kind": "plane",
+              "near": [
+                "cx+Rp*sin(6.5*bend)+(m+fl/2)*cos(6*bend)-(bf-H/2)*sin(6*bend)",
+                0,
+                "Rmin-Rp*cos(6.5*bend)+(m+fl/2)*sin(6*bend)+(bf-H/2)*cos(6*bend)"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "两个端座加 10 节，绕一个 180° 回头弯（算上伸出去的螺钉）：142.07 × 23.4 × 106.14",
+      "kind": "size",
+      "expect": [
+        142.07,
+        23.4,
+        106.14
+      ]
+    },
+    {
+      "id": "u_turn",
+      "said": "回头弯上下两段之间留 53.14：两段销轴线相隔 2 × 最小弯曲半径 37.32，再减一个链节外高 21.5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "H/2"
+          },
+          "near": [
+            "p/2",
+            0,
+            "H/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "2*Rmin-H/2"
+          },
+          "near": [
+            "cx",
+            0,
+            "2*Rmin-H/2"
+          ]
+        }
+      },
+      "expect": 53.14
+    },
+    {
+      "id": "pin_fit",
+      "said": "伸直段：销轴和孔之间每边 0.2",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "d/2",
+          "near": [
+            "2*p",
+            "iw/2+t+fit/2+1",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "(d+fit)/2",
+          "near": [
+            "2*p",
+            "iw/2+t+fit/2+1",
+            0
+          ]
+        }
+      },
+      "min": 0.2,
+      "max": 0.2
+    },
+    {
+      "id": "pin_fit_bent",
+      "said": "弯到头时销轴和孔照样同心，每边 0.2",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "d/2",
+          "near": [
+            "3.5*p+Rp*sin(2.5*bend)",
+            "iw/2+t+fit/2+1",
+            "Rmin-Rp*cos(2.5*bend)"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "(d+fit)/2",
+          "near": [
+            "3.5*p+Rp*sin(2.5*bend)",
+            "iw/2+t+fit/2+1",
+            "Rmin-Rp*cos(2.5*bend)"
+          ]
+        }
+      },
+      "min": 0.2,
+      "max": 0.2
+    },
+    {
+      "id": "plates",
+      "said": "相邻两节的侧板之间留 0.2，转起来不磨",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "iw/2+t"
+          },
+          "near": [
+            "2*p-2",
+            "iw/2+t",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "iw/2+t+fit/2"
+          },
+          "near": [
+            "2*p+2",
+            "iw/2+t+fit/2",
+            0
+          ]
+        }
+      },
+      "min": 0.2,
+      "max": 0.2
+    },
+    {
+      "id": "straight",
+      "said": "伸直段里限位台阶正好贴住，不能再往反方向弯",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "2*p"
+          },
+          "near": [
+            "2*p",
+            "iw/2+t/2",
+            "-H/2+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "2*p"
+          },
+          "near": [
+            "2*p",
+            "iw/2+t/2",
+            "-H/2+1"
+          ]
+        }
+      },
+      "max": 0
+    },
+    {
+      "id": "bent",
+      "said": "弯段里每节都弯到 30°，限位斜面贴住",
+      "kind": "gap",
+      "a": {
+        "part": "链节 5"
+      },
+      "b": {
+        "part": "链节 6"
+      },
+      "max": 0
+    },
+    {
+      "id": "clash_straight",
+      "said": "伸直段的链节和前后两节不互相穿过",
+      "kind": "interference",
+      "ref": "链节 2"
+    },
+    {
+      "id": "clash_bent",
+      "said": "弯到头的链节和前后两节不互相穿过",
+      "kind": "interference",
+      "ref": "链节 6"
+    },
+    {
+      "id": "fixed_pin",
+      "said": "第一节的销轴在固定端座的孔里每边 0.2",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "d/2",
+          "near": [
+            0,
+            "iw/2+t+fit/2+1",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "(d+fit)/2",
+          "near": [
+            0,
+            "iw/2+t+fit/2+1",
+            0
+          ]
+        }
+      },
+      "min": 0.2,
+      "max": 0.2
+    },
+    {
+      "id": "fixed_stop",
+      "said": "第一节和固定端座的限位台阶贴住，拖链从这里平着伸出去",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": 0
+          },
+          "near": [
+            0,
+            "iw/2+t/2",
+            "-H/2+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": 0
+          },
+          "near": [
+            0,
+            "iw/2+t/2",
+            "-H/2+1"
+          ]
+        }
+      },
+      "max": 0
+    },
+    {
+      "id": "moving_pin",
+      "said": "活动端座的销轴在第 10 节的孔里每边 0.2",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "d/2",
+          "near": [
+            "cx+Rp*sin(6.5*bend)",
+            "iw/2+t+fit/2+1",
+            "Rmin-Rp*cos(6.5*bend)"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "(d+fit)/2",
+          "near": [
+            "cx+Rp*sin(6.5*bend)",
+            "iw/2+t+fit/2+1",
+            "Rmin-Rp*cos(6.5*bend)"
+          ]
+        }
+      },
+      "min": 0.2,
+      "max": 0.2
+    },
+    {
+      "id": "moving_stop",
+      "said": "活动端座和第 10 节的限位台阶贴住",
+      "kind": "gap",
+      "a": {
+        "part": "活动端座"
+      },
+      "b": {
+        "part": "链节 10"
+      },
+      "max": 0
+    },
+    {
+      "id": "clash_ends",
+      "said": "固定端座和第一节不互相穿过",
+      "kind": "interference",
+      "ref": "固定端座"
+    },
+    {
+      "id": "clash_moving",
+      "said": "活动端座和第 10 节不互相穿过",
+      "kind": "interference",
+      "ref": "活动端座"
+    },
+    {
+      "id": "screwed",
+      "said": "固定端的两颗螺钉压在法兰上",
+      "kind": "gap",
+      "a": {
+        "part": "固定端螺钉#1"
+      },
+      "b": {
+        "part": "固定端座"
+      },
+      "max": 0
+    }
+  ]
+}

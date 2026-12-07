@@ -1,0 +1,497 @@
+{
+  "uses": "../planetary-gears.params.json",
+  "params": {
+    "z": "zr",
+    "ra": "m*(zr-2)/2",
+    "rf": "m*(zr+2.5)/2",
+    "rb": "m*zr*cos(pa)/2",
+    "ta": "sqrt((rf/rb)^2-1)",
+    "psb": "90/zr+90*bl/(pi*m*zr)+tan(pa)*180/pi-pa",
+    "ri": "min(rb,ra)-m/2",
+    "ro": "rf+wall",
+    "H": "tb+2*play+b",
+    "hub": "pin+4",
+    "ptop": "tb+play+b-1",
+    "nt": "round(1+zr/zs)",
+    "nd": 2.4,
+    "nm": 1.2
+  },
+  "paramNotes": {
+    "z": "内齿圈齿数（取共享参数 zr）",
+    "ra": "齿顶圆半径（推导值）：内齿轮的齿顶朝里，m(z−2)/2，比分度圆小一个模数",
+    "rf": "齿根圆半径（推导值）：内齿轮的齿根朝外，m(z+2.5)/2，比行星轮齿顶多留 0.25m 顶隙",
+    "rb": "基圆半径（推导值）：齿槽两侧的渐开线从这个圆上展开，m·z·cos(pa)/2",
+    "ta": "齿槽的渐开线展到齿根圆时的展开角（推导值，弧度）",
+    "psb": "一个齿槽在基圆上的半角（推导值，度）：分度圆上半个齿槽宽（加上一半齿侧间隙）加上渐开线函数 inv(pa)",
+    "ri": "齿槽轮廓底边的半径（推导值）：在齿顶圆里面，落在已经掏空的地方",
+    "ro": "内齿圈外半径（推导值）：齿根圆再加壁厚 wall",
+    "H": "内齿圈总高（推导值）：底板 + 齿宽 + 两份轴向间隙，内齿比行星轮顶面高出 play，行星轮不会从顶上滑出来",
+    "hub": "底板中心凸台的直径（推导值）：太阳轮只压在这一小圈上，转起来摩擦小",
+    "ptop": "轴销顶面高度（推导值）：比太阳轮轴孔的直段短 1 mm，不顶到孔顶",
+    "nt": "外圈大刻度的数量（推导值）：取减速比 1 + zr/zs 的整数，减速比是整数时太阳轮每转一圈指针正好走一格",
+    "nd": "大刻度槽的直径",
+    "nm": "小刻度槽的直径：每两道大刻度正中一道，太阳轮转半圈"
+  },
+  "features": [
+    {
+      "id": "sk_ring",
+      "name": "外圆",
+      "intent": "内齿圈和底板共用的外圆 ⌀2·ro，圆心在原点：模数、齿数或壁厚一改它跟着变",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*ro"
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "圆柱坯",
+      "intent": "拉出总高 H 的实心圆柱：底面 z = 0 平贴桌面和打印平台，下面 tb 厚的一层就是底板",
+      "op": "extrude",
+      "sketch": "sk_ring",
+      "distance": "H"
+    },
+    {
+      "id": "ch_bottom",
+      "name": "底边倒角",
+      "intent": "底面外缘倒 0.5，抵消打印第一层的象脚，放在桌上也不硌手",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "-Z",
+        "expect": 1
+      },
+      "d": 0.5
+    },
+    {
+      "id": "sk_bore",
+      "name": "齿顶圆",
+      "intent": "内齿轮的齿顶圆 ⌀m(z−2)，画在底板顶面 z = tb 上",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "tb"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*ra"
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "内腔",
+      "intent": "从底板顶面往上掏空到齿顶圆，留下的环再切出齿槽；底板保留 tb 厚",
+      "op": "extrude",
+      "sketch": "sk_bore",
+      "distance": "H-tb",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_space",
+      "name": "一个齿槽的形状",
+      "intent": "朝 +X 的一个齿槽，形状就是一个 zr 齿外齿轮的齿：两侧是从基圆展开的渐开线，每侧取 5 个点连成光滑样条，外端是齿根圆 ⌀m(z+2.5) 的圆弧；齿槽宽按分度圆上半个齿距再加一半齿侧间隙 bl，和行星轮各让一半",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "tb"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "ri*cos(psb)",
+              "-ri*sin(psb)"
+            ],
+            [
+              "rb*cos(psb)",
+              "-rb*sin(psb)"
+            ],
+            {
+              "spline": [
+                [
+                  "rb*(cos(ta*45/pi-psb)+ta/4*sin(ta*45/pi-psb))",
+                  "rb*(sin(ta*45/pi-psb)-ta/4*cos(ta*45/pi-psb))"
+                ],
+                [
+                  "rb*(cos(ta*90/pi-psb)+ta/2*sin(ta*90/pi-psb))",
+                  "rb*(sin(ta*90/pi-psb)-ta/2*cos(ta*90/pi-psb))"
+                ],
+                [
+                  "rb*(cos(ta*135/pi-psb)+ta*3/4*sin(ta*135/pi-psb))",
+                  "rb*(sin(ta*135/pi-psb)-ta*3/4*cos(ta*135/pi-psb))"
+                ],
+                [
+                  "rb*(cos(ta*180/pi-psb)+ta*sin(ta*180/pi-psb))",
+                  "rb*(sin(ta*180/pi-psb)-ta*cos(ta*180/pi-psb))"
+                ]
+              ]
+            },
+            {
+              "to": [
+                "rb*(cos(ta*180/pi-psb)+ta*sin(ta*180/pi-psb))",
+                "rb*(ta*cos(ta*180/pi-psb)-sin(ta*180/pi-psb))"
+              ],
+              "via": [
+                "rf",
+                0
+              ]
+            },
+            {
+              "spline": [
+                [
+                  "rb*(cos(ta*135/pi-psb)+ta*3/4*sin(ta*135/pi-psb))",
+                  "rb*(ta*3/4*cos(ta*135/pi-psb)-sin(ta*135/pi-psb))"
+                ],
+                [
+                  "rb*(cos(ta*90/pi-psb)+ta/2*sin(ta*90/pi-psb))",
+                  "rb*(ta/2*cos(ta*90/pi-psb)-sin(ta*90/pi-psb))"
+                ],
+                [
+                  "rb*(cos(ta*45/pi-psb)+ta/4*sin(ta*45/pi-psb))",
+                  "rb*(ta/4*cos(ta*45/pi-psb)-sin(ta*45/pi-psb))"
+                ],
+                [
+                  "rb*cos(psb)",
+                  "rb*sin(psb)"
+                ]
+              ]
+            },
+            [
+              "ri*cos(psb)",
+              "ri*sin(psb)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "space",
+      "name": "第一个齿槽",
+      "intent": "齿槽从底板顶面切到顶，切进圆环里",
+      "op": "extrude",
+      "sketch": "sk_space",
+      "distance": "H-tb",
+      "mode": "cut"
+    },
+    {
+      "id": "spaces",
+      "name": "一圈齿槽",
+      "intent": "绕 Z 轴均匀阵列 zr 个齿槽，齿槽之间留下的就是内齿；齿数一改整圈跟着变。齿槽在基圆上的半角远小于半个齿距，相邻两份不重叠",
+      "op": "circular_pattern",
+      "features": [
+        "space"
+      ],
+      "axis": "Z",
+      "count": "z"
+    },
+    {
+      "id": "sk_axle",
+      "name": "轴销截面",
+      "intent": "底板中心的凸台和轴销的半截面：⌀hub 的凸台高 play，把太阳轮托离底板；上面 ⌀pin 的轴销伸进太阳轮的轴孔，顶上倒 0.5 好对准；截面往下伸进底板 1 mm，和底板连成一体",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "tb-1"
+            ],
+            [
+              "hub/2",
+              "tb-1"
+            ],
+            [
+              "hub/2",
+              "tb+play"
+            ],
+            [
+              "pin/2",
+              "tb+play"
+            ],
+            [
+              "pin/2",
+              "ptop-0.5"
+            ],
+            [
+              "pin/2-0.5",
+              "ptop"
+            ],
+            [
+              0,
+              "ptop"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "axle",
+      "name": "中心轴销",
+      "intent": "截面绕 Z 轴转一圈并进底板：太阳轮套在它上面转，轴心和内齿圈同心，行星轮才能同时和两边啮合",
+      "op": "revolve",
+      "sketch": "sk_axle",
+      "axis": "Z"
+    },
+    {
+      "id": "sk_tick",
+      "name": "大刻度截面",
+      "intent": "第一道大刻度的截面，圆心在外圆上 +X 方向：turn = 0 时行星架的指针正对着它",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "nd",
+          "center": [
+            "ro",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tick",
+      "name": "大刻度",
+      "intent": "从底到顶切通的竖槽：打印时是竖直的，不用支撑；底边倒角也一起切出缺口",
+      "op": "extrude",
+      "sketch": "sk_tick",
+      "distance": "H",
+      "mode": "cut"
+    },
+    {
+      "id": "ticks",
+      "name": "一圈大刻度",
+      "intent": "绕 Z 轴均匀阵列 nt 道：默认减速比 5:1，太阳轮转一圈，行星架的指针走一格",
+      "op": "circular_pattern",
+      "features": [
+        "tick"
+      ],
+      "axis": "Z",
+      "count": "nt"
+    },
+    {
+      "id": "sk_minor",
+      "name": "小刻度截面",
+      "intent": "第一道小刻度，在头两道大刻度正中间，直径小一号，一眼分得出大小",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "nm",
+          "center": [
+            "ro*cos(180/nt)",
+            "ro*sin(180/nt)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "minor",
+      "name": "小刻度",
+      "intent": "和大刻度一样从底到顶切通；外圆被大小刻度分成 2·nt 段，每段都短，核对间隙时算得快",
+      "op": "extrude",
+      "sketch": "sk_minor",
+      "distance": "H",
+      "mode": "cut"
+    },
+    {
+      "id": "minors",
+      "name": "一圈小刻度",
+      "intent": "绕 Z 轴均匀阵列 nt 道，和大刻度错开半格",
+      "op": "circular_pattern",
+      "features": [
+        "minor"
+      ],
+      "axis": "Z",
+      "count": "nt"
+    }
+  ],
+  "checks": [
+    {
+      "id": "od",
+      "said": "内齿圈外径 ⌀81.75",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "ro"
+      },
+      "count": 1,
+      "d": 81.75
+    },
+    {
+      "id": "height",
+      "said": "内齿圈高 12.2：底板 3 + 齿宽 8 + 上下各 0.6 的间隙",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "expect": 12.2
+    },
+    {
+      "id": "tip",
+      "said": "内齿圈 48 齿，模数 1.5：齿顶圆 ⌀69",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "ra"
+      },
+      "count": 1,
+      "d": 69
+    },
+    {
+      "id": "root",
+      "said": "齿根圆 ⌀75.75：齿高 2.25 倍模数",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "rf"
+      },
+      "count": 1,
+      "d": 75.75
+    },
+    {
+      "id": "floor",
+      "said": "底板厚 3",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tb"
+          }
+        }
+      },
+      "expect": 3
+    },
+    {
+      "id": "axle",
+      "said": "中心轴销 ⌀5",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2"
+      },
+      "count": 1,
+      "d": 5
+    },
+    {
+      "id": "hub",
+      "said": "轴销底下 0.6 高的凸台托住太阳轮",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tb"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tb+play"
+          }
+        }
+      },
+      "expect": 0.6
+    },
+    {
+      "id": "axle_top",
+      "said": "轴销顶面高 10.6，比太阳轮轴孔的直段短 1",
+      "kind": "position",
+      "at": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "ptop"
+          }
+        }
+      },
+      "axis": "Z",
+      "expect": 10.6
+    },
+    {
+      "id": "ticks",
+      "said": "外圈 5 道大刻度：太阳轮转一圈，指针走一格",
+      "kind": "pcd",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "nd/2"
+      },
+      "count": 5,
+      "expect": 81.75,
+      "axis": "Z"
+    },
+    {
+      "id": "minor",
+      "said": "大刻度之间各一道小刻度：太阳轮转半圈",
+      "kind": "pcd",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "nm/2"
+      },
+      "count": 5,
+      "expect": 81.75,
+      "axis": "Z"
+    },
+    {
+      "id": "overhang",
+      "said": "底板贴平台正着打印，内齿竖直，不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底板贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#8a8f98",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,355 @@
+{
+  "uses": "../dice-tower.params.json",
+  "params": {
+    "rt": 2.4,
+    "sh": 10,
+    "rr": 6,
+    "yb": "w/2+t+fit+rt",
+    "dw": "ew",
+    "ch": 0.4
+  },
+  "paramNotes": {
+    "rt": "围边和插座的壁厚",
+    "sh": "插座深（估的）：塔身插进去这么深；塔身靠自重立在盘底上，插座只管不让它滑开",
+    "rr": "托盘四个竖角的外圆角半径",
+    "yb": "托盘后沿到塔身中心的距离（推导值）：插座的后墙就是托盘的后围边",
+    "dw": "插座前墙开口宽（推导值）：和塔身出口一样宽，骰子从出口出来不碰插座；开口两边留下的墙垛正好挡住塔身的两面侧墙",
+    "ch": "盘底外缘倒角：抵消第一层的象脚"
+  },
+  "features": [
+    {
+      "id": "sk_tray",
+      "name": "托盘外形",
+      "intent": "俯视的圆角矩形：宽 tw、长 tl。原点在塔身中心，后沿和插座的后墙对齐，托盘往前（−Y）伸出去接骰子",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "tw",
+          "h": "tl",
+          "center": [
+            0,
+            "yb-tl/2"
+          ],
+          "r": "rr"
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "托盘实体",
+      "intent": "拉出盘底厚 tf 加围边高 rh 的实心块，后面再把盘里挖出来",
+      "op": "extrude",
+      "sketch": "sk_tray",
+      "distance": "tf+rh"
+    },
+    {
+      "id": "sk_well",
+      "name": "盘里轮廓",
+      "intent": "画在盘底上面（z = tf）：外形每边缩进一个壁厚 rt，四周围边一样厚",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "tf"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "tw-2*rt",
+          "h": "tl-2*rt",
+          "center": [
+            0,
+            "yb-tl/2"
+          ],
+          "r": "rr-rt"
+        }
+      ]
+    },
+    {
+      "id": "well",
+      "name": "盘里",
+      "intent": "从盘底往上切穿，留下厚 tf 的盘底和一圈高 rh 的围边：左右前三面挡住滚出来的骰子，后面一段贴着插座",
+      "op": "extrude",
+      "sketch": "sk_well",
+      "distance": "rh",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_socket",
+      "name": "插座截面",
+      "intent": "以塔身中心为中心的方环：内圈是塔身外形每边加 fit，外圈再加一个壁厚 rt；后墙正好落在托盘后围边上",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "tf"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "w+2*t+2*fit+2*rt",
+          "h": "w+2*t+2*fit+2*rt"
+        },
+        {
+          "type": "rect",
+          "w": "w+2*t+2*fit",
+          "h": "w+2*t+2*fit",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "socket",
+      "name": "插座",
+      "intent": "从盘底往上长 sh 的一圈矮墙。选间隙配不选紧配：打印件尺寸各有偏差，紧配要么插不进、要么拔不出；塔身靠自重立稳，插座只管不让它滑开，fit 改一个数就能调松紧",
+      "op": "extrude",
+      "sketch": "sk_socket",
+      "distance": "sh"
+    },
+    {
+      "id": "sk_door",
+      "name": "插座开口轮廓",
+      "intent": "插座前墙外面画一个宽 dw 的方口，从盘底一直到插座顶上再多 1",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "-(w/2+t+fit+rt)"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "dw",
+          "h": "sh+1",
+          "center": [
+            0,
+            "tf+(sh+1)/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "door",
+      "name": "插座开口",
+      "intent": "只切穿插座前墙：塔身出口出来的骰子直接落到盘底上滚进托盘；两边留下的墙垛挡在塔身侧墙前面，塔身不往前滑",
+      "op": "extrude",
+      "sketch": "sk_door",
+      "distance": "rt",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "foot",
+      "name": "盘底倒角",
+      "intent": "盘底贴平台打印，外缘倒角抵消第一层的象脚",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        },
+        "outer": true
+      },
+      "d": "ch"
+    },
+    {
+      "id": "rim_top",
+      "name": "围边顶倒角",
+      "intent": "围边顶上里外两圈都倒一点，摸起来不扎手，捡骰子时手指也不刮",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "d": 0.6
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "托盘 90 × 130 × 16",
+      "kind": "size",
+      "expect": [
+        90,
+        130,
+        16
+      ]
+    },
+    {
+      "id": "floor",
+      "said": "盘底厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z",
+        "extreme": "-Z"
+      },
+      "expect": 2
+    },
+    {
+      "id": "rim",
+      "said": "围边厚 2.4",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Y",
+        "extreme": "-Y"
+      },
+      "expect": 2.4
+    },
+    {
+      "id": "rim_h",
+      "said": "围边高 14（从盘底上面量）",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tf"
+          },
+          "near": [
+            0,
+            "yb-tl+10",
+            "tf"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "expect": 14
+    },
+    {
+      "id": "socket_w",
+      "said": "插座内宽 53.4：塔身 52.8 每边留 0.3",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-(w/2+t+fit)"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "w/2+t+fit"
+          }
+        }
+      },
+      "expect": 53.4
+    },
+    {
+      "id": "socket_d",
+      "said": "插座深 10",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tf"
+          },
+          "near": [
+            0,
+            0,
+            "tf"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tf+sh"
+          },
+          "near": [
+            "w/2+t+fit+rt/2",
+            0,
+            "tf+sh"
+          ]
+        }
+      },
+      "expect": 10
+    },
+    {
+      "id": "socket_wall",
+      "said": "插座壁厚 2.4",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+X",
+        "at": {
+          "axis": "X",
+          "value": "w/2+t+fit+rt"
+        }
+      },
+      "expect": 2.4
+    },
+    {
+      "id": "door",
+      "said": "插座开口宽 48，和塔身出口一样宽",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-dw/2"
+          },
+          "near": [
+            "-dw/2",
+            "-(w/2+t+fit+rt/2)",
+            "tf+sh/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "dw/2"
+          },
+          "near": [
+            "dw/2",
+            "-(w/2+t+fit+rt/2)",
+            "tf+sh/2"
+          ]
+        }
+      },
+      "expect": 48
+    },
+    {
+      "id": "overhang",
+      "said": "平放打印（盘底贴平台），不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "盘底贴平台，放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#6f5b47",
+    "finish": "matte"
+  }
+}

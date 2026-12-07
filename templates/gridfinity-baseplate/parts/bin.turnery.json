@@ -1,0 +1,711 @@
+{
+  "uses": "../gridfinity-baseplate.params.json",
+  "params": {
+    "bx": 1,
+    "by": 1,
+    "h": 3,
+    "nd": 1,
+    "rb": "R-gap/2",
+    "u": 7,
+    "fb": 7,
+    "l1": 0.7,
+    "l3": 1.9,
+    "lt": 0.8,
+    "wt": 1.2,
+    "dt": 1.2,
+    "fr": 2
+  },
+  "paramNotes": {
+    "bx": "沿 X 占几格。格子越多，脚和脚之间要桥接的面积越大：超过 40 mm² 时「底朝下打印」这项会变红，那是 0.5 宽的短桥，照样能打，把这项的面积上限调大就行",
+    "by": "沿 Y 占几格；和 bx 一样，格子多了「底朝下打印」这项可能因为桥接面积变红，照样能打",
+    "h": "高几个单位（不算唇口），至少 2，内腔才放得下唇口下面的托斜面",
+    "nd": "隔板块数，沿 X 把内腔等分；0 = 不分格",
+    "u": "一个高度单位：Gridfinity 是 7",
+    "fb": "底板顶面（内腔底）的高度：脚顶往上是一层实心，把各只脚连起来",
+    "l1": "唇口下面那段 45° 斜面的高",
+    "l3": "唇口上面那段 45° 斜面的高；唇口全高 = l1 + v + l3",
+    "lt": "唇口刀口削掉多高：顶上留一圈这么宽的平顶，0.4 喷嘴打得出来",
+    "wt": "侧壁厚",
+    "dt": "隔板厚",
+    "fr": "内腔底角的圆角半径",
+    "rb": "外壁四角的竖直圆角半径（推导值）：R − gap/2 = 3.75，和底板格口的圆角同心；脚顶和唇口顶的圆角也是它"
+  },
+  "features": [
+    {
+      "id": "sk_body",
+      "name": "盒身轮廓",
+      "intent": "盒身外轮廓画在脚顶的高度（c1 + v + c2）：长宽是 g × 格数 − gap，四角竖直圆角 rb，放进底板四周各留 gap/2",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "c1+v+c2"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g*bx-gap",
+          "h": "g*by-gap",
+          "r": "rb"
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "盒身",
+      "intent": "从脚顶一直拉到唇口顶：u × h 再加唇口 l1 + v + l3，减去削掉的刀口 lt；改格数、高度单位，外形跟着变",
+      "op": "extrude",
+      "sketch": "sk_body",
+      "distance": "u*h+l1+v+l3-lt-(c1+v+c2)"
+    },
+    {
+      "id": "sk_spare",
+      "name": "托板轮廓",
+      "intent": "阵列的个数至少是 2，为了 1 格宽的盒子也能阵列出脚，脚顶这一层往 +X、+Y 各多画一格，让多出来的脚有地方接上",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "c1+v+c2"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g*(bx+1)-gap",
+          "h": "g*(by+1)-gap",
+          "center": [
+            "g/2",
+            "g/2"
+          ],
+          "r": "rb"
+        }
+      ]
+    },
+    {
+      "id": "spare",
+      "name": "托板",
+      "intent": "脚顶到底板顶面 fb 的一层实心，比盒子多一行一列；多出的部分最后在「修齐」里切掉",
+      "op": "extrude",
+      "sketch": "sk_spare",
+      "distance": "fb-(c1+v+c2)"
+    },
+    {
+      "id": "sk_f0",
+      "name": "脚底",
+      "intent": "第一格那只脚的底面，中心在第一格中心：每边比脚顶小 c1 + c2，圆角也小 c1 + c2",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g-gap-2*(c1+c2)",
+          "h": "g-gap-2*(c1+c2)",
+          "center": [
+            "-(bx-1)*g/2",
+            "-(by-1)*g/2"
+          ],
+          "r": "rb-c1-c2"
+        }
+      ]
+    },
+    {
+      "id": "sk_f1",
+      "name": "下斜面顶",
+      "intent": "往上 c1，每边往外 c1：45° 斜面，圆角跟着大 c1，转角处也是 45°",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "c1"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g-gap-2*c2",
+          "h": "g-gap-2*c2",
+          "center": [
+            "-(bx-1)*g/2",
+            "-(by-1)*g/2"
+          ],
+          "r": "rb-c2"
+        }
+      ]
+    },
+    {
+      "id": "sk_f2",
+      "name": "竖直段顶",
+      "intent": "和下斜面顶一样大，再往上 v：脚的竖直段",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "c1+v"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g-gap-2*c2",
+          "h": "g-gap-2*c2",
+          "center": [
+            "-(bx-1)*g/2",
+            "-(by-1)*g/2"
+          ],
+          "r": "rb-c2"
+        }
+      ]
+    },
+    {
+      "id": "sk_f3",
+      "name": "脚顶",
+      "intent": "再往上 c2，每边往外 c2 到 g − gap 见方、圆角 rb，和盒身外轮廓一样大",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "c1+v+c2"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g-gap",
+          "h": "g-gap",
+          "center": [
+            "-(bx-1)*g/2",
+            "-(by-1)*g/2"
+          ],
+          "r": "rb"
+        }
+      ]
+    },
+    {
+      "id": "foot",
+      "name": "一只脚",
+      "intent": "四个截面直纹放样成 45° 斜面、竖直、45° 斜面，和 Gridfinity 底板的格子是同一个形状：脚底着地时，斜面和底板四周隔 0.25，脚之间的底面比底板的棱尖高 0.1。没做磁铁孔和螺丝孔：孔口朝下，底朝下打印要加支撑",
+      "op": "loft",
+      "sketches": [
+        "sk_f0",
+        "sk_f1",
+        "sk_f2",
+        "sk_f3"
+      ],
+      "ruled": true
+    },
+    {
+      "id": "feet",
+      "name": "每格一只脚",
+      "intent": "沿 X 阵列 bx + 1 只、沿 Y 阵列 by + 1 只，间距 g：多出的一行一列长在托板上，最后修掉。脚顶之间隔 gap，上面是托板那层实心桥接，打印时跨过去",
+      "op": "linear_pattern",
+      "features": [
+        "foot"
+      ],
+      "dir": "+X",
+      "count": "bx+1",
+      "spacing": "g",
+      "dir2": "+Y",
+      "count2": "by+1",
+      "spacing2": "g"
+    },
+    {
+      "id": "sk_c0",
+      "name": "内腔底",
+      "intent": "内腔从底板顶面 fb 开始，四周留壁厚 wt，圆角 rb − wt，和外壁同心",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "fb"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g*bx-gap-2*wt",
+          "h": "g*by-gap-2*wt",
+          "r": "rb-wt"
+        }
+      ]
+    },
+    {
+      "id": "sk_c1",
+      "name": "托斜面底",
+      "intent": "竖直的内壁到这里为止，再往上 45° 往里收到唇口最窄处，唇口下面不悬空",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "u*h-(l1+l3-wt)"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g*bx-gap-2*wt",
+          "h": "g*by-gap-2*wt",
+          "r": "rb-wt"
+        }
+      ]
+    },
+    {
+      "id": "sk_c2",
+      "name": "唇口最窄处",
+      "intent": "在 u × h 的高度，每边从外壁往里 l1 + l3：上面一个盒子的脚底从这里穿过去",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "u*h"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g*bx-gap-2*(l1+l3)",
+          "h": "g*by-gap-2*(l1+l3)",
+          "r": "rb-l1-l3"
+        }
+      ]
+    },
+    {
+      "id": "sk_c3",
+      "name": "唇口下斜面顶",
+      "intent": "往上 l1，45° 往外到每边 l3",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "u*h+l1"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g*bx-gap-2*l3",
+          "h": "g*by-gap-2*l3",
+          "r": "rb-l3"
+        }
+      ]
+    },
+    {
+      "id": "sk_c4",
+      "name": "唇口竖直段顶",
+      "intent": "竖直往上 v",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "u*h+l1+v"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g*bx-gap-2*l3",
+          "h": "g*by-gap-2*l3",
+          "r": "rb-l3"
+        }
+      ]
+    },
+    {
+      "id": "sk_c5",
+      "name": "唇口刀口",
+      "intent": "再往上 l3，45° 往外到和外壁平齐：不削的话唇口顶是一条刀口",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "u*h+l1+v+l3"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g*bx-gap",
+          "h": "g*by-gap",
+          "r": "rb"
+        }
+      ]
+    },
+    {
+      "id": "cavity",
+      "name": "内腔和叠放唇口",
+      "intent": "六个截面直纹放样切掉：下面是竖直内壁的内腔，上面是唇口。唇口是脚倒过来的形状，叠上来的盒子斜面贴斜面坐进来，脚底伸进唇口下 0.35；唇口下面 45° 的托斜面不用支撑。放样顶比盒身高 lt，刀口就削成了 lt 宽的平顶",
+      "op": "loft",
+      "sketches": [
+        "sk_c0",
+        "sk_c1",
+        "sk_c2",
+        "sk_c3",
+        "sk_c4",
+        "sk_c5"
+      ],
+      "ruled": true,
+      "mode": "cut"
+    },
+    {
+      "id": "sk_div",
+      "name": "隔板截面",
+      "intent": "厚 dt，横跨内腔的宽；这一块放在左端墙里（中心在端墙内侧再往外 dt/2），见「一排隔板」",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "fb"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "dt",
+          "h": "g*by-gap-2*wt",
+          "center": [
+            "-(g*bx-gap-2*wt)/2-dt/2",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "div",
+      "name": "隔板",
+      "intent": "从底板长到托斜面底下（u × h − 1.4）：叠上来的盒子的脚只伸到唇口下 0.35，碰不到隔板",
+      "op": "extrude",
+      "sketch": "sk_div",
+      "distance": "u*h-(l1+l3-wt)-fb"
+    },
+    {
+      "id": "divs",
+      "name": "一排隔板",
+      "intent": "间距（内腔长 + dt）÷（nd + 1），一共 nd + 2 块：头尾两块藏在两端的墙里，中间 nd 块把内腔等分。这样 nd = 0 时阵列也有 2 块，不分格；藏在墙里的两块只在外圆角处露出一点，「修齐」时切掉",
+      "op": "linear_pattern",
+      "features": [
+        "div"
+      ],
+      "dir": "+X",
+      "count": "nd+2",
+      "spacing": "(g*bx-gap-2*wt+dt)/(nd+1)"
+    },
+    {
+      "id": "sk_trim",
+      "name": "外轮廓",
+      "intent": "盒子真正的外轮廓，画在底面，和盒身轮廓一样大",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g*bx-gap",
+          "h": "g*by-gap",
+          "r": "rb"
+        }
+      ]
+    },
+    {
+      "id": "trim",
+      "name": "修齐",
+      "intent": "求交，只留外轮廓里面的：切掉托板多出的一行一列和上面的脚，还有端墙里那两块隔板露出外圆角的角",
+      "op": "extrude",
+      "sketch": "sk_trim",
+      "distance": "u*h+l1+v+l3-lt",
+      "mode": "intersect"
+    },
+    {
+      "id": "floor_fillet",
+      "name": "底角圆角",
+      "intent": "内腔底和四壁、隔板相交的边倒圆：小零件不卡在角里，手指好掏；凹圆角打印时朝上，不用支撑",
+      "op": "fillet",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "fb"
+          }
+        }
+      },
+      "r": "fr"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "1 × 1 格、高 3 个单位：外形 41.5 × 41.5，高 21 加唇口 4.4、削掉刀口 0.8，共 24.6",
+      "kind": "size",
+      "expect": [
+        41.5,
+        41.5,
+        24.6
+      ]
+    },
+    {
+      "id": "foot_bottom",
+      "said": "脚底 35.6 见方",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "extreme": "-Z",
+          "near": [
+            "-(bx-1)*g/2-(g-gap)/2+c1+c2",
+            "-(by-1)*g/2",
+            0
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "extreme": "-Z",
+          "near": [
+            "-(bx-1)*g/2+(g-gap)/2-c1-c2",
+            "-(by-1)*g/2",
+            0
+          ]
+        }
+      },
+      "expect": 35.6
+    },
+    {
+      "id": "foot_top",
+      "said": "脚顶 41.5 见方",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "-(bx-1)*g/2-(g-gap)/2",
+            "-(by-1)*g/2",
+            "c1+v+c2"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "-(bx-1)*g/2+(g-gap)/2",
+            "-(by-1)*g/2",
+            "c1+v+c2"
+          ]
+        }
+      },
+      "expect": 41.5
+    },
+    {
+      "id": "foot_h",
+      "said": "脚高 4.75：0.8 斜面、1.8 竖直、2.15 斜面",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            "-(bx-1)*g/2",
+            "-(by-1)*g/2",
+            0
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "-(g*bx-gap)/2",
+            "-(by-1)*g/2",
+            "c1+v+c2"
+          ]
+        }
+      },
+      "expect": 4.75
+    },
+    {
+      "id": "foot_angle",
+      "said": "脚的斜面和水平面成 45°",
+      "kind": "angle",
+      "a": {
+        "normal": "+Z",
+        "at": {
+          "axis": "Z",
+          "value": "fb"
+        },
+        "near": [
+          "-(bx-1)*g/2",
+          0,
+          "fb"
+        ]
+      },
+      "b": {
+        "kind": "plane",
+        "near": [
+          "-(bx-1)*g/2-(g-gap)/2+c2+c1/2",
+          "-(by-1)*g/2",
+          "c1/2"
+        ]
+      },
+      "expect": 45
+    },
+    {
+      "id": "floor",
+      "said": "实心底到 7：脚 4.75 加 2.25 桥接",
+      "kind": "position",
+      "at": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "fb"
+          },
+          "near": [
+            "-(bx-1)*g/2",
+            0,
+            "fb"
+          ]
+        }
+      },
+      "axis": "Z",
+      "expect": 7
+    },
+    {
+      "id": "wall",
+      "said": "壁厚 1.2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Y",
+        "extreme": "-Y"
+      },
+      "expect": 1.2
+    },
+    {
+      "id": "corners",
+      "said": "四角竖直圆角 R3.75",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "rb"
+      },
+      "count": 4,
+      "d": 7.5
+    },
+    {
+      "id": "lip_in",
+      "said": "唇口最窄处每边比外壁往里 2.6",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "extreme": "-X"
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "-(g*bx-gap)/2+l1+l3",
+            0,
+            "u*h"
+          ]
+        }
+      },
+      "expect": 2.6
+    },
+    {
+      "id": "lip_v",
+      "said": "唇口：0.7 斜面、1.8 竖直、1.9 斜面",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "-(g*bx-gap)/2+l3",
+            0,
+            "u*h+l1"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "-(g*bx-gap)/2+l3",
+            0,
+            "u*h+l1+v"
+          ]
+        }
+      },
+      "expect": 1.8
+    },
+    {
+      "id": "lip_top",
+      "said": "唇口刀口削平，留 0.8 宽的平顶",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "extreme": "+Z",
+          "near": [
+            "-(g*bx-gap)/2",
+            0,
+            "u*h+l1+v+l3-lt"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "extreme": "+Z",
+          "near": [
+            "-(g*bx-gap)/2+lt",
+            0,
+            "u*h+l1+v+l3-lt"
+          ]
+        }
+      },
+      "expect": 0.8
+    },
+    {
+      "id": "divider",
+      "said": "隔板厚 1.2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+X",
+        "near": [
+          "-(g*bx-gap-2*wt)/2-dt/2+(g*bx-gap-2*wt+dt)/(nd+1)+dt/2",
+          0,
+          "fb+5"
+        ]
+      },
+      "expect": 1.2
+    },
+    {
+      "id": "compartments",
+      "said": "一块隔板分成两格，每格宽 18.95",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "near": [
+            "-(g*bx-gap)/2+wt",
+            0,
+            "fb+5"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "near": [
+            "-(g*bx-gap-2*wt)/2-dt/2+(g*bx-gap-2*wt+dt)/(nd+1)-dt/2",
+            0,
+            "fb+5"
+          ]
+        }
+      },
+      "expect": 18.95
+    },
+    {
+      "id": "overhang",
+      "said": "底朝下打印不加支撑：格子多了，也只有脚和脚之间 0.5 宽的缝和脚角处的小块要桥接",
+      "kind": "overhang",
+      "area": 40
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "脚底贴平台",
+      "kind": "bed"
+    }
+  ],
+  "appearance": {
+    "color": "#d9822b",
+    "finish": "matte"
+  }
+}

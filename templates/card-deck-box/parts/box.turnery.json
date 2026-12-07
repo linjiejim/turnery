@@ -1,0 +1,403 @@
+{
+  "uses": "../card-deck-box.params.json",
+  "params": {
+    "zs": "zf+lt-(yb+fit-W/2)",
+    "pd": 24,
+    "nr": 9,
+    "ro": 1,
+    "cb": 0.5
+  },
+  "paramNotes": {
+    "zs": "燕尾槽斜面最低处的高度（推导值）：斜面从盒口内沿往外往下 45°，到槽的里壁为止",
+    "pd": "盒底推卡孔的直径：手指从下面伸进去把整叠卡顶起来",
+    "nr": "开口端端壁上半圆指扣的半径；别超过 W/4 − 5，免得碰到盖子上两个卡位凸点落下去的地方",
+    "ro": "盒子四个竖角的圆角半径；别大于 1.5，不然盖子开口端的方角会露出盒子的圆角外面",
+    "cb": "盒底外缘的倒角，抵消第一层的象脚"
+  },
+  "features": [
+    {
+      "id": "sk_outer",
+      "name": "盒子外形",
+      "intent": "俯视的矩形，中心在原点：卡牌空间 L × W 每边加一个壁厚 t，四个竖角倒小圆角 ro；卡牌高的方向沿 X，盖子也沿 X 抽拉",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L+2*t",
+          "h": "W+2*t",
+          "r": "ro"
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "盒体",
+      "intent": "拉出到盒口 zf + lt 的实心块：盖子关上后顶面和盒口齐平，后面再把卡牌空间和燕尾槽挖出来",
+      "op": "extrude",
+      "sketch": "sk_outer",
+      "distance": "zf+lt"
+    },
+    {
+      "id": "sk_cavity",
+      "name": "卡牌空间轮廓",
+      "intent": "画在盒底上面（z = tb）：L × W，比套卡每边大 c，卡牌平躺进去不卡",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "tb"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "L",
+          "h": "W"
+        }
+      ]
+    },
+    {
+      "id": "cavity",
+      "name": "卡牌空间",
+      "intent": "从盒底往上切穿盒口：大面朝上的那一面整个敞开，卡牌从上面平放进去，关上盖子后卡顶到盖子底面还剩 c",
+      "op": "extrude",
+      "sketch": "sk_cavity",
+      "distance": "zf+lt-tb",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_slot",
+      "name": "燕尾槽截面",
+      "intent": "画在挡头那端的内壁上（x = −L/2）的一个截面，横跨整个盒宽：底边在盖子底面的高度 zf，两头各伸进长边的壁里到盖子竖直边外 fit，再沿 45° 斜面往里往上收到盒口内沿，往上多画 1 免得切出共面的薄片。斜面和盖子的斜边平行、处处隔 fit",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-L/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(yb+fit)",
+              "zf"
+            ],
+            [
+              "yb+fit",
+              "zf"
+            ],
+            [
+              "yb+fit",
+              "zs"
+            ],
+            [
+              "W/2-1",
+              "zf+lt+1"
+            ],
+            [
+              "-(W/2-1)",
+              "zf+lt+1"
+            ],
+            [
+              "-(yb+fit)",
+              "zs"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slot",
+      "name": "燕尾槽",
+      "intent": "截面沿 +X 一直切出开口端：两条长边的内壁顶上各留下一条 45° 燕尾槽，盖子从开口端滑进去，滑到挡头那端的端壁为止（槽从那里开始，那面端壁就是挡头）。开口端的端壁顺带被切到 zf，盖子从它上面滑过去。槽顶的斜面正着打印时朝下 45°，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_slot",
+      "distance": "L+t+1",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_push",
+      "name": "推卡孔轮廓",
+      "intent": "盒底正中一个直径 pd 的圆，比卡小得多，卡掉不出去",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pd",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "push",
+      "name": "推卡孔",
+      "intent": "切穿盒底：抽开盖子以后，手指从底下一顶，整叠卡就起来了，不用往里抠",
+      "op": "extrude",
+      "sketch": "sk_push",
+      "distance": "tb",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_notch",
+      "name": "指扣轮廓",
+      "intent": "在开口端（+X）画一个圆心在端壁顶面 zf、半径 nr 的圆，画在卡牌空间里离端壁 1 的地方，往外切穿端壁；上半个圆落在已经切掉的地方，只留下往下的半圆",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "L/2-1"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*nr",
+          "center": [
+            0,
+            "zf"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notch",
+      "name": "开口端指扣",
+      "intent": "开口端端壁正中切一个半圆缺口，盖子在这里底下是空的，指尖伸进去勾住盖子的端头就能往外抽。缺口底是朝上的圆弧，打印不用支撑",
+      "op": "extrude",
+      "sketch": "sk_notch",
+      "distance": "t+2",
+      "mode": "cut"
+    },
+    {
+      "id": "foot",
+      "name": "底边倒角",
+      "intent": "盒底贴平台打印，外缘倒角抵消第一层的象脚",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        },
+        "outer": true
+      },
+      "d": "cb"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "盒身外形 99 × 74 × 40.5，比常见的 256 × 256 打印床小得多",
+      "kind": "size",
+      "expect": [
+        99,
+        74,
+        40.5
+      ]
+    },
+    {
+      "id": "inside_l",
+      "said": "卡牌空间长 93：套卡高 91 两头各留 1",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-L/2"
+          },
+          "near": [
+            "-L/2",
+            0,
+            "tb+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "L/2"
+          },
+          "near": [
+            "L/2",
+            "W/4",
+            "tb+1"
+          ]
+        }
+      },
+      "expect": 93
+    },
+    {
+      "id": "inside_w",
+      "said": "卡牌空间宽 68：套卡宽 66 两边各留 1",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "-W/2"
+          },
+          "near": [
+            0,
+            "-W/2",
+            "tb+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "W/2"
+          },
+          "near": [
+            0,
+            "W/2",
+            "tb+1"
+          ]
+        }
+      },
+      "expect": 68
+    },
+    {
+      "id": "depth",
+      "said": "盒底上面到燕尾槽底 36：一叠 35 的卡上面再留 1",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tb"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "zf"
+          },
+          "near": [
+            0,
+            "W/2+0.5",
+            "zf"
+          ]
+        }
+      },
+      "expect": 36
+    },
+    {
+      "id": "wall",
+      "said": "盒壁厚 3",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-X",
+        "extreme": "-X"
+      },
+      "expect": 3
+    },
+    {
+      "id": "floor",
+      "said": "盒底厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z",
+        "extreme": "-Z"
+      },
+      "expect": 2
+    },
+    {
+      "id": "slot_angle",
+      "said": "燕尾槽斜面 45°",
+      "kind": "angle",
+      "a": {
+        "kind": "plane",
+        "near": [
+          0,
+          "W/2+0.5",
+          "zf+lt-0.5"
+        ]
+      },
+      "b": {
+        "normal": "+Z",
+        "at": {
+          "axis": "Z",
+          "value": "zf"
+        },
+        "near": [
+          0,
+          "W/2+0.5",
+          "zf"
+        ]
+      },
+      "expect": 45
+    },
+    {
+      "id": "slot_back",
+      "said": "燕尾槽后面的侧壁还剩 1.58 厚",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Y",
+        "at": {
+          "axis": "Y",
+          "value": "yb+fit"
+        }
+      },
+      "expect": 1.58
+    },
+    {
+      "id": "push",
+      "said": "盒底正中一个 ⌀24 推卡孔",
+      "kind": "holes",
+      "faces": {
+        "of": "push",
+        "kind": "cylinder"
+      },
+      "count": 1,
+      "d": 24
+    },
+    {
+      "id": "notch",
+      "said": "开口端端壁上一个宽 18 的半圆指扣",
+      "kind": "holes",
+      "faces": {
+        "of": "notch",
+        "kind": "cylinder"
+      },
+      "count": 1,
+      "d": 18
+    },
+    {
+      "id": "overhang",
+      "said": "开口朝上打印，不加支撑（燕尾槽斜面 45°）",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "盒底贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#3f6f73",
+    "finish": "matte"
+  }
+}

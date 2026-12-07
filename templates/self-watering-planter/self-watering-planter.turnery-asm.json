@@ -1,0 +1,194 @@
+{
+  "uses": "self-watering-planter.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "outer",
+      "name": "外盆",
+      "intent": "外盆兼作储水盆，是装配的基准，盆底中心在原点",
+      "op": "component",
+      "file": "parts/outer-pot.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "inner",
+      "name": "内盆",
+      "intent": "内盆从上面放进外盆，漏斗底面外缘坐在 45° 承托台阶上，吸水柱伸进储水层、柱底离盆底 wg；它的柱底在自己文件的原点，所以往上摆 zb",
+      "op": "component",
+      "file": "parts/inner-pot.turnery.json",
+      "at": [
+        0,
+        0,
+        "zb"
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "整个花盆 ⌀120 × 112",
+      "kind": "size",
+      "expect": [
+        120,
+        120,
+        112
+      ]
+    },
+    {
+      "id": "seated",
+      "said": "内盆坐在外盆的承托台阶上",
+      "kind": "gap",
+      "a": {
+        "part": "内盆"
+      },
+      "b": {
+        "part": "外盆"
+      },
+      "max": 0
+    },
+    {
+      "id": "side_gap",
+      "said": "内盆侧壁和外盆之间留 1 的间隙",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "kind": "cone",
+          "radius": "ro0-tw-cw+k*(H+rise)"
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cone",
+          "radius": "D/2-tw"
+        }
+      },
+      "min": 1
+    },
+    {
+      "id": "wick_gap",
+      "said": "吸水柱底离储水盆底 5",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "near": [
+            0,
+            0,
+            "zb"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            0,
+            0,
+            "t"
+          ]
+        }
+      },
+      "min": 5,
+      "max": 5
+    },
+    {
+      "id": "depth",
+      "said": "储水层深 30：盆底到吸水柱根部",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            0,
+            0,
+            "t"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "kind": "circle",
+          "at": {
+            "axis": "Z",
+            "value": "zj"
+          },
+          "radius": "wk/2"
+        }
+      },
+      "expect": 30
+    },
+    {
+      "id": "rise",
+      "said": "内盆上沿高出外盆 2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            0,
+            "-(ro0-1.5*tw-cw+k*(H+rise))",
+            "H+rise"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            0,
+            "-(D/2-tw/2)",
+            "H"
+          ]
+        }
+      },
+      "expect": 2
+    },
+    {
+      "id": "no_clash",
+      "said": "内盆和外盆不互相穿插",
+      "kind": "interference",
+      "ref": "外盆"
+    },
+    {
+      "id": "oh_outer",
+      "said": "两件都正着打印，不用支撑",
+      "kind": "overhang",
+      "up": "+Z",
+      "part": "外盆"
+    },
+    {
+      "id": "oh_inner",
+      "said": "两件都正着打印，不用支撑",
+      "kind": "overhang",
+      "up": "+Z",
+      "part": "内盆"
+    },
+    {
+      "id": "min_wall",
+      "said": "两件都能用 0.4 喷嘴打印",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed_outer",
+      "said": "两件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 7000,
+      "part": "外盆"
+    },
+    {
+      "id": "bed_inner",
+      "said": "两件都放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 250,
+      "part": "内盆"
+    }
+  ]
+}
