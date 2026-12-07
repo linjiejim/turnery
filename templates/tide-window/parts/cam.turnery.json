@@ -1,0 +1,128 @@
+{
+  "uses": "../tide-window.params.json",
+  "params": {
+    "hex_bore_d": "hex_d+2*fit/cos(30)",
+    "ch": 0.6,
+    "mark_d": 2.4
+  },
+  "paramNotes": {
+    "hex_bore_d": "六角轴孔外接圆直径（推导值）：按六角对边每边留 fit 间隙换算，套上旋钮轴顺滑且不打滑",
+    "ch": "圆盘两端外缘的倒角，滑入窗框挡板更顺手",
+    "mark_d": "高潮方向标记凹点直径，装盘时一眼认出偏心最大端"
+  },
+  "features": [
+    {
+      "id": "sk_disc",
+      "name": "偏心圆盘轮廓",
+      "intent": "在右视面画圆盘与六角轴孔：轴孔中心在原点（转轴），圆盘圆心向 +Z 偏移 ecc；改 ecc 就直接改变一圈内的升降幅度",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*cam_r",
+          "center": [
+            0,
+            "ecc"
+          ]
+        },
+        {
+          "type": "polygon",
+          "sides": 6,
+          "d": "hex_bore_d",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "disc",
+      "name": "偏心圆盘主体",
+      "intent": "沿 X 两侧对称拉出厚 cam_w，侧面平贴平台打印",
+      "op": "extrude",
+      "sketch": "sk_disc",
+      "distance": "cam_w",
+      "direction": "both"
+    },
+    {
+      "id": "ch_edges",
+      "name": "外缘倒角",
+      "intent": "两端外圆边倒 0.6 mm，抵消首层象脚并减少与限位挡板的擦碰",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "radius": "cam_r"
+      },
+      "d": "ch"
+    },
+    {
+      "id": "sk_mark",
+      "name": "高潮指向标记轮廓",
+      "intent": "在 +X 端面的偏心最远端（+Z 方向）画小圆点，一眼区分高潮相位与不同偏心距的盘",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "cam_w/2"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "mark_d",
+          "center": [
+            0,
+            "ecc+cam_r-3.2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mark",
+      "name": "高潮指向标记",
+      "intent": "从顶面浅切 0.8 mm 标记点，侧面朝上打印不用支撑",
+      "op": "extrude",
+      "sketch": "sk_mark",
+      "distance": 0.8,
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "偏心圆盘外形 12 × 24 × 24",
+      "kind": "size",
+      "expect": [
+        12,
+        24,
+        24
+      ]
+    },
+    {
+      "id": "overhang",
+      "said": "侧面平贴平台打印，不加支撑",
+      "kind": "overhang",
+      "up": "+X"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "侧面贴平台，放得进 256 × 256",
+      "kind": "bed",
+      "up": "+X"
+    }
+  ],
+  "appearance": {
+    "color": "#d89b3c",
+    "finish": "matte"
+  }
+}

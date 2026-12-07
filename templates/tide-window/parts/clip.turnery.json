@@ -1,0 +1,164 @@
+{
+  "uses": "../tide-window.params.json",
+  "params": {
+    "r_c": "groove_d/2+fit",
+    "snap": 0.2,
+    "th": "groove_d/2-snap",
+    "zt": "-sqrt(r_c^2-th^2)",
+    "deck_z": "deck_h-cz",
+    "tab_h": 7.5,
+    "tab_w": "clip_w+3",
+    "leg_bot": -5.5
+  },
+  "paramNotes": {
+    "r_c": "卡叉内圆弧半径（推导值）：环槽半径加打印间隙，卡紧后轴仍顺滑转动",
+    "snap": "每侧弹性卡口过盈量（mm）：向下推入时两叉臂轻弹 0.2 mm 卡住轴槽，倒置也不脱落",
+    "th": "卡口最窄喉部半宽（推导值）：比环槽半径窄 snap",
+    "zt": "喉部圆弧切点 Z 坐标（推导值）：精确落在间隙圆上，装好后与轴槽零干涉",
+    "deck_z": "窗框台阶顶面相对轴心的高度（推导值），用作卡销下插的限位止挡",
+    "tab_h": "露在台阶顶面上方的捏手拉环高度，方便双指拔出",
+    "tab_w": "捏手宽度（推导值）：比槽宽多出两侧止挡肩，正好坐在台阶面上",
+    "leg_bot": "卡叉底端相对轴心的高度，留出导入喇叭口与槽底避空"
+  },
+  "features": [
+    {
+      "id": "sk_clip",
+      "name": "限位卡销轮廓",
+      "intent": "在右视面画带弹性 C 形卡叉和顶部捏手的卡销：原点即轴心，装好时卡叉围住轴槽留出转动间隙，上肩坐于台阶顶面，拉环带指孔易拔",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "clip_w/2",
+              "leg_bot"
+            ],
+            [
+              "clip_w/2",
+              "deck_z"
+            ],
+            [
+              "tab_w/2",
+              "deck_z"
+            ],
+            {
+              "to": [
+                "tab_w/2",
+                "deck_z+tab_h"
+              ],
+              "r": 2.4
+            },
+            {
+              "to": [
+                "-tab_w/2",
+                "deck_z+tab_h"
+              ],
+              "r": 2.4
+            },
+            [
+              "-tab_w/2",
+              "deck_z"
+            ],
+            [
+              "-clip_w/2",
+              "deck_z"
+            ],
+            [
+              "-clip_w/2",
+              "leg_bot"
+            ],
+            [
+              "-4.2",
+              "leg_bot"
+            ],
+            [
+              "-th",
+              "zt"
+            ],
+            {
+              "to": [
+                0,
+                "r_c"
+              ],
+              "via": [
+                "-r_c",
+                0
+              ]
+            },
+            {
+              "to": [
+                "th",
+                "zt"
+              ],
+              "via": [
+                "r_c",
+                0
+              ]
+            },
+            [
+              "4.2",
+              "leg_bot"
+            ]
+          ]
+        },
+        {
+          "type": "slot",
+          "length": 7.6,
+          "width": 2.6,
+          "center": [
+            0,
+            "deck_z+tab_h/2"
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "限位卡销主体",
+      "intent": "沿 X 两侧对称拉出厚 clip_t，平躺打印时层纹顺着两条弹性卡臂走，多次插拔不断裂",
+      "op": "extrude",
+      "sketch": "sk_clip",
+      "distance": "clip_t",
+      "direction": "both"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "限位卡销外形 2.4 × 15 × 34",
+      "kind": "size",
+      "expect": [
+        2.4,
+        15,
+        34
+      ]
+    },
+    {
+      "id": "overhang",
+      "said": "侧面平贴平台打印，不加支撑，层纹沿弹性卡臂方向",
+      "kind": "overhang",
+      "up": "+X"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "侧面平贴平台，放得进 256 × 256",
+      "kind": "bed",
+      "up": "+X"
+    }
+  ],
+  "appearance": {
+    "color": "#d95f43",
+    "finish": "matte"
+  }
+}
