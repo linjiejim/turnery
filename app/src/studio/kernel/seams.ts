@@ -10,7 +10,7 @@ import { overlapVolume, Pieces, TooComplex } from "./pieces"
 import { closest, TOUCH } from "./proximity"
 import { disposeInfos, faceInfos, type FaceInfo } from "./select"
 import { coneOf } from "./cone"
-import { countOf, faceProps } from "./topo"
+import { countOf, faceProps, normalOf } from "./topo"
 
 type V3 = [number, number, number]
 type Box = [V3, V3]
@@ -198,15 +198,9 @@ function readCylinder(f: FaceInfo, box: Box): CylGeo | null {
     const pt = ad.Value(uMid, vMid)
     try {
       const p: V3 = [pt.X(), pt.Y(), pt.Z()]
-      const nObj = f.face.normalAt(p)
-      try {
-        const n: V3 = [nObj.x, nObj.y, nObj.z]
-        const diff = sub(p, a)
-        const rad = sub(diff, mul(d, dot(diff, d)))
-        convex = dot(n, rad) > 0
-      } finally {
-        nObj.delete?.()
-      }
+      const diff = sub(p, a)
+      const rad = sub(diff, mul(d, dot(diff, d)))
+      convex = dot(normalOf(f.face, p), rad) > 0
     } finally {
       pt.delete?.()
     }
@@ -224,14 +218,9 @@ function readCone(f: FaceInfo): ConeGeo | null {
   const c = coneOf(f.face)
   if (!c) return null
   try {
-    const nObj = f.face.normalAt(c.mid)
-    try {
-      const diff = sub(c.mid, c.a)
-      const rad = sub(diff, mul(c.d, dot(diff, c.d)))
-      return { a: c.a, d: c.d, semiAngle: c.semiAngle, convex: dot([nObj.x, nObj.y, nObj.z], rad) > 0, t0: c.t0, t1: c.t1, r0: c.r0, r1: c.r1 }
-    } finally {
-      nObj.delete?.()
-    }
+    const diff = sub(c.mid, c.a)
+    const rad = sub(diff, mul(c.d, dot(diff, c.d)))
+    return { a: c.a, d: c.d, semiAngle: c.semiAngle, convex: dot(normalOf(f.face, c.mid), rad) > 0, t0: c.t0, t1: c.t1, r0: c.r0, r1: c.r1 }
   } catch {
     return null
   }
@@ -356,14 +345,7 @@ function spanOn(c: CylGeo, d: V3): [number, number] {
 /** Whether two faces' closest points look at each other across free space (each normal toward the other). */
 function facesAcross(a: Face, b: Face, [pa, pb]: [V3, V3]): boolean {
   const u = unit(sub(pb, pa))
-  const na = a.normalAt(pa)
-  const nb = b.normalAt(pb)
-  try {
-    return dot([na.x, na.y, na.z], u) > 0.5 && dot([nb.x, nb.y, nb.z], u) < -0.5
-  } finally {
-    na.delete?.()
-    nb.delete?.()
-  }
+  return dot(normalOf(a, pa), u) > 0.5 && dot(normalOf(b, pb), u) < -0.5
 }
 
 /** How far cylinder b's axis is from cylinder a's at axial place `t` along a's axis. */

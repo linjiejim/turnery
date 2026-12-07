@@ -5,6 +5,7 @@
 //   kept (first time the explorer meets each), so indices still match.
 // - `face.center` integrates to 1e-7 adaptively. The default rule agrees to within
 //   1e-7 mm on every face we build and is 6–10 times faster.
+// - `face.normalAt` isn't unit length on a curved face (normalOf says why).
 import { cast, getOC, HASH_CODE_MAX, type Edge, type Face, type Shape3D } from "replicad"
 
 type V3 = [number, number, number]
@@ -44,6 +45,23 @@ export const facesOf = (shape: { wrapped: unknown }) => distinct(shape, "face", 
 export const edgesOf = (shape: { wrapped: unknown }) => distinct(shape, "edge", (e) => cast(e as never) as Edge)
 export const solidsOf = (shape: { wrapped: unknown }) => distinct(shape, "solid", (s) => cast(s as never) as Shape3D)
 export const countOf = (shape: { wrapped: unknown }, kind: keyof typeof ENUM) => distinct(shape, kind, () => 0).length
+
+/**
+ * A face's outward normal, unit length, at a point on it (by default the middle of its parameter range).
+ * replicad's `normalAt` is OpenCascade's BRepGProp_Face::Normal, the cross product of the surface's two
+ * derivatives: as long as the radius on a cylinder or a cone (0.5 on an R0.5 fillet), so measured against
+ * a fixed threshold it judges small and large curved faces differently. Zero where the surface has no
+ * normal (a cone's apex).
+ */
+export function normalOf(face: { normalAt(at?: V3): { x: number; y: number; z: number; delete?(): void } }, at?: V3): V3 {
+  const n = face.normalAt(at)
+  try {
+    const l = Math.hypot(n.x, n.y, n.z)
+    return l > 0 ? [n.x / l, n.y / l, n.z / l] : [0, 0, 0]
+  } finally {
+    n.delete?.()
+  }
+}
 
 /** Area and centroid of a face in one integration. */
 export function faceProps(face: { wrapped: unknown }): { area: number; center: V3 } {
