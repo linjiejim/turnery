@@ -1,0 +1,640 @@
+{
+  "uses": "../railway.params.json",
+  "params": {
+    "journal": "axleD/2+bearingFit",
+    "throat": "axleD-0.6"
+  },
+  "paramNotes": {
+    "journal": "圆弧轴瓦半径，比轴颈大一个径向间隙。",
+    "throat": "轴夹入口比轴径窄 0.6 mm，用斜口把两臂撑开。"
+  },
+  "features": [
+    {
+      "id": "s_deck",
+      "name": "圆角底盘轮廓",
+      "intent": "车体重量落在两根轴之间，圆角端头给转弯的邻车留空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck-4.6"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "carL",
+          "h": 27,
+          "center": [
+            0,
+            0
+          ],
+          "r": 3.4
+        }
+      ]
+    },
+    {
+      "id": "deck",
+      "name": "圆角底盘",
+      "intent": "车体重量落在两根轴之间，圆角端头给转弯的邻车留空间。",
+      "op": "extrude",
+      "sketch": "s_deck",
+      "distance": 4.6
+    },
+    {
+      "id": "s_frontclip",
+      "name": "前轴夹坯轮廓",
+      "intent": "轴夹集中在轴颈中段，让两侧锥背有摆动空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "wheelbase/2-3.85",
+              "deck-4.4"
+            ],
+            [
+              "wheelbase/2+3.85",
+              "deck-4.4"
+            ],
+            [
+              "wheelbase/2+3.85",
+              -1.7
+            ],
+            [
+              "wheelbase/2+3.05",
+              -2.9
+            ],
+            [
+              "wheelbase/2-3.05",
+              -2.9
+            ],
+            [
+              "wheelbase/2-3.85",
+              -1.7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frontclip",
+      "name": "前轴夹坯",
+      "intent": "轴夹集中在轴颈中段，让两侧锥背有摆动空间。",
+      "op": "extrude",
+      "sketch": "s_frontclip",
+      "distance": "bearingSpan",
+      "direction": "both"
+    },
+    {
+      "id": "s_frontbore",
+      "name": "前开口轴瓦轮廓",
+      "intent": "圆弧面包住轴颈，两臂之间的长缝提供压入时所需的弹性。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*journal",
+          "center": [
+            "wheelbase/2",
+            0
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 2.6,
+          "h": 7.2,
+          "center": [
+            "wheelbase/2",
+            3.6
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "wheelbase/2+-throat/2",
+              0
+            ],
+            [
+              "wheelbase/2+throat/2",
+              0
+            ],
+            [
+              "wheelbase/2+throat/2",
+              -1.8
+            ],
+            [
+              "wheelbase/2+throat/2+1.2",
+              -3.1
+            ],
+            [
+              "wheelbase/2+throat/2+1.2",
+              -4
+            ],
+            [
+              "wheelbase/2+-throat/2-1.2",
+              -4
+            ],
+            [
+              "wheelbase/2+-throat/2-1.2",
+              -3.1
+            ],
+            [
+              "wheelbase/2+-throat/2",
+              -1.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frontbore",
+      "name": "前开口轴瓦",
+      "intent": "圆弧面包住轴颈，两臂之间的长缝提供压入时所需的弹性。",
+      "op": "extrude",
+      "sketch": "s_frontbore",
+      "distance": "bearingSpan+1",
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "s_rearclip",
+      "name": "后轴夹坯轮廓",
+      "intent": "轴夹集中在轴颈中段，让两侧锥背有摆动空间。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-wheelbase/2-3.85",
+              "deck-4.4"
+            ],
+            [
+              "-wheelbase/2+3.85",
+              "deck-4.4"
+            ],
+            [
+              "-wheelbase/2+3.85",
+              -1.7
+            ],
+            [
+              "-wheelbase/2+3.05",
+              -2.9
+            ],
+            [
+              "-wheelbase/2-3.05",
+              -2.9
+            ],
+            [
+              "-wheelbase/2-3.85",
+              -1.7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rearclip",
+      "name": "后轴夹坯",
+      "intent": "轴夹集中在轴颈中段，让两侧锥背有摆动空间。",
+      "op": "extrude",
+      "sketch": "s_rearclip",
+      "distance": "bearingSpan",
+      "direction": "both"
+    },
+    {
+      "id": "s_rearbore",
+      "name": "后开口轴瓦轮廓",
+      "intent": "圆弧面包住轴颈，两臂之间的长缝提供压入时所需的弹性。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*journal",
+          "center": [
+            "-wheelbase/2",
+            0
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 2.6,
+          "h": 7.2,
+          "center": [
+            "-wheelbase/2",
+            3.6
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-wheelbase/2+-throat/2",
+              0
+            ],
+            [
+              "-wheelbase/2+throat/2",
+              0
+            ],
+            [
+              "-wheelbase/2+throat/2",
+              -1.8
+            ],
+            [
+              "-wheelbase/2+throat/2+1.2",
+              -3.1
+            ],
+            [
+              "-wheelbase/2+throat/2+1.2",
+              -4
+            ],
+            [
+              "-wheelbase/2+-throat/2-1.2",
+              -4
+            ],
+            [
+              "-wheelbase/2+-throat/2-1.2",
+              -3.1
+            ],
+            [
+              "-wheelbase/2+-throat/2",
+              -1.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rearbore",
+      "name": "后开口轴瓦",
+      "intent": "圆弧面包住轴颈，两臂之间的长缝提供压入时所需的弹性。",
+      "op": "extrude",
+      "sketch": "s_rearbore",
+      "distance": "bearingSpan+1",
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "s_drawbar",
+      "name": "车钩斜根轮廓",
+      "intent": "车钩根部斜向下伸，让销臂与邻车钩环在变坡时保持上下间隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "carL/2-4",
+              "deck-7"
+            ],
+            [
+              "carL/2+2.2",
+              "deck-7"
+            ],
+            [
+              "carL/2+2.2",
+              "deck-5.4"
+            ],
+            [
+              "carL/2-0.2",
+              "deck-3"
+            ],
+            [
+              "carL/2-4",
+              "deck-3"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drawbar",
+      "name": "车钩斜根",
+      "intent": "车钩根部斜向下伸，让销臂与邻车钩环在变坡时保持上下间隙。",
+      "op": "extrude",
+      "sketch": "s_drawbar",
+      "distance": 8,
+      "direction": "both"
+    },
+    {
+      "id": "s_arm_pin",
+      "name": "下层钩舌轮廓",
+      "intent": "车钩上下错层，圆孔套到邻车销上，过弯时可以绕销偏转。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck-7"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 10,
+          "h": 8,
+          "center": [
+            "carL/2+1",
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 8.6,
+          "center": [
+            "pitch/2",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arm_pin",
+      "name": "下层钩舌",
+      "intent": "车钩上下错层，圆孔套到邻车销上，过弯时可以绕销偏转。",
+      "op": "extrude",
+      "sketch": "s_arm_pin",
+      "distance": 1.8
+    },
+    {
+      "id": "s_arm_eye",
+      "name": "上层钩环轮廓",
+      "intent": "车钩上下错层，圆孔套到邻车销上，过弯时可以绕销偏转。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck-1.8"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 10,
+          "h": 8,
+          "center": [
+            "-carL/2-1",
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 8.6,
+          "center": [
+            "-pitch/2",
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 6.1,
+          "center": [
+            "-pitch/2",
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "arm_eye",
+      "name": "上层钩环",
+      "intent": "车钩上下错层，圆孔套到邻车销上，过弯时可以绕销偏转。",
+      "op": "extrude",
+      "sketch": "s_arm_eye",
+      "distance": 1.8
+    },
+    {
+      "id": "s_pin",
+      "name": "一体车钩销轮廓",
+      "intent": "环孔比销大，给变坡时的俯仰留量，从上面提起即可解列。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck-5.4"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.8,
+          "center": [
+            "pitch/2",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "name": "一体车钩销",
+      "intent": "环孔比销大，给变坡时的俯仰留量，从上面提起即可解列。",
+      "op": "extrude",
+      "sketch": "s_pin",
+      "distance": 9
+    },
+    {
+      "id": "s_slide",
+      "name": "横向燕尾滑轨轮廓",
+      "intent": "从侧面装车身，45° 翼缘限制车身向上脱出。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-slideW/2",
+              "deck"
+            ],
+            [
+              "slideW/2",
+              "deck"
+            ],
+            [
+              "slideW/2+slideH",
+              "deck+slideH"
+            ],
+            [
+              "-slideW/2-slideH",
+              "deck+slideH"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slide",
+      "name": "横向燕尾滑轨",
+      "intent": "从侧面装车身，45° 翼缘限制车身向上脱出。",
+      "op": "extrude",
+      "sketch": "s_slide",
+      "distance": "slideSpan",
+      "direction": "both"
+    },
+    {
+      "id": "s_relief",
+      "name": "定位弹片避空轮廓",
+      "intent": "三边切缝留出一端固定的弹片。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck-5"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 1.1,
+          "h": 11,
+          "center": [
+            8.3,
+            0
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 1.1,
+          "h": 11,
+          "center": [
+            13.7,
+            0
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 6.5,
+          "h": 1.1,
+          "center": [
+            11,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "relief",
+      "name": "定位弹片避空",
+      "intent": "三边切缝留出一端固定的弹片。",
+      "op": "extrude",
+      "sketch": "s_relief",
+      "distance": 6,
+      "mode": "cut"
+    },
+    {
+      "id": "s_thin",
+      "name": "弹片底部减薄轮廓",
+      "intent": "局部减薄到 1.4 mm，让凸点滑过车身底面时可以退让。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck-4.6"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 5.4,
+          "h": 11,
+          "center": [
+            11,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thin",
+      "name": "弹片底部减薄",
+      "intent": "局部减薄到 1.4 mm，让凸点滑过车身底面时可以退让。",
+      "op": "extrude",
+      "sketch": "s_thin",
+      "distance": 3.2,
+      "mode": "cut"
+    },
+    {
+      "id": "s_detent",
+      "name": "双斜面定位凸点轮廓",
+      "intent": "左右两面均有导入斜坡，到位后凸点弹入车身底槽。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 9.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.6,
+              "deck"
+            ],
+            [
+              4.2,
+              "deck"
+            ],
+            [
+              2.9,
+              "deck+0.65"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "detent",
+      "name": "双斜面定位凸点",
+      "intent": "左右两面均有导入斜坡，到位后凸点弹入车身底槽。",
+      "op": "extrude",
+      "sketch": "s_detent",
+      "distance": 3
+    }
+  ],
+  "checks": [
+    {
+      "id": "pin_d",
+      "said": "端部一体销直径 3.8 mm。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.9
+      },
+      "count": 1,
+      "d": 3.8
+    },
+    {
+      "id": "overhang",
+      "said": "底盘侧立，以侧边贴平台，给悬出的轴夹、滑轨和车钩加局部支撑。",
+      "kind": "overhang",
+      "up": "-Y",
+      "area": 450
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按指定朝向检查首层接触面积。",
+      "kind": "bed",
+      "up": "-Y",
+      "min": 50
+    }
+  ],
+  "appearance": {
+    "color": "#293b49",
+    "finish": "matte"
+  }
+}

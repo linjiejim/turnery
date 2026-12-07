@@ -1,0 +1,438 @@
+{
+  "uses": "../railway.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "s_sole",
+      "name": "通用车身底板轮廓",
+      "intent": "三种车身共用同一块底板的外形和接口，底面直接落在底盘上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "carL-2",
+          "h": 26,
+          "center": [
+            0,
+            0
+          ],
+          "r": 2.5
+        }
+      ]
+    },
+    {
+      "id": "sole",
+      "name": "通用车身底板",
+      "intent": "三种车身共用同一块底板的外形和接口，底面直接落在底盘上。",
+      "op": "extrude",
+      "sketch": "s_sole",
+      "distance": 4.5
+    },
+    {
+      "id": "s_saloon",
+      "name": "客舱壳体轮廓",
+      "intent": "圆肩车顶接在直侧壁上，整列车窗共用一道拱顶。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-carL/2+2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -12.4,
+              4.5
+            ],
+            [
+              12.4,
+              4.5
+            ],
+            [
+              12.4,
+              18.8
+            ],
+            {
+              "via": [
+                10.9,
+                21.1
+              ],
+              "to": [
+                8,
+                22.2
+              ]
+            },
+            {
+              "via": [
+                0,
+                23
+              ],
+              "to": [
+                -8,
+                22.2
+              ]
+            },
+            {
+              "via": [
+                -10.9,
+                21.1
+              ],
+              "to": [
+                -12.4,
+                18.8
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "saloon",
+      "name": "客舱壳体",
+      "intent": "圆肩车顶接在直侧壁上，整列车窗共用一道拱顶。",
+      "op": "extrude",
+      "sketch": "s_saloon",
+      "distance": "carL-4"
+    },
+    {
+      "id": "s_glazing",
+      "name": "客舱大窗轮廓",
+      "intent": "三对贯通车窗保留上下腰梁与两根中柱，可以透过窗口看到另一侧。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(carL-8)/3+-((carL-11)/3-1)/2+0.7",
+              10.100000000000001
+            ],
+            [
+              "-(carL-8)/3+((carL-11)/3-1)/2-0.7",
+              10.100000000000001
+            ],
+            [
+              "-(carL-8)/3+((carL-11)/3-1)/2",
+              10.8
+            ],
+            [
+              "-(carL-8)/3+((carL-11)/3-1)/2",
+              14.8
+            ],
+            [
+              "-(carL-8)/3+((carL-11)/3-1)/2-3.7",
+              18.5
+            ],
+            [
+              "-(carL-8)/3+-((carL-11)/3-1)/2+3.7",
+              18.5
+            ],
+            [
+              "-(carL-8)/3+-((carL-11)/3-1)/2",
+              14.8
+            ],
+            [
+              "-(carL-8)/3+-((carL-11)/3-1)/2",
+              10.8
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-((carL-11)/3-1)/2+0.7",
+              10.100000000000001
+            ],
+            [
+              "((carL-11)/3-1)/2-0.7",
+              10.100000000000001
+            ],
+            [
+              "((carL-11)/3-1)/2",
+              10.8
+            ],
+            [
+              "((carL-11)/3-1)/2",
+              14.8
+            ],
+            [
+              "((carL-11)/3-1)/2-3.7",
+              18.5
+            ],
+            [
+              "-((carL-11)/3-1)/2+3.7",
+              18.5
+            ],
+            [
+              "-((carL-11)/3-1)/2",
+              14.8
+            ],
+            [
+              "-((carL-11)/3-1)/2",
+              10.8
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(carL-8)/3+-((carL-11)/3-1)/2+0.7",
+              10.100000000000001
+            ],
+            [
+              "(carL-8)/3+((carL-11)/3-1)/2-0.7",
+              10.100000000000001
+            ],
+            [
+              "(carL-8)/3+((carL-11)/3-1)/2",
+              10.8
+            ],
+            [
+              "(carL-8)/3+((carL-11)/3-1)/2",
+              14.8
+            ],
+            [
+              "(carL-8)/3+((carL-11)/3-1)/2-3.7",
+              18.5
+            ],
+            [
+              "(carL-8)/3+-((carL-11)/3-1)/2+3.7",
+              18.5
+            ],
+            [
+              "(carL-8)/3+-((carL-11)/3-1)/2",
+              14.8
+            ],
+            [
+              "(carL-8)/3+-((carL-11)/3-1)/2",
+              10.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glazing",
+      "name": "客舱大窗",
+      "intent": "三对贯通车窗保留上下腰梁与两根中柱，可以透过窗口看到另一侧。",
+      "op": "extrude",
+      "sketch": "s_glazing",
+      "distance": 27,
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "s_endwindows",
+      "name": "端门窗轮廓",
+      "intent": "端窗沿车厢贯通，联通三道侧窗，形成一间连续的客舱。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-carL/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -3.5,
+              10.5
+            ],
+            [
+              3.5,
+              10.5
+            ],
+            [
+              4.2,
+              11.2
+            ],
+            [
+              4.2,
+              14.299999999999999
+            ],
+            [
+              0.8,
+              17.7
+            ],
+            [
+              -0.8,
+              17.7
+            ],
+            [
+              -4.2,
+              14.299999999999999
+            ],
+            [
+              -4.2,
+              11.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "endwindows",
+      "name": "端门窗",
+      "intent": "端窗沿车厢贯通，联通三道侧窗，形成一间连续的客舱。",
+      "op": "extrude",
+      "sketch": "s_endwindows",
+      "distance": "carL",
+      "mode": "cut"
+    },
+    {
+      "id": "s_belt",
+      "name": "车身腰线轮廓",
+      "intent": "凸腰线连成一圈，同时加强车窗下沿。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 7.0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "carL-3",
+          "h": 26,
+          "center": [
+            0,
+            0
+          ],
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "belt",
+      "name": "车身腰线",
+      "intent": "凸腰线连成一圈，同时加强车窗下沿。",
+      "op": "extrude",
+      "sketch": "s_belt",
+      "distance": 1.3
+    },
+    {
+      "id": "s_shoe",
+      "name": "盲端燕尾槽轮廓",
+      "intent": "槽开口在一侧，另一侧的挡肩限定装入深度，槽顶和两翼都有装配余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "slideSpan/2+fit"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-slideW/2-fit",
+              -1
+            ],
+            [
+              "slideW/2+fit",
+              -1
+            ],
+            [
+              "slideW/2+fit",
+              0
+            ],
+            [
+              "slideW/2+slideH+2*fit",
+              "slideH+fit"
+            ],
+            [
+              "-slideW/2-slideH-2*fit",
+              "slideH+fit"
+            ],
+            [
+              "-slideW/2-fit",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shoe",
+      "name": "盲端燕尾槽",
+      "intent": "槽开口在一侧，另一侧的挡肩限定装入深度，槽顶和两翼都有装配余量。",
+      "op": "extrude",
+      "sketch": "s_shoe",
+      "distance": 24,
+      "mode": "cut"
+    },
+    {
+      "id": "s_index",
+      "name": "定位凹口轮廓",
+      "intent": "车身推到中线后，底盘弹片上的斜面凸点落入这个凹口。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 4,
+          "h": 3.1,
+          "center": [
+            11,
+            2.9
+          ]
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "name": "定位凹口",
+      "intent": "车身推到中线后，底盘弹片上的斜面凸点落入这个凹口。",
+      "op": "extrude",
+      "sketch": "s_index",
+      "distance": 1,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "默认客舱外壳长 42 mm，高 23 mm。",
+      "kind": "size",
+      "expect": [
+        42,
+        26,
+        23
+      ]
+    },
+    {
+      "id": "overhang",
+      "said": "底板平放，车窗上沿和滑槽顶面是短桥接，可在窗内加局部支撑。",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 660
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按指定朝向检查首层接触面积。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100
+    }
+  ],
+  "appearance": {
+    "color": "#dda448",
+    "finish": "matte"
+  }
+}

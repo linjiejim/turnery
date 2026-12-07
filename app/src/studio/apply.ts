@@ -3,7 +3,6 @@
 // a short plain-text result the model can act on.
 import { ta } from "../lib/agent-lang"
 import { Check, Feature, OP_NAMES, Tree, displayName, opAgentName, type FeatureOp } from "./dsl"
-import { changeText, isSet, lookText, ownLook, setPartLook, type Finish } from "./appearance"
 import { reservedParamName, resolveParams } from "./expr"
 import type { BuildReport } from "./kernel/build"
 import { InputError } from "./kernel/errors"
@@ -13,8 +12,6 @@ export type KernelPort = {
   rebuild(tree: Tree): Promise<BuildReport>
   inspect(what: "body" | "faces" | "edges" | "seams", selector?: unknown): Promise<string>
 }
-
-export type LookFn = (views: string[], highlight?: string) => Promise<string[]>
 
 export type ToolRun = { tree: Tree; output: ToolOutput; report?: BuildReport; focus?: string }
 
@@ -213,7 +210,7 @@ const noFeature = (id: string) => ta(`找不到特征「${id}」`, `There is no 
 /** A parse's problems, field by field. */
 const issuesText = (issues: { path: PropertyKey[]; message: string }[], sep: string) => issues.map((x) => `${x.path.join(".")} ${x.message}`).join(sep)
 
-export async function executeTool(port: KernelPort, tree: Tree, name: string, input: Record<string, unknown>, look?: LookFn): Promise<ToolRun> {
+export async function executeTool(port: KernelPort, tree: Tree, name: string, input: Record<string, unknown>): Promise<ToolRun> {
   try {
     if (name === "inspect") {
       const what = input.what as "tree" | "body" | "faces" | "edges" | "seams"
@@ -231,50 +228,6 @@ export async function executeTool(port: KernelPort, tree: Tree, name: string, in
       const next: Tree = { ...tree, checks: checks.length ? checks : undefined }
       const report = await port.rebuild(next)
       return { tree: next, output: { ok: true, text: checkText(report) }, report }
-    }
-    if (name === "set_appearance") {
-      const parts = (input.parts as string[] | undefined)?.filter(Boolean)
-      const change = { color: input.color as string | null | undefined, finish: input.finish as Finish | null | undefined }
-      if (change.color === undefined && change.finish === undefined) return { tree, output: { ok: false, text: ta("✗ 写 color 或 finish（写 null 是清除）。", "✗ Write color or finish (null clears it).") } }
-      const next = setPartLook(tree, parts?.length ? parts : undefined, change)
-      // One build (it re-runs the checks): the names are checked on its report. A wrong name puts the
-      // kernel back on the tree that stays, which only then costs a second build.
-      const report = await port.rebuild(next)
-      const names = report.parts?.map((p) => p.name) ?? []
-      const unknown = (parts ?? []).filter((p) => !names.includes(p))
-      if (unknown.length) {
-        await port.rebuild(tree)
-        return {
-          tree,
-          output: {
-            ok: false,
-            text: names.length
-              ? ta(`✗ 没有叫「${unknown.join("、")}」的零件：现在有 ${names.join("、")}`, `✗ There is no part called “${unknown.join(", ")}”: the parts now are ${names.join(", ")}`)
-              : ta("✗ 这个零件没有拆开：不写 parts，就是整个零件。", "✗ This part isn't split: leave out parts, and it is the whole part."),
-          },
-        }
-      }
-      const one = (name?: string) => lookText(ownLook(next.appearance, name), ta("未设置（白模）", "not set (clay)"))
-      const now = names.length ? names.map((n) => `${n} ${one(n)}`).join(ta("、", ", ")) : one()
-      const what = changeText(change)
-      const whole = isSet(next.appearance) && names.length
-      return {
-        tree: next,
-        output: {
-          ok: true,
-          text: ta(
-            `已设置${what ? `（${what}）` : ""}，不改几何。外观：${now}${whole ? "（整体的颜色用在没有自己颜色的零件上）" : ""}`,
-            `Set${what ? ` (${what})` : ""}; the geometry is unchanged. Appearance: ${now}${whole ? " (the whole part's color applies to parts without their own)" : ""}`,
-          ),
-        },
-        report,
-      }
-    }
-    if (name === "look") {
-      if (!look) return { tree, output: { ok: false, text: ta("这个环境不能渲染视图。", "This environment can't render views.") } }
-      const views = (input.views as string[] | undefined)?.length ? (input.views as string[]) : ["iso", "front", "top", "right"]
-      const images = await look(views, input.highlight as string | undefined)
-      return { tree, output: { ok: true, text: ta(`视图：${views.join("、")}（蓝色 = 高亮的特征，灰色 = 其余）`, `Views: ${views.join(", ")} (blue = the highlighted feature, gray = the rest)`), images } }
     }
     const { tree: next, target, note } = applyEdit(tree, name, input)
     const report = await port.rebuild(next)

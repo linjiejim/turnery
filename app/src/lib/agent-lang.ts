@@ -13,8 +13,7 @@ import { isEn } from "./i18n"
  * - The browser: a page's own language; its kernel worker gets it through the worker's name.
  * - Otherwise Chinese.
  *
- * The page's interface language is lib/i18n.ts; the two agree everywhere except the website's server,
- * which answers each request in the language it names (studio/prompt.ts, studio/tools.ts).
+ * The page's interface language is lib/i18n.ts.
  */
 export type AgentLang = "zh" | "en"
 

@@ -1,108 +1,91 @@
-// The desktop engine's kernel port (`KernelHost`) on the site's kernel Worker. One kernel, no slots:
-// the engine hands a part's files over again whenever it switches parts. A Worker that outgrows its
-// heap is replaced by KernelClient, which hands the last files and tree to the new one.
-import type { KernelHost } from "@/desktop/core/engine"
-import type { KernelPhase } from "@/desktop/core/protocol"
-import type { KernelClient } from "../client"
-import type { Tree } from "../dsl"
-import type { BuildReport, ComponentSource, ContextSource } from "../kernel/build"
-import type { DrawingRequest } from "../kernel/drawing"
-import type { MeasureSpec } from "../kernel/measure"
+// The site's kernel host: the one the desktop app uses too (desktop/core/thread-kernel.ts), on a Web
+// Worker (studio/worker.ts). The page has no step store, and can't share memory with the Worker (GitHub
+// Pages sends no COOP/COEP headers): a cancelled load that doesn't end within the grace has its Worker
+// ended. The next Worker gets the kernel the first one compiled, so it starts without downloading again.
+import { ta } from "@/lib/agent-lang"
+import type { KernelReply, KernelSetup, KernelThread, ThreadEvents } from "@/desktop/core/kernel-protocol"
+import { ThreadKernel } from "@/desktop/core/thread-kernel"
+import { openKernelWorker, takeEarlyWorker, type EarlyWorker } from "../boot"
+import type { DisplayData } from "../kernel/build"
+import type { WebKernelNote } from "../worker"
 
-type V3 = [number, number, number]
-
-export class WorkerKernelHost implements KernelHost {
-  phase: KernelPhase = { phase: "loading" }
+export class WebKernel extends ThreadKernel {
   /** Megabytes of the kernel's wasm downloaded so far (the page shows it while the kernel loads). */
   loadedMB = 0
-  private readonly c: KernelClient
+  /** The Worker boot.ts started, until the first thread is opened on it. */
+  private early: EarlyWorker | null
+  /** The kernel the first Worker compiled. */
+  private module: WebAssembly.Module | null = null
   private listeners = new Set<() => void>()
+  private previews = new Set<(display: DisplayData, slot: string) => void>()
 
-  constructor(client: KernelClient) {
-    this.c = client
-    client.onProgress = (mb) => {
-      this.loadedMB = mb
-      this.changed()
-    }
-    client.ready.then(
-      () => {
-        this.phase = { phase: "ready" }
-        this.changed()
-      },
-      (e: unknown) => {
-        this.phase = { phase: "error", message: String((e as Error)?.message ?? e) }
-        this.changed()
-      },
-    )
+  constructor(early: EarlyWorker | null = null) {
+    super({ stop: early?.setup.stop })
+    this.early = early
   }
 
-  /** Called when the phase or the download progress changes. */
+  protected open(setup: KernelSetup, on: ThreadEvents): KernelThread {
+    const early = this.early
+    this.early = null
+    const worker = early?.worker ?? openKernelWorker({ ...setup, ...(this.module ? { module: this.module } : {}) })
+    const heard = (m: KernelReply | WebKernelNote) => {
+      if ("type" in m && m.type === "loading") {
+        this.loadedMB = m.loadedMB
+        this.changed()
+      } else if ("type" in m && m.type === "module") this.module = m.module
+      else on.message(m)
+    }
+    // A Worker that failed to load (or threw outside a request) isn't trusted again: the next call starts another.
+    const failed = (e: ErrorEvent) => {
+      worker.terminate()
+      on.exit(e.message || ta("建模内核崩溃了", "The modeling kernel crashed"))
+    }
+    worker.onmessage = (e: MessageEvent<KernelReply | WebKernelNote>) => heard(e.data)
+    worker.onerror = failed
+    // After `open` returns (the host reads its events by the thread it returned), before any later message.
+    if (early?.said.length)
+      queueMicrotask(() => {
+        for (const e of early.said) {
+          if (e instanceof MessageEvent) heard(e.data)
+          else return failed(e as ErrorEvent)
+        }
+      })
+    return worker
+  }
+
+  /** Called when the phase, the build progress or the download progress changes. */
   onChange(cb: () => void) {
     this.listeners.add(cb)
     return () => void this.listeners.delete(cb)
   }
 
-  private changed() {
+  /** Called with an assembly's geometry before its checks are done, and the part it is of. */
+  onPreview(cb: (display: DisplayData, slot: string) => void) {
+    this.previews.add(cb)
+    return () => void this.previews.delete(cb)
+  }
+
+  protected override changed() {
     for (const cb of this.listeners) cb()
   }
 
-  private async ready() {
-    await this.c.ready
-    return this.c
+  protected override previewed(display: DisplayData, slot: string) {
+    for (const cb of this.previews) cb(display, slot)
   }
 
-  async rebuild(tree: Tree, options: { background?: boolean; interferences?: BuildReport["interferences"]; deferChecks?: boolean } = {}) {
-    return (await this.ready()).rebuild(tree, { interferences: options.interferences, deferChecks: options.deferChecks })
-  }
-  async restyle(tree: Tree) {
-    return (await this.ready()).restyle(tree)
-  }
-  async looks() {
-    return (await this.ready()).looks()
-  }
-  async inspect(what: "body" | "faces" | "edges" | "seams", selector?: unknown) {
-    return (await this.ready()).inspect(what, selector)
-  }
-  async display(index?: number) {
-    return (await this.ready()).display(index)
-  }
-  async pick(kind: "face" | "edge", hash: number, point: V3) {
-    return (await this.ready()).pick(kind, hash, point)
-  }
-  async locate(kind: "face" | "edge", selector: unknown, before?: number) {
-    return (await this.ready()).locate(kind, selector, before)
-  }
-  async selectorFor(kind: "face" | "edge", hashes: number[], before: number) {
-    return (await this.ready()).selectorFor(kind, hashes, before)
-  }
-  async faceEdges(hash: number, before: number) {
-    return (await this.ready()).faceEdges(hash, before)
-  }
-  async measure(targets: MeasureSpec[]) {
-    return (await this.ready()).measure(targets)
-  }
-  async dimensions() {
-    return (await this.ready()).dimensions()
-  }
-  async drawing(withIso: boolean, req?: DrawingRequest) {
-    return (await this.ready()).drawing(withIso, req)
-  }
-  async exportBody(format: "step" | "stl" | "3mf", index?: number) {
-    const blob = await (await this.ready()).exportBody(format, index)
-    return blob ? new Uint8Array(await blob.arrayBuffer()) : null
-  }
-  async setAssets(list: { name: string; bytes: Uint8Array | null; error?: string }[]) {
-    await (await this.ready()).setAssets(list)
-  }
-  async setComponents(list: ComponentSource[]) {
-    await (await this.ready()).setComponents(list)
-  }
-  async setContext(ctx: ContextSource | null) {
-    await (await this.ready()).setContext(ctx)
-  }
-
-  dispose() {
-    this.c.dispose()
+  override async dispose() {
+    this.early?.worker.terminate()
+    this.early = null
     this.listeners.clear()
+    this.previews.clear()
+    await super.dispose()
   }
+}
+
+/** The page's kernel, on the Worker started early if there is one, started now. */
+export function startWebKernel(): WebKernel {
+  const kernel = new WebKernel(takeEarlyWorker())
+  // One that fails to come up says so in its phase, which the page shows.
+  kernel.start().catch(() => {})
+  return kernel
 }

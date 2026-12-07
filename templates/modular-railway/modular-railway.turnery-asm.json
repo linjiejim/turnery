@@ -1,0 +1,428 @@
+{
+  "uses": "railway.params.json",
+  "params": {
+    "turn": 0,
+    "axleZ": "bedH+wheelR"
+  },
+  "paramNotes": {
+    "turn": "两根轮轴绕各自轴线转过的角度，可对照轮面凹孔观察转动。",
+    "axleZ": "平轨上的轴心高度，轮缘落在轮槽底。"
+  },
+  "features": [
+    {
+      "id": "straight",
+      "name": "站台直轨",
+      "intent": "示例列车停在直轨上，沿 X 方向复制本件即可延长站线。",
+      "op": "component",
+      "file": "parts/straight.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "curve1",
+      "name": "入弯轨",
+      "intent": "圆弧起点与直轨端面相切，左榫落入右槽。",
+      "op": "component",
+      "file": "parts/curve.turnery.json",
+      "at": [
+        "straight",
+        "radius",
+        0
+      ]
+    },
+    {
+      "id": "curve2",
+      "name": "回头弯轨",
+      "intent": "复制同一弯轨并绕圆心旋转一段转角，组成连续弯道。",
+      "op": "component",
+      "file": "parts/curve.turnery.json",
+      "at": [
+        "straight",
+        "radius",
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "bend"
+        }
+      ]
+    },
+    {
+      "id": "ramp",
+      "name": "拱桥坡轨",
+      "intent": "坡脚接在第二段弯轨的切线上。将另一件坡轨掉头，两件的高端即可拼成下坡。",
+      "op": "component",
+      "file": "parts/ramp.turnery.json",
+      "at": [
+        "straight+radius*sin(2*bend)",
+        "radius-radius*cos(2*bend)",
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "2*bend"
+        }
+      ]
+    },
+    {
+      "id": "base1",
+      "name": "机车底盘",
+      "intent": "同一底盘朝向一致，前销与邻车后环共轴。",
+      "op": "component",
+      "file": "parts/chassis.turnery.json",
+      "at": [
+        "straight/2+pitch",
+        0,
+        "axleZ"
+      ]
+    },
+    {
+      "id": "axle1_front",
+      "name": "机车前轮轴",
+      "intent": "将一体双轮轴从下方压入轴夹，两端轮面落在各自的轮槽中。",
+      "op": "component",
+      "file": "parts/wheelset.turnery.json",
+      "at": [
+        "straight/2+pitch+wheelbase/2",
+        0,
+        "axleZ"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "turn"
+        }
+      ]
+    },
+    {
+      "id": "axle1_rear",
+      "name": "机车后轮轴",
+      "intent": "将一体双轮轴从下方压入轴夹，两端轮面落在各自的轮槽中。",
+      "op": "component",
+      "file": "parts/wheelset.turnery.json",
+      "at": [
+        "straight/2+pitch-wheelbase/2",
+        0,
+        "axleZ"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "turn"
+        }
+      ]
+    },
+    {
+      "id": "locomotive",
+      "name": "机车车身",
+      "intent": "从侧面滑入通用燕尾座，推到定位弹片扣入凹口即可换装。",
+      "op": "component",
+      "file": "parts/locomotive.turnery.json",
+      "at": [
+        "straight/2+pitch",
+        0,
+        "axleZ+deck"
+      ]
+    },
+    {
+      "id": "base2",
+      "name": "客车底盘",
+      "intent": "同一底盘朝向一致，前销与邻车后环共轴。",
+      "op": "component",
+      "file": "parts/chassis.turnery.json",
+      "at": [
+        "straight/2",
+        0,
+        "axleZ"
+      ]
+    },
+    {
+      "id": "axle2_front",
+      "name": "客车前轮轴",
+      "intent": "将一体双轮轴从下方压入轴夹，两端轮面落在各自的轮槽中。",
+      "op": "component",
+      "file": "parts/wheelset.turnery.json",
+      "at": [
+        "straight/2+wheelbase/2",
+        0,
+        "axleZ"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "turn"
+        }
+      ]
+    },
+    {
+      "id": "axle2_rear",
+      "name": "客车后轮轴",
+      "intent": "将一体双轮轴从下方压入轴夹，两端轮面落在各自的轮槽中。",
+      "op": "component",
+      "file": "parts/wheelset.turnery.json",
+      "at": [
+        "straight/2-wheelbase/2",
+        0,
+        "axleZ"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "turn"
+        }
+      ]
+    },
+    {
+      "id": "coach",
+      "name": "客车车身",
+      "intent": "从侧面滑入通用燕尾座，推到定位弹片扣入凹口即可换装。",
+      "op": "component",
+      "file": "parts/coach.turnery.json",
+      "at": [
+        "straight/2",
+        0,
+        "axleZ+deck"
+      ]
+    },
+    {
+      "id": "base3",
+      "name": "货车底盘",
+      "intent": "同一底盘朝向一致，前销与邻车后环共轴。",
+      "op": "component",
+      "file": "parts/chassis.turnery.json",
+      "at": [
+        "straight/2-pitch",
+        0,
+        "axleZ"
+      ]
+    },
+    {
+      "id": "axle3_front",
+      "name": "货车前轮轴",
+      "intent": "将一体双轮轴从下方压入轴夹，两端轮面落在各自的轮槽中。",
+      "op": "component",
+      "file": "parts/wheelset.turnery.json",
+      "at": [
+        "straight/2-pitch+wheelbase/2",
+        0,
+        "axleZ"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "turn"
+        }
+      ]
+    },
+    {
+      "id": "axle3_rear",
+      "name": "货车后轮轴",
+      "intent": "将一体双轮轴从下方压入轴夹，两端轮面落在各自的轮槽中。",
+      "op": "component",
+      "file": "parts/wheelset.turnery.json",
+      "at": [
+        "straight/2-pitch-wheelbase/2",
+        0,
+        "axleZ"
+      ],
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "turn"
+        }
+      ]
+    },
+    {
+      "id": "wagon",
+      "name": "货车车身",
+      "intent": "从侧面滑入通用燕尾座，推到定位弹片扣入凹口即可换装。",
+      "op": "component",
+      "file": "parts/wagon.turnery.json",
+      "at": [
+        "straight/2-pitch",
+        0,
+        "axleZ+deck"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "body1",
+      "said": "机车底板落在通用底盘上。",
+      "kind": "gap",
+      "a": {
+        "part": "机车底盘"
+      },
+      "b": {
+        "part": "机车车身"
+      },
+      "max": 0
+    },
+    {
+      "id": "fit1",
+      "said": "机车滑座、轴夹及车钩均避开相邻实体。",
+      "kind": "interference",
+      "ref": "机车底盘"
+    },
+    {
+      "id": "body2",
+      "said": "客车底板落在通用底盘上。",
+      "kind": "gap",
+      "a": {
+        "part": "客车底盘"
+      },
+      "b": {
+        "part": "客车车身"
+      },
+      "max": 0
+    },
+    {
+      "id": "fit2",
+      "said": "客车滑座、轴夹及车钩均避开相邻实体。",
+      "kind": "interference",
+      "ref": "客车底盘"
+    },
+    {
+      "id": "body3",
+      "said": "货车底板落在通用底盘上。",
+      "kind": "gap",
+      "a": {
+        "part": "货车底盘"
+      },
+      "b": {
+        "part": "货车车身"
+      },
+      "max": 0
+    },
+    {
+      "id": "fit3",
+      "said": "货车滑座、轴夹及车钩均避开相邻实体。",
+      "kind": "interference",
+      "ref": "货车底盘"
+    },
+    {
+      "id": "joint1",
+      "said": "直弯接口贴合。",
+      "kind": "gap",
+      "a": {
+        "part": "站台直轨"
+      },
+      "b": {
+        "part": "入弯轨"
+      },
+      "max": 0
+    },
+    {
+      "id": "joint2",
+      "said": "两道弯轨端面对齐。",
+      "kind": "gap",
+      "a": {
+        "part": "入弯轨"
+      },
+      "b": {
+        "part": "回头弯轨"
+      },
+      "max": 0
+    },
+    {
+      "id": "joint3",
+      "said": "坡脚与弯轨端面贴合。",
+      "kind": "gap",
+      "a": {
+        "part": "回头弯轨"
+      },
+      "b": {
+        "part": "拱桥坡轨"
+      },
+      "max": 0
+    },
+    {
+      "id": "track1",
+      "said": "直轨榫槽不与相邻轨件干涉。",
+      "kind": "interference",
+      "ref": "站台直轨"
+    },
+    {
+      "id": "track2",
+      "said": "首段弯轨榫槽不与相邻轨件干涉。",
+      "kind": "interference",
+      "ref": "入弯轨"
+    },
+    {
+      "id": "track3",
+      "said": "回头弯榫槽不与相邻轨件干涉。",
+      "kind": "interference",
+      "ref": "回头弯轨"
+    },
+    {
+      "id": "track4",
+      "said": "坡脚榫槽不与相邻轨件干涉。",
+      "kind": "interference",
+      "ref": "拱桥坡轨"
+    },
+    {
+      "id": "tread",
+      "said": "机车前轮落在直轨的滚动面上。",
+      "kind": "gap",
+      "a": {
+        "part": "机车前轮轴"
+      },
+      "b": {
+        "part": "站台直轨"
+      },
+      "max": 0
+    },
+    {
+      "id": "free",
+      "said": "轮轴与轴夹之间保留可转动的径向间隙。",
+      "kind": "gap",
+      "a": {
+        "part": "机车前轮轴"
+      },
+      "b": {
+        "part": "机车底盘"
+      },
+      "min": 0.14
+    },
+    {
+      "id": "coupling_pitch_room",
+      "said": "平轨上车钩销臂与邻车钩环上下相隔 3.4 mm，给变坡时的俯仰留量。",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "axleZ+deck-5.2"
+          },
+          "near": [
+            "straight/2+pitch/2",
+            0,
+            "axleZ+deck-5.2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "axleZ+deck-1.8"
+          },
+          "near": [
+            "straight/2+pitch/2",
+            0,
+            "axleZ+deck-1.8"
+          ]
+        }
+      },
+      "min": 3.39,
+      "max": 3.41
+    }
+  ]
+}

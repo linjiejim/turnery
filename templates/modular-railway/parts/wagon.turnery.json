@@ -1,0 +1,545 @@
+{
+  "uses": "../railway.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "s_sole",
+      "name": "通用车身底板轮廓",
+      "intent": "三种车身共用同一块底板的外形和接口，底面直接落在底盘上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "carL-2",
+          "h": 26,
+          "center": [
+            0,
+            0
+          ],
+          "r": 2.5
+        }
+      ]
+    },
+    {
+      "id": "sole",
+      "name": "通用车身底板",
+      "intent": "三种车身共用同一块底板的外形和接口，底面直接落在底盘上。",
+      "op": "extrude",
+      "sketch": "s_sole",
+      "distance": 4.5
+    },
+    {
+      "id": "s_box",
+      "name": "敞车斗体轮廓",
+      "intent": "货斗底部收窄，上口外张，装货时开口比斗底宽。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-carL/2+2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -9,
+              4.5
+            ],
+            [
+              9,
+              4.5
+            ],
+            [
+              12,
+              14.5
+            ],
+            [
+              12,
+              17
+            ],
+            [
+              -12,
+              17
+            ],
+            [
+              -12,
+              14.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "box",
+      "name": "敞车斗体",
+      "intent": "货斗底部收窄，上口外张，装货时开口比斗底宽。",
+      "op": "extrude",
+      "sketch": "s_box",
+      "distance": "carL-4"
+    },
+    {
+      "id": "s_rim_root",
+      "name": "斗口根部截面",
+      "intent": "翻边下沿斜向外张，逐层托住斗口。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 16
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "carL-4",
+          "h": 24,
+          "center": [
+            0,
+            0
+          ],
+          "r": 1.3
+        }
+      ]
+    },
+    {
+      "id": "s_rim_lip",
+      "name": "斗口翻边截面",
+      "intent": "翻边下沿斜向外张，逐层托住斗口。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 17.2
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "carL-2",
+          "h": 26,
+          "center": [
+            0,
+            0
+          ],
+          "r": 1.3
+        }
+      ]
+    },
+    {
+      "id": "rim_bevel",
+      "name": "斗口斜肩",
+      "intent": "翻边下沿斜向外张，逐层托住斗口。",
+      "op": "loft",
+      "sketches": [
+        "s_rim_root",
+        "s_rim_lip"
+      ],
+      "ruled": true
+    },
+    {
+      "id": "s_rim",
+      "name": "斗口翻边轮廓",
+      "intent": "加厚的上沿绕货斗一圈，保护薄侧壁。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 17.2
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "carL-2",
+          "h": 26,
+          "center": [
+            0,
+            0
+          ],
+          "r": 1.3
+        }
+      ]
+    },
+    {
+      "id": "rim",
+      "name": "斗口翻边",
+      "intent": "加厚的上沿绕货斗一圈，保护薄侧壁。",
+      "op": "extrude",
+      "sketch": "s_rim",
+      "distance": 0.9
+    },
+    {
+      "id": "s_load",
+      "name": "开口货舱轮廓",
+      "intent": "内腔与斗壁斜度相同，保留斗底和端板，可实际装入小货物。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-carL/2+4"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -7.5,
+              6.3
+            ],
+            [
+              7.5,
+              6.3
+            ],
+            [
+              10.2,
+              15
+            ],
+            [
+              10.2,
+              21
+            ],
+            [
+              -10.2,
+              21
+            ],
+            [
+              -10.2,
+              15
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "load",
+      "name": "开口货舱",
+      "intent": "内腔与斗壁斜度相同，保留斗底和端板，可实际装入小货物。",
+      "op": "extrude",
+      "sketch": "s_load",
+      "distance": "carL-8",
+      "mode": "cut"
+    },
+    {
+      "id": "s_rib0",
+      "name": "货斗加强筋一轮廓",
+      "intent": "外侧立筋从底板托到斗口，斗内留给货物。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-carL/2+5"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -8.9,
+              4.5
+            ],
+            [
+              -10.2,
+              4.5
+            ],
+            [
+              -13,
+              15.9
+            ],
+            [
+              -13,
+              16.2
+            ],
+            [
+              -11.7,
+              16.2
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              8.9,
+              4.5
+            ],
+            [
+              10.2,
+              4.5
+            ],
+            [
+              13,
+              15.9
+            ],
+            [
+              13,
+              16.2
+            ],
+            [
+              11.7,
+              16.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rib0",
+      "name": "货斗加强筋一",
+      "intent": "外侧立筋从底板托到斗口，斗内留给货物。",
+      "op": "extrude",
+      "sketch": "s_rib0",
+      "distance": 2
+    },
+    {
+      "id": "s_rib1",
+      "name": "货斗加强筋二轮廓",
+      "intent": "外侧立筋从底板托到斗口，斗内留给货物。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -8.9,
+              4.5
+            ],
+            [
+              -10.2,
+              4.5
+            ],
+            [
+              -13,
+              15.9
+            ],
+            [
+              -13,
+              16.2
+            ],
+            [
+              -11.7,
+              16.2
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              8.9,
+              4.5
+            ],
+            [
+              10.2,
+              4.5
+            ],
+            [
+              13,
+              15.9
+            ],
+            [
+              13,
+              16.2
+            ],
+            [
+              11.7,
+              16.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rib1",
+      "name": "货斗加强筋二",
+      "intent": "外侧立筋从底板托到斗口，斗内留给货物。",
+      "op": "extrude",
+      "sketch": "s_rib1",
+      "distance": 2
+    },
+    {
+      "id": "s_rib2",
+      "name": "货斗加强筋三轮廓",
+      "intent": "外侧立筋从底板托到斗口，斗内留给货物。",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "carL/2-7"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -8.9,
+              4.5
+            ],
+            [
+              -10.2,
+              4.5
+            ],
+            [
+              -13,
+              15.9
+            ],
+            [
+              -13,
+              16.2
+            ],
+            [
+              -11.7,
+              16.2
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              8.9,
+              4.5
+            ],
+            [
+              10.2,
+              4.5
+            ],
+            [
+              13,
+              15.9
+            ],
+            [
+              13,
+              16.2
+            ],
+            [
+              11.7,
+              16.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rib2",
+      "name": "货斗加强筋三",
+      "intent": "外侧立筋从底板托到斗口，斗内留给货物。",
+      "op": "extrude",
+      "sketch": "s_rib2",
+      "distance": 2
+    },
+    {
+      "id": "s_shoe",
+      "name": "盲端燕尾槽轮廓",
+      "intent": "槽开口在一侧，另一侧的挡肩限定装入深度，槽顶和两翼都有装配余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "slideSpan/2+fit"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-slideW/2-fit",
+              -1
+            ],
+            [
+              "slideW/2+fit",
+              -1
+            ],
+            [
+              "slideW/2+fit",
+              0
+            ],
+            [
+              "slideW/2+slideH+2*fit",
+              "slideH+fit"
+            ],
+            [
+              "-slideW/2-slideH-2*fit",
+              "slideH+fit"
+            ],
+            [
+              "-slideW/2-fit",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shoe",
+      "name": "盲端燕尾槽",
+      "intent": "槽开口在一侧，另一侧的挡肩限定装入深度，槽顶和两翼都有装配余量。",
+      "op": "extrude",
+      "sketch": "s_shoe",
+      "distance": 24,
+      "mode": "cut"
+    },
+    {
+      "id": "s_index",
+      "name": "定位凹口轮廓",
+      "intent": "车身推到中线后，底盘弹片上的斜面凸点落入这个凹口。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 4,
+          "h": 3.1,
+          "center": [
+            11,
+            2.9
+          ]
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "name": "定位凹口",
+      "intent": "车身推到中线后，底盘弹片上的斜面凸点落入这个凹口。",
+      "op": "extrude",
+      "sketch": "s_index",
+      "distance": 1,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "默认敞车外壳高 18.1 mm，斗口宽 26 mm。",
+      "kind": "size",
+      "expect": [
+        42,
+        26,
+        18.1
+      ]
+    },
+    {
+      "id": "overhang",
+      "said": "斗口朝上，底部滑槽顶面是短桥接。",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 380
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按指定朝向检查首层接触面积。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100
+    }
+  ],
+  "appearance": {
+    "color": "#bb5c43",
+    "finish": "matte"
+  }
+}
