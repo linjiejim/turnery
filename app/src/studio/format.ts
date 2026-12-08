@@ -17,7 +17,9 @@ import { EdgeSelector, FaceSelector, PlaneRef, Tree } from "./dsl"
  * One table for the whole format rather than a part of each feature's folder: paths also name selectors,
  * checks and the tree's own fields, and one revision usually adds to several of them.
  */
-export const SINCE: Record<string, { rev: number; app: string }> = {}
+export const SINCE: Record<string, { rev: number; app: string }> = {
+  "checks[]<kind=bed>.fits": { rev: 2, app: "0.22.0" },
+}
 
 /** The newest revision this build reads and writes. */
 export const FORMAT = Math.max(1, ...Object.values(SINCE).map((s) => s.rev))

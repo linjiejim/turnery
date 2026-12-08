@@ -1,4 +1,8 @@
 {
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
   "uses": "../dice-tower.params.json",
   "params": {
     "reach": "w/2",
@@ -1013,7 +1017,12 @@
       "id": "bed",
       "said": "塔底贴平台，放得进 256 × 256 的打印平台，高 200 也在 256 以内",
       "kind": "bed",
-      "up": "+Z"
+      "up": "+Z",
+      "fits": [
+        256,
+        256,
+        256
+      ]
     }
   ],
   "appearance": {

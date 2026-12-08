@@ -1,4 +1,8 @@
 {
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
   "uses": "../tide-window.params.json",
   "params": {
     "wave_w": "W-2*wall-2*fit",
@@ -156,7 +160,11 @@
       "id": "bed",
       "said": "正面平贴打印平台，放得进 256 × 256",
       "kind": "bed",
-      "up": "+Y"
+      "up": "+Y",
+      "fits": [
+        256,
+        256
+      ]
     }
   ],
   "appearance": {

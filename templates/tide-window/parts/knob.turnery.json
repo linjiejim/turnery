@@ -1,4 +1,8 @@
 {
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
   "uses": "../tide-window.params.json",
   "params": {
     "knob_d": 24,
@@ -326,7 +330,11 @@
       "id": "bed",
       "said": "旋钮端面贴平台，放得进 256 × 256",
       "kind": "bed",
-      "up": "-X"
+      "up": "-X",
+      "fits": [
+        256,
+        256
+      ]
     }
   ],
   "appearance": {

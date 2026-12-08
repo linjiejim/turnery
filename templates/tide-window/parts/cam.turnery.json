@@ -1,4 +1,8 @@
 {
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
   "uses": "../tide-window.params.json",
   "params": {
     "hex_bore_d": "hex_d+2*fit/cos(30)",
@@ -118,7 +122,11 @@
       "id": "bed",
       "said": "侧面贴平台，放得进 256 × 256",
       "kind": "bed",
-      "up": "+X"
+      "up": "+X",
+      "fits": [
+        256,
+        256
+      ]
     }
   ],
   "appearance": {

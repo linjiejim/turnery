@@ -1,4 +1,8 @@
 {
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
   "uses": "self-watering-planter.params.json",
   "params": {},
   "features": [
@@ -180,6 +184,10 @@
       "kind": "bed",
       "up": "+Z",
       "min": 7000,
+      "fits": [
+        256,
+        256
+      ],
       "part": "外盆"
     },
     {
@@ -188,6 +196,10 @@
       "kind": "bed",
       "up": "+Z",
       "min": 250,
+      "fits": [
+        256,
+        256
+      ],
       "part": "内盆"
     }
   ]

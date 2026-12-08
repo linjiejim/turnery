@@ -76,6 +76,26 @@ describe("turnery: printability checks", () => {
     expect(res.text).toMatch(/✗ oh[^\n]*需要支撑[^\n]*最大 60°/)
   })
 
+  it("says whether each part fits the printer: turned 90° if that helps, never too tall", async () => {
+    const run = await part()
+    await run("sketch", { id: "s", on: { plane: "XY" }, shapes: [{ type: "rect", w: 200, h: 40 }] })
+    await run("extrude", { id: "bar", sketch: "s", distance: 30 })
+    const bed = (id: string, fits: number[], more: object = {}) => ({ id, said: id, kind: "bed", fits, ...more })
+    let res = await run("check", { items: [bed("roomy", [256, 256, 256]), bed("turned", [100, 256]), bed("small", [100, 150]), bed("low", [256, 256, 20]), bed("side", [256, 256, 150], { up: "+X" })] })
+    expect(res.text).toMatch(/✓ roomy[^\n]*放得进 256 × 256 × 256[^\n]*贴在平台上 8000 mm²；占地 200 × 40，高 30/)
+    expect(res.text).toMatch(/✓ turned[^\n]*占地 200 × 40，高 30（转 90° 放得下）/)
+    expect(res.text).toMatch(/✗ small[^\n]*占地 200 × 40，高 30，放不进 100 × 150/)
+    expect(res.text).toMatch(/✗ low[^\n]*高 30，放不进 256 × 256 × 20/)
+    // Stood on its end, the bar is 200 tall: across the bed it's 40 × 30.
+    expect(res.text).toMatch(/✗ side[^\n]*贴在平台上 1200 mm²；占地 40 × 30，高 200，放不进 256 × 256 × 150/)
+
+    // Two parts, each printed on its own: the one that doesn't fit is named, else the largest.
+    await run("split", { id: "sp", by: { plane: "YZ", offset: 50 }, parts: ["长", "短"] })
+    res = await run("check", { items: [bed("both", [256, 256]), bed("one", [120, 120], { min: 10 })] })
+    expect(res.text).toMatch(/✓ both[^\n]*最大的「长」占地 150 × 40，高 30/)
+    expect(res.text).toMatch(/✗ one[^\n]*贴平台的面积 ≥ 10 mm²，放得进 120 × 120[^\n]*「长」占地 150 × 40，高 30，放不进 120 × 120/)
+  }, 60_000)
+
   it("finds the thinnest wall, per part, and says which part", async () => {
     const run = await part()
     await run("set_params", { set: { t: 2 } })

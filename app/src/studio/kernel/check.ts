@@ -5,6 +5,7 @@ import type { Check, EdgeSelector, FaceSelector } from "../dsl"
 import type { Scope } from "../expr"
 import { METRIC, type ScrewSize } from "../holes"
 import { isBetween, measure, positionOf, type BetweenKey } from "./measure"
+import { boundsOf } from "./body"
 import { meshShape } from "./mesh"
 import { Pieces, relation, TooComplex } from "./pieces"
 import { relationText, thinnestWall } from "./proximity"
@@ -166,7 +167,7 @@ function expectedOf(c: Check): string {
     case "min_wall":
       return `壁厚不小于 ${fmt(c.min)} mm`
     case "bed":
-      return c.min !== undefined ? `贴平台的面积 ≥ ${fmt(c.min)} mm²` : "贴平台的面积"
+      return [c.min !== undefined && `贴平台的面积 ≥ ${fmt(c.min)} mm²`, c.fits && `放得进 ${printerText(c.fits)}`].filter(Boolean).join("，") || "贴平台的面积"
     case "seam":
       return seamExpected(c)
     case "gap":
@@ -200,7 +201,7 @@ function expectedEn(c: Check): string {
     case "min_wall":
       return `wall at least ${fmt(c.min)} mm thick`
     case "bed":
-      return c.min !== undefined ? `area on the bed ≥ ${fmt(c.min)} mm²` : "area on the bed"
+      return [c.min !== undefined && `area on the bed ≥ ${fmt(c.min)} mm²`, c.fits && `fits ${printerText(c.fits)}`].filter(Boolean).join(", ") || "area on the bed"
     case "seam":
       return seamExpected(c)
     case "gap":
@@ -307,7 +308,13 @@ function printable(c: PrintCheck, body: Shape3D, bodies: CheckBodies): Pick<Chec
     if (mine > 0 && mine >= support - mine) worstPart = t.name
     support += mine
   }
-  if (c.kind === "bed") return { pass: c.min === undefined || contact >= c.min - 1e-6, expected, actual: ta(`贴在平台上 ${fmt(contact)} mm²`, `${fmt(contact)} mm² on the bed`), faces: [], edges: [] }
+  if (c.kind === "bed") {
+    const area = ta(`贴在平台上 ${fmt(contact)} mm²`, `${fmt(contact)} mm² on the bed`)
+    const areaOk = c.min === undefined || contact >= c.min - 1e-6
+    if (!c.fits) return { pass: areaOk, expected, actual: area, faces: [], edges: [] }
+    const fit = printerFit(c.fits, c.up ?? "+Z", targets)
+    return { pass: areaOk && fit.pass, expected, actual: ta(`${area}；${fit.text}`, `${area}; ${fit.text}`), faces: [], edges: [] }
+  }
   const allowed = c.area ?? 1
   if (support <= allowed) return { pass: true, expected, actual: support > 0 ? ta(`需要支撑的只有 ${fmt(support)} mm²`, `only ${fmt(support)} mm² needs support`) : ta("不需要支撑", "no support needed"), faces: [], edges: [] }
   return {
@@ -321,6 +328,39 @@ function printable(c: PrintCheck, body: Shape3D, bodies: CheckBodies): Pick<Chec
     edges: [],
   }
 }
+
+/** A printer's range as written: 「256 × 256 × 256」. */
+const printerText = (fits: number[]) => fits.map(fmt).join(" × ")
+
+/**
+ * Whether every part fits a printer of `fits` ([width, depth] or [width, depth, height]), each measured as it
+ * prints: across the bed, the two axes square to `up` (in X, Y, Z order), turned 90° if that's what fits;
+ * its height along `up`. Only square to the bed's edges: lying diagonally can fit a little more, but that's
+ * not something to count on. Names the part that doesn't fit, else the largest one.
+ */
+function printerFit(fits: number[], up: string, targets: { name: string; body: Shape3D }[]): { pass: boolean; text: string } {
+  const [w, d, h] = fits
+  const k = "XYZ".indexOf(up[1])
+  const measured = targets.map((t) => {
+    const [lo, hi] = boundsOf(t.body)
+    const size = [0, 1, 2].map((i) => hi[i] - lo[i])
+    const [a, b] = size.filter((_, i) => i !== k)
+    const straight = a <= w + FIT_SLACK && b <= d + FIT_SLACK
+    const turned = !straight && b <= w + FIT_SLACK && a <= d + FIT_SLACK
+    const low = h === undefined || size[k] <= h + FIT_SLACK
+    return { name: t.name, a, b, height: size[k], ok: (straight || turned) && low, turned }
+  })
+  const bad = measured.find((m) => !m.ok)
+  const shown = bad ?? measured.reduce((big, m) => (m.a * m.b > big.a * big.b ? m : big))
+  const several = measured.length > 1
+  const who = !several ? "" : bad ? ta(`「${shown.name}」`, `“${shown.name}”: `) : ta(`最大的「${shown.name}」`, `the largest, “${shown.name}”: `)
+  const zh = `${who}占地 ${fmt(shown.a)} × ${fmt(shown.b)}，高 ${fmt(shown.height)}`
+  const en = `${who}${fmt(shown.a)} × ${fmt(shown.b)} across the bed, ${fmt(shown.height)} tall`
+  if (bad) return { pass: false, text: ta(`${zh}，放不进 ${printerText(fits)}`, `${en}: doesn't fit ${printerText(fits)}`) }
+  return { pass: true, text: ta(`${zh}${shown.turned ? "（转 90° 放得下）" : ""}`, `${en}${shown.turned ? " (fits turned 90°)" : ""}`) }
+}
+/** Over the printer's range by less than this still fits: the box comes from tolerances and the mesh. */
+const FIT_SLACK = 1e-3
 
 type FitCheck = Extract<Check, { kind: "clearance" | "interference" }>
 type Where = Extract<Check, { kind: "gap" }>["a"]
