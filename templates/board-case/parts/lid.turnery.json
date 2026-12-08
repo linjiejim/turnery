@@ -1,4 +1,8 @@
 {
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
   "uses": "../board-case.params.json",
   "params": {
     "gx": 32.5,
@@ -828,7 +832,11 @@
       "id": "bed",
       "said": "顶板贴平台，放得进 256 × 256 的打印平台",
       "kind": "bed",
-      "up": "-Z"
+      "up": "-Z",
+      "fits": [
+        256,
+        256
+      ]
     }
   ],
   "appearance": {

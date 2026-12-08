@@ -37,7 +37,7 @@ templates/knob/
 ## What the model must pass
 
 - Every feature has an id, a short name and a real design intent (why it is done this way, what follows when a parameter changes); parameters have short English names, each with a `paramNotes` line.
-- Every number that defines it is a check (`size` for the outer size, `thickness` for walls, `holes`…), plus the three printing checks: `overhang` (with the real print orientation), `min_wall` (0.8 for a 0.4 nozzle) and `bed` (256×256).
+- Every number that defines it is a check (`size` for the outer size, `thickness` for walls, `holes`…), plus the three printing checks: `overhang` (with the real print orientation), `min_wall` (0.8 for a 0.4 nozzle) and `bed` (the area on the bed; only with `fits: [256, 256, 256]` does it check that the part fits the printer, so a check that says it fits needs it).
 - It builds on the kernel with no failed step and passes every check: `app/src/tests/unit/templates.test.ts` checks this for each template. By hand: `desktop/bin/turnery check --no-app --part <file>`.
 
 ## The preview

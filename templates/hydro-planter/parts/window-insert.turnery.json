@@ -1,4 +1,8 @@
 {
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
   "uses": "../hydro-planter.params.json",
   "params": {
     "ins_fl": 3,
@@ -119,7 +123,11 @@
       "id": "bed",
       "said": "每个零件都放得进 256 × 256 的打印平台",
       "kind": "bed",
-      "up": "-Y"
+      "up": "-Y",
+      "fits": [
+        256,
+        256
+      ]
     }
   ],
   "appearance": {

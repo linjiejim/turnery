@@ -1,4 +1,8 @@
 {
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
   "uses": "../tide-window.params.json",
   "params": {
     "r_c": "groove_d/2+fit",
@@ -154,7 +158,11 @@
       "id": "bed",
       "said": "侧面平贴平台，放得进 256 × 256",
       "kind": "bed",
-      "up": "+X"
+      "up": "+X",
+      "fits": [
+        256,
+        256
+      ]
     }
   ],
   "appearance": {

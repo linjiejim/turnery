@@ -124,6 +124,17 @@ export const Check = z.discriminatedUnion("kind", [
     kind: z.literal("bed"),
     up: Dir.optional().describe(ta("打印时朝上的方向，缺省 +Z", "The direction that points up when printing; default +Z")),
     min: z.number().optional().describe(ta("贴在打印平台上的面积至少多少 mm²；不写就只报告", "Minimum area on the print bed, mm²; without it, only reported")),
+    fits: z
+      .array(z.number().positive())
+      .min(2)
+      .max(3)
+      .optional()
+      .describe(
+        ta(
+          "打印机的范围 [宽, 深] 或 [宽, 深, 高] mm，如 [256, 256, 256]：每个零件按打印朝向量，占地可转 90°",
+          "The printer's range, [width, depth] or [width, depth, height] in mm, e.g. [256, 256, 256]: each part as it prints, its footprint may turn 90°",
+        ),
+      ),
     part: PrintPart,
   }),
   // Assembly / multi-part seams: interference, zero-clearance fits and bottomed-out lips; locating features only when asked (`locate`).
