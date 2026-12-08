@@ -13,7 +13,7 @@
 - **文件头**：只用了第 1 版东西的文件不带头，任何版本都能打开。用了更新东西的文件，保存时在最上面写
 
   ```json
-  "turnery": { "format": 2, "app": "0.23.0" }
+  "turnery": { "format": 2, "app": "0.22.0" }
   ```
 
   `format` 是这个文件用到的最新版本号，`app` 是能读它的最早发布版本。
@@ -26,7 +26,7 @@
 
 ```ts
 export const SINCE: Record<string, { rev: number; app: string }> = {
-  "features[]<op=extrude>.taper": { rev: 2, app: "0.23.0" },
+  "checks[]<kind=bed>.fits": { rev: 2, app: "0.22.0" },
 }
 ```
 

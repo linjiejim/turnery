@@ -13,7 +13,7 @@ The code is in [`app/src/studio/format.ts`](../../app/src/studio/format.ts).
 - **The header**: a file that uses only version-1 things has none and opens in any version. A file that uses something newer is saved with this at the top:
 
   ```json
-  "turnery": { "format": 2, "app": "0.23.0" }
+  "turnery": { "format": 2, "app": "0.22.0" }
   ```
 
   `format` is the newest version the file uses, `app` the first release that reads it.
@@ -26,7 +26,7 @@ After a change to a feature's schema ([`features/<op>/meta.ts`](../../app/src/st
 
 ```ts
 export const SINCE: Record<string, { rev: number; app: string }> = {
-  "features[]<op=extrude>.taper": { rev: 2, app: "0.23.0" },
+  "checks[]<kind=bed>.fits": { rev: 2, app: "0.22.0" },
 }
 ```
 
