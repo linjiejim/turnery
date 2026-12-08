@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Link, useLocation, useNavigate } from "react-router"
 import { Hammer } from "lucide-react"
+import { MoreCourses } from "jim-learn/kit/shell"
 import { cn } from "@/lib/utils"
 import { Page, PageHeader, Section } from "@/components/ui/page"
 import { KIND_ICON, KIND_LABEL } from "@/components/learn/kinds"
@@ -13,7 +14,8 @@ import { t } from "@/lib/i18n"
 /**
  * The learning section's landing page: where to start (five lessons, or by background), and the
  * whole course at a glance: the main line's four stages and the two electives,
- * each with its chapters. The contents on the left hold the same, item by item.
+ * each with its chapters. The contents on the left hold the same, item by item. Last, the
+ * series' other courses.
  */
 export function LearnPage() {
   const progress = useProgress()
@@ -68,6 +70,9 @@ export function LearnPage() {
       {ELECTIVES.map((stage) => (
         <StageBlock key={stage.id} stage={stage} done={progress.done} />
       ))}
+
+      {/* The series' other courses, from jim-learn's registry: the same section their home pages end with. */}
+      <MoreCourses className="mt-14" />
     </Page>
   )
 }

@@ -39,6 +39,14 @@ With Claude Code or Codex connected, Turnery calls no model and needs no API key
 
 ![A lesson: the draft angle pushed too far, the extrude fails and says why](docs/media/course-lesson-en.png)
 
+## More courses
+
+Other interactive courses in the same series:
+
+- **[Ohmwork](https://ohmwork.linjiejim.com/en)** · Electronics: simulations and animations you can play with, from voltage and current to sensors, RF and PCBs.
+- **[Headroom](https://headroom.linjiejim.com)** · System design (Chinese for now): small models you can drag and tune, the numbers really computed, for queues, caches, retries, replication and sharding.
+- **Descent** · How AI works: from gradient descent to large models and agents. Train a small language model yourself, then take it apart. (In the works)
+
 ## Where it stands
 
 Moving fast. It handles parts and multi-part assemblies with shared parameters, standard fasteners, threads, STEP import, drawings, a timeline that replays the model, and one that puts an assembly together step by step. Not yet: Windows and Linux builds, a sketch constraint solver, motion in assemblies.
