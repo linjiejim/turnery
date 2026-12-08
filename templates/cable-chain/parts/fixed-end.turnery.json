@@ -1,0 +1,451 @@
+{
+  "uses": "../cable-chain.params.json",
+  "params": {
+    "g": "fit/2",
+    "rg": "rj+g",
+    "ru": "rg/cos(45-bend/2)"
+  },
+  "paramNotes": {
+    "g": "每边间隙（推导值）= fit/2，和链节一样",
+    "rg": "缺口半径（推导值）：第一节的圆头在里面转",
+    "ru": "缺口上方 45° 斜边碰到限位斜面的地方离孔心多远（推导值）"
+  },
+  "features": [
+    {
+      "id": "sk_wall_in",
+      "name": "内侧板轮廓",
+      "intent": "就是链节带孔那一头往后截出来的一段：原点是孔的轴线、侧板高度正中，侧板从这里往 −X 伸出 m；右头是留给第一节圆头的缺口，下面竖边是伸直时的限位台阶，上面斜边是弯到头的限位斜面，和链节一模一样",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "iw/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-m",
+              "-H/2"
+            ],
+            [
+              0,
+              "-H/2"
+            ],
+            [
+              0,
+              "-rg*sqrt(2)"
+            ],
+            [
+              "-rg/sqrt(2)",
+              "-rg/sqrt(2)"
+            ],
+            {
+              "to": [
+                "-rg/sqrt(2)",
+                "rg/sqrt(2)"
+              ],
+              "via": [
+                "-rg",
+                0
+              ]
+            },
+            [
+              "-ru*sin(bend/2)",
+              "ru*cos(bend/2)"
+            ],
+            [
+              "-H/2*tan(bend/2)",
+              "H/2"
+            ],
+            [
+              "-m",
+              "H/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wall_in",
+      "name": "内侧板",
+      "intent": "内层加上两层之间的间隙一起拉出 t + g：端座这头没有圆头，内层和中段轮廓一样，一次拉成",
+      "op": "extrude",
+      "sketch": "sk_wall_in",
+      "distance": "t+g",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_wall_out",
+      "name": "外侧板轮廓",
+      "intent": "外层带圆头，圆头上开孔接第一节的销轴；圆头下半改成 45° 斜边，站着打印不用支撑",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "iw/2+t+g"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-m",
+              "-H/2"
+            ],
+            [
+              0,
+              "-H/2"
+            ],
+            [
+              0,
+              "-rj*sqrt(2)"
+            ],
+            [
+              "rj/sqrt(2)",
+              "-rj/sqrt(2)"
+            ],
+            {
+              "to": [
+                "-rj*sin(bend/2)",
+                "rj*cos(bend/2)"
+              ],
+              "via": [
+                "rj",
+                0
+              ]
+            },
+            [
+              "-H/2*tan(bend/2)",
+              "H/2"
+            ],
+            [
+              "-m",
+              "H/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wall_out",
+      "name": "外侧板",
+      "intent": "厚 t，第一节内层圆头插在两块外侧板之间，两边各留 g",
+      "op": "extrude",
+      "sketch": "sk_wall_out",
+      "distance": "t",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_hole",
+      "name": "销孔轮廓",
+      "intent": "和链节上的孔一样：直径 d + fit，顶上 45° 尖顶，站着打印孔顶不塌",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "iw/2+t+g/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "0+(d+fit)/(2*sqrt(2))",
+              "(d+fit)/(2*sqrt(2))"
+            ],
+            [
+              "0",
+              "(d+fit)/sqrt(2)"
+            ],
+            [
+              "0-(d+fit)/(2*sqrt(2))",
+              "(d+fit)/(2*sqrt(2))"
+            ],
+            {
+              "to": [
+                "0+(d+fit)/(2*sqrt(2))",
+                "(d+fit)/(2*sqrt(2))"
+              ],
+              "via": [
+                "0",
+                "-(d+fit)/2"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hole",
+      "name": "销孔",
+      "intent": "穿透外侧板，第一节的销轴扣进来",
+      "op": "extrude",
+      "sketch": "sk_hole",
+      "distance": "t+g",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_base",
+      "name": "底板轮廓",
+      "intent": "+Y 半边的底板：从孔下面一直伸到侧板尾端再往外 fl，伸出来的那段就是拧螺钉的法兰；宽到侧板外面，和链节一样宽",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "-H/2"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "m+fl",
+          "h": "iw/2+2*t+g",
+          "center": [
+            "-(m+fl)/2",
+            "(iw/2+2*t+g)/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "name": "底板",
+      "intent": "厚 bf，把两块侧板连成一个 U 形座，顶上敞开，扣第一节时侧板好往外让；底面和链节底面平齐，拖链下面一段平躺在机架上",
+      "op": "extrude",
+      "sketch": "sk_base",
+      "distance": "bf"
+    },
+    {
+      "id": "sk_screw",
+      "name": "螺钉孔位置",
+      "intent": "法兰正中、离中线 ss/2",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "-H/2"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "sd",
+          "center": [
+            "-m-fl/2",
+            "ss/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "screw",
+      "name": "螺钉孔",
+      "intent": "竖直的通孔，螺钉从上往下拧进机架；孔在侧板外面，螺丝刀从上面直接够得着",
+      "op": "extrude",
+      "sketch": "sk_screw",
+      "distance": "bf",
+      "mode": "cut"
+    },
+    {
+      "id": "mirror",
+      "name": "镜像到另一侧",
+      "intent": "以 XZ 面把半边整个镜像到 −Y，两边侧板和两颗螺钉孔对称",
+      "op": "mirror",
+      "plane": "XZ"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "固定端座 29 × 23.4 × 21.5",
+      "kind": "size",
+      "expect": [
+        29,
+        23.4,
+        21.5
+      ]
+    },
+    {
+      "id": "axis",
+      "said": "销孔和链节一样高：轴线离底面 10.75",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "(d+fit)/2",
+          "near": [
+            0,
+            "iw/2+t+g+1",
+            0
+          ]
+        }
+      },
+      "expect": 10.75
+    },
+    {
+      "id": "hole_d",
+      "said": "销孔 4.4（两侧同轴）",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "(d+fit)/2"
+      },
+      "count": 1,
+      "d": 4.4
+    },
+    {
+      "id": "inner_w",
+      "said": "内腔宽 15，和链节一样",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "iw/2"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "-iw/2"
+          }
+        }
+      },
+      "expect": 15
+    },
+    {
+      "id": "wall_out",
+      "said": "外侧板厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Y",
+        "at": {
+          "axis": "Y",
+          "value": "iw/2+t+g"
+        },
+        "near": [
+          2,
+          "iw/2+t+g",
+          0
+        ]
+      },
+      "expect": 2
+    },
+    {
+      "id": "base",
+      "said": "底板厚 3",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z",
+        "at": {
+          "axis": "Z",
+          "value": "-H/2+bf"
+        },
+        "near": [
+          "-m-fl/2",
+          0,
+          "-H/2+bf"
+        ]
+      },
+      "expect": 3
+    },
+    {
+      "id": "screws",
+      "said": "两个 M3 螺钉通孔 3.4",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "sd/2"
+      },
+      "count": 2,
+      "d": 3.4
+    },
+    {
+      "id": "screw_span",
+      "said": "两颗螺钉相距 12",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "sd/2",
+          "near": [
+            "-m-fl/2",
+            "ss/2",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "sd/2",
+          "near": [
+            "-m-fl/2",
+            "-ss/2",
+            0
+          ]
+        }
+      },
+      "expect": 12
+    },
+    {
+      "id": "screw_at",
+      "said": "螺钉孔离侧板尾端 6，在法兰正中",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "-m"
+          },
+          "near": [
+            "-m",
+            "iw/2+t",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "sd/2",
+          "near": [
+            "-m-fl/2",
+            "ss/2",
+            0
+          ]
+        }
+      },
+      "expect": 6
+    },
+    {
+      "id": "overhang",
+      "said": "站着打印（底板贴平台），不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底板贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#565b63",
+    "finish": "matte"
+  }
+}

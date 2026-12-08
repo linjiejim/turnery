@@ -1,0 +1,421 @@
+{
+  "uses": "cryptex.params.json",
+  "params": {
+    "pull": 0,
+    "spin": 0
+  },
+  "paramNotes": {
+    "pull": "内芯往外抽了多少：0 是插到底。密码对时（spin 为 0）一路抽到 60 以上，凸齿都从缺口里穿过去，「凸齿在环…的环形槽里」四项核对一直是绿的，只有「插到底」和外形两项变红",
+    "spin": "四个环一起从密码位置再转几格（一格 36°）：缺口离开通槽，「缺口比凸齿宽」那项对不上了，但环照样转得动，凸齿四周仍有间隙；这时再把 pull 改成 2，凸齿顶到槽顶，「凸齿在环…的环形槽里」四项核对也变红：内芯抽不出来"
+  },
+  "features": [
+    {
+      "id": "shell",
+      "name": "外壳",
+      "intent": "外壳是装配的基准：端盖底面中心在原点，通槽朝 -Y",
+      "op": "component",
+      "file": "parts/shell.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "ring4",
+      "name": "密码环 4",
+      "intent": "第一个套上去，落在端盖上；密码数字和缺口都朝 -Y，压在通槽上",
+      "op": "component",
+      "file": "parts/ring4.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "spin*36"
+        }
+      ],
+      "at": [
+        0,
+        0,
+        "hf+0*T"
+      ]
+    },
+    {
+      "id": "ring3",
+      "name": "密码环 3",
+      "intent": "叠在环 4 上，密码数字朝 -Y",
+      "op": "component",
+      "file": "parts/ring3.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "spin*36"
+        }
+      ],
+      "at": [
+        0,
+        0,
+        "hf+1*T"
+      ]
+    },
+    {
+      "id": "ring2",
+      "name": "密码环 2",
+      "intent": "叠在环 3 上，密码数字朝 -Y",
+      "op": "component",
+      "file": "parts/ring2.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "spin*36"
+        }
+      ],
+      "at": [
+        0,
+        0,
+        "hf+2*T"
+      ]
+    },
+    {
+      "id": "ring1",
+      "name": "密码环 1",
+      "intent": "叠在环 2 上，密码数字朝 -Y；上面和挡圈之间留 ga",
+      "op": "component",
+      "file": "parts/ring1.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "spin*36"
+        }
+      ],
+      "at": [
+        0,
+        0,
+        "hf+3*T"
+      ]
+    },
+    {
+      "id": "collar",
+      "name": "前挡圈",
+      "intent": "压在外壳前端的台阶肩上，定位平面让它只能这样装：出口和刻线对准通槽，挡住四个环不滑出来。它也是防撬的关键：挡圈一拔掉，四个环会挂在凸齿上跟着内芯一起滑出来，所以要压紧，想彻底锁死就点一滴胶",
+      "op": "component",
+      "file": "parts/collar.turnery.json",
+      "at": [
+        0,
+        0,
+        "Ls-Hc"
+      ]
+    },
+    {
+      "id": "core",
+      "name": "内芯",
+      "intent": "插到底：拉手盖压住挡圈，四个凸齿各在一个环形槽的正中；pull 把它往外抽",
+      "op": "component",
+      "file": "parts/core.turnery.json",
+      "at": [
+        0,
+        0,
+        "tf+gb+pull"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "合上：⌀40 × 66.3",
+      "kind": "size",
+      "expect": [
+        40,
+        40,
+        66.3
+      ]
+    },
+    {
+      "id": "tooth1",
+      "said": "凸齿在环 1 的环形槽里，四周离环至少 0.4",
+      "kind": "gap",
+      "a": {
+        "part": "内芯"
+      },
+      "b": {
+        "part": "密码环 1"
+      },
+      "min": 0.4
+    },
+    {
+      "id": "tooth2",
+      "said": "凸齿在环 2 的环形槽里，四周离环至少 0.4",
+      "kind": "gap",
+      "a": {
+        "part": "内芯"
+      },
+      "b": {
+        "part": "密码环 2"
+      },
+      "min": 0.4
+    },
+    {
+      "id": "tooth3",
+      "said": "凸齿在环 3 的环形槽里，四周离环至少 0.4",
+      "kind": "gap",
+      "a": {
+        "part": "内芯"
+      },
+      "b": {
+        "part": "密码环 3"
+      },
+      "min": 0.4
+    },
+    {
+      "id": "tooth4",
+      "said": "凸齿在环 4 的环形槽里，四周离环至少 0.4",
+      "kind": "gap",
+      "a": {
+        "part": "内芯"
+      },
+      "b": {
+        "part": "密码环 4"
+      },
+      "min": 0.4
+    },
+    {
+      "id": "gate",
+      "said": "缺口比凸齿宽：每边宽 0.6",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "core",
+          "normal": "+X",
+          "near": [
+            "wt/2",
+            -14,
+            "hf+3*T+zg+cg+pull+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "ring1",
+          "normal": "-X",
+          "near": [
+            "wg/2",
+            -14.5,
+            "hf+3*T+T/2"
+          ]
+        }
+      },
+      "expect": 0.6
+    },
+    {
+      "id": "slot",
+      "said": "凸齿在通槽里每边留 0.25",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "core",
+          "normal": "+X",
+          "near": [
+            "wt/2",
+            -11.5,
+            "hf+3*T+zg+cg+pull+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "shell",
+          "normal": "-X",
+          "near": [
+            "ws/2",
+            -11.5,
+            "hf+3*T+T/2"
+          ]
+        }
+      },
+      "expect": 0.25
+    },
+    {
+      "id": "bore",
+      "said": "内芯在外壳内孔里每边留 0.25",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "core",
+          "kind": "cylinder",
+          "radius": "Dc/2"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "shell",
+          "kind": "cylinder",
+          "radius": "Di/2"
+        }
+      },
+      "min": 0.2
+    },
+    {
+      "id": "play1",
+      "said": "环 1 套在外壳上，每边留 0.3 转动间隙",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "ring1",
+          "kind": "cylinder",
+          "radius": "db/2",
+          "near": [
+            0,
+            "db/2",
+            "hf+3*T+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "shell",
+          "kind": "cylinder",
+          "radius": "Ds/2"
+        }
+      },
+      "min": 0.25
+    },
+    {
+      "id": "play2",
+      "said": "环 2 套在外壳上，每边留 0.3 转动间隙",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "ring2",
+          "kind": "cylinder",
+          "radius": "db/2",
+          "near": [
+            0,
+            "db/2",
+            "hf+2*T+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "shell",
+          "kind": "cylinder",
+          "radius": "Ds/2"
+        }
+      },
+      "min": 0.25
+    },
+    {
+      "id": "play3",
+      "said": "环 3 套在外壳上，每边留 0.3 转动间隙",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "ring3",
+          "kind": "cylinder",
+          "radius": "db/2",
+          "near": [
+            0,
+            "db/2",
+            "hf+1*T+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "shell",
+          "kind": "cylinder",
+          "radius": "Ds/2"
+        }
+      },
+      "min": 0.25
+    },
+    {
+      "id": "play4",
+      "said": "环 4 套在外壳上，每边留 0.3 转动间隙",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "ring4",
+          "kind": "cylinder",
+          "radius": "db/2",
+          "near": [
+            0,
+            "db/2",
+            "hf+0*T+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "shell",
+          "kind": "cylinder",
+          "radius": "Ds/2"
+        }
+      },
+      "min": 0.25
+    },
+    {
+      "id": "seat",
+      "said": "环 4 落在端盖上",
+      "kind": "gap",
+      "a": {
+        "part": "密码环 4"
+      },
+      "b": {
+        "part": "外壳"
+      },
+      "max": 0
+    },
+    {
+      "id": "axial",
+      "said": "环 1 和挡圈之间留 0.3，四个环转得动",
+      "kind": "gap",
+      "a": {
+        "part": "密码环 1"
+      },
+      "b": {
+        "part": "前挡圈"
+      },
+      "min": 0.25
+    },
+    {
+      "id": "collar",
+      "said": "前挡圈压配在外壳前端，贴住台阶",
+      "kind": "gap",
+      "a": {
+        "part": "前挡圈"
+      },
+      "b": {
+        "part": "外壳"
+      },
+      "max": 0
+    },
+    {
+      "id": "home",
+      "said": "内芯插到底，拉手盖压住挡圈",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "core",
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "Ls+pull"
+          },
+          "near": [
+            0,
+            "-(dr/2-2)",
+            "Ls+pull"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "collar",
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "max": 0
+    }
+  ]
+}

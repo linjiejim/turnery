@@ -1,0 +1,674 @@
+{
+  "uses": "../cryptex.params.json",
+  "params": {
+    "c": "c3"
+  },
+  "paramNotes": {
+    "c": "这个环的密码数字（推导值）：取共享参数 c3"
+  },
+  "features": [
+    {
+      "id": "sk_ring",
+      "name": "环轮廓",
+      "intent": "十棱柱，一个面刻一个数字；转 18° 让一个面正对 -Y，那是读数的面。内孔比外壳大 2 × play，套上去转得动",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polygon",
+          "sides": 10,
+          "d": "dr",
+          "rotate": 18
+        },
+        {
+          "type": "circle",
+          "d": "db",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "ring",
+      "name": "环体",
+      "intent": "拉出 T 厚：平放打印，底面贴平台；后面的环形槽和缺口都按这个朝向做成不用支撑的形状",
+      "op": "extrude",
+      "sketch": "sk_ring",
+      "distance": "T"
+    },
+    {
+      "id": "ch_ring",
+      "name": "边缘倒角",
+      "intent": "上下两圈外缘和内孔口都倒 cr：底边抵消象脚，相邻两个环之间成一道 V 形线；内孔口倒角让环好套上外壳",
+      "op": "chamfer",
+      "edges": {
+        "not": {
+          "parallel": "Z"
+        },
+        "expect": 22
+      },
+      "d": "cr"
+    },
+    {
+      "id": "sk_groove",
+      "name": "环形槽截面",
+      "intent": "槽底平、外壁竖直、槽顶 45° 往里收：平放打印时槽顶这个朝下的面是 45°，不用支撑；凸齿顶也是 45°，和槽顶平行，四周隔 cg",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "db/2-1",
+              "zg"
+            ],
+            [
+              "dg/2",
+              "zg"
+            ],
+            [
+              "dg/2",
+              "zg+hw"
+            ],
+            [
+              "db/2-1",
+              "zg+hw+dg/2-db/2+1"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "groove",
+      "name": "环形槽",
+      "intent": "绕轴转一圈切出来：环怎么转，凸齿都在槽里跟着走，内芯被挡住抽不出来",
+      "op": "revolve",
+      "sketch": "sk_groove",
+      "axis": "Z",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_gate",
+      "name": "缺口轮廓",
+      "intent": "-Y 方向一个宽 wg 的方口，从内孔开到环形槽外壁那么深，正对密码数字",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "wg",
+          "h": "dg/2-db/2+1",
+          "center": [
+            0,
+            "-(dg/2+db/2-1)/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "name": "缺口",
+      "intent": "沿轴向切穿整个环：只有密码数字转到刻线下，缺口才对上通槽，凸齿才能顺着它退出去；竖直的壁，打印不用支撑",
+      "op": "extrude",
+      "sketch": "sk_gate",
+      "mode": "cut",
+      "through": true
+    },
+    {
+      "id": "sk_d0",
+      "name": "数字 0 轮廓",
+      "intent": "画在自己那个面的正中，字头朝上：面的位置是从 -Y 面（数字 c，在缺口正上方）往右数「这个数字 − c」格，所以改 c 时十个数字一起挪位",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "kind": "plane",
+          "near": [
+            "dr/2*cos(18)*cos(-90+(0-c)*36)",
+            "dr/2*cos(18)*sin(-90+(0-c)*36)",
+            "T/2"
+          ]
+        }
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "0",
+          "size": "fs",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d0",
+      "name": "数字 0",
+      "intent": "往面里刻 ed 深：凹刻的笔画不受最小壁厚限制，字号可以小于凸字；平放打印时笔画上沿只悬空 ed，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_d0",
+      "distance": "ed",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_d1",
+      "name": "数字 1 轮廓",
+      "intent": "画在自己那个面的正中，字头朝上：面的位置是从 -Y 面（数字 c，在缺口正上方）往右数「这个数字 − c」格，所以改 c 时十个数字一起挪位",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "kind": "plane",
+          "near": [
+            "dr/2*cos(18)*cos(-90+(1-c)*36)",
+            "dr/2*cos(18)*sin(-90+(1-c)*36)",
+            "T/2"
+          ]
+        }
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "1",
+          "size": "fs",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d1",
+      "name": "数字 1",
+      "intent": "往面里刻 ed 深：凹刻的笔画不受最小壁厚限制，字号可以小于凸字；平放打印时笔画上沿只悬空 ed，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_d1",
+      "distance": "ed",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_d2",
+      "name": "数字 2 轮廓",
+      "intent": "画在自己那个面的正中，字头朝上：面的位置是从 -Y 面（数字 c，在缺口正上方）往右数「这个数字 − c」格，所以改 c 时十个数字一起挪位",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "kind": "plane",
+          "near": [
+            "dr/2*cos(18)*cos(-90+(2-c)*36)",
+            "dr/2*cos(18)*sin(-90+(2-c)*36)",
+            "T/2"
+          ]
+        }
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "2",
+          "size": "fs",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "name": "数字 2",
+      "intent": "往面里刻 ed 深：凹刻的笔画不受最小壁厚限制，字号可以小于凸字；平放打印时笔画上沿只悬空 ed，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_d2",
+      "distance": "ed",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_d3",
+      "name": "数字 3 轮廓",
+      "intent": "画在自己那个面的正中，字头朝上：面的位置是从 -Y 面（数字 c，在缺口正上方）往右数「这个数字 − c」格，所以改 c 时十个数字一起挪位",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "kind": "plane",
+          "near": [
+            "dr/2*cos(18)*cos(-90+(3-c)*36)",
+            "dr/2*cos(18)*sin(-90+(3-c)*36)",
+            "T/2"
+          ]
+        }
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "3",
+          "size": "fs",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d3",
+      "name": "数字 3",
+      "intent": "往面里刻 ed 深：凹刻的笔画不受最小壁厚限制，字号可以小于凸字；平放打印时笔画上沿只悬空 ed，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_d3",
+      "distance": "ed",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_d4",
+      "name": "数字 4 轮廓",
+      "intent": "画在自己那个面的正中，字头朝上：面的位置是从 -Y 面（数字 c，在缺口正上方）往右数「这个数字 − c」格，所以改 c 时十个数字一起挪位",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "kind": "plane",
+          "near": [
+            "dr/2*cos(18)*cos(-90+(4-c)*36)",
+            "dr/2*cos(18)*sin(-90+(4-c)*36)",
+            "T/2"
+          ]
+        }
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "4",
+          "size": "fs",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d4",
+      "name": "数字 4",
+      "intent": "往面里刻 ed 深：凹刻的笔画不受最小壁厚限制，字号可以小于凸字；平放打印时笔画上沿只悬空 ed，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_d4",
+      "distance": "ed",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_d5",
+      "name": "数字 5 轮廓",
+      "intent": "画在自己那个面的正中，字头朝上：面的位置是从 -Y 面（数字 c，在缺口正上方）往右数「这个数字 − c」格，所以改 c 时十个数字一起挪位",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "kind": "plane",
+          "near": [
+            "dr/2*cos(18)*cos(-90+(5-c)*36)",
+            "dr/2*cos(18)*sin(-90+(5-c)*36)",
+            "T/2"
+          ]
+        }
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "5",
+          "size": "fs",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d5",
+      "name": "数字 5",
+      "intent": "往面里刻 ed 深：凹刻的笔画不受最小壁厚限制，字号可以小于凸字；平放打印时笔画上沿只悬空 ed，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_d5",
+      "distance": "ed",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_d6",
+      "name": "数字 6 轮廓",
+      "intent": "画在自己那个面的正中，字头朝上：面的位置是从 -Y 面（数字 c，在缺口正上方）往右数「这个数字 − c」格，所以改 c 时十个数字一起挪位",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "kind": "plane",
+          "near": [
+            "dr/2*cos(18)*cos(-90+(6-c)*36)",
+            "dr/2*cos(18)*sin(-90+(6-c)*36)",
+            "T/2"
+          ]
+        }
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "6",
+          "size": "fs",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d6",
+      "name": "数字 6",
+      "intent": "往面里刻 ed 深：凹刻的笔画不受最小壁厚限制，字号可以小于凸字；平放打印时笔画上沿只悬空 ed，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_d6",
+      "distance": "ed",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_d7",
+      "name": "数字 7 轮廓",
+      "intent": "画在自己那个面的正中，字头朝上：面的位置是从 -Y 面（数字 c，在缺口正上方）往右数「这个数字 − c」格，所以改 c 时十个数字一起挪位",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "kind": "plane",
+          "near": [
+            "dr/2*cos(18)*cos(-90+(7-c)*36)",
+            "dr/2*cos(18)*sin(-90+(7-c)*36)",
+            "T/2"
+          ]
+        }
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "7",
+          "size": "fs",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d7",
+      "name": "数字 7",
+      "intent": "往面里刻 ed 深：凹刻的笔画不受最小壁厚限制，字号可以小于凸字；平放打印时笔画上沿只悬空 ed，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_d7",
+      "distance": "ed",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_d8",
+      "name": "数字 8 轮廓",
+      "intent": "画在自己那个面的正中，字头朝上：面的位置是从 -Y 面（数字 c，在缺口正上方）往右数「这个数字 − c」格，所以改 c 时十个数字一起挪位",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "kind": "plane",
+          "near": [
+            "dr/2*cos(18)*cos(-90+(8-c)*36)",
+            "dr/2*cos(18)*sin(-90+(8-c)*36)",
+            "T/2"
+          ]
+        }
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "8",
+          "size": "fs",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d8",
+      "name": "数字 8",
+      "intent": "往面里刻 ed 深：凹刻的笔画不受最小壁厚限制，字号可以小于凸字；平放打印时笔画上沿只悬空 ed，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_d8",
+      "distance": "ed",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_d9",
+      "name": "数字 9 轮廓",
+      "intent": "画在自己那个面的正中，字头朝上：面的位置是从 -Y 面（数字 c，在缺口正上方）往右数「这个数字 − c」格，所以改 c 时十个数字一起挪位",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "face": {
+          "kind": "plane",
+          "near": [
+            "dr/2*cos(18)*cos(-90+(9-c)*36)",
+            "dr/2*cos(18)*sin(-90+(9-c)*36)",
+            "T/2"
+          ]
+        }
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "9",
+          "size": "fs",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d9",
+      "name": "数字 9",
+      "intent": "往面里刻 ed 深：凹刻的笔画不受最小壁厚限制，字号可以小于凸字；平放打印时笔画上沿只悬空 ed，不用支撑",
+      "op": "extrude",
+      "sketch": "sk_d9",
+      "distance": "ed",
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "密码环角到角 ⌀40、对边 38.04、厚 12",
+      "kind": "size",
+      "expect": [
+        40,
+        38.04,
+        12
+      ]
+    },
+    {
+      "id": "bore",
+      "said": "内孔 ⌀27.1：套在 ⌀26.5 的外壳上，每边留 0.3 转动间隙",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "db/2",
+        "near": [
+          0,
+          "db/2",
+          1
+        ]
+      },
+      "count": 1,
+      "d": 27.1
+    },
+    {
+      "id": "groove",
+      "said": "环形槽 ⌀31.1：凸齿尖在 ⌀30.1 上，每边留 0.5",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "dg/2"
+      },
+      "count": 1,
+      "d": 31.1
+    },
+    {
+      "id": "groove_floor",
+      "said": "槽底离环底面 3.5，槽在环厚的正中间",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "zg"
+          }
+        }
+      },
+      "expect": 3.5
+    },
+    {
+      "id": "groove_wall",
+      "said": "槽外壁竖直段高 3，往上是 45° 槽顶",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "zg"
+          }
+        }
+      },
+      "b": {
+        "edge": {
+          "kind": "circle",
+          "at": {
+            "axis": "Z",
+            "value": "zg+hw"
+          },
+          "radius": "dg/2"
+        }
+      },
+      "expect": 3
+    },
+    {
+      "id": "gate",
+      "said": "缺口宽 4.2：比 3 宽的凸齿每边宽 0.6",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "gate",
+          "normal": "+X"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "gate",
+          "normal": "-X"
+        }
+      },
+      "expect": 4.2
+    },
+    {
+      "id": "gate_depth",
+      "said": "缺口开到离轴线 15.55，和环形槽一样深",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "gate",
+          "normal": "+Y"
+        }
+      },
+      "axis": "Y",
+      "expect": -15.55
+    },
+    {
+      "id": "digits",
+      "said": "数字刻深 0.6",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Y",
+          "extreme": "-Y",
+          "near": [
+            -5,
+            "-dr/2*cos(18)",
+            1.5
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "-(dr/2*cos(18)-ed)"
+          },
+          "near": [
+            0.37,
+            "-(dr/2*cos(18)-ed)",
+            5.3
+          ]
+        }
+      },
+      "expect": 0.6
+    },
+    {
+      "id": "overhang",
+      "said": "平放打印不加支撑：槽顶是 45° 斜面；数字刻在侧面，笔画上沿只悬出 0.6，十个数字合计约 48 mm²，打印机直接打得出来",
+      "kind": "overhang",
+      "up": "+Z",
+      "area": 60
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底面贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#b08d57",
+    "finish": "matte"
+  }
+}

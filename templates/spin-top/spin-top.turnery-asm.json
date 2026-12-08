@@ -1,0 +1,212 @@
+{
+  "uses": "spin-top.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "body",
+      "name": "陀螺体",
+      "intent": "零件文件是打印姿态（尖朝上）；这里绕 X 翻 180° 成使用姿态，再抬高 H，尖正好落在 z=0 的桌面上",
+      "op": "component",
+      "file": "parts/body.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "at": [
+        0,
+        0,
+        "H"
+      ]
+    },
+    {
+      "id": "stem",
+      "name": "捻杆",
+      "intent": "同样翻 180°：小帽朝上，锥销朝下插进陀螺体顶面的锥孔；零件原点是帽顶，放在顶面以上 stem_h，锥面正好贴满",
+      "op": "component",
+      "file": "parts/stem.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "at": [
+        0,
+        0,
+        "H+stem_h"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "装好 ⌀64 × 48",
+      "kind": "size",
+      "expect": [
+        64,
+        64,
+        48
+      ]
+    },
+    {
+      "id": "table",
+      "said": "尖朝下摆正：陀螺体高 18，顶面在 z=18，尖正好落在桌面 z=0",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "body",
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "expect": [
+        0,
+        0,
+        18
+      ]
+    },
+    {
+      "id": "tilt",
+      "said": "外圈底离桌面 7：倾斜 12° 以内外圈擦不到桌面",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "body",
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "axis": "Z",
+      "expect": 7
+    },
+    {
+      "id": "seat",
+      "said": "锥销压到底：销的下端贴住锥孔",
+      "kind": "gap",
+      "a": {
+        "edge": {
+          "of": "stem",
+          "kind": "circle",
+          "at": {
+            "axis": "Z",
+            "value": "H-pin_l"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "of": "body",
+          "kind": "cone",
+          "near": [
+            0,
+            0,
+            "H-pin_l/2"
+          ]
+        }
+      },
+      "max": 0
+    },
+    {
+      "id": "mouth",
+      "said": "锥孔口贴住锥销：两头都贴，3° 锥面整段贴合",
+      "kind": "gap",
+      "a": {
+        "edge": {
+          "of": "body",
+          "kind": "circle",
+          "at": {
+            "axis": "Z",
+            "value": "H-0.5"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "of": "stem",
+          "kind": "cone",
+          "near": [
+            0,
+            0,
+            "H-pin_l/2"
+          ]
+        }
+      },
+      "max": 0
+    },
+    {
+      "id": "pin",
+      "said": "锥销插进陀螺体 8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "body",
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "b": {
+        "edge": {
+          "of": "stem",
+          "kind": "circle",
+          "at": {
+            "axis": "Z",
+            "value": "H-pin_l"
+          }
+        }
+      },
+      "expect": 8
+    },
+    {
+      "id": "spare",
+      "said": "销下面还空 2 mm：孔打大了销能再往里坐",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "stem",
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "body",
+          "kind": "cone",
+          "near": [
+            0,
+            0,
+            "H-pin_l-2.5"
+          ]
+        }
+      },
+      "min": 2
+    },
+    {
+      "id": "stem_h",
+      "said": "捻杆露出顶面 30",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "stem",
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "body",
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "expect": 30
+    },
+    {
+      "id": "clash",
+      "said": "捻杆和陀螺体互不吃进去",
+      "kind": "interference",
+      "ref": "捻杆"
+    }
+  ]
+}

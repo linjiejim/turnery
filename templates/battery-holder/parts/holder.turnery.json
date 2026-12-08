@@ -1,0 +1,550 @@
+{
+  "uses": "../battery-holder.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "sk_core",
+      "name": "孔区轮廓",
+      "intent": "孔区是 cols × rows 个 p 见方的格子，孔在格子正中，格子边上各留半个 web；先只做这一块，外壁等孔和指槽切完再围上来",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "cols*p",
+          "h": "rows*p"
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "name": "孔区",
+      "intent": "拉到 H = 底厚 + 孔深；改电池长度或孔深比例，高度跟着变",
+      "op": "extrude",
+      "sketch": "sk_core",
+      "distance": "H"
+    },
+    {
+      "id": "hole",
+      "name": "电池孔",
+      "intent": "第一个孔在左前角那一格的正中，孔径 = 电池直径 + 两边各 gap，从顶面往下 depth 深，底下留 base 厚的平底，不打通：放在桌上电池掉不下去，也不漏灰。孔口带 90° 沉头，就是一圈 45° 的导入角，电池歪着也能滑进去；导入角朝上，正着打不用支撑",
+      "op": "hole",
+      "on": {
+        "plane": "XY",
+        "offset": "H"
+      },
+      "at": [
+        [
+          "-(cols-1)*p/2",
+          "-(rows-1)*p/2"
+        ]
+      ],
+      "d": "hd",
+      "depth": "depth",
+      "csink": {
+        "d": "hd+2*lead",
+        "angle": 90
+      }
+    },
+    {
+      "id": "holes",
+      "name": "孔阵",
+      "intent": "沿 +X 复制 cols + 1 个、沿 +Y 复制 rows + 1 个，间距 p：阵列至少要 2 个，多出来的最后一列、最后一排落在孔区外的空处，什么也不切，所以只要 1 排或 1 列也能做；外壁是后加的，不会被它们切到",
+      "op": "linear_pattern",
+      "features": [
+        "hole"
+      ],
+      "dir": "+X",
+      "count": "cols+1",
+      "spacing": "p",
+      "dir2": "+Y",
+      "count2": "rows+1",
+      "spacing2": "p"
+    },
+    {
+      "id": "sk_groove",
+      "name": "指槽截面",
+      "intent": "画在右视基准面上的 90° V 形，尖朝下、深 gd，尖落在孔区前边那条线上；上面多画 1 mm 伸出顶面，切完不留薄皮",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-rows*p/2-gd-1",
+              "H+1"
+            ],
+            [
+              "-rows*p/2",
+              "H-gd"
+            ],
+            [
+              "-rows*p/2+gd+1",
+              "H+1"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "groove",
+      "name": "指槽",
+      "intent": "沿 X 两边对称切，比孔区宽 2 mm，两端切到孔区外的空处，外壁后加时补上。槽把两排之间的隔墙压低 gd，电池前后两侧多露出一截，指尖从四个孔之间的空当伸下去就捏得住；槽壁 45° 朝上，正着打不用支撑",
+      "op": "extrude",
+      "sketch": "sk_groove",
+      "distance": "cols*p+2",
+      "mode": "cut",
+      "direction": "both"
+    },
+    {
+      "id": "grooves",
+      "name": "排间指槽",
+      "intent": "沿 +Y 每隔 p 一道，共 rows + 1 道：每两排之间一道，最前、最后两道贴着外壁只剩半个 V，所以 1 排时也有 2 道；改排数、换电池，槽跟着孔距走。没做成前低后高的阶梯：阵列只能沿坐标轴平移，每排高度不同的台阶跟不上排数",
+      "op": "linear_pattern",
+      "features": [
+        "groove"
+      ],
+      "dir": "+Y",
+      "count": "rows+1",
+      "spacing": "p"
+    },
+    {
+      "id": "sk_wall",
+      "name": "外壁轮廓",
+      "intent": "外形 W × D 的圆角方块，四角竖直圆角 R，中间挖掉孔区：最外一圈孔的孔边到外表面正好 wall",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "W",
+          "h": "D",
+          "r": "R"
+        },
+        {
+          "type": "rect",
+          "w": "cols*p",
+          "h": "rows*p",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "wall",
+      "name": "外壁",
+      "intent": "围上外壁，和孔区一样高、底面平齐，连成一个零件；顺手补上指槽在左右两端切出的口子，前后两道半槽贴着它成了一边竖直的沟，外沿还是完整的",
+      "op": "extrude",
+      "sketch": "sk_wall",
+      "distance": "H"
+    },
+    {
+      "id": "sk_label",
+      "name": "标签凹位截面",
+      "intent": "正面中间一条贴标签或写型号的浅凹，截面画在右视基准面上：深 lt，在正面上高 lh，往外多画 1 mm 切干净；顶上那面和水平成 50°，不是水平的天花板，正着打不悬空",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-D/2-1",
+              "H/2-lh/2"
+            ],
+            [
+              "-D/2+lt",
+              "H/2-lh/2"
+            ],
+            [
+              "-D/2+lt",
+              "H/2+lh/2-lt*tan(50)"
+            ],
+            [
+              "-D/2-1",
+              "H/2+lh/2+tan(50)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "label",
+      "name": "标签凹位",
+      "intent": "沿 X 两边对称切 lw 宽，居中在正面半高处；外形太窄（只有 1、2 列）时宽度自动缩到 W − 2R − 4，不切到圆角",
+      "op": "extrude",
+      "sketch": "sk_label",
+      "distance": "min(lw,W-2*R-4)",
+      "mode": "cut",
+      "direction": "both"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "4 排 × 5 列放 AA：外形 92.5 × 74.7 × 27.25，放得进 256 × 256 的打印床",
+      "kind": "size",
+      "expect": [
+        92.5,
+        74.7,
+        27.25
+      ]
+    },
+    {
+      "id": "holes",
+      "said": "20 个孔，孔径 15.3：AA 直径 14.5 加两边各 0.4 间隙",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "hd/2"
+      },
+      "count": 20,
+      "d": 15.3
+    },
+    {
+      "id": "pitch_x",
+      "said": "左右孔距 17.8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "near": [
+            "-(cols-1)*p/2",
+            "-(rows-1)*p/2",
+            "base+depth/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "near": [
+            "-(cols-1)*p/2+p",
+            "-(rows-1)*p/2",
+            "base+depth/2"
+          ]
+        }
+      },
+      "expect": 17.8
+    },
+    {
+      "id": "pitch_y",
+      "said": "前后孔距 17.8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "near": [
+            "-(cols-1)*p/2",
+            "-(rows-1)*p/2",
+            "base+depth/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "near": [
+            "-(cols-1)*p/2",
+            "-(rows-1)*p/2+p",
+            "base+depth/2"
+          ]
+        }
+      },
+      "expect": 17.8
+    },
+    {
+      "id": "web",
+      "said": "孔间壁厚 2.5",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "near": [
+            "-(cols-1)*p/2",
+            "-(rows-1)*p/2",
+            "base+depth/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "near": [
+            "-(cols-1)*p/2+p",
+            "-(rows-1)*p/2",
+            "base+depth/2"
+          ]
+        }
+      },
+      "min": 2.5,
+      "max": 2.5
+    },
+    {
+      "id": "wall",
+      "said": "外壁厚 3：孔边到外表面",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "extreme": "-X"
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "near": [
+            "-(cols-1)*p/2",
+            "-(rows-1)*p/2",
+            "base+depth/2"
+          ]
+        }
+      },
+      "min": 3,
+      "max": 3
+    },
+    {
+      "id": "base",
+      "said": "底厚 2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "-(cols-1)*p/2",
+            "-(rows-1)*p/2",
+            "base"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "expect": 2
+    },
+    {
+      "id": "depth",
+      "said": "孔深 25.25，约为电池长的一半",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "-(cols-1)*p/2",
+            "-(rows-1)*p/2",
+            "base"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            "0",
+            "-D/2",
+            "H"
+          ]
+        }
+      },
+      "expect": 25.25
+    },
+    {
+      "id": "lead",
+      "said": "孔口一圈 45° 导入角，深 0.8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            "0",
+            "-D/2",
+            "H"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "kind": "circle",
+          "near": [
+            "-(cols-1)*p/2-hd/2",
+            "-(rows-1)*p/2",
+            "H-lead"
+          ]
+        }
+      },
+      "expect": 0.8
+    },
+    {
+      "id": "groove",
+      "said": "排间指槽深 4",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            "0",
+            "-D/2",
+            "H"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "X",
+          "near": [
+            0,
+            "-rows*p/2+p",
+            "H-gd"
+          ]
+        }
+      },
+      "expect": 4
+    },
+    {
+      "id": "groove_angle",
+      "said": "指槽两壁成 90°，各斜 45°",
+      "kind": "angle",
+      "a": {
+        "kind": "plane",
+        "near": [
+          "-(cols-2)*p/2",
+          "-rows*p/2+p-1",
+          "H-gd+1"
+        ]
+      },
+      "b": {
+        "kind": "plane",
+        "near": [
+          "-(cols-2)*p/2",
+          "-rows*p/2+p+1",
+          "H-gd+1"
+        ]
+      },
+      "expect": 90
+    },
+    {
+      "id": "label_w",
+      "said": "正面标签凹位宽 40",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "label",
+          "normal": "+X"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "label",
+          "normal": "-X"
+        }
+      },
+      "expect": 40
+    },
+    {
+      "id": "label_h",
+      "said": "标签凹位高 10",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "label",
+          "normal": "+Z"
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "X",
+          "near": [
+            0,
+            "-D/2",
+            "H/2+lh/2"
+          ]
+        }
+      },
+      "expect": 10
+    },
+    {
+      "id": "label_t",
+      "said": "标签凹位深 0.6",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Y",
+          "extreme": "-Y"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "label",
+          "normal": "-Y"
+        }
+      },
+      "expect": 0.6
+    },
+    {
+      "id": "label_roof",
+      "said": "标签凹位顶面斜 50°，正着打不悬空",
+      "kind": "angle",
+      "a": {
+        "of": "label",
+        "kind": "plane",
+        "near": [
+          0,
+          "-D/2+lt/2",
+          "H/2+lh/2-lt*tan(50)/2"
+        ]
+      },
+      "b": {
+        "of": "label",
+        "normal": "+Z"
+      },
+      "expect": 50
+    },
+    {
+      "id": "corners",
+      "said": "四角竖直圆角 R4",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "R"
+      },
+      "count": 4,
+      "d": 8
+    },
+    {
+      "id": "overhang",
+      "said": "正着打（底面贴平台），不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底面贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#3b3f45",
+    "finish": "matte"
+  }
+}

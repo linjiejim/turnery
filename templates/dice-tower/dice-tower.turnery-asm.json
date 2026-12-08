@@ -1,0 +1,177 @@
+{
+  "uses": "dice-tower.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "tray",
+      "name": "托盘",
+      "intent": "托盘是装配的基准：原点在插座中心、盘底下面，托盘往前（−Y）伸出去",
+      "op": "component",
+      "file": "parts/tray.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tower",
+      "name": "塔身",
+      "intent": "塔身竖着插进托盘后部的插座，塔底落在盘底上面（z = tf）；出口朝前，正对插座前墙的开口",
+      "op": "component",
+      "file": "parts/tower.turnery.json",
+      "at": [
+        0,
+        0,
+        "tf"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "整个骰子塔 90 × 135.3 × 202",
+      "kind": "size",
+      "expect": [
+        90,
+        135.3,
+        202
+      ]
+    },
+    {
+      "id": "fit",
+      "said": "塔身和插座之间每边留 0.3 间隙，放得进、拿得出",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "-(w/2+t)"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-(w/2+t+fit)"
+          }
+        }
+      },
+      "min": 0.3,
+      "max": 0.3
+    },
+    {
+      "id": "seated",
+      "said": "塔底落在盘底上，不悬空",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "tf"
+          },
+          "near": [
+            0,
+            "w/2+t/2",
+            "tf"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tf"
+          },
+          "near": [
+            0,
+            0,
+            "tf"
+          ]
+        }
+      },
+      "max": 0
+    },
+    {
+      "id": "exit_w",
+      "said": "出口宽 48，比 16 的六面骰和 22 的二十面骰都宽得多",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-ew/2"
+          },
+          "near": [
+            "-ew/2",
+            "-(w/2+t/2)",
+            "tf+8"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "ew/2"
+          },
+          "near": [
+            "ew/2",
+            "-(w/2+t/2)",
+            "tf+8"
+          ]
+        }
+      },
+      "expect": 48
+    },
+    {
+      "id": "exit_h",
+      "said": "出口高 42，骰子翻着滚出来也过得去",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            0,
+            "-(w/2+t/2)",
+            "tf+4"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            0,
+            "-(w/2+t/2)",
+            "tf+4+eh"
+          ]
+        }
+      },
+      "expect": 42
+    },
+    {
+      "id": "clear",
+      "said": "塔身插进插座，和托盘不互相穿过",
+      "kind": "interference",
+      "ref": "托盘"
+    },
+    {
+      "id": "seam",
+      "said": "塔身靠插座四面围住对准，四周都留出间隙，打印出来插得进",
+      "kind": "seam",
+      "parts": [
+        "托盘",
+        "塔身"
+      ],
+      "min_clearance": 0.15
+    }
+  ]
+}

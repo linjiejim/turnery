@@ -1,0 +1,323 @@
+{
+  "uses": "planetary-gears.params.json",
+  "params": {
+    "turn": 0,
+    "ca": "turn*zs/(zs+zr)"
+  },
+  "paramNotes": {
+    "turn": "太阳轮转过的角度（度）：拖它看行星轮绕着内齿圈滚，行星架只转 turn × zs / (zs + zr)",
+    "ca": "行星架转过的角度（推导值）：内齿圈固定，减速比 1 + zr/zs，默认 5:1"
+  },
+  "features": [
+    {
+      "id": "ring",
+      "name": "内齿圈",
+      "intent": "内齿圈连底板是装配的基准，底面中心在原点，固定不动；它的第一个齿槽朝 +X",
+      "op": "component",
+      "file": "parts/ring.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "sun",
+      "name": "太阳轮",
+      "intent": "太阳轮套在底板中心的轴销上，压在 play 高的凸台上。先多转 (zp − 1) × 180/zs：zp 是偶数时正好半个齿距，让它朝 +X 的是齿槽，对上第 1 个行星轮朝里的齿；再加上 turn",
+      "op": "component",
+      "file": "parts/sun.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "(zp-1)*180/zs+turn"
+        }
+      ],
+      "at": [
+        0,
+        0,
+        "tb+play"
+      ]
+    },
+    {
+      "id": "planet1",
+      "name": "行星轮 1",
+      "intent": "行星轮放在 +X 方向、离中心 cd 处，底面离底板 play；自转角 = 公转角 × (zp − zr)/zp：这样它朝外的齿正对内齿圈的齿槽，朝里的齿槽正对太阳轮的齿，turn 一变，公转和自转一起跟着走，始终啮合",
+      "op": "component",
+      "file": "parts/planet.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "(ca)*(zp-zr)/zp"
+        }
+      ],
+      "at": [
+        "cd*cos(ca)",
+        "cd*sin(ca)",
+        "tb+play"
+      ]
+    },
+    {
+      "id": "planet2",
+      "name": "行星轮 2",
+      "intent": "第 2 个行星轮在第 1 个的基础上转过 120°；因为 (zs + zr)/3 是整数，自转角仍按 公转角 × (zp − zr)/zp 算就能同时和太阳轮、内齿圈啮合",
+      "op": "component",
+      "file": "parts/planet.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "(120+ca)*(zp-zr)/zp"
+        }
+      ],
+      "at": [
+        "cd*cos(120+ca)",
+        "cd*sin(120+ca)",
+        "tb+play"
+      ]
+    },
+    {
+      "id": "planet3",
+      "name": "行星轮 3",
+      "intent": "第 3 个行星轮在第 1 个的基础上转过 240°；因为 (zs + zr)/3 是整数，自转角仍按 公转角 × (zp − zr)/zp 算就能同时和太阳轮、内齿圈啮合",
+      "op": "component",
+      "file": "parts/planet.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "(240+ca)*(zp-zr)/zp"
+        }
+      ],
+      "at": [
+        "cd*cos(240+ca)",
+        "cd*sin(240+ca)",
+        "tb+play"
+      ]
+    },
+    {
+      "id": "carrier",
+      "name": "行星架",
+      "intent": "零件里按打印方向画（板子贴平台、销子朝上），这里绕 X 轴翻过来，三根销子朝下插进行星轮，垫台压在太阳轮顶面上；再转 ca，指针跟着行星架慢慢走",
+      "op": "component",
+      "file": "parts/carrier.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        },
+        {
+          "axis": "Z",
+          "angle": "ca"
+        }
+      ],
+      "at": [
+        0,
+        0,
+        "tb+3*play+b+tc"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "装起来 83.75 × 81.75 × 25.8：指针伸出内齿圈 2 mm，旋钮伸出行星架 10 mm",
+      "kind": "size",
+      "expect": [
+        83.75,
+        81.75,
+        25.8
+      ]
+    },
+    {
+      "id": "centers",
+      "said": "太阳轮和行星轮的中心距 22.5：模数 1.5 × (12 + 18) / 2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "pin/2+fit",
+          "near": [
+            0,
+            0,
+            "tb+play+b/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "pin/2+fit",
+          "near": [
+            "cd*cos(ca)",
+            "cd*sin(ca)",
+            "tb+play+b/2"
+          ]
+        }
+      },
+      "expect": 22.5
+    },
+    {
+      "id": "sun_p1",
+      "said": "太阳轮和行星轮 1 啮合，齿面之间留出间隙，不互相穿过",
+      "kind": "gap",
+      "a": {
+        "part": "太阳轮"
+      },
+      "b": {
+        "part": "行星轮 1"
+      },
+      "min": 0.15
+    },
+    {
+      "id": "sun_p2",
+      "said": "太阳轮和行星轮 2 啮合，齿面之间留出间隙，不互相穿过",
+      "kind": "gap",
+      "a": {
+        "part": "太阳轮"
+      },
+      "b": {
+        "part": "行星轮 2"
+      },
+      "min": 0.15
+    },
+    {
+      "id": "sun_p3",
+      "said": "太阳轮和行星轮 3 啮合，齿面之间留出间隙，不互相穿过",
+      "kind": "gap",
+      "a": {
+        "part": "太阳轮"
+      },
+      "b": {
+        "part": "行星轮 3"
+      },
+      "min": 0.15
+    },
+    {
+      "id": "ring_p1",
+      "said": "行星轮 1 和内齿圈啮合，齿面之间留出间隙，不互相穿过",
+      "kind": "gap",
+      "a": {
+        "part": "行星轮 1"
+      },
+      "b": {
+        "part": "内齿圈"
+      },
+      "min": 0.15
+    },
+    {
+      "id": "ring_p2",
+      "said": "行星轮 2 和内齿圈啮合，齿面之间留出间隙，不互相穿过",
+      "kind": "gap",
+      "a": {
+        "part": "行星轮 2"
+      },
+      "b": {
+        "part": "内齿圈"
+      },
+      "min": 0.15
+    },
+    {
+      "id": "ring_p3",
+      "said": "行星轮 3 和内齿圈啮合，齿面之间留出间隙，不互相穿过",
+      "kind": "gap",
+      "a": {
+        "part": "行星轮 3"
+      },
+      "b": {
+        "part": "内齿圈"
+      },
+      "min": 0.15
+    },
+    {
+      "id": "pin_p1",
+      "said": "行星架的销子在行星轮 1 的轴孔里，每边间隙 0.2",
+      "kind": "gap",
+      "a": {
+        "part": "行星架"
+      },
+      "b": {
+        "part": "行星轮 1"
+      },
+      "min": 0.15,
+      "max": 0.25
+    },
+    {
+      "id": "pin_p2",
+      "said": "行星架的销子在行星轮 2 的轴孔里，每边间隙 0.2",
+      "kind": "gap",
+      "a": {
+        "part": "行星架"
+      },
+      "b": {
+        "part": "行星轮 2"
+      },
+      "min": 0.15,
+      "max": 0.25
+    },
+    {
+      "id": "pin_p3",
+      "said": "行星架的销子在行星轮 3 的轴孔里，每边间隙 0.2",
+      "kind": "gap",
+      "a": {
+        "part": "行星架"
+      },
+      "b": {
+        "part": "行星轮 3"
+      },
+      "min": 0.15,
+      "max": 0.25
+    },
+    {
+      "id": "journal",
+      "said": "行星架中心孔套在太阳轮的轴上，每边间隙 0.2",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "shaft/2",
+          "near": [
+            "shaft/2",
+            0,
+            "tb+3*play+b+tc/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "shaft/2+fit",
+          "near": [
+            "shaft/2+fit",
+            0,
+            "tb+3*play+b+tc/2"
+          ]
+        }
+      },
+      "min": 0.15,
+      "max": 0.25
+    },
+    {
+      "id": "sun_seat",
+      "said": "太阳轮压在底板的凸台上",
+      "kind": "gap",
+      "a": {
+        "part": "太阳轮"
+      },
+      "b": {
+        "part": "内齿圈"
+      },
+      "max": 0
+    },
+    {
+      "id": "carrier_seat",
+      "said": "行星架的垫台压在太阳轮顶面上",
+      "kind": "gap",
+      "a": {
+        "part": "行星架"
+      },
+      "b": {
+        "part": "太阳轮"
+      },
+      "max": 0
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "uses": "gridfinity-baseplate.params.json",
+  "params": {
+    "i": 1,
+    "j": 2
+  },
+  "paramNotes": {
+    "i": "收纳盒放在第几列（从 0 数，0 到 x − 1）",
+    "j": "收纳盒放在第几行（从 0 数，0 到 y − 1）"
+  },
+  "features": [
+    {
+      "id": "plate",
+      "name": "底板",
+      "intent": "底板是装配的基准，底面中心在原点，底面就是抽屉底",
+      "op": "component",
+      "file": "parts/baseplate.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "bin",
+      "name": "收纳盒",
+      "intent": "1 × 1 的收纳盒放进第 i 列、第 j 行那格：中心对准格子中心，脚底和底板底面一样落在抽屉底上。改 x、y 后格子挪了，它跟着格子走",
+      "op": "component",
+      "file": "parts/bin.turnery.json",
+      "at": [
+        "(i+0.5)*g-x*g/2",
+        "(j+0.5)*g-y*g/2",
+        0
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "4 × 4 底板上放一个 1 × 1 收纳盒：168 × 168，最高 24.6",
+      "kind": "size",
+      "expect": [
+        168,
+        168,
+        24.6
+      ]
+    },
+    {
+      "id": "seated",
+      "said": "收纳盒的脚坐进格子，四周离承托轮廓 0.2 到 0.25：放得进，晃不了多少",
+      "kind": "gap",
+      "a": {
+        "part": "收纳盒"
+      },
+      "b": {
+        "part": "底板"
+      },
+      "min": 0.2,
+      "max": 0.25
+    },
+    {
+      "id": "clear_ridge",
+      "said": "盒身底比格子顶高 0.1，不压在棱上",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "X",
+          "near": [
+            "(i+0.5)*g-x*g/2",
+            "(j+0.5)*g-y*g/2-(g-gap)/2",
+            "c1+v+c2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "g-x*g/2",
+            "g-y*g/2",
+            "b1+v+c2"
+          ]
+        }
+      },
+      "expect": 0.1
+    }
+  ]
+}

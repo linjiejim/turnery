@@ -1,0 +1,403 @@
+{
+  "uses": "../cryptex.params.json",
+  "params": {
+    "tc": 2,
+    "hp": 8,
+    "Lt": "Ls-tf-gb",
+    "zb": "hf+zg+cg-tf-gb"
+  },
+  "paramNotes": {
+    "tc": "内芯筒壁厚；里面能放 ⌀(Dc − 2 × tc) 的东西",
+    "hp": "拉手盖厚",
+    "Lt": "内芯筒身长（推导值）：插到底时拉手盖正好压住挡圈，后端离外壳底 gb",
+    "zb": "最后一个凸齿的齿底离筒口多高（推导值）：对准环 4 的槽底再高 cg"
+  },
+  "features": [
+    {
+      "id": "sk_core",
+      "name": "内芯半截面",
+      "intent": "筒身外径 Dc、壁厚 tc，后端开口；前端是和环一样粗的拉手盖。东西从后端放进去，插回外壳后由外壳的底封住",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "Dc/2-tc",
+              0
+            ],
+            [
+              "Dc/2",
+              0
+            ],
+            [
+              "Dc/2",
+              "Lt"
+            ],
+            [
+              "dr/2",
+              "Lt"
+            ],
+            [
+              "dr/2",
+              "Lt+hp"
+            ],
+            [
+              0,
+              "Lt+hp"
+            ],
+            [
+              0,
+              "Lt"
+            ],
+            [
+              "Dc/2-tc",
+              "Lt"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "name": "内芯本体",
+      "intent": "半截面绕 Z 轴转一圈；拉手盖朝下竖着打印，筒口朝上，里面没有悬空的顶",
+      "op": "revolve",
+      "sketch": "sk_core",
+      "axis": "Z"
+    },
+    {
+      "id": "ch_cap",
+      "name": "拉手盖倒角",
+      "intent": "拉手盖上下外缘倒 cr：贴平台的那条抵消象脚，另一条和挡圈对成 V 形线",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "radius": "dr/2",
+        "expect": 2
+      },
+      "d": "cr"
+    },
+    {
+      "id": "ch_tail",
+      "name": "筒口倒角",
+      "intent": "后端外缘倒 cr，插进外壳时好对准",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "-Z",
+        "radius": "Dc/2",
+        "expect": 1
+      },
+      "d": "cr"
+    },
+    {
+      "id": "sk_tooth",
+      "name": "凸齿截面",
+      "intent": "画在 YZ 面上：齿底平，齿尖伸到离轴线 dt/2，齿顶从尖往里 45° 斜上去并进筒壁。拉手盖朝下打印时齿顶朝下，45° 不用支撑；它和环形槽的 45° 槽顶平行",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(Dc/2-0.5)",
+              "zb"
+            ],
+            [
+              "-dt/2",
+              "zb"
+            ],
+            [
+              "-dt/2",
+              "zb+ht"
+            ],
+            [
+              "-(Dc/2-0.5)",
+              "zb+ht+dt/2-Dc/2+0.5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tooth",
+      "name": "凸齿",
+      "intent": "截面往两边各拉 wt/2：-Y 方向一个宽 wt 的凸齿，对着环 4 的环形槽",
+      "op": "extrude",
+      "sketch": "sk_tooth",
+      "distance": "wt",
+      "direction": "both"
+    },
+    {
+      "id": "teeth",
+      "name": "四个凸齿",
+      "intent": "沿 Z 每隔 T 一个，共 4 个，一个对一个密码环的环形槽；四个在同一条母线上，一起穿过通槽",
+      "op": "linear_pattern",
+      "features": [
+        "tooth"
+      ],
+      "dir": "+Z",
+      "count": 4,
+      "spacing": "T"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "内芯 ⌀40 × 63.8，含拉手盖",
+      "kind": "size",
+      "expect": [
+        40,
+        40,
+        63.8
+      ]
+    },
+    {
+      "id": "inside",
+      "said": "里面 ⌀16，深 55.8",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "Dc/2-tc"
+      },
+      "count": 1,
+      "d": 16
+    },
+    {
+      "id": "depth",
+      "said": "里面 ⌀16，深 55.8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "Lt"
+          },
+          "near": [
+            0,
+            0,
+            "Lt"
+          ]
+        }
+      },
+      "expect": 55.8
+    },
+    {
+      "id": "tube",
+      "said": "筒身外径 20",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "Dc/2"
+      },
+      "count": 1,
+      "d": 20
+    },
+    {
+      "id": "tooth",
+      "said": "凸齿宽 3",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "wt/2"
+          },
+          "near": [
+            "wt/2",
+            -13,
+            "zb+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "-wt/2"
+          },
+          "near": [
+            "-wt/2",
+            -13,
+            "zb+1"
+          ]
+        }
+      },
+      "expect": 3
+    },
+    {
+      "id": "reach",
+      "said": "凸齿尖离轴线 15.05：伸过环的内孔 1.5",
+      "kind": "position",
+      "at": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "-dt/2"
+          },
+          "near": [
+            0,
+            "-dt/2",
+            "zb+1"
+          ]
+        }
+      },
+      "axis": "Y",
+      "expect": -15.05
+    },
+    {
+      "id": "tip",
+      "said": "凸齿尖高 2，往上接 45° 斜面",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "zb"
+          }
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "X",
+          "near": [
+            0,
+            "-dt/2",
+            "zb+ht"
+          ]
+        }
+      },
+      "expect": 2
+    },
+    {
+      "id": "pitch",
+      "said": "凸齿间距 12，和环厚一样",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "zb"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "zb+T"
+          }
+        }
+      },
+      "expect": 12
+    },
+    {
+      "id": "first",
+      "said": "最后一个凸齿的齿底离筒口 5.5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "zb"
+          }
+        }
+      },
+      "expect": 5.5
+    },
+    {
+      "id": "slope",
+      "said": "凸齿顶面斜 45°",
+      "kind": "angle",
+      "a": {
+        "of": "tooth",
+        "kind": "plane",
+        "near": [
+          0,
+          -13,
+          "zb+ht+3"
+        ]
+      },
+      "b": {
+        "of": "tooth",
+        "normal": "-Z"
+      },
+      "expect": 45
+    },
+    {
+      "id": "cap",
+      "said": "拉手盖厚 8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "Lt"
+          },
+          "near": [
+            0,
+            "-(dr/2-2)",
+            "Lt"
+          ]
+        }
+      },
+      "expect": 8
+    },
+    {
+      "id": "overhang",
+      "said": "拉手盖朝下竖着打印，不加支撑（凸齿顶面 45°）",
+      "kind": "overhang",
+      "up": "-Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "拉手盖顶面贴平台",
+      "kind": "bed",
+      "up": "-Z"
+    }
+  ],
+  "appearance": {
+    "color": "#c9c3b6",
+    "finish": "matte"
+  }
+}

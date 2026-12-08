@@ -1,0 +1,891 @@
+{
+  "uses": "../cable-chain.params.json",
+  "params": {
+    "bw": 8,
+    "g": "fit/2",
+    "rg": "rj+g",
+    "ru": "rg/cos(45-bend/2)",
+    "zw": "b+ih-H/2"
+  },
+  "paramNotes": {
+    "bw": "底梁、顶梁沿 X 的宽；最大到 p − H × tan(bend/2)，再宽就挡住下一节转弯。估的数",
+    "g": "每边间隙（推导值）= fit/2：内外两层侧板之间、圆头和缺口之间都留这么多",
+    "rg": "缺口半径（推导值）：圆头半径 rj 加每边间隙 g，下一节的圆头在里面转",
+    "ru": "缺口上方 45° 斜边碰到限位斜面的地方离销轴多远（推导值）",
+    "zw": "侧壁直段的顶，人字底从这里开始往中间斜上去（推导值，以销轴为 0）"
+  },
+  "features": [
+    {
+      "id": "sk_inner",
+      "name": "内层侧板轮廓",
+      "intent": "+Y 内层侧板，原点是这一节销轴的轴线、链节高度正中，装配时每节只要转个角度再挪到上一节的孔上。左头是围着销轴的圆头，右头是给下一节圆头的缺口；两头下面的竖边正好隔一个节距 p，伸直时贴住前后两节，是不让反弯的限位台阶；上面两条斜边各往外斜 bend/2，弯到 bend 时贴住。圆头下半、缺口上半改成 45° 斜边，站着打印不用支撑",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "iw/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "-H/2"
+            ],
+            [
+              "p",
+              "-H/2"
+            ],
+            [
+              "p",
+              "-rg*sqrt(2)"
+            ],
+            [
+              "p-rg/sqrt(2)",
+              "-rg/sqrt(2)"
+            ],
+            {
+              "to": [
+                "p-rg/sqrt(2)",
+                "rg/sqrt(2)"
+              ],
+              "via": [
+                "p-rg",
+                0
+              ]
+            },
+            [
+              "p-ru*sin(bend/2)",
+              "ru*cos(bend/2)"
+            ],
+            [
+              "p-H/2*tan(bend/2)",
+              "H/2"
+            ],
+            [
+              "H/2*tan(bend/2)",
+              "H/2"
+            ],
+            [
+              "rj*sin(bend/2)",
+              "rj*cos(bend/2)"
+            ],
+            {
+              "to": [
+                "-rj/sqrt(2)",
+                "-rj/sqrt(2)"
+              ],
+              "via": [
+                "-rj",
+                0
+              ]
+            },
+            [
+              0,
+              "-rj*sqrt(2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inner",
+      "name": "内层侧板",
+      "intent": "往外（+Y）拉出厚 t，内面就是内腔的侧壁；左头圆头上长销轴，伸进上一节外层侧板的孔里",
+      "op": "extrude",
+      "sketch": "sk_inner",
+      "distance": "t",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_mid",
+      "name": "中段轮廓",
+      "intent": "两头都去掉缺口、只留中段：内外两层侧板在这里加上中间的间隙连成一整块，两头的缺口里分别转着前后两节的圆头",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "iw/2+t"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "-H/2"
+            ],
+            [
+              "p",
+              "-H/2"
+            ],
+            [
+              "p",
+              "-rg*sqrt(2)"
+            ],
+            [
+              "p-rg/sqrt(2)",
+              "-rg/sqrt(2)"
+            ],
+            {
+              "to": [
+                "p-rg/sqrt(2)",
+                "rg/sqrt(2)"
+              ],
+              "via": [
+                "p-rg",
+                0
+              ]
+            },
+            [
+              "p-ru*sin(bend/2)",
+              "ru*cos(bend/2)"
+            ],
+            [
+              "p-H/2*tan(bend/2)",
+              "H/2"
+            ],
+            [
+              "H/2*tan(bend/2)",
+              "H/2"
+            ],
+            [
+              "ru*sin(bend/2)",
+              "ru*cos(bend/2)"
+            ],
+            [
+              "rg/sqrt(2)",
+              "rg/sqrt(2)"
+            ],
+            {
+              "to": [
+                "rg/sqrt(2)",
+                "-rg/sqrt(2)"
+              ],
+              "via": [
+                "rg",
+                0
+              ]
+            },
+            [
+              0,
+              "-rg*sqrt(2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mid",
+      "name": "中段",
+      "intent": "画在内层外面（y = iw/2 + t），只拉 g 厚，把内外两层之间的间隙在中段填实，侧板中段就是一块 2t + g 厚的板；两头的缺口里留着 g 的缝，前后两节的侧板在缝两边滑",
+      "op": "extrude",
+      "sketch": "sk_mid",
+      "distance": "g",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_outer",
+      "name": "外层侧板轮廓",
+      "intent": "内层轮廓左右翻过来：右头是带孔的圆头，左头是缺口，上一节的圆头在里面转；限位台阶和限位斜面的位置和内层一样，三层一起顶住",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "iw/2+t+g"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "p",
+              "-H/2"
+            ],
+            [
+              0,
+              "-H/2"
+            ],
+            [
+              0,
+              "-rg*sqrt(2)"
+            ],
+            [
+              "rg/sqrt(2)",
+              "-rg/sqrt(2)"
+            ],
+            {
+              "to": [
+                "rg/sqrt(2)",
+                "rg/sqrt(2)"
+              ],
+              "via": [
+                "rg",
+                0
+              ]
+            },
+            [
+              "ru*sin(bend/2)",
+              "ru*cos(bend/2)"
+            ],
+            [
+              "H/2*tan(bend/2)",
+              "H/2"
+            ],
+            [
+              "p-H/2*tan(bend/2)",
+              "H/2"
+            ],
+            [
+              "p-rj*sin(bend/2)",
+              "rj*cos(bend/2)"
+            ],
+            {
+              "to": [
+                "p+rj/sqrt(2)",
+                "-rj/sqrt(2)"
+              ],
+              "via": [
+                "p+rj",
+                0
+              ]
+            },
+            [
+              "p",
+              "-rj*sqrt(2)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outer",
+      "name": "外层侧板",
+      "intent": "比内层往外让出一个板厚再加间隙 g，下一节的内层圆头正好插在两块外层侧板之间",
+      "op": "extrude",
+      "sketch": "sk_outer",
+      "distance": "t",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_floor",
+      "name": "底梁截面",
+      "intent": "+Y 半边的底梁，宽 bw，放在两个销轴正中间；只铺到内层侧板的内面，不伸进侧板那一层，前后两节的圆头在侧板那一层里怎么转都碰不到它",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "-H/2"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "bw",
+          "h": "iw/2",
+          "center": [
+            "p/2",
+            "iw/4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor",
+      "name": "底梁",
+      "intent": "厚 b，站着打印时和侧板底边一起贴平台",
+      "op": "extrude",
+      "sketch": "sk_floor",
+      "distance": "b"
+    },
+    {
+      "id": "sk_roof",
+      "name": "顶梁截面",
+      "intent": "+Y 半边的顶梁：底面从侧壁直段的顶（z = zw）45° 斜上到中线，镜像后合成人字底，站着打印时一层层往里收，不用支撑也不用搭桥；顶面平，回头弯上下两段能叠着放。和底梁一样只贴到内层侧板的内面",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "p/2-bw/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              "zw+iw/2"
+            ],
+            [
+              "iw/2",
+              "zw"
+            ],
+            [
+              "iw/2",
+              "H/2"
+            ],
+            [
+              0,
+              "H/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roof",
+      "name": "顶梁",
+      "intent": "沿 X 拉出宽 bw，和底梁对齐；两头离限位斜面还有距离，弯到头时也碰不到下一节的顶梁",
+      "op": "extrude",
+      "sketch": "sk_roof",
+      "distance": "bw"
+    },
+    {
+      "id": "sk_pin",
+      "name": "销轴截面",
+      "intent": "画在内层侧板中间（y = iw/2 + t/2），圆心在原点：上半是直径 d 的半圆，下半是内接的 45° 尖底，站着打印不用支撑；尖底的三个角都在 d 的圆上，在圆孔里怎么转都不卡",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "iw/2+t/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "d/2",
+              0
+            ],
+            {
+              "to": [
+                "-d/2",
+                0
+              ],
+              "via": [
+                0,
+                "d/2"
+              ]
+            },
+            [
+              0,
+              "-d/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "name": "销轴",
+      "intent": "从内层侧板里往外长，伸出侧板 g + snap：跨过两层之间的间隙 g，再扣进上一节外层侧板的孔里 snap 深",
+      "op": "extrude",
+      "sketch": "sk_pin",
+      "distance": "t/2+g+snap",
+      "direction": "reverse"
+    },
+    {
+      "id": "lead",
+      "name": "导入斜面",
+      "intent": "销轴头部一圈倒角：把下一节往上一节两块外层侧板之间压时，斜面先顶开侧板，滑到孔口再弹回去扣住",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "iw/2+t+g+snap"
+          }
+        }
+      },
+      "d": "ch"
+    },
+    {
+      "id": "sk_hole",
+      "name": "销孔轮廓",
+      "intent": "外层圆头上的孔，圆心离销轴一个节距 p，直径 d + fit；顶上补一个 45° 尖顶（泪滴形），站着打印孔顶不塌，也给销轴多留点上下余量",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": "iw/2+t+g/2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "p+(d+fit)/(2*sqrt(2))",
+              "(d+fit)/(2*sqrt(2))"
+            ],
+            [
+              "p",
+              "(d+fit)/sqrt(2)"
+            ],
+            [
+              "p-(d+fit)/(2*sqrt(2))",
+              "(d+fit)/(2*sqrt(2))"
+            ],
+            {
+              "to": [
+                "p+(d+fit)/(2*sqrt(2))",
+                "(d+fit)/(2*sqrt(2))"
+              ],
+              "via": [
+                "p",
+                "-(d+fit)/2"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hole",
+      "name": "销孔",
+      "intent": "穿透外层侧板：下一节的销轴扣进来，拆的时候从外面把销轴往里一顶就脱开",
+      "op": "extrude",
+      "sketch": "sk_hole",
+      "distance": "t+g",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "mirror",
+      "name": "镜像到另一侧",
+      "intent": "以 XZ 面把半边链节整个镜像到 −Y，两块侧板、两个销轴、两个孔一模一样，底梁和顶梁在中线合成一根",
+      "op": "mirror",
+      "plane": "XZ"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "链节外形 30 × 23.4 × 21.5（两头圆头算在内）",
+      "kind": "size",
+      "expect": [
+        30,
+        23.4,
+        21.5
+      ]
+    },
+    {
+      "id": "inner_w",
+      "said": "内腔宽 15",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "iw/2"
+          },
+          "near": [
+            "p/2",
+            "iw/2",
+            "-H/2+b+ih/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "-iw/2"
+          },
+          "near": [
+            "p/2",
+            "-iw/2",
+            "-H/2+b+ih/2"
+          ]
+        }
+      },
+      "expect": 15
+    },
+    {
+      "id": "inner_h",
+      "said": "内腔高 10：底梁上面到人字底两侧",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "-H/2+b"
+          },
+          "near": [
+            "p/2",
+            0,
+            "-H/2+b"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "X",
+          "kind": "line",
+          "near": [
+            "p/2",
+            "iw/2",
+            "zw"
+          ]
+        }
+      },
+      "expect": 10
+    },
+    {
+      "id": "pitch",
+      "said": "节距 20：销轴到孔的中心距",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "d/2",
+          "near": [
+            0,
+            "iw/2+t+1",
+            "d/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "(d+fit)/2",
+          "near": [
+            "p",
+            "iw/2+t+g+1",
+            "-(d+fit)/2"
+          ]
+        }
+      },
+      "expect": 20
+    },
+    {
+      "id": "pin_d",
+      "said": "销径 4（两侧销轴在同一根轴线上）",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "d/2"
+      },
+      "count": 1,
+      "d": 4
+    },
+    {
+      "id": "hole_d",
+      "said": "孔径 4.4 = 销径 4 + 配合间隙 0.4（两侧的孔同轴）",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "(d+fit)/2"
+      },
+      "count": 1,
+      "d": 4.4
+    },
+    {
+      "id": "plate_in",
+      "said": "内层侧板厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Y",
+        "at": {
+          "axis": "Y",
+          "value": "iw/2+t"
+        },
+        "near": [
+          -2,
+          "iw/2+t",
+          0
+        ]
+      },
+      "expect": 2
+    },
+    {
+      "id": "plate_out",
+      "said": "外层侧板厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Y",
+        "at": {
+          "axis": "Y",
+          "value": "iw/2+t+g"
+        },
+        "near": [
+          "p+2",
+          "iw/2+t+g",
+          0
+        ]
+      },
+      "expect": 2
+    },
+    {
+      "id": "layer_gap",
+      "said": "内外两层侧板错开 0.2：前后两节的侧板之间留的缝",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "iw/2+t"
+          },
+          "near": [
+            -2,
+            "iw/2+t",
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "iw/2+t+g"
+          },
+          "near": [
+            "p+2",
+            "iw/2+t+g",
+            0
+          ]
+        }
+      },
+      "expect": 0.2
+    },
+    {
+      "id": "snap",
+      "said": "销轴扣进外层侧板 1.4",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "iw/2+t+g+snap"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "iw/2+t+g"
+          },
+          "near": [
+            "p+2",
+            "iw/2+t+g",
+            0
+          ]
+        }
+      },
+      "expect": 1.4
+    },
+    {
+      "id": "lead",
+      "said": "销轴头部导入斜面 0.5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "iw/2+t+g+snap"
+          }
+        }
+      },
+      "b": {
+        "edge": {
+          "kind": "circle",
+          "radius": "d/2",
+          "near": [
+            0,
+            "iw/2+t+g+snap-ch",
+            "d/2"
+          ]
+        }
+      },
+      "expect": 0.5
+    },
+    {
+      "id": "stops",
+      "said": "前后两道限位台阶正好相隔一个节距 20：伸直时和前后两节贴住",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": 0
+          },
+          "near": [
+            0,
+            "iw/2+t/2",
+            "-H/2+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "p"
+          },
+          "near": [
+            "p",
+            "iw/2+t/2",
+            "-H/2+1"
+          ]
+        }
+      },
+      "expect": 20
+    },
+    {
+      "id": "bend",
+      "said": "每节最多弯 30°：前后两道限位斜面的夹角",
+      "kind": "angle",
+      "a": {
+        "kind": "plane",
+        "near": [
+          "(H/2-1)*tan(bend/2)",
+          "iw/2+t/2",
+          "H/2-1"
+        ]
+      },
+      "b": {
+        "kind": "plane",
+        "near": [
+          "p-(H/2-1)*tan(bend/2)",
+          "iw/2+t/2",
+          "H/2-1"
+        ]
+      },
+      "expect": 30
+    },
+    {
+      "id": "gable",
+      "said": "顶梁底面斜 45°：人字底和底梁上面成 45°",
+      "kind": "angle",
+      "a": {
+        "kind": "plane",
+        "near": [
+          "p/2",
+          "iw/4",
+          "zw+iw/4"
+        ]
+      },
+      "b": {
+        "normal": "+Z",
+        "at": {
+          "axis": "Z",
+          "value": "-H/2+b"
+        },
+        "near": [
+          "p/2",
+          0,
+          "-H/2+b"
+        ]
+      },
+      "expect": 45
+    },
+    {
+      "id": "floor",
+      "said": "底梁厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z",
+        "at": {
+          "axis": "Z",
+          "value": "-H/2+b"
+        },
+        "near": [
+          "p/2",
+          0,
+          "-H/2+b"
+        ]
+      },
+      "expect": 2
+    },
+    {
+      "id": "roof",
+      "said": "顶梁在人字顶点处厚 2",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "X",
+          "kind": "line",
+          "near": [
+            "p/2",
+            0,
+            "zw+iw/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            "p/2",
+            0,
+            "H/2"
+          ]
+        }
+      },
+      "expect": 2
+    },
+    {
+      "id": "beam_w",
+      "said": "底梁宽 8",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "p/2-bw/2"
+          },
+          "near": [
+            "p/2-bw/2",
+            0,
+            "-H/2+b/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "p/2+bw/2"
+          },
+          "near": [
+            "p/2+bw/2",
+            0,
+            "-H/2+b/2"
+          ]
+        }
+      },
+      "expect": 8
+    },
+    {
+      "id": "overhang",
+      "said": "站着打印（底梁贴平台），不加支撑：顶梁人字底、销轴尖底、孔的泪滴顶、两头圆弧下面都是 45°",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底梁和侧板底边贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#565b63",
+    "finish": "matte"
+  }
+}

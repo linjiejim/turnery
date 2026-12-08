@@ -1,0 +1,184 @@
+{
+  "uses": "../self-watering-planter.params.json",
+  "params": {
+    "hb": 1,
+    "zB": "(ro0-tw-wk/2+zj)/(1-k)",
+    "rA": "wk/2+zA-zj",
+    "zC": "(rA+zA-hb-ro0+tw)/(1+k)"
+  },
+  "paramNotes": {
+    "hb": "承托台阶尖上一小段直边的高，台阶尖不是一条锋利的线",
+    "zB": "台阶顶面和外盆内壁交线的高（推导值）",
+    "rA": "台阶尖的半径（推导值）：在漏斗底面那条 45° 线上",
+    "zC": "台阶底面和外盆内壁交线的高（推导值）"
+  },
+  "features": [
+    {
+      "id": "sk_wall",
+      "name": "外盆半截面",
+      "intent": "外盆的壁、底和承托台阶一笔画成半截面：底部一圈直边，往上按收分斜着张开；内壁处处让出一个壁厚。台阶顶面就在内盆漏斗底面那条 45° 线上，内盆放进来锥面贴锥面；台阶底面也是 45°，正着打印不用支撑。改储水层深，台阶沿着内壁跟漏斗一起上下移",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "D/2-tk/2",
+              0
+            ],
+            [
+              "D/2-tk/2",
+              "fh"
+            ],
+            [
+              "D/2",
+              "H"
+            ],
+            [
+              "D/2-tw",
+              "H"
+            ],
+            [
+              "ro0-tw+k*zB",
+              "zB"
+            ],
+            [
+              "rA",
+              "zA"
+            ],
+            [
+              "rA",
+              "zA-hb"
+            ],
+            [
+              "ro0-tw+k*zC",
+              "zC"
+            ],
+            [
+              "ro0-tw+k*t",
+              "t"
+            ],
+            [
+              0,
+              "t"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pot",
+      "name": "外盆",
+      "intent": "半截面绕 Z 轴转一圈：外径、收分和壁厚都是准的，盆底以上整个内腔就是储水层；用半透明料打印，隔着盆壁就看得到水位。从 225° 起转，回转面的接缝落在侧面不显眼的地方",
+      "op": "revolve",
+      "sketch": "sk_wall",
+      "axis": "Z",
+      "start": 225
+    },
+    {
+      "id": "foot",
+      "name": "底边倒角",
+      "intent": "盆底外缘倒 0.5，抵消打印第一层的象脚",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "-Z",
+        "radius": "D/2-tk/2",
+        "expect": 1
+      },
+      "d": 0.5
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "外盆上口 ⌀120，高 110",
+      "kind": "size",
+      "expect": [
+        120,
+        120,
+        110
+      ]
+    },
+    {
+      "id": "taper",
+      "said": "收分 20：盆底外径 100",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "D/2-tk/2"
+      },
+      "count": 1,
+      "d": 100
+    },
+    {
+      "id": "wall",
+      "said": "壁厚 2",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "cone",
+          "radius": "D/2"
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cone",
+          "radius": "D/2-tw"
+        }
+      },
+      "expect": 2
+    },
+    {
+      "id": "floor",
+      "said": "盆底厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z",
+        "extreme": "-Z"
+      },
+      "expect": 2
+    },
+    {
+      "id": "ledge",
+      "said": "承托台阶尖内径 103.11（从内壁伸出 3）",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "rA"
+      },
+      "count": 1,
+      "d": 103.11
+    },
+    {
+      "id": "overhang",
+      "said": "盆底朝下正着打印，不用支撑（台阶底面 45°）",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "盆底贴平台，放得进 256 × 256 的打印平台",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 7000
+    }
+  ],
+  "appearance": {
+    "color": "#c8734f",
+    "finish": "clear"
+  }
+}

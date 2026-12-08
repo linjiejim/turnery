@@ -1,0 +1,337 @@
+{
+  "uses": "card-deck-box.params.json",
+  "params": {
+    "open": 0
+  },
+  "paramNotes": {
+    "open": "盖子从关好的位置往开口端（+X）抽出多少：0 是关到底；改成 40 左右，看得见燕尾槽、开口端的指扣和盖子底面的卡位凸点"
+  },
+  "features": [
+    {
+      "id": "box",
+      "name": "盒身",
+      "intent": "盒身是装配的基准，底面中心在原点，卡牌高的方向沿 X",
+      "op": "component",
+      "file": "parts/box.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "lid",
+      "name": "盖子",
+      "intent": "盖子底面落在燕尾槽底（z = zf），两条燕尾斜边插进槽里，挡头那端贴住端壁；open 把它沿 +X 抽出来",
+      "op": "component",
+      "file": "parts/lid.turnery.json",
+      "at": [
+        "open",
+        0,
+        "zf"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "关上盖子：99 × 74 × 40.5",
+      "kind": "size",
+      "expect": [
+        99,
+        74,
+        40.5
+      ]
+    },
+    {
+      "id": "card_l",
+      "said": "卡牌空间长 93，装得下 91 长的套卡",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-L/2"
+          },
+          "near": [
+            "-L/2",
+            0,
+            "tb+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "L/2"
+          },
+          "near": [
+            "L/2",
+            "W/4",
+            "tb+1"
+          ]
+        }
+      },
+      "expect": 93
+    },
+    {
+      "id": "card_w",
+      "said": "卡牌空间宽 68，装得下 66 宽的套卡",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "-W/2"
+          },
+          "near": [
+            0,
+            "-W/2",
+            "tb+1"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "W/2"
+          },
+          "near": [
+            0,
+            "W/2",
+            "tb+1"
+          ]
+        }
+      },
+      "expect": 68
+    },
+    {
+      "id": "card_d",
+      "said": "盒底到盖子底面 36，装得下 35 厚的一叠卡",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "tb"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "zf"
+          },
+          "near": [
+            "open",
+            0,
+            "zf"
+          ]
+        }
+      },
+      "expect": 36
+    },
+    {
+      "id": "fit",
+      "said": "燕尾斜边和槽斜面之间留 0.2 配合间隙",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "near": [
+            "open",
+            "yb-(lt-dl)/2-0.04",
+            "zf+dl+(lt-dl)/2-0.04"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "near": [
+            0,
+            "yb-(lt-dl)/2+0.2",
+            "zf+dl+(lt-dl)/2+0.2"
+          ]
+        }
+      },
+      "min": 0.2,
+      "max": 0.2
+    },
+    {
+      "id": "fit_side",
+      "said": "盖子竖直边和燕尾槽的里壁之间也留 0.2",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "yb"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "yb+fit"
+          }
+        }
+      },
+      "min": 0.2,
+      "max": 0.2
+    },
+    {
+      "id": "seat",
+      "said": "盖子底面落在燕尾槽底上",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": "zf"
+          },
+          "near": [
+            "open",
+            0,
+            "zf"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "zf"
+          },
+          "near": [
+            0,
+            "W/2+0.5",
+            "zf"
+          ]
+        }
+      },
+      "max": 0
+    },
+    {
+      "id": "stop",
+      "said": "盖子盖到底，端头贴住挡头那端的端壁",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "-L/2+open"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-L/2"
+          },
+          "near": [
+            "-L/2",
+            0,
+            "zf+1"
+          ]
+        }
+      },
+      "max": 0
+    },
+    {
+      "id": "detent",
+      "said": "卡位凸点比端壁顶面低 0.58：骑上端壁时盖板要多拱起 0.3（过盈）",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "kind": "line",
+          "near": [
+            "L/2-fit-hb+open",
+            "W/4",
+            "zf-hb"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "zf"
+          },
+          "near": [
+            "L/2+t/2",
+            "W/4",
+            "zf"
+          ]
+        }
+      },
+      "expect": 0.58
+    },
+    {
+      "id": "detent_clear",
+      "said": "关到底时卡位凸点刚好越过端壁内沿，离开 0.2",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "near": [
+            "L/2-fit-hb/2+open",
+            "W/4",
+            "zf-hb/2-0.02"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "L/2"
+          },
+          "near": [
+            "L/2",
+            "W/4",
+            "zf-1"
+          ]
+        }
+      },
+      "min": 0.2,
+      "max": 0.2
+    },
+    {
+      "id": "clear",
+      "said": "盖子和盒身不互相穿过",
+      "kind": "interference",
+      "ref": "盖子"
+    },
+    {
+      "id": "seam",
+      "said": "盖子和盒身的接缝不互相穿过；挡头和槽底本来就要贴住，所以这里不卡最小间隙，燕尾那两处 0.2 的间隙由上面两项单独核对",
+      "kind": "seam",
+      "parts": [
+        "盒身",
+        "盖子"
+      ],
+      "min_clearance": 0
+    }
+  ]
+}

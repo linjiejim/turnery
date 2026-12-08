@@ -1,0 +1,575 @@
+{
+  "params": {
+    "H": 140,
+    "zb": 50,
+    "zn": 110,
+    "R0": 42,
+    "Rb": 45,
+    "Rn": 32,
+    "Rm": 38,
+    "n": 6,
+    "d": 13,
+    "r": 4,
+    "tw": 90,
+    "t": 1.6,
+    "tb": 2
+  },
+  "paramNotes": {
+    "H": "瓶高：瓶底到瓶口",
+    "zb": "瓶肚截面的高度；四个截面光滑放样后，最宽处落在它下面一些（默认约在 z = 30，估的）",
+    "zn": "瓶颈截面的高度",
+    "R0": "瓶底截面的半径：量到星角尖（倒圆角前的尖点），实际外形小约 2～4 mm，尖越尖小得越多（估的）",
+    "Rb": "瓶肚截面的半径，量法同 R0；默认最宽处约 ⌀90",
+    "Rn": "瓶颈截面的半径，量法同 R0；Rn 越小，瓶颈到瓶口外翻得越急，瓶底也鼓得越快：比 Rb 小 20（Rn = 25）时 overhang 变红",
+    "Rm": "瓶口截面的半径，量法同 R0；比 Rn 大就是外翻的瓶口",
+    "n": "星角数，3～12；改了星角整圈跟着变",
+    "d": "星角深度：星角尖到谷底的半径差，上下一样深",
+    "r": "星角尖的圆角半径；内壁的圆角是 r − t，所以 r 要比 t 大",
+    "tw": "从瓶底到瓶口的总扭转角（度）：瓶颈、瓶口的截面转过 tw × 高度 / H，瓶肚少转两成（见瓶肚星角的设计意图）。改了它「总扭转 90°」和外形尺寸核对变红；180° 还能不加支撑，扭到 210° 时侧面有地方超过 45°，overhang 也变红",
+    "t": "壁厚：每个截面上内轮廓比外轮廓向里等距缩 t。用切片软件的花瓶模式打印时，把挖内腔的三步（挖内腔芯、挖一道内棱、挖一圈内棱）抑制掉，用实心体切片；这时壁厚、底厚两项核对会变红",
+    "tb": "瓶底厚"
+  },
+  "features": [
+    {
+      "id": "sk_core0",
+      "name": "瓶底谷底圆",
+      "intent": "瓶底的谷底圆，半径 R0 − d：星角之间露出来的谷底就是这个圆的一段弧",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*(R0-d)"
+        }
+      ]
+    },
+    {
+      "id": "sk_core1",
+      "name": "瓶肚谷底圆",
+      "intent": "瓶肚高度 zb 处的谷底圆，半径 Rb − d",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zb"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*(Rb-d)"
+        }
+      ]
+    },
+    {
+      "id": "sk_core2",
+      "name": "瓶颈谷底圆",
+      "intent": "瓶颈高度 zn 处的谷底圆，半径 Rn − d",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zn"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*(Rn-d)"
+        }
+      ]
+    },
+    {
+      "id": "sk_core3",
+      "name": "瓶口谷底圆",
+      "intent": "瓶口的谷底圆，半径 Rm − d",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "H"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*(Rm-d)"
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "name": "瓶芯",
+      "intent": "四个谷底圆光滑放样成瓶芯：瓶形（底、肚、颈、口）由它和星角一起定，星角都长在它外面",
+      "op": "loft",
+      "sketches": [
+        "sk_core0",
+        "sk_core1",
+        "sk_core2",
+        "sk_core3"
+      ]
+    },
+    {
+      "id": "sk_tip0",
+      "name": "瓶底星角",
+      "intent": "瓶底的一个星角：尖在半径 R0 处朝 +X，两条斜边穿过谷底圆再伸进芯里一点，尖倒 r 的圆角；斜边停在半个角距以内，相邻星角互不重叠",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "1.05*(R0-d)*cos(-162/n)-0.05*R0",
+              "1.05*(R0-d)*sin(-162/n)"
+            ],
+            {
+              "to": [
+                "R0",
+                0
+              ],
+              "r": "r"
+            },
+            [
+              "1.05*(R0-d)*cos(162/n)-0.05*R0",
+              "1.05*(R0-d)*sin(162/n)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sk_tip1",
+      "name": "瓶肚星角",
+      "intent": "瓶肚的星角，转过 0.8 × tw × zb / H：四个截面光滑放样时，转角会往瓶底挤，瓶底附近的侧面变斜；瓶肚少转两成，螺旋棱上下才差不多一样陡",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zb"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "1.05*(Rb-d)*cos(0.8*tw*zb/H-162/n)-0.05*Rb*cos(0.8*tw*zb/H)",
+              "1.05*(Rb-d)*sin(0.8*tw*zb/H-162/n)-0.05*Rb*sin(0.8*tw*zb/H)"
+            ],
+            {
+              "to": [
+                "Rb*cos(0.8*tw*zb/H)",
+                "Rb*sin(0.8*tw*zb/H)"
+              ],
+              "r": "r"
+            },
+            [
+              "1.05*(Rb-d)*cos(0.8*tw*zb/H+162/n)-0.05*Rb*cos(0.8*tw*zb/H)",
+              "1.05*(Rb-d)*sin(0.8*tw*zb/H+162/n)-0.05*Rb*sin(0.8*tw*zb/H)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sk_tip2",
+      "name": "瓶颈星角",
+      "intent": "瓶颈的星角，转过 tw × zn / H",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zn"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "1.05*(Rn-d)*cos(tw*zn/H-162/n)-0.05*Rn*cos(tw*zn/H)",
+              "1.05*(Rn-d)*sin(tw*zn/H-162/n)-0.05*Rn*sin(tw*zn/H)"
+            ],
+            {
+              "to": [
+                "Rn*cos(tw*zn/H)",
+                "Rn*sin(tw*zn/H)"
+              ],
+              "r": "r"
+            },
+            [
+              "1.05*(Rn-d)*cos(tw*zn/H+162/n)-0.05*Rn*cos(tw*zn/H)",
+              "1.05*(Rn-d)*sin(tw*zn/H+162/n)-0.05*Rn*sin(tw*zn/H)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sk_tip3",
+      "name": "瓶口星角",
+      "intent": "瓶口的星角，转过整个 tw",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "H"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "1.05*(Rm-d)*cos(tw-162/n)-0.05*Rm*cos(tw)",
+              "1.05*(Rm-d)*sin(tw-162/n)-0.05*Rm*sin(tw)"
+            ],
+            {
+              "to": [
+                "Rm*cos(tw)",
+                "Rm*sin(tw)"
+              ],
+              "r": "r"
+            },
+            [
+              "1.05*(Rm-d)*cos(tw+162/n)-0.05*Rm*cos(tw)",
+              "1.05*(Rm-d)*sin(tw+162/n)-0.05*Rm*sin(tw)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tip",
+      "name": "一道螺旋棱",
+      "intent": "四层星角光滑放样，不是直纹：尖连成一条光滑的螺旋棱，斜边扭成曲面；各层的半径和转角都由参数算，改了跟着变",
+      "op": "loft",
+      "sketches": [
+        "sk_tip0",
+        "sk_tip1",
+        "sk_tip2",
+        "sk_tip3"
+      ]
+    },
+    {
+      "id": "tips",
+      "name": "一圈螺旋棱",
+      "intent": "绕 Z 轴均布 n 道；每道只和瓶芯相交，谷底留下芯的一段圆弧；改 n 整圈跟着变",
+      "op": "circular_pattern",
+      "features": [
+        "tip"
+      ],
+      "axis": "Z",
+      "count": "n"
+    },
+    {
+      "id": "sk_cav0",
+      "name": "内腔底谷底圆",
+      "intent": "内腔最低一层在瓶底厚 tb 处：外面这一高度的谷底圆半径是按瓶底到瓶肚线性估的，再减 t",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "tb"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*((R0+(Rb-R0)*tb/zb)-d-t)"
+        }
+      ]
+    },
+    {
+      "id": "sk_cav1",
+      "name": "内腔瓶肚谷底圆",
+      "intent": "瓶肚处的内腔谷底圆：外面的谷底圆半径减 t",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zb"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*(Rb-d-t)"
+        }
+      ]
+    },
+    {
+      "id": "sk_cav2",
+      "name": "内腔瓶颈谷底圆",
+      "intent": "瓶颈处的内腔谷底圆：外面的谷底圆半径减 t",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zn"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*(Rn-d-t)"
+        }
+      ]
+    },
+    {
+      "id": "sk_cav3",
+      "name": "内腔瓶口谷底圆",
+      "intent": "瓶口处的内腔谷底圆：外面的谷底圆半径减 t，和瓶口齐平，瓶口开口",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "H"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*(Rm-d-t)"
+        }
+      ]
+    },
+    {
+      "id": "cav",
+      "name": "挖内腔芯",
+      "intent": "按内腔谷底圆放样挖掉：最低一层平的就是瓶底的上表面，底厚 tb。整体抽壳在这种拼起来的扭转曲面上内核做不出来，抽壳的底也和壁一样厚，所以内腔用缩一圈的同形体去减",
+      "op": "loft",
+      "sketches": [
+        "sk_cav0",
+        "sk_cav1",
+        "sk_cav2",
+        "sk_cav3"
+      ],
+      "mode": "cut"
+    },
+    {
+      "id": "sk_cavtip0",
+      "name": "内腔底星角",
+      "intent": "内腔最低一层的星角：外面这一高度的星角（半径按线性估、转过 tw × tb / H）以瓶轴为中心缩小，比例 1 − t/p，p 是斜边到瓶轴的距离；这样斜边正好向里平移 t，尖的圆角 r − t 和外面同心",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "tb"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(1-t*sqrt((R0+(Rb-R0)*tb/zb)^2+((R0+(Rb-R0)*tb/zb)-d)^2-2*(R0+(Rb-R0)*tb/zb)*((R0+(Rb-R0)*tb/zb)-d)*cos(162/n))/((R0+(Rb-R0)*tb/zb)*((R0+(Rb-R0)*tb/zb)-d)*sin(162/n)))*(1.05*((R0+(Rb-R0)*tb/zb)-d)*cos(tw*tb/H-162/n)-0.05*(R0+(Rb-R0)*tb/zb)*cos(tw*tb/H))",
+              "(1-t*sqrt((R0+(Rb-R0)*tb/zb)^2+((R0+(Rb-R0)*tb/zb)-d)^2-2*(R0+(Rb-R0)*tb/zb)*((R0+(Rb-R0)*tb/zb)-d)*cos(162/n))/((R0+(Rb-R0)*tb/zb)*((R0+(Rb-R0)*tb/zb)-d)*sin(162/n)))*(1.05*((R0+(Rb-R0)*tb/zb)-d)*sin(tw*tb/H-162/n)-0.05*(R0+(Rb-R0)*tb/zb)*sin(tw*tb/H))"
+            ],
+            {
+              "to": [
+                "(1-t*sqrt((R0+(Rb-R0)*tb/zb)^2+((R0+(Rb-R0)*tb/zb)-d)^2-2*(R0+(Rb-R0)*tb/zb)*((R0+(Rb-R0)*tb/zb)-d)*cos(162/n))/((R0+(Rb-R0)*tb/zb)*((R0+(Rb-R0)*tb/zb)-d)*sin(162/n)))*(R0+(Rb-R0)*tb/zb)*cos(tw*tb/H)",
+                "(1-t*sqrt((R0+(Rb-R0)*tb/zb)^2+((R0+(Rb-R0)*tb/zb)-d)^2-2*(R0+(Rb-R0)*tb/zb)*((R0+(Rb-R0)*tb/zb)-d)*cos(162/n))/((R0+(Rb-R0)*tb/zb)*((R0+(Rb-R0)*tb/zb)-d)*sin(162/n)))*(R0+(Rb-R0)*tb/zb)*sin(tw*tb/H)"
+              ],
+              "r": "max(r-t,0.3)"
+            },
+            [
+              "(1-t*sqrt((R0+(Rb-R0)*tb/zb)^2+((R0+(Rb-R0)*tb/zb)-d)^2-2*(R0+(Rb-R0)*tb/zb)*((R0+(Rb-R0)*tb/zb)-d)*cos(162/n))/((R0+(Rb-R0)*tb/zb)*((R0+(Rb-R0)*tb/zb)-d)*sin(162/n)))*(1.05*((R0+(Rb-R0)*tb/zb)-d)*cos(tw*tb/H+162/n)-0.05*(R0+(Rb-R0)*tb/zb)*cos(tw*tb/H))",
+              "(1-t*sqrt((R0+(Rb-R0)*tb/zb)^2+((R0+(Rb-R0)*tb/zb)-d)^2-2*(R0+(Rb-R0)*tb/zb)*((R0+(Rb-R0)*tb/zb)-d)*cos(162/n))/((R0+(Rb-R0)*tb/zb)*((R0+(Rb-R0)*tb/zb)-d)*sin(162/n)))*(1.05*((R0+(Rb-R0)*tb/zb)-d)*sin(tw*tb/H+162/n)-0.05*(R0+(Rb-R0)*tb/zb)*sin(tw*tb/H))"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sk_cavtip1",
+      "name": "内腔瓶肚星角",
+      "intent": "瓶肚处外面的星角（同样少转两成）按同样的办法缩小，内外斜边平行、相距 t",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zb"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(1-t*sqrt(Rb^2+(Rb-d)^2-2*Rb*(Rb-d)*cos(162/n))/(Rb*(Rb-d)*sin(162/n)))*(1.05*(Rb-d)*cos(0.8*tw*zb/H-162/n)-0.05*Rb*cos(0.8*tw*zb/H))",
+              "(1-t*sqrt(Rb^2+(Rb-d)^2-2*Rb*(Rb-d)*cos(162/n))/(Rb*(Rb-d)*sin(162/n)))*(1.05*(Rb-d)*sin(0.8*tw*zb/H-162/n)-0.05*Rb*sin(0.8*tw*zb/H))"
+            ],
+            {
+              "to": [
+                "(1-t*sqrt(Rb^2+(Rb-d)^2-2*Rb*(Rb-d)*cos(162/n))/(Rb*(Rb-d)*sin(162/n)))*Rb*cos(0.8*tw*zb/H)",
+                "(1-t*sqrt(Rb^2+(Rb-d)^2-2*Rb*(Rb-d)*cos(162/n))/(Rb*(Rb-d)*sin(162/n)))*Rb*sin(0.8*tw*zb/H)"
+              ],
+              "r": "max(r-t,0.3)"
+            },
+            [
+              "(1-t*sqrt(Rb^2+(Rb-d)^2-2*Rb*(Rb-d)*cos(162/n))/(Rb*(Rb-d)*sin(162/n)))*(1.05*(Rb-d)*cos(0.8*tw*zb/H+162/n)-0.05*Rb*cos(0.8*tw*zb/H))",
+              "(1-t*sqrt(Rb^2+(Rb-d)^2-2*Rb*(Rb-d)*cos(162/n))/(Rb*(Rb-d)*sin(162/n)))*(1.05*(Rb-d)*sin(0.8*tw*zb/H+162/n)-0.05*Rb*sin(0.8*tw*zb/H))"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sk_cavtip2",
+      "name": "内腔瓶颈星角",
+      "intent": "瓶颈处外面的星角按同样的办法缩小",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "zn"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(1-t*sqrt(Rn^2+(Rn-d)^2-2*Rn*(Rn-d)*cos(162/n))/(Rn*(Rn-d)*sin(162/n)))*(1.05*(Rn-d)*cos(tw*zn/H-162/n)-0.05*Rn*cos(tw*zn/H))",
+              "(1-t*sqrt(Rn^2+(Rn-d)^2-2*Rn*(Rn-d)*cos(162/n))/(Rn*(Rn-d)*sin(162/n)))*(1.05*(Rn-d)*sin(tw*zn/H-162/n)-0.05*Rn*sin(tw*zn/H))"
+            ],
+            {
+              "to": [
+                "(1-t*sqrt(Rn^2+(Rn-d)^2-2*Rn*(Rn-d)*cos(162/n))/(Rn*(Rn-d)*sin(162/n)))*Rn*cos(tw*zn/H)",
+                "(1-t*sqrt(Rn^2+(Rn-d)^2-2*Rn*(Rn-d)*cos(162/n))/(Rn*(Rn-d)*sin(162/n)))*Rn*sin(tw*zn/H)"
+              ],
+              "r": "max(r-t,0.3)"
+            },
+            [
+              "(1-t*sqrt(Rn^2+(Rn-d)^2-2*Rn*(Rn-d)*cos(162/n))/(Rn*(Rn-d)*sin(162/n)))*(1.05*(Rn-d)*cos(tw*zn/H+162/n)-0.05*Rn*cos(tw*zn/H))",
+              "(1-t*sqrt(Rn^2+(Rn-d)^2-2*Rn*(Rn-d)*cos(162/n))/(Rn*(Rn-d)*sin(162/n)))*(1.05*(Rn-d)*sin(tw*zn/H+162/n)-0.05*Rn*sin(tw*zn/H))"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sk_cavtip3",
+      "name": "内腔瓶口星角",
+      "intent": "瓶口处外面的星角按同样的办法缩小，和瓶口齐平",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "H"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(1-t*sqrt(Rm^2+(Rm-d)^2-2*Rm*(Rm-d)*cos(162/n))/(Rm*(Rm-d)*sin(162/n)))*(1.05*(Rm-d)*cos(tw-162/n)-0.05*Rm*cos(tw))",
+              "(1-t*sqrt(Rm^2+(Rm-d)^2-2*Rm*(Rm-d)*cos(162/n))/(Rm*(Rm-d)*sin(162/n)))*(1.05*(Rm-d)*sin(tw-162/n)-0.05*Rm*sin(tw))"
+            ],
+            {
+              "to": [
+                "(1-t*sqrt(Rm^2+(Rm-d)^2-2*Rm*(Rm-d)*cos(162/n))/(Rm*(Rm-d)*sin(162/n)))*Rm*cos(tw)",
+                "(1-t*sqrt(Rm^2+(Rm-d)^2-2*Rm*(Rm-d)*cos(162/n))/(Rm*(Rm-d)*sin(162/n)))*Rm*sin(tw)"
+              ],
+              "r": "max(r-t,0.3)"
+            },
+            [
+              "(1-t*sqrt(Rm^2+(Rm-d)^2-2*Rm*(Rm-d)*cos(162/n))/(Rm*(Rm-d)*sin(162/n)))*(1.05*(Rm-d)*cos(tw+162/n)-0.05*Rm*cos(tw))",
+              "(1-t*sqrt(Rm^2+(Rm-d)^2-2*Rm*(Rm-d)*cos(162/n))/(Rm*(Rm-d)*sin(162/n)))*(1.05*(Rm-d)*sin(tw+162/n)-0.05*Rm*sin(tw))"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cavtip",
+      "name": "挖一道内棱",
+      "intent": "缩小后的星角放样挖掉，跟外面的螺旋棱一起扭，侧壁处处约厚 t",
+      "op": "loft",
+      "sketches": [
+        "sk_cavtip0",
+        "sk_cavtip1",
+        "sk_cavtip2",
+        "sk_cavtip3"
+      ],
+      "mode": "cut"
+    },
+    {
+      "id": "cavtips",
+      "name": "挖一圈内棱",
+      "intent": "和外面的星角一样绕 Z 轴均布 n 道",
+      "op": "circular_pattern",
+      "features": [
+        "cavtip"
+      ],
+      "axis": "Z",
+      "count": "n"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "高 140，瓶肚最宽处约 ⌀90",
+      "kind": "size",
+      "expect": [
+        88.07,
+        89.85,
+        140
+      ]
+    },
+    {
+      "id": "wall",
+      "said": "壁厚 1.6（在瓶口量星角斜边的内外两条边）",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "extreme": "+Z",
+          "near": [
+            "(Rm*cos(tw)+(Rm-d)*cos(tw+162/n))/2",
+            "(Rm*sin(tw)+(Rm-d)*sin(tw+162/n))/2",
+            "H"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "extreme": "+Z",
+          "near": [
+            "(1-t*sqrt(Rm^2+(Rm-d)^2-2*Rm*(Rm-d)*cos(162/n))/(Rm*(Rm-d)*sin(162/n)))*(Rm*cos(tw)+(Rm-d)*cos(tw+162/n))/2",
+            "(1-t*sqrt(Rm^2+(Rm-d)^2-2*Rm*(Rm-d)*cos(162/n))/(Rm*(Rm-d)*sin(162/n)))*(Rm*sin(tw)+(Rm-d)*sin(tw+162/n))/2",
+            "H"
+          ]
+        }
+      },
+      "expect": 1.6
+    },
+    {
+      "id": "base",
+      "said": "瓶底厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z",
+        "extreme": "-Z"
+      },
+      "expect": 2
+    },
+    {
+      "id": "twist",
+      "said": "总扭转 90°：瓶底朝 +X 的星角，到瓶口转到正 +Y",
+      "kind": "position",
+      "at": {
+        "edge": {
+          "extreme": "+Z",
+          "near": [
+            "Rm*cos(tw)",
+            "Rm*sin(tw)",
+            "H"
+          ]
+        }
+      },
+      "axis": "X",
+      "expect": 0
+    },
+    {
+      "id": "overhang",
+      "said": "正着打（瓶底贴平台），不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "瓶底贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#e07a5f",
+    "finish": "matte"
+  }
+}

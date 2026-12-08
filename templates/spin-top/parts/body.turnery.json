@@ -1,0 +1,230 @@
+{
+  "uses": "../spin-top.params.json",
+  "params": {
+    "D": 64,
+    "rim_w": 9,
+    "rim_h": 11,
+    "web": 2,
+    "tip_r": 1.5,
+    "cone_a": 32,
+    "spare": 2.5,
+    "bore_h": "pin_l+spare",
+    "bore_r": "taper_d/2-bore_h*tan(taper_a)",
+    "hub_r": "tip_r*cos(cone_a)+(H-tip_r+tip_r*sin(cone_a)-web)*tan(cone_a)"
+  },
+  "paramNotes": {
+    "D": "陀螺体外径：越大转动惯量越大，64 手指一捻刚好带得动",
+    "rim_w": "外圈配重环的径向宽度：大部分重量在这一圈，离轴越远转得越久",
+    "rim_h": "外圈配重环的高度；H-rim_h 是使用时环底离桌面的高度，决定倾斜多少度外圈会擦到桌面",
+    "web": "连接外圈和中心锥的腹板厚度：薄一点，重量留在外圈",
+    "tip_r": "尖端球面的半径：太尖打印不出来、容易磨秃，太钝摩擦大",
+    "cone_a": "中心锥的半锥角（度，锥面和轴线的夹角）；锥面和尖端球面相切",
+    "spare": "锥孔比锥销深出的余量：孔打印偏大时销还能往里坐",
+    "bore_h": "锥孔深度（推导值）：锥销深度加余量",
+    "bore_r": "锥孔底部的半径（推导值），由孔口直径和半锥角算出",
+    "hub_r": "中心锥在腹板处的半径（推导值），由锥角和尖端球面算出"
+  },
+  "features": [
+    {
+      "id": "sk_section",
+      "name": "陀螺体半截面",
+      "intent": "按打印姿态画半截面：z=0 是顶面，贴床，尖朝上。外圈厚环、薄腹板、中心锥加球面尖，中间是插捻杆的 3° 锥孔，孔底收成约 38° 的尖顶；外缘和孔口各倒一个小角防象脚，所有朝下的面都不超过 45°",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "taper_d/2+0.3",
+              0
+            ],
+            [
+              "D/2-0.4",
+              0
+            ],
+            [
+              "D/2",
+              0.6
+            ],
+            {
+              "to": [
+                "D/2",
+                "rim_h"
+              ],
+              "r": 3
+            },
+            {
+              "to": [
+                "D/2-rim_w",
+                "rim_h"
+              ],
+              "r": 1.5
+            },
+            {
+              "to": [
+                "D/2-rim_w",
+                "web"
+              ],
+              "r": 1.5
+            },
+            {
+              "to": [
+                "hub_r",
+                "web"
+              ],
+              "r": 2
+            },
+            [
+              "tip_r*cos(cone_a)",
+              "H-tip_r+tip_r*sin(cone_a)"
+            ],
+            {
+              "to": [
+                0,
+                "H"
+              ],
+              "via": [
+                "tip_r*cos((cone_a+90)/2)",
+                "H-tip_r+tip_r*sin((cone_a+90)/2)"
+              ]
+            },
+            [
+              0,
+              "bore_h+1.3*bore_r"
+            ],
+            [
+              "bore_r",
+              "bore_h"
+            ],
+            [
+              "taper_d/2-0.5*tan(taper_a)",
+              0.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "陀螺体",
+      "intent": "半截面绕 Z 轴转一整圈：回转体天生对称，打印时一圈圈同心走线，重心正在轴线上，转起来不晃",
+      "op": "revolve",
+      "sketch": "sk_section",
+      "axis": "Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "陀螺体 ⌀64 × 18",
+      "kind": "size",
+      "expect": [
+        64,
+        64,
+        18
+      ]
+    },
+    {
+      "id": "rim_w",
+      "said": "外圈配重环宽 9：环的内径 46",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "D/2-rim_w"
+      },
+      "count": 1,
+      "d": 46
+    },
+    {
+      "id": "rim_h",
+      "said": "配重环高 11",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "rim_h"
+          }
+        }
+      },
+      "expect": 11
+    },
+    {
+      "id": "web",
+      "said": "腹板厚 2",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z",
+        "at": {
+          "axis": "Z",
+          "value": "web"
+        }
+      },
+      "expect": 2
+    },
+    {
+      "id": "tip",
+      "said": "尖端是 R1.5 的球面，正在转轴上",
+      "kind": "position",
+      "at": {
+        "face": {
+          "kind": "sphere",
+          "radius": 1.5
+        }
+      },
+      "axis": "X",
+      "expect": 0
+    },
+    {
+      "id": "bore",
+      "said": "3° 锥孔：孔口 ⌀6，10.5 深处收到 ⌀4.9",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "edge": {
+          "kind": "circle",
+          "radius": 2.45
+        }
+      },
+      "expect": 10.5
+    },
+    {
+      "id": "overhang",
+      "said": "尖朝上打印（顶面贴床），不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "顶面贴床，至少 1500 mm²",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1500
+    }
+  ],
+  "appearance": {
+    "color": "#1f6f8b",
+    "finish": "matte"
+  }
+}

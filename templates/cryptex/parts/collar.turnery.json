@@ -1,0 +1,213 @@
+{
+  "uses": "../cryptex.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "sk_collar",
+      "name": "挡圈轮廓",
+      "intent": "外圆和环一样粗；内孔是 D 形，和外壳前端台阶一样大，压配；-Y 方向开一个和环上缺口一样大的出口，凸齿从这里出去",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "dr"
+        },
+        {
+          "type": "circle",
+          "d": "Dsp",
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "w": "Dsp",
+          "h": "kd+1",
+          "center": [
+            0,
+            "Dsp/2-kd+(kd+1)/2"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "wg",
+          "h": "dg/2-Dsp/2+1",
+          "center": [
+            0,
+            "-(dg/2+Dsp/2-1)/2"
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "collar",
+      "name": "挡圈",
+      "intent": "拉出 Hc 高：平放打印，壁全是竖直的；装好后它的底面压在外壳台阶肩上，外圈挡住环 1",
+      "op": "extrude",
+      "sketch": "sk_collar",
+      "distance": "Hc"
+    },
+    {
+      "id": "ch_collar",
+      "name": "外缘倒角",
+      "intent": "上下外缘倒 cr：底边抵消象脚，下沿和环 1 对成一道 V 形线",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "radius": "dr/2",
+        "expect": 2
+      },
+      "d": "cr"
+    },
+    {
+      "id": "sk_line",
+      "name": "刻线轮廓",
+      "intent": "外缘 -Y 处一个宽 lw 的小方块，切进去 ed 深，正对出口和通槽",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "lw",
+          "h": "2*ed",
+          "center": [
+            0,
+            "-dr/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "line",
+      "name": "对齐刻线",
+      "intent": "从上到下刻穿挡圈：把每个环要读的数字转到这条线下面；四个数字都是密码时，缺口全在通槽上",
+      "op": "extrude",
+      "sketch": "sk_line",
+      "mode": "cut",
+      "through": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "挡圈 ⌀40 × 6",
+      "kind": "size",
+      "expect": [
+        40,
+        40,
+        6
+      ]
+    },
+    {
+      "id": "bore",
+      "said": "内孔 ⌀24.5，和外壳前端台阶一样大（压配）",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "Dsp/2"
+      },
+      "count": 1,
+      "d": 24.5
+    },
+    {
+      "id": "flat",
+      "said": "D 形平面离轴线 11.45，和外壳上的定位平面一样",
+      "kind": "position",
+      "at": {
+        "face": {
+          "normal": "-Y",
+          "at": {
+            "axis": "Y",
+            "value": "Dsp/2-kd"
+          }
+        }
+      },
+      "axis": "Y",
+      "expect": 11.45
+    },
+    {
+      "id": "notch",
+      "said": "出口宽 4.2，和环上的缺口一样",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": "-wg/2"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": "wg/2"
+          }
+        }
+      },
+      "expect": 4.2
+    },
+    {
+      "id": "notch_depth",
+      "said": "出口开到离轴线 15.55",
+      "kind": "position",
+      "at": {
+        "face": {
+          "normal": "+Y",
+          "at": {
+            "axis": "Y",
+            "value": "-dg/2"
+          }
+        }
+      },
+      "axis": "Y",
+      "expect": -15.55
+    },
+    {
+      "id": "line",
+      "said": "刻线宽 1",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "line",
+          "normal": "+X"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "line",
+          "normal": "-X"
+        }
+      },
+      "expect": 1
+    },
+    {
+      "id": "overhang",
+      "said": "平放打印，不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底面贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#3b3f45",
+    "finish": "matte"
+  }
+}

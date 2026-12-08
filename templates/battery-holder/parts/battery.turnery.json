@@ -1,0 +1,145 @@
+{
+  "uses": "../battery-holder.params.json",
+  "params": {
+    "tip": 5.5,
+    "tiph": 1
+  },
+  "paramNotes": {
+    "tip": "正极凸头直径：AA 按 IEC LR6 的上限 5.5，AAA 是 3.8；电池只是参考，不改也行",
+    "tiph": "正极凸头高：AA 至少 1，AAA 至少 0.8"
+  },
+  "features": [
+    {
+      "id": "sk_body",
+      "name": "电池身截面",
+      "intent": "直径 d 的圆，圆心在原点；装配时和孔同轴",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "d"
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "电池身",
+      "intent": "负极平底在 z = 0，往上拉到 len − tiph，剩下的高度留给正极凸头，总长正好是 len",
+      "op": "extrude",
+      "sketch": "sk_body",
+      "distance": "len-tiph"
+    },
+    {
+      "id": "edges",
+      "name": "电池身圆边",
+      "intent": "上下两圈外边倒 0.5 的圆角，看着像包了外皮的真电池",
+      "op": "fillet",
+      "edges": {
+        "faces": {
+          "kind": "cylinder",
+          "radius": "d/2"
+        },
+        "kind": "circle"
+      },
+      "r": 0.5
+    },
+    {
+      "id": "sk_tip",
+      "name": "正极凸头截面",
+      "intent": "电池身顶面正中的小圆",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "len-tiph"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "tip"
+        }
+      ]
+    },
+    {
+      "id": "tip_add",
+      "name": "正极凸头",
+      "intent": "高 tiph 的凸头，一眼分得出正负极",
+      "op": "extrude",
+      "sketch": "sk_tip",
+      "distance": "tiph"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "AA 电池 ⌀14.5 × 50.5（IEC LR6 公称最大）",
+      "kind": "size",
+      "expect": [
+        14.5,
+        14.5,
+        50.5
+      ]
+    },
+    {
+      "id": "tip",
+      "said": "正极凸头 ⌀5.5",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "tip/2"
+      },
+      "count": 1,
+      "d": 5.5
+    },
+    {
+      "id": "tiph",
+      "said": "正极凸头高 1",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "not": {
+            "extreme": "+Z"
+          }
+        }
+      },
+      "expect": 1
+    },
+    {
+      "id": "round",
+      "said": "电池身上下两圈圆边 R0.5",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "not": {
+            "extreme": "+Z"
+          }
+        }
+      },
+      "b": {
+        "edge": {
+          "kind": "circle",
+          "near": [
+            "d/2",
+            0,
+            "len-tiph-0.5"
+          ]
+        }
+      },
+      "expect": 0.5
+    }
+  ],
+  "appearance": {
+    "color": "#c8792f",
+    "finish": "matte"
+  }
+}

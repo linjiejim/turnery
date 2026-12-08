@@ -1,0 +1,597 @@
+{
+  "uses": "../gridfinity-baseplate.params.json",
+  "params": {
+    "H": "b1+v+c2"
+  },
+  "paramNotes": {
+    "H": "底板高（推导值）：格子全深 b1 + v + c2 = 4.65"
+  },
+  "features": [
+    {
+      "id": "sk_plate",
+      "name": "底板轮廓",
+      "intent": "x × y 格再加四周留边 m，四角圆角 R：留边 0 时外框四角和角上那格的格口同心同半径，格口顶直接到边",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "g*x+2*m",
+          "h": "g*y+2*m",
+          "r": "R"
+        }
+      ]
+    },
+    {
+      "id": "plate",
+      "name": "底板",
+      "intent": "先拉成 H 高的整块板，后面每格挖穿；底面 z = 0 贴打印平台，也是放在抽屉里着地的一面",
+      "op": "extrude",
+      "sketch": "sk_plate",
+      "distance": "H"
+    },
+    {
+      "id": "sk_p0",
+      "name": "格底下延",
+      "intent": "和格底一样大，放在底面下 1 mm：切削体伸出底面，挖穿时不留和底面重合的薄皮",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(x-1)*g/2",
+              "-(y-1)*g/2"
+            ],
+            [
+              "-(x-1)*g/2",
+              "-(y-1)*g/2-(g/2-b1-c2)"
+            ],
+            {
+              "to": [
+                "-(x-1)*g/2-(g/2-b1-c2)",
+                "-(y-1)*g/2-(g/2-b1-c2)"
+              ],
+              "r": "R-b1-c2"
+            },
+            [
+              "-(x-1)*g/2-(g/2-b1-c2)",
+              "-(y-1)*g/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sk_p1",
+      "name": "格底",
+      "intent": "第一格（−X、−Y 角上那格）格底开口的左下四分之一，直角顶点在这格中心：每边比格口顶小 b1 + c2，圆角也小 b1 + c2，和格口同心",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(x-1)*g/2",
+              "-(y-1)*g/2"
+            ],
+            [
+              "-(x-1)*g/2",
+              "-(y-1)*g/2-(g/2-b1-c2)"
+            ],
+            {
+              "to": [
+                "-(x-1)*g/2-(g/2-b1-c2)",
+                "-(y-1)*g/2-(g/2-b1-c2)"
+              ],
+              "r": "R-b1-c2"
+            },
+            [
+              "-(x-1)*g/2-(g/2-b1-c2)",
+              "-(y-1)*g/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sk_p2",
+      "name": "下斜面顶",
+      "intent": "往上 b1，每边往外 b1：45° 斜面，圆角跟着大 b1，转角处也是 45°",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "b1"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(x-1)*g/2",
+              "-(y-1)*g/2"
+            ],
+            [
+              "-(x-1)*g/2",
+              "-(y-1)*g/2-(g/2-c2)"
+            ],
+            {
+              "to": [
+                "-(x-1)*g/2-(g/2-c2)",
+                "-(y-1)*g/2-(g/2-c2)"
+              ],
+              "r": "R-c2"
+            },
+            [
+              "-(x-1)*g/2-(g/2-c2)",
+              "-(y-1)*g/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sk_p3",
+      "name": "竖直段顶",
+      "intent": "和下斜面顶一样大，再往上 v：格子的竖直段，收纳盒的脚靠它定位",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "b1+v"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(x-1)*g/2",
+              "-(y-1)*g/2"
+            ],
+            [
+              "-(x-1)*g/2",
+              "-(y-1)*g/2-(g/2-c2)"
+            ],
+            {
+              "to": [
+                "-(x-1)*g/2-(g/2-c2)",
+                "-(y-1)*g/2-(g/2-c2)"
+              ],
+              "r": "R-c2"
+            },
+            [
+              "-(x-1)*g/2-(g/2-c2)",
+              "-(y-1)*g/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sk_p4",
+      "name": "格口顶",
+      "intent": "再往上 c2 到板顶，每边往外 c2 到半格 g/2、圆角 R：相邻两格的格口顶正好碰在一起，格和格之间是一条棱",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "H"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(x-1)*g/2",
+              "-(y-1)*g/2"
+            ],
+            [
+              "-(x-1)*g/2",
+              "-(y-1)*g/2-(g/2)"
+            ],
+            {
+              "to": [
+                "-(x-1)*g/2-(g/2)",
+                "-(y-1)*g/2-(g/2)"
+              ],
+              "r": "R"
+            },
+            [
+              "-(x-1)*g/2-(g/2)",
+              "-(y-1)*g/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q1",
+      "name": "挖四分之一格",
+      "intent": "五个截面直纹放样切掉第一格的左下四分之一：从下往上是 b1 高的 45° 斜面、v 高的竖直段、c2 高的 45° 斜面，和收纳盒的脚同形、四周大 0.25；底下挖穿，是只有框的轻量底板。整格一起阵列时，相邻两格的切削体在棱上相碰，内核合并会失败，所以每格切成四块。没做磁铁孔：孔口朝下，平放打印要加支撑",
+      "op": "loft",
+      "sketches": [
+        "sk_p0",
+        "sk_p1",
+        "sk_p2",
+        "sk_p3",
+        "sk_p4"
+      ],
+      "ruled": true,
+      "mode": "cut"
+    },
+    {
+      "id": "q2",
+      "name": "镜像出右下四分之一",
+      "intent": "以第一格中心的 YZ 面镜像，补上这格的右下四分之一",
+      "op": "mirror",
+      "plane": "YZ",
+      "offset": "-(x-1)*g/2",
+      "features": [
+        "q1"
+      ]
+    },
+    {
+      "id": "q34",
+      "name": "镜像出上半格",
+      "intent": "以第一格中心的 XZ 面镜像前两块，补上上半格：第一格挖完整了",
+      "op": "mirror",
+      "plane": "XZ",
+      "offset": "-(y-1)*g/2",
+      "features": [
+        "q1",
+        "q2"
+      ]
+    },
+    {
+      "id": "pockets",
+      "name": "铺满格子",
+      "intent": "四块各自沿 X 复制 x 份、沿 Y 复制 y 份，间距 g：格数一改，格子跟着铺满。同一块的各份之间隔着别的块，互不接触，合并不出错",
+      "op": "linear_pattern",
+      "features": [
+        "q1",
+        "q2",
+        "q34"
+      ],
+      "dir": "+X",
+      "count": "x",
+      "spacing": "g",
+      "dir2": "+Y",
+      "count2": "y",
+      "spacing2": "g"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "4 × 4 格：168 × 168，高 4.65",
+      "kind": "size",
+      "expect": [
+        168,
+        168,
+        4.65
+      ]
+    },
+    {
+      "id": "pitch",
+      "said": "格距 42",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "kind": "plane",
+          "near": [
+            "-(x-1)*g/2-(g/2-c2)",
+            "-(y-1)*g/2",
+            "b1+v/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "kind": "plane",
+          "near": [
+            "-(x-1)*g/2+g-(g/2-c2)",
+            "-(y-1)*g/2",
+            "b1+v/2"
+          ]
+        }
+      },
+      "expect": 42
+    },
+    {
+      "id": "top_open",
+      "said": "格口顶 42 见方",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "-(x-1)*g/2-g/2",
+            "-(y-1)*g/2",
+            "H"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "-(x-1)*g/2+g/2",
+            "-(y-1)*g/2",
+            "H"
+          ]
+        }
+      },
+      "expect": 42
+    },
+    {
+      "id": "mid_open",
+      "said": "竖直段 37.7 见方",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "+X",
+          "kind": "plane",
+          "near": [
+            "-(x-1)*g/2-(g/2-c2)",
+            "-(y-1)*g/2",
+            "b1+v/2"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "-X",
+          "kind": "plane",
+          "near": [
+            "-(x-1)*g/2+(g/2-c2)",
+            "-(y-1)*g/2",
+            "b1+v/2"
+          ]
+        }
+      },
+      "expect": 37.7
+    },
+    {
+      "id": "bottom_open",
+      "said": "格底开口 36.3 见方",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "extreme": "-Z",
+          "near": [
+            "-(x-1)*g/2-(g/2-b1-c2)",
+            "-(y-1)*g/2",
+            0
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "extreme": "-Z",
+          "near": [
+            "-(x-1)*g/2+(g/2-b1-c2)",
+            "-(y-1)*g/2",
+            0
+          ]
+        }
+      },
+      "expect": 36.3
+    },
+    {
+      "id": "low_h",
+      "said": "最下面的 45° 斜面高 0.7",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-Z"
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "-(x-1)*g/2-(g/2-c2)",
+            "-(y-1)*g/2",
+            "b1"
+          ]
+        }
+      },
+      "expect": 0.7
+    },
+    {
+      "id": "mid_h",
+      "said": "中间竖直段高 1.8",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "-(x-1)*g/2-(g/2-c2)",
+            "-(y-1)*g/2",
+            "b1"
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "-(x-1)*g/2-(g/2-c2)",
+            "-(y-1)*g/2",
+            "b1+v"
+          ]
+        }
+      },
+      "expect": 1.8
+    },
+    {
+      "id": "top_h",
+      "said": "最上面的 45° 斜面高 2.15",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "near": [
+            "-(x-1)*g/2-(g/2-c2)",
+            "-(y-1)*g/2",
+            "b1+v"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            "-(x-1)*g/2+g/2",
+            "-(y-1)*g/2+g/2",
+            "H"
+          ]
+        }
+      },
+      "expect": 2.15
+    },
+    {
+      "id": "top_angle",
+      "said": "上斜面和水平面成 45°",
+      "kind": "angle",
+      "a": {
+        "normal": "-Z"
+      },
+      "b": {
+        "kind": "plane",
+        "near": [
+          "-(x-1)*g/2-(g/2-c2/2)",
+          "-(y-1)*g/2",
+          "b1+v+c2/2"
+        ]
+      },
+      "expect": 45
+    },
+    {
+      "id": "low_angle",
+      "said": "下斜面和水平面成 45°",
+      "kind": "angle",
+      "a": {
+        "normal": "-Z"
+      },
+      "b": {
+        "kind": "plane",
+        "near": [
+          "-(x-1)*g/2-(g/2-c2-b1/2)",
+          "-(y-1)*g/2",
+          "b1/2"
+        ]
+      },
+      "expect": 45
+    },
+    {
+      "id": "corners",
+      "said": "外框四角圆角 R4",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "R"
+      },
+      "count": 4,
+      "d": 8
+    },
+    {
+      "id": "cell_corners",
+      "said": "格子竖直段四角 R1.85：格口顶 R4 沿 45° 收进 2.15，同心",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "R-c2",
+        "not": {
+          "of": "pockets"
+        }
+      },
+      "count": 4,
+      "d": 3.7
+    },
+    {
+      "id": "web",
+      "said": "两格之间的筋，底下贴平台的一面宽 5.7",
+      "kind": "distance",
+      "a": {
+        "edge": {
+          "parallel": "Y",
+          "extreme": "-Z",
+          "near": [
+            "-(x-1)*g/2+(g/2-b1-c2)",
+            "-(y-1)*g/2",
+            0
+          ]
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "extreme": "-Z",
+          "near": [
+            "-(x-1)*g/2+g-(g/2-b1-c2)",
+            "-(y-1)*g/2",
+            0
+          ]
+        }
+      },
+      "expect": 5.7
+    },
+    {
+      "id": "rim",
+      "said": "外框留边 0：外框底宽 2.85，顶上格口直接到边",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "extreme": "-X"
+        }
+      },
+      "b": {
+        "edge": {
+          "parallel": "Y",
+          "extreme": "-Z",
+          "near": [
+            "-(x-1)*g/2-(g/2-b1-c2)",
+            "-(y-1)*g/2",
+            0
+          ]
+        }
+      },
+      "expect": 2.85
+    },
+    {
+      "id": "overhang",
+      "said": "平放打印，斜面都朝上，不用支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "0.4 喷嘴能打",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底面贴平台",
+      "kind": "bed",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#8a8f98",
+    "finish": "matte"
+  }
+}
