@@ -131,8 +131,8 @@ export const Check = z.discriminatedUnion("kind", [
       .optional()
       .describe(
         ta(
-          "打印机能打的范围 [宽, 深] 或 [宽, 深, 高]（mm），比如 [256, 256, 256]：每个零件按打印朝向量，占地可以转 90° 放，高度沿 up 量；不写就不判断放不放得进",
-          "What the printer can print, [width, depth] or [width, depth, height] in mm, e.g. [256, 256, 256]: each part is measured as it prints, its footprint may be turned 90°, its height is along up; without it, whether it fits isn't checked",
+          "打印机的范围 [宽, 深] 或 [宽, 深, 高] mm，如 [256, 256, 256]：每个零件按打印朝向量，占地可转 90°",
+          "The printer's range, [width, depth] or [width, depth, height] in mm, e.g. [256, 256, 256]: each part as it prints, its footprint may turn 90°",
         ),
       ),
     part: PrintPart,

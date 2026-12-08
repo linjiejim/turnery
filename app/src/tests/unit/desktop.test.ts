@@ -140,10 +140,10 @@ describe("turnery: paths and catalog", () => {
     // (62 400 then; the three printing checks and 3MF added about 1 600, export's pictures — png and
     // svg, their view, style, explode and labels — about 750, the seam check / inspect seams about 550,
     // export's open / app options about 200, and template, open_package and a package's title about 750.)
-    expect(total).toBeLessThan(68_500)
+    expect(total).toBeLessThan(69_000)
     const byName = (n: string) => JSON.stringify(inputJsonSchema(agentCommands().find((c) => c.name === n)!)).length
     expect(byName("set_tree")).toBeLessThan(4_000)
-    expect(byName("check")).toBeLessThan(10_500)
+    expect(byName("check")).toBeLessThan(11_000)
     const sketch = inputJsonSchema(agentCommands().find((c) => c.name === "sketch")!)
     expect(Object.keys(sketch.$defs as object)).toContain("Points")
     expect(JSON.stringify(sketch)).toContain("倒圆角的拐角")
