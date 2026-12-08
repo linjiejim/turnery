@@ -4,6 +4,30 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.22.0 · 2026-12-08
+
+### Heads-up
+
+- **File format version 2.** Parts and assemblies that use the printer-fit check below can't be opened by 0.21 or earlier: those versions ask you to update to 0.22.0 first and leave the file as it is.
+
+### New
+
+- **Templates in categories.** “See all” has a tab for each: Storage, Home, Workshop, Plants, Mechanisms and Model kits, with the featured ones at the top of “All”. The welcome page's row now shows the featured ones: the TF-18 cutaway turbofan, the grid storage bin, the horseshoe toy railway and the phone stand.
+- **33 more templates, 49 in all.** Useful ones such as a Gridfinity-compatible baseplate, SKÅDIS-compatible pegboard clips and holders, a Raspberry Pi–compatible board case, a cable drag chain, a battery holder and a self-watering planter; fun ones such as a planetary gear set, a four-digit cryptex, a dice tower and a twisted vase; and model kits that come apart piece by piece: the TF-18 turbofan, Falcon 9, a grand piano, a road bike and more. Each comes with checks for its dimensions and for printing.
+- **Check that a part fits the printer.** Give the `bed` printing check the printer's range, e.g. `fits: [256, 256, 256]`, and each part is measured as it prints, across the bed and in height; if one doesn't fit, it says which and how big, and a part that fits turned 90° counts as fitting.
+- **See your model on a machine without a desktop.** On a Linux server, in CI, in a container or on a Mac nobody is logged in to, `turnery look` and PNG export draw in the background with the Chrome or Chromium installed on the machine.
+
+### Improved
+
+- **Memory no longer keeps growing as you change parameters.** Changing the sensor enclosure's width 50 times in a row now leaves the kernel at about 120 MB instead of over 1 GB.
+- While a change rebuilds, the card says “Rebuilding” and which step it's on; changes that finish within 0.4 s no longer show a card.
+- Website: changing parameters in a row no longer queues up in the workbench, and “Open in desktop app” at the top right downloads a package that opens in Turnery with a double-click.
+
+### Fixed
+
+- **Draft is more accurate.** Cylindrical faces can be drafted; a 3° draft on a rounded rectangle now makes the rounded faces 3° too (it was 4.24°); and when a face can't be drafted, it says which of the selected faces.
+- **Measuring near curved faces is more accurate.** `min_wall` finds a thin wall next to a small hole, the gap around a pin sitting off-center in a hole is measured, and whether a picked edge is tangent no longer depends on the size of the round.
+
 ## 0.21.1 · 2026-12-05
 
 ### New
