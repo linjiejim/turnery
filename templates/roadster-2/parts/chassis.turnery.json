@@ -1,0 +1,639 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "floor_sk",
+      "op": "sketch",
+      "name": "前铲与平底板轮廓",
+      "intent": "平板在两轴之间展宽，轮胎下方全部让空。",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              74,
+              36
+            ],
+            [
+              75,
+              27
+            ],
+            [
+              39,
+              27
+            ],
+            [
+              38,
+              36
+            ],
+            [
+              -38,
+              36
+            ],
+            [
+              -39,
+              27
+            ],
+            [
+              -75,
+              27
+            ],
+            [
+              -77,
+              34
+            ],
+            [
+              -79,
+              34
+            ],
+            {
+              "via": [
+                -89.8,
+                0
+              ],
+              "to": [
+                -79,
+                -34
+              ]
+            },
+            [
+              -77,
+              -34
+            ],
+            [
+              -75,
+              -27
+            ],
+            [
+              -39,
+              -27
+            ],
+            [
+              -38,
+              -36
+            ],
+            [
+              38,
+              -36
+            ],
+            [
+              39,
+              -27
+            ],
+            [
+              75,
+              -27
+            ],
+            [
+              74,
+              -36
+            ],
+            {
+              "via": [
+                90,
+                0
+              ],
+              "to": [
+                74,
+                36
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor",
+      "op": "extrude",
+      "name": "前铲与平底板",
+      "intent": "平板在两轴之间展宽，轮胎下方全部让空。",
+      "sketch": "floor_sk",
+      "distance": 2,
+      "mode": "add"
+    },
+    {
+      "id": "ears_sk",
+      "op": "sketch",
+      "name": "四个锁紧耳座轮廓",
+      "intent": "耳座进入轮拱内侧，外平面抵住短轴端面。",
+      "on": {
+        "plane": "XY",
+        "offset": 6
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -57,
+            -25.1
+          ],
+          "w": 11,
+          "h": 3.8
+        },
+        {
+          "type": "rect",
+          "center": [
+            57,
+            -25.1
+          ],
+          "w": 11,
+          "h": 3.8
+        },
+        {
+          "type": "rect",
+          "center": [
+            -57,
+            25.1
+          ],
+          "w": 11,
+          "h": 3.8
+        },
+        {
+          "type": "rect",
+          "center": [
+            57,
+            25.1
+          ],
+          "w": 11,
+          "h": 3.8
+        }
+      ]
+    },
+    {
+      "id": "ears",
+      "op": "extrude",
+      "name": "四个锁紧耳座",
+      "intent": "耳座进入轮拱内侧，外平面抵住短轴端面。",
+      "sketch": "ears_sk",
+      "distance": 15,
+      "mode": "add"
+    },
+    {
+      "id": "holes_sk",
+      "op": "sketch",
+      "name": "同轴螺孔轮廓",
+      "intent": "轮轴与车壳共用中心高，螺杆穿耳而过。",
+      "on": {
+        "plane": "XZ",
+        "offset": 30
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -57,
+            15.5
+          ],
+          "d": "drill"
+        },
+        {
+          "type": "circle",
+          "center": [
+            57,
+            15.5
+          ],
+          "d": "drill"
+        }
+      ]
+    },
+    {
+      "id": "holes",
+      "op": "extrude",
+      "name": "同轴螺孔",
+      "intent": "轮轴与车壳共用中心高，螺杆穿耳而过。",
+      "sketch": "holes_sk",
+      "distance": 60,
+      "mode": "cut"
+    },
+    {
+      "id": "cradle_sk",
+      "op": "sketch",
+      "name": "托架双梁轮廓",
+      "intent": "窄梁直接托住座舱止口，避开中央减重腔。",
+      "on": {
+        "plane": "XY",
+        "offset": 6
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            -26
+          ],
+          "w": 52,
+          "h": 3,
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "center": [
+            0,
+            26
+          ],
+          "w": 52,
+          "h": 3,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "cradle",
+      "op": "extrude",
+      "name": "托架双梁",
+      "intent": "窄梁直接托住座舱止口，避开中央减重腔。",
+      "sketch": "cradle_sk",
+      "distance": 16.5,
+      "mode": "add"
+    },
+    {
+      "id": "mouth_sk",
+      "op": "sketch",
+      "name": "前格栅轮廓",
+      "intent": "前铲向上伸入进风口，上缘留出装配间隙。",
+      "on": {
+        "plane": "YZ",
+        "offset": 82.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -21,
+              6
+            ],
+            [
+              21,
+              6
+            ],
+            [
+              18.5,
+              9.7
+            ],
+            {
+              "via": [
+                0,
+                10.65
+              ],
+              "to": [
+                -18.5,
+                9.7
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mouth",
+      "op": "extrude",
+      "name": "前格栅",
+      "intent": "前铲向上伸入进风口，上缘留出装配间隙。",
+      "sketch": "mouth_sk",
+      "distance": 4.5,
+      "mode": "add"
+    },
+    {
+      "id": "diffuser_sk",
+      "op": "sketch",
+      "name": "后扩散器轮廓",
+      "intent": "中段加高衬托车尾，两侧避开后保险杠。",
+      "on": {
+        "plane": "YZ",
+        "offset": -87.3
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -26,
+              6
+            ],
+            [
+              26,
+              6
+            ],
+            [
+              24,
+              9.6
+            ],
+            [
+              18.6,
+              9.6
+            ],
+            [
+              15.5,
+              13.6
+            ],
+            [
+              -15.5,
+              13.6
+            ],
+            [
+              -18.6,
+              9.6
+            ],
+            [
+              -24,
+              9.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diffuser",
+      "op": "extrude",
+      "name": "后扩散器",
+      "intent": "中段加高衬托车尾，两侧避开后保险杠。",
+      "sketch": "diffuser_sk",
+      "distance": 6.7,
+      "mode": "add"
+    },
+    {
+      "id": "fins_sk",
+      "op": "sketch",
+      "name": "扩散器导流片轮廓",
+      "intent": "四片竖肋将后部阴影面分开。",
+      "on": {
+        "plane": "XY",
+        "offset": 6
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -87.7,
+            -5
+          ],
+          "w": 2,
+          "h": 1.4
+        },
+        {
+          "type": "rect",
+          "center": [
+            -87.7,
+            -14
+          ],
+          "w": 2,
+          "h": 1.4
+        },
+        {
+          "type": "rect",
+          "center": [
+            -87.7,
+            5
+          ],
+          "w": 2,
+          "h": 1.4
+        },
+        {
+          "type": "rect",
+          "center": [
+            -87.7,
+            14
+          ],
+          "w": 2,
+          "h": 1.4
+        }
+      ]
+    },
+    {
+      "id": "fins",
+      "op": "extrude",
+      "name": "扩散器导流片",
+      "intent": "四片竖肋将后部阴影面分开。",
+      "sketch": "fins_sk",
+      "distance": 7,
+      "mode": "add"
+    },
+    {
+      "id": "front_sk",
+      "op": "sketch",
+      "name": "前灯导光块轮廓",
+      "intent": "底板带动一对深色透镜从下方进入翼子板。",
+      "on": {
+        "plane": "XY",
+        "offset": 6
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              85.43,
+              16.85
+            ],
+            {
+              "via": [
+                81.9,
+                25
+              ],
+              "to": [
+                77.3,
+                31.33
+              ]
+            },
+            [
+              76.1,
+              31.92
+            ],
+            [
+              76.1,
+              29.75
+            ],
+            {
+              "via": [
+                78.5,
+                23.7
+              ],
+              "to": [
+                84,
+                16.85
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "front",
+      "op": "extrude",
+      "name": "前灯导光块",
+      "intent": "底板带动一对深色透镜从下方进入翼子板。",
+      "sketch": "front_sk",
+      "distance": 26,
+      "mode": "add"
+    },
+    {
+      "id": "bonnet_sk",
+      "op": "sketch",
+      "name": "灯面弧线轮廓",
+      "intent": "前灯向外升高，贴近翼子板上表面。",
+      "on": {
+        "plane": "YZ",
+        "offset": 75.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              15,
+              22.75
+            ],
+            [
+              23.5,
+              24.1
+            ],
+            [
+              32.8,
+              29.95
+            ],
+            [
+              35,
+              29.6
+            ],
+            [
+              35,
+              36
+            ],
+            [
+              15,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bonnet",
+      "op": "extrude",
+      "name": "灯面弧线",
+      "intent": "前灯向外升高，贴近翼子板上表面。",
+      "sketch": "bonnet_sk",
+      "distance": 11,
+      "mode": "cut"
+    },
+    {
+      "id": "rear_sk",
+      "op": "sketch",
+      "name": "尾灯背板轮廓",
+      "intent": "灯槽底部的深色背板随底板一起拆下。",
+      "on": {
+        "plane": "XY",
+        "offset": 6
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -85.05,
+              19.45
+            ],
+            [
+              -79.7,
+              19.45
+            ],
+            [
+              -77.98,
+              33.05
+            ],
+            [
+              -79.05,
+              33.05
+            ],
+            [
+              -82.44,
+              26.9
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rear",
+      "op": "extrude",
+      "name": "尾灯背板",
+      "intent": "灯槽底部的深色背板随底板一起拆下。",
+      "sketch": "rear_sk",
+      "distance": 26.15,
+      "mode": "add"
+    },
+    {
+      "id": "lights",
+      "op": "mirror",
+      "name": "对侧尾灯背板",
+      "intent": "关于车身纵向中面复制，保证左右尺寸同步。",
+      "plane": "XZ",
+      "features": [
+        "front",
+        "bonnet",
+        "rear"
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#222634",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 9500,
+      "said": "底面贴床，放入 200 mm 打印空间"
+    },
+    {
+      "id": "walls",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "0.4 mm 喷嘴至少两道线宽"
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 45,
+      "area": 100,
+      "said": "正放时超过 45° 的悬垂面积，含桥接"
+    },
+    {
+      "id": "envelope",
+      "kind": "size",
+      "expect": [
+        179.8,
+        72,
+        28.15
+      ],
+      "tol": 0.12,
+      "said": "默认打印外形尺寸"
+    },
+    {
+      "id": "bolt_bore",
+      "said": "前后两条螺孔轴线",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.8
+      },
+      "count": 2,
+      "d": 3.6
+    }
+  ]
+}

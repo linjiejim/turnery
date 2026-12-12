@@ -1,0 +1,578 @@
+{
+  "uses": "kit.params.json",
+  "params": {
+    "spin": 0,
+    "spread": 0
+  },
+  "paramNotes": {
+    "spin": "四轮同向转角（度）",
+    "spread": "0 至 1 依次抽出螺钉、短轴、轮圈与轮胎，再分离底盘和车壳"
+  },
+  "features": [
+    {
+      "id": "shell",
+      "op": "component",
+      "name": "跑车车壳",
+      "intent": "一体成形的车顶纵梁连接前后轮拱，并限位深色玻璃件。",
+      "at": [
+        0,
+        0,
+        "68*max(0,min(1,5*spread-4))"
+      ],
+      "file": "parts/shell.turnery.json",
+      "explode": "+Z"
+    },
+    {
+      "id": "glass",
+      "op": "component",
+      "name": "全景座舱",
+      "intent": "宽边从车壳底面进入，由底盘托梁夹住。",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "file": "parts/canopy.turnery.json",
+      "explode": "-Z"
+    },
+    {
+      "id": "floor",
+      "op": "component",
+      "name": "底盘与灯组",
+      "intent": "四个耳座与车壳共用轮轴螺钉，前后灯块随底盘一起落下。",
+      "at": [
+        0,
+        0,
+        "-50*max(0,min(1,5*spread-3))"
+      ],
+      "file": "parts/chassis.turnery.json",
+      "explode": "-Z"
+    },
+    {
+      "id": "frnut",
+      "op": "component",
+      "name": "右前槽内螺母",
+      "intent": "从车壳下方滑入，两平面夹在槽壁间止转。",
+      "at": [
+        57,
+        "-1*(20.4+fit)",
+        "15.5+8*max(0,min(1,5*spread-4))"
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M3"
+      },
+      "appearance": {
+        "color": "#ab9263",
+        "finish": "metal"
+      },
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "frtyre",
+      "op": "component",
+      "name": "右前轮胎",
+      "intent": "胎背与耳座之间留半份游隙，另一半留给外侧轴肩。",
+      "at": [
+        57,
+        "-1*(27+play/2+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "file": "parts/tyre.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "frrim",
+      "op": "component",
+      "name": "右前涡轮轮圈",
+      "intent": "沉台支承独立轮圈，辐条绕短轴自由旋转。",
+      "at": [
+        57,
+        "-1*(29.4+play/2+18*max(0,min(1,(spread-0.35)/0.15))+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "file": "parts/rim.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "fraxle",
+      "op": "component",
+      "name": "右前带肩短轴",
+      "intent": "从外侧穿入，凸缘限位轮心，筒端贴紧耳座。",
+      "at": [
+        57,
+        "-1*(37.1+play+18*max(0,min(1,(spread-0.2)/0.15))+18*max(0,min(1,(spread-0.35)/0.15))+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "file": "parts/axle.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "frbolt",
+      "op": "component",
+      "name": "右前锁紧螺钉",
+      "intent": "穿过空心短轴和耳座，旋入车壳中的止转螺母。",
+      "at": [
+        57,
+        "-1*(37.1+play+27*min(1,5*spread)+18*max(0,min(1,(spread-0.2)/0.15))+18*max(0,min(1,(spread-0.35)/0.15))+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "head": "button",
+        "length": 20
+      },
+      "appearance": {
+        "color": "#555965",
+        "finish": "metal"
+      },
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "flnut",
+      "op": "component",
+      "name": "左前槽内螺母",
+      "intent": "从车壳下方滑入，两平面夹在槽壁间止转。",
+      "at": [
+        57,
+        "1*(20.4+fit)",
+        "15.5+8*max(0,min(1,5*spread-4))"
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M3"
+      },
+      "appearance": {
+        "color": "#ab9263",
+        "finish": "metal"
+      },
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "fltyre",
+      "op": "component",
+      "name": "左前轮胎",
+      "intent": "胎背与耳座之间留半份游隙，另一半留给外侧轴肩。",
+      "at": [
+        57,
+        "1*(27+play/2+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "file": "parts/tyre.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "flrim",
+      "op": "component",
+      "name": "左前涡轮轮圈",
+      "intent": "沉台支承独立轮圈，辐条绕短轴自由旋转。",
+      "at": [
+        57,
+        "1*(29.4+play/2+18*max(0,min(1,(spread-0.35)/0.15))+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "file": "parts/rim.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "flaxle",
+      "op": "component",
+      "name": "左前带肩短轴",
+      "intent": "从外侧穿入，凸缘限位轮心，筒端贴紧耳座。",
+      "at": [
+        57,
+        "1*(37.1+play+18*max(0,min(1,(spread-0.2)/0.15))+18*max(0,min(1,(spread-0.35)/0.15))+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "file": "parts/axle.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "flbolt",
+      "op": "component",
+      "name": "左前锁紧螺钉",
+      "intent": "穿过空心短轴和耳座，旋入车壳中的止转螺母。",
+      "at": [
+        57,
+        "1*(37.1+play+27*min(1,5*spread)+18*max(0,min(1,(spread-0.2)/0.15))+18*max(0,min(1,(spread-0.35)/0.15))+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "head": "button",
+        "length": 20
+      },
+      "appearance": {
+        "color": "#555965",
+        "finish": "metal"
+      },
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "rrnut",
+      "op": "component",
+      "name": "右后槽内螺母",
+      "intent": "从车壳下方滑入，两平面夹在槽壁间止转。",
+      "at": [
+        -57,
+        "-1*(20.4+fit)",
+        "15.5+8*max(0,min(1,5*spread-4))"
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M3"
+      },
+      "appearance": {
+        "color": "#ab9263",
+        "finish": "metal"
+      },
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "rrtyre",
+      "op": "component",
+      "name": "右后轮胎",
+      "intent": "胎背与耳座之间留半份游隙，另一半留给外侧轴肩。",
+      "at": [
+        -57,
+        "-1*(27+play/2+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "file": "parts/tyre.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rrrim",
+      "op": "component",
+      "name": "右后涡轮轮圈",
+      "intent": "沉台支承独立轮圈，辐条绕短轴自由旋转。",
+      "at": [
+        -57,
+        "-1*(29.4+play/2+18*max(0,min(1,(spread-0.35)/0.15))+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "file": "parts/rim.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rraxle",
+      "op": "component",
+      "name": "右后带肩短轴",
+      "intent": "从外侧穿入，凸缘限位轮心，筒端贴紧耳座。",
+      "at": [
+        -57,
+        "-1*(37.1+play+18*max(0,min(1,(spread-0.2)/0.15))+18*max(0,min(1,(spread-0.35)/0.15))+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "file": "parts/axle.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rrbolt",
+      "op": "component",
+      "name": "右后锁紧螺钉",
+      "intent": "穿过空心短轴和耳座，旋入车壳中的止转螺母。",
+      "at": [
+        -57,
+        "-1*(37.1+play+27*min(1,5*spread)+18*max(0,min(1,(spread-0.2)/0.15))+18*max(0,min(1,(spread-0.35)/0.15))+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "head": "button",
+        "length": 20
+      },
+      "appearance": {
+        "color": "#555965",
+        "finish": "metal"
+      },
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rlnut",
+      "op": "component",
+      "name": "左后槽内螺母",
+      "intent": "从车壳下方滑入，两平面夹在槽壁间止转。",
+      "at": [
+        -57,
+        "1*(20.4+fit)",
+        "15.5+8*max(0,min(1,5*spread-4))"
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M3"
+      },
+      "appearance": {
+        "color": "#ab9263",
+        "finish": "metal"
+      },
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "rltyre",
+      "op": "component",
+      "name": "左后轮胎",
+      "intent": "胎背与耳座之间留半份游隙，另一半留给外侧轴肩。",
+      "at": [
+        -57,
+        "1*(27+play/2+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "file": "parts/tyre.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "rlrim",
+      "op": "component",
+      "name": "左后涡轮轮圈",
+      "intent": "沉台支承独立轮圈，辐条绕短轴自由旋转。",
+      "at": [
+        -57,
+        "1*(29.4+play/2+18*max(0,min(1,(spread-0.35)/0.15))+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "file": "parts/rim.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "rlaxle",
+      "op": "component",
+      "name": "左后带肩短轴",
+      "intent": "从外侧穿入，凸缘限位轮心，筒端贴紧耳座。",
+      "at": [
+        -57,
+        "1*(37.1+play+18*max(0,min(1,(spread-0.2)/0.15))+18*max(0,min(1,(spread-0.35)/0.15))+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "file": "parts/axle.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "rlbolt",
+      "op": "component",
+      "name": "左后锁紧螺钉",
+      "intent": "穿过空心短轴和耳座，旋入车壳中的止转螺母。",
+      "at": [
+        -57,
+        "1*(37.1+play+27*min(1,5*spread)+18*max(0,min(1,(spread-0.2)/0.15))+18*max(0,min(1,(spread-0.35)/0.15))+18*max(0,min(1,10*spread-5)))",
+        15.5
+      ],
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "head": "button",
+        "length": 20
+      },
+      "appearance": {
+        "color": "#555965",
+        "finish": "metal"
+      },
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    }
+  ],
+  "checks": [
+    {
+      "id": "frradial",
+      "kind": "gap",
+      "said": "右前轮胎轴孔滑配",
+      "a": {
+        "part": "右前轮胎"
+      },
+      "b": {
+        "part": "右前带肩短轴"
+      },
+      "min": 0.19
+    },
+    {
+      "id": "frhub",
+      "kind": "gap",
+      "said": "右前轮毂轴肩游隙",
+      "a": {
+        "part": "右前涡轮轮圈"
+      },
+      "b": {
+        "part": "右前带肩短轴"
+      },
+      "min": 0.19
+    },
+    {
+      "id": "seat",
+      "kind": "gap",
+      "said": "底盘与座舱互不穿透",
+      "a": {
+        "part": "底盘与灯组"
+      },
+      "b": {
+        "part": "全景座舱"
+      },
+      "min": 0
+    },
+    {
+      "id": "thrust",
+      "kind": "gap",
+      "said": "左后轮内侧止推间隙",
+      "a": {
+        "part": "左后轮胎"
+      },
+      "b": {
+        "part": "底盘与灯组"
+      },
+      "min": 0.19
+    }
+  ]
+}
