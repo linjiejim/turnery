@@ -1,0 +1,321 @@
+{
+  "uses": "../engine.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "base_sk",
+      "name": "配合试片截面",
+      "intent": "从削角起，每列依次试圆轴颈、六角管轴、扁轴和导轨。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -35,
+              -29
+            ],
+            [
+              35,
+              -29
+            ],
+            [
+              35,
+              29
+            ],
+            [
+              -30,
+              29
+            ],
+            [
+              -35,
+              24
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "name": "配合试片",
+      "intent": "从削角起，每列依次试圆轴颈、六角管轴、扁轴和导轨。",
+      "op": "extrude",
+      "sketch": "base_sk",
+      "mode": "add",
+      "distance": 5
+    },
+    {
+      "id": "trial1_sk",
+      "name": "较紧截面",
+      "intent": "从削角起，每列依次试圆轴颈、六角管轴、扁轴和导轨。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -23,
+            17
+          ],
+          "d": "2*(journalR+fit-.05)"
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(hexFlat+fit-.05)*cos(0)/cos(30)+(-23)",
+              "(hexFlat+fit-.05)*sin(0)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit-.05)*cos(60)/cos(30)+(-23)",
+              "(hexFlat+fit-.05)*sin(60)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit-.05)*cos(120)/cos(30)+(-23)",
+              "(hexFlat+fit-.05)*sin(120)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit-.05)*cos(180)/cos(30)+(-23)",
+              "(hexFlat+fit-.05)*sin(180)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit-.05)*cos(240)/cos(30)+(-23)",
+              "(hexFlat+fit-.05)*sin(240)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit-.05)*cos(300)/cos(30)+(-23)",
+              "(hexFlat+fit-.05)*sin(300)/cos(30)-3"
+            ]
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "shaftH+2*(fit-.05)",
+          "h": "shaftW+2*(fit-.05)",
+          "center": [
+            -27,
+            -21
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "rail+2*(fit-.05)",
+          "h": "rail+2*(fit-.05)",
+          "center": [
+            -17,
+            -21
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trial1",
+      "name": "较紧",
+      "intent": "从削角起，每列依次试圆轴颈、六角管轴、扁轴和导轨。",
+      "op": "extrude",
+      "sketch": "trial1_sk",
+      "mode": "cut",
+      "distance": 6
+    },
+    {
+      "id": "trial2_sk",
+      "name": "标准截面",
+      "intent": "从削角起，每列依次试圆轴颈、六角管轴、扁轴和导轨。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            17
+          ],
+          "d": "2*(journalR+fit)"
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(hexFlat+fit)*cos(0)/cos(30)+(0)",
+              "(hexFlat+fit)*sin(0)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit)*cos(60)/cos(30)+(0)",
+              "(hexFlat+fit)*sin(60)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit)*cos(120)/cos(30)+(0)",
+              "(hexFlat+fit)*sin(120)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit)*cos(180)/cos(30)+(0)",
+              "(hexFlat+fit)*sin(180)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit)*cos(240)/cos(30)+(0)",
+              "(hexFlat+fit)*sin(240)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit)*cos(300)/cos(30)+(0)",
+              "(hexFlat+fit)*sin(300)/cos(30)-3"
+            ]
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "shaftH+2*(fit)",
+          "h": "shaftW+2*(fit)",
+          "center": [
+            -4,
+            -21
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "rail+2*(fit)",
+          "h": "rail+2*(fit)",
+          "center": [
+            6,
+            -21
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trial2",
+      "name": "标准",
+      "intent": "从削角起，每列依次试圆轴颈、六角管轴、扁轴和导轨。",
+      "op": "extrude",
+      "sketch": "trial2_sk",
+      "mode": "cut",
+      "distance": 6
+    },
+    {
+      "id": "trial3_sk",
+      "name": "较松截面",
+      "intent": "从削角起，每列依次试圆轴颈、六角管轴、扁轴和导轨。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            23,
+            17
+          ],
+          "d": "2*(journalR+fit+.05)"
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(hexFlat+fit+.05)*cos(0)/cos(30)+(23)",
+              "(hexFlat+fit+.05)*sin(0)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit+.05)*cos(60)/cos(30)+(23)",
+              "(hexFlat+fit+.05)*sin(60)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit+.05)*cos(120)/cos(30)+(23)",
+              "(hexFlat+fit+.05)*sin(120)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit+.05)*cos(180)/cos(30)+(23)",
+              "(hexFlat+fit+.05)*sin(180)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit+.05)*cos(240)/cos(30)+(23)",
+              "(hexFlat+fit+.05)*sin(240)/cos(30)-3"
+            ],
+            [
+              "(hexFlat+fit+.05)*cos(300)/cos(30)+(23)",
+              "(hexFlat+fit+.05)*sin(300)/cos(30)-3"
+            ]
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "shaftH+2*(fit+.05)",
+          "h": "shaftW+2*(fit+.05)",
+          "center": [
+            19,
+            -21
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "rail+2*(fit+.05)",
+          "h": "rail+2*(fit+.05)",
+          "center": [
+            29,
+            -21
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trial3",
+      "name": "较松",
+      "intent": "从削角起，每列依次试圆轴颈、六角管轴、扁轴和导轨。",
+      "op": "extrude",
+      "sketch": "trial3_sk",
+      "mode": "cut",
+      "distance": 6
+    }
+  ],
+  "appearance": {
+    "color": "#516576",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        220,
+        220,
+        220
+      ]
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    },
+    {
+      "id": "size",
+      "kind": "size",
+      "expect": [
+        70,
+        58,
+        5
+      ],
+      "said": "核对打印外形尺寸"
+    }
+  ]
+}

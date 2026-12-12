@@ -1,0 +1,153 @@
+{
+  "uses": "../engine.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "tube_sk",
+      "name": "六方空心轴截面",
+      "intent": "外平面贯穿高压组，能从尾端轴向抽出。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(hexFlat)*cos(0)/cos(30)",
+              "(hexFlat)*sin(0)/cos(30)"
+            ],
+            [
+              "(hexFlat)*cos(60)/cos(30)",
+              "(hexFlat)*sin(60)/cos(30)"
+            ],
+            [
+              "(hexFlat)*cos(120)/cos(30)",
+              "(hexFlat)*sin(120)/cos(30)"
+            ],
+            [
+              "(hexFlat)*cos(180)/cos(30)",
+              "(hexFlat)*sin(180)/cos(30)"
+            ],
+            [
+              "(hexFlat)*cos(240)/cos(30)",
+              "(hexFlat)*sin(240)/cos(30)"
+            ],
+            [
+              "(hexFlat)*cos(300)/cos(30)",
+              "(hexFlat)*sin(300)/cos(30)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tube",
+      "name": "六方空心轴",
+      "intent": "外平面贯穿高压组，能从尾端轴向抽出。",
+      "op": "extrude",
+      "sketch": "tube_sk",
+      "mode": "add",
+      "distance": 86.35
+    },
+    {
+      "id": "bore_sk",
+      "name": "双支点内孔截面",
+      "intent": "两端各保留一段轴承面，中段扩孔减小长轴摩擦。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              -0.2
+            ],
+            [
+              "innerR+fit+.45",
+              -0.2
+            ],
+            [
+              "innerR+fit",
+              0.25
+            ],
+            [
+              "innerR+fit",
+              6
+            ],
+            [
+              "innerR+fit+.5",
+              6.6
+            ],
+            [
+              "innerR+fit+.5",
+              79.75
+            ],
+            [
+              "innerR+fit",
+              80.35
+            ],
+            [
+              "innerR+fit",
+              86.1
+            ],
+            [
+              "innerR+fit+.45",
+              86.55
+            ],
+            [
+              0,
+              86.55
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "中段退让孔",
+      "intent": "两端各保留一段轴承面，中段扩孔减小长轴摩擦。",
+      "op": "revolve",
+      "axis": "Z",
+      "sketch": "bore_sk",
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#d98532",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        220,
+        220,
+        220
+      ]
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}

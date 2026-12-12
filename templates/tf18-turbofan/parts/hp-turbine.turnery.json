@@ -1,14 +1,14 @@
 {
   "uses": "../engine.params.json",
   "params": {
-    "blades": 21
+    "blades": 25
   },
   "paramNotes": {
     "blades": "周向叶片数量"
   },
   "features": [
     {
-      "id": "drum_sk",
+      "id": "hub_sk",
       "name": "阶梯轮毂截面",
       "intent": "轮毂两端承担轴向定位，肩部与叶片熔合。",
       "op": "sketch",
@@ -25,129 +25,84 @@
               0
             ],
             [
-              14.95,
+              15.950000000000001,
               0
             ],
             [
-              15.2,
+              16.3,
               0.35
             ],
             [
-              15.2,
-              8
+              16.3,
+              7.1
             ],
             [
-              14.5,
-              8.7
+              15.55,
+              7.9
             ],
             [
-              14.5,
-              9.55
+              15.55,
+              8.2
             ],
             [
-              14.05,
-              10
+              15.25,
+              8.5
             ],
             [
               0,
-              10
+              8.5
             ]
           ]
         }
       ]
     },
     {
-      "id": "drum",
+      "id": "hub",
       "name": "阶梯轮毂",
       "intent": "轮毂两端承担轴向定位，肩部与叶片熔合。",
       "op": "revolve",
-      "sketch": "drum_sk",
+      "sketch": "hub_sk",
       "axis": "Z"
     },
     {
-      "id": "blade_section0",
-      "name": "叶片后缘",
-      "intent": "两端剖面的弯度与错角共同形成叶身扭转。",
-      "op": "sketch",
-      "on": {
-        "plane": "XY",
-        "offset": 0
-      },
-      "shapes": [
-        {
-          "type": "polyline",
-          "points": [
-            [
-              13.50366,
-              -1.11972
-            ],
-            {
-              "via": [
-                19.18997,
-                0.03476
-              ],
-              "to": [
-                25.063,
-                3.45485
-              ]
-            },
-            [
-              24.73315,
-              5.32555
-            ],
-            {
-              "via": [
-                19.07383,
-                2.10834
-              ],
-              "to": [
-                13.50366,
-                1.11972
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "blade_section1",
+      "id": "foil0",
       "name": "叶片前缘",
-      "intent": "两端剖面的弯度与错角共同形成叶身扭转。",
+      "intent": "向叶尖减薄，前后缘分别给定后掠和错角，形成扭转。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": 8.5
+        "offset": 0.0
       },
       "shapes": [
         {
           "type": "polyline",
           "points": [
             [
-              13.53457,
-              0.64653
+              14.69898,
+              -1.22575
             ],
             {
               "via": [
-                18.92622,
-                3.17083
+                19.21302,
+                -2.52324
               ],
               "to": [
-                23.87107,
-                8.38226
+                22.93898,
+                -5.75548
               ]
             },
             [
-              23.17488,
-              10.14963
+              23.29677,
+              -4.07223
             ],
             {
               "via": [
-                18.47273,
-                5.19754
+                19.37685,
+                -0.21144
               ],
               "to": [
-                13.24323,
-                2.86694
+                14.69898,
+                1.22575
               ]
             }
           ]
@@ -155,135 +110,162 @@
       ]
     },
     {
-      "id": "blade",
+      "id": "foil1",
+      "name": "叶片后缘",
+      "intent": "向叶尖减薄，前后缘分别给定后掠和错角，形成扭转。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 7.45
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              14.73839,
+              0.58504
+            ],
+            {
+              "via": [
+                19.37028,
+                0.54694
+              ],
+              "to": [
+                23.61573,
+                -1.27278
+              ]
+            },
+            [
+              23.64576,
+              0.44782
+            ],
+            {
+              "via": [
+                19.16645,
+                2.85556
+              ],
+              "to": [
+                14.43793,
+                3.01804
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "airfoil",
       "name": "扭转叶片",
       "intent": "叶根深入轮毂，形成可整体取下的叶盘。",
       "op": "loft",
       "sketches": [
-        "blade_section0",
-        "blade_section1"
+        "foil0",
+        "foil1"
       ],
       "ruled": true
     },
     {
-      "id": "cascade",
+      "id": "airfoil_array",
       "name": "环列叶栅",
       "intent": "以同一片叶型为母体，等角分布。",
       "op": "circular_pattern",
       "axis": "Z",
       "features": [
-        "blade"
+        "airfoil"
       ],
       "count": "blades"
     },
     {
       "id": "key_sk",
-      "name": "扁轴孔轮廓",
-      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "name": "高压六角孔截面",
+      "intent": "六面咬合空心轴，使两个压气轮与高压涡轮同步。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": -0.1
+        "offset": -0.2
       },
       "shapes": [
         {
-          "type": "rect",
-          "w": "shaftH+2*fit",
-          "h": "shaftW+2*fit",
-          "center": [
-            0,
-            0
+          "type": "polyline",
+          "points": [
+            [
+              "(hexFlat+fit)*cos(0)/cos(30)",
+              "(hexFlat+fit)*sin(0)/cos(30)"
+            ],
+            [
+              "(hexFlat+fit)*cos(60)/cos(30)",
+              "(hexFlat+fit)*sin(60)/cos(30)"
+            ],
+            [
+              "(hexFlat+fit)*cos(120)/cos(30)",
+              "(hexFlat+fit)*sin(120)/cos(30)"
+            ],
+            [
+              "(hexFlat+fit)*cos(180)/cos(30)",
+              "(hexFlat+fit)*sin(180)/cos(30)"
+            ],
+            [
+              "(hexFlat+fit)*cos(240)/cos(30)",
+              "(hexFlat+fit)*sin(240)/cos(30)"
+            ],
+            [
+              "(hexFlat+fit)*cos(300)/cos(30)",
+              "(hexFlat+fit)*sin(300)/cos(30)"
+            ]
           ]
         }
       ]
     },
     {
       "id": "key",
-      "name": "扁轴孔",
-      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "name": "高压六角孔",
+      "intent": "六面咬合空心轴，使两个压气轮与高压涡轮同步。",
       "op": "extrude",
       "sketch": "key_sk",
-      "distance": 11,
-      "mode": "cut"
+      "mode": "cut",
+      "distance": 9.5
     },
     {
       "id": "mark_sk",
-      "name": "叶盘识别刻字轮廓",
-      "intent": "叶盘背面标有装配代号，拆下后仍可辨认。",
+      "name": "级别刻点截面",
+      "intent": "沿背面数凹点区分增压轮、高压涡轮和低压涡轮。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": 10
+        "offset": 8.05
       },
       "shapes": [
         {
-          "type": "polyline",
-          "points": [
-            [
-              -1.84,
-              6.11
-            ],
-            [
-              -1.84,
-              11.99
-            ],
-            [
-              -0.86,
-              11.99
-            ],
-            [
-              -0.86,
-              9.54
-            ],
-            [
-              0.86,
-              9.54
-            ],
-            [
-              0.86,
-              11.99
-            ],
-            [
-              1.84,
-              11.99
-            ],
-            [
-              1.84,
-              6.11
-            ],
-            [
-              0.86,
-              6.11
-            ],
-            [
-              0.86,
-              8.56
-            ],
-            [
-              -0.86,
-              8.56
-            ],
-            [
-              -0.86,
-              6.11
-            ]
-          ]
+          "type": "circle",
+          "center": [
+            12.0,
+            0.0
+          ],
+          "d": 1.7
+        },
+        {
+          "type": "circle",
+          "center": [
+            11.59111,
+            3.10583
+          ],
+          "d": 1.7
         }
       ]
     },
     {
       "id": "mark",
-      "name": "叶盘识别刻字",
-      "intent": "叶盘背面标有装配代号，拆下后仍可辨认。",
+      "name": "级别刻点",
+      "intent": "沿背面数凹点区分增压轮、高压涡轮和低压涡轮。",
       "op": "extrude",
       "sketch": "mark_sk",
-      "distance": 0.45,
       "mode": "cut",
-      "direction": "reverse"
+      "distance": 0.8
     }
   ],
   "appearance": {
-    "color": "#825d4d",
+    "color": "#ae5929",
     "finish": "metal"
   },
   "checks": [
@@ -292,7 +274,12 @@
       "kind": "bed",
       "said": "打印端面贴床",
       "up": "+Z",
-      "min": 3
+      "min": 3,
+      "fits": [
+        220,
+        220,
+        220
+      ]
     },
     {
       "id": "wall",

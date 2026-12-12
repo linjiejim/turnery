@@ -1,7 +1,7 @@
 {
   "uses": "../engine.params.json",
   "params": {
-    "vanes": 13
+    "vanes": 17
   },
   "paramNotes": {
     "vanes": "导向支板数量"
@@ -10,7 +10,7 @@
     {
       "id": "hub_sk",
       "name": "出口导叶内毂与风扇轴颈截面",
-      "intent": "外伸圆轴颈比叶轮长 0.35 mm，端部由整流锥限位。",
+      "intent": "中央毂止于风扇之后，孔内装独立的圆轴颈。",
       "op": "sketch",
       "on": {
         "plane": "XZ",
@@ -45,20 +45,8 @@
               10
             ],
             [
-              "journalR",
-              10
-            ],
-            [
-              "journalR",
-              22.0
-            ],
-            [
-              "journalR-0.35",
-              22.35
-            ],
-            [
               0,
-              22.35
+              10
             ]
           ]
         }
@@ -67,7 +55,7 @@
     {
       "id": "hub",
       "name": "出口导叶内毂与风扇轴颈",
-      "intent": "外伸圆轴颈比叶轮长 0.35 mm，端部由整流锥限位。",
+      "intent": "中央毂止于风扇之后，孔内装独立的圆轴颈。",
       "op": "revolve",
       "sketch": "hub_sk",
       "axis": "Z"
@@ -123,7 +111,7 @@
       "intent": "让内毂与外环共同落在打印平面。",
       "op": "extrude",
       "sketch": "vane_sk",
-      "distance": 5.5,
+      "distance": 6.7,
       "mode": "add"
     },
     {
@@ -269,7 +257,7 @@
     {
       "id": "splitter_sk",
       "name": "外涵分流环截面",
-      "intent": "在导叶后缘形成分流环，并为核心机匣的插销提供厚边。",
+      "intent": "在导叶后缘分开内外涵道，环上留出安装方轨的厚边。",
       "op": "sketch",
       "on": {
         "plane": "XZ",
@@ -280,7 +268,7 @@
           "type": "polyline",
           "points": [
             [
-              31.25,
+              29.2,
               0
             ],
             [
@@ -304,7 +292,7 @@
               7.1
             ],
             [
-              31.25,
+              29.2,
               5.1
             ]
           ]
@@ -314,7 +302,7 @@
     {
       "id": "splitter",
       "name": "外涵分流环",
-      "intent": "在导叶后缘形成分流环，并为核心机匣的插销提供厚边。",
+      "intent": "在导叶后缘分开内外涵道，环上留出安装方轨的厚边。",
       "op": "revolve",
       "sketch": "splitter_sk",
       "axis": "Z"
@@ -688,8 +676,8 @@
     },
     {
       "id": "sockets_sk",
-      "name": "机匣定位销孔轮廓",
-      "intent": "双销固定剖口朝向；盲孔略深于半个销长。",
+      "name": "机匣方轨孔截面",
+      "intent": "方轨端头插入两处盲孔，孔底留有装配余量。",
       "op": "sketch",
       "on": {
         "plane": "XY",
@@ -697,27 +685,29 @@
       },
       "shapes": [
         {
-          "type": "circle",
-          "d": "pegD+2*fit",
+          "type": "rect",
+          "w": "rail+2*fit",
+          "h": "rail+2*fit",
           "center": [
-            -34.25,
+            -32,
             0
           ]
         },
         {
-          "type": "circle",
-          "d": "pegD+2*fit",
+          "type": "rect",
+          "w": "rail+2*fit",
+          "h": "rail+2*fit",
           "center": [
             0,
-            34.25
+            32
           ]
         }
       ]
     },
     {
       "id": "sockets",
-      "name": "机匣定位销孔",
-      "intent": "双销固定剖口朝向；盲孔略深于半个销长。",
+      "name": "机匣方轨孔",
+      "intent": "方轨端头插入两处盲孔，孔底留有装配余量。",
       "op": "extrude",
       "sketch": "sockets_sk",
       "distance": 3.6,
@@ -725,8 +715,8 @@
     },
     {
       "id": "socketslip0",
-      "name": "定位孔顶起始截面",
-      "intent": "孔底做成锥顶，减少悬空桥接。",
+      "name": "机匣方轨孔截面",
+      "intent": "方轨端头插入两处盲孔，孔底留有装配余量。",
       "op": "sketch",
       "on": {
         "plane": "XY",
@@ -734,10 +724,11 @@
       },
       "shapes": [
         {
-          "type": "circle",
-          "d": "pegD+2*fit",
+          "type": "rect",
+          "w": "rail+2*fit",
+          "h": "rail+2*fit",
           "center": [
-            -34.25,
+            -32,
             0
           ]
         }
@@ -745,8 +736,8 @@
     },
     {
       "id": "socketstip0",
-      "name": "定位孔顶端",
-      "intent": "锥尖收至极小平面。",
+      "name": "机匣方轨孔截面",
+      "intent": "方轨端头插入两处盲孔，孔底留有装配余量。",
       "op": "sketch",
       "on": {
         "plane": "XY",
@@ -754,10 +745,11 @@
       },
       "shapes": [
         {
-          "type": "circle",
-          "d": 0.38,
+          "type": "rect",
+          "w": 0.35,
+          "h": 0.35,
           "center": [
-            -34.25,
+            -32,
             0
           ]
         }
@@ -765,8 +757,8 @@
     },
     {
       "id": "socketsroof0",
-      "name": "自承锥形孔底",
-      "intent": "锥顶两侧有材料连续支撑。",
+      "name": "方轨孔收尖顶",
+      "intent": "方轨端头插入两处盲孔，孔底留有装配余量。",
       "op": "loft",
       "sketches": [
         "socketslip0",
@@ -777,8 +769,8 @@
     },
     {
       "id": "socketslip1",
-      "name": "定位孔顶起始截面",
-      "intent": "孔底做成锥顶，减少悬空桥接。",
+      "name": "机匣方轨孔截面",
+      "intent": "方轨端头插入两处盲孔，孔底留有装配余量。",
       "op": "sketch",
       "on": {
         "plane": "XY",
@@ -786,19 +778,20 @@
       },
       "shapes": [
         {
-          "type": "circle",
-          "d": "pegD+2*fit",
+          "type": "rect",
+          "w": "rail+2*fit",
+          "h": "rail+2*fit",
           "center": [
             0,
-            34.25
+            32
           ]
         }
       ]
     },
     {
       "id": "socketstip1",
-      "name": "定位孔顶端",
-      "intent": "锥尖收至极小平面。",
+      "name": "机匣方轨孔截面",
+      "intent": "方轨端头插入两处盲孔，孔底留有装配余量。",
       "op": "sketch",
       "on": {
         "plane": "XY",
@@ -806,19 +799,20 @@
       },
       "shapes": [
         {
-          "type": "circle",
-          "d": 0.38,
+          "type": "rect",
+          "w": 0.35,
+          "h": 0.35,
           "center": [
             0,
-            34.25
+            32
           ]
         }
       ]
     },
     {
       "id": "socketsroof1",
-      "name": "自承锥形孔底",
-      "intent": "锥顶两侧有材料连续支撑。",
+      "name": "方轨孔收尖顶",
+      "intent": "方轨端头插入两处盲孔，孔底留有装配余量。",
       "op": "loft",
       "sketches": [
         "socketslip1",
@@ -948,38 +942,37 @@
       "mode": "cut"
     },
     {
-      "id": "key_sk",
-      "name": "扁轴孔轮廓",
-      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "id": "bearing_sk",
+      "name": "低压轴承孔截面",
+      "intent": "机架支承圆轴颈，扁轴可带动两端转子。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": -0.1
+        "offset": -0.2
       },
       "shapes": [
         {
-          "type": "rect",
-          "w": "shaftH+2*fit",
-          "h": "shaftW+2*fit",
+          "type": "circle",
           "center": [
             0,
             0
-          ]
+          ],
+          "d": "2*(journalR+fit)"
         }
       ]
     },
     {
-      "id": "key",
-      "name": "扁轴孔",
-      "intent": "长短边给轮盘定向；共用余量适应不同打印机。",
+      "id": "bearing",
+      "name": "低压轴承孔",
+      "intent": "机架支承圆轴颈，扁轴可带动两端转子。",
       "op": "extrude",
-      "sketch": "key_sk",
-      "distance": 23.2,
-      "mode": "cut"
+      "sketch": "bearing_sk",
+      "mode": "cut",
+      "distance": 11
     }
   ],
   "appearance": {
-    "color": "#587d8b",
+    "color": "#426376",
     "finish": "metal"
   },
   "checks": [
@@ -988,7 +981,12 @@
       "kind": "bed",
       "said": "打印端面贴床",
       "up": "+Z",
-      "min": 3
+      "min": 3,
+      "fits": [
+        220,
+        220,
+        220
+      ]
     },
     {
       "id": "wall",
@@ -1001,6 +999,16 @@
       "kind": "overhang",
       "said": "检查向下的悬垂面",
       "up": "+Z"
+    },
+    {
+      "id": "bore",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "of": "bearing"
+      },
+      "count": 1,
+      "said": "单个圆形支承孔"
     }
   ]
 }

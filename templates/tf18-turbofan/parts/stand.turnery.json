@@ -15,20 +15,20 @@
       "shapes": [
         {
           "type": "rect",
-          "w": 180,
+          "w": 195,
           "h": 82,
           "center": [
-            77,
+            84.5,
             0
           ],
           "r": 7
         },
         {
           "type": "rect",
-          "w": 93,
+          "w": 108,
           "h": 47,
           "center": [
-            78,
+            85.5,
             2
           ],
           "r": 6,
@@ -157,7 +157,7 @@
       "op": "sketch",
       "on": {
         "plane": "YZ",
-        "offset": 136.3
+        "offset": 151.3
       },
       "shapes": [
         {
@@ -267,7 +267,7 @@
       "op": "sketch",
       "on": {
         "plane": "YZ",
-        "offset": 136
+        "offset": 151
       },
       "shapes": [
         {
@@ -302,10 +302,10 @@
       "shapes": [
         {
           "type": "text",
-          "text": "TF-18   /   TURBOFAN",
+          "text": "TF-18    /    LP    +    HP",
           "size": 7.2,
           "center": [
-            80,
+            87,
             -33
           ]
         }
@@ -332,7 +332,12 @@
       "kind": "bed",
       "said": "打印端面贴床",
       "up": "+Z",
-      "min": 3
+      "min": 3,
+      "fits": [
+        220,
+        220,
+        220
+      ]
     },
     {
       "id": "wall",
