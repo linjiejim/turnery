@@ -1,0 +1,593 @@
+{
+  "uses": "kit.params.json",
+  "params": {
+    "u": "max(0,min(1,phase))",
+    "frontStep": "(180/7)*u",
+    "rearStep": "(36)*u"
+  },
+  "paramNotes": {
+    "u": "从一节的起点走到下一节的起点。",
+    "frontStep": "前轮转过对应分度。",
+    "rearStep": "后轮转过对应分度。"
+  },
+  "features": [
+    {
+      "id": "shoe1",
+      "op": "component",
+      "name": "下直段 01",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "-span/2+(0+u)*pitch",
+        5.8,
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "shoe2",
+      "op": "component",
+      "name": "下直段 02",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "-span/2+(1+u)*pitch",
+        5.8,
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "shoe3",
+      "op": "component",
+      "name": "下直段 03",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "-span/2+(2+u)*pitch",
+        5.8,
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "shoe4",
+      "op": "component",
+      "name": "下直段 04",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "-span/2+(3+u)*pitch",
+        5.8,
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "shoe5",
+      "op": "component",
+      "name": "下直段 05",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "-span/2+(4+u)*pitch",
+        5.8,
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "shoe6",
+      "op": "component",
+      "name": "下直段 06",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "-span/2+(5+u)*pitch",
+        5.8,
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "shoe7",
+      "op": "component",
+      "name": "下直段 07",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "-span/2+(6+u)*pitch",
+        5.8,
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "shoe8",
+      "op": "component",
+      "name": "下直段 08",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "-span/2+(7+u)*pitch",
+        5.8,
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "shoe9",
+      "op": "component",
+      "name": "下直段 09",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "-span/2+(8+u)*pitch",
+        5.8,
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "atan(((frontZ+front*sin(lean-90+0*180/7+frontStep))-(5.8))/((frontX+front*cos(lean-90+0*180/7+frontStep))-(-span/2+(8+u)*pitch)))"
+        }
+      ]
+    },
+    {
+      "id": "shoe10",
+      "op": "component",
+      "name": "前弧 10",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX+front*cos(lean-90+0*180/7+frontStep)",
+        "frontZ+front*sin(lean-90+0*180/7+frontStep)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "lean-90+0*180/7+frontStep+90+90/7"
+        }
+      ]
+    },
+    {
+      "id": "shoe11",
+      "op": "component",
+      "name": "前弧 11",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX+front*cos(lean-90+1*180/7+frontStep)",
+        "frontZ+front*sin(lean-90+1*180/7+frontStep)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "lean-90+1*180/7+frontStep+90+90/7"
+        }
+      ]
+    },
+    {
+      "id": "shoe12",
+      "op": "component",
+      "name": "前弧 12",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX+front*cos(lean-90+2*180/7+frontStep)",
+        "frontZ+front*sin(lean-90+2*180/7+frontStep)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "lean-90+2*180/7+frontStep+90+90/7"
+        }
+      ]
+    },
+    {
+      "id": "shoe13",
+      "op": "component",
+      "name": "前弧 13",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX+front*cos(lean-90+3*180/7+frontStep)",
+        "frontZ+front*sin(lean-90+3*180/7+frontStep)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "lean-90+3*180/7+frontStep+90+90/7"
+        }
+      ]
+    },
+    {
+      "id": "shoe14",
+      "op": "component",
+      "name": "前弧 14",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX+front*cos(lean-90+4*180/7+frontStep)",
+        "frontZ+front*sin(lean-90+4*180/7+frontStep)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "lean-90+4*180/7+frontStep+90+90/7"
+        }
+      ]
+    },
+    {
+      "id": "shoe15",
+      "op": "component",
+      "name": "前弧 15",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX+front*cos(lean-90+5*180/7+frontStep)",
+        "frontZ+front*sin(lean-90+5*180/7+frontStep)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "lean-90+5*180/7+frontStep+90+90/7"
+        }
+      ]
+    },
+    {
+      "id": "shoe16",
+      "op": "component",
+      "name": "前弧 16",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX+front*cos(lean-90+6*180/7+frontStep)",
+        "frontZ+front*sin(lean-90+6*180/7+frontStep)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "atan(((frontZ+front*cos(lean)-(0+u)*pitch*sin(2*lean))-(frontZ+front*sin(lean-90+6*180/7+frontStep)))/((frontX-front*sin(lean)-(0+u)*pitch*cos(2*lean))-(frontX+front*cos(lean-90+6*180/7+frontStep))))+180"
+        }
+      ]
+    },
+    {
+      "id": "shoe17",
+      "op": "component",
+      "name": "斜上段 17",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX-front*sin(lean)-(0+u)*pitch*cos(2*lean)",
+        "frontZ+front*cos(lean)-(0+u)*pitch*sin(2*lean)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180+2*lean"
+        }
+      ]
+    },
+    {
+      "id": "shoe18",
+      "op": "component",
+      "name": "斜上段 18",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX-front*sin(lean)-(1+u)*pitch*cos(2*lean)",
+        "frontZ+front*cos(lean)-(1+u)*pitch*sin(2*lean)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180+2*lean"
+        }
+      ]
+    },
+    {
+      "id": "shoe19",
+      "op": "component",
+      "name": "斜上段 19",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX-front*sin(lean)-(2+u)*pitch*cos(2*lean)",
+        "frontZ+front*cos(lean)-(2+u)*pitch*sin(2*lean)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180+2*lean"
+        }
+      ]
+    },
+    {
+      "id": "shoe20",
+      "op": "component",
+      "name": "斜上段 20",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX-front*sin(lean)-(3+u)*pitch*cos(2*lean)",
+        "frontZ+front*cos(lean)-(3+u)*pitch*sin(2*lean)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180+2*lean"
+        }
+      ]
+    },
+    {
+      "id": "shoe21",
+      "op": "component",
+      "name": "斜上段 21",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX-front*sin(lean)-(4+u)*pitch*cos(2*lean)",
+        "frontZ+front*cos(lean)-(4+u)*pitch*sin(2*lean)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180+2*lean"
+        }
+      ]
+    },
+    {
+      "id": "shoe22",
+      "op": "component",
+      "name": "斜上段 22",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX-front*sin(lean)-(5+u)*pitch*cos(2*lean)",
+        "frontZ+front*cos(lean)-(5+u)*pitch*sin(2*lean)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180+2*lean"
+        }
+      ]
+    },
+    {
+      "id": "shoe23",
+      "op": "component",
+      "name": "斜上段 23",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX-front*sin(lean)-(6+u)*pitch*cos(2*lean)",
+        "frontZ+front*cos(lean)-(6+u)*pitch*sin(2*lean)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180+2*lean"
+        }
+      ]
+    },
+    {
+      "id": "shoe24",
+      "op": "component",
+      "name": "斜上段 24",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX-front*sin(lean)-(7+u)*pitch*cos(2*lean)",
+        "frontZ+front*cos(lean)-(7+u)*pitch*sin(2*lean)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180+2*lean"
+        }
+      ]
+    },
+    {
+      "id": "shoe25",
+      "op": "component",
+      "name": "斜上段 25",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "frontX-front*sin(lean)-(8+u)*pitch*cos(2*lean)",
+        "frontZ+front*cos(lean)-(8+u)*pitch*sin(2*lean)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "atan(((rearZ+rear*sin(lean+90+0*180/5+rearStep))-(frontZ+front*cos(lean)-(8+u)*pitch*sin(2*lean)))/((rearX+rear*cos(lean+90+0*180/5+rearStep))-(frontX-front*sin(lean)-(8+u)*pitch*cos(2*lean))))+180"
+        }
+      ]
+    },
+    {
+      "id": "shoe26",
+      "op": "component",
+      "name": "后弧 26",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "rearX+rear*cos(lean+90+0*180/5+rearStep)",
+        "rearZ+rear*sin(lean+90+0*180/5+rearStep)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "lean+90+0*180/5+rearStep+90+90/5"
+        }
+      ]
+    },
+    {
+      "id": "shoe27",
+      "op": "component",
+      "name": "后弧 27",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "rearX+rear*cos(lean+90+1*180/5+rearStep)",
+        "rearZ+rear*sin(lean+90+1*180/5+rearStep)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "lean+90+1*180/5+rearStep+90+90/5"
+        }
+      ]
+    },
+    {
+      "id": "shoe28",
+      "op": "component",
+      "name": "后弧 28",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "rearX+rear*cos(lean+90+2*180/5+rearStep)",
+        "rearZ+rear*sin(lean+90+2*180/5+rearStep)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "lean+90+2*180/5+rearStep+90+90/5"
+        }
+      ]
+    },
+    {
+      "id": "shoe29",
+      "op": "component",
+      "name": "后弧 29",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "rearX+rear*cos(lean+90+3*180/5+rearStep)",
+        "rearZ+rear*sin(lean+90+3*180/5+rearStep)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "lean+90+3*180/5+rearStep+90+90/5"
+        }
+      ]
+    },
+    {
+      "id": "shoe30",
+      "op": "component",
+      "name": "后弧 30",
+      "intent": "从套心指向下一套心，末节回扣第一节，整圈侧放打印。",
+      "at": [
+        "rearX+rear*cos(lean+90+4*180/5+rearStep)",
+        "rearZ+rear*sin(lean+90+4*180/5+rearStep)",
+        0
+      ],
+      "file": "parts/link.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "atan(((5.8)-(rearZ+rear*sin(lean+90+4*180/5+rearStep)))/((-span/2+(0+u)*pitch)-(rearX+rear*cos(lean+90+4*180/5+rearStep))))"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "join",
+      "kind": "gap",
+      "said": "首尾接缝保持分离",
+      "a": {
+        "part": "后弧 30"
+      },
+      "b": {
+        "part": "下直段 01"
+      },
+      "min": 0.18
+    },
+    {
+      "id": "bend",
+      "kind": "gap",
+      "said": "最急弯道的关节余量",
+      "a": {
+        "part": "后弧 27"
+      },
+      "b": {
+        "part": "后弧 28"
+      },
+      "min": 0.18
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "整圈轴线竖直，核对打印空间",
+      "up": "+Z",
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 45
+    }
+  ]
+}

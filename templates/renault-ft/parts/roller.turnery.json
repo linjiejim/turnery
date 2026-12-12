@@ -1,0 +1,115 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "roller_sk",
+      "op": "sketch",
+      "name": "负重轮轮廓",
+      "intent": "小轮与大轮端面等宽，环形凹槽朝外，留出两端止推面。",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "2.35+run",
+              0
+            ],
+            [
+              5.95,
+              0
+            ],
+            [
+              6.25,
+              0.3
+            ],
+            [
+              6.25,
+              14.3
+            ],
+            [
+              5.95,
+              14.6
+            ],
+            [
+              4.95,
+              14.6
+            ],
+            [
+              4.95,
+              13.6
+            ],
+            [
+              3.85,
+              13.6
+            ],
+            [
+              3.85,
+              14.6
+            ],
+            [
+              "2.35+run",
+              14.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roller",
+      "op": "revolve",
+      "name": "负重轮",
+      "intent": "小轮与大轮端面等宽，环形凹槽朝外，留出两端止推面。",
+      "sketch": "roller_sk",
+      "axis": "Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "标称外形尺寸，单位毫米",
+      "expect": [
+        12.5,
+        12.5,
+        14.6
+      ],
+      "tol": 0.12
+    },
+    {
+      "id": "walls",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的两道线宽",
+      "min": 0.8
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "按打印朝向核对超过 45° 的悬垂面积，含桥接",
+      "up": "+Z",
+      "max": 45,
+      "area": 1
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "贴床面积与 200 mm 打印空间",
+      "up": "+Z",
+      "min": 80,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#847c52",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../kit.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "base_sk",
+      "name": "双向量规轮廓",
+      "intent": "打印两件，上件水平转半圈，让三处孔对准下件的三个凸台。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 44,
+          "h": 42,
+          "center": [
+            0,
+            0
+          ],
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "name": "双向量规",
+      "intent": "打印两件，上件水平转半圈，让三处孔对准下件的三个凸台。",
+      "op": "extrude",
+      "sketch": "base_sk",
+      "distance": 3
+    },
+    {
+      "id": "tabs_sk",
+      "name": "试配凸台轮廓",
+      "intent": "短轴、大轮轴和塔座止口从左至右排列。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 4.7,
+          "center": [
+            -16,
+            -10
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 6.8,
+          "center": [
+            -5,
+            -10
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 16,
+          "center": [
+            11,
+            -10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tabs",
+      "name": "试配凸台",
+      "intent": "短轴、大轮轴和塔座止口从左至右排列。",
+      "op": "extrude",
+      "sketch": "tabs_sk",
+      "distance": 6
+    },
+    {
+      "id": "tests_sk",
+      "name": "滑配孔轮廓",
+      "intent": "孔隙跟随轮孔和回转塔参数。试配时保留两件的平面朝下。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "4.7+2*run",
+          "center": [
+            16,
+            10
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "6.8+2*run",
+          "center": [
+            5,
+            10
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "16+2*seat",
+          "center": [
+            -11,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "name": "滑配孔",
+      "intent": "孔隙跟随轮孔和回转塔参数。试配时保留两件的平面朝下。",
+      "op": "extrude",
+      "sketch": "tests_sk",
+      "distance": 5,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "said": "标称外形尺寸，单位毫米",
+      "tol": 0.12,
+      "kind": "size",
+      "expect": [
+        44,
+        42,
+        9
+      ]
+    },
+    {
+      "id": "walls",
+      "said": "0.4 mm 喷嘴的两道线宽",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "support",
+      "said": "按打印朝向核对超过 45° 的悬垂面积，含桥接",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z",
+      "area": 1
+    },
+    {
+      "id": "bed",
+      "said": "贴床面积与 200 mm 打印空间",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1350,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#827753",
+    "finish": "matte"
+  }
+}

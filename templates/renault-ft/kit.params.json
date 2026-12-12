@@ -1,0 +1,38 @@
+{
+  "params": {
+    "pitch": 11.2,
+    "air": 0.5,
+    "run": 0.3,
+    "seat": 0.35,
+    "mesh": 0.55,
+    "yaw": 0,
+    "phase": 0,
+    "spread": 0,
+    "span": "9*pitch",
+    "rear": "pitch/(2*sin(18))",
+    "front": "pitch/(2*sin(90/7))",
+    "lean": "atan((front-rear)/sqrt(span^2-(front-rear)^2))",
+    "rearX": "-1*span/2-rear*sin(lean)",
+    "rearZ": "5.8+rear*cos(lean)",
+    "frontX": "1*span/2-front*sin(lean)",
+    "frontZ": "5.8+front*cos(lean)"
+  },
+  "paramNotes": {
+    "pitch": "相邻关节中心距。试 11.3 mm，轮径、轮架和车身孔位一起变。",
+    "air": "原位关节的单边水平间隙，先试打三节。建议 0.45 至 0.55 mm。",
+    "run": "轮孔单边游隙，建议 0.25 至 0.35 mm。",
+    "seat": "回转塔止口单边游隙，建议 0.3 至 0.45 mm。",
+    "mesh": "齿窝与关节圆背的径向间隙。",
+    "yaw": "回转塔方位，单位度，可连续转过一周。",
+    "phase": "一节内的行程比例，0 至 1。两圈同步演示，实物可分别拨动。",
+    "spread": "拆解进度，0 至 1。依次退出五金、轮架、整圈履带和车轮。",
+    "span": "下直段的九个节距。",
+    "rear": "后轮十等分节圆半径。",
+    "front": "前轮按十四边形回转，半圈七节。",
+    "lean": "端弧偏转上直段倾角的一半，使上下直段等长。",
+    "rearX": "后轴随端弧水平偏移。",
+    "rearZ": "后轴高度计入履板离节线的距离。",
+    "frontX": "前轴随端弧水平偏移。",
+    "frontZ": "前轴高度计入履板离节线的距离。"
+  }
+}

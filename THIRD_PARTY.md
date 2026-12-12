@@ -126,6 +126,8 @@ Turnery 的窗口和网站共用上面「随网站发布」的前端组件（Rea
 
 build123d 还会装上 anytree、ezdxf、lib3mf、ocpsvg、ocp_gordon、scipy 等依赖，都是宽松许可（Apache-2.0、MIT、BSD），同样只在本机用。
 
+雷诺 FT 模板的可选[切片路径核验脚本](templates/renault-ft/verify/toolpaths.py)在本机使用 NumPy 和 [Shapely](https://github.com/shapely/shapely)（BSD-3-Clause）。Shapely 的二进制包包含 [GEOS](https://libgeos.org/)（LGPL-2.1）。这些库不随模板分发。
+
 `spikes/replicad-kernel/` 是浏览器内核的实测代码，不属于网站。它的依赖没有提交进仓库，需要自己 `npm install`：
 
 - replicad：MIT。
