@@ -5,7 +5,7 @@
   "features": [
     {
       "id": "bar_sk",
-      "name": "展示轴轮廓",
+      "name": "低压扁轴轮廓",
       "intent": "整根轴侧放打印。贯穿的横键孔垂直于床面。",
       "op": "sketch",
       "on": {
@@ -15,10 +15,10 @@
       "shapes": [
         {
           "type": "rect",
-          "w": 157,
+          "w": 172.35,
           "h": "shaftH",
           "center": [
-            80.5,
+            88.175,
             0
           ],
           "r": 0.45
@@ -27,7 +27,7 @@
     },
     {
       "id": "bar",
-      "name": "展示轴",
+      "name": "低压扁轴",
       "intent": "整根轴侧放打印。贯穿的横键孔垂直于床面。",
       "op": "extrude",
       "sketch": "bar_sk",
@@ -37,7 +37,7 @@
     {
       "id": "cross5_sk",
       "name": "横键通孔轮廓",
-      "intent": "孔口直达床面，长边走线沿着展示轴。",
+      "intent": "孔口直达床面，长边走线沿着低压扁轴。",
       "op": "sketch",
       "on": {
         "plane": "XY",
@@ -46,7 +46,7 @@
       "shapes": [
         {
           "type": "rect",
-          "w": "2.8+2*fit",
+          "w": 3.1,
           "h": "2.5+2*fit",
           "center": [
             5,
@@ -58,7 +58,7 @@
     {
       "id": "cross5",
       "name": "横键通孔",
-      "intent": "孔口直达床面，长边走线沿着展示轴。",
+      "intent": "孔口直达床面，长边走线沿着低压扁轴。",
       "op": "extrude",
       "sketch": "cross5_sk",
       "distance": "shaftW+0.2",
@@ -67,7 +67,7 @@
     {
       "id": "cross155_5_sk",
       "name": "横键通孔轮廓",
-      "intent": "孔口直达床面，长边走线沿着展示轴。",
+      "intent": "孔口直达床面，长边走线沿着低压扁轴。",
       "op": "sketch",
       "on": {
         "plane": "XY",
@@ -76,10 +76,10 @@
       "shapes": [
         {
           "type": "rect",
-          "w": "2.8+2*fit",
+          "w": 3.1,
           "h": "2.5+2*fit",
           "center": [
-            155.5,
+            170.85,
             0
           ]
         }
@@ -88,7 +88,7 @@
     {
       "id": "cross155_5",
       "name": "横键通孔",
-      "intent": "孔口直达床面，长边走线沿着展示轴。",
+      "intent": "孔口直达床面，长边走线沿着低压扁轴。",
       "op": "extrude",
       "sketch": "cross155_5_sk",
       "distance": "shaftW+0.2",
@@ -135,7 +135,7 @@
     }
   ],
   "appearance": {
-    "color": "#44535c",
+    "color": "#157f99",
     "finish": "matte"
   },
   "checks": [
@@ -144,7 +144,12 @@
       "kind": "bed",
       "said": "打印端面贴床",
       "up": "+Z",
-      "min": 3
+      "min": 3,
+      "fits": [
+        220,
+        220,
+        220
+      ]
     },
     {
       "id": "wall",

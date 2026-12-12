@@ -1,0 +1,116 @@
+{
+  "uses": "../engine.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "land_sk",
+      "name": "滑动轴颈截面",
+      "intent": "两端倒角便于穿入，外圆随低压扁轴转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "journalR-.35",
+              0
+            ],
+            [
+              "journalR",
+              0.35
+            ],
+            [
+              "journalR",
+              10.35
+            ],
+            [
+              "journalR-.35",
+              10.7
+            ],
+            [
+              0,
+              10.7
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "land",
+      "name": "滑动轴颈",
+      "intent": "两端倒角便于穿入，外圆随低压扁轴转动。",
+      "op": "revolve",
+      "sketch": "land_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "key_sk",
+      "name": "低压扁孔截面",
+      "intent": "两对平面把扭矩传到内轴，按单边余量放宽。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.2
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "shaftH+2*fit",
+          "h": "shaftW+2*fit",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "低压扁孔",
+      "intent": "两对平面把扭矩传到内轴，按单边余量放宽。",
+      "op": "extrude",
+      "sketch": "key_sk",
+      "mode": "cut",
+      "distance": 11.7
+    }
+  ],
+  "appearance": {
+    "color": "#157f99",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        220,
+        220,
+        220
+      ]
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}

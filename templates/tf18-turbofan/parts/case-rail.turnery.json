@@ -1,0 +1,67 @@
+{
+  "uses": "../engine.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "bar_sk",
+      "name": "机匣贯通方轨截面",
+      "intent": "平放打印，让长边沿走线方向连续，端头插入两端框。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 116,
+          "h": "rail",
+          "center": [
+            89,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bar",
+      "name": "机匣贯通方轨",
+      "intent": "平放打印，让长边沿走线方向连续，端头插入两端框。",
+      "op": "extrude",
+      "sketch": "bar_sk",
+      "mode": "add",
+      "distance": "rail"
+    }
+  ],
+  "appearance": {
+    "color": "#8a9aa1",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        220,
+        220,
+        220
+      ]
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}

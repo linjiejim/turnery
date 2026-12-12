@@ -1,0 +1,137 @@
+{
+  "uses": "../engine.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "tube_sk",
+      "name": "六方空心轴截面",
+      "intent": "试装高压六角孔，保留打印方向与对边尺寸。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(hexFlat)*cos(0)/cos(30)",
+              "(hexFlat)*sin(0)/cos(30)"
+            ],
+            [
+              "(hexFlat)*cos(60)/cos(30)",
+              "(hexFlat)*sin(60)/cos(30)"
+            ],
+            [
+              "(hexFlat)*cos(120)/cos(30)",
+              "(hexFlat)*sin(120)/cos(30)"
+            ],
+            [
+              "(hexFlat)*cos(180)/cos(30)",
+              "(hexFlat)*sin(180)/cos(30)"
+            ],
+            [
+              "(hexFlat)*cos(240)/cos(30)",
+              "(hexFlat)*sin(240)/cos(30)"
+            ],
+            [
+              "(hexFlat)*cos(300)/cos(30)",
+              "(hexFlat)*sin(300)/cos(30)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tube",
+      "name": "六方空心轴",
+      "intent": "试装高压六角孔，保留打印方向与对边尺寸。",
+      "op": "extrude",
+      "sketch": "tube_sk",
+      "mode": "add",
+      "distance": 12
+    },
+    {
+      "id": "bore_sk",
+      "name": "高压试套孔截面",
+      "intent": "用两端轴承面的尺寸试套低压圆套。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              -0.2
+            ],
+            [
+              "innerR+fit+.45",
+              -0.2
+            ],
+            [
+              "innerR+fit",
+              0.25
+            ],
+            [
+              "innerR+fit",
+              11.75
+            ],
+            [
+              "innerR+fit+.45",
+              12.2
+            ],
+            [
+              0,
+              12.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "高压试套孔",
+      "intent": "用两端轴承面的尺寸试套低压圆套。",
+      "op": "revolve",
+      "axis": "Z",
+      "sketch": "bore_sk",
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#d98532",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "打印端面贴床",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        220,
+        220,
+        220
+      ]
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的最小壁厚",
+      "min": 0.8
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查向下的悬垂面",
+      "up": "+Z"
+    }
+  ]
+}

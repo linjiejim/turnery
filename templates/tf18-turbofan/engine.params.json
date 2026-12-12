@@ -3,16 +3,20 @@
     "fit": 0.25,
     "shaftW": 8,
     "shaftH": 7,
-    "journalR": 8,
-    "pegD": 3.2,
-    "axisH": 66
+    "journalR": 7.3,
+    "axisH": 66,
+    "rail": 2.8,
+    "innerR": 6.7,
+    "hexFlat": 8.6
   },
   "paramNotes": {
     "fit": "每侧的打印滑配余量，单位 mm",
-    "shaftW": "展示轴横向宽度",
-    "shaftH": "展示轴竖向厚度",
-    "journalR": "风扇轴颈半径",
-    "pegD": "机匣定位销直径",
-    "axisH": "机轴距底面高度"
+    "shaftW": "低压扁轴宽度",
+    "shaftH": "低压扁轴厚度",
+    "journalR": "前后滑动轴颈半径",
+    "axisH": "机轴距底面高度",
+    "rail": "两根机匣方轨的边长",
+    "innerR": "低压轴中段圆套半径",
+    "hexFlat": "高压管轴中心至平面的距离"
   }
 }
