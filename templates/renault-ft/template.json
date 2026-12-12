@@ -12,6 +12,7 @@
   "en": {
     "相邻关节中心距。试 11.3 mm，轮径、轮架和车身孔位一起变。": "Joint spacing. Try 11.3 mm to resize the wheels and move the carrier and body holes together.",
     "原位关节的单边水平间隙，先试打三节。建议 0.45 至 0.55 mm。": "Radial print gap. Try the three-link coupon first. Use 0.45 to 0.55 mm.",
+    "母扣包角，单位度。试片 A 为 262，默认 B 为 270，C 为 274。三档保持相同的轴孔间隙。": "Socket wrap in degrees. A uses 262, B (default) 270 and C 274. All three coupons keep the same radial clearance.",
     "轮孔单边游隙，建议 0.25 至 0.35 mm。": "Radial wheel clearance. Use 0.25 to 0.35 mm.",
     "回转塔止口单边游隙，建议 0.3 至 0.45 mm。": "Radial turret clearance. Use 0.3 to 0.45 mm.",
     "齿窝与关节圆背的径向间隙。": "Radial allowance around each round knuckle in a sprocket pocket.",

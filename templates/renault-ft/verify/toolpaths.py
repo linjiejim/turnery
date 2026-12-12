@@ -91,6 +91,7 @@ def audit(path, count):
 
 
 if __name__ == "__main__":
-    track, coupon = sys.argv[1:]
+    track, coupon, *variants = sys.argv[1:]
     audit(Path(track), 30)
-    audit(Path(coupon), 3)
+    for path in [coupon, *variants]:
+        audit(Path(path), 3)
