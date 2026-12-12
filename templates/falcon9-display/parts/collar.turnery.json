@@ -1,0 +1,105 @@
+{
+  "uses": "../display.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "collar_plan",
+      "name": "背架接板轮廓",
+      "intent": "一块薄板接住上下段扁榫，边缘形成一层检修平台。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 36,
+          "h": 19,
+          "center": [
+            0,
+            0
+          ],
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "collar",
+      "name": "背架接板",
+      "intent": "一块薄板接住上下段扁榫，边缘形成一层检修平台。",
+      "op": "extrude",
+      "sketch": "collar_plan",
+      "distance": 10
+    },
+    {
+      "id": "slot_plan",
+      "name": "背架榫孔轮廓",
+      "intent": "上下段共用通槽，榫端之间留出 1 mm。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "18+2*fit",
+          "h": "10+2*fit",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slot",
+      "name": "背架榫孔",
+      "intent": "上下段共用通槽，榫端之间留出 1 mm。",
+      "op": "extrude",
+      "sketch": "slot_plan",
+      "distance": 10,
+      "mode": "cut"
+    }
+  ],
+  "appearance": {
+    "color": "#c08d56",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "打印方向外形为 36 × 19 × 10 mm。",
+      "expect": [
+        36,
+        19,
+        10
+      ]
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "平放，检查镂空边缘和凸条下方。",
+      "up": "+Z",
+      "area": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 薄壁。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "核对首层面积和 200 mm 立方打印空间。",
+      "up": "+Z",
+      "min": 450,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ]
+}

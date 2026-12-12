@@ -1,0 +1,352 @@
+{
+  "uses": "../display.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "board_plan",
+      "name": "圆角展板轮廓",
+      "intent": "长边连起两个场景，圆角留出抓握余地。整块底面分散高塔重量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 176,
+          "h": 98,
+          "center": [
+            40,
+            0
+          ],
+          "r": 9
+        }
+      ]
+    },
+    {
+      "id": "board",
+      "name": "圆角展板",
+      "intent": "长边连起两个场景，圆角留出抓握余地。整块底面分散高塔重量。",
+      "op": "extrude",
+      "sketch": "board_plan",
+      "distance": 10
+    },
+    {
+      "id": "nest_plan",
+      "name": "小底座让位轮廓",
+      "intent": "浅台阶与小底座同形，整块小底座可连箭提走。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 10
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "60+2*fit",
+          "h": "54+2*fit",
+          "center": [
+            0,
+            -10
+          ],
+          "r": "5+fit"
+        }
+      ]
+    },
+    {
+      "id": "nest",
+      "name": "小底座让位",
+      "intent": "浅台阶与小底座同形，整块小底座可连箭提走。",
+      "op": "extrude",
+      "sketch": "nest_plan",
+      "distance": 2,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sockets_plan",
+      "name": "侧塔插槽轮廓",
+      "intent": "侧塔的四个榫位随横向间距平移，各留单边余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 10
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "20+2*fit",
+          "h": "4+2*fit",
+          "center": [
+            "towerX",
+            -12
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "20+2*fit",
+          "h": "4+2*fit",
+          "center": [
+            "towerX",
+            28
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "4+2*fit",
+          "h": "20+2*fit",
+          "center": [
+            "towerX-20",
+            8
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "4+2*fit",
+          "h": "20+2*fit",
+          "center": [
+            "towerX+20",
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sockets",
+      "name": "侧塔插槽",
+      "intent": "侧塔的四个榫位随横向间距平移，各留单边余量。",
+      "op": "extrude",
+      "sketch": "sockets_plan",
+      "distance": "4.5+relief",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "truss_plan",
+      "name": "背架插槽轮廓",
+      "intent": "背架和两道侧撑各自插在展板中，前方保持敞开。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 10
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "20+2*fit",
+          "h": "10+2*fit",
+          "center": [
+            0,
+            26
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "4+2*fit",
+          "h": "24+2*fit",
+          "center": [
+            -35,
+            1
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "4+2*fit",
+          "h": "24+2*fit",
+          "center": [
+            35,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "truss",
+      "name": "背架插槽",
+      "intent": "背架和两道侧撑各自插在展板中，前方保持敞开。",
+      "op": "extrude",
+      "sketch": "truss_plan",
+      "distance": "5+relief",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "tracks_plan",
+      "name": "台面分缝轮廓",
+      "intent": "两组平行凹线和中间的分块模拟照片中展台的层次。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 10
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 1.6,
+          "h": 80,
+          "center": [
+            43,
+            0
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 1.6,
+          "h": 80,
+          "center": [
+            48,
+            0
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 1.6,
+          "h": 80,
+          "center": [
+            60,
+            0
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 1.6,
+          "h": 80,
+          "center": [
+            65,
+            0
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 46,
+          "h": 1.6,
+          "center": [
+            0,
+            37
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 46,
+          "h": 1.6,
+          "center": [
+            0,
+            42
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 10,
+          "h": 22,
+          "center": [
+            78,
+            -31
+          ],
+          "r": 1.4
+        },
+        {
+          "type": "rect",
+          "w": 10,
+          "h": 22,
+          "center": [
+            111,
+            -31
+          ],
+          "r": 1.4
+        },
+        {
+          "type": "rect",
+          "w": 12,
+          "h": 18,
+          "center": [
+            54,
+            0
+          ],
+          "r": 1.4
+        }
+      ]
+    },
+    {
+      "id": "tracks",
+      "name": "台面分缝",
+      "intent": "两组平行凹线和中间的分块模拟照片中展台的层次。",
+      "op": "extrude",
+      "sketch": "tracks_plan",
+      "distance": 1.2,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "site_plan",
+      "name": "场地编号轮廓",
+      "intent": "前缘的场地编号朝上，凹字可填漆。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 10
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "40",
+          "size": 15,
+          "center": [
+            94.5,
+            -31
+          ]
+        }
+      ]
+    },
+    {
+      "id": "site",
+      "name": "场地编号",
+      "intent": "前缘的场地编号朝上，凹字可填漆。",
+      "op": "extrude",
+      "sketch": "site_plan",
+      "distance": 1.3,
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "appearance": {
+    "color": "#41556b",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "打印方向外形为 176 × 98 × 10 mm。",
+      "expect": [
+        176,
+        98,
+        10
+      ]
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "平放，检查镂空边缘和凸条下方。",
+      "up": "+Z",
+      "area": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 薄壁。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "核对首层面积和 200 mm 立方打印空间。",
+      "up": "+Z",
+      "min": 16500,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ]
+}

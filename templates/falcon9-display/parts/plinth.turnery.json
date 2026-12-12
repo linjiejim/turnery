@@ -3,177 +3,237 @@
   "params": {},
   "features": [
     {
-      "id": "outline",
-      "name": "回转母线",
-      "intent": "底边宽，承托台低。外圈的双斜面夹出一条环形阴影线。",
+      "id": "slab_plan",
+      "name": "独立展座轮廓",
+      "intent": "小底座后缘靠近背架，前方留出手指位置，独立展示时平底朝下。",
       "op": "sketch",
       "on": {
-        "plane": "XZ"
+        "plane": "XY"
       },
       "shapes": [
         {
-          "type": "polyline",
-          "points": [
-            [
-              0,
-              0
-            ],
-            [
-              32.8,
-              0
-            ],
-            [
-              34,
-              1.2
-            ],
-            [
-              34,
-              3.3
-            ],
-            [
-              33.45,
-              3.85
-            ],
-            [
-              33.45,
-              4.8
-            ],
-            [
-              34,
-              5.35
-            ],
-            [
-              34,
-              5.8
-            ],
-            [
-              32.4,
-              7.4
-            ],
-            [
-              18.8,
-              7.4
-            ],
-            [
-              17.2,
-              9
-            ],
-            [
-              17.2,
-              "seatZ"
-            ],
-            [
-              0,
-              "seatZ"
-            ]
+          "type": "rect",
+          "w": 60,
+          "h": 54,
+          "center": [
+            0,
+            -10
+          ],
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "slab",
+      "name": "独立展座",
+      "intent": "小底座后缘靠近背架，前方留出手指位置，独立展示时平底朝下。",
+      "op": "extrude",
+      "sketch": "slab_plan",
+      "distance": "seatZ-10"
+    },
+    {
+      "id": "dais_plan",
+      "name": "承托台轮廓",
+      "intent": "凸台在箭尾下方形成一圈亮边，前方留出铭牌。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "seatZ-10"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 39,
+          "h": 30,
+          "center": [
+            0,
+            0
+          ],
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "dais",
+      "name": "承托台",
+      "intent": "凸台在箭尾下方形成一圈亮边，前方留出铭牌。",
+      "op": "extrude",
+      "sketch": "dais_plan",
+      "distance": 2
+    },
+    {
+      "id": "key_plan",
+      "name": "双扁键轮廓",
+      "intent": "两个圆角扁键错开排列，标记装配方向且方便直提。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "seatZ-8"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 6,
+          "h": 3,
+          "center": [
+            -3,
+            -2.5
+          ],
+          "r": 0.65
+        },
+        {
+          "type": "rect",
+          "w": 3,
+          "h": 4,
+          "center": [
+            3,
+            2.2
+          ],
+          "r": 0.65
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "双扁键",
+      "intent": "两个圆角扁键错开排列，标记装配方向且方便直提。",
+      "op": "extrude",
+      "sketch": "key_plan",
+      "distance": 4
+    },
+    {
+      "id": "edge_plan",
+      "name": "展座边槽轮廓",
+      "intent": "两侧平行凹槽在台边投出细长阴影。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "seatZ-10"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 2,
+          "h": 39,
+          "center": [
+            -26,
+            -10
+          ],
+          "r": 0.8
+        },
+        {
+          "type": "rect",
+          "w": 2,
+          "h": 39,
+          "center": [
+            -22.5,
+            -10
+          ],
+          "r": 0.8
+        },
+        {
+          "type": "rect",
+          "w": 2,
+          "h": 39,
+          "center": [
+            22.5,
+            -10
+          ],
+          "r": 0.8
+        },
+        {
+          "type": "rect",
+          "w": 2,
+          "h": 39,
+          "center": [
+            26,
+            -10
+          ],
+          "r": 0.8
+        }
+      ]
+    },
+    {
+      "id": "edge",
+      "name": "展座边槽",
+      "intent": "两侧平行凹槽在台边投出细长阴影。",
+      "op": "extrude",
+      "sketch": "edge_plan",
+      "distance": 1.3,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "name_plan",
+      "name": "任务铭牌轮廓",
+      "intent": "浅刻的任务名称与整流罩上的三角徽记相呼应。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "seatZ-10"
+      },
+      "shapes": [
+        {
+          "type": "text",
+          "text": "PACE",
+          "size": 11,
+          "center": [
+            0,
+            -25
           ]
         }
       ]
     },
     {
-      "id": "turned",
-      "name": "阶梯圆座",
-      "intent": "底边宽，承托台低。外圈的双斜面夹出一条环形阴影线。",
-      "op": "revolve",
-      "sketch": "outline",
-      "axis": "Z"
-    },
-    {
-      "id": "lip_section",
-      "name": "挡边截面",
-      "intent": "三段挡边从外侧围住平底靴，留出手指空位。",
-      "op": "sketch",
-      "on": {
-        "plane": "XZ"
-      },
-      "shapes": [
-        {
-          "type": "polyline",
-          "points": [
-            [
-              "10.6+fit",
-              "seatZ-0.4"
-            ],
-            [
-              14.6,
-              "seatZ-0.4"
-            ],
-            [
-              14.6,
-              "seatZ+1.8"
-            ],
-            [
-              13.6,
-              "seatZ+3.4"
-            ],
-            [
-              "11.2+fit",
-              "seatZ+3.4"
-            ],
-            [
-              "10.6+fit",
-              "seatZ+2.8"
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "id": "arc",
-      "name": "弧形挡边",
-      "intent": "三段挡边从外侧围住平底靴，留出手指空位。",
-      "op": "revolve",
-      "sketch": "lip_section",
-      "axis": "Z",
-      "angle": 74,
-      "start": -37
-    },
-    {
-      "id": "cradle",
-      "name": "三点围合",
-      "intent": "三段挡边从外侧围住平底靴，留出手指空位。",
-      "op": "circular_pattern",
-      "axis": "Z",
-      "count": 3,
-      "features": [
-        "arc"
-      ]
+      "id": "name",
+      "name": "任务铭牌",
+      "intent": "浅刻的任务名称与整流罩上的三角徽记相呼应。",
+      "op": "extrude",
+      "sketch": "name_plan",
+      "distance": 1.2,
+      "mode": "cut",
+      "direction": "reverse"
     }
   ],
   "appearance": {
-    "color": "#52687a",
+    "color": "#d6dfe5",
     "finish": "matte"
   },
   "checks": [
     {
       "id": "size",
       "kind": "size",
-      "said": "底座外径 68 mm，高 13.4 mm。",
+      "said": "打印方向外形为 60 × 54 × 12 mm。",
       "expect": [
-        68,
-        68,
-        13.4
+        60,
+        54,
+        12
       ]
     },
     {
       "id": "support",
       "kind": "overhang",
-      "said": "竖印时核对向下的面。短盲槽顶面按桥接面积核对。",
+      "said": "平放，检查镂空边缘和凸条下方。",
       "up": "+Z",
       "area": 1
     },
     {
       "id": "wall",
       "kind": "min_wall",
-      "said": "名义壁厚至少 0.8 mm。",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 薄壁。",
       "min": 0.8
     },
     {
-      "id": "contact",
+      "id": "bed",
       "kind": "bed",
-      "said": "平底贴板，核对首层接触面积。",
+      "said": "核对首层面积和 200 mm 立方打印空间。",
       "up": "+Z",
-      "min": 3000
+      "min": 3100,
+      "fits": [
+        200,
+        200,
+        200
+      ]
     }
   ]
 }

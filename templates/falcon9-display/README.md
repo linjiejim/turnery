@@ -1,47 +1,62 @@
-# Falcon 9 desktop sculpture
+# Falcon 9 at SLC-40
 
 English · [简体中文](README.zh-CN.md)
 
-Seven solid pieces make a 269.7 mm desktop sculpture on a 68 mm plinth. The main break is the seam just below the dark waist. Lift there to separate the upper display section from the long column. The folded leg shapes and stamped grid panels are fixed surface details.
+Build the **PACE** scene in 27 pieces, or print **22–27** for just the rocket on its own plinth. The complete display measures **231 × 98 × 361 mm** including the parked walkway. The removable display measures **60 × 54 × 326 mm**. The rocket itself is 318 mm tall.
 
-| Assembled | Exploded |
+| At the pad | On the PACE plinth |
 | --- | --- |
-| <img src="guide/assembled.png" alt="Assembled sculpture with the rounded crown, dark waist, tapered heel reliefs and three-arc plinth" height="490"> | <img src="guide/exploded.png" alt="Seven vertically separated parts numbered from the plinth (1) to the crown (7)" height="490"> |
+| <img src="guide/assembled.png" alt="White Falcon 9 beside a narrow strongback and the taller open-frame tower with its walkway parked to the right" height="510"> | <img src="guide/solo.png" alt="Rocket on the small rectangular PACE plinth" height="510"> |
 
-## Parts and print plates
+These renders show optional paint in the recessed lettering, stripes and mission marks. Each printed object takes one filament. The skirt is closed, the legs and grids are fixed reliefs and both arms and walkway are integral to the scenery. This is a static display only.
 
-Print one of each numbered part. Each 3MF contains separate, named objects in millimetres, already upright and spaced on the bed. The three plates group the parts by filament. The assembly uses gravity and sliding joints throughout.
+## Print the numbered pieces
 
-| No. | Part | Qty | Plate | Face on bed |
-| --- | --- | ---: | --- | --- |
-| 1 | Three-arc plinth | 1 | [Slate](print/slate.3mf) | Broad circular underside |
-| 2 | Folded heel | 1 | [Graphite](print/graphite.3mf) | Closed flat end, four reliefs up |
-| 3 | Ivory column | 1 | [Ivory](print/ivory.3mf) | End with four open rebates, two keys up |
-| 4 | Lozenge waist | 1 | Graphite | Blind seats down, keys up |
-| 5 | Pleated stem | 1 | Ivory | Narrow flat end down, pleated shoulder up |
-| 6 | Graphite window band | 1 | Graphite | Flat face down, three window tabs up |
-| 7 | Rounded cap | 1 | Ivory | Window notches down, rounded tip up |
+Print each plate once at 100% in millimetres. Keep the named objects separate and in the supplied orientations. The numbers in the [exploded view](guide/exploded.png) match the object names in the 3MFs.
 
-The default plates slice on a 200 × 200 mm bed with 200 mm of Z travel. The tallest object is the 156 mm keyed column. The reference slice used a 0.4 mm nozzle, 0.20 mm layers, three perimeters, 15% gyroid infill and supports off. Use a 5 mm brim on the ivory plate for the tall column. Clear brim material from the contact faces and the entrances of the reliefs.
+| Plate | Objects | Face on the bed |
+| --- | --- | --- |
+| [Slate](print/slate.3mf) | 01 board, 06 mid deck, 16 roof | Broad flat backs down. The roof slots face up for printing. |
+| [Long frames](print/long.3mf) | 02–05 lower tower sides | Flat backs down, raised posts up |
+| [Short frames](print/short.3mf) | 07–10 middle and 12–15 upper tower sides | Same as the long frames. All eight are interchangeable. |
+| [Truss](print/truss.3mf) | 19 lower and 21 upper strongback | Flat backs down, short arm tips up |
+| [Bronze](print/bronze.3mf) | 17–18 side braces, 20 joint plate | Broad flat faces down |
+| [Ivory](print/ivory.3mf) | 11 walkway deck, 22 plinth, 24 first stage, 26 second stage, 27 fairing | Deck and plinth flat. Stand 24 and 26 keys up and 27 tip up. |
+| [Graphite](print/graphite.3mf) | 23 skirt with folded legs, 25 interstage with grids | Blind seats down, legs and keys up |
 
-## Assemble and take apart
+The reference slice uses PrusaSlicer 2.9.7, a **200 × 200 × 200 mm** build volume, 0.4 mm nozzle, 0.20 mm layers including the first, three perimeters, 15% gyroid and supports off. Set an **outer brim of 12 mm on ivory and 6 mm on graphite** in the slicer. Use no brim on the other plates. The tallest print is 24 at 182 mm. On the short-frame plate the skirt centreline comes within 0.82 mm of the front and rear bed edges. Check the usable area, clips and purge line on your machine. Split the eight panels across two prints if needed.
 
-<img src="guide/details.png" alt="Four CAD close-ups. A shows the heel in the plinth, B the two keys exposed below the waist, C the blind lozenges and D the crown lifted from the window band." width="820">
+Preview the bridges over the blind seats and the five 8.6 mm windows in 11. If your printer struggles with bridging, test the walkway separately and add local removable support under the window roofs as needed. Keep support out of the key seats. Remove brim and first-layer flare before judging fit.
 
-1. **Seat the heel (A).** Set the plinth flat. Lower the smooth end of the heel between the three arcs until its whole bottom rests on the central dais.
-2. **Lower the column (A).** Line up the four open rebates in the white column with the four leg reliefs. Lower it straight down onto the heel shoulder. Guide the column by its white surface and leave the slender relief tips free.
-3. **Join at the waist (B, C).** Match the wide and narrow keys on the column with the blind seats under the waist. Lower the waist until its shoulder rests flat. The dark panels sit nearest the seam. Seat the pleated stem on the second, differently spaced pair of keys.
-4. **Seat the crown (D).** Lower the window band onto the two short keys at the pleated shoulder. Match all three cap notches to the window tabs, then lower the cap until the narrow dark rim is even.
-5. **Separate the main sections (B).** Steady the column. Cradle the underside of the waist with one hand, steady the pieces above it with the other, and lift vertically by more than 6 mm to clear both keys. Keep the upper stack upright while moving it. To unpack the entire kit, lift off 7, 6, 5 and 4 individually, then lift 3 more than 32 mm to clear the heel reliefs. Lift 2 out of the plinth. Carry the assembled sculpture by its plinth.
+## Assemble without glue
 
-<img src="guide/undersides.png" alt="Two underside views. E shows the solid bottom of the heel. F shows the unequal blind seats in the waist." width="820">
+<img src="guide/exploded.png" alt="Exploded assembly with matching 3MF numbers. The rocket lifts off at left, the two-piece truss is in the centre, and four panels form each tower tier at right." width="570">
 
-The heel has a closed underside (E). The waist has two shallow, off-centre seats (F). At the main seam the default clearance is 0.25 mm on each side of each key and 0.50 mm above its tip. The shoulders carry the weight. All seven exported parts are single closed solids. **Physical fit and handling remain untested.**
+1. **Orient the board.** Put 01 on a level table with “40” facing you. Put four long frames 02–05 in the square of slots at right, raised ribs out. Hold the tops together while lowering 06 over all four tabs.
+2. **Stack the tower.** Add 07–10, then 11 with the windowed end pointing out to the right. Add 12–15 and invert 16 so its slots face down. Seat the shoulders evenly. The corners have a small gap.
+3. **Add the backdrop.** Place 17 and 18 on either side of the recess, sloped edges to the rear. Seat the wide foot of 19 behind the recess with its raised posts facing you. Fit 20 across the top and lower 21 into it with the two arm tips facing forward. Leave the tips clear of the rocket.
+4. **Build the rocket.** With PACE facing you, slide 22 in from the front between the braces, keeping its base just above the board. Lower it into the 2 mm recess. Dropping 22 straight in from above the tower would catch the joint plate (20). Lower 23 over its unequal keys. With the lettering forward, slide the four rebates in 24 over the folded legs without flexing their tips. Fit 25 with the grids low, then 26 with the raised seam forward. Finish with the pennant on 27 facing you.
+5. **Display separately.** Support 22 underneath and steady the stack. Lift 3 mm to clear the recess, move straight forward between the braces and set the plinth flat. For transport, take the sections apart first. Lift 27, 26 and 25 off individually, then raise 24 by at least 42 mm to clear the folded tips. Remove 23, then 22. Unstack the tower and truss from the top down. Never lift the display by a tower, arm or fairing.
 
-## Change the model
+<img src="guide/details.png" alt="Fairing and shoulder, interstage keys and recessed grids, folded legs and stepped skirt, and the parked walkway" width="900">
 
-Open the [native assembly](falcon9-display.turnery-asm.json). Set its local parameter `spread` to **1** for the numbered exploded view, or **0** to seat the parts. In the [shared parameters](display.params.json), reduce `column` from **150** to **130 mm**. The assembled height changes from **269.7** to **249.7 mm** while the waist, both keys and the crown follow the column shoulder. The 3MF plates contain the default dimensions. Export the changed parts upright to slice an edited model.
+## Fit and editing
 
-The shared `fit` parameter sets the side clearance at the keys, exterior rebates and plinth stops. The assembly measures the wide key's flank and roof gaps. Its seven interference checks compare each piece with the rest of the sculpture.
+Open the [assembly](falcon9-display.turnery-asm.json). With both controls at zero the model is seated. Set **solo** to 1 to move the plinth out in front, or reset it and set **spread** to 1 for the exploded view. Leave the derived offsets `shift` and `rise` on their formulas.
 
-The silhouette, light and dark proportions, folded exterior reliefs and rounded crown draw on the official display-model photographs. All parts, joints and illustrations were drawn for this template. [SpaceX Store exterior photographs](https://shop.spacex.com/products/spacex-f9-model)
+In [shared parameters](display.params.json), change `column` from 176 to 165 mm. The rocket and upper truss both shorten by 11 mm. Try `towerX` between 90 and 100 mm to move the tower and its sockets together. Re-export the individual parts affected by edits. The supplied plates use the defaults.
+
+The wide key between 24 and 25 has **0.25 mm per side** and **0.50 mm above its tip**. The shoulders carry the weight. Try the smaller 25–26 joint first. If a clean joint binds, increase `fit` toward 0.30 mm. If it rocks, try 0.20 mm. Reprint the affected sockets and keep paint off mating surfaces.
+
+The final plates have 27 closed, connected meshes. Weighting the assembled parts by the deposited filament paths, excluding skirts and brims, puts the estimated centre of mass 139.1 mm above the table with 41.4 mm to the nearest footprint edge. On the PACE plinth alone the figures are 135.5 mm and 18.9 mm. This assumes equal filament density, level ground and seated joints. The loose upright sections can tip before the whole base does. **No physical print, fit or tip test has been made.**
+
+## Photographic references
+
+The scene follows the [NASA PACE mission at SLC-40](https://science.nasa.gov/blogs/pace/2024/02/05/weather-delays-launch-of-nasas-ocean-atmosphere-climate-mission/) and the [Falcon 9 Block 5 mission record](https://nextspaceflight.com/launches/details/3440/). All four views below are by SpaceX, archived by NASA Kennedy, from the same pad configuration on 5 February 2024.
+
+- [Front and tower · SPX02_0002](https://images-assets.nasa.gov/image/KSC-20240205-PH-SPX02_0002/KSC-20240205-PH-SPX02_0002~medium.jpg) shows the V braces, raised deck and outward parked walkway.
+- [Side · SPX01_0012](https://images-assets.nasa.gov/image/KSC-20240205-PH-SPX01_0012/KSC-20240205-PH-SPX01_0012~medium.jpg) shows the taper of the strongback, dark lower reliefs, grid positions and vertical lettering.
+- [Shoulder · SPX02_0006](https://images-assets.nasa.gov/image/KSC-20240205-PH-SPX02_0006/KSC-20240205-PH-SPX02_0006~medium.jpg) shows the split line, flared heel and rounded fairing.
+- [Head-on · SPX01_0005](https://images-assets.nasa.gov/image/KSC-20240205-PH-SPX01_0005/KSC-20240205-PH-SPX01_0005~medium.jpg) shows the mission markings, crossbars and lower frames.
+
+The tower spacing is compressed for a desktop. Thin latticework is thickened, the grids have solid backs and the site perimeter, cables and weathering are omitted. The photos are visual references only and are not bundled.

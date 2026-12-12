@@ -1,0 +1,281 @@
+{
+  "uses": "../display.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "blank_plan",
+      "name": "带榫塔片轮廓",
+      "intent": "四个方向共用一款平放的塔片。两端扁榫伸入层板，肩面决定层高。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -10,
+              -4.5
+            ],
+            [
+              10,
+              -4.5
+            ],
+            [
+              10,
+              0
+            ],
+            [
+              17,
+              0
+            ],
+            [
+              17,
+              162
+            ],
+            [
+              10,
+              162
+            ],
+            [
+              10,
+              166.5
+            ],
+            [
+              -10,
+              166.5
+            ],
+            [
+              -10,
+              162
+            ],
+            [
+              -17,
+              162
+            ],
+            [
+              -17,
+              0
+            ],
+            [
+              -10,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blank",
+      "name": "带榫塔片",
+      "intent": "四个方向共用一款平放的塔片。两端扁榫伸入层板，肩面决定层高。",
+      "op": "extrude",
+      "sketch": "blank_plan",
+      "distance": 4
+    },
+    {
+      "id": "bay_plan",
+      "name": "人字斜撑轮廓",
+      "intent": "三角开口之间保留 V 形斜撑，逐层重复后能从侧面看穿。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -14,
+              2
+            ],
+            [
+              -2.4,
+              2
+            ],
+            [
+              -14,
+              21
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              14,
+              2
+            ],
+            [
+              2.4,
+              2
+            ],
+            [
+              14,
+              21
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -12.2,
+              25
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              12.2,
+              25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bay",
+      "name": "人字斜撑",
+      "intent": "三角开口之间保留 V 形斜撑，逐层重复后能从侧面看穿。",
+      "op": "extrude",
+      "sketch": "bay_plan",
+      "distance": 4,
+      "mode": "cut"
+    },
+    {
+      "id": "bays",
+      "name": "重复塔层",
+      "intent": "三角开口之间保留 V 形斜撑，逐层重复后能从侧面看穿。",
+      "op": "linear_pattern",
+      "features": [
+        "bay"
+      ],
+      "dir": "+Y",
+      "count": 6,
+      "spacing": 27
+    },
+    {
+      "id": "posts_plan",
+      "name": "角柱轮廓",
+      "intent": "沿两侧和层间加厚外缘，让格构立面与平台有前后层次。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 2.5,
+          "h": 162,
+          "center": [
+            -15.6,
+            81.0
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 2.5,
+          "h": 162,
+          "center": [
+            15.6,
+            81.0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "posts",
+      "name": "角柱",
+      "intent": "沿两侧和层间加厚外缘，让格构立面与平台有前后层次。",
+      "op": "extrude",
+      "sketch": "posts_plan",
+      "distance": 1.5
+    },
+    {
+      "id": "floor_plan",
+      "name": "层间横梁轮廓",
+      "intent": "沿两侧和层间加厚外缘，让格构立面与平台有前后层次。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 29,
+          "h": 2.2,
+          "center": [
+            0,
+            27
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor",
+      "name": "层间横梁",
+      "intent": "沿两侧和层间加厚外缘，让格构立面与平台有前后层次。",
+      "op": "extrude",
+      "sketch": "floor_plan",
+      "distance": 1.25
+    },
+    {
+      "id": "floors",
+      "name": "楼层边线",
+      "intent": "沿两侧和层间加厚外缘，让格构立面与平台有前后层次。",
+      "op": "linear_pattern",
+      "features": [
+        "floor"
+      ],
+      "dir": "+Y",
+      "count": 5,
+      "spacing": 27
+    }
+  ],
+  "appearance": {
+    "color": "#667f96",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "打印方向外形为 34 × 171 × 5.5 mm。",
+      "expect": [
+        34,
+        171,
+        5.5
+      ]
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "平放，检查镂空边缘和凸条下方。",
+      "up": "+Z",
+      "area": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 薄壁。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "核对首层面积和 200 mm 立方打印空间。",
+      "up": "+Z",
+      "min": 1710,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ]
+}

@@ -4,8 +4,8 @@
   "features": [
     {
       "id": "outline",
-      "name": "回转母线",
-      "intent": "用相切感的弧线收成圆钝冠顶，在弧面下缘留一道细肩线。",
+      "name": "整流罩轮廓",
+      "intent": "先放宽罩底，再由直壁过渡到圆弧罩顶。保留很小的平顶以便打印收尾。",
       "op": "sketch",
       "on": {
         "plane": "XZ"
@@ -19,58 +19,44 @@
               0
             ],
             [
-              9.65,
+              8.75,
               0
             ],
             [
-              9.85,
-              0.3
+              9.1,
+              0.4
+            ],
+            [
+              11.95,
+              5.2
+            ],
+            [
+              11.95,
+              35
             ],
             {
               "via": [
-                9.6,
-                3.4
+                10.2,
+                45
               ],
               "to": [
-                8.95,
-                6.4
+                4.3,
+                56.8
               ]
             },
             {
               "via": [
-                7.95,
-                9.9
-              ],
-              "to": [
-                6.55,
-                13.1
-              ]
-            },
-            [
-              6.3,
-              13.22
-            ],
-            [
-              6.2,
-              13.5
-            ],
-            [
-              6.36,
-              13.65
-            ],
-            {
-              "via": [
-                3.8,
-                17.35
+                2.55,
+                58.8
               ],
               "to": [
                 0.8,
-                18.9
+                60
               ]
             },
             [
               0,
-              18.9
+              60
             ]
           ]
         }
@@ -78,115 +64,260 @@
     },
     {
       "id": "turned",
-      "name": "圆钝冠顶",
-      "intent": "用相切感的弧线收成圆钝冠顶，在弧面下缘留一道细肩线。",
+      "name": "整流罩",
+      "intent": "先放宽罩底，再由直壁过渡到圆弧罩顶。保留很小的平顶以便打印收尾。",
       "op": "revolve",
-      "sketch": "outline",
-      "axis": "Z"
+      "axis": "Z",
+      "sketch": "outline"
     },
     {
-      "id": "notch_side",
-      "name": "窗舌让位侧形",
-      "intent": "开口通向外表及底面，罩上窗舌时保留侧隙与顶部避空。",
+      "id": "seat_plan",
+      "name": "错位盲槽轮廓",
+      "intent": "两槽大小不同，单边放宽并留出桥接余量，肩面先落座。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "5+2*fit",
+          "h": "3+2*fit",
+          "center": [
+            -3,
+            -2.7
+          ],
+          "r": "0.65+fit"
+        },
+        {
+          "type": "rect",
+          "w": "3+2*fit",
+          "h": "4+2*fit",
+          "center": [
+            3.6,
+            2
+          ],
+          "r": "0.65+fit"
+        }
+      ]
+    },
+    {
+      "id": "seat",
+      "name": "错位盲槽",
+      "intent": "两槽大小不同，单边放宽并留出桥接余量，肩面先落座。",
+      "op": "extrude",
+      "sketch": "seat_plan",
+      "distance": "5+relief",
+      "mode": "cut"
+    },
+    {
+      "id": "split_plan",
+      "name": "罩瓣接缝轮廓",
+      "intent": "两道浅缝沿外弧延伸到罩顶，罩体仍是一件封闭实体。",
       "op": "sketch",
       "on": {
         "plane": "XZ",
-        "offset": "-7.05+fit"
+        "offset": 0.475
       },
       "shapes": [
         {
           "type": "polyline",
           "points": [
             [
-              "-2.2-fit",
-              0
+              8.9,
+              1.15
             ],
             [
-              "2.2+fit",
-              0
+              11.35,
+              5.35
             ],
             [
-              "1.95+fit",
-              3.7
+              11.35,
+              35
+            ],
+            {
+              "via": [
+                9.6,
+                45
+              ],
+              "to": [
+                3.7,
+                56.8
+              ]
+            },
+            [
+              4.9,
+              57.5
             ],
             [
-              "1.1+fit",
-              "5.4+relief"
+              14,
+              57.5
             ],
             [
-              0,
-              "7.4+relief"
-            ],
-            [
-              "-1.1-fit",
-              "5.4+relief"
-            ],
-            [
-              "-1.95-fit",
-              3.7
+              14,
+              1.15
             ]
           ]
         }
       ]
     },
     {
-      "id": "notch",
-      "name": "敞开窗槽",
-      "intent": "开口通向外表及底面，罩上窗舌时保留侧隙与顶部避空。",
+      "id": "split",
+      "name": "罩瓣接缝",
+      "intent": "两道浅缝沿外弧延伸到罩顶，罩体仍是一件封闭实体。",
       "op": "extrude",
-      "sketch": "notch_side",
-      "distance": 4,
+      "sketch": "split_plan",
+      "distance": 0.95,
       "mode": "cut"
     },
     {
-      "id": "notches",
-      "name": "三向窗槽",
-      "intent": "开口通向外表及底面，罩上窗舌时保留侧隙与顶部避空。",
+      "id": "splits",
+      "name": "对面罩缝",
+      "intent": "两道浅缝沿外弧延伸到罩顶，罩体仍是一件封闭实体。",
       "op": "circular_pattern",
-      "axis": "Z",
-      "count": 3,
       "features": [
-        "notch"
+        "split"
+      ],
+      "axis": "Z",
+      "count": 2
+    },
+    {
+      "id": "crest_plan",
+      "name": "任务徽记轮廓",
+      "intent": "用浅凹三角和圆章标出任务涂装的位置，给手涂留边。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -10.05
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -5.45,
+              14
+            ],
+            [
+              -4.4,
+              32.5
+            ],
+            [
+              5.45,
+              19.3
+            ],
+            {
+              "via": [
+                -0.1,
+                18.1
+              ],
+              "to": [
+                -5.45,
+                14
+              ]
+            }
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 6.5,
+          "center": [
+            0,
+            12
+          ]
+        }
       ]
+    },
+    {
+      "id": "crest",
+      "name": "任务徽记",
+      "intent": "用浅凹三角和圆章标出任务涂装的位置，给手涂留边。",
+      "op": "extrude",
+      "sketch": "crest_plan",
+      "distance": 3,
+      "mode": "cut"
+    },
+    {
+      "id": "latch_plan",
+      "name": "罩底短线轮廓",
+      "intent": "分段短线围在斜肩上方，下缘避开圆章。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": -11.4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 1.6,
+          "h": 1.6,
+          "center": [
+            0,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "latch",
+      "name": "罩底短线",
+      "intent": "分段短线围在斜肩上方，下缘避开圆章。",
+      "op": "extrude",
+      "sketch": "latch_plan",
+      "distance": 1,
+      "mode": "cut"
+    },
+    {
+      "id": "latchs",
+      "name": "罩底环纹",
+      "intent": "分段短线围在斜肩上方，下缘避开圆章。",
+      "op": "circular_pattern",
+      "features": [
+        "latch"
+      ],
+      "axis": "Z",
+      "count": 10
     }
   ],
   "appearance": {
-    "color": "#f1ede3",
+    "color": "#f1f3ef",
     "finish": "matte"
   },
   "checks": [
     {
-      "id": "height",
-      "kind": "position",
-      "said": "冠顶在底面上 18.9 mm。",
-      "at": {
-        "face": {
-          "normal": "+Z",
-          "extreme": "+Z"
-        }
-      },
-      "axis": "Z",
-      "expect": 18.9
+      "id": "size",
+      "kind": "size",
+      "said": "打印方向外形为 23.88 × 23.9 × 60 mm。",
+      "expect": [
+        23.88,
+        23.9,
+        60
+      ]
     },
     {
       "id": "support",
       "kind": "overhang",
-      "said": "竖印时核对向下的面。短盲槽顶面按桥接面积核对。",
+      "said": "平底向下，核对斜面和局部短桥的面积。",
       "up": "+Z",
-      "area": 14
+      "area": 60
     },
     {
       "id": "wall",
       "kind": "min_wall",
-      "said": "名义壁厚至少 0.8 mm。",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 薄壁。",
       "min": 0.8
     },
     {
-      "id": "contact",
+      "id": "bed",
       "kind": "bed",
-      "said": "平底贴板，核对首层接触面积。",
+      "said": "核对首层面积和 200 mm 立方打印空间。",
       "up": "+Z",
-      "min": 225
+      "min": 180,
+      "fits": [
+        200,
+        200,
+        200
+      ]
     }
   ]
 }

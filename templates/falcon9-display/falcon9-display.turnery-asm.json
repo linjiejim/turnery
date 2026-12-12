@@ -1,18 +1,24 @@
 {
   "uses": "display.params.json",
   "params": {
-    "spread": 0
+    "spread": 0,
+    "solo": 0,
+    "shift": "-88*max(0,min(1,2*solo-0.5))-max(0,80*spread-25)",
+    "rise": "min(12*solo,3,44*(1-solo)-8)"
   },
   "paramNotes": {
-    "spread": "取 0 合拢，取 1 沿实际提离方向完全展开。"
+    "spread": "取 0 合拢，取 1 展开查看各层和箭体。",
+    "solo": "合拢时从 0 调到 1，小展座先抬起、再移到前方桌面。",
+    "shift": "展座前移量，先让底面越过凹槽。由 solo 和 spread 计算。",
+    "rise": "先升 3 mm 越过展板，再下落到桌面。由 solo 计算。"
   },
   "features": [
     {
-      "id": "plinth",
-      "name": "三弧底座",
-      "intent": "平面向下放置，为所有高度提供基准。",
+      "id": "board",
+      "name": "场地展板",
+      "intent": "编号朝前，台阶定出独立展座位置。",
       "op": "component",
-      "file": "parts/plinth.turnery.json",
+      "file": "parts/board.turnery.json",
       "at": [
         0,
         0,
@@ -20,136 +26,642 @@
       ]
     },
     {
+      "id": "tier1_front",
+      "name": "下层前塔片",
+      "intent": "塔片凸棱朝外，扁榫落入层板。四片上缘等高。",
+      "op": "component",
+      "file": "parts/long-frame.turnery.json",
+      "at": [
+        "towerX",
+        -10,
+        "10+10*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "tier1_right",
+      "name": "下层右塔片",
+      "intent": "塔片凸棱朝外，扁榫落入层板。四片上缘等高。",
+      "op": "component",
+      "file": "parts/long-frame.turnery.json",
+      "at": [
+        "towerX+18",
+        8,
+        "10+10*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "tier1_back",
+      "name": "下层后塔片",
+      "intent": "塔片凸棱朝外，扁榫落入层板。四片上缘等高。",
+      "op": "component",
+      "file": "parts/long-frame.turnery.json",
+      "at": [
+        "towerX",
+        26,
+        "10+10*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "tier1_left",
+      "name": "下层左塔片",
+      "intent": "塔片凸棱朝外，扁榫落入层板。四片上缘等高。",
+      "op": "component",
+      "file": "parts/long-frame.turnery.json",
+      "at": [
+        "towerX-18",
+        8,
+        "10+10*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 270
+        }
+      ]
+    },
+    {
+      "id": "deck",
+      "name": "中层板",
+      "intent": "通槽套住下层四组榫头。",
+      "op": "component",
+      "file": "parts/deck.turnery.json",
+      "at": [
+        "towerX",
+        8,
+        "172+22*spread"
+      ]
+    },
+    {
+      "id": "tier2_front",
+      "name": "中层前塔片",
+      "intent": "塔片凸棱朝外，扁榫落入层板。四片上缘等高。",
+      "op": "component",
+      "file": "parts/short-frame.turnery.json",
+      "at": [
+        "towerX",
+        -10,
+        "182+34*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "tier2_right",
+      "name": "中层右塔片",
+      "intent": "塔片凸棱朝外，扁榫落入层板。四片上缘等高。",
+      "op": "component",
+      "file": "parts/short-frame.turnery.json",
+      "at": [
+        "towerX+18",
+        8,
+        "182+34*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "tier2_back",
+      "name": "中层后塔片",
+      "intent": "塔片凸棱朝外，扁榫落入层板。四片上缘等高。",
+      "op": "component",
+      "file": "parts/short-frame.turnery.json",
+      "at": [
+        "towerX",
+        26,
+        "182+34*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "tier2_left",
+      "name": "中层左塔片",
+      "intent": "塔片凸棱朝外，扁榫落入层板。四片上缘等高。",
+      "op": "component",
+      "file": "parts/short-frame.turnery.json",
+      "at": [
+        "towerX-18",
+        8,
+        "182+34*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 270
+        }
+      ]
+    },
+    {
+      "id": "walkway",
+      "name": "侧塔与停放臂",
+      "intent": "带窗的一端朝右，远离箭身。",
+      "op": "component",
+      "file": "parts/walkway.turnery.json",
+      "at": [
+        "towerX",
+        8,
+        "263+46*spread"
+      ]
+    },
+    {
+      "id": "tier3_front",
+      "name": "上层前塔片",
+      "intent": "塔片凸棱朝外，扁榫落入层板。四片上缘等高。",
+      "op": "component",
+      "file": "parts/short-frame.turnery.json",
+      "at": [
+        "towerX",
+        -10,
+        "273+58*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "tier3_right",
+      "name": "上层右塔片",
+      "intent": "塔片凸棱朝外，扁榫落入层板。四片上缘等高。",
+      "op": "component",
+      "file": "parts/short-frame.turnery.json",
+      "at": [
+        "towerX+18",
+        8,
+        "273+58*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "tier3_back",
+      "name": "上层后塔片",
+      "intent": "塔片凸棱朝外，扁榫落入层板。四片上缘等高。",
+      "op": "component",
+      "file": "parts/short-frame.turnery.json",
+      "at": [
+        "towerX",
+        26,
+        "273+58*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "tier3_left",
+      "name": "上层左塔片",
+      "intent": "塔片凸棱朝外，扁榫落入层板。四片上缘等高。",
+      "op": "component",
+      "file": "parts/short-frame.turnery.json",
+      "at": [
+        "towerX-18",
+        8,
+        "273+58*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 270
+        }
+      ]
+    },
+    {
+      "id": "roof",
+      "name": "塔顶盖",
+      "intent": "翻面安装，用盲槽盖住顶层榫头。",
+      "op": "component",
+      "file": "parts/roof.turnery.json",
+      "at": [
+        "towerX",
+        8,
+        "361+70*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "left",
+      "name": "左侧撑",
+      "intent": "侧撑斜边朝后，插到展座旁的长槽内。",
+      "op": "component",
+      "file": "parts/brace.turnery.json",
+      "at": [
+        -37,
+        0,
+        "10+11*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "right",
+      "name": "右侧撑",
+      "intent": "侧撑斜边朝后，插到展座旁的长槽内。",
+      "op": "component",
+      "file": "parts/brace.turnery.json",
+      "at": [
+        33,
+        0,
+        "10+11*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "lower",
+      "name": "背架下段",
+      "intent": "宽脚朝下，立柱朝前。",
+      "op": "component",
+      "file": "parts/lower.turnery.json",
+      "at": [
+        0,
+        31,
+        "10+14*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "collar",
+      "name": "背架接板",
+      "intent": "两段共用同一道槽。",
+      "op": "component",
+      "file": "parts/collar.turnery.json",
+      "at": [
+        0,
+        26,
+        "145+26*spread"
+      ]
+    },
+    {
+      "id": "upper",
+      "name": "背架上段",
+      "intent": "金色接板上插入窄架，短臂朝前。",
+      "op": "component",
+      "file": "parts/upper.turnery.json",
+      "at": [
+        0,
+        31,
+        "155+40*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "plinth",
+      "name": "独立展座",
+      "intent": "用展座前缘握持，沿浅台阶直提后向前取出。",
+      "op": "component",
+      "file": "parts/plinth.turnery.json",
+      "at": [
+        0,
+        "shift",
+        "8+10*spread+rise"
+      ]
+    },
+    {
       "id": "heel",
-      "name": "折纹底靴",
-      "intent": "把封闭靴底放进三个外侧挡边之间。",
+      "name": "尾裙与收拢腿",
+      "intent": "尾裙按键位落座，腿尖朝上。",
       "op": "component",
       "file": "parts/heel.turnery.json",
       "at": [
         0,
-        0,
-        "seatZ+8*spread"
+        "shift",
+        "seatZ+22*spread+rise"
       ]
     },
     {
       "id": "column",
-      "name": "象牙白长柱",
-      "intent": "四道外侧浅槽沿腿纹向下滑到肩面。",
+      "name": "一级箭身",
+      "intent": "字样朝前，四道开槽顺着折腿落下。",
       "op": "component",
       "file": "parts/column.turnery.json",
       "at": [
         0,
-        0,
-        "seatZ+footH+46*spread"
+        "shift",
+        "seatZ+footH+73*spread+rise"
       ]
     },
     {
       "id": "waist",
-      "name": "菱格腰段",
-      "intent": "用错位双键对准腰段，留出长柱接缝供手提分离。",
+      "name": "级间段与栅格舵",
+      "intent": "格栅朝下，套准宽窄两键。",
       "op": "component",
       "file": "parts/waist.turnery.json",
       "at": [
         0,
-        0,
-        "seatZ+footH+column+60*spread"
+        "shift",
+        "seatZ+footH+column+91*spread+rise"
       ]
     },
     {
       "id": "stem",
-      "name": "褶肩短柱",
-      "intent": "短柱的平底落在深色腰段上。",
+      "name": "二级箭身",
+      "intent": "肩环朝上，接缝朝前。",
       "op": "component",
       "file": "parts/stem.turnery.json",
       "at": [
         0,
-        0,
-        "seatZ+footH+column+waistH+71*spread"
-      ]
-    },
-    {
-      "id": "window_band",
-      "name": "石墨窗带",
-      "intent": "将窗带轻放在冠肩的短键上。",
-      "op": "component",
-      "file": "parts/window-band.turnery.json",
-      "at": [
-        0,
-        0,
-        "seatZ+footH+column+waistH+stemH+79*spread"
+        "shift",
+        "seatZ+footH+column+waistH+106*spread+rise"
       ]
     },
     {
       "id": "crown",
-      "name": "钝圆冠帽",
-      "intent": "让三道窗槽套住深色窗舌，圆帽最后落座。",
+      "name": "整流罩",
+      "intent": "三角徽记朝前，整流罩落到双环上。",
       "op": "component",
       "file": "parts/crown.turnery.json",
       "at": [
         0,
-        0,
-        "seatZ+footH+column+waistH+stemH+maskH+92*spread"
+        "shift",
+        "seatZ+footH+column+waistH+stemH+121*spread+rise"
       ]
     }
   ],
   "checks": [
     {
+      "id": "clear_board",
+      "kind": "interference",
+      "said": "场地展板与其余零件无重叠。",
+      "ref": "场地展板"
+    },
+    {
+      "id": "clear_tier1_front",
+      "kind": "interference",
+      "said": "下层前塔片与其余零件无重叠。",
+      "ref": "下层前塔片"
+    },
+    {
+      "id": "clear_tier1_right",
+      "kind": "interference",
+      "said": "下层右塔片与其余零件无重叠。",
+      "ref": "下层右塔片"
+    },
+    {
+      "id": "clear_tier1_back",
+      "kind": "interference",
+      "said": "下层后塔片与其余零件无重叠。",
+      "ref": "下层后塔片"
+    },
+    {
+      "id": "clear_tier1_left",
+      "kind": "interference",
+      "said": "下层左塔片与其余零件无重叠。",
+      "ref": "下层左塔片"
+    },
+    {
+      "id": "clear_deck",
+      "kind": "interference",
+      "said": "中层板与其余零件无重叠。",
+      "ref": "中层板"
+    },
+    {
+      "id": "clear_tier2_front",
+      "kind": "interference",
+      "said": "中层前塔片与其余零件无重叠。",
+      "ref": "中层前塔片"
+    },
+    {
+      "id": "clear_tier2_right",
+      "kind": "interference",
+      "said": "中层右塔片与其余零件无重叠。",
+      "ref": "中层右塔片"
+    },
+    {
+      "id": "clear_tier2_back",
+      "kind": "interference",
+      "said": "中层后塔片与其余零件无重叠。",
+      "ref": "中层后塔片"
+    },
+    {
+      "id": "clear_tier2_left",
+      "kind": "interference",
+      "said": "中层左塔片与其余零件无重叠。",
+      "ref": "中层左塔片"
+    },
+    {
+      "id": "clear_walkway",
+      "kind": "interference",
+      "said": "侧塔与停放臂与其余零件无重叠。",
+      "ref": "侧塔与停放臂"
+    },
+    {
+      "id": "clear_tier3_front",
+      "kind": "interference",
+      "said": "上层前塔片与其余零件无重叠。",
+      "ref": "上层前塔片"
+    },
+    {
+      "id": "clear_tier3_right",
+      "kind": "interference",
+      "said": "上层右塔片与其余零件无重叠。",
+      "ref": "上层右塔片"
+    },
+    {
+      "id": "clear_tier3_back",
+      "kind": "interference",
+      "said": "上层后塔片与其余零件无重叠。",
+      "ref": "上层后塔片"
+    },
+    {
+      "id": "clear_tier3_left",
+      "kind": "interference",
+      "said": "上层左塔片与其余零件无重叠。",
+      "ref": "上层左塔片"
+    },
+    {
+      "id": "clear_roof",
+      "kind": "interference",
+      "said": "塔顶盖与其余零件无重叠。",
+      "ref": "塔顶盖"
+    },
+    {
+      "id": "clear_left",
+      "kind": "interference",
+      "said": "左侧撑与其余零件无重叠。",
+      "ref": "左侧撑"
+    },
+    {
+      "id": "clear_right",
+      "kind": "interference",
+      "said": "右侧撑与其余零件无重叠。",
+      "ref": "右侧撑"
+    },
+    {
+      "id": "clear_lower",
+      "kind": "interference",
+      "said": "背架下段与其余零件无重叠。",
+      "ref": "背架下段"
+    },
+    {
+      "id": "clear_collar",
+      "kind": "interference",
+      "said": "背架接板与其余零件无重叠。",
+      "ref": "背架接板"
+    },
+    {
+      "id": "clear_upper",
+      "kind": "interference",
+      "said": "背架上段与其余零件无重叠。",
+      "ref": "背架上段"
+    },
+    {
       "id": "clear_plinth",
       "kind": "interference",
-      "said": "三弧底座与其余零件无实体重叠。",
-      "ref": "三弧底座"
+      "said": "独立展座与其余零件无重叠。",
+      "ref": "独立展座"
     },
     {
       "id": "clear_heel",
       "kind": "interference",
-      "said": "折纹底靴与其余零件无实体重叠。",
-      "ref": "折纹底靴"
+      "said": "尾裙与收拢腿与其余零件无重叠。",
+      "ref": "尾裙与收拢腿"
     },
     {
       "id": "clear_column",
       "kind": "interference",
-      "said": "象牙白长柱与其余零件无实体重叠。",
-      "ref": "象牙白长柱"
+      "said": "一级箭身与其余零件无重叠。",
+      "ref": "一级箭身"
     },
     {
       "id": "clear_waist",
       "kind": "interference",
-      "said": "菱格腰段与其余零件无实体重叠。",
-      "ref": "菱格腰段"
+      "said": "级间段与栅格舵与其余零件无重叠。",
+      "ref": "级间段与栅格舵"
     },
     {
       "id": "clear_stem",
       "kind": "interference",
-      "said": "褶肩短柱与其余零件无实体重叠。",
-      "ref": "褶肩短柱"
-    },
-    {
-      "id": "clear_window_band",
-      "kind": "interference",
-      "said": "石墨窗带与其余零件无实体重叠。",
-      "ref": "石墨窗带"
+      "said": "二级箭身与其余零件无重叠。",
+      "ref": "二级箭身"
     },
     {
       "id": "clear_crown",
       "kind": "interference",
-      "said": "钝圆冠帽与其余零件无实体重叠。",
-      "ref": "钝圆冠帽"
+      "said": "整流罩与其余零件无重叠。",
+      "ref": "整流罩"
     },
     {
       "id": "key_flank",
       "kind": "gap",
-      "said": "宽键侧面至少留 0.17 mm，合拢后等于单侧余量。",
+      "said": "合拢时宽键侧隙至少 0.19 mm。",
       "a": {
         "face": {
           "normal": "+X",
           "at": {
             "axis": "X",
-            "value": -0.9
+            "value": -0.6
           },
           "near": [
-            -0.9,
-            -3,
-            "seatZ+footH+column+46*spread+3"
+            -0.6,
+            "shift-2.5",
+            "seatZ+footH+column+73*spread+3+rise"
           ]
         }
       },
@@ -158,32 +670,32 @@
           "normal": "-X",
           "at": {
             "axis": "X",
-            "value": "-0.9+fit"
+            "value": "-0.6+fit"
           },
           "near": [
-            "-0.9+fit",
-            -3,
-            "seatZ+footH+column+60*spread+3"
+            "-0.6+fit",
+            "shift-2.5",
+            "seatZ+footH+column+91*spread+3+rise"
           ]
         }
       },
-      "min": 0.17
+      "min": 0.19
     },
     {
       "id": "key_roof",
       "kind": "gap",
-      "said": "宽键顶端至少留 0.49 mm，承重面先落座。",
+      "said": "宽键上方避空至少 0.49 mm。",
       "a": {
         "face": {
           "normal": "+Z",
           "at": {
             "axis": "Z",
-            "value": "seatZ+footH+column+46*spread+6"
+            "value": "seatZ+footH+column+73*spread+6+rise"
           },
           "near": [
-            -3.9,
-            -3,
-            "seatZ+footH+column+46*spread+6"
+            -3.2,
+            "shift-2.5",
+            "seatZ+footH+column+73*spread+6+rise"
           ]
         }
       },
@@ -192,16 +704,28 @@
           "normal": "-Z",
           "at": {
             "axis": "Z",
-            "value": "seatZ+footH+column+60*spread+6+relief"
+            "value": "seatZ+footH+column+91*spread+6+relief+rise"
           },
           "near": [
-            -3.9,
-            -3,
-            "seatZ+footH+column+60*spread+6+relief"
+            -3.2,
+            "shift-2.5",
+            "seatZ+footH+column+91*spread+6+relief+rise"
           ]
         }
       },
       "min": 0.49
+    },
+    {
+      "id": "arm",
+      "kind": "gap",
+      "said": "整流罩与背架上段保持至少 1 mm 距离。",
+      "a": {
+        "part": "整流罩"
+      },
+      "b": {
+        "part": "背架上段"
+      },
+      "min": 1
     }
   ]
 }

@@ -1,0 +1,134 @@
+{
+  "uses": "../display.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "floor_plan",
+      "name": "塔架层板轮廓",
+      "intent": "四面插槽共用同一间距，上下两排扁榫在中间留出空隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 52,
+          "h": 52,
+          "center": [
+            0,
+            0
+          ],
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "floor",
+      "name": "塔架层板",
+      "intent": "四面插槽共用同一间距，上下两排扁榫在中间留出空隙。",
+      "op": "extrude",
+      "sketch": "floor_plan",
+      "distance": 7
+    },
+    {
+      "id": "slots_plan",
+      "name": "四面榫槽轮廓",
+      "intent": "四面插槽共用同一间距，上下两排扁榫在中间留出空隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 7
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "20+2*fit",
+          "h": "4+2*fit",
+          "center": [
+            0,
+            -20
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "20+2*fit",
+          "h": "4+2*fit",
+          "center": [
+            0,
+            20
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "4+2*fit",
+          "h": "20+2*fit",
+          "center": [
+            "0-20",
+            0
+          ]
+        },
+        {
+          "type": "rect",
+          "w": "4+2*fit",
+          "h": "20+2*fit",
+          "center": [
+            "0+20",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slots",
+      "name": "四面榫槽",
+      "intent": "四面插槽共用同一间距，上下两排扁榫在中间留出空隙。",
+      "op": "extrude",
+      "sketch": "slots_plan",
+      "distance": "4.5+relief",
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "appearance": {
+    "color": "#41556b",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "打印方向外形为 52 × 52 × 7 mm。",
+      "expect": [
+        52,
+        52,
+        7
+      ]
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "平放，检查镂空边缘和凸条下方。",
+      "up": "+Z",
+      "area": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 薄壁。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "核对首层面积和 200 mm 立方打印空间。",
+      "up": "+Z",
+      "min": 2650,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ]
+}
