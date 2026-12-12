@@ -1,0 +1,113 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "journal_turn_sk",
+      "op": "sketch",
+      "name": "翻边空心短轴母线",
+      "intent": "外侧凸缘贴床，锁紧力经轴套传给底盘，轴长给车轮留出游隙。",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "drill/2",
+              0
+            ],
+            [
+              4.35,
+              0
+            ],
+            [
+              4.65,
+              0.3
+            ],
+            [
+              4.65,
+              1.8
+            ],
+            [
+              "journal",
+              1.8
+            ],
+            [
+              "journal",
+              "10.1+play"
+            ],
+            [
+              "drill/2",
+              "10.1+play"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "journal_turn",
+      "op": "revolve",
+      "name": "翻边空心短轴",
+      "intent": "外侧凸缘贴床，锁紧力经轴套传给底盘，轴长给车轮留出游隙。",
+      "sketch": "journal_turn_sk",
+      "axis": "Z"
+    }
+  ],
+  "appearance": {
+    "color": "#5a5e65",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 45,
+      "said": "底面贴床，放入 200 mm 打印空间"
+    },
+    {
+      "id": "walls",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "0.4 mm 喷嘴至少两道线宽"
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 45,
+      "area": 1,
+      "said": "正放时超过 45° 的悬垂面积，含桥接"
+    },
+    {
+      "id": "envelope",
+      "kind": "size",
+      "expect": [
+        9.3,
+        9.3,
+        10.6
+      ],
+      "tol": 0.12,
+      "said": "默认打印外形尺寸"
+    },
+    {
+      "id": "bolt_bore",
+      "said": "锁紧螺钉通孔",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.8
+      },
+      "count": 1,
+      "d": 3.6
+    }
+  ]
+}

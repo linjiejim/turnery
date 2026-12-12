@@ -1,0 +1,169 @@
+{
+  "uses": "../kit.params.json",
+  "params": {
+    "spokes": 10
+  },
+  "paramNotes": {
+    "spokes": "辐条数量，建议 8 至 10"
+  },
+  "features": [
+    {
+      "id": "lip_sk",
+      "op": "sketch",
+      "name": "轮毂与外唇母线",
+      "intent": "轮心抵住轮胎背板，外圈靠近胎壁，中央留出轴肩。",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "journal+running",
+              0
+            ],
+            [
+              12.2,
+              0
+            ],
+            [
+              12.2,
+              9.2
+            ],
+            [
+              11,
+              9.2
+            ],
+            [
+              10.8,
+              8.9
+            ],
+            [
+              10.8,
+              7.8
+            ],
+            [
+              5.7,
+              5.9
+            ],
+            [
+              "journal+running",
+              5.9
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lip",
+      "op": "revolve",
+      "name": "轮毂与外唇",
+      "intent": "轮心抵住轮胎背板，外圈靠近胎壁，中央留出轴肩。",
+      "sketch": "lip_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "vent_sk",
+      "op": "sketch",
+      "name": "后掠通风窗轮廓",
+      "intent": "由轮心向外展开，辐条两侧略带扭角。",
+      "on": {
+        "plane": "XY",
+        "offset": -1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.65,
+              -0.68
+            ],
+            [
+              10,
+              -1.45
+            ],
+            {
+              "via": [
+                10.1,
+                0.3
+              ],
+              "to": [
+                9.6,
+                3.07
+              ]
+            },
+            [
+              5.55,
+              0.9
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vent",
+      "op": "extrude",
+      "name": "后掠通风窗",
+      "intent": "由轮心向外展开，辐条两侧略带扭角。",
+      "sketch": "vent_sk",
+      "distance": 12,
+      "mode": "cut"
+    },
+    {
+      "id": "fan",
+      "op": "circular_pattern",
+      "name": "涡轮辐条",
+      "intent": "等角阵列保持轮毂平衡。",
+      "features": [
+        "vent"
+      ],
+      "axis": "Z",
+      "count": "spokes"
+    }
+  ],
+  "appearance": {
+    "color": "#535967",
+    "finish": "metal"
+  },
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 120,
+      "said": "底面贴床，放入 200 mm 打印空间"
+    },
+    {
+      "id": "walls",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "0.4 mm 喷嘴至少两道线宽"
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 45,
+      "area": 1,
+      "said": "正放时超过 45° 的悬垂面积，含桥接"
+    },
+    {
+      "id": "envelope",
+      "kind": "size",
+      "expect": [
+        24.4,
+        24.4,
+        9.2
+      ],
+      "tol": 0.12,
+      "said": "默认打印外形尺寸"
+    }
+  ]
+}
