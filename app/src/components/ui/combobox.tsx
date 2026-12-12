@@ -11,6 +11,9 @@ import { useFieldControl } from "@/components/ui/field"
 import { controlClass } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 
+/*
+ * Searchable single or multiple selection, with optional remote search for multiple values.
+ */
 export type ComboOption = { value: string; label: string; hint?: string }
 
 type Common = {
@@ -19,6 +22,8 @@ type Common = {
   searchPlaceholder?: string
   disabled?: boolean
   className?: string
+  /** Name when not inside a Field. */
+  "aria-label"?: string
 }
 
 export type ComboboxSingleProps = Common & {
@@ -44,8 +49,6 @@ export type ComboboxMultipleProps = Common & {
   onSearch?: (query: string) => Promise<ComboOption[]>
   /** Offers 创建「…」 when nothing matches the query exactly; resolve to the new option. */
   onCreate?: (label: string) => ComboOption | Promise<ComboOption>
-  /** Name when not inside a Field. */
-  "aria-label"?: string
 }
 
 /**
@@ -54,6 +57,18 @@ export type ComboboxMultipleProps = Common & {
  */
 export function Combobox(props: ComboboxSingleProps | ComboboxMultipleProps) {
   return props.multiple ? <MultiCombobox {...props} /> : <SingleCombobox {...props} />
+}
+
+// Keep the search row visible. Only the results scroll, even in a short viewport.
+const panelClass = cn(
+  "z-(--z-overlay) flex max-h-(--radix-popover-content-available-height) flex-col overflow-hidden rounded-lg bg-popover shadow-popover",
+  "w-(--radix-popover-trigger-width) min-w-[min(14rem,var(--radix-popover-content-available-width))] max-w-(--radix-popover-content-available-width)",
+  "data-[state=open]:animate-drop-in data-[state=closed]:animate-drop-out",
+)
+const resultsClass = "min-h-0 max-h-80 overflow-y-auto overscroll-contain p-1"
+
+function popupName(fieldId: string | undefined, label: string | undefined, placeholder: string) {
+  return label || !fieldId ? { "aria-label": label ?? placeholder } : { "aria-labelledby": `${fieldId}-label` }
 }
 
 function SingleCombobox(props: ComboboxSingleProps) {
@@ -66,6 +81,7 @@ function SingleCombobox(props: ComboboxSingleProps) {
     searchPlaceholder = s().searchPlaceholder,
     disabled,
     className,
+    "aria-label": ariaLabel,
   } = props
   const [open, setOpen] = React.useState(false)
   const [inner, setInner] = React.useState(defaultValue)
@@ -73,6 +89,7 @@ function SingleCombobox(props: ComboboxSingleProps) {
   const controlled = "value" in props
   const value = controlled ? valueProp : inner
   const field = useFieldControl()
+  const panelName = popupName(field.id, ariaLabel, placeholder)
   const current = options.find((o) => o.value === value)
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
@@ -81,6 +98,13 @@ function SingleCombobox(props: ComboboxSingleProps) {
         disabled={disabled}
         role="combobox"
         aria-expanded={open}
+        aria-label={ariaLabel}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault()
+            setOpen(true)
+          }
+        }}
         className={cn(
           controlClass,
           "flex h-(--control-md) items-center justify-between gap-2 px-2.5 text-left",
@@ -96,20 +120,19 @@ function SingleCombobox(props: ComboboxSingleProps) {
           align="start"
           sideOffset={4}
           collisionPadding={8}
-          className={cn(
-            "z-(--z-overlay) w-(--radix-popover-trigger-width) min-w-56 overflow-hidden rounded-lg bg-popover shadow-popover",
-            "data-[state=open]:animate-drop-in data-[state=closed]:animate-drop-out",
-          )}
+          onEscapeKeyDown={(e) => composing(e) && e.preventDefault()}
+          {...panelName}
+          className={panelClass}
         >
-          <Command>
-            <div className="flex items-center gap-2 border-b px-2.5">
+          <Command label={searchPlaceholder} className="flex min-h-0 flex-col">
+            <div className="flex shrink-0 items-center gap-2 border-b px-2.5">
               <Search className="size-4 text-faint-foreground" />
               <Command.Input
                 placeholder={searchPlaceholder}
-                className="h-(--control-md) w-full bg-transparent text-body outline-none placeholder:text-faint-foreground"
+                className="h-(--control-md) w-full min-w-0 bg-transparent text-body outline-none placeholder:text-faint-foreground"
               />
             </div>
-            <Command.List className="max-h-80 overflow-y-auto p-1">
+            <Command.List label={searchPlaceholder} className={resultsClass}>
               <Command.Empty className="px-2 py-6 text-center text-body text-muted-foreground">{s().noOptions}</Command.Empty>
               {options.map((o) => (
                 <Command.Item
@@ -123,7 +146,7 @@ function SingleCombobox(props: ComboboxSingleProps) {
                   className="relative flex min-h-(--control-md) cursor-default items-center gap-2 rounded-sm py-1 pl-2 pr-8 text-body outline-none data-[selected=true]:bg-accent"
                 >
                   <span className="truncate">{o.label}</span>
-                  {o.hint && <span className="ml-auto shrink-0 text-small text-faint-foreground">{o.hint}</span>}
+                  {o.hint && <span className="ml-auto max-w-1/2 shrink-0 truncate text-small text-faint-foreground">{o.hint}</span>}
                   {o.value === value && <Check className="absolute right-2 size-4" />}
                 </Command.Item>
               ))}
@@ -203,6 +226,7 @@ function MultiCombobox(props: ComboboxMultipleProps) {
   const valueRef = React.useRef(value)
   valueRef.current = value
   const field = useFieldControl()
+  const panelName = popupName(field.id, ariaLabel, placeholder)
   const listId = React.useId()
 
   // Labels met in search results or created here, so chips keep their names.
@@ -233,10 +257,15 @@ function MultiCombobox(props: ComboboxMultipleProps) {
 
   const [open, setOpenState] = React.useState(false)
   const [query, setQuery] = React.useState("")
+  const [activeKey, setActiveKey] = React.useState<string | null>(null)
+  const listRef = React.useRef<HTMLDivElement>(null)
   const [pinned, setPinned] = React.useState<string[]>([])
   const setOpen = (next: boolean) => {
-    if (next) setPinned(valueRef.current)
-    else {
+    if (next) {
+      // The list remounts at the top. Don't let Enter pick an offscreen item from the last visit.
+      setActiveKey(null)
+      setPinned(valueRef.current)
+    } else {
       setQuery("")
       setFailed(null)
       setCreateFailed(null)
@@ -295,27 +324,27 @@ function MultiCombobox(props: ComboboxMultipleProps) {
   }
 
   /* the list */
-  // a failed search shows no stale results from the query before
+  // Never let Enter (or a click) pick a previous query’s result during the debounce or request.
   const base = error ? [] : remoteMode ? (remote?.options ?? []) : filterOptions(options, q)
   // With no query, what was picked at open stays on top even if the server's first page lacks it.
   const withPinned = q || error ? base : [...pinned.map(optionOf).filter((o) => !base.some((b) => b.value === o.value)), ...base]
   const list = orderOptions(withPinned, pinned)
   const items: Item[] = list.map((option) => ({ kind: "option", option }))
-  if (onCreate && !loading && canCreate(q, [...list, ...picked])) items.push({ kind: "create", label: q })
+  if (onCreate && !loading && !error && canCreate(q, [...list, ...picked])) items.push({ kind: "create", label: q })
 
   const searchInputRef = React.useRef<HTMLInputElement>(null)
-  const [activeKey, setActiveKey] = React.useState<string | null>(null)
   const activeIndex = Math.max(0, items.findIndex((it) => keyOf(it) === activeKey))
-  const active = items[activeIndex] as Item | undefined
+  const active = loading ? undefined : items[activeIndex]
   const optionId = (i: number) => `${listId}-${i}`
   const moveTo = (i: number) => {
+    if (loading) return
     const it = items[Math.min(items.length - 1, Math.max(0, i))]
     if (!it) return
     setActiveKey(keyOf(it))
     document.getElementById(optionId(items.indexOf(it)))?.scrollIntoView({ block: "nearest" })
   }
   const pick = (it: Item | undefined) => {
-    if (!it) return
+    if (!it || loading) return
     if (it.kind === "create") void create(it.label)
     else toggle(it.option)
   }
@@ -406,7 +435,6 @@ function MultiCombobox(props: ComboboxMultipleProps) {
           disabled={disabled}
           role="combobox"
           aria-expanded={open}
-          aria-haspopup="listbox"
           aria-label={ariaLabel}
           // ↓ / ↑ open it too, as on any combobox
           onKeyDown={(e) => {
@@ -447,12 +475,10 @@ function MultiCombobox(props: ComboboxMultipleProps) {
           onInteractOutside={(e) => rowRef.current?.contains(e.target as Node) && e.preventDefault()}
           // Esc that cancels an IME composition doesn't close the menu
           onEscapeKeyDown={(e) => composing(e) && e.preventDefault()}
-          className={cn(
-            "z-(--z-overlay) w-(--radix-popover-trigger-width) min-w-56 overflow-hidden rounded-lg bg-popover shadow-popover",
-            "data-[state=open]:animate-drop-in data-[state=closed]:animate-drop-out",
-          )}
+          {...panelName}
+          className={panelClass}
         >
-          <div className="flex items-center gap-2 border-b px-2.5">
+          <div className="flex shrink-0 items-center gap-2 border-b px-2.5">
             <Search className="size-4 shrink-0 text-faint-foreground" />
             <input
               ref={searchInputRef}
@@ -466,21 +492,24 @@ function MultiCombobox(props: ComboboxMultipleProps) {
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value)
+                if (listRef.current) listRef.current.scrollTop = 0
                 setActiveKey(null)
                 setCreateFailed(null)
               }}
               onKeyDown={onSearchKeyDown}
               className="h-(--control-md) w-full min-w-0 bg-transparent text-body outline-none placeholder:text-faint-foreground"
             />
-            {spinning && <Spinner label={s().searching} className="shrink-0 text-faint-foreground" />}
+            {spinning && items.length > 0 && <Spinner label={s().searching} className="shrink-0 text-faint-foreground" />}
           </div>
-          <div className="max-h-80 overflow-y-auto p-1">
+          <div className="flex min-h-0 flex-col">
             <div
+              ref={listRef}
+              className={items.length ? resultsClass : undefined}
               role="listbox"
+              aria-busy={loading || undefined}
               id={listId}
               aria-multiselectable
-              aria-label={ariaLabel}
-              aria-labelledby={ariaLabel || !field.id ? undefined : `${field.id}-label`}
+              {...panelName}
             >
               {items.map((it, i) => {
                 const on = it.kind === "option" && value.includes(it.option.value)
@@ -490,16 +519,13 @@ function MultiCombobox(props: ComboboxMultipleProps) {
                     id={optionId(i)}
                     role="option"
                     aria-selected={on}
-                    aria-disabled={(it.kind === "create" && creating) || undefined}
-                    data-active={i === activeIndex || undefined}
-                    onPointerMove={() => activeKey !== keyOf(it) && setActiveKey(keyOf(it))}
+                    aria-disabled={loading || (it.kind === "create" && creating) || undefined}
+                    data-active={it === active || undefined}
+                    onPointerMove={() => !loading && activeKey !== keyOf(it) && setActiveKey(keyOf(it))}
                     // keep focus in the search
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => pick(it)}
-                    className={cn(
-                      "relative flex min-h-(--control-md) cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-body data-active:bg-accent",
-                      loading && "text-muted-foreground",
-                    )}
+                    className="relative flex min-h-(--control-md) cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-body data-active:bg-accent aria-disabled:text-muted-foreground"
                   >
                     {it.kind === "option" ? (
                       <>
@@ -513,7 +539,7 @@ function MultiCombobox(props: ComboboxMultipleProps) {
                           {on && <Check className="size-3 stroke-3" />}
                         </span>
                         <span className="truncate">{it.option.label}</span>
-                        {it.option.hint && <span className="ml-auto shrink-0 text-small text-faint-foreground">{it.option.hint}</span>}
+                        {it.option.hint && <span className="ml-auto max-w-1/2 shrink-0 truncate text-small text-faint-foreground">{it.option.hint}</span>}
                       </>
                     ) : (
                       <>
@@ -531,7 +557,7 @@ function MultiCombobox(props: ComboboxMultipleProps) {
               </p>
             )}
             {error ? (
-              <div role="alert" className="flex flex-col items-center gap-2 px-2 py-4 text-center text-body text-muted-foreground">
+              <div role="alert" className="flex flex-col items-center gap-2 overflow-y-auto px-3 py-5 text-center text-body text-muted-foreground">
                 {s().searchFailed}
                 <Button
                   size="sm"
@@ -545,7 +571,7 @@ function MultiCombobox(props: ComboboxMultipleProps) {
               </div>
             ) : loading && !items.length ? (
               // first answer still on its way: a quiet spinner, never "no results"
-              <div role="status" className="flex min-h-18 items-center justify-center gap-2 text-body text-muted-foreground">
+              <div role="status" className="flex min-h-20 items-center justify-center gap-2 text-body text-muted-foreground">
                 {spinning && (
                   <>
                     <Spinner />
@@ -555,7 +581,7 @@ function MultiCombobox(props: ComboboxMultipleProps) {
               </div>
             ) : (
               !items.length && (
-                <p role="status" className="px-2 py-6 text-center text-body text-muted-foreground">
+                <p role="status" className="px-3 py-7 text-center text-body text-muted-foreground">
                   {s().noOptions}
                 </p>
               )

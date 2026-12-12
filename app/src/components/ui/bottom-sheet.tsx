@@ -17,7 +17,11 @@ import { DiscardDialog } from "@/components/ui/confirm-dialog"
  */
 // With unsaved input Vaul is made non-dismissible (no drag-to-close), and it then
 // ignores every close request. Route Esc, scrim and Close buttons through the guard ourselves.
-const SheetCtx = React.createContext<{ dirty: boolean; requestClose: () => void }>({ dirty: false, requestClose: () => {} })
+const SheetCtx = React.createContext<{ dirty: boolean; focusPanel: boolean; requestClose: () => void }>({
+  dirty: false,
+  focusPanel: false,
+  requestClose: () => {},
+})
 
 export function BottomSheet({
   dirty,
@@ -32,12 +36,13 @@ export function BottomSheet({
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
+  const focusPanel = props.modal !== false && props.autoFocus === undefined
   const g = useGuardedOpen({ open, defaultOpen, onOpenChange, dirty })
   return (
     <>
       {/* @ts-expect-error vaul's union props don't narrow through spread */}
       <Vaul.Root open={g.open} onOpenChange={g.onOpenChange} dismissible={!dirty} {...props}>
-        <SheetCtx.Provider value={{ dirty: !!dirty, requestClose: () => g.onOpenChange(false) }}>{children}</SheetCtx.Provider>
+        <SheetCtx.Provider value={{ dirty: !!dirty, focusPanel, requestClose: () => g.onOpenChange(false) }}>{children}</SheetCtx.Provider>
       </Vaul.Root>
       <DiscardDialog open={g.discard.open} onKeep={g.discard.keep} onDiscard={g.discard.discard} />
     </>
@@ -62,7 +67,7 @@ export function BottomSheetClose({ onClick, ...props }: React.ComponentProps<typ
   )
 }
 
-export function BottomSheetContent({ className, children, onEscapeKeyDown, onPointerDownOutside, ...props }: React.ComponentProps<typeof Vaul.Content>) {
+export function BottomSheetContent({ className, children, onOpenAutoFocus, onEscapeKeyDown, onPointerDownOutside, ...props }: React.ComponentProps<typeof Vaul.Content>) {
   const ctx = React.useContext(SheetCtx)
   return (
     <Vaul.Portal>
@@ -70,15 +75,24 @@ export function BottomSheetContent({ className, children, onEscapeKeyDown, onPoi
       <Vaul.Content
         className={cn(
           "fixed inset-x-0 bottom-0 z-(--z-overlay) mx-auto flex max-h-[92dvh] w-full max-w-[640px] flex-col rounded-t-2xl bg-popover shadow-overlay outline-none",
+          "motion-reduce:transition-none! motion-reduce:data-[state=open]:animate-fade-in! motion-reduce:data-[state=closed]:animate-fade-out!",
           className,
         )}
+        // Vaul leaves focus on the page by default. Focus the panel without summoning a touch keyboard.
+        onOpenAutoFocus={(e) => {
+          onOpenAutoFocus?.(e)
+          if (!ctx.focusPanel || e.defaultPrevented) return
+          e.preventDefault()
+          const panel = e.currentTarget as HTMLElement
+          if (!panel.contains(document.activeElement)) panel.focus({ preventScroll: true })
+        }}
         onEscapeKeyDown={(e) => {
           onEscapeKeyDown?.(e)
-          if (ctx.dirty) ctx.requestClose()
+          if (ctx.dirty && !e.defaultPrevented) ctx.requestClose()
         }}
         onPointerDownOutside={(e) => {
           onPointerDownOutside?.(e)
-          if (ctx.dirty) ctx.requestClose()
+          if (ctx.dirty && !e.defaultPrevented) ctx.requestClose()
         }}
         {...props}
       >
