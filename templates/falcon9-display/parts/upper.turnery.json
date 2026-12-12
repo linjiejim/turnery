@@ -1,0 +1,346 @@
+{
+  "uses": "../display.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "trunk_plan",
+      "name": "背架上段轮廓",
+      "intent": "背架末端随白段肩线移动，缩小上端格距时仍保留顶部横梁。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -9,
+              -4.5
+            ],
+            [
+              9,
+              -4.5
+            ],
+            [
+              9,
+              0
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              12,
+              "column-44"
+            ],
+            [
+              25,
+              "column-44"
+            ],
+            [
+              25,
+              "column-40"
+            ],
+            [
+              -25,
+              "column-40"
+            ],
+            [
+              -25,
+              "column-44"
+            ],
+            [
+              -12,
+              "column-44"
+            ],
+            [
+              -12,
+              0
+            ],
+            [
+              -9,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trunk",
+      "name": "背架上段",
+      "intent": "背架末端随白段肩线移动，缩小上端格距时仍保留顶部横梁。",
+      "op": "extrude",
+      "sketch": "trunk_plan",
+      "distance": 10
+    },
+    {
+      "id": "bay_plan",
+      "name": "上架斜撑轮廓",
+      "intent": "背架末端随白段肩线移动，缩小上端格距时仍保留顶部横梁。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -9,
+              3.5
+            ],
+            [
+              6,
+              3.5
+            ],
+            [
+              -9,
+              "(column-47)/5-1"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              9,
+              6
+            ],
+            [
+              -6,
+              "(column-47)/5+0.5"
+            ],
+            [
+              9,
+              "(column-47)/5+0.5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bay",
+      "name": "上架斜撑",
+      "intent": "背架末端随白段肩线移动，缩小上端格距时仍保留顶部横梁。",
+      "op": "extrude",
+      "sketch": "bay_plan",
+      "distance": 10,
+      "mode": "cut"
+    },
+    {
+      "id": "bays",
+      "name": "上架格构",
+      "intent": "背架末端随白段肩线移动，缩小上端格距时仍保留顶部横梁。",
+      "op": "linear_pattern",
+      "features": [
+        "bay"
+      ],
+      "dir": "+Y",
+      "count": 5,
+      "spacing": "(column-47)/5"
+    },
+    {
+      "id": "posts_plan",
+      "name": "上架立柱轮廓",
+      "intent": "两条立柱沿斜架正面伸到顶梁下缘。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 10
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 2.5,
+          "h": "column-44",
+          "center": [
+            -10.5,
+            "(column-44)/2"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 2.5,
+          "h": "column-44",
+          "center": [
+            10.5,
+            "(column-44)/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "posts",
+      "name": "上架立柱",
+      "intent": "两条立柱沿斜架正面伸到顶梁下缘。",
+      "op": "extrude",
+      "sketch": "posts_plan",
+      "distance": 2
+    },
+    {
+      "id": "ears_plan",
+      "name": "罩肩固定短臂轮廓",
+      "intent": "短臂停在罩肩两侧，永远不接触独立展座上的零件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -10,
+              "column-64"
+            ],
+            [
+              -17,
+              "column-58"
+            ],
+            [
+              -17,
+              "column-55"
+            ],
+            [
+              -10,
+              "column-55"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              10,
+              "column-64"
+            ],
+            [
+              17,
+              "column-58"
+            ],
+            [
+              17,
+              "column-55"
+            ],
+            [
+              10,
+              "column-55"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ears",
+      "name": "罩肩固定短臂",
+      "intent": "短臂停在罩肩两侧，永远不接触独立展座上的零件。",
+      "op": "extrude",
+      "sketch": "ears_plan",
+      "distance": 10
+    },
+    {
+      "id": "tips_plan",
+      "name": "臂端方块轮廓",
+      "intent": "端块向前探出，中央净空比整流罩宽。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 10
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 3.5,
+          "h": 3,
+          "center": [
+            -15,
+            "column-56.5"
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 3.5,
+          "h": 3,
+          "center": [
+            15,
+            "column-56.5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tips",
+      "name": "臂端方块",
+      "intent": "端块向前探出，中央净空比整流罩宽。",
+      "op": "extrude",
+      "sketch": "tips_plan",
+      "distance": 13
+    }
+  ],
+  "appearance": {
+    "color": "#667f96",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "bar",
+      "kind": "distance",
+      "said": "横梁两端相距 50 mm。",
+      "a": {
+        "face": {
+          "normal": "-X",
+          "at": {
+            "axis": "X",
+            "value": -25
+          },
+          "near": [
+            -25,
+            "column-42",
+            5
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+X",
+          "at": {
+            "axis": "X",
+            "value": 25
+          },
+          "near": [
+            25,
+            "column-42",
+            5
+          ]
+        }
+      },
+      "expect": 50
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "平放，检查镂空边缘和凸条下方。",
+      "up": "+Z",
+      "area": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 薄壁。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "核对首层面积和 200 mm 立方打印空间。",
+      "up": "+Z",
+      "min": 1250,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ]
+}

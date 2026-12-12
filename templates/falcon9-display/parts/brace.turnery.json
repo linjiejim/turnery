@@ -1,0 +1,215 @@
+{
+  "uses": "../display.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "outrigger_plan",
+      "name": "侧撑轮廓",
+      "intent": "侧撑以斜线和镂空大三角表现底部框架，底榫单独插入展板。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -17,
+              0
+            ],
+            [
+              -11,
+              0
+            ],
+            [
+              -11,
+              -5
+            ],
+            [
+              13,
+              -5
+            ],
+            [
+              13,
+              0
+            ],
+            [
+              40,
+              0
+            ],
+            [
+              40,
+              5
+            ],
+            [
+              29,
+              48
+            ],
+            [
+              29,
+              52
+            ],
+            [
+              -15,
+              52
+            ],
+            [
+              -17,
+              49
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outrigger",
+      "name": "侧撑",
+      "intent": "侧撑以斜线和镂空大三角表现底部框架，底榫单独插入展板。",
+      "op": "extrude",
+      "sketch": "outrigger_plan",
+      "distance": 4
+    },
+    {
+      "id": "openings_plan",
+      "name": "侧撑分格轮廓",
+      "intent": "框架平放时通孔朝上，保留两条粗斜边。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -13,
+              4
+            ],
+            [
+              -13,
+              43
+            ],
+            [
+              18,
+              4
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -10,
+              48
+            ],
+            [
+              22,
+              8
+            ],
+            [
+              22,
+              48
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              26,
+              5
+            ],
+            [
+              35,
+              5
+            ],
+            [
+              26,
+              40
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "openings",
+      "name": "侧撑分格",
+      "intent": "框架平放时通孔朝上，保留两条粗斜边。",
+      "op": "extrude",
+      "sketch": "openings_plan",
+      "distance": 4,
+      "mode": "cut"
+    },
+    {
+      "id": "cap_plan",
+      "name": "侧撑压边轮廓",
+      "intent": "外侧上缘加厚，强调平台转角。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 41,
+          "h": 2.6,
+          "center": [
+            6.8,
+            50
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cap",
+      "name": "侧撑压边",
+      "intent": "外侧上缘加厚，强调平台转角。",
+      "op": "extrude",
+      "sketch": "cap_plan",
+      "distance": 1.8
+    }
+  ],
+  "appearance": {
+    "color": "#c08d56",
+    "finish": "matte"
+  },
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "打印方向外形为 57 × 57 × 5.8 mm。",
+      "expect": [
+        57,
+        57,
+        5.8
+      ]
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "平放，检查镂空边缘和凸条下方。",
+      "up": "+Z",
+      "area": 1
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 薄壁。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "核对首层面积和 200 mm 立方打印空间。",
+      "up": "+Z",
+      "min": 850,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ]
+}
