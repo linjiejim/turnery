@@ -1,0 +1,401 @@
+{
+  "uses": "../kit.params.json",
+  "params": {
+    "socket": "8+seat"
+  },
+  "paramNotes": {
+    "socket": "定位凹口的半径，配合车身上的圆台。"
+  },
+  "features": [
+    {
+      "id": "bell_sk",
+      "op": "sketch",
+      "name": "锥身与顶帽轮廓",
+      "intent": "用连续母线画出下沿、收腰和蘑菇形圆顶，止口底部留 0.6 mm 余量。",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "socket+0.45",
+              0
+            ],
+            [
+              18.6,
+              0
+            ],
+            [
+              19,
+              0.4
+            ],
+            [
+              19,
+              1.8
+            ],
+            [
+              18.3,
+              2.25
+            ],
+            [
+              15.9,
+              21
+            ],
+            [
+              15,
+              22
+            ],
+            [
+              8.4,
+              23.6
+            ],
+            [
+              8.4,
+              26.3
+            ],
+            [
+              9.9,
+              27.8
+            ],
+            {
+              "via": [
+                7.7,
+                30.9
+              ],
+              "to": [
+                3.2,
+                32.1
+              ]
+            },
+            [
+              0,
+              32.1
+            ],
+            [
+              0,
+              6.6
+            ],
+            [
+              "socket",
+              6.6
+            ],
+            [
+              "socket",
+              0.45
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bell",
+      "op": "revolve",
+      "name": "锥身与顶帽",
+      "intent": "用连续母线画出下沿、收腰和蘑菇形圆顶，止口底部留 0.6 mm 余量。",
+      "sketch": "bell_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "face_sk",
+      "op": "sketch",
+      "name": "正面浮雕轮廓",
+      "intent": "实心装饰与塔体合并，前端封平，底边收斜便于清理外支撑。",
+      "on": {
+        "plane": "XZ",
+        "offset": 6.5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              14,
+              4
+            ],
+            [
+              18,
+              4
+            ],
+            [
+              21.5,
+              7.5
+            ],
+            [
+              21.5,
+              18
+            ],
+            [
+              19.5,
+              20
+            ],
+            [
+              13,
+              20
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "face",
+      "op": "extrude",
+      "name": "正面浮雕",
+      "intent": "实心装饰与塔体合并，前端封平，底边收斜便于清理外支撑。",
+      "sketch": "face_sk",
+      "distance": 13
+    },
+    {
+      "id": "boss_sk",
+      "op": "sketch",
+      "name": "封闭短饰柱轮廓",
+      "intent": "平端实心短柱只表现外轮廓。",
+      "on": {
+        "plane": "YZ",
+        "offset": 21
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 6.6,
+          "center": [
+            0,
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boss",
+      "op": "extrude",
+      "name": "封闭短饰柱",
+      "intent": "平端实心短柱只表现外轮廓。",
+      "sketch": "boss_sk",
+      "distance": 14
+    },
+    {
+      "id": "band_sk",
+      "op": "sketch",
+      "name": "饰柱端箍轮廓",
+      "intent": "实心凸缘为前端增加明暗分界。",
+      "on": {
+        "plane": "YZ",
+        "offset": 31
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 7.6,
+          "center": [
+            0,
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "id": "band",
+      "op": "extrude",
+      "name": "饰柱端箍",
+      "intent": "实心凸缘为前端增加明暗分界。",
+      "sketch": "band_sk",
+      "distance": 2.4
+    },
+    {
+      "id": "hinge_sk",
+      "op": "sketch",
+      "name": "后侧饰板轮廓",
+      "intent": "在背面留出一块窄面板，帮助识别回转方向。",
+      "on": {
+        "plane": "XZ",
+        "offset": 5
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -19.2,
+              4
+            ],
+            [
+              -17.4,
+              19
+            ],
+            [
+              -14,
+              19
+            ],
+            [
+              -16,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hinge",
+      "op": "extrude",
+      "name": "后侧饰板",
+      "intent": "在背面留出一块窄面板，帮助识别回转方向。",
+      "sketch": "hinge_sk",
+      "distance": 10
+    },
+    {
+      "id": "button_sk",
+      "op": "sketch",
+      "name": "侧面钉头轮廓",
+      "intent": "钉头沿锥面不同高度分别伸出。",
+      "on": {
+        "plane": "YZ",
+        "offset": 16.45
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 1.85,
+          "center": [
+            0,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "button",
+      "op": "extrude",
+      "name": "侧面钉头",
+      "intent": "钉头沿锥面不同高度分别伸出。",
+      "sketch": "button_sk",
+      "distance": 2.45
+    },
+    {
+      "id": "topbutton_sk",
+      "op": "sketch",
+      "name": "顶圈钉头轮廓",
+      "intent": "在上肩位置收小铆钉圈。",
+      "on": {
+        "plane": "YZ",
+        "offset": 15
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 1.85,
+          "center": [
+            0,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topbutton",
+      "op": "extrude",
+      "name": "顶圈钉头",
+      "intent": "在上肩位置收小铆钉圈。",
+      "sketch": "topbutton_sk",
+      "distance": 2.3
+    },
+    {
+      "id": "rows",
+      "op": "circular_pattern",
+      "name": "两圈铆钉",
+      "intent": "两圈同相排列，装饰面板会遮住首尾的钉头。",
+      "features": [
+        "button",
+        "topbutton"
+      ],
+      "count": 16,
+      "axis": "Z"
+    },
+    {
+      "id": "crown_sk",
+      "op": "sketch",
+      "name": "帽沿刻槽轮廓",
+      "intent": "在帽沿下方留出窄矩形阴影。",
+      "on": {
+        "plane": "YZ",
+        "offset": 7.2
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            25
+          ],
+          "w": 4,
+          "h": 1.25,
+          "r": 0.4
+        }
+      ]
+    },
+    {
+      "id": "crown",
+      "op": "extrude",
+      "name": "帽沿刻槽",
+      "intent": "在帽沿下方留出窄矩形阴影。",
+      "sketch": "crown_sk",
+      "distance": 3,
+      "mode": "cut"
+    },
+    {
+      "id": "notches",
+      "op": "circular_pattern",
+      "name": "帽沿分格",
+      "intent": "让浅槽在回转中保持等距。",
+      "features": [
+        "crown"
+      ],
+      "count": 6,
+      "axis": "Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "标称外形尺寸，单位毫米",
+      "expect": [
+        54.2,
+        38,
+        32.1
+      ],
+      "tol": 0.12
+    },
+    {
+      "id": "walls",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的两道线宽",
+      "min": 0.8
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "按打印朝向核对超过 45° 的悬垂面积，含桥接",
+      "up": "+Z",
+      "max": 45,
+      "area": 500
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "贴床面积与 200 mm 打印空间",
+      "up": "+Z",
+      "min": 750,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#76794f",
+    "finish": "matte"
+  }
+}

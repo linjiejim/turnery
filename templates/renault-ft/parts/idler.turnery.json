@@ -1,0 +1,190 @@
+{
+  "uses": "../kit.params.json",
+  "params": {
+    "rim": "front-5.35"
+  },
+  "paramNotes": {
+    "rim": "从节圆扣除关节半径和 0.40 mm 径向余量。"
+  },
+  "features": [
+    {
+      "id": "drum_sk",
+      "op": "sketch",
+      "name": "阶梯导轮轮廓",
+      "intent": "内侧平面贴床，正面留一圈凸缘和突起的轮毂。",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "3.4+run",
+              0
+            ],
+            [
+              "rim-0.4",
+              0
+            ],
+            [
+              "rim",
+              0.4
+            ],
+            [
+              "rim",
+              14.2
+            ],
+            [
+              "rim-0.4",
+              14.6
+            ],
+            [
+              "rim-1.8",
+              14.6
+            ],
+            [
+              "rim-1.8",
+              13.3
+            ],
+            [
+              7.6,
+              13.3
+            ],
+            [
+              7.6,
+              14.6
+            ],
+            [
+              "3.4+run",
+              14.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drum",
+      "op": "revolve",
+      "name": "阶梯导轮",
+      "intent": "内侧平面贴床，正面留一圈凸缘和突起的轮毂。",
+      "sketch": "drum_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "ray_sk",
+      "op": "sketch",
+      "name": "分瓣槽轮廓",
+      "intent": "浅槽保留整块轮盘，并标出转动位置。",
+      "on": {
+        "plane": "XY",
+        "offset": 12.25
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            12.7,
+            0
+          ],
+          "w": 9,
+          "h": 1.05,
+          "r": 0.42
+        }
+      ]
+    },
+    {
+      "id": "ray",
+      "op": "extrude",
+      "name": "分瓣槽",
+      "intent": "浅槽保留整块轮盘，并标出转动位置。",
+      "sketch": "ray_sk",
+      "distance": 2,
+      "mode": "cut"
+    },
+    {
+      "id": "stud_sk",
+      "op": "sketch",
+      "name": "轮盘铆钉轮廓",
+      "intent": "钉头藏在轮圈端面以内，避免擦到轮架。",
+      "on": {
+        "plane": "XY",
+        "offset": 13.3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 2.1,
+          "center": [
+            13.52,
+            3.62
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stud",
+      "op": "extrude",
+      "name": "轮盘铆钉",
+      "intent": "钉头藏在轮圈端面以内，避免擦到轮架。",
+      "sketch": "stud_sk",
+      "distance": 1
+    },
+    {
+      "id": "panels",
+      "op": "circular_pattern",
+      "name": "十二瓣盘面",
+      "intent": "重复凹缝和钉头，保留轮缘整圈接触面。",
+      "features": [
+        "ray",
+        "stud"
+      ],
+      "count": 12,
+      "axis": "Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "标称外形尺寸，单位毫米",
+      "expect": [
+        39.63,
+        39.63,
+        14.6
+      ],
+      "tol": 0.5
+    },
+    {
+      "id": "walls",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的两道线宽",
+      "min": 0.8
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "按打印朝向核对超过 45° 的悬垂面积，含桥接",
+      "up": "+Z",
+      "max": 45,
+      "area": 1
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "贴床面积与 200 mm 打印空间",
+      "up": "+Z",
+      "min": 1000,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#967343",
+    "finish": "matte"
+  }
+}

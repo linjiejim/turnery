@@ -1,0 +1,191 @@
+{
+  "uses": "../kit.params.json",
+  "params": {
+    "tip": "rear-3.45"
+  },
+  "paramNotes": {
+    "tip": "限制齿尖半径，留出连接颈扫过的空间。"
+  },
+  "features": [
+    {
+      "id": "disc_sk",
+      "op": "sketch",
+      "name": "后轮轮坯轮廓",
+      "intent": "外侧沉台减轻视觉厚度，中心孔只套在固定轴肩上。",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "3.4+run",
+              0
+            ],
+            [
+              "tip",
+              0
+            ],
+            [
+              "tip",
+              14.6
+            ],
+            [
+              10.6,
+              14.6
+            ],
+            [
+              10.6,
+              13
+            ],
+            [
+              6,
+              13
+            ],
+            [
+              6,
+              14.6
+            ],
+            [
+              "3.4+run",
+              14.6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disc",
+      "op": "revolve",
+      "name": "后轮轮坯",
+      "intent": "外侧沉台减轻视觉厚度，中心孔只套在固定轴肩上。",
+      "sketch": "disc_sk",
+      "axis": "Z"
+    },
+    {
+      "id": "pocket_sk",
+      "op": "sketch",
+      "name": "圆弧齿窝轮廓",
+      "intent": "齿窝沿节圆排布，半径为关节外径的一半加啮合余量。",
+      "on": {
+        "plane": "XY",
+        "offset": -0.5
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*(4.95+mesh)",
+          "center": [
+            "rear",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pocket",
+      "op": "extrude",
+      "name": "圆弧齿窝",
+      "intent": "齿窝沿节圆排布，半径为关节外径的一半加啮合余量。",
+      "sketch": "pocket_sk",
+      "distance": 16,
+      "mode": "cut"
+    },
+    {
+      "id": "sprocket",
+      "op": "circular_pattern",
+      "name": "十齿拨轮",
+      "intent": "每个分度对应一节，手拨时由圆背推着齿侧走。",
+      "features": [
+        "pocket"
+      ],
+      "count": 10,
+      "axis": "Z"
+    },
+    {
+      "id": "windows_sk",
+      "op": "sketch",
+      "name": "轮辐窗口轮廓",
+      "intent": "圆窗避开轮缘和内毂，便于观察转角。",
+      "on": {
+        "plane": "XY",
+        "offset": -0.5
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.6,
+          "center": [
+            8.2,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "windows",
+      "op": "extrude",
+      "name": "轮辐窗口",
+      "intent": "圆窗避开轮缘和内毂，便于观察转角。",
+      "sketch": "windows_sk",
+      "distance": 16,
+      "mode": "cut"
+    },
+    {
+      "id": "spokes",
+      "op": "circular_pattern",
+      "name": "五辐",
+      "intent": "隔一个齿距重复开窗，辐条保持连贯。",
+      "features": [
+        "windows"
+      ],
+      "count": 5,
+      "axis": "Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "标称外形尺寸，单位毫米",
+      "expect": [
+        28.33,
+        29.34,
+        14.6
+      ],
+      "tol": 0.65
+    },
+    {
+      "id": "walls",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的两道线宽",
+      "min": 0.8
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "按打印朝向核对超过 45° 的悬垂面积，含桥接",
+      "up": "+Z",
+      "max": 45,
+      "area": 1
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "贴床面积与 200 mm 打印空间",
+      "up": "+Z",
+      "min": 350,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#686846",
+    "finish": "matte"
+  }
+}

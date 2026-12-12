@@ -1,0 +1,493 @@
+{
+  "uses": "../kit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "beam_sk",
+      "op": "sketch",
+      "name": "折线挡边轮廓",
+      "intent": "下缘盖过履带侧面限位，斜臂露出两端轮盘。平整外侧贴床。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "rearX-5",
+              "1*(rearZ+1)"
+            ],
+            [
+              "rearX-2",
+              "1*(rearZ+5)"
+            ],
+            [
+              "rearX+3",
+              "1*(rearZ+5)"
+            ],
+            [
+              -38,
+              "1*(22)"
+            ],
+            [
+              24,
+              "1*(22)"
+            ],
+            [
+              "frontX-2",
+              "1*(frontZ+5)"
+            ],
+            [
+              "frontX+3",
+              "1*(frontZ+5)"
+            ],
+            [
+              "frontX+5",
+              "1*(frontZ+2)"
+            ],
+            [
+              "frontX+5",
+              "1*(frontZ-3)"
+            ],
+            [
+              30,
+              "1*(10)"
+            ],
+            [
+              24,
+              "1*(6.8)"
+            ],
+            [
+              -31,
+              "1*(6.8)"
+            ],
+            [
+              -38,
+              "1*(9)"
+            ],
+            [
+              "rearX-5",
+              "1*(rearZ-3)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beam",
+      "op": "extrude",
+      "name": "折线挡边",
+      "intent": "下缘盖过履带侧面限位，斜臂露出两端轮盘。平整外侧贴床。",
+      "sketch": "beam_sk",
+      "distance": 4.2
+    },
+    {
+      "id": "upper_sk",
+      "op": "sketch",
+      "name": "上导梁轮廓",
+      "intent": "沿斜边托住上段的外侧，保留开口供手拨动。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -43,
+              "1*(36)"
+            ],
+            [
+              -42,
+              "1*(40.5)"
+            ],
+            [
+              29,
+              "1*(50.5)"
+            ],
+            [
+              31,
+              "1*(46.2)"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -43,
+              "1*(21)"
+            ],
+            [
+              -39,
+              "1*(21)"
+            ],
+            [
+              -37,
+              "1*(39)"
+            ],
+            [
+              -41,
+              "1*(39)"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              18,
+              "1*(21)"
+            ],
+            [
+              23,
+              "1*(21)"
+            ],
+            [
+              25,
+              "1*(47)"
+            ],
+            [
+              20,
+              "1*(47)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "upper",
+      "op": "extrude",
+      "name": "上导梁",
+      "intent": "沿斜边托住上段的外侧，保留开口供手拨动。",
+      "sketch": "upper_sk",
+      "distance": 4.2
+    },
+    {
+      "id": "upperlight_sk",
+      "op": "sketch",
+      "name": "导梁圆孔轮廓",
+      "intent": "等距开孔显示经过的轴套，底下保留连续的挡边。",
+      "on": {
+        "plane": "XY",
+        "offset": -1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 2.0,
+          "center": [
+            -35,
+            "1*(39.32)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.0,
+          "center": [
+            -24,
+            "1*(40.86)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.0,
+          "center": [
+            -13,
+            "1*(42.4)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.0,
+          "center": [
+            -2,
+            "1*(43.94)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.0,
+          "center": [
+            9,
+            "1*(45.48)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.0,
+          "center": [
+            20,
+            "1*(47.019999999999996)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "upperlight",
+      "op": "extrude",
+      "name": "导梁圆孔",
+      "intent": "等距开孔显示经过的轴套，底下保留连续的挡边。",
+      "sketch": "upperlight_sk",
+      "distance": 6,
+      "mode": "cut"
+    },
+    {
+      "id": "vents_sk",
+      "op": "sketch",
+      "name": "斜臂镂空轮廓",
+      "intent": "在连接臂中间开窗，轴座和下缘之间保留连续材料。",
+      "on": {
+        "plane": "XY",
+        "offset": -1
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -45,
+              "1*(20)"
+            ],
+            [
+              -36,
+              "1*(14)"
+            ],
+            [
+              -36,
+              "1*(19)"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              28,
+              "1*(13)"
+            ],
+            [
+              43,
+              "1*(25)"
+            ],
+            [
+              28,
+              "1*(20)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vents",
+      "op": "extrude",
+      "name": "斜臂镂空",
+      "intent": "在连接臂中间开窗，轴座和下缘之间保留连续材料。",
+      "sketch": "vents_sk",
+      "distance": 6,
+      "mode": "cut"
+    },
+    {
+      "id": "posts_sk",
+      "op": "sketch",
+      "name": "空心轴肩轮廓",
+      "intent": "轴肩端面顶住车身，把螺钉夹紧力绕过车轮。",
+      "on": {
+        "plane": "XY",
+        "offset": 4.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 6.8,
+          "center": [
+            "rearX",
+            "1*rearZ"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 6.8,
+          "center": [
+            "frontX",
+            "1*frontZ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "posts",
+      "op": "extrude",
+      "name": "空心轴肩",
+      "intent": "轴肩端面顶住车身，把螺钉夹紧力绕过车轮。",
+      "sketch": "posts_sk",
+      "distance": 15.2
+    },
+    {
+      "id": "bore_sk",
+      "op": "sketch",
+      "name": "贯穿孔轮廓",
+      "intent": "让贯穿螺钉直接穿过两根轴肩。",
+      "on": {
+        "plane": "XY",
+        "offset": -1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.6,
+          "center": [
+            "rearX",
+            "1*rearZ"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.6,
+          "center": [
+            "frontX",
+            "1*frontZ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "op": "extrude",
+      "name": "贯穿孔",
+      "intent": "让贯穿螺钉直接穿过两根轴肩。",
+      "sketch": "bore_sk",
+      "distance": 21,
+      "mode": "cut"
+    },
+    {
+      "id": "stub_sk",
+      "op": "sketch",
+      "name": "短轮轴轮廓",
+      "intent": "短轴止于车身之前，避免它影响两端轴肩的贴合。",
+      "on": {
+        "plane": "XY",
+        "offset": 4.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 4.7,
+          "center": [
+            -31,
+            17.3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stub",
+      "op": "extrude",
+      "name": "短轮轴",
+      "intent": "短轴止于车身之前，避免它影响两端轴肩的贴合。",
+      "sketch": "stub_sk",
+      "distance": 15
+    },
+    {
+      "id": "row",
+      "op": "linear_pattern",
+      "name": "五轮轴列",
+      "intent": "五个小轮互不接触，轮缘间隔 1 mm。",
+      "features": [
+        "stub"
+      ],
+      "count": 5,
+      "dir": "+X",
+      "spacing": 13.5
+    },
+    {
+      "id": "light_sk",
+      "op": "sketch",
+      "name": "下缘圆孔轮廓",
+      "intent": "在导向边上开孔，露出履带移动的外沿。",
+      "on": {
+        "plane": "XY",
+        "offset": -1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.3,
+          "center": [
+            -31,
+            10.3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "light",
+      "op": "extrude",
+      "name": "下缘圆孔",
+      "intent": "在导向边上开孔，露出履带移动的外沿。",
+      "sketch": "light_sk",
+      "distance": 6,
+      "mode": "cut"
+    },
+    {
+      "id": "lights",
+      "op": "linear_pattern",
+      "name": "沿梁开孔",
+      "intent": "避开承轴区，沿底边均布圆孔。",
+      "features": [
+        "light"
+      ],
+      "count": 9,
+      "dir": "+X",
+      "spacing": 7
+    }
+  ],
+  "checks": [
+    {
+      "id": "ties",
+      "kind": "holes",
+      "said": "两处贯穿孔",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.8
+      },
+      "count": 2,
+      "d": 3.6,
+      "tol": 0.03
+    },
+    {
+      "id": "walls",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的两道线宽",
+      "min": 0.8
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "按打印朝向核对超过 45° 的悬垂面积，含桥接",
+      "up": "+Z",
+      "max": 45,
+      "area": 1
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "贴床面积与 200 mm 打印空间",
+      "up": "+Z",
+      "min": 900,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#716e49",
+    "finish": "matte"
+  }
+}

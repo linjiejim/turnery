@@ -1,0 +1,668 @@
+{
+  "uses": "kit.params.json",
+  "params": {
+    "u": "max(0,min(1,phase))",
+    "undo": "max(0,min(1,spread*5))",
+    "pull": "max(0,min(1,spread*5-1))",
+    "apart": "22*max(0,min(1,spread*5-2))",
+    "lift": "27*max(0,min(1,spread*5-3))",
+    "off": "23*max(0,min(1,spread*5-4))"
+  },
+  "paramNotes": {
+    "u": "轮片转角与链节沿节线的位移同步。",
+    "undo": "先沿轴向退出螺母，同时提起塔体。",
+    "pull": "两根贯穿螺钉沿同侧抽出。",
+    "apart": "连同车轮和履带将两侧总成移开。",
+    "lift": "沿轴向抽出轮架的全部短轴。",
+    "off": "履带横向离开车轮，轮架同时后让。"
+  },
+  "features": [
+    {
+      "id": "hull",
+      "op": "component",
+      "name": "铆接车身",
+      "intent": "底面两侧的挡边为左右履带分别导向。",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "file": "parts/hull.turnery.json"
+    },
+    {
+      "id": "turret",
+      "op": "component",
+      "name": "回转塔",
+      "intent": "圆止口定位，向上提起使底面离开止口。",
+      "at": [
+        7,
+        0,
+        "66.8+32*undo"
+      ],
+      "file": "parts/turret.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "yaw"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "leftsprocket",
+      "op": "component",
+      "name": "左拨轮",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        "rearX",
+        "1*(18.8+apart)",
+        "rearZ"
+      ],
+      "file": "parts/sprocket.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*(lean+90+36*u)"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "leftidler",
+      "op": "component",
+      "name": "左导轮",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        "frontX",
+        "1*(18.8+apart)",
+        "frontZ"
+      ],
+      "file": "parts/idler.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*(180/7*u)"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "leftroller0",
+      "op": "component",
+      "name": "左负重轮 1",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        -31,
+        "1*(18.8+apart)",
+        17.3
+      ],
+      "file": "parts/roller.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*(pitch*u*180/(pi*6.25))"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "leftroller1",
+      "op": "component",
+      "name": "左负重轮 2",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        -17.5,
+        "1*(18.8+apart)",
+        17.3
+      ],
+      "file": "parts/roller.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*(pitch*u*180/(pi*6.25))"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "leftroller2",
+      "op": "component",
+      "name": "左负重轮 3",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        -4,
+        "1*(18.8+apart)",
+        17.3
+      ],
+      "file": "parts/roller.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*(pitch*u*180/(pi*6.25))"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "leftroller3",
+      "op": "component",
+      "name": "左负重轮 4",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        9.5,
+        "1*(18.8+apart)",
+        17.3
+      ],
+      "file": "parts/roller.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*(pitch*u*180/(pi*6.25))"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "leftroller4",
+      "op": "component",
+      "name": "左负重轮 5",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        23,
+        "1*(18.8+apart)",
+        17.3
+      ],
+      "file": "parts/roller.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*(pitch*u*180/(pi*6.25))"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "leftloop",
+      "op": "component",
+      "name": "左闭环履带",
+      "intent": "整圈从侧面套入，按后轮齿窝对准关节。",
+      "at": [
+        0,
+        "7+1*(26.1+apart+off)",
+        0
+      ],
+      "file": "track.turnery-asm.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "leftplate",
+      "op": "component",
+      "name": "左轮架",
+      "intent": "挡边朝外，轴肩朝向车身，从侧面同时穿入七个轮孔。",
+      "at": [
+        0,
+        "1*(37.9+apart+lift+off)",
+        0
+      ],
+      "file": "parts/carrier-left.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "rightsprocket",
+      "op": "component",
+      "name": "右拨轮",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        "rearX",
+        "-1*(18.8+apart)",
+        "rearZ"
+      ],
+      "file": "parts/sprocket.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*(lean+90+36*u)"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rightidler",
+      "op": "component",
+      "name": "右导轮",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        "frontX",
+        "-1*(18.8+apart)",
+        "frontZ"
+      ],
+      "file": "parts/idler.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*(180/7*u)"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rightroller0",
+      "op": "component",
+      "name": "右负重轮 1",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        -31,
+        "-1*(18.8+apart)",
+        17.3
+      ],
+      "file": "parts/roller.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*(pitch*u*180/(pi*6.25))"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rightroller1",
+      "op": "component",
+      "name": "右负重轮 2",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        -17.5,
+        "-1*(18.8+apart)",
+        17.3
+      ],
+      "file": "parts/roller.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*(pitch*u*180/(pi*6.25))"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rightroller2",
+      "op": "component",
+      "name": "右负重轮 3",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        -4,
+        "-1*(18.8+apart)",
+        17.3
+      ],
+      "file": "parts/roller.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*(pitch*u*180/(pi*6.25))"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rightroller3",
+      "op": "component",
+      "name": "右负重轮 4",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        9.5,
+        "-1*(18.8+apart)",
+        17.3
+      ],
+      "file": "parts/roller.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*(pitch*u*180/(pi*6.25))"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rightroller4",
+      "op": "component",
+      "name": "右负重轮 5",
+      "intent": "凹面朝外，内外各留 0.30 mm 轴向游隙。",
+      "at": [
+        23,
+        "-1*(18.8+apart)",
+        17.3
+      ],
+      "file": "parts/roller.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*(pitch*u*180/(pi*6.25))"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rightloop",
+      "op": "component",
+      "name": "右闭环履带",
+      "intent": "整圈从侧面套入，按后轮齿窝对准关节。",
+      "at": [
+        0,
+        "7+-1*(26.1+apart+off)",
+        0
+      ],
+      "file": "track.turnery-asm.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rightplate",
+      "op": "component",
+      "name": "右轮架",
+      "intent": "挡边朝外，轴肩朝向车身，从侧面同时穿入七个轮孔。",
+      "at": [
+        0,
+        "-1*(37.9+apart+lift+off)",
+        0
+      ],
+      "file": "parts/carrier-right.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "frontbolt",
+      "op": "component",
+      "name": "前拉杆螺钉",
+      "intent": "两颗长螺钉从右侧穿过两组空心轴肩。",
+      "at": [
+        "frontX",
+        "-37.9-86*pull-apart-lift-off",
+        "frontZ"
+      ],
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "head": "button",
+        "length": 80
+      },
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y",
+      "appearance": {
+        "color": "#5b5242",
+        "finish": "metal"
+      }
+    },
+    {
+      "id": "frontnut",
+      "op": "component",
+      "name": "前螺母",
+      "intent": "左侧手扶螺母，夹紧固定轴肩。",
+      "at": [
+        "frontX",
+        "37.9+12*undo+apart+lift+off",
+        "frontZ"
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M3"
+      },
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y",
+      "appearance": {
+        "color": "#ac8751",
+        "finish": "metal"
+      }
+    },
+    {
+      "id": "rearbolt",
+      "op": "component",
+      "name": "后拉杆螺钉",
+      "intent": "两颗长螺钉从右侧穿过两组空心轴肩。",
+      "at": [
+        "rearX",
+        "-37.9-86*pull-apart-lift-off",
+        "rearZ"
+      ],
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "head": "button",
+        "length": 80
+      },
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y",
+      "appearance": {
+        "color": "#5b5242",
+        "finish": "metal"
+      }
+    },
+    {
+      "id": "rearnut",
+      "op": "component",
+      "name": "后螺母",
+      "intent": "左侧手扶螺母，夹紧固定轴肩。",
+      "at": [
+        "rearX",
+        "37.9+12*undo+apart+lift+off",
+        "rearZ"
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M3"
+      },
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y",
+      "appearance": {
+        "color": "#ac8751",
+        "finish": "metal"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "contact",
+      "kind": "gap",
+      "said": "塔座贴合，提起时分离",
+      "a": {
+        "part": "铆接车身"
+      },
+      "b": {
+        "part": "回转塔"
+      },
+      "min": 0
+    },
+    {
+      "id": "leftjournal0",
+      "kind": "gap",
+      "said": "车轮与固定轴肩之间留出滑动间隙",
+      "a": {
+        "part": "左导轮"
+      },
+      "b": {
+        "part": "左轮架"
+      },
+      "min": 0.2
+    },
+    {
+      "id": "leftjournal1",
+      "kind": "gap",
+      "said": "车轮与固定轴肩之间留出滑动间隙",
+      "a": {
+        "part": "左拨轮"
+      },
+      "b": {
+        "part": "左轮架"
+      },
+      "min": 0.2
+    },
+    {
+      "id": "leftjournal2",
+      "kind": "gap",
+      "said": "车轮与固定轴肩之间留出滑动间隙",
+      "a": {
+        "part": "左负重轮 3"
+      },
+      "b": {
+        "part": "左轮架"
+      },
+      "min": 0.2
+    },
+    {
+      "id": "leftthrust",
+      "kind": "gap",
+      "said": "轮片内侧避开车身止推面",
+      "a": {
+        "part": "左导轮"
+      },
+      "b": {
+        "part": "铆接车身"
+      },
+      "min": 0.2
+    },
+    {
+      "id": "rightjournal0",
+      "kind": "gap",
+      "said": "车轮与固定轴肩之间留出滑动间隙",
+      "a": {
+        "part": "右导轮"
+      },
+      "b": {
+        "part": "右轮架"
+      },
+      "min": 0.2
+    },
+    {
+      "id": "rightjournal1",
+      "kind": "gap",
+      "said": "车轮与固定轴肩之间留出滑动间隙",
+      "a": {
+        "part": "右拨轮"
+      },
+      "b": {
+        "part": "右轮架"
+      },
+      "min": 0.2
+    },
+    {
+      "id": "rightjournal2",
+      "kind": "gap",
+      "said": "车轮与固定轴肩之间留出滑动间隙",
+      "a": {
+        "part": "右负重轮 3"
+      },
+      "b": {
+        "part": "右轮架"
+      },
+      "min": 0.2
+    },
+    {
+      "id": "rightthrust",
+      "kind": "gap",
+      "said": "轮片内侧避开车身止推面",
+      "a": {
+        "part": "右导轮"
+      },
+      "b": {
+        "part": "铆接车身"
+      },
+      "min": 0.2
+    }
+  ]
+}

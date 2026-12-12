@@ -1,0 +1,338 @@
+{
+  "uses": "../kit.params.json",
+  "params": {
+    "pin": 2.3,
+    "bead": "pin+0.95",
+    "neck": 0.86
+  },
+  "paramNotes": {
+    "pin": "关节两端的圆柱半径。",
+    "bead": "中腰加粗，不能从两端窄口滑出。",
+    "neck": "连杆半宽，转过后轮时让开开口两唇。"
+  },
+  "features": [
+    {
+      "id": "cup_sk",
+      "op": "sketch",
+      "name": "开口轴套轮廓",
+      "intent": "从平台连续长出两道锥面，开口偏向弯曲方向，给连杆让位。",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "pin+air",
+              0
+            ],
+            [
+              4.95,
+              0
+            ],
+            [
+              4.95,
+              14
+            ],
+            [
+              "pin+air",
+              14
+            ],
+            [
+              "pin+air",
+              10
+            ],
+            [
+              "bead+air",
+              8.4
+            ],
+            [
+              "bead+air",
+              5.6
+            ],
+            [
+              "pin+air",
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cup",
+      "op": "revolve",
+      "name": "开口轴套",
+      "intent": "从平台连续长出两道锥面，开口偏向弯曲方向，给连杆让位。",
+      "sketch": "cup_sk",
+      "axis": "Z",
+      "start": "162+(360-wrap)/2",
+      "angle": "wrap"
+    },
+    {
+      "id": "web_sk",
+      "op": "sketch",
+      "name": "连接颈轮廓",
+      "intent": "从圆背伸到下一关节轴心，整高连接以免层间悬空。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            "pitch/2+2.1",
+            0
+          ],
+          "w": "pitch-4.2",
+          "h": "2*neck"
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "op": "extrude",
+      "name": "连接颈",
+      "intent": "从圆背伸到下一关节轴心，整高连接以免层间悬空。",
+      "sketch": "web_sk",
+      "distance": 14
+    },
+    {
+      "id": "pin_0",
+      "op": "sketch",
+      "name": "捕获轴截面 1",
+      "intent": "轴心距由节距给出，两侧斜肩跟随轴套内壁。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*pin",
+          "center": [
+            "pitch",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin_1",
+      "op": "sketch",
+      "name": "捕获轴截面 2",
+      "intent": "轴心距由节距给出，两侧斜肩跟随轴套内壁。",
+      "on": {
+        "plane": "XY",
+        "offset": 4
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*pin",
+          "center": [
+            "pitch",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin_2",
+      "op": "sketch",
+      "name": "捕获轴截面 3",
+      "intent": "轴心距由节距给出，两侧斜肩跟随轴套内壁。",
+      "on": {
+        "plane": "XY",
+        "offset": 5.6
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*bead",
+          "center": [
+            "pitch",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin_3",
+      "op": "sketch",
+      "name": "捕获轴截面 4",
+      "intent": "轴心距由节距给出，两侧斜肩跟随轴套内壁。",
+      "on": {
+        "plane": "XY",
+        "offset": 8.4
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*bead",
+          "center": [
+            "pitch",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin_4",
+      "op": "sketch",
+      "name": "捕获轴截面 5",
+      "intent": "轴心距由节距给出，两侧斜肩跟随轴套内壁。",
+      "on": {
+        "plane": "XY",
+        "offset": 10
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*pin",
+          "center": [
+            "pitch",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin_5",
+      "op": "sketch",
+      "name": "捕获轴截面 6",
+      "intent": "轴心距由节距给出，两侧斜肩跟随轴套内壁。",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "2*pin",
+          "center": [
+            "pitch",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "capture",
+      "op": "loft",
+      "name": "双锥捕获轴",
+      "intent": "直纹放样保持两段斜坡等速收放，轴套和销之间不搭桥。",
+      "sketches": [
+        "pin_0",
+        "pin_1",
+        "pin_2",
+        "pin_3",
+        "pin_4",
+        "pin_5"
+      ],
+      "ruled": true
+    },
+    {
+      "id": "shoe_sk",
+      "op": "sketch",
+      "name": "横向履板轮廓",
+      "intent": "平底横条覆盖轴套下沿，端头削角给相邻履板让位。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -4.25,
+              -4.08
+            ],
+            [
+              -3.65,
+              -3.86
+            ],
+            [
+              3.65,
+              -3.86
+            ],
+            [
+              4.25,
+              -4.08
+            ],
+            [
+              4.25,
+              -5.35
+            ],
+            [
+              3.8,
+              -5.8
+            ],
+            [
+              -0.55,
+              -5.8
+            ],
+            [
+              -4.25,
+              -4.86
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shoe",
+      "op": "extrude",
+      "name": "横向履板",
+      "intent": "平底横条覆盖轴套下沿，端头削角给相邻履板让位。",
+      "sketch": "shoe_sk",
+      "distance": 14
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "标称外形尺寸，单位毫米",
+      "expect": [
+        18.86,
+        10.75,
+        14
+      ],
+      "tol": 0.25
+    },
+    {
+      "id": "walls",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴的两道线宽",
+      "min": 0.8
+    },
+    {
+      "id": "support",
+      "kind": "overhang",
+      "said": "按打印朝向核对超过 45° 的悬垂面积，含桥接",
+      "up": "+Z",
+      "max": 45,
+      "area": 1
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "贴床面积与 200 mm 打印空间",
+      "up": "+Z",
+      "min": 50,
+      "fits": [
+        200,
+        200,
+        200
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#454643",
+    "finish": "matte"
+  }
+}

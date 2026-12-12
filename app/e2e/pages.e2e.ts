@@ -66,10 +66,15 @@ test.describe("页面", () => {
     await expect(page.getByText("传感器外壳", { exact: true })).toBeVisible()
     await page.getByRole("tab", { name: /^收纳整理/ }).click()
     await expect(page).toHaveURL(/[?&]category=storage/)
-    await expect(page.getByText("网格收纳盒（Gridfinity 兼容）", { exact: true })).toBeVisible()
+    const storage = page.getByRole("tabpanel", { name: /^收纳整理/ })
+    await expect(storage.getByText("网格收纳盒（Gridfinity 兼容）", { exact: true })).toBeVisible()
     await expect(page.getByText("传感器外壳", { exact: true }), "another shelf's template is off this tab").toHaveCount(0)
     await expect(page.getByRole("link", { name: "下载 .turnery" }).first()).toHaveAttribute("href", /\/templates\/[a-z-]+\.turnery$/)
     await expect(page.getByRole("link", { name: "在工作台打开" }).first()).toHaveAttribute("href", /\/studio\?template=/)
+    await page.getByRole("tab", { name: /^拼装模型/ }).click()
+    const kit = page.getByRole("tabpanel", { name: /^拼装模型/ }).getByRole("listitem").filter({ hasText: "雷诺 FT" })
+    await expect(kit.getByRole("link", { name: "下载 .turnery" })).toHaveAttribute("href", /\/templates\/renault-ft\.turnery$/)
+    await expect(kit.getByRole("link", { name: "在工作台打开" })).toHaveAttribute("href", /\/studio\?template=renault-ft$/)
   })
 
   test("/desktop 桌面版介绍", async ({ page }) => {
