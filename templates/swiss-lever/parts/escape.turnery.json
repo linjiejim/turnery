@@ -1,0 +1,242 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "rim_sk",
+      "name": "擒纵轮坯轮廓",
+      "intent": "留出叉瓦进入齿间的深度",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 46,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "3+play",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "rim",
+      "name": "擒纵轮坯",
+      "intent": "留出叉瓦进入齿间的深度",
+      "op": "extrude",
+      "sketch": "rim_sk",
+      "distance": 3,
+      "mode": "add"
+    },
+    {
+      "id": "club_sk",
+      "name": "靴形齿轮廓",
+      "intent": "前角锁止，向后抬升的齿面继续向瓦端传递冲量",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              21.9966493,
+              -0.3839529
+            ],
+            [
+              25.9960401,
+              -0.4537626
+            ],
+            [
+              29.0,
+              0.0
+            ],
+            [
+              30.148281,
+              -2.4786399
+            ],
+            [
+              27.836227,
+              -3.023982
+            ],
+            [
+              25.9088143,
+              -2.1756239
+            ],
+            [
+              21.8794817,
+              -2.2996262
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "club",
+      "name": "靴形齿",
+      "intent": "前角锁止，向后抬升的齿面继续向瓦端传递冲量",
+      "op": "extrude",
+      "sketch": "club_sk",
+      "distance": 3,
+      "mode": "add"
+    },
+    {
+      "id": "clubs",
+      "name": "十五个靴形齿",
+      "intent": "两拍进一齿，步距为 24°",
+      "op": "circular_pattern",
+      "features": [
+        "club"
+      ],
+      "axis": "Z",
+      "count": 15
+    },
+    {
+      "id": "window_sk",
+      "name": "扇形减重孔轮廓",
+      "intent": "保留连续的齿圈和轮毂，露出下一层轮系",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.5816419,
+              -2.2011982
+            ],
+            [
+              16.8541813,
+              -10.3911776
+            ],
+            {
+              "to": [
+                16.8541813,
+                10.3911776
+              ],
+              "via": [
+                19.8,
+                0
+              ]
+            },
+            [
+              5.5816419,
+              2.2011982
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "name": "扇形减重孔",
+      "intent": "保留连续的齿圈和轮毂，露出下一层轮系",
+      "op": "extrude",
+      "sketch": "window_sk",
+      "distance": 3,
+      "mode": "cut"
+    },
+    {
+      "id": "windows",
+      "name": "辐条",
+      "intent": "对称开孔以平衡轮缘质量",
+      "op": "circular_pattern",
+      "features": [
+        "window"
+      ],
+      "axis": "Z",
+      "count": 5
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat0",
+      "kind": "holes",
+      "said": "1 处直径 3.2 的配合面",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.6
+      },
+      "count": 1,
+      "d": 3.2
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 3 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            3
+          ]
+        }
+      },
+      "expect": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按两条喷嘴直径检查薄壁",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面朝下放进 256 mm 平台",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查平放时的悬垂",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#E7BE71",
+    "finish": "metal"
+  }
+}

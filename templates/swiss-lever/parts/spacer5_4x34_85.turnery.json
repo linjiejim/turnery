@@ -1,0 +1,90 @@
+{
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "body_sk",
+      "name": "轴向隔管轮廓",
+      "intent": "把轮片定位在啮合高度，端部精修留隙",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 5.4,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.15,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "轴向隔管",
+      "intent": "把轮片定位在啮合高度，端部精修留隙",
+      "op": "extrude",
+      "sketch": "body_sk",
+      "distance": 34.85,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat0",
+      "kind": "holes",
+      "said": "1 处直径 3.15 的配合面",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.575
+      },
+      "count": 1,
+      "d": 3.15
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 34.85 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            34.85
+          ]
+        }
+      },
+      "expect": 34.85
+    }
+  ],
+  "appearance": {
+    "color": "#9AAAB6",
+    "finish": "metal"
+  }
+}

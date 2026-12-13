@@ -1,0 +1,301 @@
+{
+  "uses": "watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "jig",
+      "op": "component",
+      "name": "试验台",
+      "intent": "按实机轴距试配",
+      "file": "parts/jig.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "ax0",
+      "op": "component",
+      "name": "试轴 0",
+      "intent": "在试验台核对叉口、限位和啮合",
+      "file": "parts/trialpost.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "ax1",
+      "op": "component",
+      "name": "试轴 1",
+      "intent": "在试验台核对叉口、限位和啮合",
+      "file": "parts/trialpost.turnery.json",
+      "at": [
+        35,
+        0,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "ax2",
+      "op": "component",
+      "name": "试轴 2",
+      "intent": "在试验台核对叉口、限位和啮合",
+      "file": "parts/trialpost.turnery.json",
+      "at": [
+        70,
+        0,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "ax3",
+      "op": "component",
+      "name": "试轴 3",
+      "intent": "在试验台核对叉口、限位和啮合",
+      "file": "parts/trialpost.turnery.json",
+      "at": [
+        0,
+        -42,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "stop0",
+      "op": "component",
+      "name": "试验限位 0",
+      "intent": "在试验台核对叉口、限位和啮合",
+      "file": "parts/bank.turnery.json",
+      "at": [
+        41.2,
+        3.8421324,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "stop1",
+      "op": "component",
+      "name": "试验限位 1",
+      "intent": "在试验台核对叉口、限位和啮合",
+      "file": "parts/bank.turnery.json",
+      "at": [
+        41.2,
+        -3.8421324,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "pinion",
+      "op": "component",
+      "name": "擒纵小齿轮",
+      "intent": "按实机轴距试配",
+      "file": "parts/pinion.turnery.json",
+      "at": [
+        0,
+        0,
+        5
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 15
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "fourth",
+      "op": "component",
+      "name": "四轮",
+      "intent": "按实机轴距试配",
+      "file": "parts/fourth.turnery.json",
+      "at": [
+        0,
+        -42,
+        5
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "escape",
+      "op": "component",
+      "name": "擒纵轮",
+      "intent": "按实机轴距试配",
+      "file": "parts/escape.turnery.json",
+      "at": [
+        0,
+        0,
+        9
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": -29.4
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "lever",
+      "op": "component",
+      "name": "叉",
+      "intent": "按实机轴距试配",
+      "file": "parts/lever.turnery.json",
+      "at": [
+        35,
+        0,
+        9
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": -7.5
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "pin",
+      "op": "component",
+      "name": "试验圆盘钉",
+      "intent": "在试验台核对叉口、限位和啮合",
+      "file": "parts/jewel.turnery.json",
+      "at": [
+        61.5147186,
+        -8.4852814,
+        8.6
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "balance",
+      "op": "component",
+      "name": "摆轮",
+      "intent": "按实机轴距试配",
+      "file": "parts/balance.turnery.json",
+      "at": [
+        70,
+        0,
+        13
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 45
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "coupon",
+      "op": "component",
+      "name": "三孔量规",
+      "intent": "在试验台核对叉口、限位和啮合",
+      "file": "parts/gauge.turnery.json",
+      "at": [
+        64,
+        52,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "mesh",
+      "said": "试轮侧隙",
+      "kind": "gap",
+      "a": {
+        "part": "擒纵小齿轮"
+      },
+      "b": {
+        "part": "四轮"
+      },
+      "min": 0.1,
+      "max": 0.23
+    },
+    {
+      "id": "lock",
+      "said": "进瓦接近锁止",
+      "kind": "gap",
+      "a": {
+        "part": "擒纵轮"
+      },
+      "b": {
+        "part": "叉"
+      },
+      "min": 0,
+      "max": 0.15
+    }
+  ]
+}

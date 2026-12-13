@@ -1,0 +1,165 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "jig_sk",
+      "name": "试验底板轮廓",
+      "intent": "以实机中心距定位擒纵、摆轴、限位和齿轮",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 166,
+          "h": 94,
+          "center": [
+            42,
+            -5
+          ],
+          "angle": 0
+        },
+        {
+          "type": "circle",
+          "d": 3.2,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 3.2,
+          "center": [
+            35,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 3.2,
+          "center": [
+            70,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 3.2,
+          "center": [
+            0,
+            -42
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 2.1,
+          "center": [
+            41.2,
+            -3.8421324
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 2.1,
+          "center": [
+            41.2,
+            3.8421324
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "jig",
+      "name": "试验底板",
+      "intent": "以实机中心距定位擒纵、摆轴、限位和齿轮",
+      "op": "extrude",
+      "sketch": "jig_sk",
+      "distance": 4,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat0",
+      "kind": "holes",
+      "said": "4 处直径 3.2 的配合面",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.6
+      },
+      "count": 4,
+      "d": 3.2
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 4 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            4
+          ]
+        }
+      },
+      "expect": 4
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按两条喷嘴直径检查薄壁",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面朝下放进 256 mm 平台",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查平放时的悬垂",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#28667A",
+    "finish": "metal"
+  }
+}

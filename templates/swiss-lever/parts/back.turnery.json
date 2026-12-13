@@ -1,0 +1,397 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "back_sk",
+      "name": "表底与表耳轮廓",
+      "intent": "上下夹板共用轴孔坐标，表耳开孔穿带",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 244,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -29,
+              -108
+            ],
+            [
+              -62,
+              -98
+            ],
+            [
+              -56,
+              -123
+            ],
+            [
+              -49,
+              -127
+            ],
+            [
+              -34,
+              -127
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -29,
+              108
+            ],
+            [
+              -62,
+              98
+            ],
+            [
+              -56,
+              123
+            ],
+            [
+              -49,
+              127
+            ],
+            [
+              -34,
+              127
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              29,
+              -108
+            ],
+            [
+              62,
+              -98
+            ],
+            [
+              56,
+              -123
+            ],
+            [
+              49,
+              -127
+            ],
+            [
+              34,
+              -127
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              29,
+              108
+            ],
+            [
+              62,
+              98
+            ],
+            [
+              56,
+              123
+            ],
+            [
+              49,
+              127
+            ],
+            [
+              34,
+              127
+            ]
+          ]
+        },
+        {
+          "type": "slot",
+          "length": 14.4,
+          "width": 4.4,
+          "center": [
+            -44.0,
+            -120.0
+          ],
+          "angle": 180.0,
+          "cut": true
+        },
+        {
+          "type": "slot",
+          "length": 14.4,
+          "width": 4.4,
+          "center": [
+            -44.0,
+            120.0
+          ],
+          "angle": 180.0,
+          "cut": true
+        },
+        {
+          "type": "slot",
+          "length": 14.4,
+          "width": 4.4,
+          "center": [
+            44.0,
+            -120.0
+          ],
+          "angle": 0.0,
+          "cut": true
+        },
+        {
+          "type": "slot",
+          "length": 14.4,
+          "width": 4.4,
+          "center": [
+            44.0,
+            120.0
+          ],
+          "angle": 0.0,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 5.2,
+          "center": [
+            0.0,
+            0.0
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 5.2,
+          "center": [
+            -8.4,
+            58.1969071
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 5.2,
+          "center": [
+            -58.8,
+            58.1969071
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 5.2,
+          "center": [
+            -58.8,
+            16.1969071
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 5.2,
+          "center": [
+            -58.8,
+            -18.8030929
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 5.2,
+          "center": [
+            -58.8,
+            -53.8030929
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 6.2,
+          "center": [
+            60,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            81.3172798,
+            81.3172798
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            -33.622746,
+            109.9750469
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            -111.08147,
+            29.7641902
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            -79.8857126,
+            -82.724077
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            33.622746,
+            -109.9750469
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            97.5255311,
+            -60.9407154
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 3.2,
+          "center": [
+            105,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 2.1,
+          "center": [
+            95,
+            20
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 2.1,
+          "center": [
+            100,
+            20
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "name": "表底与表耳",
+      "intent": "上下夹板共用轴孔坐标，表耳开孔穿带",
+      "op": "extrude",
+      "sketch": "back_sk",
+      "distance": 4,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat0",
+      "kind": "holes",
+      "said": "6 处直径 5.2 的配合面",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 2.6
+      },
+      "count": 6,
+      "d": 5.2
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 4 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            4
+          ]
+        }
+      },
+      "expect": 4
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按两条喷嘴直径检查薄壁",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面朝下放进 256 mm 平台",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查平放时的悬垂",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#142D42",
+    "finish": "matte"
+  }
+}

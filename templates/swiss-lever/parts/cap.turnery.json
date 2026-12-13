@@ -1,0 +1,118 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "body_sk",
+      "name": "针帽轮廓",
+      "intent": "轻压分针，保留下方时针的轴向游隙",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 10,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.2,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "针帽",
+      "intent": "轻压分针，保留下方时针的轴向游隙",
+      "op": "extrude",
+      "sketch": "body_sk",
+      "distance": 3,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat0",
+      "kind": "holes",
+      "said": "1 处直径 3.2 的配合面",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.6
+      },
+      "count": 1,
+      "d": 3.2
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 3 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            3
+          ]
+        }
+      },
+      "expect": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按两条喷嘴直径检查薄壁",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面朝下放进 256 mm 平台",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查平放时的悬垂",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#E7BE71",
+    "finish": "metal"
+  }
+}

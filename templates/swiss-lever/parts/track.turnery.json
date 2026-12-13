@@ -1,0 +1,247 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "track_sk",
+      "name": "分钟轨道轮廓",
+      "intent": "窄环连接所有刻度，平放后整件转移到表盘",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 220,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 217.2,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "track",
+      "name": "分钟轨道",
+      "intent": "窄环连接所有刻度，平放后整件转移到表盘",
+      "op": "extrude",
+      "sketch": "track_sk",
+      "distance": 1.2,
+      "mode": "add"
+    },
+    {
+      "id": "tick_sk",
+      "name": "分刻度轮廓",
+      "intent": "每格对应一分钟，在外缘读数",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 4.6,
+          "h": 1.45,
+          "center": [
+            111.3,
+            0
+          ],
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "tick",
+      "name": "分刻度",
+      "intent": "每格对应一分钟，在外缘读数",
+      "op": "extrude",
+      "sketch": "tick_sk",
+      "distance": 1.2,
+      "mode": "add"
+    },
+    {
+      "id": "ticks",
+      "name": "六十分格",
+      "intent": "每圈均布六十条分钟线",
+      "op": "circular_pattern",
+      "features": [
+        "tick"
+      ],
+      "axis": "Z",
+      "count": 60
+    },
+    {
+      "id": "index_sk",
+      "name": "时标轮廓",
+      "intent": "加宽每个整点，尖端朝向轴心",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              100,
+              0
+            ],
+            [
+              102,
+              "-beam/2"
+            ],
+            [
+              110,
+              "-beam/2"
+            ],
+            [
+              110,
+              "beam/2"
+            ],
+            [
+              102,
+              "beam/2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "name": "时标",
+      "intent": "加宽每个整点，尖端朝向轴心",
+      "op": "extrude",
+      "sketch": "index_sk",
+      "distance": 1.2,
+      "mode": "add"
+    },
+    {
+      "id": "indexs",
+      "name": "十二时标",
+      "intent": "每五小格一个整点",
+      "op": "circular_pattern",
+      "features": [
+        "index"
+      ],
+      "axis": "Z",
+      "count": 12
+    },
+    {
+      "id": "noon_sk",
+      "name": "正午双肩轮廓",
+      "intent": "两侧短杠标出十二点的方向",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 1.5,
+          "h": 6,
+          "center": [
+            5,
+            106.2
+          ],
+          "angle": 0
+        },
+        {
+          "type": "rect",
+          "w": 1.5,
+          "h": 6,
+          "center": [
+            -5,
+            106.2
+          ],
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "noon",
+      "name": "正午双肩",
+      "intent": "两侧短杠标出十二点的方向",
+      "op": "extrude",
+      "sketch": "noon_sk",
+      "distance": 1.2,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 1.2 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            1.2
+          ]
+        }
+      },
+      "expect": 1.2
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按两条喷嘴直径检查薄壁",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面朝下放进 256 mm 平台",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查平放时的悬垂",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#E7BE71",
+    "finish": "metal"
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "bezel_sk",
+      "name": "抛光外圈轮廓",
+      "intent": "避开螺钉头，保护刻度的外缘",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 244,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 238,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "bezel",
+      "name": "抛光外圈",
+      "intent": "避开螺钉头，保护刻度的外缘",
+      "op": "extrude",
+      "sketch": "bezel_sk",
+      "distance": 2,
+      "mode": "add"
+    },
+    {
+      "id": "edge",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "+Z"
+      },
+      "d": 0.7,
+      "name": "外圈亮边",
+      "intent": "斜面接光，减弱外缘的锐角"
+    }
+  ],
+  "checks": [
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 2 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            2
+          ]
+        }
+      },
+      "expect": 2
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按两条喷嘴直径检查薄壁",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面朝下放进 256 mm 平台",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查平放时的悬垂",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#9AAAB6",
+    "finish": "metal"
+  }
+}

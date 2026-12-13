@@ -1,0 +1,70 @@
+{
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "arbor_sk",
+      "name": "样件定位轴轮廓",
+      "intent": "穿过底板和轮片，用临时隔管调高",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arbor",
+      "name": "样件定位轴",
+      "intent": "穿过底板和轮片，用临时隔管调高",
+      "op": "extrude",
+      "sketch": "arbor_sk",
+      "distance": 16.5,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 16.5 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            16.5
+          ]
+        }
+      },
+      "expect": 16.5
+    }
+  ],
+  "appearance": {
+    "color": "#9AAAB6",
+    "finish": "metal"
+  }
+}

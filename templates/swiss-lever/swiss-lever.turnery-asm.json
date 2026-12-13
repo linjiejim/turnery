@@ -1,0 +1,1728 @@
+{
+  "uses": "watch.params.json",
+  "params": {
+    "cycles": 0,
+    "escapeTurn": "round(cycles)*24",
+    "minuteTurn": "-escapeTurn/120",
+    "spread": 0
+  },
+  "paramNotes": {
+    "cycles": "整周期采样，每次两拍，取整后同时驱动轮系和双针",
+    "escapeTurn": "擒纵轮每周期前进一齿，单位为度",
+    "minuteTurn": "三次外啮合后反向减速 120 倍",
+    "spread": "沿轴向展开各层，展示用设为 1，间隙检查时设为 0"
+  },
+  "features": [
+    {
+      "id": "back",
+      "op": "component",
+      "name": "表底",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "file": "parts/back.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "case",
+      "op": "component",
+      "name": "开窗中壳",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "file": "parts/case.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "post1",
+      "op": "component",
+      "name": "撑柱 1",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "file": "parts/post.turnery.json",
+      "at": [
+        81.3172798,
+        81.3172798,
+        4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "post2",
+      "op": "component",
+      "name": "撑柱 2",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "file": "parts/post.turnery.json",
+      "at": [
+        -33.622746,
+        109.9750469,
+        4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "post3",
+      "op": "component",
+      "name": "撑柱 3",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "file": "parts/post.turnery.json",
+      "at": [
+        -111.08147,
+        29.7641902,
+        4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "post4",
+      "op": "component",
+      "name": "撑柱 4",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "file": "parts/post.turnery.json",
+      "at": [
+        -79.8857126,
+        -82.724077,
+        4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "post5",
+      "op": "component",
+      "name": "撑柱 5",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "file": "parts/post.turnery.json",
+      "at": [
+        33.622746,
+        -109.9750469,
+        4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "post6",
+      "op": "component",
+      "name": "撑柱 6",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "file": "parts/post.turnery.json",
+      "at": [
+        97.5255311,
+        -60.9407154,
+        4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "lower1",
+      "op": "component",
+      "name": "下衬套 1",
+      "intent": "把金属衬套粘入夹板，避开内孔",
+      "file": "parts/bush.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "lower2",
+      "op": "component",
+      "name": "下衬套 2",
+      "intent": "把金属衬套粘入夹板，避开内孔",
+      "file": "parts/bush.turnery.json",
+      "at": [
+        -8.4,
+        58.1969071,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "lower3",
+      "op": "component",
+      "name": "下衬套 3",
+      "intent": "把金属衬套粘入夹板，避开内孔",
+      "file": "parts/bush.turnery.json",
+      "at": [
+        -58.8,
+        58.1969071,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "lower4",
+      "op": "component",
+      "name": "下衬套 4",
+      "intent": "把金属衬套粘入夹板，避开内孔",
+      "file": "parts/bush.turnery.json",
+      "at": [
+        -58.8,
+        16.1969071,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "lower5",
+      "op": "component",
+      "name": "下衬套 5",
+      "intent": "把金属衬套粘入夹板，避开内孔",
+      "file": "parts/bush.turnery.json",
+      "at": [
+        -58.8,
+        -18.8030929,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "lower6",
+      "op": "component",
+      "name": "下衬套 6",
+      "intent": "把金属衬套粘入夹板，避开内孔",
+      "file": "parts/bush.turnery.json",
+      "at": [
+        -58.8,
+        -53.8030929,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "axis0",
+      "op": "component",
+      "name": "分轴",
+      "intent": "由上下轴套支承，轮片按所在层固定到轴",
+      "file": "parts/minutestaff.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimL0",
+      "op": "component",
+      "name": "隔管 L0",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x18_85.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        4.15
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "axis1",
+      "op": "component",
+      "name": "三轮轴",
+      "intent": "由上下轴套支承，轮片按所在层固定到轴",
+      "file": "parts/staff.turnery.json",
+      "at": [
+        -8.4,
+        58.1969071,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimL1",
+      "op": "component",
+      "name": "隔管 L1",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x22_85.turnery.json",
+      "at": [
+        -8.4,
+        58.1969071,
+        4.15
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "axis2",
+      "op": "component",
+      "name": "四轮轴",
+      "intent": "由上下轴套支承，轮片按所在层固定到轴",
+      "file": "parts/staff.turnery.json",
+      "at": [
+        -58.8,
+        58.1969071,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimL2",
+      "op": "component",
+      "name": "隔管 L2",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x26_85.turnery.json",
+      "at": [
+        -58.8,
+        58.1969071,
+        4.15
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "axis3",
+      "op": "component",
+      "name": "擒纵轴",
+      "intent": "由上下轴套支承，轮片按所在层固定到轴",
+      "file": "parts/staff.turnery.json",
+      "at": [
+        -58.8,
+        16.1969071,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimL3",
+      "op": "component",
+      "name": "隔管 L3",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x30_85.turnery.json",
+      "at": [
+        -58.8,
+        16.1969071,
+        4.15
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "axis4",
+      "op": "component",
+      "name": "叉轴",
+      "intent": "由上下轴套支承，轮片按所在层固定到轴",
+      "file": "parts/staff.turnery.json",
+      "at": [
+        -58.8,
+        -18.8030929,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimL4",
+      "op": "component",
+      "name": "隔管 L4",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x34_85.turnery.json",
+      "at": [
+        -58.8,
+        -18.8030929,
+        4.15
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "axis5",
+      "op": "component",
+      "name": "摆轴",
+      "intent": "由上下轴套支承，轮片按所在层固定到轴",
+      "file": "parts/staff.turnery.json",
+      "at": [
+        -58.8,
+        -53.8030929,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimL5",
+      "op": "component",
+      "name": "隔管 L5",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x38_85.turnery.json",
+      "at": [
+        -58.8,
+        -53.8030929,
+        4.15
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "arbor",
+      "op": "component",
+      "name": "上链条轴",
+      "intent": "从三点方向拨动上链轮，簧爪阻止条轴倒转",
+      "file": "parts/arbor.turnery.json",
+      "at": [
+        60,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "thumbstaff",
+      "op": "component",
+      "name": "上链轮定轴",
+      "intent": "从三点方向拨动上链轮，簧爪阻止条轴倒转",
+      "file": "parts/thumbstaff.turnery.json",
+      "at": [
+        105,
+        0,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "anchor0",
+      "op": "component",
+      "name": "簧爪销 1",
+      "intent": "从三点方向拨动上链轮，簧爪阻止条轴倒转",
+      "file": "parts/clickpin.turnery.json",
+      "at": [
+        95,
+        20,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "anchor1",
+      "op": "component",
+      "name": "簧爪销 2",
+      "intent": "从三点方向拨动上链轮，簧爪阻止条轴倒转",
+      "file": "parts/clickpin.turnery.json",
+      "at": [
+        100,
+        20,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimW",
+      "op": "component",
+      "name": "隔管 W",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x3_85.turnery.json",
+      "at": [
+        105,
+        0,
+        4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimR",
+      "op": "component",
+      "name": "隔管 R",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer10x0_25.turnery.json",
+      "at": [
+        60,
+        0,
+        4.15
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "ratchet",
+      "op": "component",
+      "name": "止逆轮 18",
+      "intent": "从三点方向拨动上链轮，簧爪阻止条轴倒转",
+      "file": "parts/ratchet.turnery.json",
+      "at": [
+        60,
+        0,
+        4.4
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "click",
+      "op": "component",
+      "name": "止逆簧爪",
+      "intent": "从三点方向拨动上链轮，簧爪阻止条轴倒转",
+      "file": "parts/click.turnery.json",
+      "at": [
+        60,
+        0,
+        4.6
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "winder",
+      "op": "component",
+      "name": "侧拨上链轮 40",
+      "intent": "从三点方向拨动上链轮，簧爪阻止条轴倒转",
+      "file": "parts/winder.turnery.json",
+      "at": [
+        105,
+        0,
+        8
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 4.5
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimK",
+      "op": "component",
+      "name": "隔管 K",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x1_85.turnery.json",
+      "at": [
+        105,
+        0,
+        11.15
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "windpin",
+      "op": "component",
+      "name": "上链小轮 20",
+      "intent": "从三点方向拨动上链轮，簧爪阻止条轴倒转",
+      "file": "parts/windpin.turnery.json",
+      "at": [
+        60,
+        0,
+        8
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimD",
+      "op": "component",
+      "name": "隔管 D",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer10x0_65.turnery.json",
+      "at": [
+        60,
+        0,
+        11
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "drum",
+      "op": "component",
+      "name": "金属条盒",
+      "intent": "金属发条内端随条轴，外端带动条盒和输出轮",
+      "file": "parts/drum.turnery.json",
+      "at": [
+        60,
+        0,
+        "11.8+18*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "core",
+      "op": "component",
+      "name": "条轴套筒",
+      "intent": "金属发条内端随条轴，外端带动条盒和输出轮",
+      "file": "parts/core.turnery.json",
+      "at": [
+        60,
+        0,
+        "13.2+18*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "mainspring",
+      "op": "component",
+      "name": "动力发条",
+      "intent": "金属发条内端随条轴，外端带动条盒和输出轮",
+      "file": "parts/mainspring.turnery.json",
+      "at": [
+        60,
+        0,
+        "13.4+18*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "cover",
+      "op": "component",
+      "name": "金属盒盖",
+      "intent": "金属发条内端随条轴，外端带动条盒和输出轮",
+      "file": "parts/cover.turnery.json",
+      "at": [
+        60,
+        0,
+        "21.8+18*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "flange",
+      "op": "component",
+      "name": "输出定位环",
+      "intent": "金属发条内端随条轴，外端带动条盒和输出轮",
+      "file": "parts/flange.turnery.json",
+      "at": [
+        60,
+        0,
+        "23+18*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "output",
+      "op": "component",
+      "name": "条盒轮 60",
+      "intent": "同轴轮片固接，外啮合轮对按齿数反向联动",
+      "file": "parts/output.turnery.json",
+      "at": [
+        60,
+        0,
+        "23+32*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-minuteTurn/3"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimA",
+      "op": "component",
+      "name": "隔管 A",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer10x23_7.turnery.json",
+      "at": [
+        60,
+        0,
+        "26.15+40*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "centrePin",
+      "op": "component",
+      "name": "中心小轮 20",
+      "intent": "同轴轮片固接，外啮合轮对按齿数反向联动",
+      "file": "parts/centrePin.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "23+32*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "9+minuteTurn"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "centre",
+      "op": "component",
+      "name": "中心大轮 72",
+      "intent": "同轴轮片固接，外啮合轮对按齿数反向联动",
+      "file": "parts/centre.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "27+48*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "98.2132107+minuteTurn"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "thirdPin",
+      "op": "component",
+      "name": "三轮小齿 12",
+      "intent": "同轴轮片固接，外啮合轮对按齿数反向联动",
+      "file": "parts/pinion.turnery.json",
+      "at": [
+        -8.4,
+        58.1969071,
+        "27+48*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "113.2132107-6*minuteTurn"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "third",
+      "op": "component",
+      "name": "三轮 60",
+      "intent": "同轴轮片固接，外啮合轮对按齿数反向联动",
+      "file": "parts/third.turnery.json",
+      "at": [
+        -8.4,
+        58.1969071,
+        "31+66*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-6*minuteTurn"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "fourthPin",
+      "op": "component",
+      "name": "四轮小齿 12",
+      "intent": "同轴轮片固接，外啮合轮对按齿数反向联动",
+      "file": "parts/pinion.turnery.json",
+      "at": [
+        -58.8,
+        58.1969071,
+        "31+66*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "15+30*minuteTurn"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "fourth",
+      "op": "component",
+      "name": "四轮 48",
+      "intent": "同轴轮片固接，外啮合轮对按齿数反向联动",
+      "file": "parts/fourth.turnery.json",
+      "at": [
+        -58.8,
+        58.1969071,
+        "35+84*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "30*minuteTurn"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "escapePin",
+      "op": "component",
+      "name": "擒纵小齿 12",
+      "intent": "同轴轮片固接，外啮合轮对按齿数反向联动",
+      "file": "parts/pinion.turnery.json",
+      "at": [
+        -58.8,
+        16.1969071,
+        "35+84*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "15+escapeTurn"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "escape",
+      "op": "component",
+      "name": "擒纵轮 15",
+      "intent": "擒纵轮交替落在两瓦上，叉角只在过零附近接触圆盘钉",
+      "file": "parts/escape.turnery.json",
+      "at": [
+        -58.8,
+        16.1969071,
+        "39+102*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-119.4+escapeTurn"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "lever",
+      "op": "component",
+      "name": "双瓦杠杆叉",
+      "intent": "擒纵轮交替落在两瓦上，叉角只在过零附近接触圆盘钉",
+      "file": "parts/lever.turnery.json",
+      "at": [
+        -58.8,
+        -18.8030929,
+        "39+102*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": -97.5
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimU0",
+      "op": "component",
+      "name": "隔管 U0",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x19_85.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "30+108*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimU1",
+      "op": "component",
+      "name": "隔管 U1",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x15_85.turnery.json",
+      "at": [
+        -8.4,
+        58.1969071,
+        "34+108*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimU2",
+      "op": "component",
+      "name": "隔管 U2",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x11_85.turnery.json",
+      "at": [
+        -58.8,
+        58.1969071,
+        "38+108*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimU3",
+      "op": "component",
+      "name": "隔管 U3",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x7_85.turnery.json",
+      "at": [
+        -58.8,
+        16.1969071,
+        "42+108*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimU4",
+      "op": "component",
+      "name": "隔管 U4",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x7_85.turnery.json",
+      "at": [
+        -58.8,
+        -18.8030929,
+        "42+108*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "jewel",
+      "op": "component",
+      "name": "圆盘钉",
+      "intent": "擒纵轮交替落在两瓦上，叉角只在过零附近接触圆盘钉",
+      "file": "parts/jewel.turnery.json",
+      "at": [
+        -67.2852814,
+        -45.3178115,
+        "38.6+125*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "balance",
+      "op": "component",
+      "name": "四辐摆轮",
+      "intent": "擒纵轮交替落在两瓦上，叉角只在过零附近接触圆盘钉",
+      "file": "parts/balance.turnery.json",
+      "at": [
+        -58.8,
+        -53.8030929,
+        "43+125*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": -45
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "collet",
+      "op": "component",
+      "name": "游丝夹头",
+      "intent": "擒纵轮交替落在两瓦上，叉角只在过零附近接触圆盘钉",
+      "file": "parts/collet.turnery.json",
+      "at": [
+        -58.8,
+        -53.8030929,
+        "47+140*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "hair",
+      "op": "component",
+      "name": "金属游丝",
+      "intent": "擒纵轮交替落在两瓦上，叉角只在过零附近接触圆盘钉",
+      "file": "parts/hair.turnery.json",
+      "at": [
+        -58.8,
+        -53.8030929,
+        "47.1+140*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimU5",
+      "op": "component",
+      "name": "隔管 U5",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x0_85.turnery.json",
+      "at": [
+        -58.8,
+        -53.8030929,
+        "49+140*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "stud",
+      "op": "component",
+      "name": "游丝外桩",
+      "intent": "擒纵轮交替落在两瓦上，叉角只在过零附近接触圆盘钉",
+      "file": "parts/stud.turnery.json",
+      "at": [
+        -37.8,
+        -53.8030929,
+        "47+162*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "stop0",
+      "op": "component",
+      "name": "限位钉 1",
+      "intent": "擒纵轮交替落在两瓦上，叉角只在过零附近接触圆盘钉",
+      "file": "parts/bank.turnery.json",
+      "at": [
+        -54.9578676,
+        -25.0030929,
+        "38.5+162*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "stop1",
+      "op": "component",
+      "name": "限位钉 2",
+      "intent": "擒纵轮交替落在两瓦上，叉角只在过零附近接触圆盘钉",
+      "file": "parts/bank.turnery.json",
+      "at": [
+        -62.6421324,
+        -25.0030929,
+        "38.5+162*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "bridge",
+      "op": "component",
+      "name": "镂空夹板",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "file": "parts/bridge.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "50+162*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "upper1",
+      "op": "component",
+      "name": "上衬套 1",
+      "intent": "把金属衬套粘入夹板，避开内孔",
+      "file": "parts/bush.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "50+162*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "upper2",
+      "op": "component",
+      "name": "上衬套 2",
+      "intent": "把金属衬套粘入夹板，避开内孔",
+      "file": "parts/bush.turnery.json",
+      "at": [
+        -8.4,
+        58.1969071,
+        "50+162*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "upper3",
+      "op": "component",
+      "name": "上衬套 3",
+      "intent": "把金属衬套粘入夹板，避开内孔",
+      "file": "parts/bush.turnery.json",
+      "at": [
+        -58.8,
+        58.1969071,
+        "50+162*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "upper4",
+      "op": "component",
+      "name": "上衬套 4",
+      "intent": "把金属衬套粘入夹板，避开内孔",
+      "file": "parts/bush.turnery.json",
+      "at": [
+        -58.8,
+        16.1969071,
+        "50+162*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "upper5",
+      "op": "component",
+      "name": "上衬套 5",
+      "intent": "把金属衬套粘入夹板，避开内孔",
+      "file": "parts/bush.turnery.json",
+      "at": [
+        -58.8,
+        -18.8030929,
+        "50+162*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "upper6",
+      "op": "component",
+      "name": "上衬套 6",
+      "intent": "把金属衬套粘入夹板，避开内孔",
+      "file": "parts/bush.turnery.json",
+      "at": [
+        -58.8,
+        -53.8030929,
+        "50+162*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "idlerstaff",
+      "op": "component",
+      "name": "跨轮定轴",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "file": "parts/idlerstaff.turnery.json",
+      "at": [
+        0,
+        -48,
+        "50+162*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "rehaut",
+      "op": "component",
+      "name": "深蓝影圈",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "file": "parts/rehaut.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "54+183*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "bolt1",
+      "op": "component",
+      "name": "合板螺钉 1",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "at": [
+        81.3172798,
+        81.3172798,
+        "58.8+202*spread"
+      ],
+      "explode": "+Z",
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 65
+      }
+    },
+    {
+      "id": "nut1",
+      "op": "component",
+      "name": "螺母 1",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "at": [
+        81.3172798,
+        81.3172798,
+        "-3.2+-12*spread"
+      ],
+      "explode": "-Z",
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "bolt2",
+      "op": "component",
+      "name": "合板螺钉 2",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "at": [
+        -33.622746,
+        109.9750469,
+        "58.8+202*spread"
+      ],
+      "explode": "+Z",
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 65
+      }
+    },
+    {
+      "id": "nut2",
+      "op": "component",
+      "name": "螺母 2",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "at": [
+        -33.622746,
+        109.9750469,
+        "-3.2+-12*spread"
+      ],
+      "explode": "-Z",
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "bolt3",
+      "op": "component",
+      "name": "合板螺钉 3",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "at": [
+        -111.08147,
+        29.7641902,
+        "58.8+202*spread"
+      ],
+      "explode": "+Z",
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 65
+      }
+    },
+    {
+      "id": "nut3",
+      "op": "component",
+      "name": "螺母 3",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "at": [
+        -111.08147,
+        29.7641902,
+        "-3.2+-12*spread"
+      ],
+      "explode": "-Z",
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "bolt4",
+      "op": "component",
+      "name": "合板螺钉 4",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "at": [
+        -79.8857126,
+        -82.724077,
+        "58.8+202*spread"
+      ],
+      "explode": "+Z",
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 65
+      }
+    },
+    {
+      "id": "nut4",
+      "op": "component",
+      "name": "螺母 4",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "at": [
+        -79.8857126,
+        -82.724077,
+        "-3.2+-12*spread"
+      ],
+      "explode": "-Z",
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "bolt5",
+      "op": "component",
+      "name": "合板螺钉 5",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "at": [
+        33.622746,
+        -109.9750469,
+        "58.8+202*spread"
+      ],
+      "explode": "+Z",
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 65
+      }
+    },
+    {
+      "id": "nut5",
+      "op": "component",
+      "name": "螺母 5",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "at": [
+        33.622746,
+        -109.9750469,
+        "-3.2+-12*spread"
+      ],
+      "explode": "-Z",
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "bolt6",
+      "op": "component",
+      "name": "合板螺钉 6",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "at": [
+        97.5255311,
+        -60.9407154,
+        "58.8+202*spread"
+      ],
+      "explode": "+Z",
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 65
+      }
+    },
+    {
+      "id": "nut6",
+      "op": "component",
+      "name": "螺母 6",
+      "intent": "由夹板的孔位定位，沿轴线装卸",
+      "at": [
+        97.5255311,
+        -60.9407154,
+        "-3.2+-12*spread"
+      ],
+      "explode": "-Z",
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "shimM",
+      "op": "component",
+      "name": "隔管 M",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x0_85.turnery.json",
+      "at": [
+        0,
+        -48,
+        "54+188*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "cannon",
+      "op": "component",
+      "name": "分轮 16",
+      "intent": "同轴轮片固接，外啮合轮对按齿数反向联动",
+      "file": "parts/cannon.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "55+200*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "minuteTurn"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "reducer",
+      "op": "component",
+      "name": "跨轮 48",
+      "intent": "同轴轮片固接，外啮合轮对按齿数反向联动",
+      "file": "parts/reducer.turnery.json",
+      "at": [
+        0,
+        -48,
+        "55+200*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "3.75-minuteTurn/3"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimN",
+      "op": "component",
+      "name": "隔管 N",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x1.turnery.json",
+      "at": [
+        0,
+        -48,
+        "58+206*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "returnPin",
+      "op": "component",
+      "name": "跨轮小齿 12",
+      "intent": "同轴轮片固接，外啮合轮对按齿数反向联动",
+      "file": "parts/returnPin.turnery.json",
+      "at": [
+        0,
+        -48,
+        "59+216*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-minuteTurn/3"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimI",
+      "op": "component",
+      "name": "隔管 I",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x1_85.turnery.json",
+      "at": [
+        0,
+        -48,
+        "62.15+216*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "tube",
+      "op": "component",
+      "name": "时针套筒",
+      "intent": "以十二点双标为基准，从上方装入并调整指针高度",
+      "file": "parts/tube.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "58.4+216*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "minuteTurn/12"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "hours",
+      "op": "component",
+      "name": "时轮 48",
+      "intent": "同轴轮片固接，外啮合轮对按齿数反向联动",
+      "file": "parts/hours.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "59+216*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "3.75+minuteTurn/12"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "shimH",
+      "op": "component",
+      "name": "隔管 H",
+      "intent": "修整隔管长度，令轴组在两夹板间保留轴向游隙",
+      "file": "parts/spacer5_4x0_7.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "67.3+238*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "track",
+      "op": "component",
+      "name": "香槟色刻度",
+      "intent": "以十二点双标为基准，从上方装入并调整指针高度",
+      "file": "parts/track.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "63+237*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "bezel",
+      "op": "component",
+      "name": "斜边表圈",
+      "intent": "以十二点双标为基准，从上方装入并调整指针高度",
+      "file": "parts/bezel.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "63+237*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "hour",
+      "op": "component",
+      "name": "镂空时针",
+      "intent": "以十二点双标为基准，从上方装入并调整指针高度",
+      "file": "parts/hour.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "64+252*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "145.5+minuteTurn/12"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "minute",
+      "op": "component",
+      "name": "朱红分针",
+      "intent": "以十二点双标为基准，从上方装入并调整指针高度",
+      "file": "parts/minute.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "68+270*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "36+minuteTurn"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "cap",
+      "op": "component",
+      "name": "分针压帽",
+      "intent": "以十二点双标为基准，从上方装入并调整指针高度",
+      "file": "parts/cap.turnery.json",
+      "at": [
+        0.0,
+        0.0,
+        "70+285*spread"
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "mesh1",
+      "said": "第 1 轮对齿面间隙",
+      "kind": "gap",
+      "a": {
+        "part": "侧拨上链轮 40"
+      },
+      "b": {
+        "part": "上链小轮 20"
+      },
+      "min": 0.09,
+      "max": 0.26
+    },
+    {
+      "id": "mesh2",
+      "said": "第 2 轮对齿面间隙",
+      "kind": "gap",
+      "a": {
+        "part": "条盒轮 60"
+      },
+      "b": {
+        "part": "中心小轮 20"
+      },
+      "min": 0.09,
+      "max": 0.26
+    },
+    {
+      "id": "mesh3",
+      "said": "第 3 轮对齿面间隙",
+      "kind": "gap",
+      "a": {
+        "part": "中心大轮 72"
+      },
+      "b": {
+        "part": "三轮小齿 12"
+      },
+      "min": 0.09,
+      "max": 0.26
+    },
+    {
+      "id": "mesh4",
+      "said": "第 4 轮对齿面间隙",
+      "kind": "gap",
+      "a": {
+        "part": "三轮 60"
+      },
+      "b": {
+        "part": "四轮小齿 12"
+      },
+      "min": 0.09,
+      "max": 0.26
+    },
+    {
+      "id": "mesh5",
+      "said": "第 5 轮对齿面间隙",
+      "kind": "gap",
+      "a": {
+        "part": "四轮 48"
+      },
+      "b": {
+        "part": "擒纵小齿 12"
+      },
+      "min": 0.09,
+      "max": 0.26
+    },
+    {
+      "id": "mesh6",
+      "said": "第 6 轮对齿面间隙",
+      "kind": "gap",
+      "a": {
+        "part": "分轮 16"
+      },
+      "b": {
+        "part": "跨轮 48"
+      },
+      "min": 0.09,
+      "max": 0.26
+    },
+    {
+      "id": "mesh7",
+      "said": "第 7 轮对齿面间隙",
+      "kind": "gap",
+      "a": {
+        "part": "跨轮小齿 12"
+      },
+      "b": {
+        "part": "时轮 48"
+      },
+      "min": 0.09,
+      "max": 0.26
+    },
+    {
+      "id": "entry",
+      "said": "进瓦预锁余量",
+      "kind": "gap",
+      "a": {
+        "part": "擒纵轮 15"
+      },
+      "b": {
+        "part": "双瓦杠杆叉"
+      },
+      "min": 0,
+      "max": 0.08
+    },
+    {
+      "id": "hands",
+      "said": "时分针分层",
+      "kind": "gap",
+      "a": {
+        "part": "朱红分针"
+      },
+      "b": {
+        "part": "镂空时针"
+      },
+      "min": 1.95,
+      "max": 2.05
+    },
+    {
+      "id": "tubeFit",
+      "said": "时针管与分轴的径向间隙",
+      "kind": "gap",
+      "a": {
+        "part": "分轴"
+      },
+      "b": {
+        "part": "时针套筒"
+      },
+      "min": 0.09,
+      "max": 0.11
+    },
+    {
+      "id": "shake",
+      "said": "叉轴上端半游隙",
+      "kind": "gap",
+      "a": {
+        "part": "隔管 U4"
+      },
+      "b": {
+        "part": "上衬套 5"
+      },
+      "min": 0.14,
+      "max": 0.16
+    },
+    {
+      "id": "shakeLo",
+      "said": "叉轴下端半游隙",
+      "kind": "gap",
+      "a": {
+        "part": "隔管 L4"
+      },
+      "b": {
+        "part": "下衬套 5"
+      },
+      "min": 0.14,
+      "max": 0.16
+    },
+    {
+      "id": "banking",
+      "said": "叉身停靠限位钉",
+      "kind": "gap",
+      "a": {
+        "part": "双瓦杠杆叉"
+      },
+      "b": {
+        "part": "限位钉 2"
+      },
+      "min": 0,
+      "max": 0.02
+    },
+    {
+      "id": "innerSpring",
+      "said": "发条内接片贴合条轴套",
+      "kind": "gap",
+      "a": {
+        "part": "动力发条"
+      },
+      "b": {
+        "part": "条轴套筒"
+      },
+      "min": 0,
+      "max": 0
+    },
+    {
+      "id": "outerSpring",
+      "said": "发条外接片贴合条盒",
+      "kind": "gap",
+      "a": {
+        "part": "动力发条"
+      },
+      "b": {
+        "part": "金属条盒"
+      },
+      "min": 0,
+      "max": 0
+    },
+    {
+      "id": "innerHair",
+      "said": "游丝内接片贴合夹头",
+      "kind": "gap",
+      "a": {
+        "part": "金属游丝"
+      },
+      "b": {
+        "part": "游丝夹头"
+      },
+      "min": 0,
+      "max": 0
+    },
+    {
+      "id": "outerHair",
+      "said": "游丝外接片贴合外桩",
+      "kind": "gap",
+      "a": {
+        "part": "金属游丝"
+      },
+      "b": {
+        "part": "游丝外桩"
+      },
+      "min": 0,
+      "max": 0
+    }
+  ]
+}

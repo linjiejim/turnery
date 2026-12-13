@@ -1,0 +1,90 @@
+{
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "body_sk",
+      "name": "条盒凸缘轮廓",
+      "intent": "输出轮沿凸缘定心，胶接在盒盖上",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 12,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 6.2,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "条盒凸缘",
+      "intent": "输出轮沿凸缘定心，胶接在盒盖上",
+      "op": "extrude",
+      "sketch": "body_sk",
+      "distance": 2.8,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat0",
+      "kind": "holes",
+      "said": "1 处直径 6.2 的配合面",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 3.1
+      },
+      "count": 1,
+      "d": 6.2
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 2.8 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            2.8
+          ]
+        }
+      },
+      "expect": 2.8
+    }
+  ],
+  "appearance": {
+    "color": "#9AAAB6",
+    "finish": "metal"
+  }
+}

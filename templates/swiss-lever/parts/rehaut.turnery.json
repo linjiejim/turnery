@@ -1,0 +1,241 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "chapter_sk",
+      "name": "内影圈轮廓",
+      "intent": "把刻度抬到时轮上方，两级指针轮系由中孔装入",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 244,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 199,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            81.3172798,
+            81.3172798
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            -33.622746,
+            109.9750469
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            -111.08147,
+            29.7641902
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            -79.8857126,
+            -82.724077
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            33.622746,
+            -109.9750469
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 4.5,
+          "center": [
+            97.5255311,
+            -60.9407154
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "chapter",
+      "name": "内影圈",
+      "intent": "把刻度抬到时轮上方，两级指针轮系由中孔装入",
+      "op": "extrude",
+      "sketch": "chapter_sk",
+      "distance": 9,
+      "mode": "add"
+    },
+    {
+      "id": "seats_sk",
+      "name": "沉孔轮廓",
+      "intent": "让螺钉头低于刻度底面",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 7.8,
+          "center": [
+            81.3172798,
+            81.3172798
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 7.8,
+          "center": [
+            -33.622746,
+            109.9750469
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 7.8,
+          "center": [
+            -111.08147,
+            29.7641902
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 7.8,
+          "center": [
+            -79.8857126,
+            -82.724077
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 7.8,
+          "center": [
+            33.622746,
+            -109.9750469
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 7.8,
+          "center": [
+            97.5255311,
+            -60.9407154
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seats",
+      "name": "沉孔",
+      "intent": "让螺钉头低于刻度底面",
+      "op": "extrude",
+      "sketch": "seats_sk",
+      "distance": 4.2,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat0",
+      "kind": "holes",
+      "said": "6 处直径 4.5 的配合面",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 2.25
+      },
+      "count": 6,
+      "d": 4.5
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 9 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            9
+          ]
+        }
+      },
+      "expect": 9
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按两条喷嘴直径检查薄壁",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面朝下放进 256 mm 平台",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查平放时的悬垂",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#142D42",
+    "finish": "matte"
+  }
+}

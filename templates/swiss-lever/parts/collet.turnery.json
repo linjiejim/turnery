@@ -1,0 +1,90 @@
+{
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "body_sk",
+      "name": "游丝内桩轮廓",
+      "intent": "游丝内端随摆轴转动",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 8,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 3.1,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "游丝内桩",
+      "intent": "游丝内端随摆轴转动",
+      "op": "extrude",
+      "sketch": "body_sk",
+      "distance": 2,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat0",
+      "kind": "holes",
+      "said": "1 处直径 3.1 的配合面",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.55
+      },
+      "count": 1,
+      "d": 3.1
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 2 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            2
+          ]
+        }
+      },
+      "expect": 2
+    }
+  ],
+  "appearance": {
+    "color": "#E7BE71",
+    "finish": "metal"
+  }
+}

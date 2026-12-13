@@ -1,0 +1,117 @@
+{
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "base_sk",
+      "name": "条盒底轮廓",
+      "intent": "压力由金属盒体承担，中心孔绕条轴转动",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 60,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 6.2,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "base",
+      "name": "条盒底",
+      "intent": "压力由金属盒体承担，中心孔绕条轴转动",
+      "op": "extrude",
+      "sketch": "base_sk",
+      "distance": 1.2,
+      "mode": "add"
+    },
+    {
+      "id": "rim_sk",
+      "name": "条盒壁轮廓",
+      "intent": "发条外端固定在内壁",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 1.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 60,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 56,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "rim",
+      "name": "条盒壁",
+      "intent": "发条外端固定在内壁",
+      "op": "extrude",
+      "sketch": "rim_sk",
+      "distance": 8.8,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 10 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            10
+          ]
+        }
+      },
+      "expect": 10
+    }
+  ],
+  "appearance": {
+    "color": "#9AAAB6",
+    "finish": "metal"
+  }
+}

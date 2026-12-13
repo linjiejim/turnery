@@ -1,0 +1,90 @@
+{
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "body_sk",
+      "name": "金属轴套毛坯轮廓",
+      "intent": "以实际装配包络核对五金长度和径向空间",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 6.6,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4.4,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "金属轴套毛坯",
+      "intent": "以实际装配包络核对五金长度和径向空间",
+      "op": "extrude",
+      "sketch": "body_sk",
+      "distance": 46,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat0",
+      "kind": "holes",
+      "said": "1 处直径 4.4 的配合面",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 2.2
+      },
+      "count": 1,
+      "d": 4.4
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 46 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            46
+          ]
+        }
+      },
+      "expect": 46
+    }
+  ],
+  "appearance": {
+    "color": "#9AAAB6",
+    "finish": "metal"
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "body_sk",
+      "name": "条盒盖轮廓",
+      "intent": "封住金属发条并承载输出齿轮",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 60,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 6.2,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "条盒盖",
+      "intent": "封住金属发条并承载输出齿轮",
+      "op": "extrude",
+      "sketch": "body_sk",
+      "distance": 1.2,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat0",
+      "kind": "holes",
+      "said": "1 处直径 6.2 的配合面",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 3.1
+      },
+      "count": 1,
+      "d": 6.2
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 1.2 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            1.2
+          ]
+        }
+      },
+      "expect": 1.2
+    }
+  ],
+  "appearance": {
+    "color": "#9AAAB6",
+    "finish": "metal"
+  }
+}

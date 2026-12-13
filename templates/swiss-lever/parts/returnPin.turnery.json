@@ -1,0 +1,203 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "web_sk",
+      "name": "齿根轮坯轮廓",
+      "intent": "轮毂孔与齿根圆同心，给对轮留出齿顶间隙",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 15.744,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "3+play",
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "name": "齿根轮坯",
+      "intent": "轮毂孔与齿根圆同心，给对轮留出齿顶间隙",
+      "op": "extrude",
+      "sketch": "web_sk",
+      "distance": 3,
+      "mode": "add"
+    },
+    {
+      "id": "tooth_sk",
+      "name": "渐开线短齿轮廓",
+      "intent": "按 20° 压力角取样，两轮各减薄 0.16 mm 留侧隙",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              7.3519791,
+              -1.0170972
+            ],
+            [
+              8.9359425,
+              -1.236228
+            ],
+            [
+              9.4097595,
+              -1.1985739
+            ],
+            [
+              9.8929343,
+              -1.0690134
+            ],
+            [
+              10.3787187,
+              -0.871715
+            ],
+            [
+              10.8626646,
+              -0.613936
+            ],
+            [
+              10.8626646,
+              0.613936
+            ],
+            [
+              10.3787187,
+              0.871715
+            ],
+            [
+              9.8929343,
+              1.0690134
+            ],
+            [
+              9.4097595,
+              1.1985739
+            ],
+            [
+              8.9359425,
+              1.236228
+            ],
+            [
+              7.3519791,
+              1.0170972
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tooth",
+      "name": "渐开线短齿",
+      "intent": "按 20° 压力角取样，两轮各减薄 0.16 mm 留侧隙",
+      "op": "extrude",
+      "sketch": "tooth_sk",
+      "distance": 3,
+      "mode": "add"
+    },
+    {
+      "id": "tooths",
+      "name": "12 齿轮缘",
+      "intent": "按模数 1.6 与相同模数的邻轮啮合",
+      "op": "circular_pattern",
+      "features": [
+        "tooth"
+      ],
+      "axis": "Z",
+      "count": 12
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat0",
+      "kind": "holes",
+      "said": "1 处直径 3.2 的配合面",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.6
+      },
+      "count": 1,
+      "d": 3.2
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 3 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            3
+          ]
+        }
+      },
+      "expect": 3
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按两条喷嘴直径检查薄壁",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面朝下放进 256 mm 平台",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查平放时的悬垂",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#9AAAB6",
+    "finish": "metal"
+  }
+}

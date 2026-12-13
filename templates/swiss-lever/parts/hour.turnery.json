@@ -1,0 +1,175 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "lance_sk",
+      "name": "矛形指针轮廓",
+      "intent": "尾部平衡细长针尖，中间镂空便于看到刻度与轮系",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 18,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -19,
+              0
+            ],
+            [
+              -14,
+              -5
+            ],
+            [
+              13,
+              -5
+            ],
+            [
+              53,
+              -4.4
+            ],
+            [
+              69,
+              0
+            ],
+            [
+              53,
+              4.4
+            ],
+            [
+              13,
+              5
+            ],
+            [
+              -14,
+              5
+            ]
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 8.2,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        },
+        {
+          "type": "slot",
+          "length": 40.0,
+          "width": 4,
+          "center": [
+            32.0,
+            0.0
+          ],
+          "angle": 0.0,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 2.6,
+          "center": [
+            -13,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "lance",
+      "name": "矛形指针",
+      "intent": "尾部平衡细长针尖，中间镂空便于看到刻度与轮系",
+      "op": "extrude",
+      "sketch": "lance_sk",
+      "distance": 2,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "seat0",
+      "kind": "holes",
+      "said": "1 处直径 8.2 的配合面",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 4.1
+      },
+      "count": 1,
+      "d": 8.2
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "两端面相隔 2 mm",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            0,
+            2
+          ]
+        }
+      },
+      "expect": 2
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按两条喷嘴直径检查薄壁",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面朝下放进 256 mm 平台",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查平放时的悬垂",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#F2E8CC",
+    "finish": "metal"
+  }
+}
