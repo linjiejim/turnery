@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine } from "@/desktop/core/engine"
 import { IDLE_MS } from "@/desktop/core/history-keeper"
-import { isHistoryFile, type HistoryPort, type Version } from "@/desktop/core/history-port"
+import { HistoryBusy, isHistoryFile, type HistoryPort, type Version } from "@/desktop/core/history-port"
 import type { CallContext } from "@/desktop/core/protocol"
 import { initNodeKernel } from "@/studio/kernel/node"
 import { memFiles } from "./mem-files"
@@ -26,10 +26,20 @@ const box = (w: string | number) => [
 function fakeHistory(disk: Map<string, string | Uint8Array>) {
   const versions: (Version & { snap: Map<string, string | Uint8Array> })[] = []
   let n = 0
-  const take = (root: string) => new Map([...disk].filter(([k]) => k.startsWith(`${root}/`) && !k.includes("/.turnery/") && isHistoryFile(k.split("/").pop()!)).map(([k, v]) => [k.slice(root.length + 1), v]))
+  /** `busy`: another process holds the lock. `untracked`: files the history leaves out (too big). */
+  const state = { busy: false, untracked: new Set<string>() }
+  const take = (root: string) => new Map([...disk].filter(([k]) => k.startsWith(`${root}/`) && !k.includes("/.turnery/") && !state.untracked.has(k) && isHistoryFile(k.split("/").pop()!)).map(([k, v]) => [k.slice(root.length + 1), v]))
   const same = (a: Map<string, string | Uint8Array>, b: Map<string, string | Uint8Array>) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v)
   const port: HistoryPort = {
+    async version(_root, id) {
+      const hit = versions.filter((v) => v.id === id.toLowerCase() || (id.length < 7 && v.id.startsWith(id.toLowerCase())))
+      if (hit.length > 1) return { ambiguous: hit.map((v) => v.id) }
+      if (!hit.length) return null
+      const { snap: _s, ...v } = hit[0]
+      return { version: v }
+    },
     async checkpoint(root, input) {
+      if (state.busy) throw new HistoryBusy()
       const snap = take(root)
       if (versions.length && same(snap, versions[versions.length - 1].snap)) return null
       const before = versions.at(-1)?.snap ?? new Map()
@@ -54,7 +64,7 @@ function fakeHistory(disk: Map<string, string | Uint8Array>) {
       return v ? [...v.snap.keys()].sort() : null
     },
   }
-  return { port, versions }
+  return { port, versions, state }
 }
 
 /** Timers the test moves by hand. */

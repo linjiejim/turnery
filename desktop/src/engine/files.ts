@@ -2,7 +2,7 @@
 // and a watcher on the part's folder, since editors and git replace files
 // rather than writing into them.
 import { realpathSync, watch, type FSWatcher } from "node:fs"
-import { mkdir, readdir, readFile, rename, rmdir, stat, writeFile } from "node:fs/promises"
+import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
 import type { Files } from "../../../app/src/desktop/core/engine"
 import { ta } from "../../../app/src/lib/agent-lang"
@@ -80,6 +80,14 @@ export const nodeFiles: Files = {
     await rename(from, to)
   },
   same: sameEntry,
+  async purge(dir) {
+    // Whatever asks, only the history's unpacked old versions go: a folder named `versions` inside a `.turnery` folder, or below one.
+    const parts = path.resolve(dir).split(path.sep)
+    const at = parts.lastIndexOf(".turnery")
+    if (at < 0 || parts[at + 1] !== "versions") throw new Error(`${dir} isn't an unpacked version`)
+    // A link in it is removed, never followed.
+    await rm(dir, { recursive: true, force: true })
+  },
   watch(p, onChange) {
     const dir = path.dirname(p)
     const name = path.basename(p)

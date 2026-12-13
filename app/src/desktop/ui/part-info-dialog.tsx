@@ -7,9 +7,7 @@ import { notify } from "@/components/ui/toast"
 import { t } from "@/lib/i18n"
 import type { PartInfo } from "@/studio/info"
 import { turnery } from "../bridge"
-
-/** Tags are typed as a comma-separated line (Chinese comma too). */
-const splitTags = (line: string) => line.split(/[,，]/).map((s) => s.trim()).filter(Boolean)
+import { changedInfo, draftOf } from "./part-info-draft"
 
 /**
  * 「零件信息…」: the part number, material and supplier of a part or assembly file, and the rest of what
@@ -17,34 +15,17 @@ const splitTags = (line: string) => line.split(/[,，]/).map((s) => s.trim()).fi
  * and rebuilds nothing.
  */
 export function PartInfoDialog({ path, name, info, onClose }: { path: string; name: string; info: PartInfo | undefined; onClose: () => void }) {
-  const [draft, setDraft] = useState({
-    title: info?.title ?? "",
-    partNumber: info?.partNumber ?? "",
-    material: info?.material ?? "",
-    supplier: info?.supplier ?? "",
-    category: info?.category ?? "",
-    tags: (info?.tags ?? []).join(", "),
-    description: info?.description ?? "",
-  })
+  // The values it opened with: only what differs from them is saved.
+  const [start] = useState(() => draftOf(info))
+  const [draft, setDraft] = useState(start)
   const [saving, setSaving] = useState(false)
   const set = (key: keyof typeof draft) => (value: string) => setDraft((d) => ({ ...d, [key]: value }))
-  const blank = (v: string) => (v.trim() ? v.trim() : null)
 
   const save = async () => {
+    const change = changedInfo(start, draft)
+    if (!Object.keys(change).length) return onClose()
     setSaving(true)
-    const tags = splitTags(draft.tags)
-    const r = await turnery.call("set_info", {
-      path,
-      info: {
-        title: blank(draft.title),
-        partNumber: blank(draft.partNumber),
-        material: blank(draft.material),
-        supplier: blank(draft.supplier),
-        category: blank(draft.category),
-        tags: tags.length ? tags : null,
-        description: blank(draft.description),
-      },
-    })
+    const r = await turnery.call("set_info", { path, info: change })
     setSaving(false)
     if (!r.ok) return notify.error(r.text.replace(/^✗ /, ""))
     onClose()

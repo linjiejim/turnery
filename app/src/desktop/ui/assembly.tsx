@@ -8,11 +8,13 @@ import { notify } from "@/components/ui/toast"
 import { t } from "@/lib/i18n"
 import { turnery } from "../bridge"
 import type { DocState } from "../core/protocol"
+import { LibraryDialog } from "./library-dialog"
 import { PaletteChoice } from "@/studio/ui/look-picker"
 
 /** 「+ 零件」 over an assembly's parts: a new part, an existing file, or a STEP. */
-export function AddPartMenu({ doc }: { doc: DocState }) {
+export function AddPartMenu({ doc, library = false }: { doc: DocState; /** The desktop app: the component library is there. */ library?: boolean }) {
   const [naming, setNaming] = React.useState(false)
+  const [browsing, setBrowsing] = React.useState(false)
   const add = async (input: { name?: string; file?: string; color?: string }) => {
     const r = await turnery.call("add_part", input, doc.path)
     if (!r.ok) notify.error(r.text.replace(/^✗ /, ""))
@@ -33,10 +35,12 @@ export function AddPartMenu({ doc }: { doc: DocState }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuItem onSelect={() => setNaming(true)}>{t("新零件…", "New part…")}</DropdownMenuItem>
+          {library && <DropdownMenuItem onSelect={() => setBrowsing(true)}>{t("从元件库…", "From the library…")}</DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => void pick("part")}>{t("已有零件或装配…", "Existing part or assembly…")}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void pick("step")}>{t("STEP 参考件…", "STEP reference…")}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {library && browsing && <LibraryDialog doc={doc} onClose={() => setBrowsing(false)} />}
       <NewPartDialog open={naming} onOpenChange={setNaming} onCreate={(name, color) => add({ name, ...(color ? { color } : {}) })} />
     </>
   )

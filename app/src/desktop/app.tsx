@@ -25,6 +25,8 @@ import { StatusBar, type StatusTarget } from "./ui/status-bar"
 import { AgentSetupDialog } from "./ui/agent-setup"
 import { RequiredUpdateDialog } from "./ui/required-update"
 import { AddPartMenu } from "./ui/assembly"
+import { LibraryUpdateDialog } from "./ui/library-update-dialog"
+import type { LibraryStatus } from "./core/library"
 import { openTarget } from "./open-target"
 import { renamedPart } from "./core/rename"
 import { arrive, moveVisits, movesOf, renameVisits, type Renaming, type Visit, type Visits } from "./visits"
@@ -46,6 +48,7 @@ import { ModelLoading } from "./ui/model-loading"
 /** A note pinned on a face or an edge (not one about the whole part). */
 
 const NONE: string[] = []
+const NO_FILES: ReadonlySet<string> = new Set()
 
 const editing = () => {
   const el = document.activeElement as HTMLElement | null
@@ -190,6 +193,31 @@ export function DesktopApp() {
   const ownHover = React.useMemo<Hover | null>(() => (selectionHover ? { ids: [selectionHover], feature: selectionHover, label: t("零件或步骤", "Part or step"), faces: hoverFaces, model: true } : null), [selectionHover, hoverFaces])
   const modelHover = ownHover ?? agentHover
   const tree = studio.tree
+  // Components copied from the component library, and which of them the library has a newer version of.
+  const [fetchedOutdated, setOutdatedFiles] = React.useState<ReadonlySet<string>>(new Set())
+  const [updating, setUpdating] = React.useState<Instance | null>(null)
+  const [libraryTick, setLibraryTick] = React.useState(0)
+  const hasLibrary = Boolean(snapshot?.library)
+  const libraryAssembly = hasLibrary && doc?.kind === "assembly" && !doc.context ? doc.path : null
+  React.useEffect(() => {
+    const bump = () => setLibraryTick((n) => n + 1)
+    window.addEventListener("focus", bump)
+    return () => window.removeEventListener("focus", bump)
+  }, [])
+  const libraryRev = doc?.rev
+  const outdatedFiles = libraryAssembly ? fetchedOutdated : NO_FILES
+  React.useEffect(() => {
+    if (!libraryAssembly) return
+    let alive = true
+    void turnery.call("library_status", {}, libraryAssembly).then((r) => {
+      if (!alive || !r.ok) return
+      const items = (JSON.parse(r.text) as LibraryStatus).items.filter((i) => i.outdated).map((i) => i.file)
+      setOutdatedFiles((s) => (s.size === items.length && items.every((f) => s.has(f)) ? s : new Set(items)))
+    })
+    return () => {
+      alive = false
+    }
+  }, [libraryAssembly, libraryRev, libraryTick])
   const assemblyParts = React.useMemo(() => {
     // The step each part's first face comes from, found in one pass over the faces.
     const origin = new Map<number, string>()
@@ -199,9 +227,9 @@ export function DesktopApp() {
       const id = p.component ?? origin.get(index) ?? ""
       const feature = features.get(id)
       const file = feature?.op === "component" ? feature.file ?? "" : ""
-      return { name: p.name, index, id, file, look: p.look, here: p.here, under: p.under, whole: p.whole, own: !!file && !/\.(step|stp)$/i.test(file) && !/-asm\.json$/i.test(file), layered: !!file && !/\.(step|stp)$/i.test(file) }
+      return { name: p.name, index, id, file, look: p.look, here: p.here, under: p.under, whole: p.whole, ...(file && outdatedFiles.has(file) ? { outdated: true } : {}), own: !!file && !/\.(step|stp)$/i.test(file) && !/-asm\.json$/i.test(file), layered: !!file && !/\.(step|stp)$/i.test(file) }
     })
-  }, [display, tree])
+  }, [display, tree, outdatedFiles])
   const [presented, setPresented] = React.useState<unknown>(null)
   const assembly = doc?.kind === "assembly" && !doc.context
   const indexOf = (name: string) => display?.parts?.findIndex((p) => p.name === name) ?? -1
@@ -255,7 +283,8 @@ export function DesktopApp() {
                 setSelected((s) => (s && s.path === doc.path ? { ...s, parts: s.parts.map(to) } : s))
                 return true
               },
-              add: <AddPartMenu doc={doc} />,
+              onUpdate: (p: Instance) => setUpdating(p),
+              add: <AddPartMenu doc={doc} library={hasLibrary} />,
             }
           : {}),
       }
@@ -481,6 +510,17 @@ export function DesktopApp() {
       )}
       <AgentSetupDialog open={setupOpen} onOpenChange={setSetupOpen} />
       {/* A release this version must update to: over everything until Turnery restarts. */}
+      {updating && doc && (
+        <LibraryUpdateDialog
+          assembly={doc.path}
+          file={updating.file}
+          name={updating.name}
+          onClose={() => {
+            setUpdating(null)
+            setLibraryTick((n) => n + 1)
+          }}
+        />
+      )}
       <RequiredUpdateDialog />
       <NoteComposer
         text={notes.compose?.text ?? null}

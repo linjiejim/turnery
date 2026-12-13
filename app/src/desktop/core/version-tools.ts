@@ -35,20 +35,28 @@ const keysOf = (a: Feature, b: Feature) => {
   return out
 }
 
+/** Parameter by parameter, how two tables differ; `shared`: they are a shared parameter file's. */
+export function paramsDiff(then: Record<string, number | string>, now: Record<string, number | string>, shared = false): string[] {
+  const out: string[] = []
+  for (const k of new Set([...Object.keys(then), ...Object.keys(now)])) {
+    const a = then[k]
+    const b = now[k]
+    if (a === b) continue
+    const zh = shared ? "共享参数" : "参数"
+    const en = shared ? "shared parameter" : "parameter"
+    if (a === undefined) out.push(ta(`${zh} ${k}：那一版没有，现在是 ${b}`, `${en} ${k}: not in that version, now ${b}`))
+    else if (b === undefined) out.push(ta(`${zh} ${k}：那一版是 ${a}，现在没有了`, `${en} ${k}: ${a} in that version, gone now`))
+    else out.push(ta(`${zh} ${k}：那一版 ${a}，现在 ${b}`, `${en} ${k}: ${a} in that version, ${b} now`))
+  }
+  return out
+}
+
 /**
  * How the model of a version differs from the one now, as a list: parameters, then steps (matched by
  * id, named by their names). Faces aren't compared: they can't be matched across two builds.
  */
 export function versionDiff(then: Tree, now: Tree): string[] {
-  const out: string[] = []
-  for (const k of new Set([...Object.keys(then.params), ...Object.keys(now.params)])) {
-    const a = then.params[k]
-    const b = now.params[k]
-    if (a === b) continue
-    if (a === undefined) out.push(ta(`参数 ${k}：那一版没有，现在是 ${b}`, `parameter ${k}: not in that version, now ${b}`))
-    else if (b === undefined) out.push(ta(`参数 ${k}：那一版是 ${a}，现在没有了`, `parameter ${k}: ${a} in that version, gone now`))
-    else out.push(ta(`参数 ${k}：那一版 ${a}，现在 ${b}`, `parameter ${k}: ${a} in that version, ${b} now`))
-  }
+  const out = paramsDiff(then.params, now.params)
   const was = new Map(then.features.map((f) => [f.id, f]))
   const is = new Map(now.features.map((f) => [f.id, f]))
   for (const f of then.features) {

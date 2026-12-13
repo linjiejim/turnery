@@ -15,9 +15,25 @@ export type Version = {
 
 export type CheckpointInput = { message: string; actor: string; milestone?: boolean }
 
+/** Another process is saving this project's history right now: nothing was saved, and that says nothing about what changed. */
+export class HistoryBusy extends Error {
+  constructor() {
+    super("The history is being saved by another process")
+    this.name = "HistoryBusy"
+  }
+}
+
+/** A version asked for by its id: found, or the short id fits several (their ids), or none. */
+export type VersionLookup = { version: Version } | { ambiguous: string[] } | null
+
 export interface HistoryPort {
-  /** Save the project as it is, as a new version; null when nothing changed (or another process is saving). */
+  /**
+   * Save the project as it is, as a new version; null when nothing changed. Throws HistoryBusy when another
+   * process holds the history's lock (a caller that must know the state is saved can't take that for "nothing changed").
+   */
   checkpoint(root: string, input: CheckpointInput): Promise<Version | null>
+  /** One version by its id: the whole id matches exactly, a short one only when it fits a single version. */
+  version(root: string, id: string): Promise<VersionLookup>
   /** Newest first. `path`: only the versions that changed this file (relative to the root). */
   list(root: string, opts?: { path?: string; limit?: number }): Promise<Version[]>
   /** A file as one version held it (null: no such version, or the file wasn't in it). */

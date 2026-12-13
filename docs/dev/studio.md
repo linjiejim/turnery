@@ -396,3 +396,13 @@ node --env-file=… node_modules/.bin/tsx scripts/studio-eval.ts flange mug --th
 | fp8+，按吞吐（5 题） | 4/5 | $0.036 | 25 秒 | Parasail、Morph 混着，缓存常断 |
 | 直连 DeepSeek（对照） | 10/10 | $0.019 | 15 秒 | DeepSeek |
 
+
+## 元件库（桌面版）
+
+存储在 `desktop/src/engine/library.ts`（本机库 `<TURNERY_HOME>/library/`，额外的文件夹记在 `library.json`），引擎只通过 `app/src/desktop/core/library.ts` 的 `LibraryPort`（`search` / `get` / `read` / `preview` / `save` / `places` / `addFolder`）用它，引擎的测试用内存里的假库。
+
+- **入口文件**（`mainFileOf`）：文件夹里和文件夹同名的模型文件，没有就取唯一的那个；都不满足就不当元件。信息只写在入口文件的 `info` 里，不另建清单；预览图是文件夹里的 `preview.png`。
+- **存进库**（`gatherComponent`）：从入口文件出发递归找 `component` 和 `import` 的文件；入口文件改名成元件名放在顶层，在它所在文件夹之外的文件放进 `ext/`，引用用 `retargetTree` 重算；每个文件的 `uses` 共享参数内联进它自己的 `params`（共享值优先，和构建一致），所以元件自带全部依赖。
+- **内容哈希**（`contentHash`）：各文件按路径排序后的 sha256，不含 `preview.png` 和 `.turnery-origin.json`。
+- **放进项目**（`engine.ts` 的「元件库」一段）：拷到 `<项目根>/lib/<名字>/`，旁边写 `.turnery-origin.json` 的 `library`（id、哈希、文件清单）；`lib/` 里已有同 id 同哈希的就不再拷。标准件的 id 是 `std:screw` 等，不拷文件，走 `component` 的 `standard`。
+- **新版本**：`library_status` 比较 origin 里的哈希和库里现在的哈希；`library_update` 不带 `apply` 列差异（`componentDiff`），带 `apply` 才覆盖。拷贝有没有被改过，只算 origin 记下的那些文件的哈希。库里去掉的文件不会从 `lib/` 删（`Files` 没有删除），所以更新后留在那里。

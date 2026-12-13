@@ -15,6 +15,7 @@ import { useFolderState } from "../panels"
 import { ARCHIVE, buildTree, canDropOn, relativeTo, targetFolders, within, type TreeRow } from "./file-tree"
 import { InlineName } from "./inline-name"
 import { PartInfoDialog } from "./part-info-dialog"
+import { LibrarySaveDialog } from "./library-save-dialog"
 import { SectionTitle } from "./section-title"
 import { fileStem } from "./words"
 import { useWindowed } from "./windowed"
@@ -80,6 +81,7 @@ export function FilesTree({ project, parts, active, query, folded, onFold, hint,
   const [drop, setDrop] = useState<string | null>(null)
   const [moving, setMoving] = useState<Item[] | null>(null)
   const [infoOf, setInfoOf] = useState<ProjectFile | null>(null)
+  const [libraryOf, setLibraryOf] = useState<ProjectFile | null>(null)
   const nav = useRef<HTMLElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const dragging = useRef<Item[] | null>(null)
@@ -217,6 +219,9 @@ export function FilesTree({ project, parts, active, query, folded, onFold, hint,
         {!item.folder && !several && (
           <DropdownMenuItem onSelect={() => setInfoOf(project?.files.find((f) => f.path === item.path) ?? null)}>{t("零件信息…", "Part info…")}</DropdownMenuItem>
         )}
+        {!item.folder && !several && turnery.platform !== "web" && (
+          <DropdownMenuItem onSelect={() => setLibraryOf(project?.files.find((f) => f.path === item.path) ?? null)}>{t("存到元件库…", "Save to the library…")}</DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => setMoving(items)}>{t("移到…", "Move to…")}</DropdownMenuItem>
         {!items.every(archived) && <DropdownMenuItem onSelect={() => void move(items.filter((i) => !archived(i)), ARCHIVE)}>{t("归档", "Archive")}</DropdownMenuItem>}
         {turnery.platform !== "web" && !several && (
@@ -315,6 +320,7 @@ export function FilesTree({ project, parts, active, query, folded, onFold, hint,
         )}
         {project?.truncated && <p className="px-1.5 py-2 text-caption text-faint-foreground">{t("文件太多，只列出了一部分", "Too many files; only some are listed")}</p>}
       </nav>
+      {libraryOf && <LibrarySaveDialog path={libraryOf.path} name={libraryOf.name} info={libraryOf.info} onClose={() => setLibraryOf(null)} />}
       {infoOf && <PartInfoDialog path={infoOf.path} name={infoOf.name} info={infoOf.info} onClose={() => setInfoOf(null)} />}
       {moving && project && (
         <MoveDialog

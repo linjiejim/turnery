@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
-import { ChevronDown, ChevronRight, Ellipsis, Eye, EyeOff, FolderOpen, PanelLeft, X } from "lucide-react"
+import { ChevronDown, ChevronRight, CircleArrowUp, Ellipsis, Eye, EyeOff, FolderOpen, PanelLeft, X } from "lucide-react"
 import { TurneryWordmark } from "@/components/turnery-mark"
 import { WORD_VIEWBOX } from "@/components/turnery-mark-paths"
 import { cn } from "@/lib/utils"
@@ -29,7 +29,7 @@ import { useWindowed } from "./windowed"
  * `here`: what this assembly sets for it; `under`: how it looks without that); in a part split into
  * several, one of them (`body`).
  */
-export type Instance = { name: string; id: string; file: string; index: number; look?: Look; own?: boolean; layered?: boolean; here?: Appearance; under?: Look; body?: boolean; /** The part this piece was split from. */ whole?: string }
+export type Instance = { name: string; id: string; file: string; index: number; look?: Look; own?: boolean; layered?: boolean; here?: Appearance; under?: Look; body?: boolean; /** The part this piece was split from. */ whole?: string; /** It was copied from the component library, which has a newer version now. */ outdated?: boolean }
 
 /** What the 「结构」 section lists and does: the open file's parts. */
 export type Structure = {
@@ -47,6 +47,8 @@ export type Structure = {
   onOpen?: (p: Instance) => void
   onEditInPlace?: (p: Instance) => void
   onNote?: (p: Instance) => void
+  /** Update a component from the library (its row says there is a newer version). */
+  onUpdate?: (p: Instance) => void
   onRename?: (p: Instance, name: string) => Promise<boolean>
   /** In the section's title (the assembly's 「+ 零件」). */
   add?: ReactNode
@@ -122,6 +124,7 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
     open: (p) => live.current.structure?.onOpen?.(p),
     editInPlace: (p) => live.current.structure?.onEditInPlace?.(p),
     note: (p) => live.current.structure?.onNote?.(p),
+    update: (p) => live.current.structure?.onUpdate?.(p),
     rename: async (p, name) => (await live.current.structure?.onRename?.(p, name)) ?? false,
     fold: (key, open) => setGroups((g) => ({ ...g, [key]: open })),
     selectGroup: (items, additive) => {
@@ -365,6 +368,7 @@ type RowActions = {
   open: (p: Instance) => void
   editInPlace: (p: Instance) => void
   note: (p: Instance) => void
+  update: (p: Instance) => void
   rename: (p: Instance, name: string) => Promise<boolean>
   /** Open (true) or close a group of 「结构」. */
   fold: (key: string, open: boolean) => void
@@ -410,6 +414,11 @@ const StructureRow = memo(function StructureRow({ part: p, depth, lead, kind, se
       <TooltipPrimitive.Trigger asChild>
         <li className={rowClass(selected)} style={depth ? { paddingLeft: depth * 12 + 16 } : undefined} onMouseEnter={() => a.point(p)} onMouseLeave={() => a.point(null)}>
           {looks && (p.body ? <LookPicker look={p.look} label={t(`「${p.name}」的颜色`, `Color of “${p.name}”`)} className="ml-1.5" onChange={(change) => a.look(group.map((x) => x.name), change, false)} /> : <InstanceLook part={p} group={group} onLook={a.look} />)}
+          {p.outdated && !renaming && (
+            <IconButton label={t("库里有新版本", "A newer version is in the library")} size="icon-sm" className="ml-0.5 size-6 shrink-0 text-muted-foreground" onClick={() => a.update(p)}>
+              <CircleArrowUp />
+            </IconButton>
+          )}
           {renaming && renames ? (
             <InlineName
               value={base}

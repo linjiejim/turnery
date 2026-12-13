@@ -8,7 +8,7 @@ import path from "node:path"
 // Resolved through app/node_modules (the package is installed there, not beside desktop/): the
 // build, the tests and the type check all reach it by this path.
 import git, { TREE } from "../../../app/node_modules/isomorphic-git/index.js"
-import { HISTORY_MAX_BYTES, isHistoryFile, isHistoryFolder, type CheckpointInput, type HistoryPort, type Version } from "../../../app/src/desktop/core/history-port"
+import { HISTORY_MAX_BYTES, HistoryBusy, isHistoryFile, isHistoryFolder, type CheckpointInput, type HistoryPort, type Version } from "../../../app/src/desktop/core/history-port"
 import { SCAN_DEPTH, SCAN_MAX_DIRS, SCAN_MAX_FILES } from "../../../app/src/desktop/core/project"
 
 /** A lock older than this is a dead process's: the next one takes it over. */
@@ -71,8 +71,8 @@ export function historyService(opts: HistoryOptions = {}): HistoryPort {
     return job
   }
 
-  /** `fn` with the project's lock held; null when somebody else holds a fresh one. */
-  async function locked<T>(root: string, fn: () => Promise<T>): Promise<T | null> {
+  /** `fn` with the project's lock held; HistoryBusy when somebody else holds a fresh one. */
+  async function locked<T>(root: string, fn: () => Promise<T>): Promise<T> {
     const file = path.join(root, ".turnery", "history.lock")
     await mkdir(path.dirname(file), { recursive: true })
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -86,12 +86,16 @@ export function historyService(opts: HistoryOptions = {}): HistoryPort {
         break
       } catch (e) {
         if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e
-        const at = await readFile(file, "utf8").then(
-          (t) => (JSON.parse(t) as { at?: number }).at,
-          () => undefined,
-        )
+        // A process that died between creating the lock and writing it leaves an empty or half-written file:
+        // whatever can't be read or parsed is dated by the file's own modification time.
+        let at: unknown
+        try {
+          at = (JSON.parse(await readFile(file, "utf8")) as { at?: unknown } | null)?.at
+        } catch {
+          at = undefined
+        }
         const born = typeof at === "number" ? at : await stat(file).then((s) => s.mtimeMs, () => 0)
-        if (now() - born <= LOCK_STALE_MS || attempt === 1) return null
+        if (now() - born <= LOCK_STALE_MS || attempt === 1) throw new HistoryBusy()
         await unlink(file).catch(() => {})
       }
     }
@@ -162,6 +166,14 @@ export function historyService(opts: HistoryOptions = {}): HistoryPort {
     return out.sort()
   }
 
+  /** A commit as the version the engine sees. */
+  async function versionOf(root: string, oid: string, commit: { message: string; parent: string[]; author: { timestamp: number } }): Promise<Version> {
+    const text = commit.message
+    const actor = new RegExp(`^${ACTOR_TRAILER}: (.+)$`, "m").exec(text)?.[1]?.trim() ?? "user"
+    const message = text.replace(/\n\nTurnery-[A-Za-z]+: .*\s*$/s, "").trim()
+    return { id: oid.slice(0, SHORT), at: commit.author.timestamp * 1000, actor, message, milestone: new RegExp(`^${MILESTONE_TRAILER}: true$`, "m").test(text), files: await changedFiles(root, oid, commit.parent[0]) }
+  }
+
   async function checkpointNow(root: string, input: CheckpointInput): Promise<Version | null> {
     const gitdir = await ensure(root)
     const wanted = await trackedFiles(root)
@@ -194,7 +206,26 @@ export function historyService(opts: HistoryOptions = {}): HistoryPort {
 
   return {
     checkpoint(root, input) {
-      return inQueue(root, async () => (await locked(root, () => checkpointNow(root, input))) ?? null)
+      return inQueue(root, () => locked(root, () => checkpointNow(root, input)))
+    },
+
+    async version(root, id) {
+      const wanted = id.trim().toLowerCase()
+      if (!/^[0-9a-f]{4,40}$/.test(wanted) || !(await exists(path.join(gitdirOf(root), "HEAD")))) return null
+      const gitdir = gitdirOf(root)
+      let oid: string
+      try {
+        oid = await git.expandOid({ fs, dir: root, gitdir, oid: wanted })
+      } catch (e) {
+        const matches = (e as { data?: { matches?: string[] } }).data?.matches
+        return (e as { code?: string }).code === "AmbiguousError" && matches?.length ? { ambiguous: matches.map((m) => m.slice(0, 10)).sort() } : null
+      }
+      try {
+        const { commit } = await git.readCommit({ fs, dir: root, gitdir, oid })
+        return { version: await versionOf(root, oid, commit) }
+      } catch {
+        return null
+      }
     },
 
     async list(root, o = {}) {
@@ -204,12 +235,9 @@ export function historyService(opts: HistoryOptions = {}): HistoryPort {
       const log = await git.log({ fs, dir: root, gitdir, depth: o.path ? PATH_SEARCH : limit })
       const out: Version[] = []
       for (const { oid, commit } of log) {
-        const files = await changedFiles(root, oid, commit.parent[0])
-        if (o.path && !files.includes(o.path)) continue
-        const text = commit.message
-        const actor = new RegExp(`^${ACTOR_TRAILER}: (.+)$`, "m").exec(text)?.[1]?.trim() ?? "user"
-        const message = text.replace(/\n\nTurnery-[A-Za-z]+: .*\s*$/s, "").trim()
-        out.push({ id: oid.slice(0, SHORT), at: commit.author.timestamp * 1000, actor, message, milestone: new RegExp(`^${MILESTONE_TRAILER}: true$`, "m").test(text), files })
+        const v = await versionOf(root, oid, commit)
+        if (o.path && !v.files.includes(o.path)) continue
+        out.push(v)
         if (out.length >= limit) break
       }
       return out

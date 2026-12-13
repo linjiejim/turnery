@@ -3,6 +3,10 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import * as fs from "node:fs"
+import git from "../../../node_modules/isomorphic-git/index.js"
+import { HistoryBusy } from "@/desktop/core/history-port"
+import { nodeFiles } from "../../../../desktop/src/engine/files"
 import { historyService, LOCK_STALE_MS } from "../../../../desktop/src/engine/history"
 
 let root = ""
@@ -111,14 +115,14 @@ describe("version history of a project folder", () => {
     expect(await readFile(path.join(root, ".git/HEAD"), "utf8")).toBe("ref: refs/heads/main\n")
   })
 
-  it("skips a save when another process holds a fresh lock, and takes over a lock that is too old", async () => {
+  it("tells another process saving (busy) from nothing having changed, and takes over a lock that is too old", async () => {
     let clock = 1_000_000
     const h = historyService({ now: () => clock })
     await put("a.turnery.json", "A")
     await mkdir(path.join(root, ".turnery"), { recursive: true })
     const lock = path.join(root, ".turnery/history.lock")
     await writeFile(lock, JSON.stringify({ pid: 1, at: clock - 1000 }))
-    expect(await h.checkpoint(root, { message: "busy", actor: "user" })).toBeNull()
+    await expect(h.checkpoint(root, { message: "busy", actor: "user" })).rejects.toBeInstanceOf(HistoryBusy)
     expect(await h.list(root)).toEqual([])
     // Still there: it isn't ours to remove.
     expect((await stat(lock)).isFile()).toBe(true)
@@ -129,11 +133,86 @@ describe("version history of a project folder", () => {
     await expect(stat(lock)).rejects.toThrow()
   })
 
+  it("takes over a lock file that was left empty or half written, by the file's own age", async () => {
+    await put("a.turnery.json", "A")
+    await mkdir(path.join(root, ".turnery"), { recursive: true })
+    const lock = path.join(root, ".turnery/history.lock")
+    for (const junk of ["", '{"pid": 12', "null", '{"at":"soon"}']) {
+      await writeFile(lock, junk)
+      // Just made: somebody may be writing it.
+      await expect(historyService().checkpoint(root, { message: "busy", actor: "user" })).rejects.toBeInstanceOf(HistoryBusy)
+      // Old: a dead process left it.
+      const later = historyService({ now: () => Date.now() + LOCK_STALE_MS + 5_000 })
+      const v = await later.checkpoint(root, { message: `took over ${junk.length}`, actor: "user" })
+      expect(v?.message).toBe(`took over ${junk.length}`)
+      await expect(stat(lock)).rejects.toThrow()
+      await put("a.turnery.json", `A${junk.length}`)
+    }
+  })
+
+  it("finds a version by its whole id exactly, by a short id only when it fits one, and says which fit several", async () => {
+    const h = historyService()
+    await put("a.turnery.json", "A1")
+    const v1 = (await h.checkpoint(root, { message: "one", actor: "user" }))!
+    await put("a.turnery.json", "A2")
+    const v2 = (await h.checkpoint(root, { message: "two", actor: "agent" }))!
+    const full = (await git.resolveRef({ fs, dir: root, gitdir: path.join(root, ".turnery/history.git"), ref: "HEAD" }))
+    expect(full.startsWith(v2.id)).toBe(true)
+    // As the list gives it (the time is kept to the second).
+    const [l2, l1] = await h.list(root)
+    expect(l1.id).toBe(v1.id)
+    expect(await h.version(root, v1.id)).toEqual({ version: l1 })
+    expect(await h.version(root, full)).toEqual({ version: l2 })
+    expect(await h.version(root, full.slice(0, 5))).toEqual({ version: l2 })
+    // Right at the start, wrong after it: not a version.
+    expect(await h.version(root, `${full.slice(0, 7)}${full[7] === "0" ? "1" : "0"}${full.slice(8)}`)).toBeNull()
+    expect(await h.version(root, "zz")).toBeNull()
+    expect(await h.version(root, "deadbee")).toBeNull()
+    expect(await historyService().version(path.join(root, "nowhere"), v1.id)).toBeNull()
+
+    // Two commits that share the first four characters: neither is picked for the person.
+    const gitdir = path.join(root, ".turnery/history.git")
+    const head = await git.readCommit({ fs, dir: root, gitdir, oid: full })
+    const seen = new Map<string, string>()
+    let pair: [string, string] | null = null
+    for (let i = 0; i < 4000 && !pair; i++) {
+      const author = { name: "t", email: "t@t", timestamp: 1_700_000_000 + i, timezoneOffset: 0 }
+      const oid = await git.writeCommit({ fs, gitdir, commit: { message: `x${i}`, tree: head.commit.tree, parent: [full], author, committer: author } })
+      const other = seen.get(oid.slice(0, 4))
+      if (other) pair = [other, oid]
+      seen.set(oid.slice(0, 4), oid)
+    }
+    expect(pair).not.toBeNull()
+    const lookup = await h.version(root, pair![0].slice(0, 4))
+    expect(lookup).toMatchObject({ ambiguous: expect.arrayContaining([pair![0].slice(0, 10), pair![1].slice(0, 10)]) })
+    expect(await h.version(root, pair![1])).toMatchObject({ version: { id: pair![1].slice(0, 7), message: expect.stringMatching(/^x\d+$/) } })
+  })
+
   it("keeps two saves in one process apart", async () => {
     const h = historyService()
     await put("a.turnery.json", "A")
     const [a, b] = await Promise.all([h.checkpoint(root, { message: "x", actor: "user" }), h.checkpoint(root, { message: "y", actor: "user" })])
+    // The second finds nothing changed (not busy: they go one after the other).
     expect([a, b].filter(Boolean)).toHaveLength(1)
     expect(await h.list(root)).toHaveLength(1)
+  })
+})
+
+describe("removing the unpacked old versions", () => {
+  it("removes a versions folder under .turnery, and refuses any other path", async () => {
+    await put(".turnery/versions/abc1234/box.turnery.json", "{}")
+    await put(".turnery/versions/abc1234/parts/a.turnery.json", "{}")
+    await put("keep.turnery.json", "{}")
+    await put(".turnery/history.git/HEAD", "ref")
+    await expect(nodeFiles.purge!(root)).rejects.toThrow()
+    await expect(nodeFiles.purge!(path.join(root, ".turnery"))).rejects.toThrow()
+    await expect(nodeFiles.purge!(path.join(root, "parts/versions"))).rejects.toThrow()
+    await expect(nodeFiles.purge!(path.join(root, ".turnery/history.git"))).rejects.toThrow()
+    await nodeFiles.purge!(path.join(root, ".turnery/versions"))
+    await expect(stat(path.join(root, ".turnery/versions"))).rejects.toThrow()
+    expect((await stat(path.join(root, "keep.turnery.json"))).isFile()).toBe(true)
+    expect((await stat(path.join(root, ".turnery/history.git/HEAD"))).isFile()).toBe(true)
+    // Nothing there is fine.
+    await nodeFiles.purge!(path.join(root, ".turnery/versions"))
   })
 })

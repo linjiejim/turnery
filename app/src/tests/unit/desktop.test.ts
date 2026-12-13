@@ -140,8 +140,10 @@ describe("turnery: paths and catalog", () => {
     // (62 400 then; the three printing checks and 3MF added about 1 600, export's pictures — png and
     // svg, their view, style, explode and labels — about 750, the seam check / inspect seams about 550,
     // export's open / app options about 200, and template, open_package and a package's title about 750;
-    // history and restore_version about 300.)
-    expect(total).toBeLessThan(70_000)
+    // history and restore_version about 300; the library's three tools, library_search, library_insert
+    // and library_save, about 600: their parameters are bare names and the explanations are in the tool
+    // descriptions, which this doesn't count.)
+    expect(total).toBeLessThan(70_700)
     const byName = (n: string) => JSON.stringify(inputJsonSchema(agentCommands().find((c) => c.name === n)!)).length
     expect(byName("set_tree")).toBeLessThan(4_000)
     expect(byName("check")).toBeLessThan(11_000)

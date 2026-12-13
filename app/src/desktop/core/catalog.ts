@@ -445,6 +445,37 @@ function build(): CommandSpec[] {
       }),
     },
     {
+      name: "library_search",
+      audience: "agent",
+      description: ta(
+        "搜元件库（桌面版）：本机库、添加的文件夹，另有标准件（category 写 standard）。query 按名称、料号、分类、标签搜。结果给 id，用 library_insert 放进装配。",
+        "Search the component library (desktop): the local library, added folders, and the standard parts (category: standard). query matches name, part number, category and tags. Results give an id for library_insert.",
+      ),
+      input: z.object({ query: z.string().max(200).optional(), category: z.string().max(80).optional() }),
+    },
+    {
+      name: "library_insert",
+      audience: "both",
+      description: ta(
+        "把元件库里的元件放进当前装配：文件拷到项目的 lib/，同一个元件只拷一份，装配里加一个 component（在原点）。标准件 id 是 std:screw、std:nut、std:washer、std:insert，要写 standard（size，螺钉还要 length，可选 head）。",
+        "Put a library component into the current assembly: its files are copied to lib/ in the project (once per component) and a component is added at the origin. Standard part ids are std:screw, std:nut, std:washer, std:insert; they need standard (size; a screw also length, optionally head).",
+      ),
+      input: z.object({
+        id: z.string().max(500),
+        name: z.string().max(80).optional(),
+        standard: z.object({ size: z.string(), head: z.string().optional(), length: z.number().optional() }).optional(),
+      }),
+    },
+    {
+      name: "library_save",
+      audience: "both",
+      description: ta(
+        "把项目里的一个零件或装配（连同它用到的文件，共享参数写进各文件）存进本机元件库。title、category、tags 写进它的零件信息，另生成预览图。",
+        "Save a part or assembly of the project (with the files it uses; shared parameters are written into each file) to the local component library. title, category and tags go into its part info; a preview picture is made.",
+      ),
+      input: z.object({ path: z.string().max(300), title: z.string().max(120).optional(), category: z.string().max(80).optional(), tags: z.array(z.string().max(40)).max(20).optional() }),
+    },
+    {
       name: "request_pick",
       audience: "agent",
       description: ta(
@@ -612,6 +643,42 @@ function build(): CommandSpec[] {
       audience: "user",
       description: ta("只读地打开某一版（解到 .turnery/versions/ 下），和现在对比。", "Open a version read-only (unpacked under .turnery/versions/), compared with now."),
       input: z.object({ version: z.string().min(1).max(40) }),
+    },
+    {
+      name: "library_list",
+      audience: "user",
+      description: ta("窗口里的元件库列表：JSON，{ items, categories, places }。", "The window's component list: JSON, { items, categories, places }."),
+      input: z.object({ query: z.string().max(200).optional(), category: z.string().max(80).optional() }),
+    },
+    {
+      name: "library_preview",
+      audience: "user",
+      description: ta("一个元件的预览图：JSON，{ image }（data URL 或 null）。", "A component's preview picture: JSON, { image } (a data URL or null)."),
+      input: z.object({ id: z.string().max(500) }),
+    },
+    {
+      name: "library_store",
+      audience: "user",
+      description: ta("存到元件库，可选哪个库（place）；其余同 library_save。", "Save to the component library, optionally choosing which one (place); otherwise as library_save."),
+      input: z.object({ path: z.string().max(300), title: z.string().max(120).optional(), category: z.string().max(80).optional(), tags: z.array(z.string().max(40)).max(20).optional(), place: z.string().max(500).optional() }),
+    },
+    {
+      name: "library_folder",
+      audience: "user",
+      description: ta("添加一个元件库文件夹。", "Add a component library folder."),
+      input: z.object({ path: z.string().max(500) }),
+    },
+    {
+      name: "library_status",
+      audience: "user",
+      description: ta("当前装配里来自元件库的零件：库里有没有新版本、项目里的拷贝有没有被改过。JSON。", "The parts of the current assembly that came from the library: whether the library has a newer version, whether the copy in the project was changed. JSON."),
+      input: z.object({}),
+    },
+    {
+      name: "library_update",
+      audience: "user",
+      description: ta("用库里的新版本覆盖 lib/ 里的拷贝；不带 apply 只列差异。", "Overwrite the copy in lib/ with the library's newer version; without apply it only lists the differences."),
+      input: z.object({ file: z.string().max(500), apply: z.boolean().optional() }),
     },
     {
       name: "leave_preview",
@@ -819,6 +886,7 @@ const GUIDE_ZH = `# Turnery：用工具建参数化零件
 7. 结果开头写着「自你上次调用以来……」时，说明用户或文件改过模型：以最新状态为准，不要把用户的改动改回去。
 8. 交付用 export（step / stl / 3mf / py / json / bom）；不写 path 时默认存进项目下的 exports/，不和源 JSON 混在一起。用户明确要求打印或去切片软件打开时，传 format: "3mf", open: true。要图就导出 png（图片）或 svg（黑白线稿，可标号，专利附图用）。特征树文件也可以直接读写，保存后窗口会自动重建；改完文件用 get_state 看重建结果。
 9. 项目的版本会自动存下来（一轮做完时、人停手约 30 秒时）。想看以前的样子：history 列出版本，history version=<id> 看那一版和现在差在哪；要回去用 restore_version（恢复前后各存一版，可 undo；之后新建的文件不删）。只在桌面版有。
+10. 常用的件放元件库：library_search 搜，library_insert 放进装配（拷到 lib/；螺钉、螺母等标准件也在里面），library_save 把项目里的零件存进去。只在桌面版有。
 
 ${guideSections("zh")}
 
@@ -910,6 +978,7 @@ This guide is long. If what you see is cut off, first call guide to read all of 
 7. When a result begins with "Since your last call…", the user or the file changed the model: go by the latest state, and don't change the user's changes back.
 8. Deliver with export (step / stl / 3mf / py / json / bom); omitting path writes to exports/ in the project so exports stay separate from source JSONs. When the user explicitly asks to print or open in a slicer, pass format: "3mf", open: true. For pictures, export png (an image) or svg (black-and-white line drawing, can carry reference numbers, for patent drawings). You can also read and write the feature tree file directly: when it is saved the window rebuilds automatically; after you edit the file, see the rebuild result with get_state.
 9. The project's versions are saved on their own (when a turn ends, and about 30 seconds after the person stops). To see how it used to be: history lists them, and history version=<id> shows how one differs from now; restore_version goes back (it saves a version before and after, undo reverts it, files made since stay). Desktop only.
+10. Keep parts you reuse in the component library: library_search finds them, library_insert puts one in the assembly (copied to lib/; standard parts such as screws and nuts are in it too), library_save stores a part of the project there. Desktop only.
 
 ${guideSections("en")}
 

@@ -63,6 +63,6 @@ export const SINCE: Record<string, { rev: number; app: string }> = {
   - 零件或装配经 `uses`、`import`、`component` 用到的文件不在包里（绝对路径、`..` 跳出包、没列出的文件）；
   - 特征树超过网页导入用的上限（[`limits.ts`](../../app/src/studio/limits.ts)），STEP 文件开头不是 `ISO-10303-21`；
   - 解压出来比 zip 里写的大小还大。
-- **打开以后**是一个新项目（桌面版在 `~/.turnery/projects`，网页工作台在浏览器里），项目里多一个 `.turnery-origin.json` 记着它从哪来，和一份由 Turnery 生成的 `turnery-project.json`（`name` 是包的标题，`entry` 是包的入口）；再从这个项目打包时写进 `from`。
+- **打开以后**是一个新项目（桌面版在 `~/.turnery/projects`，网页工作台在浏览器里），项目里多一个 `.turnery-origin.json` 记着它从哪来，和一份由 Turnery 生成的 `turnery-project.json`（`name` 是包的标题，`entry` 是包的入口）；再从这个项目打包时写进 `from`。从元件库拷进项目 `lib/<名字>/` 的件也有一个 `.turnery-origin.json`，里面是 `library`：`id`（库里的 id）、`hash`（拷贝时库里的内容哈希：入口文件和它用到的文件按路径排序后的 sha256，不含 `preview.png`）、`files`（这个哈希算的是哪些文件）。
 
 模板库也用分享包：构建时每个模板按两种语言各打一个包（[`templates.md`](templates.md)）。

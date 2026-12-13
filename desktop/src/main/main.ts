@@ -584,6 +584,12 @@ async function pickFileDialog(ws: Workspace, kind: "part" | "step") {
   return res.canceled ? null : (res.filePaths[0] ?? null)
 }
 
+/** A folder to add to the component library. */
+async function pickFolderDialog(ws: Workspace) {
+  const res = await openDialog(ws, { title: tm("选一个元件库文件夹", "Choose a component library folder"), properties: ["openDirectory", "createDirectory"] })
+  return res.canceled ? null : (res.filePaths[0] ?? null)
+}
+
 /** A part, an assembly, or a project folder. */
 async function openPartDialog(ws: Workspace | null) {
   const res = await openDialog(ws, {
@@ -914,6 +920,7 @@ function wireIpc() {
   ipcMain.handle("turnery:open-template", (e, id: string) => openTemplate(wsOf(e), String(id)))
   agents = wireAgents(ipcMain, (e) => wsOf(e).engine, DIST)
   wireAssistant(ipcMain, (e) => stoppable(wsOf(e).engine), agents)
+  ipcMain.handle("turnery:pick-folder", (e) => pickFolderDialog(wsOf(e)))
   ipcMain.handle("turnery:pick-file", (e, kind: "part" | "step") => pickFileDialog(wsOf(e), kind === "step" ? "step" : "part"))
   // A path from an answer too (`~/…`, relative to the project, or no longer there): only ever selected, never opened.
   ipcMain.handle("turnery:reveal", (e, p: string) => {

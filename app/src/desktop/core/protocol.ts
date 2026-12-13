@@ -138,7 +138,7 @@ export type LoadState = { path: string; name: string; startedAt: number; progres
 export type VersionPreview = { id: string; at: number; message: string; actor: string; milestone: boolean; /** The file shown first (absolute, inside `.turnery/versions`). */ entry: string; diff: string[] }
 /** The project's version history, desktop only: when the newest version was saved, whether something was written since, the version on show. */
 export type HistoryState = { saved: number | null; unsaved: boolean; preview: VersionPreview | null }
-export type Snapshot = { parts: PartSummary[]; active: string | null; kernel: KernelPhase; agent: AgentActivity; project: ProjectSummary | null; loading?: LoadState | null; history?: HistoryState }
+export type Snapshot = { parts: PartSummary[]; active: string | null; kernel: KernelPhase; agent: AgentActivity; project: ProjectSummary | null; loading?: LoadState | null; history?: HistoryState; /** The component library is here (the desktop app). */ library?: boolean }
 
 /** The agent asks the person to click a face or an edge. */
 export type PickRequest = { id: string; path: string; prompt: string; kind: "face" | "edge" | "any" }
@@ -297,6 +297,8 @@ export interface TurneryBridge {
   chatDelete(id: string): Promise<void>
   /** File dialog for something to put in an assembly: a part or assembly file, or a STEP. */
   pickFile(kind: "part" | "step"): Promise<string | null>
+  /** File dialog for a folder (a component library to add). */
+  pickFolder(): Promise<string | null>
   reveal(path: string): Promise<void>
   /** Save dialog (defaulting to exports/), then export the current part. */
   exportPart(format: ExportFormat): Promise<void>
