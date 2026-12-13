@@ -66,7 +66,7 @@ export function renameInAssembly(tree: Tree, from: string, to: string, set: (f: 
   const features = tree.features.map((f) => {
     if (!f || f.op !== "component") return f
     let next = set(f) ?? f
-    if (next.mates?.some((m) => r(m.to.part) !== m.to.part)) next = { ...next, mates: next.mates.map((m) => ({ ...m, to: { ...m.to, part: r(m.to.part) } })) }
+    if (next.mates?.some((m) => typeof m?.to?.part === "string" && r(m.to.part) !== m.to.part)) next = { ...next, mates: next.mates.map((m) => (typeof m?.to?.part === "string" ? { ...m, to: { ...m.to, part: r(m.to.part) } } : m)) }
     if (next !== f) changed = true
     return next
   })

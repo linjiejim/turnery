@@ -1151,7 +1151,7 @@ export class Engine {
     })
     if (!res.ok) return fail(res.text)
     const asmText = res.updated.length ? ta(`用到它的 ${res.updated.join("、")} 已经改成新名字。`, ` What uses it now uses the new name: ${res.updated.join(", ")}.`) : ""
-    return { ok: true, text: `${ta(`已把 ${base} 改名为 ${name}${ext}。`, `Renamed ${base} to ${name}${ext}.`)}${asmText}` }
+    return { ok: true, text: `${ta(`已把 ${base} 改名为 ${name}${ext}。`, `Renamed ${base} to ${name}${ext}.`)}${asmText}${res.warning ? `\n${res.warning}` : ""}` }
   }
 
   private async renameFolder(from: string, rawName: string, ctx: CallContext): Promise<CommandResult> {
@@ -1168,7 +1168,7 @@ export class Engine {
       failed: (why) => ta(`没能改名：${why}`, `Couldn’t rename: ${why}`),
     })
     if (!res.ok) return fail(res.text)
-    return { ok: true, text: ta(`已把文件夹 ${baseName(from)} 改名为 ${name}，里面的文件和引用它们的装配都跟着改了。`, `Renamed the folder ${baseName(from)} to ${name}; the files in it and the assemblies that use them follow.`) }
+    return { ok: true, text: `${ta(`已把文件夹 ${baseName(from)} 改名为 ${name}，里面的文件和引用它们的装配都跟着改了。`, `Renamed the folder ${baseName(from)} to ${name}; the files in it and the assemblies that use them follow.`)}${res.warning ? `\n${res.warning}` : ""}` }
   }
 
   /** The project folder as a path key (symlinks resolved), null without a project. */
@@ -1277,7 +1277,7 @@ export class Engine {
     })
     if (!res.ok) return fail(res.text)
     const refs = res.updated.length ? ta(` 引用它们的 ${res.updated.join("、")} 已经改好。`, ` What refers to them is updated: ${res.updated.join(", ")}.`) : ""
-    return { ok: true, text: `${ta(`已把 ${pairs.length} 项移到「${where}」。`, `Moved ${plural(pairs.length, "item")} to “${where}”.`)}${refs}`, moves: pairs }
+    return { ok: true, text: `${ta(`已把 ${pairs.length} 项移到「${where}」。`, `Moved ${plural(pairs.length, "item")} to “${where}”.`)}${refs}${res.warning ? `\n${res.warning}` : ""}`, moves: pairs }
   }
 
   /** make_folder: an empty folder in the project. */
@@ -1316,23 +1316,28 @@ export class Engine {
     pairs: Move[],
     ctx: CallContext,
     say: { where: string; ensure?: string; summary: string; failed: (why: string) => string },
-  ): Promise<{ ok: true; updated: string[] } | { ok: false; text: string }> {
+  ): Promise<{ ok: true; updated: string[]; warning?: string } | { ok: false; text: string }> {
     const files = this.opts.files
     // Called on `files`: the browser's implementation reads its own state.
     const move = (from: string, to: string) => files.rename!(from, to)
     const map = pathMapper(pairs)
-    // A file names another as it likes. The path as written decides first: under a moved folder it moves with it
-    // (a link inside that folder goes along and still points where it did). Otherwise it may reach a moved
-    // file through a link elsewhere, and the real place is the one that moves.
+    // A file names another as it likes. Without a link on the way, the path as written moves with what it is under.
+    // Through a link the real target is what matters: a link inside a moved folder may be a relative one and
+    // lead somewhere else from the new place, so the reference is written as the real target's new place
+    // (a link that stays is kept as written while its target doesn't move).
+    // Looked up the first time a path is asked about, before anything moves: afterwards a path under a moved
+    // folder no longer leads anywhere through its link.
+    const reals = new Map<string, string>()
     const mapRef = (p: string) => {
-      const literal = map(p)
-      if (literal !== p) return literal
-      const real = files.canonical?.(p) ?? p
+      let real = reals.get(p)
+      if (real === undefined) reals.set(p, (real = files.canonical?.(p) ?? p))
+      if (real === p) return map(p)
       const to = map(real)
-      return to === real ? p : to
+      return to === real && map(p) === p ? p : to
     }
     const refuse = (text: string) => ({ ok: false as const, text })
     const clashText = (path: string, name: string) => ta(`装配「${partName(path)}」里已经有叫「${name}」的零件，换个名字，或者先给那个零件改名`, `The assembly “${partName(path)}” already has a part called “${name}”: pick another name, or rename that part first`)
+    const unwritableText = (path: string, why: string) => ta(`「${partName(path)}」里有损坏的内容（${why}），它引用的文件的新位置没法写进去，所以什么都没有动。先修好这个文件`, `“${partName(path)}” is damaged (${why}), so the new places of the files it names can’t be written into it, and nothing was changed. Fix that file first`)
     const newerText = (path: string, why: string) => ta(`「${partName(path)}」里的引用要跟着改，但它是更新版本的 Turnery 存的。${why}`, `The references in “${partName(path)}” have to follow, but it was saved by a newer Turnery. ${why}`)
 
     // What moves: each one, and a part's or assembly's notes (and their pictures) with it.
@@ -1380,6 +1385,7 @@ export class Engine {
       if (text === null) continue
       const res = retargetFile(text, path, map(path), mapRef)
       if (res.kind === "newer") return refuse(newerText(path, res.why))
+      if (res.kind === "unwritable") return refuse(unwritableText(path, res.why))
       if (res.kind !== "changed") continue
       if (res.clash) return refuse(clashText(path, res.clash))
       plans.push({ path, res })
@@ -1437,6 +1443,11 @@ export class Engine {
           doc.assetSeen.clear()
           doc.unwatch = this.opts.files.watch(at, () => this.onDisk(() => this.fileChanged(doc)))
           await this.fileChanged(doc)
+          // What it reads besides itself is watched again too: the shared parameters may change while it is broken.
+          await this.refreshShared(doc).catch(() => {})
+          const probe = await gather(this.opts.files, at, doc.tree, [], false).catch(() => null)
+          this.assetsKeys.delete(at)
+          this.watchAssets(doc, [...(probe?.watch ?? []), ...(doc.shared ? [doc.shared.path] : [])])
           for (const s of k.sessions) this.sessions.set(s, at)
           if (k.active) this.active = at
           continue
@@ -1467,6 +1478,7 @@ export class Engine {
     const again = (path: string, text: string) => {
       const res = retargetFile(text, path, map(path), mapRef)
       if (res.kind === "newer") throw new InputError(newerText(path, res.why))
+      if (res.kind === "unwritable") throw new InputError(unwritableText(path, res.why))
       if (res.kind === "invalid") {
         if (planned.has(path)) throw new InputError(ta(`「${partName(path)}」在这期间被改成了读不懂的内容，没有动它`, `“${partName(path)}” was changed in the meantime into something that can’t be read as a part, so it was left alone`))
         return null
@@ -1539,17 +1551,27 @@ export class Engine {
     if (this.project) this.project = await scanProject(files, this.project.root, this.scanCache)
     this.emitSnapshot()
 
+    // From here the move has happened: a rebuild that fails is told on the side, never as a failed move (the
+    // window would not learn what moved, and could not offer to move it back).
+    const broke: string[] = []
+    const rebuilding = async (work: () => Promise<unknown>) => {
+      try {
+        await work()
+      } catch (e) {
+        broke.push((e as Error).message)
+      }
+    }
     // A part being edited inside a moved assembly stays in it.
     for (const d of this.docs.values()) {
       if (!d.context || map(d.context) === d.context) continue
       d.context = map(d.context)
-      await this.ensureKernel(d)
+      await rebuilding(() => this.ensureKernel(d))
     }
-    await reopen(false, say.summary)
-    for (const d of later) if (this.docs.get(d.path) === d) await this.ensureKernel(d)
+    await rebuilding(() => reopen(false, say.summary))
+    for (const d of later) if (this.docs.get(d.path) === d) await rebuilding(() => this.ensureKernel(d))
     if (this.project) this.project = await scanProject(files, this.project.root, this.scanCache)
     publish()
-    return { ok: true, updated }
+    return { ok: true, updated, ...(broke.length ? { warning: ta(`已移动，但重建出错：${[...new Set(broke)].join("；")}`, `Moved, but rebuilding failed: ${[...new Set(broke)].join("; ")}`) } : {}) }
   }
 
   /** An assembly's notes on parts that were renamed (open or not). */

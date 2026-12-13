@@ -74,6 +74,18 @@ describe("assembly dimensions", () => {
     k.dispose()
   })
 
+  it("keeps the folder out of the error of a component that cannot build, since a move keeps that step", () => {
+    const broken: Tree = { params: {}, features: [{ id: "e", op: "extrude", sketch: "nope", distance: 5 }] }
+    const at = (dir: string): Tree => ({ params: {}, features: [{ op: "component", id: "c", name: "坏", file: `${dir}broken.turnery.json` }] })
+    const k = new Kernel()
+    k.setComponents([{ file: "old/broken.turnery.json", tree: broken }])
+    const report = k.rebuild(at("old/"))
+    expect(report.features[0].state).toBe("error")
+    expect(report.features[0].message).toContain("broken.turnery.json")
+    expect(report.features[0].message).not.toContain("old/")
+    k.dispose()
+  })
+
   it("draws the three sides of the box for a part with nothing designed in it", () => {
     const bare: Tree = { params: {}, features: [{ id: "sk", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 10, h: 10 }] }] }
     const solid: Tree = { params: {}, features: [...bare.features, { id: "e", op: "extrude", sketch: "sk", distance: 5 }] }

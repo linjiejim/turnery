@@ -81,7 +81,7 @@ export function retargetTree(tree: Tree, oldOwn: string, newOwn: string, map: (p
 }
 
 /** What retargeting a file's text comes to: not a feature tree, from a newer format (it must not be written), nothing to change, or the text to write. */
-export type Retargeting = { kind: "invalid" } | { kind: "newer"; why: string } | { kind: "same" } | ({ kind: "changed" } & Retargeted & { text: string })
+export type Retargeting = { kind: "invalid" } | { kind: "unwritable"; why: string } | { kind: "newer"; why: string } | { kind: "same" } | ({ kind: "changed" } & Retargeted & { text: string })
 
 /** The file's text with its references retargeted, as written back. */
 export function retargetFile(text: string, oldOwn: string, newOwn: string, map: (p: string) => string): Retargeting {
@@ -95,9 +95,11 @@ export function retargetFile(text: string, oldOwn: string, newOwn: string, map: 
   let next: Retargeted | null
   try {
     next = retargetTree(raw, oldOwn, newOwn, map)
-  } catch {
-    // Something in it is not shaped like a part (a name that isn't text, say): not one to rewrite.
-    return { kind: "invalid" }
+  } catch (e) {
+    // It names files but is damaged where the new names have to go: not rewritten, and the caller says so
+    // (silently skipping it would leave it pointing at what is gone). Without such names there is nothing to lose.
+    const names = (raw.features as unknown[]).some((f) => typeof (f as { file?: unknown } | null)?.file === "string") || typeof raw.uses === "string"
+    return names ? { kind: "unwritable", why: (e as Error).message } : { kind: "invalid" }
   }
   if (!next) return { kind: "same" }
   // A file from a newer Turnery may hold what this one doesn't know: it is left as it is, so the move is refused.
