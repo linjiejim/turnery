@@ -185,7 +185,12 @@ describe("version history of a project folder", () => {
     expect(pair).not.toBeNull()
     const lookup = await h.version(root, pair![0].slice(0, 4))
     expect(lookup).toMatchObject({ ambiguous: expect.arrayContaining([pair![0].slice(0, 10), pair![1].slice(0, 10)]) })
-    expect(await h.version(root, pair![1])).toMatchObject({ version: { id: pair![1].slice(0, 7), message: expect.stringMatching(/^x\d+$/) } })
+    // The short id is for showing; the whole one is what every later call about the version goes by.
+    expect(await h.version(root, pair![1])).toMatchObject({ version: { id: pair![1].slice(0, 7), oid: pair![1], message: expect.stringMatching(/^x\d+$/) } })
+    expect(await h.version(root, pair![0])).toMatchObject({ version: { oid: pair![0] } })
+    expect(text(await h.read(root, pair![1], "a.turnery.json"))).toBe("A2")
+    expect(await h.files(root, pair![1])).toEqual(["a.turnery.json"])
+    expect(l2.oid).toBe(full)
   })
 
   it("keeps two saves in one process apart", async () => {

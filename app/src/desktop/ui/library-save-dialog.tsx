@@ -55,7 +55,8 @@ export function LibrarySaveDialog({ path, name, info, onClose }: { path: string;
   const save = async () => {
     setSaving(true)
     const list = splitTags(tags)
-    const r = await turnery.call("library_store", { path, title: title.trim() || undefined, category: category.trim() || undefined, ...(list.length ? { tags: list } : {}), ...(place ? { place } : {}) })
+    // Cleared fields go as null: they are cleared in the library's copy (the file in the project is not touched).
+    const r = await turnery.call("library_store", { path, title: title.trim() || undefined, category: category.trim() || null, tags: list.length ? list : null, ...(place ? { place } : {}) })
     setSaving(false)
     if (!r.ok) return notify.error(r.text.replace(/^✗ /, ""))
     // The engine's answer is written for an agent (the id, the file count); the person only needs to know it is in.

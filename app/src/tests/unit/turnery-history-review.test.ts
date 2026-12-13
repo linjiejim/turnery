@@ -4,11 +4,11 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine, type Files } from "@/desktop/core/engine"
-import { IDLE_MS } from "@/desktop/core/history-keeper"
-import { HistoryBusy, isHistoryFile, type HistoryPort, type Version } from "@/desktop/core/history-port"
 import type { CallContext } from "@/desktop/core/protocol"
 import { initNodeKernel } from "@/studio/kernel/node"
 import { changedInfo, draftOf } from "@/desktop/ui/part-info-draft"
+import type { HistoryPort, Version } from "@/desktop/core/history-port"
+import { fakeHistory, fakeTimers, versionDir } from "./history-fixtures"
 import { memFiles } from "./mem-files"
 
 const AGENT: CallContext = { actor: "agent", session: "s1", cwd: "/proj" }
@@ -24,71 +24,6 @@ const box = (w: string | number) => [
   { id: "box", op: "extrude", sketch: "sk", distance: 5 },
 ]
 const text = (v: string | Uint8Array | undefined) => (typeof v === "string" ? v : v ? new TextDecoder().decode(v) : "")
-
-/** A history in memory: each version is a copy of the project's model files. */
-function fakeHistory(disk: Map<string, string | Uint8Array>) {
-  const versions: (Version & { snap: Map<string, string | Uint8Array> })[] = []
-  let n = 0
-  const state = { busy: false, untracked: new Set<string>() }
-  const take = (root: string) => new Map([...disk].filter(([k]) => k.startsWith(`${root}/`) && !k.includes("/.turnery/") && !state.untracked.has(k) && isHistoryFile(k.split("/").pop()!)).map(([k, v]) => [k.slice(root.length + 1), v]))
-  const same = (a: Map<string, string | Uint8Array>, b: Map<string, string | Uint8Array>) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v)
-  const port: HistoryPort = {
-    async version(_root, id) {
-      const hit = versions.filter((v) => v.id === id.toLowerCase() || (id.length < 7 && v.id.startsWith(id.toLowerCase())))
-      if (hit.length > 1) return { ambiguous: hit.map((v) => v.id) }
-      if (!hit.length) return null
-      const { snap: _s, ...v } = hit[0]
-      return { version: v }
-    },
-    async checkpoint(root, input) {
-      if (state.busy) throw new HistoryBusy()
-      const snap = take(root)
-      if (versions.length && same(snap, versions[versions.length - 1].snap)) return null
-      const before = versions.at(-1)?.snap ?? new Map()
-      const files = [...new Set([...snap.keys(), ...before.keys()])].filter((k) => snap.get(k) !== before.get(k)).sort()
-      const v = { id: (++n).toString(16).padStart(7, "0"), at: 1_000 * n, actor: input.actor, message: input.message, milestone: Boolean(input.milestone), files, snap }
-      versions.push(v)
-      return v
-    },
-    async list(_root, o = {}) {
-      return versions
-        .filter((v) => !o.path || v.files.includes(o.path))
-        .reverse()
-        .slice(0, o.limit ?? 50)
-        .map(({ snap: _s, ...v }) => v)
-    },
-    async read(_root, id, path) {
-      const v = versions.find((x) => x.id === id)?.snap.get(path)
-      return v === undefined ? null : typeof v === "string" ? new TextEncoder().encode(v) : v
-    },
-    async files(_root, id) {
-      const v = versions.find((x) => x.id === id)
-      return v ? [...v.snap.keys()].sort() : null
-    },
-  }
-  return { port, versions, state }
-}
-
-function fakeTimers() {
-  const live = new Map<number, () => void>()
-  let next = 0
-  return {
-    timers: {
-      set: (fn: () => void, ms: number) => {
-        expect(ms).toBe(IDLE_MS)
-        live.set(++next, fn)
-        return next
-      },
-      clear: (h: unknown) => void live.delete(h as number),
-    },
-    pending: () => live.size,
-    fire: () => {
-      const fns = [...live.values()]
-      live.clear()
-      for (const f of fns) f()
-    },
-  }
-}
 
 /** A project with a part that takes its width from a shared parameter file, and an assembly placing it. */
 async function project(wrap: (f: Files) => Files = (f) => f) {
@@ -327,7 +262,7 @@ describe("looking at an old version reads that version's files", () => {
     await t.put("/proj/box.turnery-asm.json", { params: {}, features: [{ id: "a", op: "component", file: "/proj/parts/lid.turnery.json" }] })
     const r = await t.user("preview_version", { version: v1 })
     expect(r.ok, r.text).toBe(true)
-    const dir = `/proj/.turnery/versions/${v1}`
+    const dir = versionDir(t.disk, "/proj", v1)
     expect(t.width(`${dir}/parts/lid.turnery.json`) ?? t.engine.docState(`${dir}/box.turnery-asm.json`)?.report?.body?.size[0]).toBe(20)
     const lid = t.read(`${dir}/parts/lid.turnery.json`)
     expect(lid.uses).toBe(`${dir}/dims.params.json`)
@@ -345,7 +280,7 @@ describe("looking at an old version reads that version's files", () => {
     const r = await t.user("preview_version", { version: t.versions[0].id })
     expect(r.ok, r.text).toBe(true)
     expect(t.engine.snapshot().history?.preview?.diff.join("\n")).toMatch(/那一版没有 dims\.params\.json，预览用的是现在的/)
-    const dir = `/proj/.turnery/versions/${t.versions[0].id}`
+    const dir = versionDir(t.disk, "/proj", t.versions[0].id)
     expect(t.engine.docState(`${dir}/box.turnery-asm.json`)?.report?.body?.size[0]).toBe(20)
   })
 
@@ -357,13 +292,13 @@ describe("looking at an old version reads that version's files", () => {
     await t.agent("set_params", { set: { W: 30 }, shared: true })
     await t.engine.turnEnded()
     const [a, b] = [t.versions[0].id, t.versions[1].id]
-    const copies = () => [...t.disk.keys()].filter((k) => k.includes("/.turnery/versions/"))
+    const copies = () => [...t.disk.keys()].filter((k) => k.includes("/.turnery/versions/") && !k.endsWith("/.alive"))
     await t.user("preview_version", { version: a })
-    expect(copies().every((k) => k.includes(`/versions/${a}/`))).toBe(true)
+    expect(copies().every((k) => new RegExp(`/versions/[^/]+/${a}/`).test(k))).toBe(true)
     expect(copies().length).toBeGreaterThan(0)
     await t.user("preview_version", { version: b })
     expect(copies().length).toBeGreaterThan(0)
-    expect(copies().every((k) => k.includes(`/versions/${b}/`))).toBe(true)
+    expect(copies().every((k) => new RegExp(`/versions/[^/]+/${b}/`).test(k))).toBe(true)
     await t.user("leave_preview")
     expect(copies()).toEqual([])
     await t.user("preview_version", { version: a })
@@ -429,6 +364,89 @@ describe("version ids", () => {
     // The first seven characters right and the rest wrong is not that version.
     expect((await t.agent("history", { version: `${a}ffffffffff` })).ok).toBe(false)
     expect((await t.agent("history", { version: "xyz" })).text).toMatch(/没有这个版本/)
+  })
+})
+
+describe("a version found by a short id is read by its whole one", () => {
+  it("looks at, compares, previews and restores through the full id, so a short id that fits two versions can't send it to the wrong one", async () => {
+    const t = await project()
+    // A history where only the whole id reads a version: the short one stands for several.
+    const full = (id: string) => id.padEnd(40, "a")
+    const withOid = (v: Version): Version => ({ ...v, oid: full(v.id) })
+    const strict: HistoryPort = {
+      checkpoint: async (r, i) => {
+        const v = await t.port.checkpoint(r, i)
+        return v && withOid(v)
+      },
+      version: async (r, id) => {
+        const hit = await t.port.version(r, id.length === 40 ? id.slice(0, 7) : id)
+        return hit && "version" in hit ? { version: withOid(hit.version) } : hit
+      },
+      list: async (r, o) => (await t.port.list(r, o)).map(withOid),
+      read: async (r, id, p) => (id.length === 40 ? t.port.read(r, id.slice(0, 7), p) : null),
+      files: async (r, id) => (id.length === 40 ? t.port.files(r, id.slice(0, 7)) : null),
+    }
+    const engine = new Engine({ kernel: new DirectKernel(), files: t.files, history: strict, timers: fakeTimers().timers })
+    const run = (name: string, input: unknown = {}) => engine.run(name, input, AGENT)
+    await run("open_project", { path: "/proj" })
+    await run("open_part", { path: "parts/lid.turnery.json" })
+    await engine.turnEnded()
+    await run("set_params", { set: { W: 30 }, shared: true })
+    await engine.turnEnded()
+    const first = t.versions[0].id
+    const one = await run("history", { version: first })
+    expect(one.ok, one.text).toBe(true)
+    expect(one.text).toMatch(/共享参数 W：那一版 20，现在 30/)
+    const look = await engine.run("preview_version", { version: first }, USER)
+    expect(look.ok, look.text).toBe(true)
+    expect(versionDir(t.disk, "/proj", full(first))).toContain(full(first))
+    await engine.run("leave_preview", {}, USER)
+    const back = await run("restore_version", { version: first })
+    expect(back.ok, back.text).toBe(true)
+    expect(t.read("/proj/dims.params.json").params.W).toBe(20)
+  })
+})
+
+describe("the copies of a preview belong to the engine that unpacked them", () => {
+  const other = (t: Project, now?: () => number) => new Engine({ kernel: new DirectKernel(), files: t.files, history: t.port, timers: fakeTimers().timers, ...(now ? { now } : {}) })
+
+  it("are left alone by another engine on the same project, which only reads its history or leaves its own preview", async () => {
+    const t = await project()
+    await t.agent("open_project", { path: "/proj" })
+    await t.engine.turnEnded()
+    const v1 = t.versions[0].id
+    expect((await t.user("preview_version", { version: v1 })).ok).toBe(true)
+    const mine = versionDir(t.disk, "/proj", v1)
+    const second = other(t)
+    const list = await second.run("history", {}, { actor: "agent", cwd: "/proj" })
+    expect(list.ok, list.text).toBe(true)
+    expect(t.disk.has(`${mine}/box.turnery-asm.json`)).toBe(true)
+    // It looks at the same version itself, and leaves again: its own copy goes, the window's stays.
+    expect((await second.run("preview_version", { version: v1 }, { actor: "user", cwd: "/proj" })).ok).toBe(true)
+    const copies = [...t.disk.keys()].filter((k) => k.endsWith("/box.turnery-asm.json") && k.includes("/.turnery/versions/"))
+    expect(copies).toHaveLength(2)
+    await second.run("leave_preview", {}, USER)
+    expect([...t.disk.keys()].filter((k) => k.endsWith("/box.turnery-asm.json") && k.includes("/.turnery/versions/"))).toEqual([`${mine}/box.turnery-asm.json`])
+    expect(t.engine.docState(`${mine}/box.turnery-asm.json`)?.report?.body).toBeTruthy()
+  })
+
+  it("that nobody has touched for a day are removed when a project is opened, the ones in use are not", async () => {
+    const t = await project()
+    const T = 1_800_000_000_000
+    const hour = 3_600_000
+    const unpacked = (name: string, at: number | null) => {
+      t.disk.set(`/proj/.turnery/versions/${name}/abc1234/box.turnery-asm.json`, "{}")
+      if (at !== null) t.disk.set(`/proj/.turnery/versions/${name}/.alive`, String(at))
+    }
+    unpacked("stale01", T - 25 * hour)
+    unpacked("busy002", T - hour)
+    // From before the copies were told apart by engine: no time written, and a disk that can't date a folder: left as it is.
+    unpacked("legacy3", null)
+    const second = other(t, () => T)
+    await second.run("open_project", { path: "/proj" }, AGENT)
+    expect([...t.disk.keys()].filter((k) => k.startsWith("/proj/.turnery/versions/stale01"))).toEqual([])
+    expect(t.disk.has("/proj/.turnery/versions/busy002/abc1234/box.turnery-asm.json")).toBe(true)
+    expect(t.disk.has("/proj/.turnery/versions/legacy3/abc1234/box.turnery-asm.json")).toBe(true)
   })
 })
 
@@ -517,6 +535,26 @@ describe("the parts list", () => {
     expect(md).toMatch(/\| 子装配\/甲 \| sub\.turnery-asm\.json \| A-1 \| ABS \| — \| 1 \|/)
     expect(md).toMatch(/\| 子装配\/乙 \| sub\.turnery-asm\.json \| B-2 \| PLA \| — \| 1 \|/)
     expect(md).not.toMatch(/不该出现|SUB-1/)
+  })
+
+  it("finds the info of the part that was built when its sub-assembly also holds an empty part", async () => {
+    const t = await project()
+    await t.put("/proj/parts/a.turnery.json", { params: {}, info: info("A-1", { material: "ABS", supplier: "ACME" }), features: box(10) })
+    // A part just made and not modelled yet: it builds nothing, so the sub-assembly's one solid is the formed part.
+    await t.put("/proj/parts/empty.turnery.json", { params: {}, features: [] })
+    await t.put("/proj/sub.turnery-asm.json", {
+      params: {},
+      features: [
+        { id: "x", op: "component", name: "甲", file: "parts/a.turnery.json" },
+        { id: "y", op: "component", name: "占位", file: "parts/empty.turnery.json", at: [30, 0, 0] },
+      ],
+    })
+    await t.put("/proj/top.turnery-asm.json", { params: {}, features: [{ id: "s", op: "component", name: "子装配", file: "sub.turnery-asm.json", info: { partNumber: "SUB-1" } }] })
+    const md = await bomOf(t, "top.turnery-asm.json")
+    expect(md).toMatch(/A-1/)
+    expect(md).toMatch(/ABS/)
+    expect(md).toMatch(/ACME/)
+    expect(md).not.toMatch(/SUB-1/)
   })
 
   it("keeps two part numbers apart even when they hold the separator", async () => {

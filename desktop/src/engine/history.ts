@@ -171,7 +171,7 @@ export function historyService(opts: HistoryOptions = {}): HistoryPort {
     const text = commit.message
     const actor = new RegExp(`^${ACTOR_TRAILER}: (.+)$`, "m").exec(text)?.[1]?.trim() ?? "user"
     const message = text.replace(/\n\nTurnery-[A-Za-z]+: .*\s*$/s, "").trim()
-    return { id: oid.slice(0, SHORT), at: commit.author.timestamp * 1000, actor, message, milestone: new RegExp(`^${MILESTONE_TRAILER}: true$`, "m").test(text), files: await changedFiles(root, oid, commit.parent[0]) }
+    return { id: oid.slice(0, SHORT), oid, at: commit.author.timestamp * 1000, actor, message, milestone: new RegExp(`^${MILESTONE_TRAILER}: true$`, "m").test(text), files: await changedFiles(root, oid, commit.parent[0]) }
   }
 
   async function checkpointNow(root: string, input: CheckpointInput): Promise<Version | null> {
@@ -201,7 +201,7 @@ export function historyService(opts: HistoryOptions = {}): HistoryPort {
     const message = input.message.trim() || rows.filter((r) => !(r[1] === 1 && r[2] === 1 && r[3] === 1)).map((r) => r[0]).slice(0, 3).join(", ")
     const oid = await git.commit({ fs, dir: root, gitdir, message: `${message}\n\n${trailers.join("\n")}\n`, author, committer: author })
     const parent = (await git.readCommit({ fs, dir: root, gitdir, oid })).commit.parent[0]
-    return { id: oid.slice(0, SHORT), at, actor, message, milestone: Boolean(input.milestone), files: await changedFiles(root, oid, parent) }
+    return { id: oid.slice(0, SHORT), oid, at, actor, message, milestone: Boolean(input.milestone), files: await changedFiles(root, oid, parent) }
   }
 
   return {

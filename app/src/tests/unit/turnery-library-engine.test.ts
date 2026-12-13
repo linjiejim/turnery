@@ -4,10 +4,12 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine } from "@/desktop/core/engine"
-import { describe as describeEntry, matches, PREVIEW_FILE, type LibraryFile, type LibraryList, type LibraryPort, type LibraryStatus, type LibraryChanges } from "@/desktop/core/library"
+import type { LibraryFile, LibraryList, LibraryStatus, LibraryChanges } from "@/desktop/core/library"
 import { HistoryBusy, type HistoryPort } from "@/desktop/core/history-port"
 import type { CallContext } from "@/desktop/core/protocol"
 import { initNodeKernel } from "@/studio/kernel/node"
+import { fakeHistory } from "./history-fixtures"
+import { fakeLibrary } from "./library-fixtures"
 import { memFiles } from "./mem-files"
 
 const AGENT: CallContext = { actor: "agent", session: "s1", cwd: "/proj" }
@@ -24,54 +26,14 @@ const box = (w: string | number) => [
 ]
 const bytes = (t: string): LibraryFile["data"] => new TextEncoder().encode(t)
 
-/** A library in memory: components by folder name. */
-function fakeLibrary() {
-  const parts = new Map<string, { main: string; files: LibraryFile[]; preview: Uint8Array | null }>()
-  const entryOf = (name: string) => {
-    const c = parts.get(name)!
-    return describeEntry(name, c.main, c.preview ? [...c.files, { path: PREVIEW_FILE, data: c.preview }] : c.files, { id: `local:${name}`, library: "/lib" })
-  }
-  const port: LibraryPort = {
-    async search({ query, category }) {
-      const all = await Promise.all([...parts.keys()].map(entryOf))
-      return all.filter((e) => matches(e, query) && (!category || e.category === category))
-    },
-    async get(id) {
-      const name = id.replace(/^local:/, "")
-      return parts.has(name) ? entryOf(name) : null
-    },
-    async read(id) {
-      const name = id.replace(/^local:/, "")
-      const c = parts.get(name)
-      return c ? { entry: await entryOf(name), files: c.files } : null
-    },
-    async preview(id) {
-      return parts.get(id.replace(/^local:/, ""))?.preview ?? null
-    },
-    async save(input) {
-      let name = input.name
-      for (let n = 2; parts.has(name); n++) name = `${input.name}-${n}`
-      parts.set(name, { main: input.main, files: input.files, preview: input.preview ?? null })
-      return entryOf(name)
-    },
-    async places() {
-      return [{ path: "/lib", label: "lib", local: true }]
-    },
-    async addFolder() {
-      return true
-    },
-  }
-  return { port, parts }
-}
-
 const PNG = "data:image/png;base64,iVBORw0KGgo="
 
-async function setup(withScreen = false, history?: HistoryPort) {
+async function setup(withScreen = false, history?: (disk: Map<string, string | Uint8Array>) => HistoryPort) {
   const mem = memFiles()
   const library = fakeLibrary()
   const looks: number[] = []
   const screen = withScreen ? () => ({ look: async () => (looks.push(1), [PNG]) }) : undefined
-  const engine = new Engine({ kernel: new DirectKernel(), files: mem.files, library: library.port, screen, history })
+  const engine = new Engine({ kernel: new DirectKernel(), files: mem.files, library: library.port, screen, history: history?.(mem.disk) })
   const put = (p: string, v: unknown) => mem.files.write(p, json(v))
   await put("/proj/p.params.json", { params: { W: 20 } })
   await put("/proj/parts/motor.turnery.json", { uses: "../p.params.json", params: { T: 2 }, features: box("W"), info: { title: "N20 电机", category: "电机" } })
@@ -194,7 +156,7 @@ describe("putting a component in an assembly", () => {
 })
 
 describe("a newer version in the library", () => {
-  async function inserted(history?: HistoryPort) {
+  async function inserted(history?: (disk: Map<string, string | Uint8Array>) => HistoryPort) {
     const t = await setup(false, history)
     await t.agent("library_save", { path: "parts/motor.turnery.json" })
     await t.agent("open_part", { path: "/proj/main.turnery-asm.json" })
@@ -204,7 +166,11 @@ describe("a newer version in the library", () => {
       const c = t.parts.get("N20 电机")!
       c.files = [{ ...c.files[0], data: bytes(json({ params: { T: w, W: 20 }, features: box("W") })) }]
     }
-    return { ...t, status, newVersion }
+    /** What updating the copy would change, as the window asks it. */
+    const look = async (file = "lib/N20 电机/N20 电机.turnery.json") => JSON.parse((await t.user("library_update", { file }, "/proj/main.turnery-asm.json")).text) as LibraryChanges
+    /** The update applied with the token its look gave. */
+    const apply = async (file = "lib/N20 电机/N20 电机.turnery.json") => t.user("library_update", { file, apply: true, token: (await look(file)).token }, "/proj/main.turnery-asm.json")
+    return { ...t, status, newVersion, look, apply }
   }
 
   it("is flagged on the component's row, and not before the library changes", async () => {
@@ -224,7 +190,7 @@ describe("a newer version in the library", () => {
     expect(look).toMatchObject({ dir: "lib/N20 电机", title: "N20 电机", modified: false, same: false })
     expect(look.lines.join("\n")).toMatch(/T/)
     expect(t.read("/proj/lib/N20 电机/N20 电机.turnery.json").params.T).toBe(2)
-    const done = await t.user("library_update", { file, apply: true }, "/proj/main.turnery-asm.json")
+    const done = await t.user("library_update", { file, apply: true, token: look.token }, "/proj/main.turnery-asm.json")
     expect(done.ok, done.text).toBe(true)
     expect(t.read("/proj/lib/N20 电机/N20 电机.turnery.json").params.T).toBe(5)
     expect(await t.status()).toMatchObject([{ outdated: false }])
@@ -241,36 +207,35 @@ describe("a newer version in the library", () => {
     // A file the person adds beside the copy isn't a change to it.
     await t.put("/proj/lib/N20 电机/notes.json", { a: 1 })
     t.newVersion(5)
-    await t.user("library_update", { file, apply: true }, "/proj/main.turnery-asm.json")
+    expect((await t.apply(file)).ok).toBe(true)
     expect(await probe()).toBe(false)
   })
 
   it("saves the project as a version before an update overwrites the copy, and touches nothing when it can't", async () => {
-    const saved: string[] = []
     let busy = false
-    const history: HistoryPort = {
-      async checkpoint(_root, input) {
-        if (busy) throw new HistoryBusy()
-        saved.push(input.message)
-        return null
-      },
-      version: async () => null,
-      list: async () => [],
-      read: async () => null,
-      files: async () => null,
-    }
-    const t = await inserted(history)
+    const saved: string[] = []
+    const t = await inserted((disk) => {
+      const h = fakeHistory(disk)
+      return {
+        ...h.port,
+        async checkpoint(root, input) {
+          if (busy) throw new HistoryBusy()
+          saved.push(input.message)
+          return h.port.checkpoint(root, input)
+        },
+      }
+    })
     const file = "lib/N20 电机/N20 电机.turnery.json"
     const own = t.read("/proj/lib/N20 电机/N20 电机.turnery.json")
     await t.put("/proj/lib/N20 电机/N20 电机.turnery.json", { ...own, params: { ...own.params, T: 9 } })
     t.newVersion(5)
     busy = true
-    const refused = await t.user("library_update", { file, apply: true }, "/proj/main.turnery-asm.json")
+    const refused = await t.apply(file)
     expect(refused.ok).toBe(false)
     expect(t.read("/proj/lib/N20 电机/N20 电机.turnery.json").params.T).toBe(9)
     busy = false
     saved.length = 0
-    const done = await t.user("library_update", { file, apply: true }, "/proj/main.turnery-asm.json")
+    const done = await t.apply(file)
     expect(done.ok, done.text).toBe(true)
     expect(saved[0]).toMatch(/lib\/N20 电机/)
     expect(t.read("/proj/lib/N20 电机/N20 电机.turnery.json").params.T).toBe(5)

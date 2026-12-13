@@ -1,7 +1,7 @@
 // The component library on a real folder: how a component's entry file is found, searching by part info,
 // saving a part with what it reads (shared parameters written into each file), and the hash that tells
 // versions apart.
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
@@ -105,6 +105,31 @@ describe("the library folder", () => {
   })
 })
 
+describe("what the library service keeps in memory", () => {
+  it("is the index of the components: the files are read from disk each time they are asked for", async () => {
+    const file = "home/library/motor/motor.turnery.json"
+    const at = path.join(dir, file)
+    await put(file, "aaaa")
+    // Same size and same time: all the cache goes by.
+    await utimes(at, 1_700_000_000, 1_700_000_000)
+    const s = lib()
+    expect(text((await s.read("local:motor"))!.files[0])).toBe("aaaa")
+    await writeFile(at, "bbbb")
+    await utimes(at, 1_700_000_000, 1_700_000_000)
+    // The bytes are not remembered, so the new ones come.
+    expect(text((await s.read("local:motor"))!.files[0])).toBe("bbbb")
+    expect((await s.search({})).map((e) => e.id)).toEqual(["local:motor"])
+  })
+
+  it("says so when a component has more folders than it reads, instead of handing over part of it", async () => {
+    await put("home/library/deep/deep.turnery.json", json({ params: {}, features: [] }))
+    await put("home/library/deep/a/b/c/d/e/f/g/x.step", "x")
+    expect((await lib().read("local:deep"))!.truncated).toBe(true)
+    await put("home/library/flat/flat.turnery.json", json({ params: {}, features: [] }))
+    expect((await lib().read("local:flat"))!.truncated).toBeUndefined()
+  })
+})
+
 describe("saving a part of a project", () => {
   async function project() {
     await put("proj/p.params.json", json({ params: { W: 40, H: 8 }, paramNotes: { W: "宽" } }))
@@ -141,6 +166,18 @@ describe("saving a part of a project", () => {
     expect(JSON.parse(text(made.files.find((f) => f.path === made.main))).features[0].file).toBe("ext/board.step")
   })
 
+  it("writes a reference to a STEP file or a part relative to the file that holds it, whatever way the project wrote it", async () => {
+    await project()
+    const abs = (rel: string) => path.join(dir, rel)
+    await put("proj/parts/board.turnery.json", json({ params: {}, features: [{ id: "i", op: "import", file: abs("proj/refs/board.step") }] }))
+    await put("proj/abs.turnery-asm.json", json({ params: {}, features: [{ id: "a", op: "component", file: abs("proj/parts/board.turnery.json") }, { id: "b", op: "component", file: abs("proj/parts/lid.turnery.json") }] }))
+    const made = await gatherComponent(nodeFiles, abs("proj/abs.turnery-asm.json"), "abs")
+    const refs = (p: string) => (JSON.parse(text(made.files.find((f) => f.path === p))).features as { file: string }[]).map((f) => f.file)
+    expect(refs("abs.turnery-asm.json")).toEqual(["parts/board.turnery.json", "parts/lid.turnery.json"])
+    expect(refs("parts/board.turnery.json")).toEqual(["../refs/board.step"])
+    expect(made.files.map((f) => f.path).sort()).toEqual(["abs.turnery-asm.json", "parts/board.turnery.json", "parts/lid.turnery.json", "refs/board.step"])
+  })
+
   it("saves into the library under a free name, and a second save of the same name is numbered", async () => {
     await project()
     const made = await gatherComponent(nodeFiles, path.join(dir, "proj/box.turnery-asm.json"), "盒子", { title: "盒子" })
@@ -174,5 +211,13 @@ describe("hash and diff", () => {
     expect(lines.join("\n")).toMatch(/f1|圆角|fillet/)
     expect(lines.join("\n")).toMatch(/new\.step/)
     expect(lines.join("\n")).toMatch(/old\.step/)
+  })
+
+  it("names the same steps in another order, and says something when the bytes differ and nothing else does", () => {
+    const [sk, ex] = box("W")
+    const tree = (features: unknown[]) => f("m.turnery.json", json({ params: { W: 10 }, features }))
+    const other = { id: "o", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 3, h: 3 }] }
+    expect(componentDiff([tree([sk, other, ex])], [tree([sk, ex, other])]).join("\n")).toMatch(/先后顺序|order of the steps/)
+    expect(componentDiff([tree([sk, ex])], [f("m.turnery.json", `${json({ params: { W: 10 }, features: [sk, ex] })} `)])).toEqual([expect.stringMatching(/内容有改动|content changed/)])
   })
 })

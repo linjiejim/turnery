@@ -3,10 +3,9 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine } from "@/desktop/core/engine"
-import { IDLE_MS } from "@/desktop/core/history-keeper"
-import { HistoryBusy, isHistoryFile, type HistoryPort, type Version } from "@/desktop/core/history-port"
 import type { CallContext } from "@/desktop/core/protocol"
 import { initNodeKernel } from "@/studio/kernel/node"
+import { fakeHistory, fakeTimers, versionDir } from "./history-fixtures"
 import { memFiles } from "./mem-files"
 
 const AGENT: CallContext = { actor: "agent", session: "s1", cwd: "/proj" }
@@ -21,73 +20,6 @@ const box = (w: string | number) => [
   { id: "sk", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w, h: 10 }] },
   { id: "box", op: "extrude", sketch: "sk", distance: 5 },
 ]
-
-/** A history in memory: each version is a copy of the project's model files. */
-function fakeHistory(disk: Map<string, string | Uint8Array>) {
-  const versions: (Version & { snap: Map<string, string | Uint8Array> })[] = []
-  let n = 0
-  /** `busy`: another process holds the lock. `untracked`: files the history leaves out (too big). */
-  const state = { busy: false, untracked: new Set<string>() }
-  const take = (root: string) => new Map([...disk].filter(([k]) => k.startsWith(`${root}/`) && !k.includes("/.turnery/") && !state.untracked.has(k) && isHistoryFile(k.split("/").pop()!)).map(([k, v]) => [k.slice(root.length + 1), v]))
-  const same = (a: Map<string, string | Uint8Array>, b: Map<string, string | Uint8Array>) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v)
-  const port: HistoryPort = {
-    async version(_root, id) {
-      const hit = versions.filter((v) => v.id === id.toLowerCase() || (id.length < 7 && v.id.startsWith(id.toLowerCase())))
-      if (hit.length > 1) return { ambiguous: hit.map((v) => v.id) }
-      if (!hit.length) return null
-      const { snap: _s, ...v } = hit[0]
-      return { version: v }
-    },
-    async checkpoint(root, input) {
-      if (state.busy) throw new HistoryBusy()
-      const snap = take(root)
-      if (versions.length && same(snap, versions[versions.length - 1].snap)) return null
-      const before = versions.at(-1)?.snap ?? new Map()
-      const files = [...new Set([...snap.keys(), ...before.keys()])].filter((k) => snap.get(k) !== before.get(k)).sort()
-      const v = { id: (++n).toString(16).padStart(7, "0"), at: 1_000 * n, actor: input.actor, message: input.message, milestone: Boolean(input.milestone), files, snap }
-      versions.push(v)
-      return v
-    },
-    async list(_root, o = {}) {
-      return versions
-        .filter((v) => !o.path || v.files.includes(o.path))
-        .reverse()
-        .slice(0, o.limit ?? 50)
-        .map(({ snap: _s, ...v }) => v)
-    },
-    async read(_root, id, path) {
-      const v = versions.find((x) => x.id === id)?.snap.get(path)
-      return v === undefined ? null : typeof v === "string" ? new TextEncoder().encode(v) : v
-    },
-    async files(_root, id) {
-      const v = versions.find((x) => x.id === id)
-      return v ? [...v.snap.keys()].sort() : null
-    },
-  }
-  return { port, versions, state }
-}
-
-/** Timers the test moves by hand. */
-function fakeTimers() {
-  const live = new Map<number, () => void>()
-  let next = 0
-  return {
-    timers: {
-      set: (fn: () => void, ms: number) => {
-        expect(ms).toBe(IDLE_MS)
-        live.set(++next, fn)
-        return next
-      },
-      clear: (h: unknown) => void live.delete(h as number),
-    },
-    pending: () => live.size,
-    fire: () => {
-      const fns = [...live.values()]
-      live.clear()
-      for (const f of fns) f()
-    },
-  }
-}
 
 async function project() {
   const mem = memFiles()
@@ -250,7 +182,7 @@ describe("looking at an old version", () => {
 
     const r = await t.user("preview_version", { version: v1 })
     expect(r.ok, r.text).toBe(true)
-    const dir = `/proj/.turnery/versions/${v1}`
+    const dir = versionDir(t.disk, "/proj", v1)
     expect(t.disk.has(`${dir}/box.turnery-asm.json`)).toBe(true)
     // What the assembly places comes along, at the same relative place.
     expect(t.disk.has(`${dir}/parts/lid.turnery.json`)).toBe(true)

@@ -39,7 +39,7 @@ import { contentHash, readStep } from "./step-file"
 import { suppressedOf } from "./suppressed"
 import { count } from "./tool-body"
 import { bounded, compoundOf, facesOf } from "./topo"
-import type { ApplyOut, Asset, BodyStats, BuildHooks, BuildReport, CompiledComponent, ComponentSource, ContextSource, DisplayData, FeatureResult, OpContext, OverlapJob, Part, Ref, ResolvedPlane, SketchData, Step, StepStore, Tool } from "./types"
+import type { ApplyOut, Asset, BodyStats, BuildHooks, BuildReport, CompiledComponent, ComponentSource, ContextSource, DisplayData, FeatureResult, OpContext, OverlapJob, Part, Ref, ResolvedPlane, SketchData, Step, StepStore, Tool, Trail } from "./types"
 import { BuildStopped } from "./types"
 import { fmt, type V3 } from "./vec"
 
@@ -401,15 +401,15 @@ export class Kernel {
     return { ...(isSet(here) ? { here } : {}), under: withFileColor(under, p.faceColors) }
   }
 
-  /** Each part of the last body that built and how it looks (one entry for an unsplit body). */
-  looks(): { name: string; look: Look; here?: Appearance }[] {
+  /** Each part of the last body that built and how it looks (one entry for an unsplit body); `trail`: in an assembly, which components it came through. */
+  looks(): { name: string; look: Look; here?: Appearance; trail?: Trail }[] {
     const last = this.lastBuilt(this.steps.length)
-    return last?.body ? this.looksOf(last).map(({ name, look, here }) => ({ name, look, ...(here ? { here } : {}) })) : []
+    return last?.body ? this.looksOf(last).map(({ name, look, here, trail }) => ({ name, look, ...(here ? { here } : {}), ...(trail ? { trail } : {}) })) : []
   }
 
   /** The look of each part of a step's body (one entry for an unsplit body), for exports; `here`: what this assembly sets for it. */
-  private looksOf(step: Step): { name: string; body: Shape3D; look: Look; here?: Appearance }[] {
-    const one = (p: Part) => ({ look: this.lookOf(p), ...(this.layersOf(p)?.here ? { here: this.layersOf(p)!.here } : {}) })
+  private looksOf(step: Step): { name: string; body: Shape3D; look: Look; here?: Appearance; trail?: Trail }[] {
+    const one = (p: Part) => ({ look: this.lookOf(p), ...(this.layersOf(p)?.here ? { here: this.layersOf(p)!.here } : {}), ...(p.trail?.length ? { trail: p.trail } : {}) })
     if (step.parts && step.parts.length > 1) return step.parts.map((p) => ({ name: p.name, body: p.body, ...one(p) }))
     const only = step.parts?.length === 1 ? step.parts[0] : null
     return [{ name: only?.name ?? step.mainName ?? "零件", body: step.body!, ...(only ? one(only) : { look: { ...ownLook(this.tree.appearance, step.mainName), source: "part" as const } }) }]

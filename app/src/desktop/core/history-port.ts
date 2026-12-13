@@ -1,9 +1,13 @@
 // Version history of a project: what the engine needs from whatever keeps it (the desktop app keeps
 // it in a git folder of its own, desktop/src/engine/history.ts). The website's workbench has none.
 
-/** One saved version. `id`: the short object id; `files`: what it changed, relative to the project root. */
+/**
+ * One saved version. `id`: the short object id, for showing and typing; `oid`: the whole one, which is what
+ * every later call about the version uses (a short id can fit two versions). `files`: what it changed, relative to the project root.
+ */
 export type Version = {
   id: string
+  oid: string
   /** Milliseconds since the epoch. */
   at: number
   /** Who changed the model in it: "user", "agent", "assistant" or "file", several joined by a comma. */

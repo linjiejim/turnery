@@ -9,13 +9,14 @@ import { ta } from "../../lib/agent-lang"
 import { displayName, Tree, type Feature } from "../../studio/dsl"
 import { FASTENER_TYPES, SCREW_HEADS, SCREW_LENGTHS, INSERT, designation, type FastenerSpec, type FastenerType } from "../../studio/fasteners"
 import { SCREW_SIZES } from "../../studio/holes"
-import { INFO_FIELDS, PartInfo } from "../../studio/info"
+import { applyInfo, PartInfo, withInfo, type InfoChange } from "../../studio/info"
 import { newerFormat, treeFileText, withoutHeader } from "../../studio/format"
 import type { Files } from "./engine"
-import { baseName, dirName, relativePath, stripEnding } from "./project"
+import { baseName, dirName, inside, relativePath, stripEnding } from "./project"
 import { partExtOf } from "./protocol"
 import { folderName } from "./package"
 import { ASM_EXT, asmExtOf, besides, SharedFile } from "./sources"
+import { dependencies } from "./version-tools"
 import { retargetTree } from "./relocate"
 
 /** One file of a component, its path relative to the component's folder (slashes). */
@@ -44,7 +45,8 @@ export type LibraryEntry = {
   library: string
 }
 
-export type LibraryItem = { entry: LibraryEntry; files: LibraryFile[] }
+/** `truncated`: the component has more files or deeper folders than the library reads, so `files` is not all of it. */
+export type LibraryItem = { entry: LibraryEntry; files: LibraryFile[]; truncated?: boolean }
 
 /** A place components are kept: the local library, or a folder the person added. */
 export type LibraryPlace = { path: string; label: string; local: boolean }
@@ -162,14 +164,15 @@ type Source = { abs: string; rel: string; bytes: Uint8Array; tree?: Tree }
  * The files that make the model at `entry` (an absolute path) a component: the entry itself under
  * `name`, and what it reads (parts, STEP files) in the same places relative to it. A file from outside the
  * entry's folder goes under `ext/`. Shared parameters are written into each file that used them, so a
- * component carries everything it needs and nothing of the project's. `info`: fields to put in the entry's own.
+ * component carries everything it needs and nothing of the project's. Every reference in it is relative to the
+ * file that holds it, however the project wrote it. `info`: fields to put in the entry's own (null clears one).
  * Throws a message for the person when something can't be read or is from a newer format.
  */
 export async function gatherComponent(
   files: Pick<Files, "read" | "readBytes">,
   entry: string,
   name: string,
-  info?: Partial<PartInfo>,
+  info?: InfoChange,
 ): Promise<{ main: string; files: LibraryFile[] }> {
   const ext = asmExtOf(entry) ? ASM_EXT : ".turnery.json"
   const main = `${name}${ext}`
@@ -235,8 +238,9 @@ export async function gatherComponent(
       tree = { ...rest, params: { ...tree.params, ...shared.params }, ...(Object.keys({ ...(tree.paramNotes ?? {}), ...(shared.paramNotes ?? {}) }).length ? { paramNotes: { ...(tree.paramNotes ?? {}), ...(shared.paramNotes ?? {}) } } : {}) }
     }
     const to = where.get(s.abs)!
-    tree = retargetTree(tree, s.abs, to, (p) => where.get(p) ?? p)?.tree ?? tree
-    if (s.abs === entry && info) tree = { ...tree, info: mergeInfo(tree.info, info) }
+    const relative = relativeRefs(tree, s.abs)
+    tree = retargetTree(relative, s.abs, to, (p) => where.get(p) ?? p)?.tree ?? relative
+    if (s.abs === entry && info) tree = withInfo(tree, applyInfo(tree.info, info))
     out.push({ path: s.rel, data: new TextEncoder().encode(treeFileText(tree)) })
   }
   return { main, files: out }
@@ -256,15 +260,20 @@ async function readShared(files: Pick<Files, "read">, abs: string, name: string)
   }
 }
 
-/** `info` with the fields of `change` that carry something written over it. */
-function mergeInfo(info: PartInfo | undefined, change: Partial<PartInfo>): PartInfo | undefined {
-  const next: Record<string, unknown> = { ...info }
-  for (const k of INFO_FIELDS) {
-    const v = change[k]
-    if (v === undefined) continue
-    if (Array.isArray(v) ? v.length : typeof v === "string" ? v.trim() : false) next[k] = Array.isArray(v) ? v : v.trim()
-  }
-  return Object.keys(next).length ? (next as PartInfo) : undefined
+/**
+ * `tree` with the files it names written relative to itself: a retarget keeps a reference in the style it
+ * was written (an absolute one stays absolute), and a component's folder has no place of its own on disk.
+ */
+function relativeRefs(tree: Tree, own: string): Tree {
+  const from = dirName(own)
+  let changed = false
+  const features = tree.features.map((f) => {
+    const file = (f as { file?: unknown }).file
+    if ((f.op !== "component" && f.op !== "import") || typeof file !== "string" || !/^([A-Za-z]:)?[\\/]/.test(file.trim())) return f
+    changed = true
+    return { ...f, file: relativePath(from, besides(own, file)) }
+  })
+  return changed ? { ...tree, features } : tree
 }
 
 // ---------------------------------------------------------------- the copy in a project
@@ -297,6 +306,38 @@ export async function readFolder(files: Pick<Files, "list" | "readBytes">, dir: 
   }
   await walk(dir, "", 0)
   return out
+}
+
+/**
+ * What a component's entry file needs that its files don't hold: every file a model names (parts, STEP
+ * files, shared parameters), followed from the entry. A name that leads out of the component counts as missing.
+ */
+export function missingFiles(main: string, files: LibraryFile[]): string[] {
+  const home = "/component"
+  const have = new Map(files.map((f) => [f.path, f.data]))
+  const missing: string[] = []
+  const seen = new Set<string>()
+  const queue = [main]
+  while (queue.length) {
+    const rel = queue.shift()!
+    if (seen.has(rel)) continue
+    seen.add(rel)
+    const data = have.get(rel)
+    if (!data) {
+      missing.push(rel)
+      continue
+    }
+    const tree = isModelName(rel) ? treeOf(data) : null
+    if (!tree) continue
+    for (const dep of dependencies(tree, `${home}/${rel}`)) {
+      if (inside(home, dep)) queue.push(dep.slice(home.length + 1))
+      else if (!seen.has(dep)) {
+        seen.add(dep)
+        missing.push(dep)
+      }
+    }
+  }
+  return missing
 }
 
 /** A name for a copy that is not taken: `name`, `name-2`, `name-3`. */
@@ -337,6 +378,7 @@ export function componentDiff(mine: LibraryFile[], theirs: LibraryFile[]): strin
   if (added.length) out.push(ta(`库里新增的文件：${added.join(sep)}`, `Files new in the library: ${added.join(sep)}`))
   if (gone.length) out.push(ta(`库里去掉的文件：${gone.join(sep)}`, `Files gone from the library: ${gone.join(sep)}`))
   for (const p of changed) {
+    const before = out.length
     const a = treeOf(had.get(p)!)
     const b = treeOf(has.get(p)!)
     const at = changed.length > 1 || added.length || gone.length ? `${baseName(p)}${ta("：", ": ")}` : ""
@@ -357,7 +399,12 @@ export function componentDiff(mine: LibraryFile[], theirs: LibraryFile[]): strin
       if (!old) out.push(`${at}${ta(`库里新增了「${name(b, f)}」`, `“${name(b, f)}” is new in the library`)}`)
       else if (!same({ ...old, intent: undefined }, { ...f, intent: undefined })) out.push(`${at}${ta(`「${name(b, f)}」有改动`, `“${name(b, f)}” changed`)}`)
     }
+    // The order builds in order: the same steps in another order are a different model.
+    const order = (t: Tree, other: Tree) => t.features.map((f) => f.id).filter((id) => other.features.some((g) => g.id === id))
+    if (!same(order(a, b), order(b, a))) out.push(`${at}${ta("步骤的先后顺序有改动", "the order of the steps changed")}`)
     if (!same(a.info, b.info)) out.push(`${at}${ta("零件信息有改动", "part info changed")}`)
+    // Bytes differ and nothing above says how: the person still hears there is a change.
+    if (out.length === before) out.push(`${at}${ta("内容有改动", "content changed")}`)
   }
   return out
 }
@@ -424,5 +471,20 @@ export type LibraryList = { items: LibraryListItem[]; categories: string[]; plac
 /** A component of the open assembly that came from the library: its copy under `dir`, and where it stands against the library. */
 export type LibraryStatus = { items: { name: string; file: string; id: string; dir: string; /** The library has a newer version. */ outdated: boolean; /** The library no longer has it. */ missing: boolean }[] }
 
-/** What updating a copy would change (library_update without `apply`). */
-export type LibraryChanges = { dir: string; title: string; lines: string[]; /** The copy in the project was changed since it was copied: updating overwrites that. */ modified: boolean; same: boolean }
+/**
+ * What updating a copy would change (library_update without `apply`). `token`: what the person looked at; apply
+ * must carry it, so an update never goes through on a library or copy that is not the one shown.
+ */
+export type LibraryChanges = {
+  dir: string
+  title: string
+  lines: string[]
+  /** The copy in the project was changed since it was copied: updating overwrites that. */
+  modified: boolean
+  same: boolean
+  token: string
+  /** Why the copy can't be updated at all. */
+  blocked?: string
+  /** Set on an apply that was turned down because the library or the copy changed since `token`; the rest is the new look. */
+  stale?: string
+}

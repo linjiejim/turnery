@@ -660,7 +660,7 @@ function build(): CommandSpec[] {
       name: "library_store",
       audience: "user",
       description: ta("存到元件库，可选哪个库（place）；其余同 library_save。", "Save to the component library, optionally choosing which one (place); otherwise as library_save."),
-      input: z.object({ path: z.string().max(300), title: z.string().max(120).optional(), category: z.string().max(80).optional(), tags: z.array(z.string().max(40)).max(20).optional(), place: z.string().max(500).optional() }),
+      input: z.object({ path: z.string().max(300), title: z.string().max(120).optional(), category: z.string().max(80).nullable().optional(), tags: z.array(z.string().max(40)).max(20).nullable().optional(), place: z.string().max(500).optional() }),
     },
     {
       name: "library_folder",
@@ -678,7 +678,7 @@ function build(): CommandSpec[] {
       name: "library_update",
       audience: "user",
       description: ta("用库里的新版本覆盖 lib/ 里的拷贝；不带 apply 只列差异。", "Overwrite the copy in lib/ with the library's newer version; without apply it only lists the differences."),
-      input: z.object({ file: z.string().max(500), apply: z.boolean().optional() }),
+      input: z.object({ file: z.string().max(500), apply: z.boolean().optional(), token: z.string().max(200).optional().describe(ta("看差异时给的标记", "From the look at the differences")) }),
     },
     {
       name: "leave_preview",

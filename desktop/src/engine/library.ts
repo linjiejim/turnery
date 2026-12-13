@@ -30,9 +30,10 @@ const SEP = "::"
 
 type Found = { dir: string | null; /** Absolute path of the folder, or of the file for a single-file component. */ at: string; name: string; main: string; place: LibraryPlace; rel: string }
 
-/** What a component's files look like on disk, without reading them: path, size and time. */
-async function walk(dir: string): Promise<{ path: string; abs: string; size: number; mtimeMs: number }[]> {
-  const out: { path: string; abs: string; size: number; mtimeMs: number }[] = []
+/** What a component's files look like on disk, without reading them: path, size and time. `truncated`: there are more files or deeper folders than a component may have. */
+async function walk(dir: string): Promise<{ files: { path: string; abs: string; size: number; mtimeMs: number }[]; truncated: boolean }> {
+  const files: { path: string; abs: string; size: number; mtimeMs: number }[] = []
+  let truncated = false
   const visit = async (abs: string, rel: string, depth: number) => {
     let list
     try {
@@ -41,18 +42,23 @@ async function walk(dir: string): Promise<{ path: string; abs: string; size: num
       return
     }
     for (const e of list.sort((a, b) => (a.name < b.name ? -1 : 1))) {
-      if (out.length > COMPONENT_MAX_FILES) return
+      if (files.length > COMPONENT_MAX_FILES) {
+        truncated = true
+        return
+      }
       const childRel = rel ? `${rel}/${e.name}` : e.name
       if (e.isDirectory()) {
-        if (depth < 6 && !e.name.startsWith(".")) await visit(path.join(abs, e.name), childRel, depth + 1)
+        if (e.name.startsWith(".")) continue
+        if (depth < 6) await visit(path.join(abs, e.name), childRel, depth + 1)
+        else truncated = true
       } else if (e.isFile()) {
         const s = await stat(path.join(abs, e.name)).catch(() => null)
-        if (s) out.push({ path: childRel, abs: path.join(abs, e.name), size: s.size, mtimeMs: s.mtimeMs })
+        if (s) files.push({ path: childRel, abs: path.join(abs, e.name), size: s.size, mtimeMs: s.mtimeMs })
       }
     }
   }
   await visit(dir, "", 0)
-  return out
+  return { files, truncated }
 }
 
 export type LibraryOptions = {
@@ -64,8 +70,8 @@ export function libraryService(opts: LibraryOptions = {}): LibraryPort {
   const home = opts.home ?? HOME
   const localDir = path.join(home, "library")
   const configFile = path.join(home, "library.json")
-  /** Read once per signature of a component's files. */
-  const cache = new Map<string, { sig: string; entry: LibraryEntry; files: LibraryFile[] | null }>()
+  /** What a component is, by the signature of its files (path, size, time): the index only, never the files' bytes. */
+  const cache = new Map<string, { sig: string; entry: LibraryEntry }>()
 
   async function folders(): Promise<string[]> {
     try {
@@ -111,15 +117,15 @@ export function libraryService(opts: LibraryOptions = {}): LibraryPort {
     return out
   }
 
-  /** What `found` is: from the cache while its files are the same, else read and hashed. */
-  async function load(found: Found, withFiles: boolean): Promise<{ entry: LibraryEntry; files: LibraryFile[] | null } | null> {
-    const disk = found.dir ? await walk(found.dir) : [{ path: found.main, abs: found.at, ...(await stat(found.at).then((s) => ({ size: s.size, mtimeMs: s.mtimeMs }), () => null) ?? { size: 0, mtimeMs: 0 }) }]
-    const sig = disk.map((f) => `${f.path}:${f.size}:${f.mtimeMs}`).join("|")
+  /** What `found` is. The entry comes from the cache while the files are as they were; the files, when asked for, are read from disk each time. */
+  async function load(found: Found, withFiles: boolean): Promise<{ entry: LibraryEntry; files: LibraryFile[] | null; truncated: boolean } | null> {
+    const own = found.dir ? await walk(found.dir) : { files: [{ path: found.main, abs: found.at, ...(await stat(found.at).then((s) => ({ size: s.size, mtimeMs: s.mtimeMs }), () => null) ?? { size: 0, mtimeMs: 0 }) }], truncated: false }
+    const sig = own.files.map((f) => `${f.path}:${f.size}:${f.mtimeMs}`).join("|")
     const key = found.at
     const hit = cache.get(key)
-    if (hit && hit.sig === sig && (!withFiles || hit.files)) return { entry: hit.entry, files: hit.files }
+    if (hit && hit.sig === sig && !withFiles) return { entry: hit.entry, files: null, truncated: own.truncated }
     const files: LibraryFile[] = []
-    for (const f of disk) {
+    for (const f of own.files) {
       try {
         const b = await readFile(f.abs)
         files.push({ path: f.path, data: new Uint8Array(b.buffer, b.byteOffset, b.byteLength) })
@@ -128,9 +134,8 @@ export function libraryService(opts: LibraryOptions = {}): LibraryPort {
       }
     }
     const entry = await describe(found.name, found.main, files, { id: idOf(found.place, found.rel), library: found.place.path })
-    // The files stay in memory only when they were asked for (STEP models can be large).
-    cache.set(key, { sig, entry, files: withFiles ? files : null })
-    return { entry, files }
+    cache.set(key, { sig, entry })
+    return { entry, files, truncated: own.truncated }
   }
 
   async function find(id: string): Promise<Found | null> {
@@ -177,7 +182,7 @@ export function libraryService(opts: LibraryOptions = {}): LibraryPort {
       const found = await find(id)
       const got = found ? await load(found, true) : null
       if (!got?.files) return null
-      return { entry: got.entry, files: got.files.filter((f) => f.path !== PREVIEW_FILE) }
+      return { entry: got.entry, files: got.files.filter((f) => f.path !== PREVIEW_FILE), ...(got.truncated ? { truncated: true } : {}) }
     },
 
     async preview(id) {
