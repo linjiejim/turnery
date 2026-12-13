@@ -103,6 +103,19 @@ app/scripts/studio-eval.ts    评测（npm run eval:studio，按需跑）；走�
 
 练习固定的要求只在练习的那个零件里生效（`turnery:practice-part`）；练习进行中导入特征树，换掉的是练习零件的内容。
 
+## 版本历史（桌面版）
+
+存储在 `desktop/src/engine/history.ts`，引擎只通过 `app/src/desktop/core/history-port.ts` 的 `HistoryPort`（`checkpoint` / `list` / `read` / `files`）用它，所以引擎的测试用内存里的假历史，网页工作台没有（相关命令回答「只在桌面版有」）。
+
+- **仓库**：`<项目根>/.turnery/history.git` 是独立的 gitdir（isomorphic-git），工作区就是项目根；`<项目根>/.turnery/.gitignore` 写 `*`，用户自己的 git 看不到整个 `.turnery/`，也不碰项目里原有的 `.git`。第一次存版时才建。
+- **收什么**：`history-port.ts` 的 `isHistoryFile`：`*.turnery.json`、`*.turnery-asm.json`、`*.params.json`、`*.notes.json`、`turnery-project.json`、`.turnery-origin.json`，以及 step、stp、stl、obj、svg、dxf、png、jpg、jpeg（单个不超过 50 MB）。不收 `.turnery/`、`exports/`、`node_modules/` 和其他点开头的文件夹；数量和深度沿用 `project.ts` 的 `SCAN_*`。
+- **锁**：`.turnery/history.lock`，独占创建，内容是 pid 和时间；超过 2 分钟算过期，下一个进程接手；拿不到锁这次存版就跳过，不报错。同一进程里的存版按项目排队。
+- **提交的样子**：作者名是谁改的（You / Agent / Assistant / File edit），说明末尾有 `Turnery-Actor: user,agent`，里程碑多一行 `Turnery-Milestone: true`。版本 id 是提交号的前 7 位。
+- **什么时候存**（`history-keeper.ts` 记改动，`engine.ts` 的「版本历史」一段存）：引擎里每次 `adopt`、记备注、写项目里的模型文件（包括外部改动）都重置 30 秒的计时（`opts.timers` 可注入）；时间到、`turnEnded()`（agent 一轮结束：`desktop/src/main/agents.ts` 的外部 agent 和 `main/assistant.ts` 的内置助手各在一轮结束后调用）、`flushHistory()`（关窗口、退出）、切换或关闭项目时存。说明用各文件这段时间里的改动摘要拼成，超过约 200 字写「等 N 处」。没有项目（只开了零件）时不存。
+- **恢复**（`restore_version`）：先存一版「恢复前」；打开着的 `.json` 走 `adopt`（各自能撤销），没打开的走 `rewrite`，当前文件的撤销步骤带着这些 `FileEdit`（`rebuild: true`，撤销时读它们的文件整个重建，不只换色）；那一版里有、现在没有的文件和图片、STEP 直接写回（不能撤销）；那一版之后新建的文件不动，写在结果里；最后存一版「恢复到 …」。
+- **预览**（`preview_version`）：把那一版的入口文件和它的依赖（`uses`、`component`、`import`，递归）按相对路径解到 `.turnery/versions/<id>/` 再打开。路径在 `.turnery/versions/` 下的文件，除读取类命令和 `export` 外一律拒绝（`PREVIEW_OK`），不进「最近打开」，不进后退和前进。差别是文字列表（`version-tools.ts` 的 `versionDiff`，参数和按 id 对上的特征），不做面的高亮。
+- **界面**：`ui/versions-panel.tsx`（动态面板的下半部分）、`app.tsx` 的 `VersionBanner`、状态栏的「已存 · 3 分钟前」（`Snapshot.history`）。
+
 ## 桌面装配的加载与检查
 
 桌面版先并行准备独立零件，再放置装配。零件工作线程同时输出原生 B-rep、包围盒、体积和显示网格；网格中的面/边序号跨线程传输，在交互内核中重新绑定本地哈希。刚体放置同时变换网格，装配显示不再重新三角化每个零件。

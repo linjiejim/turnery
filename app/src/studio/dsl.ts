@@ -2,6 +2,7 @@ import { t } from "../lib/i18n"
 import { ta } from "../lib/agent-lang"
 import { z } from "zod"
 import { PartAppearance } from "./appearance"
+import { PartInfo } from "./info"
 import { META, metaOf } from "./features"
 import { Dir, EdgeSelector, FaceSelector, Num } from "./features/fields"
 
@@ -161,6 +162,8 @@ export const Tree = z.object({
   checks: z.array(Check).optional(),
   /** Colour and finish: the whole part, and per part after a split. Never changes the geometry. */
   appearance: PartAppearance.optional(),
+  /** What the part is (part number, material, supplier…): for people, the BOM and the library. Never changes the geometry. */
+  info: PartInfo.optional(),
 })
 export type Tree = z.infer<typeof Tree>
 

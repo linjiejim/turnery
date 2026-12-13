@@ -5,6 +5,7 @@ import type { ChatRecord, ChatSummary } from "./chats"
 import type { TemplateEntry } from "./templates"
 import type { PickInfo } from "../../studio/annotations"
 import type { Tree } from "../../studio/dsl"
+import type { PartInfo } from "../../studio/info"
 import type { BuildReport, BuildProgress, DisplayData } from "../../studio/kernel/build"
 import type { DrawingRequest } from "../../studio/kernel/drawing"
 import type { MeasureTarget } from "../../studio/kernel/measure"
@@ -121,6 +122,8 @@ export type ProjectFile = {
   folder: string
   kind: "part" | "assembly"
   features: number | null
+  /** The file's own part info, when it has some. */
+  info?: PartInfo
   open: boolean
   openNotes: number
 }
@@ -131,7 +134,11 @@ export type ProjectSummary = { root: string; name: string; files: ProjectFile[];
 /** `cancellable`: opening a part (not applying an edit), on a host that can stop it: the window offers to cancel. */
 /** `rebuild`: an edit being built into a part that is already shown, not the part being opened. */
 export type LoadState = { path: string; name: string; startedAt: number; progress?: BuildProgress | null; cancellable?: boolean; rebuild?: boolean }
-export type Snapshot = { parts: PartSummary[]; active: string | null; kernel: KernelPhase; agent: AgentActivity; project: ProjectSummary | null; loading?: LoadState | null }
+/** A saved version being looked at (read-only): which, and how it differs from the model now. */
+export type VersionPreview = { id: string; at: number; message: string; actor: string; milestone: boolean; /** The file shown first (absolute, inside `.turnery/versions`). */ entry: string; diff: string[] }
+/** The project's version history, desktop only: when the newest version was saved, whether something was written since, the version on show. */
+export type HistoryState = { saved: number | null; unsaved: boolean; preview: VersionPreview | null }
+export type Snapshot = { parts: PartSummary[]; active: string | null; kernel: KernelPhase; agent: AgentActivity; project: ProjectSummary | null; loading?: LoadState | null; history?: HistoryState }
 
 /** The agent asks the person to click a face or an edge. */
 export type PickRequest = { id: string; path: string; prompt: string; kind: "face" | "edge" | "any" }

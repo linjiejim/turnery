@@ -23,8 +23,9 @@ describe("the agent's English", () => {
     // Measured as desktop.test.ts measures the Chinese: the input schemas.
     for (const c of agentCommands()) total += JSON.stringify(inputJsonSchema(c)).length
     // English runs about 1.45× the characters of the Chinese (66 500) for about the same tokens.
-    // 2026-11-20: ~96 300.
-    expect(total).toBeLessThan(100_000)
+    // About 101 200 now. The limit was raised from 100 000 for part info: its seven fields, on the part,
+    // the assembly and each component, and the set_info tool.
+    expect(total).toBeLessThan(102_000)
   })
 
   it("has no Chinese left in tool descriptions, parameter descriptions or the guide, except the main body's name", async () => {

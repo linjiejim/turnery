@@ -11,6 +11,7 @@
 import { z } from "zod"
 import { ta } from "../lib/agent-lang"
 import { EdgeSelector, FaceSelector, PlaneRef, Tree } from "./dsl"
+import { PartInfo } from "./info"
 
 /**
  * Path (as `shapePaths` names it) → the format revision that added it and the first release that reads it.
@@ -19,6 +20,10 @@ import { EdgeSelector, FaceSelector, PlaneRef, Tree } from "./dsl"
  */
 export const SINCE: Record<string, { rev: number; app: string }> = {
   "checks[]<kind=bed>.fits": { rev: 2, app: "0.22.0" },
+  // Part info (info.ts): a part number, material, supplier on a part, an assembly or a component.
+  info: { rev: 3, app: "0.23.0" },
+  "features[]<op=component>.info": { rev: 3, app: "0.23.0" },
+  ...Object.fromEntries(["title", "partNumber", "material", "supplier", "category", "tags", "description"].map((k) => [`#PartInfo.${k}`, { rev: 3, app: "0.23.0" }])),
 }
 
 /** The newest revision this build reads and writes. */
@@ -188,7 +193,7 @@ let treeSchema: unknown = null
 export function treeJsonSchema() {
   if (!treeSchema) {
     const shared = z.registry<{ id: string }>()
-    shared.add(PlaneRef, { id: "PlaneRef" }).add(EdgeSelector, { id: "EdgeSelector" }).add(FaceSelector, { id: "FaceSelector" })
+    shared.add(PlaneRef, { id: "PlaneRef" }).add(EdgeSelector, { id: "EdgeSelector" }).add(FaceSelector, { id: "FaceSelector" }).add(PartInfo, { id: "PartInfo" })
     treeSchema = z.toJSONSchema(Tree, { io: "input", unrepresentable: "any", metadata: shared })
   }
   return treeSchema

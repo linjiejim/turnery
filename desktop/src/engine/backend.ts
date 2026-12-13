@@ -78,6 +78,8 @@ class LocalBackend implements Backend {
     return this.started.engine.run(command, input, { actor: "agent", ...ctx })
   }
   async close() {
+    // What this process changed is saved as a version before it goes.
+    await this.started.engine.flushHistory()
     this.started.engine.dispose()
     await Promise.all([this.started.kernel.dispose(), this.screen.close()])
   }

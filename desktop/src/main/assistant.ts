@@ -168,6 +168,8 @@ export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent
       for (const p of box.splice(0)) p.resolve(false)
       if (inbox.get(key) === box) inbox.delete(key)
       running.delete(id)
+      // The turn is over: what it did is saved as a version.
+      void engine.turnEnded()
     }
   })
 }

@@ -9,10 +9,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { notify } from "@/components/ui/toast"
 import { matchesPart } from "@/studio/part-selection"
 import { turnery } from "../bridge"
+import { isVersionPath } from "../core/history-port"
 import type { PartSummary, ProjectFile, ProjectSummary } from "../core/protocol"
 import { useFolderState } from "../panels"
 import { ARCHIVE, buildTree, canDropOn, relativeTo, targetFolders, within, type TreeRow } from "./file-tree"
 import { InlineName } from "./inline-name"
+import { PartInfoDialog } from "./part-info-dialog"
 import { SectionTitle } from "./section-title"
 import { fileStem } from "./words"
 import { useWindowed } from "./windowed"
@@ -77,6 +79,7 @@ export function FilesTree({ project, parts, active, query, folded, onFold, hint,
   const [picked, setPicked] = useState<ReadonlyMap<string, Item>>(NO_PICKED)
   const [drop, setDrop] = useState<string | null>(null)
   const [moving, setMoving] = useState<Item[] | null>(null)
+  const [infoOf, setInfoOf] = useState<ProjectFile | null>(null)
   const nav = useRef<HTMLElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const dragging = useRef<Item[] | null>(null)
@@ -84,7 +87,8 @@ export function FilesTree({ project, parts, active, query, folded, onFold, hint,
 
   const q = query.trim()
   const inProject = useMemo(() => new Set(project?.files.map((f) => f.path)), [project])
-  const others = parts.filter((p) => !inProject.has(p.path) && matchesPart(q, p.name, p.path))
+  // An old version on show is no file of the project.
+  const others = parts.filter((p) => !inProject.has(p.path) && !isVersionPath(p.path) && matchesPart(q, p.name, p.path))
   const creating = editing?.kind === "new" ? editing.parent : null
   const rows = useMemo(() => treeFor(project, opened, creating, query), [project, opened, creating, query])
   const win = useWindowed(nav, list, rows.length, ROW)
@@ -210,6 +214,9 @@ export function FilesTree({ project, parts, active, query, folded, onFold, hint,
         {!several && (
           <DropdownMenuItem onSelect={() => (item.folder ? setEditing({ kind: "rename", path: item.rel }) : setRenamingFile(item.path))}>{t("改名", "Rename")}</DropdownMenuItem>
         )}
+        {!item.folder && !several && (
+          <DropdownMenuItem onSelect={() => setInfoOf(project?.files.find((f) => f.path === item.path) ?? null)}>{t("零件信息…", "Part info…")}</DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => setMoving(items)}>{t("移到…", "Move to…")}</DropdownMenuItem>
         {!items.every(archived) && <DropdownMenuItem onSelect={() => void move(items.filter((i) => !archived(i)), ARCHIVE)}>{t("归档", "Archive")}</DropdownMenuItem>}
         {turnery.platform !== "web" && !several && (
@@ -308,6 +315,7 @@ export function FilesTree({ project, parts, active, query, folded, onFold, hint,
         )}
         {project?.truncated && <p className="px-1.5 py-2 text-caption text-faint-foreground">{t("文件太多，只列出了一部分", "Too many files; only some are listed")}</p>}
       </nav>
+      {infoOf && <PartInfoDialog path={infoOf.path} name={infoOf.name} info={infoOf.info} onClose={() => setInfoOf(null)} />}
       {moving && project && (
         <MoveDialog
           items={moving}

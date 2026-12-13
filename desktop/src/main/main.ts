@@ -271,6 +271,7 @@ function createWindow(ws: Workspace, mode: "focus" | "inactive") {
   w.on("closed", () => {
     if (ws.win === w) ws.win = null
     looksDone(ws, "窗口关掉了")
+    void ws.engine.flushHistory()
     retire(ws)
   })
   w.webContents.setWindowOpenHandler(({ url }) => {
@@ -1002,7 +1003,16 @@ if (!app.requestSingleInstanceLock()) {
       if (headless && Date.now() - lastAgentCall > HEADLESS_IDLE_MS && !workspaces.some((w) => w.engine.snapshot().agent.busy)) app.quit()
     }, 60_000).unref()
     updater.start()
-    app.on("will-quit", () => {
+    // Quitting waits (a few seconds at most) for what is not yet saved as a version.
+    let historySaved = false
+    app.on("will-quit", (e) => {
+      if (!historySaved) {
+        historySaved = true
+        e.preventDefault()
+        const saving = Promise.all(workspaces.map((ws) => ws.engine.flushHistory().catch(() => {})))
+        void Promise.race([saving, new Promise((r) => setTimeout(r, 5000))]).finally(() => app.quit())
+        return
+      }
       updater.installOnQuit()
       clearEngineInfo(process.pid)
       void rpc.close()

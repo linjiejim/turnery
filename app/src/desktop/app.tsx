@@ -1,5 +1,6 @@
 import * as React from "react"
-import { Boxes, CircleAlert, MousePointerClick, Sparkles, X } from "lucide-react"
+import { Boxes, CircleAlert, History, MousePointerClick, Sparkles, X } from "lucide-react"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Button, IconButton } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { notify } from "@/components/ui/toast"
@@ -15,7 +16,7 @@ import { AssemblyTimeline } from "@/studio/ui/assembly-timeline"
 import { useReselect } from "@/studio/use-reselect"
 import { turnery, watchCalls } from "./bridge"
 import { renderLook } from "./look-render"
-import type { DocState, PickRequest, ShowRequest, Snapshot } from "./core/protocol"
+import type { DocState, PickRequest, ShowRequest, Snapshot, VersionPreview } from "./core/protocol"
 import { useDesktopNotes, useDesktopStudio, useEngine, type Compose } from "./use-desktop"
 import { useSelectionSize } from "./use-sizes"
 import { AssistantProvider } from "./use-assistant"
@@ -27,7 +28,7 @@ import { AddPartMenu } from "./ui/assembly"
 import { openTarget } from "./open-target"
 import { renamedPart } from "./core/rename"
 import { arrive, moveVisits, movesOf, renameVisits, type Renaming, type Visit, type Visits } from "./visits"
-import { fileStem } from "./ui/words"
+import { ago, fileStem, useNow } from "./ui/words"
 import { NoteComposer } from "./ui/note-composer"
 import { PartsSidebar, type Instance, type Structure } from "./ui/parts-sidebar"
 import { RightPanel, type PanelTab } from "./ui/right-panel"
@@ -35,6 +36,9 @@ import { usePanels } from "./panels"
 import { setPartLook } from "@/studio/appearance"
 import type { SketchHost } from "@/studio/region"
 import { ActivityPanel, NotesPanel } from "./ui/side-panels"
+import { restoreVersion } from "./ui/version-actions"
+import { VersionsSection } from "./ui/versions-panel"
+import { isVersionPath } from "./core/history-port"
 import { TitleBar } from "./ui/title-bar"
 import { ProjectStart, Welcome } from "./ui/welcome"
 import { ModelLoading } from "./ui/model-loading"
@@ -433,6 +437,7 @@ export function DesktopApp() {
           {loading && <ModelLoading load={loading} visible={Boolean(doc?.path === loading.path && studio.display?.mesh)} onCancel={loading.cancellable ? () => void turnery.cancelLoad() : undefined} />}
           {doc && (
             <>
+              {snapshot?.history?.preview && isVersionPath(doc.path) && <VersionBanner preview={snapshot.history.preview} />}
               {pick && <PickBanner request={pick} elsewhere={pick.path !== path} />}
               {show && show.path === path && !pick && <ShowBanner request={show} onClose={clearShow} />}
               {doc.report?.checksError && <Banner tone="info" icon={<Boxes />}>
@@ -467,7 +472,7 @@ export function DesktopApp() {
             chat: <AssistantPanel notes={doc && { list: doc.notes.filter((n) => n.status === "open"), file: doc.name, onShow: () => chooseTab("notes") }} />,
             ...(doc && {
               notes: <NotesPanel doc={doc} onLocate={notes.locateNote} onWrite={() => notes.setCompose({ text: "" })} />,
-              activity: <ActivityPanel doc={doc} />,
+              activity: <ActivityPanel doc={doc} versions={snapshot?.history && snapshot.project ? <VersionsSection snapshot={snapshot} file={inProject(snapshot.project.root, doc.path)} /> : undefined} />,
               params: <ParamsPanel studio={studio} onHover={setTreeHover} annotations={notes} />,
               code: <CodePanel studio={studio} />,
             }),
@@ -534,6 +539,53 @@ function PickBanner({ request, elsewhere }: { request: PickRequest; elsewhere: b
   )
 }
 
+/** An old version is on show (read-only): how long ago it was, how it differs from now, and the way back or forward. */
+function VersionBanner({ preview }: { preview: VersionPreview }) {
+  const now = useNow()
+  return (
+    <Banner
+      tone="info"
+      icon={<History />}
+      keep
+      action={
+        <>
+          {preview.diff.length > 0 && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button size="sm" variant="ghost">
+                  {t("和现在的差别", "Differences from now")}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="max-h-80 w-96 overflow-y-auto">
+                <ul className="flex flex-col gap-1.5 text-body">
+                  {preview.diff.map((line) => (
+                    <li key={line} className="break-words">
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              </PopoverContent>
+            </Popover>
+          )}
+          <Button size="sm" variant="secondary" onClick={() => void turnery.call("leave_preview", {})}>
+            {t("回到现在", "Back to now")}
+          </Button>
+          <Button size="sm" variant="primary" onClick={() => void restoreVersion(preview.id)}>
+            {t("恢复这一版", "Restore this version")}
+          </Button>
+        </>
+      }
+    >
+      {t(`正在看 ${ago(preview.at, now)}的版本（只读）`, `Looking at the version from ${ago(preview.at, now)} (read-only)`)}
+    </Banner>
+  )
+}
+
+/** `path` relative to the project folder, null when it isn't inside it (or is a version being looked at). */
+function inProject(root: string, path: string) {
+  return path.startsWith(`${root}/`) && !isVersionPath(path) ? path.slice(root.length + 1) : null
+}
+
 function ShowBanner({ request, onClose }: { request: ShowRequest; onClose: () => void }) {
   return (
     <Banner
@@ -574,7 +626,7 @@ function useHistory(doc: DocState | null, root: string | null) {
   const [travel, setTravel] = React.useState<number | null>(null)
   /** A file being renamed: shown again under its new name, it is the same visit. */
   const [renaming, setRenaming] = React.useState<Renaming | null>(null)
-  const visit: Visit | null = doc ? { path: doc.path, ...(doc.context ? { context: doc.context.assembly } : {}) } : null
+  const visit: Visit | null = doc && !isVersionPath(doc.path) ? { path: doc.path, ...(doc.context ? { context: doc.context.assembly } : {}) } : null
   const key = visit ? `${visit.path}\n${visit.context ?? ""}` : ""
   const [seen, setSeen] = React.useState("")
   if (key !== seen) {

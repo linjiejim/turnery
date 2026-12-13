@@ -14,8 +14,8 @@
 - 消息可以带图（照片、手绘、截图）：拖进对话栏、粘贴，或点图片按钮；最多 6 张，大图先缩到 1600 px。内置助手的模型能看图时（模型设置里的开关）才收图；Codex 和 OpenCode 直接收。
 - agent 做的时候可以接着说。Codex 和 OpenCode 当场把补充并进正在跑的这一轮（ACP 的 `_session/steering`，OpenCode 1.x 用第二个 prompt）；内置助手随它下一条建模命令的结果收到，跟新备注一样。收不进去的，这一轮结束后作为下一条消息发出；按了停止的话，放回输入框。
 - 零件就是一个 `.turnery.json` 文件（特征树 JSON），可以放进 git、可以直接编辑；备注在旁边的 `.notes.json`。
-- 一个文件夹就是一个项目：左栏按真实文件夹列出里面的装配和零件（每一层先装配、再文件夹、最后零件，`archive/` 排在文件夹最后、默认折叠；折叠状态按项目记在本机，不写进项目）。把文件或文件夹拖到另一个文件夹上就是移进去（⌘ 或 ⇧ 点击多选）；引用它的 `uses`、component 和 import 路径（装配和零件里）会按新位置重写，备注文件跟着走。每行的 ⋯ 里有新建文件夹、改名、移到…、归档（就是移到 `archive/`）和在访达中显示。扫描读 8 层、2000 个文件；行数超过几百时只画看得见的那一部分。「文件 → 新建项目」建一个文件夹，里面放同名的空装配和共享参数文件；装配的特征树底部「+ 零件」新建零件（放在 `parts/` 下，共用项目参数）、放进已有零件或 STEP。
-- 新建项目缺省放在 `~/.turnery/projects/` 下，不改名就用时间命名（`YYYYMMDDhhmmss`）。打开项目时优先打开和文件夹同名的装配。
+- 一个文件夹就是一个项目：左栏按真实文件夹列出里面的装配和零件（每一层先装配、再文件夹、最后零件，`archive/` 排在文件夹最后、默认折叠；折叠状态按项目记在本机，不写进项目）。把文件或文件夹拖到另一个文件夹上就是移进去（⌘ 或 ⇧ 点击多选）；引用它的 `uses`、component 和 import 路径（装配和零件里）会按新位置重写，备注文件跟着走。每行的 ⋯ 里有新建文件夹、改名、零件信息…（料号、材料、供应商、分类、标签、说明，零件清单会列出，改它不重建）、移到…、归档（就是移到 `archive/`）和在访达中显示。扫描读 8 层、2000 个文件；行数超过几百时只画看得见的那一部分。「文件 → 新建项目」建一个文件夹，里面放同名的空装配和共享参数文件、`turnery-project.json` 和一份 `.gitignore`（忽略 `exports/` 和 `.turnery/`）；装配的特征树底部「+ 零件」新建零件（放在 `parts/` 下，共用项目参数）、放进已有零件或 STEP。
+- 新建项目缺省放在 `~/.turnery/projects/` 下，不改名就用时间命名（`YYYYMMDDhhmmss`）。项目文件夹顶层的 `turnery-project.json`（可选，字段 name、description、entry、cover）说了这是项目根（从零件往上找最近的一个，不越过主目录）、左栏显示的项目名和打开项目时先开哪个文件（entry）；没有它就照旧猜，打开项目时优先打开和文件夹同名的装配。推荐的目录：大项目按功能模块分文件夹，每个模块放自己的子装配和零件；`lib/` 放元件库拷来的件，`refs/` 放外购 STEP，`exports/` 放导出，`archive/` 放归档。
 - 一个窗口一个项目，几个项目可以同时开、互不干扰：每个窗口有自己的引擎和内核线程。当前窗口已经有项目时，「新建项目」「打开项目」会开一个新窗口；同一个项目只在一个窗口里打开。「文件 → 新建窗口」（⌥⌘N）开一个空窗口。
 - 标题栏的首页按钮（⇧⌘H）关掉这个窗口的项目，回到首页；首页列出最近的项目，也能打开随 App 带的示例（传感器外壳）。第一次启动时会自动打开这个示例一次：它被拷到 `~/.turnery/projects/sensor-enclosure/`，改动都留在那份拷贝里。
 - 界面上的说明收在灰色 ⓘ 里：鼠标指上去就全部显示，移开就收起；单击会保持打开，直到点别处或按 Esc。
@@ -181,18 +181,20 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
   - Linux 上没有 App：用 Node 22 或更新的版本直接跑构建产物 `node dist/cli.mjs`（自己构建 `desktop/`，或者从 Mac 上拷 `Turnery.app/Contents/Resources/app/dist`）。
   - 本机的 agent 想用另一台机器上的 Turnery，可以经 ssh 启动 MCP 服务，比如 `claude mcp add turnery-remote -- ssh <主机> 'cd ~/work && /Applications/Turnery.app/Contents/Resources/bin/turnery mcp --headless'`。图随工具结果传回来；路径是远程机器上的。
 - **谁改的都算**：agent、窗口里的你、直接改文件（编辑器、git），每次改动都记在「动态」里、都能撤销。agent 下一次调用时，结果开头会写「自你上次调用以来，用户改了：W 40 → 45」，避免它把你的改动改回去。
+- **版本历史**（只在桌面版有）：项目的历史存在 `<项目>/.turnery/history.git`，是用 isomorphic-git 操作的 git 仓库（不用装 git；`.turnery/.gitignore` 让你自己的 git 看不见它，项目自己的 `.git` 也不会被动）。这几种时候存一版：agent 一轮结束（对话窗口里的外部 agent 或内置助手）、项目里约 30 秒没有新的写入、切换或关闭项目、退出应用、你点「存一版…」（自己写说明，可标为里程碑）。说明从改动里拼出来（「fan：参数 W 40 → 45；加了「圆角1」」），并记下是谁改的（你、agent、助手或文件本身）。收进历史的是模型、共享参数、备注、`turnery-project.json` 和导入用的文件（STEP、STL、OBJ、SVG、DXF、PNG、JPG，单个不超过 50 MB），不收 `exports/` 和点开头的文件夹；同一时间只有一个进程在存（`.turnery/history.lock`，超过 2 分钟算过期）。「动态」面板的下半部分是存下的版本：点一版只读地打开它（连同它要用的文件解到 `.turnery/versions/<id>/` 下，顶上一条提示带「回到现在」和「恢复这一版」，并列出参数和步骤和现在的差别）；每一行的 ⋯ 可以恢复整版或只恢复当前文件。恢复先把现在存一版，再用和普通改动一样的路径写回旧文件（打开着的文件能用 ⌘Z 撤销，当前文件的那一步撤销会把没打开的也一起还原），那一版之后新建的文件不删，最后存一版「恢复到 …」；历史从不改写。状态栏写「已存版本 · 3 分钟前」或「有改动还没存成版本」（文件本身总是存好的）。agent 有 `history` 和 `restore_version`；网页工作台没有这些。
 - **发现**：App 启动时把端口和随机 token 写进 `~/.turnery/engine.json`（权限 600），把怎么启动自己写进 `~/.turnery/app.json`；只监听 127.0.0.1，并检查 Host 头。
 
-## 给 agent 的工具（43 个）
+## 给 agent 的工具（47 个）
 
 | 类 | 工具 |
 | --- | --- |
-| 零件和装配 | `guide`、`open_project`（一个文件夹作为项目，`create` 建出空装配和参数文件）、`open_part`（零件 `.turnery.json` 或装配 `.turnery-asm.json`；带 `context` 就是在装配里改这个零件，其他零件半透明显示在旁边）、`list_parts`（项目里的全部装配和零件）、`get_state`、`share_params`（几个零件共用一个参数文件 `*.params.json`）、`template`（列出模板库，或把一个模板复制成新项目并打开）、`open_package`（把 `.turnery` 分享包先检查再放进一个新项目）、`move_file`（把项目里的文件或文件夹移到另一个文件夹，引用跟着改；`archive` 就是归档）|
+| 零件和装配 | `guide`、`open_project`（一个文件夹作为项目，`create` 建出空装配和参数文件）、`open_part`（零件 `.turnery.json` 或装配 `.turnery-asm.json`；带 `context` 就是在装配里改这个零件，其他零件半透明显示在旁边）、`list_parts`（项目里的全部装配和零件）、`get_state`、`share_params`（几个零件共用一个参数文件 `*.params.json`）、`template`（列出模板库，或把一个模板复制成新项目并打开）、`open_package`（把 `.turnery` 分享包先检查再放进一个新项目）、`move_file`（把项目里的文件或文件夹移到另一个文件夹，引用跟着改；`archive` 就是归档）、`set_info`（写零件信息：料号、材料、供应商等；外购件和标准件用 `component` 指到装配里的那一行）|
 | 建模（和网页工作台同一套） | `set_params`、`sketch`、`extrude`、`revolve`、`fillet`、`chamfer`、`shell`、`hole`、`linear_pattern`、`circular_pattern`、`mirror`、`sweep`、`loft`、`draft`、`split`、`rib`、`edit_feature`、`delete_feature` |
 | 只有桌面版的建模 | `import`：读一个 STEP 文件（开发板、元件的官方模型），缺省作参考体；`component`：装配里放一个零件文件、子装配、STEP 或标准件（`standard`：ISO 螺钉、螺母、垫圈、热熔螺母），用 `rotate` / `at` 或 `mates` 贴合摆放（面贴面、平齐、同轴；选中几个孔就放几个）；`thread`：真实螺纹几何（外螺纹、内螺纹，M2–M12 粗牙或自定螺距，可加打印间隙）。建模工具还多几个写法：加料时 `part` 写新名字就新建零件、`mode: "intersect"` 求交、`revolve.start` / `symmetric`、草图点的 `spline` 和拐角圆角 `r`、`extrude.onto` 沿平面或圆柱面等深刻字、`hole` 的 `fit: "insert"` 热熔螺母孔、选边的 `outer`（只要面的外轮廓） |
 | 整体改 | `set_tree`（可带 `base_rev` 防止覆盖）、`move_feature`、`undo`、`redo` |
 | 观测 | `inspect`、`look`（窗口渲染的视图图片；`focus` 特写、`section` 剖视、`dir` 任意方向、`hide` 藏零件，最后一步改动很小时自动加一张特写，结果写比例尺）、`measure`（面、边、特征、零件之间；给出坐标） |
 | 核对与交付 | `check`（和网页工作台同一张需求核对表：存进零件，每次重建自动重算；桌面版多几项：`position` 坐标、`gap` 两处之间的距离（`max: 0` = 必须贴上）、`clearance` 间隙、`interference` 不干涉，后两项可以对参考体或零件）、`export`（step / stl（多零件打包成 zip）/ py / json / bom 零件清单，标准件按规格合并计数 / turnery 分享包） |
+| 版本历史（桌面版） | `history`（存下的版本；写 `version` 看那一版改了什么、和现在差在哪）、`restore_version`（恢复整个项目或一个文件） |
 | 和人协作 | `get_notes`、`resolve_note`、`request_pick`（请你在窗口里点一个面或边，等你点完）、`show`（在窗口里高亮给你看） |
 
 每一步的结果会提示几种常见问题：新加的料没接上（写出距离）、只碰到边或点、极小的碎面、窄缝（对面的两个面不到 1 mm、中间是空的）、薄壁（不到 0.8 mm）、新零件和别的零件重叠。不写 `after` 加的特征会自动排在末尾的文字特征前面。

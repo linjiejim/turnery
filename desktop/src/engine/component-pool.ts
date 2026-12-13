@@ -7,7 +7,7 @@ import { mkdir, readFile, readdir, rename, rm, stat, utimes, writeFile } from "n
 import { serialize, deserialize } from "node:v8"
 import { Worker } from "node:worker_threads"
 import type { ComponentSource, CompiledComponent } from "../../../app/src/studio/kernel/build"
-import { withoutLooks } from "../../../app/src/studio/appearance"
+import { geometryOnly } from "../../../app/src/studio/info"
 import type { KernelReply, KernelRequest } from "../../../app/src/desktop/core/kernel-protocol"
 import { contentKey } from "./content-key"
 import { HOME } from "./home"
@@ -31,11 +31,11 @@ export const touch = (file: string) => {
   void utimes(file, now, now).catch(() => {})
 }
 /**
- * What a worker builds from a source. Colours and finishes never change the shapes, and neither does the path the
+ * What a worker builds from a source. Colours, finishes and part info never change the shapes, and neither does the path the
  * assembly names the file by: moving a part to another folder rewrites that path, and the part is still built from
  * the same tree and bytes.
  */
-const geometryOf = ({ file: _file, ...s }: ComponentSource): unknown => ({ ...s, ...(s.tree ? { tree: withoutLooks(s.tree) } : {}), ...(s.components ? { components: s.components.map(geometryOf) } : {}) })
+const geometryOf = ({ file: _file, ...s }: ComponentSource): unknown => ({ ...s, ...(s.tree ? { tree: geometryOnly(s.tree) } : {}), ...(s.components ? { components: s.components.map(geometryOf) } : {}) })
 export const sourceKey = (s: ComponentSource) => contentKey(geometryOf(s))
 
 /** A disposable cache: corrupt, stale or unwritable entries behave as misses. */

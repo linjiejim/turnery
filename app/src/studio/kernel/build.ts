@@ -9,7 +9,8 @@
 // Runs unchanged in a Web Worker (the studio) and in Node (evals, tests).
 import type { AnyShape, Face, Shape3D } from "replicad"
 import type { PickInfo } from "../annotations"
-import { ownLook, withoutLooks, isSet, type Appearance, type Look } from "../appearance"
+import { ownLook, isSet, type Appearance, type Look } from "../appearance"
+import { geometryOnly } from "../info"
 import { addsMaterial, componentName, displayName, EMPTY_TREE, type Feature, type PlaneRef, type Tree } from "../dsl"
 import { num, resolveParams, type Scope } from "../expr"
 import { kernelOf, type OpKernel } from "../features/kernel"
@@ -119,7 +120,7 @@ export class Kernel {
    */
   setContext(ctx: ContextSource | null) {
     // Context parts draw see-through and uncoloured: their colours never rebuild the context.
-    const key = ctx ? JSON.stringify([ctx.self, withoutLooks(ctx.tree), ctx.components.map(componentKey)]) : ""
+    const key = ctx ? JSON.stringify([ctx.self, geometryOnly(ctx.tree), ctx.components.map(componentKey)]) : ""
     if (key === this.contextKey) return
     this.context.forEach((r) => r.shape.delete())
     this.context = []
@@ -877,11 +878,12 @@ function usesOrigins(value: unknown): boolean {
   return Object.entries(value).some(([key, child]) => key === "of" || usesOrigins(child))
 }
 
-/** A feature as far as building it goes: a component's colour in the assembly never rebuilds it. */
+/** A feature as far as building it goes: a component's colour or part info in the assembly never rebuilds it. */
 function featureKey(f: Feature) {
-  if (f.op !== "component" || !f.appearance) return JSON.stringify(f)
-  const { appearance: _a, ...rest } = f
+  if (f.op !== "component" || !(f.appearance || f.info)) return JSON.stringify(f)
+  const { appearance: _a, info: _i, ...rest } = f
   void _a
+  void _i
   return JSON.stringify(rest)
 }
 

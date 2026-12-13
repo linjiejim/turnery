@@ -171,13 +171,17 @@ function NoteText({ note, onSave, onDone }: { note: PartNote; onSave: (text: str
 
 const ACTOR_TONE: Record<Actor, "info" | "neutral" | "outline"> = { agent: "info", assistant: "info", user: "neutral", file: "outline" }
 
-/** Who changed the part and how, newest first. What the agent is doing now is in the status bar. */
-export function ActivityPanel({ doc }: { doc: DocState }) {
+/**
+ * Who changed the part and how since it was opened, newest first. What the agent is doing now is in the status bar.
+ * `versions`: the saved versions of the project (desktop), the lower half.
+ */
+export function ActivityPanel({ doc, versions }: { doc: DocState; versions?: React.ReactNode }) {
   const now = useNow()
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <section className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-11 shrink-0 items-center gap-1 border-b px-4">
-        <span className="text-caption text-muted-foreground">{t("谁改了什么，最新的在上面", "Who changed what, newest first")}</span>
+        <span className="text-caption text-muted-foreground">{t("这次打开以来谁改了什么，新的在上面", "Who changed what since this was opened, newest first")}</span>
         <Hint
           className="ml-auto"
           align="end"
@@ -209,6 +213,8 @@ export function ActivityPanel({ doc }: { doc: DocState }) {
           </ul>
         )}
       </div>
+      </section>
+      {versions && <section className="flex min-h-0 flex-1 flex-col border-t">{versions}</section>}
     </div>
   )
 }

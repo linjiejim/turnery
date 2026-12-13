@@ -6,7 +6,8 @@
 //   preview.png            a picture of it, when the app could draw one
 //
 // Only the model goes in: not the notes left in the window, chats, exports or anything else in the
-// folder. Whoever opens it gets a new project with those files. A package from a newer format is
+// folder, and not the project's turnery-project.json (an older Turnery would refuse the file; opening
+// the package makes one, `projectManifestOf`). Whoever opens it gets a new project with those files. A package from a newer format is
 // refused like a file from one (studio/format.ts). docs/dev/file-format.md describes both.
 import { z } from "zod"
 import { ta } from "../../lib/agent-lang"
@@ -15,7 +16,7 @@ import { headerOf, newerFormat, withoutHeader } from "../../studio/format"
 import { checkTree } from "../../studio/limits"
 import { unzip, zipDeflate } from "../../studio/zip"
 import type { Files } from "./engine"
-import { inside, isAssemblyFile, isPartFile, relativePath } from "./project"
+import { inside, isAssemblyFile, isPartFile, manifestText, relativePath } from "./project"
 import { besides, PARAMS_EXT, SharedFile } from "./sources"
 
 export const PACKAGE_EXT = ".turnery"
@@ -267,6 +268,9 @@ export function folderName(title: string) {
   const n = visible.replace(/[\\/:*?"<>|]+/g, "-").replace(/^[.\s]+/, "").slice(0, 60).trim()
   return n || "Turnery"
 }
+
+/** The turnery-project.json for the project a package is opened into: named after the package, opening its entry. */
+export const projectManifestOf = (manifest: Pick<PackageManifest, "title" | "entry">) => manifestText({ name: manifest.title, entry: manifest.entry })
 
 /** The `.turnery-origin.json` a project made from a package (or template) keeps. */
 export function originText(origin: Origin) {

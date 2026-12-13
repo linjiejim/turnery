@@ -368,6 +368,8 @@ export function wireAgents(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) =
         card: (permId, card) => run.send({ type: "data-permission", id: permId, data: card }),
         signal: run.signal,
       })
+      // The turn is over: what it did is saved as a version.
+      void engine.turnEnded()
       return true
     },
     dispose() {
