@@ -39,7 +39,7 @@ npm run build     # 产出 app/dist，最后一步生成每个页面的 HTML、s
 
 Pages 不能配响应头，所以原来在服务器上做的事要么交给 Pages，要么在构建产物里解决（`deploy.yml` 的「Prepare Pages artifact」一步）：
 
-- **类型和压缩**：Pages 自己给 `.glb` 返回 `model/gltf-binary`、`.wasm` 返回 `application/wasm`，并按需 gzip，所以 `precompress.mjs` 生成的 `.br` / `.gz` 在上传前删掉（Pages 不会用它们）。23 MB 的 OpenCascade wasm 走 gzip 约 7 MB，比原来的 brotli（5 MB）大一些。
+- **类型和压缩**：Pages 自己给 `.glb` 返回 `model/gltf-binary`、`.wasm` 返回 `application/wasm`，并按需 gzip。它不用预先压好的 `.br` / `.gz`，所以构建不预压缩。23 MB 的 OpenCascade wasm 走 gzip 约 7 MB，比 brotli（约 5 MB）大一些。
 - **缓存**：Pages 对所有文件都是 `Cache-Control: max-age=600`。带哈希的资源不再是长期缓存；`/version.json` 最多晚 10 分钟看到新版本，「新版本已发布」的提示随之最多晚 10 分钟。
 - **不带斜杠的页面地址**：预渲染的页面是 `<页面>/index.html`，Pages 对 `/learn/lesson/revolve` 会先 301 到带斜杠的地址，而 canonical 不带斜杠。所以每个 `<页面>/index.html` 旁边再放一份 `<页面>.html`，Pages 直接用它回答 canonical 地址。
 - **未知路由**：`404.html` 是首页那份，单页应用接手路由（状态码是 404，内容照常）。

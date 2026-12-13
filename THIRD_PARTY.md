@@ -62,7 +62,7 @@ Turnery 自己的代码用 MIT（[`LICENSE`](LICENSE)），课程文字和文档
 
 - **是什么**：replicad 作者为它定制编译的 OpenCascade（OCCT）WebAssembly 版本。OCCT 本身是 LGPL-2.1 加 OCCT 例外条款。
 - **怎么分发**：
-  - 只在工作台（`/studio`）里由 Web Worker 加载，胶水代码在工作台的 Worker 分块里，wasm 是单独的文件（`assets/replicad_single-*.wasm`，构建时另存一份 `.br` / `.gz` 压缩版）。
+  - 只在工作台（`/studio`）里由 Web Worker 加载，胶水代码在工作台的 Worker 分块里，wasm 是单独的文件（`assets/replicad_single-*.wasm`）。
   - 换成自己编译的版本，替换这个 wasm 文件（需与胶水代码版本匹配），或改 `app/package.json` 里的版本后重新构建。
 - **源码**：npm 包 `replicad-opencascadejs` 1.2.1 由 <https://github.com/sgenoud/replicad>（`packages/replicad-opencascadejs`）用 <https://github.com/taucad/opencascade.js> 3.1.0 构建，OCCT 版本 8.0.1；上游 OCCT 在 <https://github.com/Open-Cascade-SAS/OCCT>。我们没有修改它。
 - **许可证全文**：安装依赖后在 `app/node_modules/replicad-opencascadejs/LICENSE`。

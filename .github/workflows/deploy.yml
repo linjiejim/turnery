@@ -32,12 +32,6 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
-      # Brotli for the 23 MB OpenCascade wasm takes a minute; reuse it across runs.
-      - uses: actions/cache@v4
-        with:
-          path: app/node_modules/.cache/precompress
-          key: precompress-${{ hashFiles('app/package-lock.json', 'app/public/models/**/*.glb') }}
-          restore-keys: precompress-
       - run: npm ci
       - run: npm run build
         env:
@@ -49,7 +43,6 @@ jobs:
           CF_WEB_ANALYTICS: ${{ vars.CF_WEB_ANALYTICS }}
 
       # Shape dist/ for GitHub Pages (docs/deploy.md → "GitHub Pages"):
-      # - Pages compresses on its own and never serves the precompressed copies, so drop them.
       # - Every prerendered page is <page>/index.html. Pages would answer /learn/lesson/revolve with a
       #   301 to the trailing-slash URL, while the canonical links have no slash; a <page>.html copy
       #   lets Pages answer the canonical URL directly.
@@ -57,7 +50,6 @@ jobs:
       - name: Prepare Pages artifact
         run: |
           set -euo pipefail
-          find dist -type f \( -name '*.br' -o -name '*.gz' \) -delete
           find dist -mindepth 2 -name index.html | while read -r f; do cp "$f" "$(dirname "$f").html"; done
           cp dist/index.html dist/404.html
           echo "pages: $(find dist -type f | wc -l) files, $(du -sh dist | cut -f1)"

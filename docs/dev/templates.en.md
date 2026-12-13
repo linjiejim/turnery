@@ -38,7 +38,7 @@ templates/knob/
 
 - Every feature has an id, a short name and a real design intent (why it is done this way, what follows when a parameter changes); parameters have short English names, each with a `paramNotes` line.
 - Every number that defines it is a check (`size` for the outer size, `thickness` for walls, `holes`…), plus the three printing checks: `overhang` (with the real print orientation), `min_wall` (0.8 for a 0.4 nozzle) and `bed` (the area on the bed; only with `fits: [256, 256, 256]` does it check that the part fits the printer, so a check that says it fits needs it).
-- It builds on the kernel with no failed step and passes every check: `app/src/tests/unit/templates.test.ts` checks this for each template. By hand: `desktop/bin/turnery check --no-app --part <file>`.
+- It builds on the kernel with no failed step and passes every check: `app/src/tests/unit/templates-build-*.test.ts` check this for each template, dealt over those files so they build side by side. To build only some (in `app/`, ids separated by commas): `TURNERY_TEMPLATES=tf18-turbofan npx vitest run templates-build`. A pull request builds only the templates it changes, and all of them when it changes the kernel, the engine or the dependencies (`app/e2e/select.mjs`). By hand: `desktop/bin/turnery check --no-app --part <file>`.
 
 ## The preview
 

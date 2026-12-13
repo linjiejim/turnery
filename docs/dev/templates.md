@@ -38,7 +38,7 @@ templates/knob/
 
 - 每个特征有 id、简短的名字和真正的设计意图（为什么这样做、改参数时什么跟着变）；参数用简短的英文名，每个都写 `paramNotes`。
 - 定义它的每个数字都是一项核对（外形 `size`、壁厚 `thickness`、孔 `holes`……），再加三项打印核对：`overhang`（写真实的打印朝向）、`min_wall`（0.4 喷嘴写 0.8）、`bed`（贴平台的面积；加上 `fits: [256, 256, 256]` 才核对放不放得进打印机，说明里写「放得进」就要有它）。
-- 在内核上建出来没有失败的步骤，核对全部通过：`app/src/tests/unit/templates.test.ts` 对每个模板查这一点。自己查：`desktop/bin/turnery check --no-app --part <文件>`。
+- 在内核上建出来没有失败的步骤，核对全部通过：`app/src/tests/unit/templates-build-*.test.ts` 对每个模板查这一点，模板分在这几个文件里并行建。只建某几个（在 `app/` 下，多个 id 用逗号隔开）：`TURNERY_TEMPLATES=tf18-turbofan npx vitest run templates-build`。PR 上只建它改到的模板，改了内核、引擎或依赖时全建（`app/e2e/select.mjs`）。自己查：`desktop/bin/turnery check --no-app --part <文件>`。
 
 ## 预览图
 
