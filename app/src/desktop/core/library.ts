@@ -311,10 +311,14 @@ export async function readFolder(files: Pick<Files, "list" | "readBytes">, dir: 
 /**
  * What a component's entry file needs that its files don't hold: every file a model names (parts, STEP
  * files, shared parameters), followed from the entry. A name that leads out of the component counts as missing.
+ * A name that differs from the file's only in case counts as there: the disks a library is kept on (macOS,
+ * Windows) read it that way, and the model builds.
  */
 export function missingFiles(main: string, files: LibraryFile[]): string[] {
   const home = "/component"
-  const have = new Map(files.map((f) => [f.path, f.data]))
+  const exact = new Map(files.map((f) => [f.path, f.data]))
+  const folded = new Map(files.map((f) => [f.path.toLowerCase(), f.data]))
+  const have = { get: (rel: string) => exact.get(rel) ?? folded.get(rel.toLowerCase()) }
   const missing: string[] = []
   const seen = new Set<string>()
   const queue = [main]

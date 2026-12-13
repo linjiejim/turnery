@@ -33,7 +33,8 @@ const text = (v: string | Uint8Array | undefined) => (typeof v === "string" ? v 
 const COPY = "/proj/lib/N20 电机"
 const MAIN = "lib/N20 电机/N20 电机.turnery.json"
 
-type Options = { history?: boolean; library?: LibraryPort; canonical?: (p: string, real: (p: string) => string) => string }
+/** `unreadable`: paths whose bytes can't be read (a link to a folder, read as a file). */
+type Options = { history?: boolean; library?: LibraryPort; canonical?: (p: string, real: (p: string) => string) => string; unreadable?: (p: string) => boolean }
 
 /** A project with an assembly and one component of the library (`N20 电机`, a box) put in it, and the engine's way to look at an update. */
 async function setup(opts: Options = {}) {
@@ -41,7 +42,14 @@ async function setup(opts: Options = {}) {
   const lib = fakeLibrary()
   const history = fakeHistory(mem.disk)
   const clock = fakeTimers()
-  const files: Files = { ...mem.files, canonical: (p) => (opts.canonical ? opts.canonical(p, mem.files.canonical ?? ((x) => x)) : (mem.files.canonical?.(p) ?? p)) }
+  const files: Files = {
+    ...mem.files,
+    canonical: (p) => (opts.canonical ? opts.canonical(p, mem.files.canonical ?? ((x) => x)) : (mem.files.canonical?.(p) ?? p)),
+    readBytes: async (p) => {
+      if (opts.unreadable?.(p)) throw new Error(`EISDIR: illegal operation on a directory, read ${p}`)
+      return mem.files.readBytes!(p)
+    },
+  }
   const engine = new Engine({ kernel: new DirectKernel(), files, library: opts.library ?? lib.port, history: opts.history === false ? undefined : history.port, timers: clock.timers })
   const put = (p: string, v: unknown) => mem.files.write(p, typeof v === "string" ? v : json(v))
   await put("/proj/main.turnery-asm.json", { params: {}, features: [] })
@@ -157,6 +165,22 @@ describe("a library entry file that was renamed", () => {
   })
 })
 
+describe("a part of the person's own in the copy's folder", () => {
+  it("is not taken for a renamed library entry: the update goes through and leaves it as it is", async () => {
+    const t = await inserted()
+    await t.put(`${COPY}/my-bracket.turnery.json`, { params: {}, features: box(8) })
+    const add = await t.agent("component", { id: "own", name: "支架", file: "lib/N20 电机/my-bracket.turnery.json", at: [40, 0, 0] })
+    expect(add.ok, add.text).toBe(true)
+    t.publish({ "N20 电机.turnery.json": motor(33) })
+    const look = await t.look()
+    expect(look.blocked).toBeUndefined()
+    const done = await t.apply()
+    expect(done.ok, done.text).toBe(true)
+    expect(t.read(`${COPY}/N20 电机.turnery.json`).params.W).toBe(33)
+    expect(t.read(`${COPY}/my-bracket.turnery.json`).features).toEqual(box(8))
+  })
+})
+
 describe("what insert and update write stays inside the project", () => {
   const linked = { on: false }
   const link = (p: string, real: (p: string) => string) => (linked.on && p.startsWith("/proj/lib") ? `/shared${p.slice("/proj/lib".length)}` : real(p))
@@ -229,6 +253,15 @@ describe("a component that is not all there", () => {
     expect([...t.disk.keys()].some((k) => k.startsWith("/proj/lib/"))).toBe(false)
   })
 
+  it("is copied when a name differs from its file's only in case, as the library's disk reads it", async () => {
+    const { t, put } = await onDisk()
+    await put("home/library/pair/pair.turnery-asm.json", json({ params: {}, features: [{ id: "x", op: "component", file: "inner.turnery.json" }] }))
+    await put("home/library/pair/Inner.turnery.json", json({ params: {}, features: box(5) }))
+    const r = await t.agent("library_insert", { id: "local:pair" })
+    expect(r.text).not.toMatch(/缺少/)
+    expect(t.disk.has("/proj/lib/pair/Inner.turnery.json")).toBe(true)
+  })
+
   it("is copied when everything it names is in it", async () => {
     const { t, put } = await onDisk()
     await put("home/library/pair/pair.turnery-asm.json", json({ params: {}, features: [{ id: "x", op: "component", file: "inner.turnery.json" }] }))
@@ -274,6 +307,17 @@ describe("a copy that can be used again", () => {
     const added = t.read(ASM).features.at(-1)
     expect(added.file).toBe("lib/N20 电机-2/N20 电机.turnery.json")
     expect(t.engine.docState(ASM)?.report?.features.every((f) => f.state === "ok")).toBe(true)
+  })
+})
+
+describe("a copy that can't be read to check it", () => {
+  it("is not used again, and a new copy is made instead of the insert failing", async () => {
+    const broken = { on: false }
+    const t = await inserted({ unreadable: (p) => broken.on && p.startsWith(`${COPY}/`) })
+    broken.on = true
+    const again = await t.agent("library_insert", { id: "local:N20 电机", name: "又一个" })
+    expect(again.ok, again.text).toBe(true)
+    expect(t.read(ASM).features.at(-1).file).toBe("lib/N20 电机-2/N20 电机.turnery.json")
   })
 })
 
@@ -331,6 +375,26 @@ describe("applying what was looked at", () => {
     expect(t.read(`${COPY}/N20 电机.turnery.json`).params.W).toBe(44)
   })
 
+  it("is turned down when the copy changes while the version before the update is saved, and overwrites nothing", async () => {
+    const t = await inserted({}, { "ext/board.step": "STEP-V1" })
+    t.publish({ "N20 电机.turnery.json": motor(33), "ext/board.step": "STEP-V2" })
+    const look = await t.look()
+    const save = t.history.port.checkpoint
+    t.history.port.checkpoint = async (root, input) => {
+      // An editor writes the copy's STEP while the version is being saved, too big for the history to keep.
+      t.history.state.untracked.add(`${COPY}/ext/board.step`)
+      await t.put(`${COPY}/ext/board.step`, "STEP-EDITED")
+      return save(root, input)
+    }
+    const r = await t.user("library_update", { file: MAIN, apply: true, token: look.token })
+    expect(r.ok).toBe(false)
+    const again = JSON.parse(r.text) as LibraryChanges
+    expect(again.stale).toMatch(/又变了/)
+    expect(again.token).not.toBe(look.token)
+    expect(text(t.disk.get(`${COPY}/ext/board.step`))).toBe("STEP-EDITED")
+    expect(t.read(`${COPY}/N20 电机.turnery.json`).params.W).toBe(20)
+  })
+
   it("is turned down when the copy in the project changed after the look", async () => {
     const t = await inserted()
     t.publish({ "N20 电机.turnery.json": motor(33) })
@@ -353,5 +417,20 @@ describe("saving to the library with the category or tags cleared", () => {
     const kept = await t.user("library_store", { path: "/proj/parts/motor.turnery.json", title: "保留的" })
     expect(kept.ok, kept.text).toBe(true)
     expect(JSON.parse(text(t.parts.get("保留的")!.files[0].data)).info).toEqual({ title: "保留的", category: "电机", tags: ["微型"] })
+  })
+})
+
+describe("an engine on a page served over plain http", () => {
+  it("starts without crypto.randomUUID, which such a page doesn't have", async () => {
+    const crypto = globalThis.crypto as { randomUUID?: unknown }
+    const had = Object.getOwnPropertyDescriptor(crypto, "randomUUID")
+    Object.defineProperty(crypto, "randomUUID", { value: undefined, configurable: true })
+    try {
+      const t = await setup({ history: false })
+      expect((await t.agent("open_part", { path: ASM })).ok).toBe(true)
+    } finally {
+      if (had) Object.defineProperty(crypto, "randomUUID", had)
+      else delete crypto.randomUUID
+    }
   })
 })

@@ -440,13 +440,16 @@ describe("the copies of a preview belong to the engine that unpacked them", () =
     }
     unpacked("stale01", T - 25 * hour)
     unpacked("busy002", T - hour)
-    // From before the copies were told apart by engine: no time written, and a disk that can't date a folder: left as it is.
+    // From before the copies were told apart by engine: no time written. Dated by the files directly in it (the
+    // disk can't date a folder); with none there, left as it is.
     unpacked("legacy3", null)
+    t.disk.set("/proj/.turnery/versions/legacy4/box.turnery-asm.json", "{}")
     const second = other(t, () => T)
     await second.run("open_project", { path: "/proj" }, AGENT)
     expect([...t.disk.keys()].filter((k) => k.startsWith("/proj/.turnery/versions/stale01"))).toEqual([])
     expect(t.disk.has("/proj/.turnery/versions/busy002/abc1234/box.turnery-asm.json")).toBe(true)
     expect(t.disk.has("/proj/.turnery/versions/legacy3/abc1234/box.turnery-asm.json")).toBe(true)
+    expect(t.disk.has("/proj/.turnery/versions/legacy4/box.turnery-asm.json")).toBe(false)
   })
 })
 

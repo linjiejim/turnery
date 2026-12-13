@@ -3462,7 +3462,8 @@ export class Engine {
   /** The saved version on show (read-only), and where to go back to. */
   private preview: Preview | null = null
   /** Tells this engine's preview copies from another process's, which may be on show in a window at the same time. */
-  private readonly instance = globalThis.crypto.randomUUID().slice(0, 8)
+  // getRandomValues, not randomUUID: the web workbench opened over plain http (another machine on the LAN) has no randomUUID.
+  private readonly instance = Array.from(globalThis.crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, "0")).join("")
 
   /** Watch what is written to the project, so a quiet spell ends in a saved version. */
   private startHistory(opts: EngineOptions) {
@@ -3975,9 +3976,21 @@ export class Engine {
       const dir = `${base}/${e.name}`
       // A session writes the time into its folder whenever it unpacks a version; one from before that is dated by the folder.
       const stamp = Number(await files.read(`${dir}/${ALIVE}`).catch(() => null))
-      const at = Number.isFinite(stamp) && stamp > 0 ? stamp : ((await files.stat?.(dir).catch(() => null))?.mtimeMs ?? null)
+      const at = Number.isFinite(stamp) && stamp > 0 ? stamp : await this.newestIn(dir)
       if (at !== null && this.now() - at > STALE_PREVIEW_MS) await files.purge(dir).catch(() => {})
     }
+  }
+
+  /** When a file directly in `dir` was last written (null: none there, or no way to tell). */
+  private async newestIn(dir: string): Promise<number | null> {
+    const files = this.opts.files
+    let at: number | null = null
+    for (const e of (await files.list?.(dir).catch(() => null)) ?? []) {
+      if (e.dir) continue
+      const t = (await files.stat?.(`${dir}/${e.name}`).catch(() => null))?.mtimeMs
+      if (t !== undefined && (at === null || t > at)) at = t
+    }
+    return at
   }
 
   private async leavePreview(): Promise<CommandResult> {
@@ -4162,7 +4175,8 @@ export class Engine {
       if (!e.dir) continue
       const o = (await readOrigin(this.opts.files, `${libDir}/${e.name}`))?.library
       if (o?.id !== item.entry.id || o.hash !== item.entry.hash) continue
-      if ((await this.copyState(`${libDir}/${e.name}`, o)).modified) continue
+      const state = await this.copyState(`${libDir}/${e.name}`, o).catch(() => null)
+      if (!state || state.modified) continue
       folder = e.name
       break
     }
@@ -4280,7 +4294,8 @@ export class Engine {
     if (overwritten.length) lines.unshift(ta(`会覆盖项目里的 ${overwritten.join("、")}（不是库里拷来的）`, `Overwrites ${overwritten.join(", ")} in the project (not copied from the library)`))
     // The components of this assembly that use the copy must still find their files in it.
     const used = asm.tree.features.flatMap((f) => (f.op === "component" && f.file && inside(copy.dir, besides(asm.path, f.file)) ? [relativePath(copy.dir, besides(asm.path, f.file))] : []))
-    const orphan = used.find((rel) => !item.files.some((f) => f.path === rel))
+    const fromLibrary = (rel: string) => !copy.origin.files || copy.origin.files.includes(rel)
+    const orphan = used.find((rel) => fromLibrary(rel) && !item.files.some((f) => f.path === rel))
     const blocked =
       orphan !== undefined
         ? ta(
@@ -4291,10 +4306,7 @@ export class Engine {
     const changes: LibraryChanges = { dir, title: item.entry.title, lines, modified, same: item.entry.hash === copy.origin.hash, token: `${item.entry.hash}:${await contentHash(all)}`, ...(blocked ? { blocked } : {}) }
     if (!input.apply) return { ok: true, text: JSON.stringify(changes) }
     if (!input.token) return fail(ta("先不带 apply 看一遍差异，再把返回的 token 带上去应用。", "Look at the differences first (without apply), then apply with the token it returned."))
-    if (input.token !== changes.token) {
-      const stale = ta("库或副本在你确认前又变了，请看新的差异再确认。", "The library or the copy changed before you confirmed: look at the new differences and confirm again.")
-      return { ok: false, text: JSON.stringify({ ...changes, stale }) }
-    }
+    if (input.token !== changes.token) return { ok: false, text: JSON.stringify({ ...changes, stale: STALE_UPDATE() }) }
     if (blocked) return fail(blocked)
     // The copy may hold the person's own edits that no version has yet: kept in the history before they are overwritten.
     try {
@@ -4303,9 +4315,15 @@ export class Engine {
       const why = e instanceof HistoryBusy ? ta("另一个进程正在存这个项目的历史", "another process is saving this project’s history") : (e as Error).message
       return fail(ta(`更新前存不了当前的版本，没有动任何文件：${why}`, `Couldn’t save the current state first, so nothing was touched: ${why}`))
     }
+    // Saving takes a while; a copy changed in it (an editor saving) is looked at again, never overwritten unseen.
+    const after = await this.copyState(copy.dir, copy.origin)
+    if (`${item.entry.hash}:${await contentHash(after.all)}` !== changes.token) {
+      const again = await this.libraryUpdate(port, { file: input.file }, ctx)
+      return again.ok ? { ok: false, text: JSON.stringify({ ...(JSON.parse(again.text) as LibraryChanges), stale: STALE_UPDATE() }) } : again
+    }
     // Only what may be the person's own is guarded: an untouched copy holds nothing but the library's old version,
     // which the update replaces on purpose (a STEP over the history's size limit would otherwise block it for good).
-    const lost = await this.unsavedBeforeUpdate(copy.dir, all, item, (p) => modified || !copy.origin.files?.includes(p))
+    const lost = await this.unsavedBeforeUpdate(copy.dir, after.all, item, (p) => after.modified || !copy.origin.files?.includes(p))
     if (lost.length) {
       return fail(
         ta(
@@ -4360,6 +4378,7 @@ const MAX_DIFF_LINES = 40
 /** In a session's folder of preview copies: when it last unpacked a version. */
 const ALIVE = ".alive"
 const STALE_PREVIEW_MS = 24 * 60 * 60 * 1000
+const STALE_UPDATE = () => ta("库或副本在你确认前又变了，请看新的差异再确认。", "The library or the copy changed before you confirmed: look at the new differences and confirm again.")
 const sameBytes = (a: Uint8Array, b: Uint8Array) => a.byteLength === b.byteLength && a.every((x, i) => x === b[i])
 /** The parameters a shared parameter file's text holds (null: it isn't one). */
 function sharedParamsOf(text: string) {
