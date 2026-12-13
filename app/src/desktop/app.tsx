@@ -594,9 +594,10 @@ function useHistory(doc: DocState | null, root: string | null) {
       const moves = movesOf(root, input.paths.map(String), typeof input.to === "string" ? input.to : "")
       if (!moves.length) return
       setRenaming(moves)
-      return (ok) => {
+      // What the engine says it moved wins over the guess made before the call.
+      return (ok, result) => {
         setRenaming(null)
-        if (ok) setHistory((h) => moveVisits(h, moves))
+        if (ok) setHistory((h) => moveVisits(h, result?.moves ?? moves))
       }
     })
   }, [root])

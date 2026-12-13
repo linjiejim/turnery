@@ -30,8 +30,12 @@ export const touch = (file: string) => {
   const now = new Date()
   void utimes(file, now, now).catch(() => {})
 }
-/** What a worker builds from a source: its colours and finishes never change the shapes. */
-const geometryOf = (s: ComponentSource): ComponentSource => ({ ...s, ...(s.tree ? { tree: withoutLooks(s.tree) } : {}), ...(s.components ? { components: s.components.map(geometryOf) } : {}) })
+/**
+ * What a worker builds from a source. Colours and finishes never change the shapes, and neither does the path the
+ * assembly names the file by: moving a part to another folder rewrites that path, and the part is still built from
+ * the same tree and bytes.
+ */
+const geometryOf = ({ file: _file, ...s }: ComponentSource): unknown => ({ ...s, ...(s.tree ? { tree: withoutLooks(s.tree) } : {}), ...(s.components ? { components: s.components.map(geometryOf) } : {}) })
 export const sourceKey = (s: ComponentSource) => contentKey(geometryOf(s))
 
 /** A disposable cache: corrupt, stale or unwritable entries behave as misses. */

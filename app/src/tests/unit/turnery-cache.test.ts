@@ -46,6 +46,15 @@ describe("desktop content caches", () => {
     expect(assemblyKey([{ data: new Float32Array(bytes.buffer, 0, 4) }])).not.toBe(assemblyKey([{ data: new Uint32Array(bytes.buffer, 0, 4) }]))
   })
 
+  it("keeps a part's key when only the folder it sits in changes (a move rewrites the path, not the part)", () => {
+    const tree = { params: { L: 10 }, features: [] }
+    const key = sourceKey({ file: "parts/case.turnery.json", tree })
+    expect(sourceKey({ file: "archive/case.turnery.json", tree })).toBe(key)
+    expect(sourceKey({ file: "parts/case.turnery.json", tree: { ...tree, params: { L: 11 } } })).not.toBe(key)
+    const nested = (file: string) => ({ file: "sub.turnery-asm.json", components: [{ file, tree }] })
+    expect(sourceKey(nested("parts/case.turnery.json"))).toBe(sourceKey(nested("electronics/case.turnery.json")))
+  })
+
   it("retains user parameters named compiled while stripping native payloads on nested sources", () => {
     const source = { file: "part.turnery.json", tree: { params: { compiled: 10 }, features: [] }, compiled: { parts: [], failed: 0 } }
     const changed = { ...source, tree: { ...source.tree, params: { compiled: 20 } } }

@@ -71,7 +71,7 @@ export function installBridge(bridge: TurneryBridge | null) {
   installed = bridge
 }
 
-type CallWatcher = (command: string, input: Record<string, unknown>) => ((ok: boolean) => void) | void
+type CallWatcher = (command: string, input: Record<string, unknown>) => ((ok: boolean, result?: { moves?: { from: string; to: string }[] }) => void) | void
 const watchers = new Set<CallWatcher>()
 
 /**
@@ -92,12 +92,14 @@ export const turnery: TurneryBridge = new Proxy(unavailable, {
     return async (command: string, input: Record<string, unknown>, ...rest: unknown[]) => {
       const done = [...watchers].map((w) => w(command, input))
       let ok = false
+      let answer: { moves?: { from: string; to: string }[] } | undefined
       try {
-        const result = await (bridge.call as (...a: unknown[]) => Promise<{ ok?: boolean }>)(command, input, ...rest)
+        const result = await (bridge.call as (...a: unknown[]) => Promise<{ ok?: boolean; moves?: { from: string; to: string }[] }>)(command, input, ...rest)
         ok = result?.ok !== false
+        answer = result
         return result
       } finally {
-        done.forEach((f) => f?.(ok))
+        done.forEach((f) => f?.(ok, answer))
       }
     }
   },

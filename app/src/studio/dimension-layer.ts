@@ -69,6 +69,7 @@ export class DimensionLayer {
   private readonly strong: readonly [LineMaterial, LineMaterial]
   private timer: ReturnType<typeof setTimeout> | undefined
   private readonly pt = new THREE.Vector3()
+  private readonly stopTheme: () => void
 
   /**
    * `scale`: arrowhead and leader size in mm (a few % of the part). A label is a button when `onClick` is given
@@ -83,6 +84,11 @@ export class DimensionLayer {
     this.group.userData = { kind: "dimensions" }
     this.plain = this.mats(false)
     this.strong = this.mats(true)
+    // The layer outlives a switch between light and dark: its lines take the new colours with the rest of the scene.
+    this.stopTheme = viewer.onTheme(() => {
+      for (const m of this.plain) m.color.copy(viewer.kit.dimension.color)
+      for (const m of this.strong) m.color.copy(viewer.kit.edgeHighlight.color)
+    })
   }
 
   private mats(accent: boolean) {
@@ -163,6 +169,7 @@ export class DimensionLayer {
   }
 
   dispose() {
+    this.stopTheme()
     clearTimeout(this.timer)
     for (const n of this.nodes.values()) {
       clearTimeout(n.leaving)

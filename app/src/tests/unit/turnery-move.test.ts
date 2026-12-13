@@ -25,9 +25,9 @@ const json = (v: unknown) => `${JSON.stringify(v, null, 2)}\n`
 const note = (n: number, part: string) => ({ id: `n${n}`, n, part, kind: "face", text: `关于 ${part}`, what: "", where: "", facts: "", origins: [], point: [0, 0, 0], selector: null, sketch: null, status: "open", createdAt: 1 })
 
 /** A box: an assembly beside a shared parameter file, parts in parts/ (one of them with a STEP import), a sub-assembly in sub/. */
-async function workspace() {
+async function workspace(kernel: DirectKernel = new DirectKernel()) {
   const mem = memFiles()
-  const engine = new Engine({ kernel: new DirectKernel(), files: mem.files })
+  const engine = new Engine({ kernel, files: mem.files })
   const put = (p: string, v: unknown) => mem.files.write(p, json(v))
   await put("/work/box.params.json", { params: { w: 20 } })
   await put("/work/parts/block.turnery.json", { uses: "../box.params.json", params: {}, features: [...box(20, 20, 10), { id: "imp", op: "import", file: "../models/board.step" }] })
@@ -49,7 +49,7 @@ async function workspace() {
   await mem.files.write("/work/models/board.step", "STEP")
   const user = (name: string, input: unknown, part?: string) => engine.run(name, input, { actor: "user", ...(part ? { part } : {}) })
   const read = (p: string) => JSON.parse(mem.disk.get(p) as string)
-  return { ...mem, engine, user, read }
+  return { ...mem, engine, user, read, put }
 }
 
 describe("references of moved files (pure)", () => {
@@ -87,6 +87,73 @@ describe("references of moved files (pure)", () => {
   })
 })
 
+describe("references through links", () => {
+  it("follows a link that moves with its folder, and a link elsewhere to a file that moves", async () => {
+    const { engine, user, put, read, files } = await workspace()
+    // `group/link` and `/work/via` both lead to /work/parts, which memory can't draw: told here instead.
+    files.canonical = (p) => p.replace("/work/group/link/", "/work/parts/").replace("/work/via/", "/work/parts/")
+    await put("/work/group/readme.json", { x: 1 })
+    await put("/work/links.turnery-asm.json", {
+      params: {},
+      features: [
+        { id: "a", op: "component", file: "group/link/lid.turnery.json" },
+        { id: "b", op: "component", file: "via/block.turnery.json" },
+      ],
+    })
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    const r = await user("move_file", { paths: ["group"], to: "lib" })
+    expect(r.ok, r.text).toBe(true)
+    expect(read("/work/links.turnery-asm.json").features[0].file).toBe("lib/group/link/lid.turnery.json")
+    expect(read("/work/links.turnery-asm.json").features[1].file).toBe("via/block.turnery.json")
+    const r2 = await user("move_file", { paths: ["parts/block.turnery.json"], to: "archive" })
+    expect(r2.ok, r2.text).toBe(true)
+    expect(read("/work/links.turnery-asm.json").features[1].file).toBe("archive/block.turnery.json")
+  })
+})
+
+describe("a move that fails", () => {
+  it("keeps the open document and its history when the file was saved as something unreadable meanwhile", async () => {
+    const { engine, user, files, disk, put } = await workspace()
+    const block = "/work/parts/block.turnery.json"
+    // Its own `uses` has to be rewritten for the new place, so the move needs the file readable then.
+    await put(block, { uses: "../box.params.json", params: {}, features: box(20, 20, 10) })
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    await user("open_part", { path: block })
+    const edit = await user("set_params", { set: { depth: 3 } }, block)
+    expect(edit.ok, edit.text).toBe(true)
+    // An editor saves the file with a broken text right after it was moved (after the check, before its references are written).
+    const rename = files.rename!.bind(files)
+    files.rename = async (from, to) => {
+      await rename(from, to)
+      if (to.endsWith("/block.turnery.json")) disk.set(to, "{ not json")
+    }
+    const r = await user("move_file", { paths: [block], to: "archive/old" })
+    expect(r.ok).toBe(false)
+    // The file is back, as the editor left it; the window still has the part, and it can still undo.
+    expect(disk.get(block)).toBe("{ not json")
+    expect(engine.snapshot().project?.files.find((f) => f.name === "block")?.open).toBe(true)
+    const undo = await user("undo", {}, block)
+    expect(undo.ok, undo.text).toBe(true)
+  })
+})
+
+describe("a damaged file in the project", () => {
+  it("is read past in what it names, and never stops another file from moving", async () => {
+    const map = pathMapper([{ from: "/p/parts", to: "/p/lib/parts" }])
+    const damaged = { params: {}, uses: 5, features: [null, 3, { id: "n", op: "component", file: 7 }, { id: "c", op: "component", file: "parts/a.turnery.json" }] } as unknown as Tree
+    const out = retargetTree(damaged, "/p/box.turnery-asm.json", "/p/box.turnery-asm.json", map)
+    expect((out!.tree.features[3] as { file: string }).file).toBe("lib/parts/a.turnery.json")
+    expect(out!.tree.features.slice(0, 3)).toEqual(damaged.features.slice(0, 3))
+    const { engine, user, put, read } = await workspace()
+    await put("/work/bad.turnery.json", { params: {}, features: [null] })
+    await put("/work/worse.turnery-asm.json", { params: {}, features: [{ id: "x", op: "component", file: ["parts/block.turnery.json"] }, null] })
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    const r = await user("move_file", { paths: ["parts/block.turnery.json"], to: "archive/old" })
+    expect(r.ok, r.text).toBe(true)
+    expect(read("/work/box.turnery-asm.json").features[0].file).toBe("archive/old/block.turnery.json")
+  })
+})
+
 describe("move_file", () => {
   it("moves a file into a new folder: its notes, what names it, what it names", async () => {
     const { engine, user, read, disk } = await workspace()
@@ -105,6 +172,33 @@ describe("move_file", () => {
     const summary = engine.snapshot().project
     expect(summary?.folders).toEqual(expect.arrayContaining(["archive", "archive/old", "parts", "sub"]))
     expect(summary?.files.find((f) => f.name === "block")?.folder).toBe("archive/old")
+  })
+
+  it("tells the window the new places before the open assembly is rebuilt", async () => {
+    // A kernel whose rebuilds wait for a gate: the assembly is open and a part it uses moves.
+    let gate: Promise<void> = Promise.resolve()
+    class Slow extends DirectKernel {
+      override async rebuild(...a: Parameters<DirectKernel["rebuild"]>) {
+        await gate
+        return super.rebuild(...a)
+      }
+    }
+    const { engine, user, read } = await workspace(new Slow())
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    await engine.run("open_part", { path: "box.turnery-asm.json" }, AGENT)
+    let release!: () => void
+    gate = new Promise<void>((r) => (release = r))
+    let done = false
+    const moving = user("move_file", { paths: ["parts/block.turnery.json"], to: "archive/old" }).then((r) => ((done = true), r))
+    const where = () => engine.snapshot().project?.files.find((f) => f.name === "block")?.folder
+    for (let i = 0; i < 200 && where() !== "archive/old"; i++) await new Promise((r) => setTimeout(r, 10))
+    // The list already says where the file is, the text is written, and the command is still waiting for the rebuild.
+    expect(where()).toBe("archive/old")
+    expect(read("/work/box.turnery-asm.json").features[0].file).toBe("archive/old/block.turnery.json")
+    expect(done).toBe(false)
+    release()
+    const r = await moving
+    expect(r.ok, r.text).toBe(true)
   })
 
   it("moves a folder whole: what is inside keeps pointing at each other, what points across is worked out", async () => {

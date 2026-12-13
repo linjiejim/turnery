@@ -64,7 +64,7 @@ export function renameInAssembly(tree: Tree, from: string, to: string, set: (f: 
   const r = (n: string) => renamedPart(n, from, to)
   let changed = false
   const features = tree.features.map((f) => {
-    if (f.op !== "component") return f
+    if (!f || f.op !== "component") return f
     let next = set(f) ?? f
     if (next.mates?.some((m) => r(m.to.part) !== m.to.part)) next = { ...next, mates: next.mates.map((m) => ({ ...m, to: { ...m.to, part: r(m.to.part) } })) }
     if (next !== f) changed = true

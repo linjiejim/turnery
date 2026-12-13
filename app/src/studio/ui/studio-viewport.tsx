@@ -34,7 +34,7 @@ import { SketchLayer } from "./sketch-layer"
 import { gatherRegion } from "../region-pick"
 import { DimensionLayer, dimParam, type DimWant } from "../dimension-layer"
 import { TIER } from "../dimension-fit"
-import { boxDims, type Dim } from "../kernel/dims"
+import { boxDims, designDims, sameSize, type Dim } from "../kernel/dims"
 import { DimEditor } from "./dim-editor"
 import { MeasurePanel, ViewTools, type ExportViewOptions } from "./viewport-tools"
 import { renderPicture } from "../figure"
@@ -371,6 +371,7 @@ export function StudioViewport({
     display?.parts?.forEach((p, i) => out.set(p.whole ?? p.name, [...(out.get(p.whole ?? p.name) ?? []), i]))
     return out
   }, [display])
+  const inAssembly = React.useMemo(() => studio.tree.features.some((f) => f.op === "component"), [studio.tree])
   const dimTotal = (display?.bbox ? 3 : 0) + drawable.length
   const wants = React.useMemo<DimWant[]>(() => {
     const out = new Map<string, DimWant>()
@@ -390,7 +391,9 @@ export function StudioViewport({
     const editing = editingDim && studio.dims.find((d) => d.id === editingDim.dim.id)
     if (editing) put(editing, TIER.asked, true, true)
     if (showDims && !rs) {
-      if (display?.bbox) for (const d of boxDims(display.bbox, "bbox")) put(d, TIER.overall, false)
+      // A part file shows its parameter-driven dimensions first (named, as in the card); the overall box only when it
+      // has none, and never a side that repeats a size already drawn (below).
+      if (!inAssembly) for (const d of designDims(drawable)) put(d, TIER.design, false)
       const chosen = new Set(selectedParts.flatMap((i) => (display?.parts?.[i] ? [display.parts[i].whole ?? display.parts[i].name] : [])))
       for (const d of drawable) if (d.part !== undefined && chosen.has(d.part)) put(d, TIER.selected, true)
       // A part of an assembly has its dimensions by name; a part file's pieces (a body split in several) and its steps by the step.
@@ -407,8 +410,13 @@ export function StudioViewport({
     // In a part file the step under the pointer shows its dimensions without the switch (the pointer is that step's
     // row, as far as the app goes); in an assembly they come only with it, from the rule above.
     if (held.hover?.model && held.hover.feature) for (const d of drawable) if (d.part === undefined && d.feature === held.hover.feature) put(d, TIER.hover, true)
+    // The overall box comes last so it can give way to a dimension of the same size on the same axis.
+    if (showDims && !rs && display?.bbox && (inAssembly || !designDims(drawable).length)) {
+      const own = [...out.values()].filter((w) => w.dim.part === undefined).map((w) => w.dim)
+      for (const d of boxDims(display.bbox, "bbox")) if (inAssembly || !own.some((o) => sameSize(o, d))) put(d, TIER.overall, false)
+    }
     return [...out.values()]
-  }, [drawable, wholes, display, view, held.hover, editingDim, studio.dims, showDims, rs, selectedParts, rested])
+  }, [inAssembly, drawable, wholes, display, view, held.hover, editingDim, studio.dims, showDims, rs, selectedParts, rested])
   const scale = React.useMemo(() => {
     const b = display?.bbox
     return b ? Math.max(1, 0.02 * Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2])) : 2

@@ -8,6 +8,8 @@
 export const TIER = {
   /** The model's overall length, width and height (「显示尺寸」 on, nothing else pointed at). */
   overall: 1,
+  /** A part file's parameter-driven dimensions (「显示尺寸」 on): the few that matter most, the screen decides which fit. */
+  design: 2,
   /** What the pointer rests on. */
   hover: 3,
   /** The selected parts' dimensions, kept on. */

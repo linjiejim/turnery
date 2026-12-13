@@ -348,12 +348,25 @@ export class Kernel {
     return tree.features.map((f) => {
       key +=
         "\n" +
-        featureKey(f) +
+        this.featureKeyOf(f) +
         (off.has(f.id) ? "\noff" : "") +
         (f.op === "import" ? `\n${this.assets.get(f.file)?.hash ?? "-"}` : "") +
         (f.op === "component" ? `\n${(f.file && this.components.get(f.file)?.key) ?? "-"}` : "")
       return key
     })
+  }
+
+  /**
+   * A step's own part of its key. A component whose file was found is keyed by what the file holds (the
+   * component's key, added by the caller) and the file's name, not the folder it is in: moving a part file
+   * to another folder rewrites the reference but builds the same thing, so the steps after it stay.
+   */
+  private featureKeyOf(f: Feature) {
+    if (f.op === "component" && f.file) {
+      const got = this.components.get(f.file)
+      if (got && !got.source.error) return featureKey({ ...f, file: f.file.split(/[\\/]/).pop() ?? f.file })
+    }
+    return featureKey(f)
   }
 
   /**

@@ -3,7 +3,7 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import type { Tree } from "@/studio/dsl"
 import { Kernel, compileComponent } from "@/studio/kernel/build"
-import type { Dim } from "@/studio/kernel/dims"
+import { cardDims, type Dim } from "@/studio/kernel/dims"
 import { initNodeKernel } from "@/studio/kernel/node"
 
 beforeAll(async () => {
@@ -35,7 +35,7 @@ describe("assembly dimensions", () => {
       const dims = k.dimensions()
       const w = dims.filter((d) => d.text.startsWith("W"))
       expect(w.map((d) => d.part).sort()).toEqual(["平放", "转过"])
-      expect(w.every((d) => !d.editable && d.source.type === "literal")).toBe(true)
+      expect(w.every((d) => d.placed && !d.editable && d.source.type === "literal")).toBe(true)
       expect(new Set(dims.map((d) => d.id)).size).toBe(dims.length)
       // The width runs along X in the part's own file; turned a quarter about Z it runs along Y.
       const along = (d: Dim) => (d.geom.type === "line" ? d.geom.b.map((v, i) => v - d.geom.a[i]).map((v) => Math.round(Math.abs(v))) : [])
@@ -48,6 +48,31 @@ describe("assembly dimensions", () => {
       k.dispose()
     })
   }
+
+  it("keeps the placed sizes out of a component step's card and refuses to edit them", () => {
+    const k = new Kernel()
+    k.setComponents([{ file: "block.turnery.json", tree: block }])
+    k.rebuild(assembly)
+    const dims = k.dimensions()
+    expect(dims.length).toBeGreaterThan(0)
+    expect(dims.every((d) => d.placed)).toBe(true)
+    expect(cardDims(dims, "flat")).toEqual([])
+    k.dispose()
+  })
+
+  it("keeps an assembly's built steps when a component's file only moves to another folder", () => {
+    const k = new Kernel()
+    const at = (dir: string): Tree => ({ params: {}, features: [{ op: "component", id: "flat", name: "平放", file: `${dir}block.turnery.json` }, { op: "component", id: "turned", name: "转过", file: `${dir}block.turnery.json`, at: [100, 0, 0] }] })
+    k.setComponents([{ file: "block.turnery.json", tree: block }])
+    k.rebuild(at(""))
+    // The reference is rewritten and the same content is now found under the new path: nothing to build again.
+    k.setComponents([{ file: "lib/block.turnery.json", tree: block }])
+    expect(k.restyle(at("lib/"))).toBe(true)
+    // A part file with other content under a new name is a real change.
+    k.setComponents([{ file: "lib/other.turnery.json", tree: block }])
+    expect(k.restyle(at("lib/other-"))).toBe(false)
+    k.dispose()
+  })
 
   it("draws the three sides of the box for a part with nothing designed in it", () => {
     const bare: Tree = { params: {}, features: [{ id: "sk", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 10, h: 10 }] }] }

@@ -32,6 +32,7 @@ function placed(d: Dim, T: Rigid, copy: string, component: string, part: string,
     // What the number is called in its own file means nothing among the assembly's parameters.
     source: { type: "literal" },
     editable: false,
+    placed: true,
     part,
   }
 }

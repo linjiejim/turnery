@@ -1,5 +1,6 @@
 // Which dimensions are drawn for what the screen holds: short lines, the cap, overlaps and the order of importance.
 import { describe, expect, it } from "vitest"
+import { boxDims, designDims, sameSize, type Dim } from "@/studio/kernel/dims"
 import { chooseLabels, MAX_LABELS, TIER, type Candidate } from "@/studio/dimension-fit"
 
 const at = (id: string, over: Partial<Candidate> = {}): Candidate => ({ id, tier: TIER.hover, priority: 1, length: 100, x: 0, y: 0, w: 40, h: 16, ...over })
@@ -52,5 +53,39 @@ describe("which dimensions fit", () => {
     expect([...keep].sort()).toEqual(on.map((c) => c.id).sort())
     // A label half out of the viewport still shows.
     expect(chooseLabels([at("edge", { x: 0, y: 0 })], { view: { w: 800, h: 600 } }).has("edge")).toBe(true)
+  })
+})
+
+describe("a part file's design dimensions and the overall box", () => {
+  const line = (id: string, a: [number, number, number], b: [number, number, number], source: Dim["source"], priority: number): Dim => ({
+    id,
+    feature: "e",
+    path: [id],
+    kind: "linear",
+    value: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+    source,
+    label: id,
+    text: id,
+    geom: { type: "line", a, b, offset: [0, 0, 0] },
+    priority,
+    editable: true,
+  })
+  const box = boxDims([[0, 0, 0], [80, 50, 28]], "bbox")
+
+  it("takes the parameter-driven ones, higher priority then larger, at most six", () => {
+    const dims = [
+      ...Array.from({ length: 8 }, (_, i) => line(`p${i}`, [0, 0, 0], [10 + i, 0, 0], { type: "param", name: `P${i}` }, 3)),
+      line("lit", [0, 0, 0], [500, 0, 0], { type: "literal" }, 1),
+      line("fac", [0, 0, 0], [1000, 0, 0], { type: "factor", name: "R", k: 2 }, 2),
+    ]
+    expect(designDims(dims).map((d) => d.id)).toEqual(["p7", "p6", "p5", "p4", "p3", "p2"])
+    expect(designDims(dims.filter((d) => d.id === "lit"))).toEqual([])
+  })
+
+  it("sees a design dimension and an overall side as the same when the axis and the length agree", () => {
+    const height = line("H", [5, 5, 0], [5, 5, 28.004], { type: "param", name: "H" }, 3)
+    expect(box.filter((b) => sameSize(height, b)).map((b) => b.label)).toEqual([box[2].label])
+    expect(sameSize(line("x", [0, 0, 0], [0, 28, 0], { type: "param", name: "H" }, 3), box[2])).toBe(false)
+    expect(sameSize(line("x", [0, 0, 0], [0, 0, 28.5], { type: "param", name: "H" }, 3), box[2])).toBe(false)
   })
 })

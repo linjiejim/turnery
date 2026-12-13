@@ -63,7 +63,8 @@ export const component: OpKernel<Component> = {
             : ta("装配要在项目里打开（工作台或桌面版）：这里读不到它引用的零件文件", "An assembly needs to be opened in a project (the workbench or the desktop app): the part files it refers to can't be read here"),
         )
       built = buildComponent(got.source, ctx.newKernel)
-      source = f.file!
+      // The file's own name: where it sits in the project is not part of what was built (a move keeps the step).
+      source = f.file!.split(/[\\/]/).pop() ?? f.file!
     }
     const base = componentName(f)
     if (!built.parts.length) {

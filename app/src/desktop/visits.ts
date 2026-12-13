@@ -56,8 +56,10 @@ export const renameVisits = (h: Visits, from: string, to: string): Visits => mov
 export function movesOf(root: string, paths: string[], to: string): Renaming {
   const place = (p: string) => (/^([a-zA-Z]:)?[\\/]/.test(p) ? p : `${root}/${p}`).replace(/\/+$/, "")
   const dest = to.trim() ? place(to.trim()) : root
-  return paths.flatMap((p) => {
-    const from = place(p)
+  // Like the engine: a folder listed with something inside it takes that along, so the inside one is not a move of its own.
+  const all = [...new Set(paths.map(place))]
+  const top = all.filter((p) => !all.some((q) => q !== p && p.startsWith(`${q}/`)))
+  return top.flatMap((from) => {
     const name = from.slice(from.lastIndexOf("/") + 1)
     return from.slice(0, from.length - name.length - 1) === dest ? [] : [{ from, to: `${dest}/${name}` }]
   })

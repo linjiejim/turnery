@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest"
 import { SCAN_DEPTH, SCAN_MAX_FILES, scanProject, type ScanCache } from "@/desktop/core/project"
 import type { ProjectFile } from "@/desktop/core/protocol"
-import { buildTree, canDropOn, defaultOpen, targetFolders, within } from "@/desktop/ui/file-tree"
+import { buildTree, canDropOn, defaultOpen, relativeTo, targetFolders, within } from "@/desktop/ui/file-tree"
 import type { Instance } from "@/desktop/ui/parts-sidebar"
 import { buildStructure, groupsOf } from "@/desktop/ui/structure-tree"
 import { WINDOW_FROM, windowOf } from "@/desktop/ui/windowed"
@@ -15,8 +15,9 @@ const names = (rows: ReturnType<typeof buildTree>) => rows.map((r) => `${"  ".re
 describe("the file tree", () => {
   const files = [file("", "b-part"), file("", "main", "assembly"), file("", "a-part"), file("parts", "lid"), file("parts/deep", "screw"), file("archive", "old"), file("zeta", "z")]
 
-  it("lists folders first (the archive last of them), then assemblies, then parts, each by name", () => {
+  it("lists each level as assemblies, then folders (the archive last of them), then parts, each by name", () => {
     expect(names(buildTree(files, ["parts", "parts/deep", "archive", "zeta", "empty"]))).toEqual([
+      "main",
       "empty/ 0",
       "parts/ 2",
       "  deep/(folded) 1",
@@ -24,7 +25,6 @@ describe("the file tree", () => {
       "zeta/ 1",
       "  z",
       "archive/(folded) 1",
-      "main",
       "a-part",
       "b-part",
     ])
@@ -35,7 +35,7 @@ describe("the file tree", () => {
     expect(defaultOpen("parts/deep")).toBe(false)
     expect(defaultOpen("archive")).toBe(false)
     const rows = buildTree(files, ["parts", "parts/deep", "archive"], { open: { "parts/deep": true, parts: false, archive: true } })
-    expect(names(rows)).toEqual(["parts/(folded) 2", "zeta/ 1", "  z", "archive/ 1", "  old", "main", "a-part", "b-part"])
+    expect(names(rows)).toEqual(["main", "parts/(folded) 2", "zeta/ 1", "  z", "archive/ 1", "  old", "a-part", "b-part"])
     expect(rows.filter((r) => r.kind === "file").map((r) => (r.kind === "file" ? r.file.name : ""))).toContain("old")
     expect(rows.some((r) => r.kind === "file" && r.file.name === "lid")).toBe(false)
   })
@@ -55,6 +55,14 @@ describe("the file tree", () => {
     const rows = buildTree(files, ["parts", "parts/deep"], { creating: "parts/deep" })
     expect(names(rows)).toContain("    +")
     expect(names(buildTree(files, [], { creating: "" }))).toContain("+")
+  })
+
+  it("names a folder to move back to relative to the project, so a deep project's long paths stay in the command's limit", () => {
+    const root = `/${"deep/".repeat(60)}proj`
+    expect(relativeTo(root, root)).toBe("")
+    expect(relativeTo(root, `${root}/parts/sub`)).toBe("parts/sub")
+    expect(relativeTo(root, `${root}x/parts`)).toBe(`${root}x/parts`)
+    expect(relativeTo(null, "/a/b")).toBe("/a/b")
   })
 
   it("lets things be dropped where something would change, never a folder into itself", () => {

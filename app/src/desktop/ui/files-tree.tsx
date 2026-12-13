@@ -11,7 +11,7 @@ import { matchesPart } from "@/studio/part-selection"
 import { turnery } from "../bridge"
 import type { PartSummary, ProjectFile, ProjectSummary } from "../core/protocol"
 import { useFolderState } from "../panels"
-import { ARCHIVE, buildTree, canDropOn, targetFolders, within, type TreeRow } from "./file-tree"
+import { ARCHIVE, buildTree, canDropOn, relativeTo, targetFolders, within, type TreeRow } from "./file-tree"
 import { InlineName } from "./inline-name"
 import { SectionTitle } from "./section-title"
 import { fileStem } from "./words"
@@ -114,7 +114,8 @@ export function FilesTree({ project, parts, active, query, folded, onFold, hint,
       action: {
         label: t("移回", "Move back"),
         onClick: () => void (async () => {
-          for (const [parent, paths] of back) if (!(await userCall("move_file", { paths, to: parent }))) return
+          // The folder as the project names it: an absolute path in a deep project can be longer than the command allows.
+          for (const [parent, paths] of back) if (!(await userCall("move_file", { paths, to: relativeTo(root, parent) }))) return
         })(),
       },
     })
@@ -405,7 +406,7 @@ const TreeItem = memo(function TreeItem(p: ItemProps) {
           {p.searching || row.open ? <ChevronDown className="size-3.5 shrink-0 text-faint-foreground" /> : <ChevronRight className="size-3.5 shrink-0 text-faint-foreground" />}
           {row.open ? <FolderOpen className="size-3.5 shrink-0 text-muted-foreground" /> : <Folder className="size-3.5 shrink-0 text-muted-foreground" />}
           <span className="min-w-0 flex-1 truncate text-body">{row.name}</span>
-          <span className={cn("ml-auto shrink-0 pr-1 text-caption text-faint-foreground tabular", p.menu && hoverGone)}>{row.count}</span>
+          {row.count > 0 && <span className={cn("ml-auto shrink-0 pr-1 text-caption text-faint-foreground tabular", p.menu && hoverGone)}>{row.count}</span>}
         </button>
         {p.menu && <RowMenu label={t(`文件夹「${row.name}」的操作`, `Actions for folder “${row.name}”`)} item={item} actions={a} />}
       </div>

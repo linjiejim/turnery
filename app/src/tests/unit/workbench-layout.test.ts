@@ -77,6 +77,15 @@ describe("back and forward", () => {
     expect(arrive({ list: [A, B, inSub], at: 1 }, { path: "/w/dest/b.turnery.json" }, null, moves).at).toBe(1)
   })
 
+  it("moves a folder listed together with a file inside it as the folder alone, as the engine does", () => {
+    const moves = movesOf("/w", ["/w/sub/c.turnery.json", "sub", "/w/sub"], "dest")
+    expect(moves).toEqual([{ from: "/w/sub", to: "/w/dest/sub" }])
+    const next = moveVisits({ list: [A, { path: "/w/sub/c.turnery.json" }], at: 1 }, moves)
+    expect(next.list[1]).toEqual({ path: "/w/dest/sub/c.turnery.json" })
+    // The file shown reopens at its real new place: still the same visit.
+    expect(arrive({ list: [A, { path: "/w/sub/c.turnery.json" }, B], at: 1 }, { path: "/w/dest/sub/c.turnery.json" }, null, moves).list).toHaveLength(3)
+  })
+
   it("leaves a file already in the target folder where it is, and reads an empty target as the project folder", () => {
     expect(movesOf("/w", ["/w/dest/a.turnery.json"], "dest")).toEqual([])
     expect(movesOf("/w", ["/w/dest/a.turnery.json"], "")).toEqual([{ from: "/w/dest/a.turnery.json", to: "/w/a.turnery.json" }])

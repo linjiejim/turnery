@@ -48,7 +48,8 @@ export function retargetTree(tree: Tree, oldOwn: string, newOwn: string, map: (p
   const renamed: [string, string][] = []
   const takers = new Set<Feature>()
   let out = tree
-  if (tree.uses) {
+  // A file in the project may be damaged anywhere: what is not the type it should be is left as it is, not thrown over.
+  if (typeof tree.uses === "string" && tree.uses) {
     const uses = newRef(tree.uses, oldOwn, newOwn, map)
     if (uses !== null) {
       out = { ...out, uses }
@@ -56,9 +57,9 @@ export function retargetTree(tree: Tree, oldOwn: string, newOwn: string, map: (p
     }
   }
   const features = tree.features.map((f) => {
-    if (f.op !== "component" && f.op !== "import") return f
+    if (!f || typeof f !== "object" || (f.op !== "component" && f.op !== "import")) return f
     const file = (f as Component | Imported).file
-    if (!file) return f
+    if (typeof file !== "string" || !file) return f
     const next = newRef(file, oldOwn, newOwn, map)
     if (next === null) return f
     changed = true
@@ -75,7 +76,7 @@ export function retargetTree(tree: Tree, oldOwn: string, newOwn: string, map: (p
   if (!changed) return null
   // Where the parts went by the file's name, the mates and checks that name them follow.
   const named = renamed.reduce((t, [was, now]) => renameInAssembly(t, was, now, () => null), features.some((f, i) => f !== tree.features[i]) ? { ...out, features } : out)
-  const clash = renamed.map(([, now]) => now).find((now) => features.some((f) => f.op === "component" && !takers.has(f) && componentName(f) === now))
+  const clash = renamed.map(([, now]) => now).find((now) => features.some((f) => f?.op === "component" && !takers.has(f) && componentName(f) === now))
   return { tree: named, renamed, ...(clash ? { clash } : {}) }
 }
 
@@ -91,7 +92,13 @@ export function retargetFile(text: string, oldOwn: string, newOwn: string, map: 
     return { kind: "invalid" }
   }
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.features)) return { kind: "invalid" }
-  const next = retargetTree(raw, oldOwn, newOwn, map)
+  let next: Retargeted | null
+  try {
+    next = retargetTree(raw, oldOwn, newOwn, map)
+  } catch {
+    // Something in it is not shaped like a part (a name that isn't text, say): not one to rewrite.
+    return { kind: "invalid" }
+  }
   if (!next) return { kind: "same" }
   // A file from a newer Turnery may hold what this one doesn't know: it is left as it is, so the move is refused.
   const newer = newerFormat(raw)

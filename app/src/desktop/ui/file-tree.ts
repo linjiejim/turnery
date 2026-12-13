@@ -1,4 +1,4 @@
-// The project's files as the rows of a tree: real folders, folders first, then assemblies, then parts.
+// The project's files as the rows of a tree: real folders; in each level the assemblies come first, then the folders, then the parts and other files.
 // Pure, so the order, what a search keeps and what is folded can be tested without a window.
 import type { ProjectFile } from "../core/protocol"
 
@@ -61,6 +61,8 @@ export function buildTree(files: readonly ProjectFile[], folders: readonly strin
 
   const rows: TreeRow[] = []
   const emit = (n: Node, depth: number) => {
+    const sorted = [...n.files].sort((a, b) => byName(a.name, b.name))
+    for (const f of sorted) if (f.kind === "assembly") rows.push({ kind: "file", key: `f:${f.path}`, file: f, depth })
     const sub = [...n.folders]
       .filter((c) => !searching || c.count > 0 || everything(c.path))
       .sort((a, b) => (a.path === ARCHIVE ? 1 : b.path === ARCHIVE ? -1 : byName(a.name, b.name)))
@@ -70,11 +72,17 @@ export function buildTree(files: readonly ProjectFile[], folders: readonly strin
       if (open) emit(c, depth + 1)
     }
     if (opts.creating === n.path) rows.push({ kind: "new", key: `new:${n.path}`, parent: n.path, depth })
-    const kind = (f: ProjectFile) => (f.kind === "assembly" ? 0 : 1)
-    for (const f of [...n.files].sort((a, b) => kind(a) - kind(b) || byName(a.name, b.name))) rows.push({ kind: "file", key: `f:${f.path}`, file: f, depth })
+    for (const f of sorted) if (f.kind !== "assembly") rows.push({ kind: "file", key: `f:${f.path}`, file: f, depth })
   }
   emit(nodes.get("")!, 0)
   return rows
+}
+
+/** `path` as the project's `move_file` wants a target folder: relative to `root` ("" is the root itself); a path outside it stays as it is. */
+export function relativeTo(root: string | null, path: string) {
+  if (!root) return path
+  if (path === root) return ""
+  return path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path
 }
 
 /** `path` is `folder` or inside it (relative paths, "" is the top). */

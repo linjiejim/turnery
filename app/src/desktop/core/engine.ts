@@ -1321,8 +1321,12 @@ export class Engine {
     // Called on `files`: the browser's implementation reads its own state.
     const move = (from: string, to: string) => files.rename!(from, to)
     const map = pathMapper(pairs)
-    // A file names another as it likes (through a link, say): the moved paths are the real ones.
+    // A file names another as it likes. The path as written decides first: under a moved folder it moves with it
+    // (a link inside that folder goes along and still points where it did). Otherwise it may reach a moved
+    // file through a link elsewhere, and the real place is the one that moves.
     const mapRef = (p: string) => {
+      const literal = map(p)
+      if (literal !== p) return literal
       const real = files.canonical?.(p) ?? p
       const to = map(real)
       return to === real ? p : to
@@ -1402,7 +1406,7 @@ export class Engine {
     // Open files that move go with what they remember (undo, activity, what the agents have seen).
     const kept = [...this.docs.values()]
       .filter((d) => map(d.path) !== d.path)
-      .map((d) => ({ from: d.path, to: map(d.path), undo: d.undo, redo: d.redo, changes: d.changes, seq: d.seq, seen: d.seen, context: d.context, active: this.active === d.path, sessions: [...this.sessions].filter(([, p]) => p === d.path).map(([s]) => s) }))
+      .map((d) => ({ doc: d, from: d.path, to: map(d.path), undo: d.undo, redo: d.redo, changes: d.changes, seq: d.seq, seen: d.seen, context: d.context, active: this.active === d.path, sessions: [...this.sessions].filter(([, p]) => p === d.path).map(([s]) => s) }))
     for (const k of kept) this.closePart(k.from, false)
     /**
      * A file's text on disk before and after this change rewrote it, by where it was. What an earlier edit
@@ -1420,7 +1424,23 @@ export class Engine {
     const reopen = async (back: boolean, summary?: string) => {
       for (const k of kept) {
         const at = back ? k.from : k.to
-        const doc = await this.load(at, {})
+        let doc: Doc
+        try {
+          doc = await this.load(at, {})
+        } catch (e) {
+          if (!back) throw e
+          // Put back where it was but unreadable now (saved as something that isn't a part since the check): the
+          // document the person had stays as it was, with its history, and the file is the outside change that broke it.
+          doc = k.doc
+          this.docs.set(at, doc)
+          doc.assetWatch.clear()
+          doc.assetSeen.clear()
+          doc.unwatch = this.opts.files.watch(at, () => this.onDisk(() => this.fileChanged(doc)))
+          await this.fileChanged(doc)
+          for (const s of k.sessions) this.sessions.set(s, at)
+          if (k.active) this.active = at
+          continue
+        }
         // Its earlier versions name files from where it was: from where it is now they read the same.
         const entry = (x: Entry): Entry => (back ? x : { ...x, tree: refit(x.tree, k.from, k.to, mapRef), ...(x.files ? { files: x.files.map(fixEdit) } : {}) })
         Object.assign(doc, { undo: k.undo.map(entry), redo: k.redo.map(entry), changes: k.changes, seq: k.seq, seen: k.seen })
@@ -1459,6 +1479,8 @@ export class Engine {
     const wrote: { path: string; text: string }[] = []
     const edits: FileEdit[] = []
     const updated: string[] = []
+    /** Open files rewritten for the move: rebuilt after the window has been told where everything is now. */
+    const later = new Set<Doc>()
     try {
       for (const s of steps) {
         if (!s.present) continue
@@ -1482,7 +1504,7 @@ export class Engine {
       }
       // The others (open ones through their document, so their history has it too).
       for (const p of plans.filter((x) => map(x.path) === x.path)) {
-        const edit = await this.rewrite(p.path, (text) => again(p.path, text)?.text ?? null, ctx, say.summary, undefined, { undoable: false })
+        const edit = await this.rewrite(p.path, (text) => again(p.path, text)?.text ?? null, ctx, say.summary, undefined, { undoable: false, later })
         if (edit) {
           edits.push(edit)
           swapped.set(p.path, { before: edit.before, after: edit.after })
@@ -1500,16 +1522,22 @@ export class Engine {
       // Halfway is worse than not at all: what was written and what moved goes back.
       for (const w of wrote.reverse()) await files.write(w.path, w.text).catch(() => {})
       for (const d of [...done].reverse()) await move(d.to, d.from).catch(() => {})
-      for (const ed of edits.reverse()) await this.rewrite(ed.path, () => ed.before, ctx, say.summary, undefined, { undoable: false }).catch(() => {})
+      for (const ed of edits.reverse()) await this.rewrite(ed.path, () => ed.before, ctx, say.summary, undefined, { undoable: false, later }).catch(() => {})
       // The folders made for it go too, when nothing else came to be in them.
       for (const dir of made) await files.rmdir?.(dir).catch(() => {})
       await reopen(true)
+      for (const d of later) if (this.docs.get(d.path) === d) await this.ensureKernel(d).catch(() => {})
       publish()
       return refuse(say.failed(e instanceof InputError ? e.message : (e as Error).message))
     }
     this.recent = this.recent.map(map)
     this.opts.onRecent?.(this.recent)
     for (const p of plans) for (const [was, now] of p.res.renamed) await this.renameNotesOf(map(p.path), was, now)
+
+    // The file list first: the files are where they are going and their text is written, so the window can show
+    // that now, whatever the rebuilds below take.
+    if (this.project) this.project = await scanProject(files, this.project.root, this.scanCache)
+    this.emitSnapshot()
 
     // A part being edited inside a moved assembly stays in it.
     for (const d of this.docs.values()) {
@@ -1518,6 +1546,7 @@ export class Engine {
       await this.ensureKernel(d)
     }
     await reopen(false, say.summary)
+    for (const d of later) if (this.docs.get(d.path) === d) await this.ensureKernel(d)
     if (this.project) this.project = await scanProject(files, this.project.root, this.scanCache)
     publish()
     return { ok: true, updated }
@@ -2103,7 +2132,7 @@ export class Engine {
    * read it (assemblies) restyle; `origin` is left to the caller, who adopts it. Returns the edit, or
    * null when nothing was written.
    */
-  private async rewrite(path: string, change: (text: string) => string | null, ctx: CallContext, summary: string, origin?: Doc, opts: { undoable?: boolean } = {}): Promise<FileEdit | null> {
+  private async rewrite(path: string, change: (text: string) => string | null, ctx: CallContext, summary: string, origin?: Doc, opts: { undoable?: boolean; later?: Set<Doc> } = {}): Promise<FileEdit | null> {
     const open = this.docs.get(path)
     if (open) await this.fileChanged(open)
     const before = await this.opts.files.read(path)
@@ -2113,7 +2142,9 @@ export class Engine {
     if (open) {
       const parsed = parseTree(after)
       if (!parsed.ok) throw new InputError(ta(`${path} 不是合法的特征树：${parsed.error}`, `${path} is not a valid feature tree: ${parsed.error}`))
-      await this.adopt(open, parsed.tree, ctx.actor, { summary, undoable: opts.undoable })
+      // `later`: the caller rebuilds the documents it collects here once it has told the window what changed.
+      await this.adopt(open, parsed.tree, ctx.actor, { summary, undoable: opts.undoable, unbuilt: Boolean(opts.later) })
+      opts.later?.add(open)
     } else {
       this.wrote.set(path, { text: after, actor: ctx.actor })
       await this.opts.files.write(path, after)
@@ -2126,7 +2157,10 @@ export class Engine {
       if (d === origin) continue
       d.rev += 1
       d.changes = [{ rev: d.rev, actor: ctx.actor, at: Date.now(), summary, seq: ++d.seq }, ...d.changes].slice(0, MAX_CHANGES)
-      if (!(await this.restyle(d, d.tree))) await this.ensureKernel(d, true)
+      if (opts.later) {
+        this.built.delete(d.path)
+        opts.later.add(d)
+      } else if (!(await this.restyle(d, d.tree))) await this.ensureKernel(d, true)
       // The window shows a new version only when told (a restyle doesn't go through the loading state).
       this.emitDoc(d)
     }
