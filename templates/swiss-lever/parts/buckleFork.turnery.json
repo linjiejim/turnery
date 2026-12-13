@@ -1,0 +1,352 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "bodySketch",
+      "name": "链板横梁截面",
+      "intent": "肩部离轴 10 mm，给相邻转节让位",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -7
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -46,
+              10
+            ],
+            [
+              46,
+              10
+            ],
+            [
+              46,
+              28
+            ],
+            [
+              -46,
+              28
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "链板横梁",
+      "intent": "肩部离轴 10 mm，给相邻转节让位",
+      "op": "extrude",
+      "sketch": "bodySketch",
+      "distance": 14,
+      "mode": "add"
+    },
+    {
+      "id": "in0Sketch",
+      "name": "前中舌截面",
+      "intent": "横孔下部承托光杆，上部两条切线形成 45° 屋顶",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": "-20+sidePlay"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              11,
+              -7
+            ],
+            [
+              -3.5,
+              -7
+            ],
+            [
+              -7,
+              -3.5
+            ],
+            [
+              -7,
+              3.5
+            ],
+            [
+              -3.5,
+              7
+            ],
+            [
+              11,
+              7
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "0-pinRadius/sqrt(2)",
+              "pinRadius/sqrt(2)"
+            ],
+            {
+              "to": [
+                "0+pinRadius/sqrt(2)",
+                "pinRadius/sqrt(2)"
+              ],
+              "via": [
+                0,
+                "-pinRadius"
+              ]
+            },
+            [
+              0,
+              "pinRadius*sqrt(2)"
+            ]
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "in0",
+      "name": "前中舌",
+      "intent": "横孔下部承托光杆，上部两条切线形成 45° 屋顶",
+      "op": "extrude",
+      "sketch": "in0Sketch",
+      "distance": "40-2*sidePlay",
+      "mode": "add"
+    },
+    {
+      "id": "out0Sketch",
+      "name": "后左叉耳截面",
+      "intent": "斜置方孔让锁销限制转动，两片斜顶可逐层收口",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -46
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              27,
+              -7
+            ],
+            [
+              41.5,
+              -7
+            ],
+            [
+              45,
+              -3.5
+            ],
+            [
+              45,
+              3.5
+            ],
+            [
+              41.5,
+              7
+            ],
+            [
+              27,
+              7
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              38,
+              "-(3.6+keyPlay)*sqrt(2)"
+            ],
+            [
+              "38+(3.6+keyPlay)*sqrt(2)",
+              0
+            ],
+            [
+              38,
+              "(3.6+keyPlay)*sqrt(2)"
+            ],
+            [
+              "38-(3.6+keyPlay)*sqrt(2)",
+              0
+            ]
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "out0",
+      "name": "后左叉耳",
+      "intent": "斜置方孔让锁销限制转动，两片斜顶可逐层收口",
+      "op": "extrude",
+      "sketch": "out0Sketch",
+      "distance": 26,
+      "mode": "add"
+    },
+    {
+      "id": "out1Sketch",
+      "name": "后右叉耳截面",
+      "intent": "斜置方孔让锁销限制转动，两片斜顶可逐层收口",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 20
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              27,
+              -7
+            ],
+            [
+              41.5,
+              -7
+            ],
+            [
+              45,
+              -3.5
+            ],
+            [
+              45,
+              3.5
+            ],
+            [
+              41.5,
+              7
+            ],
+            [
+              27,
+              7
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              38,
+              "-(3.6+keyPlay)*sqrt(2)"
+            ],
+            [
+              "38+(3.6+keyPlay)*sqrt(2)",
+              0
+            ],
+            [
+              38,
+              "(3.6+keyPlay)*sqrt(2)"
+            ],
+            [
+              "38-(3.6+keyPlay)*sqrt(2)",
+              0
+            ]
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "out1",
+      "name": "后右叉耳",
+      "intent": "斜置方孔让锁销限制转动，两片斜顶可逐层收口",
+      "op": "extrude",
+      "sketch": "out1Sketch",
+      "distance": 26,
+      "mode": "add"
+    },
+    {
+      "id": "gripSketch",
+      "name": "双排指槽截面",
+      "intent": "凹槽标出拉开方向，装入方销前对齐两片金色扣板",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 60,
+          "width": 3.2,
+          "center": [
+            0,
+            16
+          ],
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "length": 60,
+          "width": 3.2,
+          "center": [
+            0,
+            22
+          ],
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "grip",
+      "name": "双排指槽",
+      "intent": "凹槽标出拉开方向，装入方销前对齐两片金色扣板",
+      "op": "extrude",
+      "sketch": "gripSketch",
+      "distance": 2,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "平放包络 92 × 52 × 14 mm",
+      "expect": [
+        92,
+        52,
+        14
+      ]
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按两条喷嘴直径检查薄壁",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面朝下放进 256 mm 平台",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查平放时的悬垂",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#DBA352",
+    "finish": "metal"
+  }
+}

@@ -4,13 +4,51 @@
     "cycles": 0,
     "escapeTurn": "round(cycles)*24",
     "minuteTurn": "-escapeTurn/120",
-    "spread": 0
+    "spread": 0,
+    "release": 0,
+    "unbolt": "max(spread,min(1,max(0,10*release)))",
+    "unpin": "max(spread,min(1,max(0,10*release-1)))",
+    "slide": "max(spread,min(1,max(0,5*release-1)))",
+    "fold": "min(1,max(0,(1-release)/0.6))",
+    "buckleZ": "-7-38*(1.5+sqrt(3))-48*spread",
+    "lugY": "38*(3+cos(30))",
+    "jointY2": "lugY+38*cos(-60*fold)",
+    "jointZ2": "-7-48*spread+38*sin(-60*fold)",
+    "jointY3": "jointY2+38*cos(-90*fold)",
+    "jointZ3": "jointZ2+38*sin(-90*fold)",
+    "jointY4": "jointY3+38*cos(-120*fold)",
+    "jointZ4": "jointZ3+38*sin(-120*fold)",
+    "jointY5": "jointY4+38*cos(-150*fold)",
+    "jointZ5": "jointZ4+38*sin(-150*fold)",
+    "jointY6": "jointY5+38*cos(-180*fold)",
+    "jointZ6": "jointZ5+38*sin(-180*fold)",
+    "jointY7": "jointY6+38*cos(-180*fold)",
+    "jointZ7": "jointZ6+38*sin(-180*fold)"
   },
   "paramNotes": {
     "cycles": "整周期采样，每次两拍，取整后同时驱动轮系和双针",
     "escapeTurn": "擒纵轮每周期前进一齿，单位为度",
     "minuteTurn": "三次外啮合后反向减速 120 倍",
-    "spread": "沿轴向展开各层，展示用设为 1，间隙检查时设为 0"
+    "spread": "沿轴向展开各层，展示用设为 1，间隙检查时设为 0",
+    "release": "表扣开度，0 锁紧，0.2 拆下止退件，0.4 抽出方销，1 展平两侧",
+    "unbolt": "先卸止退螺母",
+    "unpin": "抽出横向止退螺钉",
+    "slide": "沿正 X 拉方销，完全离开扣板再弯折",
+    "fold": "各转节同步展平，闭合时第一节下折 60°",
+    "buckleZ": "闭合扣心高度，由两个对称弯段的下降量确定",
+    "lugY": "闭环时两带半段水平投影决定首轴位置",
+    "jointY2": "由第 1 节末端定位下一横轴的 Y 坐标",
+    "jointZ2": "由第 1 节末端定位下一横轴的 Z 坐标",
+    "jointY3": "由第 2 节末端定位下一横轴的 Y 坐标",
+    "jointZ3": "由第 2 节末端定位下一横轴的 Z 坐标",
+    "jointY4": "由第 3 节末端定位下一横轴的 Y 坐标",
+    "jointZ4": "由第 3 节末端定位下一横轴的 Z 坐标",
+    "jointY5": "由第 4 节末端定位下一横轴的 Y 坐标",
+    "jointZ5": "由第 4 节末端定位下一横轴的 Z 坐标",
+    "jointY6": "由第 5 节末端定位下一横轴的 Y 坐标",
+    "jointZ6": "由第 5 节末端定位下一横轴的 Z 坐标",
+    "jointY7": "由第 6 节末端定位下一横轴的 Y 坐标",
+    "jointZ7": "由第 6 节末端定位下一横轴的 Z 坐标"
   },
   "features": [
     {
@@ -1500,6 +1538,1509 @@
         "70+285*spread"
       ],
       "explode": "+Z"
+    },
+    {
+      "id": "northShoe",
+      "op": "component",
+      "name": "十二点接头",
+      "intent": "由下向上把定位柱推入表底原槽",
+      "at": [
+        0,
+        "lugY",
+        "-7-48*spread"
+      ],
+      "explode": "-Z",
+      "file": "parts/lugShoe.turnery.json"
+    },
+    {
+      "id": "northStud1",
+      "op": "component",
+      "name": "十二点接头螺钉 1",
+      "intent": "从表底下方锁紧，螺母从侧窗外侧装入",
+      "at": [
+        -44,
+        120,
+        "-14-79*spread"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 25
+      }
+    },
+    {
+      "id": "northMount1",
+      "op": "component",
+      "name": "十二点接头螺母 1",
+      "intent": "从表底下方锁紧，螺母从侧窗外侧装入",
+      "at": [
+        -44,
+        120,
+        "4+14*spread"
+      ],
+      "explode": "+Z",
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northStud2",
+      "op": "component",
+      "name": "十二点接头螺钉 2",
+      "intent": "从表底下方锁紧，螺母从侧窗外侧装入",
+      "at": [
+        44,
+        120,
+        "-14-79*spread"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 25
+      }
+    },
+    {
+      "id": "northMount2",
+      "op": "component",
+      "name": "十二点接头螺母 2",
+      "intent": "从表底下方锁紧，螺母从侧窗外侧装入",
+      "at": [
+        44,
+        120,
+        "4+14*spread"
+      ],
+      "explode": "+Z",
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northLink1",
+      "op": "component",
+      "name": "十二点链节 1",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "lugY",
+        "-7-48*spread"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-60*fold"
+        }
+      ],
+      "file": "parts/link.turnery.json"
+    },
+    {
+      "id": "northPin1",
+      "op": "component",
+      "name": "十二点铰轴 1",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "lugY",
+        "-7-48*spread"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "northNut1",
+      "op": "component",
+      "name": "十二点限位螺母 1",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "lugY",
+        "-7-48*spread"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northJam1",
+      "op": "component",
+      "name": "十二点对锁螺母 1",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "lugY",
+        "-7-48*spread"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northLink2",
+      "op": "component",
+      "name": "十二点链节 2",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "jointY2",
+        "jointZ2"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-90*fold"
+        }
+      ],
+      "file": "parts/link.turnery.json"
+    },
+    {
+      "id": "northPin2",
+      "op": "component",
+      "name": "十二点铰轴 2",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "jointY2",
+        "jointZ2"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "northNut2",
+      "op": "component",
+      "name": "十二点限位螺母 2",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "jointY2",
+        "jointZ2"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northJam2",
+      "op": "component",
+      "name": "十二点对锁螺母 2",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "jointY2",
+        "jointZ2"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northLink3",
+      "op": "component",
+      "name": "十二点链节 3",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "jointY3",
+        "jointZ3"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-120*fold"
+        }
+      ],
+      "file": "parts/link.turnery.json"
+    },
+    {
+      "id": "northPin3",
+      "op": "component",
+      "name": "十二点铰轴 3",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "jointY3",
+        "jointZ3"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "northNut3",
+      "op": "component",
+      "name": "十二点限位螺母 3",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "jointY3",
+        "jointZ3"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northJam3",
+      "op": "component",
+      "name": "十二点对锁螺母 3",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "jointY3",
+        "jointZ3"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northLink4",
+      "op": "component",
+      "name": "十二点链节 4",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "jointY4",
+        "jointZ4"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-150*fold"
+        }
+      ],
+      "file": "parts/link.turnery.json"
+    },
+    {
+      "id": "northPin4",
+      "op": "component",
+      "name": "十二点铰轴 4",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "jointY4",
+        "jointZ4"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "northNut4",
+      "op": "component",
+      "name": "十二点限位螺母 4",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "jointY4",
+        "jointZ4"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northJam4",
+      "op": "component",
+      "name": "十二点对锁螺母 4",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "jointY4",
+        "jointZ4"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northLink5",
+      "op": "component",
+      "name": "十二点链节 5",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "jointY5",
+        "jointZ5"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-180*fold"
+        }
+      ],
+      "file": "parts/link.turnery.json"
+    },
+    {
+      "id": "northPin5",
+      "op": "component",
+      "name": "十二点铰轴 5",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "jointY5",
+        "jointZ5"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "northNut5",
+      "op": "component",
+      "name": "十二点限位螺母 5",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "jointY5",
+        "jointZ5"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northJam5",
+      "op": "component",
+      "name": "十二点对锁螺母 5",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "jointY5",
+        "jointZ5"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northLink6",
+      "op": "component",
+      "name": "十二点链节 6",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "jointY6",
+        "jointZ6"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-180*fold"
+        }
+      ],
+      "file": "parts/link.turnery.json"
+    },
+    {
+      "id": "northPin6",
+      "op": "component",
+      "name": "十二点铰轴 6",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "jointY6",
+        "jointZ6"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "northNut6",
+      "op": "component",
+      "name": "十二点限位螺母 6",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "jointY6",
+        "jointZ6"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northJam6",
+      "op": "component",
+      "name": "十二点对锁螺母 6",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "jointY6",
+        "jointZ6"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northLink7",
+      "op": "component",
+      "name": "十二点叉扣板",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "jointY7",
+        "jointZ7"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-180*fold"
+        }
+      ],
+      "file": "parts/buckleFork.turnery.json"
+    },
+    {
+      "id": "northPin7",
+      "op": "component",
+      "name": "十二点铰轴 7",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "jointY7",
+        "jointZ7"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "northNut7",
+      "op": "component",
+      "name": "十二点限位螺母 7",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "jointY7",
+        "jointZ7"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "northJam7",
+      "op": "component",
+      "name": "十二点对锁螺母 7",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "jointY7",
+        "jointZ7"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southShoe",
+      "op": "component",
+      "name": "六点接头",
+      "intent": "由下向上把定位柱推入表底原槽",
+      "at": [
+        0,
+        "-lugY",
+        "-7-48*spread"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ],
+      "file": "parts/lugShoe.turnery.json"
+    },
+    {
+      "id": "southStud1",
+      "op": "component",
+      "name": "六点接头螺钉 1",
+      "intent": "从表底下方锁紧，螺母从侧窗外侧装入",
+      "at": [
+        -44,
+        -120,
+        "-14-79*spread"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 25
+      }
+    },
+    {
+      "id": "southMount1",
+      "op": "component",
+      "name": "六点接头螺母 1",
+      "intent": "从表底下方锁紧，螺母从侧窗外侧装入",
+      "at": [
+        -44,
+        -120,
+        "4+14*spread"
+      ],
+      "explode": "+Z",
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southStud2",
+      "op": "component",
+      "name": "六点接头螺钉 2",
+      "intent": "从表底下方锁紧，螺母从侧窗外侧装入",
+      "at": [
+        44,
+        -120,
+        "-14-79*spread"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 25
+      }
+    },
+    {
+      "id": "southMount2",
+      "op": "component",
+      "name": "六点接头螺母 2",
+      "intent": "从表底下方锁紧，螺母从侧窗外侧装入",
+      "at": [
+        44,
+        -120,
+        "4+14*spread"
+      ],
+      "explode": "+Z",
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southLink1",
+      "op": "component",
+      "name": "六点链节 1",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "-lugY",
+        "-7-48*spread"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-60*fold"
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ],
+      "file": "parts/link.turnery.json"
+    },
+    {
+      "id": "southPin1",
+      "op": "component",
+      "name": "六点铰轴 1",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "-lugY",
+        "-7-48*spread"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "southNut1",
+      "op": "component",
+      "name": "六点限位螺母 1",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "-lugY",
+        "-7-48*spread"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southJam1",
+      "op": "component",
+      "name": "六点对锁螺母 1",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "-lugY",
+        "-7-48*spread"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southLink2",
+      "op": "component",
+      "name": "六点链节 2",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "-jointY2",
+        "jointZ2"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-90*fold"
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ],
+      "file": "parts/link.turnery.json"
+    },
+    {
+      "id": "southPin2",
+      "op": "component",
+      "name": "六点铰轴 2",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "-jointY2",
+        "jointZ2"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "southNut2",
+      "op": "component",
+      "name": "六点限位螺母 2",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "-jointY2",
+        "jointZ2"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southJam2",
+      "op": "component",
+      "name": "六点对锁螺母 2",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "-jointY2",
+        "jointZ2"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southLink3",
+      "op": "component",
+      "name": "六点链节 3",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "-jointY3",
+        "jointZ3"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-120*fold"
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ],
+      "file": "parts/link.turnery.json"
+    },
+    {
+      "id": "southPin3",
+      "op": "component",
+      "name": "六点铰轴 3",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "-jointY3",
+        "jointZ3"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "southNut3",
+      "op": "component",
+      "name": "六点限位螺母 3",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "-jointY3",
+        "jointZ3"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southJam3",
+      "op": "component",
+      "name": "六点对锁螺母 3",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "-jointY3",
+        "jointZ3"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southLink4",
+      "op": "component",
+      "name": "六点链节 4",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "-jointY4",
+        "jointZ4"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-150*fold"
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ],
+      "file": "parts/link.turnery.json"
+    },
+    {
+      "id": "southPin4",
+      "op": "component",
+      "name": "六点铰轴 4",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "-jointY4",
+        "jointZ4"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "southNut4",
+      "op": "component",
+      "name": "六点限位螺母 4",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "-jointY4",
+        "jointZ4"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southJam4",
+      "op": "component",
+      "name": "六点对锁螺母 4",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "-jointY4",
+        "jointZ4"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southLink5",
+      "op": "component",
+      "name": "六点链节 5",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "-jointY5",
+        "jointZ5"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-180*fold"
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ],
+      "file": "parts/link.turnery.json"
+    },
+    {
+      "id": "southPin5",
+      "op": "component",
+      "name": "六点铰轴 5",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "-jointY5",
+        "jointZ5"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "southNut5",
+      "op": "component",
+      "name": "六点限位螺母 5",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "-jointY5",
+        "jointZ5"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southJam5",
+      "op": "component",
+      "name": "六点对锁螺母 5",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "-jointY5",
+        "jointZ5"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southLink6",
+      "op": "component",
+      "name": "六点链节 6",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "-jointY6",
+        "jointZ6"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-180*fold"
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ],
+      "file": "parts/link.turnery.json"
+    },
+    {
+      "id": "southPin6",
+      "op": "component",
+      "name": "六点铰轴 6",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "-jointY6",
+        "jointZ6"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "southNut6",
+      "op": "component",
+      "name": "六点限位螺母 6",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "-jointY6",
+        "jointZ6"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southJam6",
+      "op": "component",
+      "name": "六点对锁螺母 6",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "-jointY6",
+        "jointZ6"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southLink7",
+      "op": "component",
+      "name": "六点舌扣板",
+      "intent": "中舌插入上一节双叉，两端轴距 38 mm",
+      "at": [
+        0,
+        "-jointY7",
+        "jointZ7"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-180*fold"
+        },
+        {
+          "axis": "Z",
+          "angle": 180
+        }
+      ],
+      "file": "parts/buckleTongue.turnery.json"
+    },
+    {
+      "id": "southPin7",
+      "op": "component",
+      "name": "六点铰轴 7",
+      "intent": "从负 X 侧穿过两耳及中舌，螺纹朝外",
+      "at": [
+        "-46.25-110*spread",
+        "-jointY7",
+        "jointZ7"
+      ],
+      "explode": "-X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": -90
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M4",
+        "length": 100
+      }
+    },
+    {
+      "id": "southNut7",
+      "op": "component",
+      "name": "六点限位螺母 7",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "46.25+14*spread",
+        "-jointY7",
+        "jointZ7"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "southJam7",
+      "op": "component",
+      "name": "六点对锁螺母 7",
+      "intent": "两螺母互锁，保留总轴向游隙 0.5 mm",
+      "at": [
+        "49.45+20*spread",
+        "-jointY7",
+        "jointZ7"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": 90
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M4"
+      }
+    },
+    {
+      "id": "pullKey",
+      "op": "component",
+      "name": "朱红方销",
+      "intent": "从正 X 插入，宽柄限位，穿好螺钉再使用",
+      "at": [
+        "110*slide",
+        0,
+        "buckleZ"
+      ],
+      "explode": "+X",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 45
+        }
+      ],
+      "file": "parts/claspKey.turnery.json"
+    },
+    {
+      "id": "keeper",
+      "op": "component",
+      "name": "止退螺钉",
+      "intent": "在外露端穿过方销，阻止方销沿正 X 滑脱",
+      "at": [
+        -50.5,
+        "-(3.6+22*unpin)/sqrt(2)",
+        "buckleZ+(3.6+22*unpin)/sqrt(2)"
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 45
+        }
+      ],
+      "standard": {
+        "type": "screw",
+        "head": "socket",
+        "size": "M3",
+        "length": 14
+      }
+    },
+    {
+      "id": "lockNut",
+      "op": "component",
+      "name": "止退螺母",
+      "intent": "在外露端穿过方销，阻止方销沿正 X 滑脱",
+      "at": [
+        -50.5,
+        "-(-6-16*unbolt)/sqrt(2)",
+        "buckleZ+(-6-16*unbolt)/sqrt(2)"
+      ],
+      "explode": "-Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 45
+        }
+      ],
+      "standard": {
+        "type": "nut",
+        "size": "M3"
+      }
     }
   ],
   "checks": [
@@ -1723,6 +3264,172 @@
       },
       "min": 0,
       "max": 0
+    },
+    {
+      "id": "northSeat",
+      "said": "十二点接头紧贴表底",
+      "kind": "gap",
+      "a": {
+        "part": "十二点接头"
+      },
+      "b": {
+        "part": "表底"
+      },
+      "min": 0,
+      "max": 0.01
+    },
+    {
+      "id": "northBearing",
+      "said": "十二点首轴径向余量",
+      "kind": "gap",
+      "a": {
+        "part": "十二点铰轴 1"
+      },
+      "b": {
+        "part": "十二点链节 1"
+      },
+      "min": 0.28,
+      "max": 0.41
+    },
+    {
+      "id": "northCheek",
+      "said": "十二点首节叉耳侧隙",
+      "kind": "gap",
+      "a": {
+        "part": "十二点接头"
+      },
+      "b": {
+        "part": "十二点链节 1"
+      },
+      "min": 0.29,
+      "max": 0.51
+    },
+    {
+      "id": "northHinge",
+      "said": "十二点折弯处侧隙",
+      "kind": "gap",
+      "a": {
+        "part": "十二点链节 4"
+      },
+      "b": {
+        "part": "十二点链节 5"
+      },
+      "min": 0.29,
+      "max": 0.51
+    },
+    {
+      "id": "northFloat",
+      "said": "十二点末轴螺母留隙",
+      "kind": "gap",
+      "a": {
+        "part": "十二点限位螺母 7"
+      },
+      "b": {
+        "part": "十二点链节 6"
+      },
+      "min": 0.24,
+      "max": 0.26
+    },
+    {
+      "id": "southSeat",
+      "said": "六点接头紧贴表底",
+      "kind": "gap",
+      "a": {
+        "part": "六点接头"
+      },
+      "b": {
+        "part": "表底"
+      },
+      "min": 0,
+      "max": 0.01
+    },
+    {
+      "id": "southBearing",
+      "said": "六点首轴径向余量",
+      "kind": "gap",
+      "a": {
+        "part": "六点铰轴 1"
+      },
+      "b": {
+        "part": "六点链节 1"
+      },
+      "min": 0.28,
+      "max": 0.41
+    },
+    {
+      "id": "southCheek",
+      "said": "六点首节叉耳侧隙",
+      "kind": "gap",
+      "a": {
+        "part": "六点接头"
+      },
+      "b": {
+        "part": "六点链节 1"
+      },
+      "min": 0.29,
+      "max": 0.51
+    },
+    {
+      "id": "southHinge",
+      "said": "六点折弯处侧隙",
+      "kind": "gap",
+      "a": {
+        "part": "六点链节 4"
+      },
+      "b": {
+        "part": "六点链节 5"
+      },
+      "min": 0.29,
+      "max": 0.51
+    },
+    {
+      "id": "southFloat",
+      "said": "六点末轴螺母留隙",
+      "kind": "gap",
+      "a": {
+        "part": "六点限位螺母 7"
+      },
+      "b": {
+        "part": "六点链节 6"
+      },
+      "min": 0.24,
+      "max": 0.26
+    },
+    {
+      "id": "leafFit",
+      "said": "两扣板合拢时的最小侧隙",
+      "kind": "gap",
+      "a": {
+        "part": "十二点叉扣板"
+      },
+      "b": {
+        "part": "六点舌扣板"
+      },
+      "min": 0.29
+    },
+    {
+      "id": "northKey",
+      "said": "叉扣板与抽销间隙",
+      "kind": "gap",
+      "a": {
+        "part": "朱红方销"
+      },
+      "b": {
+        "part": "十二点叉扣板"
+      },
+      "min": 0.24
+    },
+    {
+      "id": "southKey",
+      "said": "舌扣板与抽销间隙",
+      "kind": "gap",
+      "a": {
+        "part": "朱红方销"
+      },
+      "b": {
+        "part": "六点舌扣板"
+      },
+      "min": 0.24
     }
   ]
 }

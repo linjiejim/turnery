@@ -1,0 +1,339 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "padSketch",
+      "name": "表耳承台截面",
+      "intent": "避开夹板螺母，承托表底两只表耳",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -7
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -52,
+              -28
+            ],
+            [
+              -48,
+              -32
+            ],
+            [
+              48,
+              -32
+            ],
+            [
+              52,
+              -28
+            ],
+            [
+              52,
+              -17
+            ],
+            [
+              46,
+              -10
+            ],
+            [
+              -46,
+              -10
+            ],
+            [
+              -52,
+              -17
+            ]
+          ]
+        },
+        {
+          "type": "circle",
+          "center": [
+            -44,
+            -26.9089653
+          ],
+          "d": 4.5,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "center": [
+            44,
+            -26.9089653
+          ],
+          "d": 4.5,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "pad",
+      "name": "表耳承台",
+      "intent": "避开夹板螺母，承托表底两只表耳",
+      "op": "extrude",
+      "sketch": "padSketch",
+      "distance": 14,
+      "mode": "add"
+    },
+    {
+      "id": "registerSketch",
+      "name": "四个定位柱截面",
+      "intent": "在两条长孔末端止滑，中间留给螺杆",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 7
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -49,
+            -26.9089653
+          ],
+          "d": 3.8
+        },
+        {
+          "type": "circle",
+          "center": [
+            -39,
+            -26.9089653
+          ],
+          "d": 3.8
+        },
+        {
+          "type": "circle",
+          "center": [
+            39,
+            -26.9089653
+          ],
+          "d": 3.8
+        },
+        {
+          "type": "circle",
+          "center": [
+            49,
+            -26.9089653
+          ],
+          "d": 3.8
+        }
+      ]
+    },
+    {
+      "id": "register",
+      "name": "四个定位柱",
+      "intent": "在两条长孔末端止滑，中间留给螺杆",
+      "op": "extrude",
+      "sketch": "registerSketch",
+      "distance": 3,
+      "mode": "add"
+    },
+    {
+      "id": "out0Sketch",
+      "name": "后左叉耳截面",
+      "intent": "横孔下部承托光杆，上部两条切线形成 45° 屋顶",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": -46
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -11,
+              -7
+            ],
+            [
+              3.5,
+              -7
+            ],
+            [
+              7,
+              -3.5
+            ],
+            [
+              7,
+              3.5
+            ],
+            [
+              3.5,
+              7
+            ],
+            [
+              -11,
+              7
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "0-pinRadius/sqrt(2)",
+              "pinRadius/sqrt(2)"
+            ],
+            {
+              "to": [
+                "0+pinRadius/sqrt(2)",
+                "pinRadius/sqrt(2)"
+              ],
+              "via": [
+                0,
+                "-pinRadius"
+              ]
+            },
+            [
+              0,
+              "pinRadius*sqrt(2)"
+            ]
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "out0",
+      "name": "后左叉耳",
+      "intent": "横孔下部承托光杆，上部两条切线形成 45° 屋顶",
+      "op": "extrude",
+      "sketch": "out0Sketch",
+      "distance": 26,
+      "mode": "add"
+    },
+    {
+      "id": "out1Sketch",
+      "name": "后右叉耳截面",
+      "intent": "横孔下部承托光杆，上部两条切线形成 45° 屋顶",
+      "op": "sketch",
+      "on": {
+        "plane": "YZ",
+        "offset": 20
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -11,
+              -7
+            ],
+            [
+              3.5,
+              -7
+            ],
+            [
+              7,
+              -3.5
+            ],
+            [
+              7,
+              3.5
+            ],
+            [
+              3.5,
+              7
+            ],
+            [
+              -11,
+              7
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "0-pinRadius/sqrt(2)",
+              "pinRadius/sqrt(2)"
+            ],
+            {
+              "to": [
+                "0+pinRadius/sqrt(2)",
+                "pinRadius/sqrt(2)"
+              ],
+              "via": [
+                0,
+                "-pinRadius"
+              ]
+            },
+            [
+              0,
+              "pinRadius*sqrt(2)"
+            ]
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "out1",
+      "name": "后右叉耳",
+      "intent": "横孔下部承托光杆，上部两条切线形成 45° 屋顶",
+      "op": "extrude",
+      "sketch": "out1Sketch",
+      "distance": 26,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "平放包络 104 × 39 × 17 mm",
+      "expect": [
+        104,
+        39,
+        17
+      ]
+    },
+    {
+      "id": "through",
+      "kind": "holes",
+      "said": "核对 2 个直径 4.5 的通孔",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 2.25
+      },
+      "count": 2,
+      "d": 4.5
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按两条喷嘴直径检查薄壁",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面朝下放进 256 mm 平台",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查平放时的悬垂",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#142D42",
+    "finish": "metal"
+  }
+}

@@ -11,8 +11,8 @@ from shapely.affinity import rotate, translate
 LEVELS = (0.2, 1.6, 3.0)
 
 
-def read_moves(path):
-    layers = {height: [] for height in LEVELS}
+def extrusions(path, levels):
+    layers = {height: [] for height in levels}
     x = y = e = 0.0
     z = width = None
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -35,13 +35,18 @@ def read_moves(path):
                 assert width and 0 < width < 1
                 layers[z].append((x, y, a, b, width))
             x, y, e = a, b, c
+    return {z: np.asarray(lines) for z, lines in layers.items()}
+
+
+def read_moves(path):
+    layers = extrusions(path, LEVELS)
     offset = np.zeros(2)
     if path.stem == "lever":
         source = Path(__file__).parent / "parts" / "lever.turnery.json"
         sketch = json.loads(source.read_text(encoding="utf-8"))["features"][0]
         corners = np.array(sketch["shapes"][0]["points"])
         offset = (corners.max(axis=0) + corners.min(axis=0)) / 2
-    return {z: register(np.asarray(lines), offset) for z, lines in layers.items()}
+    return {z: register(lines, offset) for z, lines in layers.items()}
 
 
 def register(lines, offset):
@@ -90,6 +95,86 @@ def audit(directory):
         assert 3 < width < 3.3 and 0 < entry < 0.15 and 0.08 < mesh < 0.25
 
 
+def bracelet(directory):
+    # Unrotated, separately centred parts. G-code Z is the TOP of a layer.
+    def layers(name, count):
+        heights = [i / 5 for i in range(1, count + 1)]
+        table = extrusions(directory / (name + ".gcode"), heights)
+        for lines in table.values():
+            assert len(lines) > 0, name
+            lines[:, :4] -= 128
+        return table
+
+    def radius(lines, x, y, extent=3):
+        region = cut(lines, [x - 1, y - extent], [x + 1, y + extent])
+        return region.distance(geo.Point(x, y))
+
+    key = layers("claspKey", 36)
+    width = (
+        max(
+            cut(lines, [-2, -4], [2, 4]).intersection(geo.box(-2, -4, 2, 4)).bounds[3]
+            for lines in key.values()
+        )
+        * 2
+    )
+    cross = min(2 * radius(lines, -52, 0) for lines in key.values())
+    assert abs(width - 7.2) < 0.1 and 3.2 < cross < 3.6
+    print(f"Key width {width:.3f}, keeper bore {cross:.3f}")
+
+    # Check sampled shaft sections against the closest point of each deposited
+    # layer, including the steps where a horizontal bore narrows at the roof.
+    shoe = layers("lugShoe", 85)
+    link = layers("link", 70)
+    fork = layers("buckleFork", 70)
+    tongue = layers("buckleTongue", 70)
+    bearings = [(shoe, 30, 12.5), (link, 0, -19), (link, 30, 19), (fork, 0, -19), (tongue, 0, -19)]
+    pins = []
+    keys = []
+    cheeks = []
+    for z, lines in link.items():
+        dz = max(0, abs(z - 7.1) - 0.1)
+        if dz <= 2.3:
+            for stack, x, y in bearings:
+                r = radius(stack[z], x, y, 4)
+                pins.append(np.hypot(r, dz) - 2)
+        if dz <= width / np.sqrt(2):
+            for stack, x in ((fork, 30), (tongue, 0)):
+                r = radius(stack[z], x, 19, 7)
+                keys.append((r + dz) / np.sqrt(2) - width / 2)
+        # At the shoulder side of each pivot, 4 mm from its axis.
+        left = (
+            cut(lines, [18, -15.5], [21, -14.5])
+            .intersection(geo.box(18, -15.5, 21, -14.5))
+            .bounds[2]
+        )
+        right = (
+            cut(lines, [18, 14.5], [21, 15.5]).intersection(geo.box(18, 14.5, 21, 15.5)).bounds[0]
+        )
+        cheeks.append(right - left)
+    print(
+        f"Minimum pin, key flat and cheek gaps {min(pins):.3f}, {min(keys):.3f}, {min(cheeks):.3f}"
+    )
+    assert 0.10 < min(pins) < 0.35 and 0.10 < min(keys) < 0.35 and 0.25 < min(cheeks) < 0.5
+
+    gauge = layers("lugGauge", 20)
+    bore_y = 12.5 - 26.9089653
+    stud = min(2 * radius(lines, 44, bore_y) for z, lines in shoe.items() if z <= 14)
+    slot = min(2 * radius(lines, 44, 0) for lines in gauge.values())
+    gaps = []
+    for z, lines in shoe.items():
+        if z <= 14:
+            continue
+        pegs = cut(lines, [36, bore_y - 3], [52, bore_y + 3])
+        # Match the printed pegs to the through-slot from the bottom face.
+        rim = cut(gauge[round(z - 14, 1)], [36, -4], [52, 4])
+        gaps.append(translate(pegs, yoff=-bore_y).distance(rim))
+    print(f"Stud bore {stud:.3f}, slot width {slot:.3f}, minimum peg gap {min(gaps):.3f}")
+    assert 4.2 < stud < 4.6 and 4.2 < slot < 4.6 and 0.15 < min(gaps) < 0.4
+
+
 if __name__ == "__main__":
-    print("Z   gauge holes (3)       slot    approach  mesh   [mm]")
-    audit(Path(sys.argv[1]))
+    if sys.argv[2:] == ["--bracelet"]:
+        bracelet(Path(sys.argv[1]))
+    else:
+        print("Z   gauge holes (3)       slot    approach  mesh   [mm]")
+        audit(Path(sys.argv[1]))

@@ -1,0 +1,115 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../watch.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "sampleSketch",
+      "name": "双槽表耳样件截面",
+      "intent": "先用表底原槽距试装定位柱及螺钉",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -54,
+              -6
+            ],
+            [
+              54,
+              -6
+            ],
+            [
+              54,
+              6
+            ],
+            [
+              -54,
+              6
+            ]
+          ]
+        },
+        {
+          "type": "slot",
+          "length": 14.4,
+          "width": 4.4,
+          "center": [
+            -44.0,
+            0
+          ],
+          "angle": 180.0,
+          "cut": true
+        },
+        {
+          "type": "slot",
+          "length": 14.4,
+          "width": 4.4,
+          "center": [
+            44.0,
+            0
+          ],
+          "angle": 0.0,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "sample",
+      "name": "双槽表耳样件",
+      "intent": "先用表底原槽距试装定位柱及螺钉",
+      "op": "extrude",
+      "sketch": "sampleSketch",
+      "distance": 4,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "平放包络 108 × 12 × 4 mm",
+      "expect": [
+        108,
+        12,
+        4
+      ]
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按两条喷嘴直径检查薄壁",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面朝下放进 256 mm 平台",
+      "up": "+Z",
+      "min": 3,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "id": "over",
+      "kind": "overhang",
+      "said": "检查平放时的悬垂",
+      "up": "+Z"
+    }
+  ],
+  "appearance": {
+    "color": "#9AAAB6",
+    "finish": "metal"
+  }
+}
