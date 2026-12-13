@@ -3,6 +3,7 @@ import { StatusDot } from "@/components/ui/badge"
 import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 import { t } from "@/lib/i18n"
+import type { SelectionSize } from "../use-sizes"
 import type { DocState, PickRequest, Snapshot } from "../core/protocol"
 import { AgentStatus } from "./title-bar"
 import { ACTOR_LABEL, ago, useNow } from "./words"
@@ -16,10 +17,12 @@ export type StatusTarget = "activity" | "failed" | "params" | "notes" | "setup"
  * Each item says itself in a few words; the panels hold the detail, and an item with one clear place to
  * go (the activity, the failed step, the checks, the notes) goes there when clicked.
  */
-export function StatusBar({ snapshot, doc, pick, onGo, agentSeen = true, sheet = false, onSheet }: {
+export function StatusBar({ snapshot, doc, pick, size, onGo, agentSeen = true, sheet = false, onSheet }: {
   snapshot: Snapshot | null
   doc: DocState | null
   pick: PickRequest | null
+  /** How big what is selected is (null: nothing, or not measured yet). */
+  size?: SelectionSize | null
   onGo: (to: StatusTarget) => void
   agentSeen?: boolean
   /** 「工程图」 over the 3D view: switched now and then, so it lives down here, at the far right. */
@@ -83,6 +86,7 @@ export function StatusBar({ snapshot, doc, pick, onGo, agentSeen = true, sheet =
               </span>
             </Go>
           </span>
+          {size && <span className="contents @max-xl:hidden"><SizeItem size={size} assembly={doc.kind === "assembly"} /></span>}
           {onSheet && (
             <div role="radiogroup" aria-label={t("视图", "View")} className="-mr-1.5 flex items-center gap-0.5">
               {([["3D", false], [t("工程图", "Drawing"), true]] as const).map(([label, on]) => (
@@ -116,4 +120,50 @@ function Go({ label, onClick, children }: { label: string; onClick: () => void; 
 
 function Item({ children, className }: { children: React.ReactNode; className?: string }) {
   return <span className={cn("flex items-center gap-1.5", className)}>{children}</span>
+}
+
+const mm = (v: readonly number[]) => v.join(" × ")
+
+/**
+ * The selection's size: one part in its own file's frame (turned in an assembly or not, it is the number the
+ * part's own size check gives), several parts as the box round them in the model's frame. Click to copy.
+ */
+function SizeItem({ size, assembly }: { size: SelectionSize; assembly: boolean }) {
+  const [copied, setCopied] = React.useState(false)
+  const timer = React.useRef<number | undefined>(undefined)
+  React.useEffect(() => () => window.clearTimeout(timer.current), [])
+  const one = size.asked.length === 1 && size.parts.length === 1 ? size.parts[0] : null
+  const many = size.asked.length > 1
+  const dims = one ? one.own : size.total
+  const text = `${mm(dims)} mm`
+  const turned = one && mm(one.own) !== mm(one.now)
+  const what = one
+    ? assembly
+      ? t("这个零件在它自己文件里的外形尺寸（X × Y × Z），在装配里转过方向也不变", "Overall size of this part in its own file (X × Y × Z), however it is turned in the assembly")
+      : t("这个零件的外形尺寸（X × Y × Z）", "Overall size of this part (X × Y × Z)")
+    : many
+      ? t("选中的零件合起来，在装配坐标里的外包尺寸（X × Y × Z）", "Box round the selected parts together, in the assembly’s coordinates (X × Y × Z)")
+      : assembly
+        ? t("整个装配的外包尺寸（X × Y × Z）", "Overall size of the whole assembly (X × Y × Z)")
+        : t("整个零件的外形尺寸（X × Y × Z）", "Overall size of the whole part (X × Y × Z)")
+  const aside = turned ? t(`；在装配里的外包是 ${mm(one.now)} mm`, `; in the assembly its box is ${mm(one.now)} mm`) : ""
+  return (
+    <button
+      type="button"
+      title={`${what}${aside}。${t("点一下复制数字", "Click to copy the numbers")}`}
+      className="-mx-1 flex items-center rounded px-1 tabular outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(mm(dims))
+          setCopied(true)
+        } catch {
+          return
+        }
+        window.clearTimeout(timer.current)
+        timer.current = window.setTimeout(() => setCopied(false), 1500)
+      }}
+    >
+      {copied ? t("已复制", "Copied") : many ? t(`${size.parts.length} 个零件 · ${text}`, `${size.parts.length} parts · ${text}`) : text}
+    </button>
+  )
 }

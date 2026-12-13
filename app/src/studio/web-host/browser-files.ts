@@ -3,6 +3,7 @@
 // Where IndexedDB can't be used (a private window, no quota) the files live in memory only, and
 // `persistent` says so.
 import type { Files } from "@/desktop/core/engine"
+import { ta } from "@/lib/agent-lang"
 
 export type FileData = string | Uint8Array
 type Entry = { data: FileData; mtime: number }
@@ -75,6 +76,9 @@ export function normPath(p: string) {
   }
   return `/${out.join("/")}`
 }
+
+/** What keeps an otherwise empty folder in existence. */
+export const FOLDER_MARK = ".folder"
 
 const sizeOf = (d: FileData) => (typeof d === "string" ? new TextEncoder().encode(d).byteLength : d.byteLength)
 
@@ -173,10 +177,39 @@ export class BrowserFiles implements Files {
     this.set(normPath(raw), data)
   }
 
+  /** The disk has files and no folders: an empty folder is a marker file in it, which projects and listings leave out (names that start with a dot). */
+  async mkdir(raw: string) {
+    const dir = normPath(raw)
+    this.noFileAbove(dir, true)
+    if (this.exists(dir)) return
+    this.set(`${dir}/${FOLDER_MARK}`, "")
+  }
+
+  /** Only an empty folder goes: one with nothing in it but its marker. */
+  async rmdir(raw: string) {
+    const dir = normPath(raw)
+    const inside = [...this.disk.keys()].filter((k) => k.startsWith(`${dir}/`))
+    if (inside.some((k) => k !== `${dir}/${FOLDER_MARK}`)) throw new Error(ta(`${dir} 不是空的`, `${dir} isn’t empty`))
+    if (!this.disk.has(`${dir}/${FOLDER_MARK}`)) return
+    this.disk.delete(`${dir}/${FOLDER_MARK}`)
+    void this.persist(() => this.store.remove([`${dir}/${FOLDER_MARK}`]))
+    this.changed()
+  }
+
+  /** A file can't have anything under it: `self` counts the path itself too (a folder can't be made where a file is). */
+  private noFileAbove(p: string, self: boolean) {
+    const segs = p.split("/")
+    for (let i = 2; i <= segs.length - (self ? 0 : 1); i++) {
+      const above = segs.slice(0, i).join("/")
+      if (this.disk.has(above)) throw new Error(ta(`${above} 是个文件，不能放在它下面`, `${above} is a file: nothing can go under it`))
+    }
+  }
+
   async rename(rawFrom: string, rawTo: string) {
     const from = normPath(rawFrom)
     const to = normPath(rawTo)
     if (this.exists(to)) throw new Error(`${to} 已经存在`)
+    this.noFileAbove(to, false)
     const moved = [...this.disk.keys()].filter((k) => k === from || k.startsWith(`${from}/`))
     if (!moved.length) throw new Error(`没有 ${from}`)
     const writes: [string, Entry][] = []

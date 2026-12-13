@@ -78,6 +78,7 @@ class SlowKernel implements KernelHost {
   selectorFor = async () => null
   faceEdges = async () => []
   measure = async () => null
+  sizes = async () => null
   dimensions = async () => []
   drawing = async () => null
   exportBody = async () => null

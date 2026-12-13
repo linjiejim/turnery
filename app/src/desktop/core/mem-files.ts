@@ -17,6 +17,12 @@ export function memFiles() {
     }
     return out.join("/")
   }
+  // A file in the way of a folder: a path whose own name, or one above it, is a file.
+  const underFile = (p: string) => {
+    const segs = p.split("/")
+    for (let i = 2; i <= segs.length; i++) if (disk.has(segs.slice(0, i).join("/"))) return true
+    return false
+  }
   const files: Files = {
     read: async (raw) => {
       const p = norm(raw)
@@ -52,6 +58,7 @@ export function memFiles() {
       const from = norm(rawFrom)
       const to = norm(rawTo)
       if (disk.has(to)) throw new Error(`${to} 已经存在`)
+      if (underFile(to)) throw new Error(`${to} 的上一级是个文件，不能放在它下面`)
       // A file, or a folder with everything in it.
       for (const k of [...disk.keys()]) {
         if (k !== from && !k.startsWith(`${from}/`)) continue
@@ -61,6 +68,22 @@ export function memFiles() {
         disk.delete(k)
         watchers.get(k)?.()
       }
+    },
+    // Folders exist through what is in them: an empty one is a marker file (names with a dot are left out of projects).
+    mkdir: async (raw) => {
+      const p = norm(raw).replace(/\/+$/, "")
+      if (underFile(p)) throw new Error(`${p} 在一个文件下面，建不了文件夹`)
+      if ([...disk.keys()].some((k) => k.startsWith(`${p}/`))) return
+      disk.set(`${p}/.folder`, "")
+      written.set(`${p}/.folder`, ++clock)
+    },
+    // Only an empty folder (nothing but its marker) goes.
+    rmdir: async (raw) => {
+      const p = norm(raw).replace(/\/+$/, "")
+      const inside = [...disk.keys()].filter((k) => k.startsWith(`${p}/`))
+      if (inside.some((k) => k !== `${p}/.folder`)) throw new Error(`${p} 不是空的`)
+      disk.delete(`${p}/.folder`)
+      written.delete(`${p}/.folder`)
     },
     watch: (raw, cb) => {
       const p = norm(raw)

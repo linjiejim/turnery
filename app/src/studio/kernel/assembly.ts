@@ -5,7 +5,7 @@ import { mergeLook, ownLook, withoutLooks, type Appearance, type Look } from "..
 import { EMPTY_TREE, type Feature, type Tree } from "../dsl"
 import { ta } from "../../lib/agent-lang"
 import type { FastenerSpec } from "../fasteners"
-import { BOUNDS, MASS, VOLUMES } from "./body"
+import { BOUNDS, boundsOf, MASS, VOLUMES } from "./body"
 import { placeDisplay, restoreDisplay } from "./component-display"
 import { InputError } from "./errors"
 import { fastenerShape } from "./fastener-shapes"
@@ -28,6 +28,9 @@ export function componentKey(c: ComponentSource): string {
   return JSON.stringify([c.tree ? withoutLooks(c.tree) : c.tree, (c.assets ?? []).map((a) => [a.name, a.bytes ? contentHash(a.bytes) : a.error]), (c.components ?? []).map(componentKey)])
 }
 
+/** The file's own name: a failure kept with the step is the same wherever the file is, since its key doesn't say the folder (build.ts `featureKeyOf`). */
+const fileName = (file: string) => file.split(/[\\/]/).pop() ?? file
+
 /** Build a component (a part file in a kernel of its own, or a STEP file), or take it from the cache. */
 export function buildComponent(src: ComponentSource, newKernel: () => SubKernel): Built {
   const key = componentKey(src)
@@ -44,19 +47,19 @@ export function buildComponent(src: ComponentSource, newKernel: () => SubKernel)
     try {
       for (const p of src.compiled.parts) {
         const shape = deserializeShape(p.brep) as Shape3D
-        parts.push({ name: p.name, shape, trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })
+        parts.push({ name: p.name, shape, own: p.own, trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })
         if (p.display) restoreDisplay(shape, p.display)
         if (p.bounds) BOUNDS.set(shape, p.bounds)
         if (p.volume !== undefined) VOLUMES.set(shape, p.volume)
         if (p.mass) MASS.set(shape, p.mass)
       }
-      built = { parts, failed: src.compiled.failed }
+      built = { parts, failed: src.compiled.failed, dims: src.compiled.dims }
     } catch (e) {
       parts.forEach((p) => p.shape.delete())
       throw e
     }
   } else if (src.bytes !== undefined) {
-    if (!src.bytes) throw new InputError(ta(`读不到「${src.file}」`, `Can't read “${src.file}”`))
+    if (!src.bytes) throw new InputError(ta(`读不到「${fileName(src.file)}」`, `Can't read “${fileName(src.file)}”`))
     const shape = readStep(src.bytes) as Shape3D
     // Its own colours, when it has any (a vendor's board model): shown until a colour is set on it.
     let faceColors: FaceColors | undefined
@@ -77,11 +80,18 @@ export function buildComponent(src: ComponentSource, newKernel: () => SubKernel)
       if (!last?.body && !(src.tree?.features.length ?? 0)) return { parts: [], failed: 0 }
       if (!last?.body) {
         const err = rep.paramError ?? rep.features.find((x) => x.state === "error")?.message
-        throw new InputError(ta(`「${src.file}」一步都没有建成${err ? `：${err}` : ""}`, `Not a single step of “${src.file}” built${err ? `: ${err}` : ""}`))
+        throw new InputError(ta(`「${fileName(src.file)}」一步都没有建成${err ? `：${err}` : ""}`, `Not a single step of “${fileName(src.file)}” built${err ? `: ${err}` : ""}`))
       }
       const failed = rep.features.filter((x) => x.state === "error").length
-      const parts = last.parts && last.parts.length > 1 ? last.parts.map((p) => ({ name: p.name, shape: p.body.clone(), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })) : [{ name: null, shape: last.body.clone(), trail: last.parts?.[0]?.trail, faceColors: last.parts?.[0]?.faceColors, ...hardwareOf(last.parts?.[0] ?? {}) }]
-      built = { parts, failed }
+      const parts = last.parts && last.parts.length > 1 ? last.parts.map((p) => ({ name: p.name, shape: p.body.clone(), own: p.own ?? boundsOf(p.body), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })) : [{ name: null, shape: last.body.clone(), own: last.parts?.[0]?.own ?? boundsOf(last.body), trail: last.parts?.[0]?.trail, faceColors: last.parts?.[0]?.faceColors, ...hardwareOf(last.parts?.[0] ?? {}) }]
+      // Only arithmetic on what the build left behind; a failure here must not cost the assembly its part.
+      let dims: Built["dims"]
+      try {
+        dims = sub.dimensions()
+      } catch {
+        dims = undefined
+      }
+      built = { parts, failed, dims }
     } finally {
       sub.dispose()
     }

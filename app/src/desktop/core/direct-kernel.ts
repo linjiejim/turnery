@@ -88,6 +88,9 @@ export class DirectKernel implements KernelHost {
   async measure(targets: MeasureSpec[]) {
     return this.k.measure(targets)
   }
+  async sizes(names: string[]) {
+    return this.k.sizes(names)
+  }
   async dimensions() {
     return this.k.dimensions()
   }

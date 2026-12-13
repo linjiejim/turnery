@@ -71,7 +71,36 @@ export function installBridge(bridge: TurneryBridge | null) {
   installed = bridge
 }
 
+type CallWatcher = (command: string, input: Record<string, unknown>) => ((ok: boolean, result?: { moves?: { from: string; to: string }[] }) => void) | void
+const watchers = new Set<CallWatcher>()
+
+/**
+ * Be told of every command the window sends, before it goes; what the watcher returns is called with whether
+ * it worked, when it has. For what has to be ready before the engine answers (a moved file reopens at its new
+ * place before the call returns). Returns the way to stop.
+ */
+export function watchCalls(watcher: CallWatcher): () => void {
+  watchers.add(watcher)
+  return () => void watchers.delete(watcher)
+}
+
 /** The app's bridge, else the one the page installed, else one that says where to open this. */
 export const turnery: TurneryBridge = new Proxy(unavailable, {
-  get: (_, key) => Reflect.get(window.turnery ?? installed ?? unavailable, key),
+  get: (_, key) => {
+    const bridge = window.turnery ?? installed ?? unavailable
+    if (key !== "call" || !watchers.size) return Reflect.get(bridge, key)
+    return async (command: string, input: Record<string, unknown>, ...rest: unknown[]) => {
+      const done = [...watchers].map((w) => w(command, input))
+      let ok = false
+      let answer: { moves?: { from: string; to: string }[] } | undefined
+      try {
+        const result = await (bridge.call as (...a: unknown[]) => Promise<{ ok?: boolean; moves?: { from: string; to: string }[] }>)(command, input, ...rest)
+        ok = result?.ok !== false
+        answer = result
+        return result
+      } finally {
+        done.forEach((f) => f?.(ok, answer))
+      }
+    }
+  },
 })

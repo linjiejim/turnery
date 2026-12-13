@@ -30,6 +30,7 @@ import type { MeasureResult, MeasureSpec } from "./measure"
 import { classifyFaces, faceSignatures, meshBody, meshFaces, type Mesh } from "./mesh"
 import { newPart, onParts, partOf, startsPart } from "./parts"
 import { faceEdges, locate, measureOn, pickInfo, selectorFor } from "./pick"
+import { sizesOn, type SizesResult } from "./sizes"
 import { overlapVolume, Pieces, TooComplex } from "./pieces"
 import { resolvePlane } from "./plane"
 import { DIRTY, KEEP_AT_ONCE_MS, keepChecks, KEPT, keptChecks, recordOf, restoreMesh, restoreStep, STORE_VERSION } from "./store"
@@ -347,12 +348,25 @@ export class Kernel {
     return tree.features.map((f) => {
       key +=
         "\n" +
-        featureKey(f) +
+        this.featureKeyOf(f) +
         (off.has(f.id) ? "\noff" : "") +
         (f.op === "import" ? `\n${this.assets.get(f.file)?.hash ?? "-"}` : "") +
         (f.op === "component" ? `\n${(f.file && this.components.get(f.file)?.key) ?? "-"}` : "")
       return key
     })
+  }
+
+  /**
+   * A step's own part of its key. A component whose file was found is keyed by what the file holds (the
+   * component's key, added by the caller) and the file's name, not the folder it is in: moving a part file
+   * to another folder rewrites the reference but builds the same thing, so the steps after it stay.
+   */
+  private featureKeyOf(f: Feature) {
+    if (f.op === "component" && f.file) {
+      const got = this.components.get(f.file)
+      if (got && !got.source.error) return featureKey({ ...f, file: f.file.split(/[\\/]/).pop() ?? f.file })
+    }
+    return featureKey(f)
   }
 
   /**
@@ -526,6 +540,11 @@ export class Kernel {
     const bb = last?.body ? boundsOf(last.body) : null
     const diag = bb ? Math.hypot(bb[1][0] - bb[0][0], bb[1][1] - bb[0][1], bb[1][2] - bb[0][2]) : 50
     return dimensionsOf(this.tree, this.scope, geoms, Math.max(3, 0.06 * diag), (op) => kernelOf(op).dims)
+  }
+
+  /** How big the named parts are (none: the whole model): in their own files' frames, in the model's, and together. */
+  sizes(names: string[]): SizesResult | null {
+    return sizesOn(this.lastBuilt(this.steps.length), names)
   }
 
   /** Sizes of one or two clicked faces / edges of the latest body, and how they relate. */
@@ -849,7 +868,7 @@ export class Kernel {
 /** Portable OCCT geometry for a component worker/cache; no session-specific face hashes. */
 export function compileComponent(source: ComponentSource): CompiledComponent {
   const built = buildComponent(source, () => new Kernel(true))
-  return { parts: built.parts.map((p) => ({ name: p.name, brep: p.shape.serialize(), display: packDisplay(p.shape), bounds: boundsOf(p.shape), volume: volumeOf(p.shape), mass: massOf(p.shape), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })), failed: built.failed }
+  return { parts: built.parts.map((p) => ({ name: p.name, brep: p.shape.serialize(), display: packDisplay(p.shape), bounds: boundsOf(p.shape), own: p.own, volume: volumeOf(p.shape), mass: massOf(p.shape), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })), failed: built.failed, ...(built.dims ? { dims: built.dims } : {}) }
 }
 
 /** Conservative: any `of` reference keeps full provenance for component preparation. */

@@ -13,7 +13,7 @@ import { displayName, opLabel, type Feature, type Tree } from "../dsl"
 import { applyDimEdit } from "../dim-edit"
 import { fmtDim } from "../dim-source"
 import { SCREW_SIZES } from "../holes"
-import type { Dim } from "../kernel/dims"
+import { cardDims, type Dim } from "../kernel/dims"
 import type { FeatureResult } from "../kernel/build"
 import { selectorWords } from "../selector-words"
 import type { Annotations } from "../use-annotations"
@@ -76,7 +76,7 @@ export function StepPanel({
   const index = tree.features.findIndex((x) => x.id === f.id)
   const failed = r?.state === "error" || r?.state === "skipped"
   const [error, setError] = React.useState<{ text: string; cascade?: boolean } | null>(null)
-  const dims = studio.dims.filter((d) => d.feature === f.id)
+  const dims = cardDims(studio.dims, f.id)
   const shown = dims.filter((d) => d.source.type !== "derived")
   const derived = dims.filter((d) => d.source.type === "derived")
   const sel = selectionOf(f)

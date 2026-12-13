@@ -8,7 +8,7 @@ import type { Scope } from "../expr"
 import { ta } from "../../lib/agent-lang"
 import type { CheckResult } from "./check"
 import type { ComponentDisplay } from "./component-display"
-import type { StepGeom } from "./dims"
+import type { Dim, StepGeom } from "./dims"
 import type { DrawingJob, DrawingPage } from "./drawing"
 import type { ExplodeHint } from "./explode"
 import type { EdgeMesh, FaceSig, FaceStatus, Mesh } from "./mesh"
@@ -145,7 +145,12 @@ export type ComponentSource = {
   compiled?: CompiledComponent
 }
 
-export type CompiledComponent = { parts: ({ name: string | null; brep: string; display?: ComponentDisplay; bounds?: [V3, V3]; volume?: number; mass?: Mass; trail?: Trail; faceColors?: FaceColors } & Hardware)[]; failed: number }
+export type CompiledComponent = {
+  parts: ({ name: string | null; brep: string; display?: ComponentDisplay; bounds?: [V3, V3]; own?: [V3, V3]; volume?: number; mass?: Mass; trail?: Trail; faceColors?: FaceColors } & Hardware)[]
+  failed: number
+  /** The file's own dimensions (kernel/dims.ts), in its own frame: an assembly shows them where the part sits. */
+  dims?: Dim[]
+}
 
 /** A standard part's flags (see Part), kept through sub-assemblies: a screw two levels down is still a screw. */
 export type Hardware = { standard?: boolean; bites?: boolean }
@@ -161,7 +166,7 @@ export type FaceColors = (string | null)[]
 export type Trail = { component: string; sub: string | null }[]
 
 /** A built component: its parts' final shapes (unnamed: a single-body part), and how many features failed. */
-export type Built = { parts: ({ name: string | null; shape: Shape3D; trail?: Trail; faceColors?: FaceColors } & Hardware)[]; failed: number }
+export type Built = { parts: ({ name: string | null; shape: Shape3D; own?: [V3, V3]; trail?: Trail; faceColors?: FaceColors } & Hardware)[]; failed: number; dims?: Dim[] }
 
 /** A placement in an assembly, numbers already worked out: rotations about axes through the origin (a name or a direction), then a move. */
 export type Placement = { rotate: { axis: "X" | "Y" | "Z" | V3; angle: number }[]; at: V3 }
@@ -209,6 +214,8 @@ export type Part = {
   /** An assembly's component: which `component` feature placed it, and where. */
   component?: string
   placement?: Placement
+  /** An assembly's component: its box in the frame of the file it was placed from (what `sizes` calls its own size). */
+  own?: [V3, V3]
   /** An assembly's component: which way its mates (or its `explode`) take it in the exploded view. */
   explodeHint?: ExplodeHint
   /** In an assembly: where it comes from, for its colour (see Trail). */
@@ -268,6 +275,7 @@ export interface SubKernel {
   rebuild(tree: Tree): BuildReport
   lastBuilt(i: number): Step | null
   drawingJob(): { job: DrawingJob; pages?: DrawingPage[] } | null
+  dimensions(): Dim[]
   dispose(): void
 }
 

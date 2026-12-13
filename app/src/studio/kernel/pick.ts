@@ -13,9 +13,9 @@ import { slopeSketch } from "./plane"
 import { TOUCH } from "./proximity"
 import { facesSource, withRefs } from "./refs"
 import { axisDir, disposeInfos, edgeInfos, faceInfos, groupEdgeSelector, groupFaceSelector, selectEdges, selectFaces, uniqueEdgeSelector, uniqueFaceSelector, type EdgeInfo } from "./select"
-import { edgesOf, facesOf, normalOf } from "./topo"
+import { edgesOf, facesOf, isTangentLine } from "./topo"
 import type { Ref, Step } from "./types"
-import { dot, fmt, r2, type V3 } from "./vec"
+import { fmt, r2, type V3 } from "./vec"
 import { many } from "./words"
 
 type Target = { kind: "face" | "edge"; hash: number; point: V3 }
@@ -103,11 +103,10 @@ function pickOn(step: Step, target: Target, tree: Tree, scope: Scope): PickInfo 
             ? ta(`「${name(origins[0])}」的面相交处`, `where faces of “${name(origins[0])}” meet`)
             : ta(`在「${name(origins[0])}」和「${name(origins[1])}」的面之间`, `between faces of “${name(origins[0])}” and “${name(origins[1])}”`)
       // Tangent line between a fillet and its neighbour: drawn like an edge, but there's no corner there.
-      let smooth = false
-      if (edge.faces.length === 2) {
-        const [na, nb] = edge.faces.map((i) => normalOf(faces[i].face, edge.mid))
-        smooth = dot(na, nb) > 0.999
-      }
+      const smooth = isTangentLine(
+        edge.faces.map((i) => faces[i].face),
+        edge.mid,
+      )
       return {
         kind: "edge",
         hash: target.hash,

@@ -2,7 +2,7 @@
 // and a watcher on the part's folder, since editors and git replace files
 // rather than writing into them.
 import { realpathSync, watch, type FSWatcher } from "node:fs"
-import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises"
+import { mkdir, readdir, readFile, rename, rmdir, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
 import type { Files } from "../../../app/src/desktop/core/engine"
 import { ta } from "../../../app/src/lib/agent-lang"
@@ -58,6 +58,13 @@ export const nodeFiles: Files = {
     const tmp = path.join(path.dirname(p), `.${path.basename(p)}.${process.pid}.tmp`)
     await writeFile(tmp, data)
     await rename(tmp, p)
+  },
+  async mkdir(dir) {
+    await mkdir(dir, { recursive: true })
+  },
+  async rmdir(dir) {
+    // Fails on a folder with anything in it: only an empty one goes.
+    await rmdir(dir)
   },
   async rename(from, to) {
     // Never over another file: only a change of case may land on "itself" (most Mac disks ignore case;

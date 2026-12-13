@@ -493,6 +493,7 @@ function Workbench({ host }: { host: WebHost }) {
                 t("项目就是一个文件夹，存在这个浏览器里：里面的装配和零件都列在这里。", "A project is a folder kept in this browser: its assemblies and parts are listed here."),
                 t("几个零件的东西：新建一个装配，在它的「结构」里用 ＋ 加零件。", "For something with several parts: create an assembly and add parts with ＋ in its 「Structure」."),
                 t("点一个文件打开它；双击改名，⋯ 里能删除。", "Click a file to open it. Double-click to rename; ⋯ deletes it."),
+                t("拖到文件夹上就是移进去，引用它的装配会跟着改；⌘ 或 ⇧ 点击多选。⋯ 里能归档（收进 archive 文件夹）。", "Drag onto a folder to move it there; the assemblies that use it follow. ⌘ or ⇧ click selects several. ⋯ archives (moves into the archive folder)."),
               ]}
             />
           </div>
