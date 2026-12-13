@@ -1,51 +1,13 @@
-// The template library (templates/ at the top of the repository, docs/dev/templates.md): every template
-// is well formed, has English for every Chinese string, builds on the kernel without a failed step, and
-// passes every check it carries. Nothing here writes to the templates: changes go to memory.
+// The template library (templates/ at the top of the repository, docs/dev/templates.md): every template is well
+// formed, has a preview and English for every Chinese string, and the library keeps its order. Building each one
+// on the kernel and running its checks is in templates-build-*.test.ts, dealt out by template-builds.ts so the
+// builds run side by side.
 import { readdirSync, readFileSync, statSync } from "node:fs"
-import { readFile } from "node:fs/promises"
 import path from "node:path"
-import { beforeAll, describe, expect, it } from "vitest"
-import { DirectKernel } from "@/desktop/core/direct-kernel"
-import { Engine, type Files } from "@/desktop/core/engine"
+import { describe, expect, it } from "vitest"
 import { modelFiles } from "@/desktop/core/package"
-import type { CallContext } from "@/desktop/core/protocol"
 import { featuredTemplates, sortTemplates, TemplateFile, templatesByCategory, translateFile, type TemplateEntry } from "@/desktop/core/templates"
-import { initNodeKernel } from "@/studio/kernel/node"
-
-const ROOT = path.resolve(__dirname, "../../../../templates")
-const ids = readdirSync(ROOT).filter((d) => statSync(path.join(ROOT, d)).isDirectory())
-const AGENT: CallContext = { actor: "agent", session: "t", cwd: ROOT }
-
-/** The disk to read, memory to write: the engine may save a part again, the repository stays as it is. */
-function overlay(): Files {
-  const mem = new Map<string, string | Uint8Array>()
-  const bytes = async (p: string) => {
-    const m = mem.get(p)
-    if (m !== undefined) return typeof m === "string" ? new TextEncoder().encode(m) : m
-    return readFile(p).then((b) => new Uint8Array(b), () => null)
-  }
-  return {
-    read: async (p) => ((b) => (b ? new TextDecoder().decode(b) : null))(await bytes(p)),
-    readBytes: bytes,
-    stat: async (p) => {
-      const b = await bytes(p)
-      return b ? { size: b.byteLength, mtimeMs: 0 } : null
-    },
-    list: async (dir) => {
-      try {
-        return readdirSync(dir, { withFileTypes: true }).map((e) => ({ name: e.name, dir: e.isDirectory() }))
-      } catch {
-        return null
-      }
-    },
-    write: async (p, data) => void mem.set(p, data),
-    watch: () => () => {},
-  }
-}
-
-beforeAll(async () => {
-  await initNodeKernel()
-}, 60_000)
+import { ids, overlay, ROOT, share, SHARES, wanted } from "./template-builds"
 
 describe("the library's order", () => {
   const files = ids.map((id) => TemplateFile.parse(JSON.parse(readFileSync(path.join(ROOT, id, "template.json"), "utf8"))))
@@ -93,18 +55,33 @@ describe.each(ids)("template %s", (id) => {
     const missing = files.filter((f) => f.endsWith(".json")).flatMap((f) => translateFile(readFileSync(f, "utf8"), t.en).missing)
     expect(missing).toEqual([])
   })
+})
 
-  it("builds without a failed step and passes its checks", async () => {
-    const engine = new Engine({ kernel: new DirectKernel(), files: overlay(), home: "/nowhere" })
-    try {
-      const opened = await engine.run("open_part", { path: path.join(dir, parsed.data!.entry) }, AGENT)
-      expect(opened.ok, opened.text).toBe(true)
-      expect(opened.text, opened.text).not.toMatch(/^\s*✗/m)
-      const checked = await engine.run("check", {}, AGENT)
-      expect(checked.text, checked.text).not.toMatch(/^\s*✗/m)
-      expect(checked.text).toMatch(/✓/)
-    } finally {
-      engine.dispose()
-    }
-  }, 180_000)
+describe("dealing the builds out (template-builds.ts)", () => {
+  const dealt = (list: readonly string[]) => Array.from({ length: SHARES }, (_, i) => share(list, i + 1, SHARES))
+
+  it("puts every template in exactly one file, the same way whatever order they come in", () => {
+    const files = dealt(ids)
+    expect(files.flat().sort()).toEqual(ids)
+    expect(dealt([...ids].reverse())).toEqual(files)
+  })
+
+  it("has a file for each share, building that share", () => {
+    const files = readdirSync(import.meta.dirname).filter((f) => /^templates-build-\d+\.test\.ts$/.test(f))
+    expect(files.sort()).toEqual(Array.from({ length: SHARES }, (_, i) => `templates-build-${i + 1}.test.ts`).sort())
+    for (const f of files) expect(readFileSync(path.join(import.meta.dirname, f), "utf8"), f).toContain(`buildShare(${f.match(/\d+/)![0]})`)
+  })
+
+  it("spreads a few templates over different files", () => {
+    expect(dealt(["knob", "spin-top"]).filter((f) => f.length)).toHaveLength(2)
+    expect(dealt([]).flat()).toEqual([])
+  })
+
+  it("builds what TURNERY_TEMPLATES asks for: all, none, or a list of ids", () => {
+    expect(wanted("")).toEqual(ids)
+    expect(wanted("all")).toEqual(ids)
+    expect(wanted("none")).toEqual([])
+    expect(wanted(" spin-top,knob ")).toEqual(["knob", "spin-top"])
+    expect(() => wanted("knob,no-such-template")).toThrow(/no-such-template/)
+  })
 })

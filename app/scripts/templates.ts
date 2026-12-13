@@ -10,7 +10,7 @@
 //
 // Stops with the reason when a template's template.json is malformed, its model reads a file that isn't
 // in its folder, or a Chinese string in its files has no English. Whether each model builds and passes
-// its checks is src/tests/unit/templates.test.ts.
+// its checks is src/tests/unit/templates-build-*.test.ts.
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"

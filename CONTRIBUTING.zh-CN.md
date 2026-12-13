@@ -90,6 +90,7 @@ npm run check && npm test && npm run build && npm run parity
 - 只跑一部分：`npx playwright test -g revolve`；看着跑：`npm run e2e:ui`。端口被占用时设 `E2E_PORT`。
 - WebGL 用 SwiftShader 软件渲染，不需要显卡。
 - CI（`.github/workflows/ci.yml`）按 PR 改了什么来跑（`app/e2e/select.mjs`）：没改 `app/` 就不跑 app 的检查；否则跑 check、build 和冒烟集（没打 `@full` 标签的测试），加上改到的课程和拆解；改了所有课程共用的东西（渲染、播放器、走课的测试本身、依赖）就全部跑。测试逐条轮流分给几个并行任务（`app/e2e/shard.mjs`；本机：`node e2e/shard.mjs 1/3`）。每晚在 main 上全部跑一遍（`e2e-full.yml`），手动对分支运行 CI 也是全部跑。部署（`deploy.yml`）不再重复测试。失败时报告作为 `playwright-report-<序号>` 制品上传。
+- CI 上的 check 只建改动可能弄坏的模板：改了内核、引擎或依赖时全建，否则只建改到的模板文件夹（`TURNERY_TEMPLATES`，[docs/dev/templates.md](docs/dev/templates.md)）。本机跑 `npm run check` 全建。
 
 ### PR 里的截图和录屏
 

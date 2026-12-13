@@ -11,6 +11,12 @@
 # The tests are dealt out to the jobs one by one (app/e2e/shard.mjs), so each job gets its share of the long
 # lessons. Every lesson and teardown also goes nightly on main (e2e-full.yml). deploy.yml doesn't test again:
 # it builds and ships what was checked here.
+#
+# Building the templates on the kernel is most of app-check, so the unit tests deal it over 6 files that run
+# side by side (app/src/tests/unit/templates-build-*.test.ts), and a pull request builds only what it can
+# break (TURNERY_TEMPLATES): every template when it touches what builds them (the kernel, the engine, the
+# dependencies, those tests, this file), else the template folders it changes, else none. Unset, as when
+# run locally, npm run check builds them all.
 name: CI
 
 on:
@@ -37,6 +43,7 @@ jobs:
       full: ${{ steps.scope.outputs.full }}
       grep: ${{ steps.scope.outputs.grep }}
       shards: ${{ steps.scope.outputs.shards }}
+      templates: ${{ steps.scope.outputs.templates }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -76,6 +83,8 @@ jobs:
       - run: npm run check
         env:
           TURNERY_VOICE_CHECK: ${{ github.event.pull_request.head.repo.fork && 'warn' || '' }}
+          # Which templates the unit tests build: all, none, or the ids the pull request changes.
+          TURNERY_TEMPLATES: ${{ needs.scope.outputs.templates }}
 
   e2e:
     needs: scope

@@ -88,6 +88,7 @@ CI runs the same steps; all of them have to pass.
 - Run some of them: `npx playwright test -g revolve`; watch them: `npm run e2e:ui`. Set `E2E_PORT` when the port is taken.
 - WebGL renders on SwiftShader, in software, so no GPU is needed.
 - CI (`.github/workflows/ci.yml`) runs by what a pull request changes (`app/e2e/select.mjs`): nothing under `app/`, no app checks; otherwise check, build and the smoke set (the tests with no `@full` tag) plus the lessons and teardowns it touches; when it touches what every lesson runs through (the renderer, the player, the walk itself, the dependencies), all of them. The tests are dealt out over several jobs (`app/e2e/shard.mjs`; locally: `node e2e/shard.mjs 1/3`). Everything also runs nightly on main (`e2e-full.yml`), and running CI by hand on a branch runs everything. The deploy (`deploy.yml`) doesn't test again. On failure the report is uploaded as a `playwright-report-<n>` artifact.
+- In CI, check builds the templates on the kernel only where the change can break them: all of them when it touches the kernel, the engine or the dependencies, otherwise just the template folders it changes (`TURNERY_TEMPLATES`, [docs/dev/templates.en.md](docs/dev/templates.en.md)). Locally `npm run check` builds them all.
 
 - oxlint with zero warnings.
 - The design guards (`app/src/tests/design`) stop raw color values, font sizes under 12px and hand-rolled popovers.
