@@ -2,7 +2,7 @@
 // as laid out (the conversation is the right panel's first tab); 后退 / 前进.
 import { describe, expect, it } from "vitest"
 import { LEFT, RAIL, RIGHT, VIEW_MIN, defaultPanels, panelWidths } from "@/desktop/panels"
-import { arrive, renameVisits, type Visits } from "@/desktop/visits"
+import { arrive, moveVisits, movesOf, renameVisits, type Visits } from "@/desktop/visits"
 
 describe("side panels", () => {
   it("open both on a wide window, the parts list only from 1024 px", () => {
@@ -55,10 +55,30 @@ describe("back and forward", () => {
 
   it("takes the file shown again under its new name, while it is renamed, for the same visit", () => {
     const B2 = { path: "/w/b2.turnery.json" }
-    const renaming = { from: B.path, to: B2.path }
+    const renaming = [{ from: B.path, to: B2.path }]
     // B is shown, with C ahead: renaming it keeps C ahead.
     expect(arrive({ list: [A, B, C], at: 1 }, B2, null, renaming)).toEqual({ list: [A, B2, C], at: 1 })
     // Another file opened meanwhile is a visit as usual.
     expect(arrive({ list: [A, B], at: 1 }, C, null, renaming)).toEqual({ list: [A, B, C], at: 2 })
+  })
+
+  it("follows files moved to another folder: no new visit, and every visit to them goes along", () => {
+    const moves = movesOf("/w", ["/w/b.turnery.json", "sub"], "dest")
+    expect(moves).toEqual([
+      { from: "/w/b.turnery.json", to: "/w/dest/b.turnery.json" },
+      { from: "/w/sub", to: "/w/dest/sub" },
+    ])
+    const inSub = { path: "/w/sub/c.turnery.json" }
+    const h = { list: [A, B, inSub, B], at: 1 }
+    const next = moveVisits(h, moves)
+    expect(next).toEqual({ list: [A, { path: "/w/dest/b.turnery.json" }, { path: "/w/dest/sub/c.turnery.json" }, { path: "/w/dest/b.turnery.json" }], at: 1 })
+    // The file shown reopens at its new place while the move runs: the same visit, what is ahead stays.
+    expect(arrive({ list: [A, B, inSub], at: 1 }, { path: "/w/dest/b.turnery.json" }, null, moves).list).toHaveLength(3)
+    expect(arrive({ list: [A, B, inSub], at: 1 }, { path: "/w/dest/b.turnery.json" }, null, moves).at).toBe(1)
+  })
+
+  it("leaves a file already in the target folder where it is, and reads an empty target as the project folder", () => {
+    expect(movesOf("/w", ["/w/dest/a.turnery.json"], "dest")).toEqual([])
+    expect(movesOf("/w", ["/w/dest/a.turnery.json"], "")).toEqual([{ from: "/w/dest/a.turnery.json", to: "/w/a.turnery.json" }])
   })
 })

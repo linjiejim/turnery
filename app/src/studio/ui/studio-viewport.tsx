@@ -393,13 +393,20 @@ export function StudioViewport({
       if (display?.bbox) for (const d of boxDims(display.bbox, "bbox")) put(d, TIER.overall, false)
       const chosen = new Set(selectedParts.flatMap((i) => (display?.parts?.[i] ? [display.parts[i].whole ?? display.parts[i].name] : [])))
       for (const d of drawable) if (d.part !== undefined && chosen.has(d.part)) put(d, TIER.selected, true)
+      // A part of an assembly has its dimensions by name; a part file's pieces (a body split in several) and its steps by the step.
       const p = rested && rested.part !== undefined ? display?.parts?.[rested.part] : undefined
-      if (p) {
-        for (const d of drawable) if (d.part === (p.whole ?? p.name)) put(d, TIER.hover, false)
-      } else if (rested?.feature) {
-        for (const d of drawable) if (d.part === undefined && d.feature === rested.feature) put(d, TIER.hover, false)
-      }
+      let named = false
+      if (p)
+        for (const d of drawable)
+          if (d.part === (p.whole ?? p.name)) {
+            put(d, TIER.hover, false)
+            named = true
+          }
+      if (!named && rested?.feature) for (const d of drawable) if (d.part === undefined && d.feature === rested.feature) put(d, TIER.hover, false)
     }
+    // In a part file the step under the pointer shows its dimensions without the switch (the pointer is that step's
+    // row, as far as the app goes); in an assembly they come only with it, from the rule above.
+    if (held.hover?.model && held.hover.feature) for (const d of drawable) if (d.part === undefined && d.feature === held.hover.feature) put(d, TIER.hover, true)
     return [...out.values()]
   }, [drawable, wholes, display, view, held.hover, editingDim, studio.dims, showDims, rs, selectedParts, rested])
   const scale = React.useMemo(() => {
@@ -768,7 +775,7 @@ export function StudioViewport({
     // Measuring with one item picked: what the pointer is over is measured against it as it moves, the way a
     // click would pick it (`target` below is the click's own rule). One request at a time; the newest
     // replaces the one waiting; the same face or edge under the pointer isn't asked twice.
-    const preview = { running: false, key: "", next: null as { key: string; edge: Target | null; face: Target | null } | null, useEdge: new Map<number, boolean>(), results: new Map<string, MeasureResult | null>() }
+    const preview = { running: false, key: "", next: null as { key: string; edge: Target | null; face: Target | null } | null, results: new Map<string, MeasureResult | null>() }
     const clearPreview = () => {
       preview.key = ""
       preview.next = null
@@ -785,9 +792,11 @@ export function StudioViewport({
       const key = `${edge?.hash ?? "-"}:${face?.hash ?? "-"}`
       if (key === preview.key) return
       preview.key = key
+      // What was shown belonged to the last thing under the pointer: it goes now, not when the kernel answers.
+      setPreviewed(null)
       if (!edge && !face) {
         preview.next = null
-        return setPreviewed(null)
+        return
       }
       preview.next = { key, edge, face }
       if (preview.running) return
@@ -799,38 +808,25 @@ export function StudioViewport({
           const now = latest.current
           const base = now.picked[0]
           if (!base || now.picked.length !== 1) break
-          // The click's rule: a fillet's tangent line means the face under the pointer.
-          let useEdge = false
-          if (eg) {
-            const known = preview.useEdge.get(eg.hash)
-            if (known !== undefined) useEdge = known
-            else {
-              const info = await now.studio.pick("edge", eg.hash, eg.point)
-              useEdge = Boolean(info && !info.smooth)
-              preview.useEdge.set(eg.hash, useEdge)
-            }
-          }
-          const target: MeasureTarget = eg && useEdge ? { kind: "edge", ...eg } : fc ? { kind: "face", ...fc } : { kind: "edge", ...eg! }
-          if (target.kind === base.kind && target.hash === base.hash) {
-            if (!preview.next) setPreviewed(null)
-            continue
-          }
+          // One request: the kernel takes the face where the edge is a fillet's tangent line, as a click does.
           // Coming back to something already measured against this one needs no new request.
-          const memo = `${JSON.stringify(base)}|${target.kind}${target.hash}`
+          const memo = `${JSON.stringify(base)}|${at}`
           let res = preview.results.get(memo)
           if (res === undefined) {
-            res = await now.studio.measure([base, target])
+            res = await now.studio.measure([base, askedTarget(eg, fc)])
             preview.results.set(memo, res)
           }
+          // The item itself: nothing to show.
+          const second = res?.items[1]
+          const same = second && second.kind === base.kind && second.hash === base.hash
           // A newer one is waiting: this answer is already out of date.
-          if (!preview.next && preview.key === at) setPreviewed({ of: JSON.stringify(base), result: res })
+          if (!preview.next && preview.key === at) setPreviewed(same ? null : { of: JSON.stringify(base), result: res })
         }
       } finally {
         preview.running = false
       }
     }
     previewReset.current = () => {
-      preview.useEdge.clear()
       preview.results.clear()
       clearPreview()
     }
@@ -857,9 +853,11 @@ export function StudioViewport({
         if (s.rollback) return notify(t("先回到最新一步，再测量", "Go back to the latest step to measure"))
         if (!edge && !face) return setPicked([])
         // Same rule as annotating: a fillet's tangent line means the face under the pointer.
-        const info = edge ? await s.pick("edge", edge.hash, edge.point) : null
+        const asked = askedTarget(edge, face)
+        // Only an edge that comes with a face can turn out to be a tangent line; the kernel says which it measured.
+        const kept = asked.orFace ? (await s.measure([asked]))?.items[0] : null
         if (revision !== pickRevision.current) return
-        const target: MeasureTarget = edge && info && !info.smooth ? { kind: "edge", ...edge } : face ? { kind: "face", ...face } : { kind: "edge", ...edge! }
+        const target: MeasureTarget = asked.orFace && kept?.kind !== "edge" ? { kind: "face", ...face! } : { kind: asked.kind, hash: asked.hash, point: asked.point }
         setPicked((p) => (p.some((x) => x.kind === target.kind && x.hash === target.hash) ? p.filter((x) => x.hash !== target.hash) : p.length >= 2 ? [target] : [...p, target]))
         return
       }
@@ -1327,6 +1325,12 @@ function useRested<T extends object>(pointer: T | null, on: boolean, hold: boole
 }
 
 type Target = { hash: number; point: V3 }
+
+/** What measuring takes for the edge and the face under the pointer: the edge, with the face to mean in its place where the edge is only a fillet's tangent line. */
+function askedTarget(edge: Target | null, face: Target | null): MeasureTarget {
+  if (!edge) return { kind: "face", ...face! }
+  return { kind: "edge", ...edge, ...(face && { orFace: face }) }
+}
 
 /** The model's own meshes that can be clicked: shown ones, and not a see-through reference body. */
 const pickable = (root: THREE.Object3D | null) => root?.children.filter((c): c is THREE.Mesh => (c as THREE.Mesh).isMesh && c.visible && !c.userData.reference) ?? []

@@ -13,7 +13,7 @@ import { StudioViewport, type ViewCamera } from "@/studio/ui/studio-viewport"
 import { TreeOverlay } from "@/studio/ui/tree-overlay"
 import { AssemblyTimeline } from "@/studio/ui/assembly-timeline"
 import { useReselect } from "@/studio/use-reselect"
-import { turnery } from "./bridge"
+import { turnery, watchCalls } from "./bridge"
 import { renderLook } from "./look-render"
 import type { DocState, PickRequest, ShowRequest, Snapshot } from "./core/protocol"
 import { useDesktopNotes, useDesktopStudio, useEngine, type Compose } from "./use-desktop"
@@ -26,7 +26,7 @@ import { RequiredUpdateDialog } from "./ui/required-update"
 import { AddPartMenu } from "./ui/assembly"
 import { openTarget } from "./open-target"
 import { renamedPart } from "./core/rename"
-import { arrive, renameVisits, type Renaming, type Visit, type Visits } from "./visits"
+import { arrive, moveVisits, movesOf, renameVisits, type Renaming, type Visit, type Visits } from "./visits"
 import { fileStem } from "./ui/words"
 import { NoteComposer } from "./ui/note-composer"
 import { PartsSidebar, type Instance, type Structure } from "./ui/parts-sidebar"
@@ -62,7 +62,7 @@ export function DesktopApp() {
   /** The tab chosen last (never 「详情」, which comes and goes with the selection). The conversation first. */
   const [tab, setTab] = React.useState<Exclude<PanelTab, "details">>("chat")
   const panels = usePanels()
-  const history = useHistory(doc)
+  const history = useHistory(doc, snapshot?.project?.root ?? null)
   /** Where the camera was left in each file, for coming back to it (the view closes while a file loads). */
   const [cameras] = React.useState(() => new Map<string, ViewCamera>())
   const agentSeen = useAgentSeen(snapshot)
@@ -568,7 +568,7 @@ const DESKTOP_KEYS = [
  * The files opened in this window, in order, for 后退 / 前进 (⌘[ / ⌘]). A file in an assembly is
  * opened again in it. Going back and then opening another file drops what was ahead, as in a browser.
  */
-function useHistory(doc: DocState | null) {
+function useHistory(doc: DocState | null, root: string | null) {
   const [history, setHistory] = React.useState<Visits>({ list: [], at: -1 })
   /** Where back / forward is going, until the file opens (or fails to). */
   const [travel, setTravel] = React.useState<number | null>(null)
@@ -585,6 +585,21 @@ function useHistory(doc: DocState | null) {
       setTravel(null)
     }
   }
+  // A move (dragging in the file tree, or anything else that sends move_file): the file shown reopens at its new
+  // place, which is the same visit; and once it's done every visit to what moved goes to the new place.
+  React.useEffect(() => {
+    if (!root) return
+    return watchCalls((command, input) => {
+      if (command !== "move_file" || !Array.isArray(input.paths)) return
+      const moves = movesOf(root, input.paths.map(String), typeof input.to === "string" ? input.to : "")
+      if (!moves.length) return
+      setRenaming(moves)
+      return (ok) => {
+        setRenaming(null)
+        if (ok) setHistory((h) => moveVisits(h, moves))
+      }
+    })
+  }, [root])
   const go = (at: number) => {
     const v = history.list[at]
     if (!v) return
@@ -603,7 +618,7 @@ function useHistory(doc: DocState | null) {
      * what is ahead), and once it's done the visits to it go to the new name. Nothing changes if it fails.
      */
     renaming: async (from: string, to: string, run: () => Promise<boolean>) => {
-      setRenaming({ from, to })
+      setRenaming([{ from, to }])
       const ok = await run().finally(() => setRenaming(null))
       if (ok) setHistory((h) => renameVisits(h, from, to))
       return ok

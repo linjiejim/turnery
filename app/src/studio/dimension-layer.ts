@@ -155,7 +155,7 @@ export class DimensionLayer {
       const size = SIZES.get(n.dim.text) ?? { w: 0, h: 0 }
       cands.push({ id: n.id, tier: n.tier, priority: n.dim.priority, length: Math.hypot(e1.x - e0.x, e1.y - e0.y) * n.reach, x: a.x, y: a.y, w: size.w, h: size.h, asked: n.asked })
     }
-    const keep = chooseLabels(cands)
+    const keep = chooseLabels(cands, { view: { w, h } })
     // A redraw only when something came or went: the frame it makes asks for another settle.
     let changed = false
     for (const n of this.nodes.values()) if (n.wanted && this.show(n, keep.has(n.id))) changed = true
@@ -328,7 +328,7 @@ export class DimensionLayer {
     // The renderer moves the outer box; the chip inside fades.
     const box = document.createElement("div")
     const live = this.live(d)
-    const el = document.createElement(live && d.editable ? "button" : "div")
+    const el = document.createElement(live ? "button" : "div")
     box.append(el)
     el.textContent = d.text
     el.dataset.dimId = d.id
@@ -338,8 +338,7 @@ export class DimensionLayer {
     el.className = chipClass(accent, live)
     el.style.opacity = "0"
     if (live) {
-      if (d.editable) (el as HTMLButtonElement).type = "button"
-      else el.setAttribute("role", "button")
+      ;(el as HTMLButtonElement).type = "button"
       el.addEventListener("pointerdown", (e) => e.stopPropagation())
       el.addEventListener("click", (e) => {
         e.stopPropagation()

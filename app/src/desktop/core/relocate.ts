@@ -2,6 +2,7 @@
 // (`uses`, a component's `file`, an import's `file`) is worked out again from where each of the two ends up.
 // Pure: the engine (engine.ts `relocate`) reads and writes the files.
 import { componentName, type Feature, type Tree } from "../../studio/dsl"
+import { newerFormat } from "../../studio/format"
 import { dirName, relativePath } from "./project"
 import { renameInAssembly } from "./rename"
 import { besides } from "./sources"
@@ -78,15 +79,28 @@ export function retargetTree(tree: Tree, oldOwn: string, newOwn: string, map: (p
   return { tree: named, renamed, ...(clash ? { clash } : {}) }
 }
 
-/** The file's text with its references retargeted, as written back; null when it names no files that change, or isn't a feature tree. */
-export function retargetText(text: string, oldOwn: string, newOwn: string, map: (p: string) => string): (Retargeted & { text: string }) | null {
+/** What retargeting a file's text comes to: not a feature tree, from a newer format (it must not be written), nothing to change, or the text to write. */
+export type Retargeting = { kind: "invalid" } | { kind: "newer"; why: string } | { kind: "same" } | ({ kind: "changed" } & Retargeted & { text: string })
+
+/** The file's text with its references retargeted, as written back. */
+export function retargetFile(text: string, oldOwn: string, newOwn: string, map: (p: string) => string): Retargeting {
   let raw: Tree
   try {
     raw = JSON.parse(text) as Tree
   } catch {
-    return null
+    return { kind: "invalid" }
   }
-  if (!raw || typeof raw !== "object" || !Array.isArray(raw.features)) return null
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.features)) return { kind: "invalid" }
   const next = retargetTree(raw, oldOwn, newOwn, map)
-  return next ? { ...next, text: `${JSON.stringify(next.tree, null, 2)}\n` } : null
+  if (!next) return { kind: "same" }
+  // A file from a newer Turnery may hold what this one doesn't know: it is left as it is, so the move is refused.
+  const newer = newerFormat(raw)
+  if (newer) return { kind: "newer", why: newer }
+  return { kind: "changed", ...next, text: `${JSON.stringify(next.tree, null, 2)}\n` }
+}
+
+/** The file's text with its references retargeted; null when it names no files that change, or isn't a feature tree. */
+export function retargetText(text: string, oldOwn: string, newOwn: string, map: (p: string) => string): (Retargeted & { text: string }) | null {
+  const out = retargetFile(text, oldOwn, newOwn, map)
+  return out.kind === "changed" ? out : null
 }

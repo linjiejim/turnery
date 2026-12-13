@@ -24,11 +24,14 @@ export function useSelectionSize(path: string | undefined, display: DisplayData 
     if (!want || !path) return
     const c = cache.current
     if (c.display !== display || c.path !== path) {
+      // A fresh map for each file and version: an answer still on its way keeps the map it was asked
+      // for, so it can't land in the next model's.
       c.display = display
       c.path = path
-      c.answers.clear()
+      c.answers = new Map()
     }
-    const hit = c.answers.get(key)
+    const answers = c.answers
+    const hit = answers.get(key)
     if (hit !== undefined) {
       setGot({ path, display, key, result: hit })
       return
@@ -38,7 +41,7 @@ export function useSelectionSize(path: string | undefined, display: DisplayData 
       .kernel(path, { op: "sizes", parts: names.length ? key.split("\n") : [] })
       .then((r) => {
         const result = (r as SizesResult | null) ?? null
-        c.answers.set(key, result)
+        answers.set(key, result)
         if (life.alive) setGot({ path, display, key, result })
       })
       .catch(() => life.alive && setGot({ path, display, key, result: null }))

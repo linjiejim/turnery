@@ -146,7 +146,7 @@ export type ComponentSource = {
 }
 
 export type CompiledComponent = {
-  parts: ({ name: string | null; brep: string; display?: ComponentDisplay; bounds?: [V3, V3]; volume?: number; mass?: Mass; trail?: Trail; faceColors?: FaceColors } & Hardware)[]
+  parts: ({ name: string | null; brep: string; display?: ComponentDisplay; bounds?: [V3, V3]; own?: [V3, V3]; volume?: number; mass?: Mass; trail?: Trail; faceColors?: FaceColors } & Hardware)[]
   failed: number
   /** The file's own dimensions (kernel/dims.ts), in its own frame: an assembly shows them where the part sits. */
   dims?: Dim[]
@@ -166,7 +166,7 @@ export type FaceColors = (string | null)[]
 export type Trail = { component: string; sub: string | null }[]
 
 /** A built component: its parts' final shapes (unnamed: a single-body part), and how many features failed. */
-export type Built = { parts: ({ name: string | null; shape: Shape3D; trail?: Trail; faceColors?: FaceColors } & Hardware)[]; failed: number; dims?: Dim[] }
+export type Built = { parts: ({ name: string | null; shape: Shape3D; own?: [V3, V3]; trail?: Trail; faceColors?: FaceColors } & Hardware)[]; failed: number; dims?: Dim[] }
 
 /** A placement in an assembly, numbers already worked out: rotations about axes through the origin (a name or a direction), then a move. */
 export type Placement = { rotate: { axis: "X" | "Y" | "Z" | V3; angle: number }[]; at: V3 }

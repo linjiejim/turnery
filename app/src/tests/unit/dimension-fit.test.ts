@@ -44,4 +44,13 @@ describe("which dimensions fit", () => {
     expect(chooseLabels([at("a", { x: 0 }), at("b", { x: 43 })]).size).toBe(2)
     expect(chooseLabels([at("a", { x: 0 }), at("b", { x: 41 })]).size).toBe(1)
   })
+
+  it("does not let labels outside the viewport use up the cap", () => {
+    const off = row(25, { tier: TIER.selected, x: -500 }).map((c, i) => ({ ...c, id: `off${i}`, x: -500 - i * 100 }))
+    const on = row(3, { tier: TIER.overall }).map((c) => ({ ...c, x: c.x + 100, y: 100 }))
+    const keep = chooseLabels([...off, ...on], { view: { w: 800, h: 600 } })
+    expect([...keep].sort()).toEqual(on.map((c) => c.id).sort())
+    // A label half out of the viewport still shows.
+    expect(chooseLabels([at("edge", { x: 0, y: 0 })], { view: { w: 800, h: 600 } }).has("edge")).toBe(true)
+  })
 })

@@ -180,9 +180,9 @@ export type EngineEvent =
   | { type: "pick"; request: PickRequest | null }
   | { type: "show"; request: ShowRequest }
 
-/** `cancelled`: the person stopped it (cancelled loading the part, or opened another): nothing to report. `path`: actual file written by `export`. */
+/** `cancelled`: the person stopped it (cancelled loading the part, or opened another): nothing to report. `path`: actual file written by `export`. `moves`: what `move_file` moved, each from and to as absolute paths (a folder moved with files in it is one). */
 /** imageNames: one short name per image (look: "iso", "front", "facing", "dir", "closeup"…), for file names. */
-export type CommandResult = { ok: boolean; text: string; images?: string[]; imageNames?: string[]; cancelled?: boolean; path?: string }
+export type CommandResult = { ok: boolean; text: string; images?: string[]; imageNames?: string[]; cancelled?: boolean; path?: string; moves?: { from: string; to: string }[] }
 
 /** Context of a command: who runs it and on which part. */
 export type CallContext = { actor: Actor; part?: string; session?: string; cwd?: string }

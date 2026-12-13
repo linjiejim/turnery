@@ -49,6 +49,48 @@ export const solidsOf = (shape: { wrapped: unknown }) => distinct(shape, "solid"
 export const countOf = (shape: { wrapped: unknown }, kind: keyof typeof ENUM) => distinct(shape, kind, () => 0).length
 
 /**
+ * The faces of `faces` that have `edge` on their boundary, in order, at most `limit` of them (a seam lists its
+ * one face once). Looks only at the edge in hand and the faces' boundaries, so it costs a pass over `faces`
+ * instead of the area, centre and normal of every one of them that `faceInfos` works out.
+ */
+export function facesBordering(edge: { wrapped: unknown }, faces: Face[], limit = 3): Face[] {
+  const oc: OC = getOC()
+  const target = edge.wrapped as Native
+  const out: Face[] = []
+  for (const face of faces) {
+    const ex = new oc.TopExp_Explorer(face.wrapped, oc.TopAbs_ShapeEnum.TopAbs_EDGE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE)
+    try {
+      for (; ex.More(); ex.Next()) {
+        const item: Native = ex.Current()
+        const same = target.IsSame(item)
+        item.delete()
+        if (same) {
+          out.push(face)
+          break
+        }
+      }
+    } finally {
+      ex.delete()
+    }
+    if (out.length >= limit) break
+  }
+  return out
+}
+
+/** Two faces blending without a corner: their normals at `at` differ by under about 2.5 degrees. */
+export const SMOOTH_DOT = 0.999
+
+/**
+ * Whether an edge is only the tangent line between a fillet and its neighbour (nothing to fillet or measure
+ * there): it borders exactly two faces and they run on smoothly. `bordering` are the edge's faces, `at` a point on it.
+ */
+export function isTangentLine(bordering: Face[], at: V3): boolean {
+  if (bordering.length !== 2) return false
+  const [a, b] = bordering.map((f) => normalOf(f, at))
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] > SMOOTH_DOT
+}
+
+/**
  * A face's outward normal, unit length, at a point on it (by default the middle of its parameter range).
  * replicad's `normalAt` is OpenCascade's BRepGProp_Face::Normal, the cross product of the surface's two
  * derivatives: as long as the radius on a cylinder or a cone (0.5 on an R0.5 fillet), so measured against

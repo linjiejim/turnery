@@ -87,4 +87,47 @@ describe("sizes of the selection", () => {
     expect(single.sizes(["主体"])!.parts[0]).toMatchObject({ own, now: own })
     single.dispose()
   })
+
+  it("leaves the assembly's shapes alone: asking twice, then measuring and showing still work", () => {
+    // A standard washer is placed without any move, the case where the part's body is its own "home".
+    const k = new Kernel()
+    k.setComponents([])
+    k.rebuild({ params: {}, features: [{ op: "component", id: "w", name: "垫圈", standard: { type: "washer", size: "M3" } }] } as Tree)
+    const first = k.sizes(["垫圈"])!
+    expect(k.sizes(["垫圈"])).toEqual(first)
+    expect(() => k.display()).not.toThrow()
+    expect(() => k.measure([{ kind: "part", name: "垫圈" }])).not.toThrow()
+    k.dispose()
+
+    const turned = built(false)
+    turned.sizes(["转过", "斜放"])
+    turned.sizes(["转过", "斜放"])
+    expect(() => turned.display()).not.toThrow()
+    expect(turned.sizes(["转过"])!.parts[0].now).toEqual([20, 30, 10])
+    turned.dispose()
+  })
+
+  it("keeps a part's own file size through a sub-assembly that turned it", () => {
+    const sub: Tree = { params: {}, features: [{ op: "component", id: "in", name: "里面", file: "block.turnery.json", rotate: [{ axis: "Z", angle: 90 }] }] }
+    const top: Tree = { params: {}, features: [{ op: "component", id: "out", name: "外面", file: "sub.turnery-asm.json", at: [0, 0, 50] }] }
+    for (const compiled of [true, false, "old"] as const) {
+      // Built components are cached by content, so each variant gets a box of its own.
+      const [w, h] = compiled === true ? [30, 20] : compiled === false ? [31, 21] : [32, 22]
+      const tree = block(w, h, 10)
+      const blockSrc = { file: "block.turnery.json", tree, ...(compiled ? { compiled: compileComponent({ file: "block.turnery.json", tree }) } : {}) }
+      const inner = { file: "sub.turnery-asm.json", tree: sub, components: [blockSrc] }
+      let c = compiled ? compileComponent(inner) : undefined
+      // A cache entry from before `own` existed: the sub-assembly's frame is all it can give.
+      if (compiled === "old" && c) c = { ...c, parts: c.parts.map(({ own: _o, ...rest }) => (void _o, rest)) }
+      const k = new Kernel()
+      // Compiling cached the sub-assembly's build under its key; a different key makes the old entry the one used.
+      const src = compiled === "old" ? { ...inner, tree: { ...sub, params: { unused: 1 } } } : inner
+      k.setComponents([c ? { ...src, compiled: c } : src])
+      k.rebuild(top)
+      const r = k.sizes(["外面"])!
+      expect(r.parts[0].now).toEqual([h, w, 10])
+      expect(r.parts[0].own).toEqual(compiled === "old" ? [h, w, 10] : [w, h, 10])
+      k.dispose()
+    }
+  })
 })

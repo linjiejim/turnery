@@ -28,8 +28,10 @@ const sizeOfBox = (b: [V3, V3]): V3 => [r2(b[1][0] - b[0][0]), r2(b[1][1] - b[0]
 /** A part's box in its own file's frame: the one it was compiled with, else the placed shape moved back. */
 export function ownBox(p: Part): [V3, V3] {
   if (p.own) return p.own
-  if (!p.placement) return boundsOf(p.body)
-  const home = unplace(p.body, p.placement)
+  const pl = p.placement
+  if (!pl || (!pl.rotate.length && pl.at.every((x) => x === 0))) return boundsOf(p.body)
+  // Moving a shape consumes it, and p.body is still the assembly's: only a copy is turned back.
+  const home = unplace(p.body.clone(), pl)
   try {
     return boundsOf(home)
   } finally {

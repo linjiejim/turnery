@@ -91,7 +91,8 @@ export const component: OpKernel<Component> = {
         hidden: f.hidden,
         component: f.id,
         placement: pl,
-        own: BOUNDS.get(p.shape),
+        // A sub-assembly's part keeps the box from its own file, not the one in the sub-assembly's frame.
+        own: p.own ?? BOUNDS.get(p.shape),
         explodeHint: { ...placed[i].hint, ...(written ? { dir: written, axis: undefined } : {}), group: `${f.id}#${i}` },
         trail: [{ component: f.id, sub: p.name }, ...(p.trail ?? [])],
         faceColors: p.faceColors,

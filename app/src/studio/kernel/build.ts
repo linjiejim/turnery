@@ -855,7 +855,7 @@ export class Kernel {
 /** Portable OCCT geometry for a component worker/cache; no session-specific face hashes. */
 export function compileComponent(source: ComponentSource): CompiledComponent {
   const built = buildComponent(source, () => new Kernel(true))
-  return { parts: built.parts.map((p) => ({ name: p.name, brep: p.shape.serialize(), display: packDisplay(p.shape), bounds: boundsOf(p.shape), volume: volumeOf(p.shape), mass: massOf(p.shape), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })), failed: built.failed, ...(built.dims ? { dims: built.dims } : {}) }
+  return { parts: built.parts.map((p) => ({ name: p.name, brep: p.shape.serialize(), display: packDisplay(p.shape), bounds: boundsOf(p.shape), own: p.own, volume: volumeOf(p.shape), mass: massOf(p.shape), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })), failed: built.failed, ...(built.dims ? { dims: built.dims } : {}) }
 }
 
 /** Conservative: any `of` reference keeps full provenance for component preparation. */

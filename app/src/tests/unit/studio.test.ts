@@ -272,6 +272,30 @@ describe("kernel", () => {
     expect(picks.some((p) => !p.smooth)).toBe(true)
   }, 60_000)
 
+  it("measures the face in place of an edge that is only a tangent line, as picking does, from that edge alone", () => {
+    k.rebuild(STARTERS.find((x) => x.id === "box-fillet-first")!.tree)
+    const d = k.display()
+    const e = d.edges!
+    const face = { hash: d.groups[0].hash, point: [0, 0, 0] as [number, number, number] }
+    let smooth = 0
+    let corner = 0
+    for (const g of d.edgeGroups) {
+      const point = [0, 1, 2].map((c) => (e[g.start * 3 + c] + e[(g.start + 1) * 3 + c]) / 2) as [number, number, number]
+      const info = k.pick({ kind: "edge", hash: g.hash, point })
+      const item = k.measure([{ kind: "edge", hash: g.hash, point, orFace: face }])?.items[0]
+      // A seam has no pick; it is no edge anyone means, so the face stands in for it as well.
+      expect(item?.kind).toBe(info && !info.smooth ? "edge" : "face")
+      expect(item?.hash).toBe(info && !info.smooth ? g.hash : face.hash)
+      if (info?.smooth) smooth++
+      else if (info) corner++
+    }
+    expect(smooth).toBeGreaterThan(0)
+    expect(corner).toBeGreaterThan(0)
+    // Without a face to fall back on it stays the edge.
+    const g = d.edgeGroups[0]
+    expect(k.measure([{ kind: "edge", hash: g.hash, point: [0, 0, 0] }])?.items[0].kind).toBe("edge")
+  }, 60_000)
+
   it("tells tangent lines from corners on small fillets and big curved faces alike", () => {
     const picksOf = (tree: Tree) => {
       k.rebuild(tree)

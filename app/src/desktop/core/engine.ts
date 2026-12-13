@@ -47,7 +47,7 @@ import { agentTools } from "../../studio/tools"
 import { AGENT_GUIDE, COMMAND } from "./catalog"
 import { newNote, notesText, parseNotes, pickLines, pinned, type NotesFile } from "./notes"
 import { badFileName, badPartName, componentById, renameInAssembly, renameInNotes } from "./rename"
-import { pathMapper, retargetText, retargetTree, type Move } from "./relocate"
+import { pathMapper, retargetFile, retargetText, retargetTree, type Move, type Retargeting } from "./relocate"
 import {
   NOTES_EXT,
   PART_EXT,
@@ -161,6 +161,8 @@ export interface Files {
   rename?(from: string, to: string): Promise<void>
   /** Make a folder (and the ones above it that are missing); fine when it is there. Without it, folders only exist as long as something is in them. */
   mkdir?(dir: string): Promise<void>
+  /** Remove a folder that is empty (what a move made for itself and then undid); refuses one with anything in it. */
+  rmdir?(dir: string): Promise<void>
   /** Two paths are one file or folder on disk (a change of case, on a disk that ignores case). */
   same?(a: string, b: string): Promise<boolean>
 }
@@ -1207,6 +1209,30 @@ export class Engine {
   }
 
   /**
+   * Where a folder really lies, links in it resolved too (`canonical` leaves the last name alone, and
+   * that may be a link out of the project). A folder that isn't there yet is the nearest one above it
+   * that is, with the rest of the name after it.
+   */
+  private realDir(dir: string) {
+    const canonical = this.opts.files.canonical
+    return canonical ? normalizePath(canonical(`${dir}/x`)).slice(0, -2) : dir
+  }
+
+  /** The first plain file on the way from the project folder down to `dir` (a folder can't be made, or a file put, under it), else null. */
+  private async fileInTheWay(root: string, dir: string) {
+    const files = this.opts.files
+    if (!files.list) return null
+    let at = root
+    for (const seg of relativePath(root, dir).split("/")) {
+      if (seg === ".") break
+      at = `${at}/${seg}`
+      if ((await files.list(at)) !== null) continue
+      return (await this.exists(at)) ? at : null
+    }
+    return null
+  }
+
+  /**
    * move_file: files and folders of the project into another folder of it (made when it isn't there). A
    * file takes its notes with it; whatever names a moved file (or is named by one) is written again for
    * the new places, in assemblies and parts open or not.
@@ -1218,15 +1244,22 @@ export class Engine {
     if (!root) return fail(ta("先打开一个项目：文件只能在项目里移动。", "Open a project first: files can only be moved inside one."))
     const dest = input.to.trim() ? this.placeKey(input.to, root) : root
     if (!inside(root, dest)) return fail(ta("目标文件夹要在项目里面。", "The target folder has to be inside the project."))
+    // The names can be inside while the folders are not: a link in the project to a folder elsewhere.
+    const realRoot = this.realDir(root)
+    if (!inside(realRoot, this.realDir(dest))) return fail(ta("目标文件夹实际在项目外面（路径里有指向项目外的符号链接）。", "The target folder really lies outside the project (a symbolic link in its path leads out)."))
     const rel = relativePath(root, dest)
     for (const seg of rel === "." ? [] : rel.split("/")) {
       const bad = badFileName(seg)
       if (bad) return fail(bad)
     }
+    const blocker = await this.fileInTheWay(root, dest)
+    if (blocker) return fail(ta(`${relativePath(root, blocker)} 是个文件，不能在它下面放东西。`, `${relativePath(root, blocker)} is a file: nothing can go under it.`))
     const given = [...new Set(input.paths.map((p) => this.placeKey(p, root)))]
     for (const p of given) {
       if (!inside(root, p) || p === root) return fail(ta(`${p} 不在项目里，或者就是项目文件夹本身。`, `${p} is outside the project, or is the project folder itself.`))
       if (!(await this.exists(p))) return fail(ta(`没有这个文件或文件夹：${p}`, `No such file or folder: ${p}`))
+      const real = (await files.list?.(p)) != null ? this.realDir(p) : `${this.realDir(dirName(p))}/${baseName(p)}`
+      if (!inside(realRoot, real)) return fail(ta(`${p} 实际在项目外面（路径里有指向项目外的符号链接）。`, `${p} really lies outside the project (a symbolic link in its path leads out).`))
     }
     // A folder listed with something inside it takes that along already.
     const top = given.filter((p) => !given.some((q) => q !== p && inside(q, p)))
@@ -1234,7 +1267,7 @@ export class Engine {
       if (inside(p, dest) && (await files.list?.(p)) !== null) return fail(ta(`不能把文件夹「${baseName(p)}」移进它自己里面。`, `A folder can’t be moved into itself: “${baseName(p)}”.`))
     }
     const pairs = top.filter((p) => dirName(p) !== dest).map((from) => ({ from, to: `${dest}/${baseName(from)}` }))
-    if (!pairs.length) return { ok: true, text: ta("已经都在那里了，没有移动。", "They are all there already; nothing moved.") }
+    if (!pairs.length) return { ok: true, text: ta("已经都在那里了，没有移动。", "They are all there already; nothing moved."), moves: [] }
     const where = rel === "." ? ta("项目根", "the project root") : rel
     const res = await this.relocate(pairs, ctx, {
       where: ta(`「${where}」里`, `“${where}”`),
@@ -1244,7 +1277,7 @@ export class Engine {
     })
     if (!res.ok) return fail(res.text)
     const refs = res.updated.length ? ta(` 引用它们的 ${res.updated.join("、")} 已经改好。`, ` What refers to them is updated: ${res.updated.join(", ")}.`) : ""
-    return { ok: true, text: `${ta(`已把 ${pairs.length} 项移到「${where}」。`, `Moved ${plural(pairs.length, "item")} to “${where}”.`)}${refs}` }
+    return { ok: true, text: `${ta(`已把 ${pairs.length} 项移到「${where}」。`, `Moved ${plural(pairs.length, "item")} to “${where}”.`)}${refs}`, moves: pairs }
   }
 
   /** make_folder: an empty folder in the project. */
@@ -1259,15 +1292,23 @@ export class Engine {
       const bad = badFileName(seg)
       if (bad) return fail(bad)
     }
+    if (!inside(this.realDir(root), this.realDir(dir))) return fail(ta("这个位置实际在项目外面（路径里有指向项目外的符号链接）。", "That place really lies outside the project (a symbolic link in its path leads out)."))
     if (await this.exists(dir)) return fail(ta(`已经有 ${relativePath(root, dir)} 了`, `${relativePath(root, dir)} already exists`))
-    await files.mkdir(dir)
+    const blocker = await this.fileInTheWay(root, dir)
+    if (blocker) return fail(ta(`${relativePath(root, blocker)} 是个文件，不能在它下面新建文件夹。`, `${relativePath(root, blocker)} is a file: a folder can’t be made under it.`))
+    try {
+      await files.mkdir(dir)
+    } catch (e) {
+      return fail(ta(`没能新建文件夹：${(e as Error).message}`, `Couldn’t make the folder: ${(e as Error).message}`))
+    }
     await this.rescan()
     return { ok: true, text: ta(`已新建文件夹 ${relativePath(root, dir)}。`, `Made the folder ${relativePath(root, dir)}.`) }
   }
 
   /**
    * Files (or folders) to new places, everything that names them following. Checked before anything moves
-   * (a name already taken, a reference that would clash); a move that fails halfway puts back what moved.
+   * (a name already taken, a reference that would clash, a file from a newer Turnery that would have to be
+   * rewritten, a project too big to know what names them); a move that fails halfway puts back what moved.
    * An open file stays open where it now is, with its history. `updated`: the files that were not moved
    * and had to be rewritten.
    */
@@ -1280,7 +1321,15 @@ export class Engine {
     // Called on `files`: the browser's implementation reads its own state.
     const move = (from: string, to: string) => files.rename!(from, to)
     const map = pathMapper(pairs)
+    // A file names another as it likes (through a link, say): the moved paths are the real ones.
+    const mapRef = (p: string) => {
+      const real = files.canonical?.(p) ?? p
+      const to = map(real)
+      return to === real ? p : to
+    }
     const refuse = (text: string) => ({ ok: false as const, text })
+    const clashText = (path: string, name: string) => ta(`装配「${partName(path)}」里已经有叫「${name}」的零件，换个名字，或者先给那个零件改名`, `The assembly “${partName(path)}” already has a part called “${name}”: pick another name, or rename that part first`)
+    const newerText = (path: string, why: string) => ta(`「${partName(path)}」里的引用要跟着改，但它是更新版本的 Turnery 存的。${why}`, `The references in “${partName(path)}” have to follow, but it was saved by a newer Turnery. ${why}`)
 
     // What moves: each one, and a part's or assembly's notes (and their pictures) with it.
     // `present`: false for a notes file this one doesn't have (only its target is checked: it mustn't be taken).
@@ -1308,23 +1357,46 @@ export class Engine {
       return refuse(ta(`${w}已经有 ${baseName(s.to)} 文件夹（备注的截图放在这里），先把它移走`, `${w} already has a folder ${baseName(s.to)} (where the notes’ pictures go): move it away first`))
     }
 
-    // What names what: the project's parts and assemblies, the open ones, and everything inside a moved folder.
-    const known = new Set<string>([...(this.project?.entries ?? []).map((e) => e.path), ...this.docs.keys()])
+    // What names what: the project looked at again (not the list the window drew last: a part made since, or
+    // one past the scan's limits, would be missed), the open ones, and everything inside a moved folder.
+    const known = new Set<string>(this.docs.keys())
+    if (this.project) {
+      const scan = await scanProject(files, this.project.root, this.scanCache)
+      if (scan.truncated) return refuse(ta("这个项目的文件太多，没法确认哪些文件引用了它们，所以什么都没有动。", "This project has too many files to be sure what refers to them, so nothing was changed."))
+      for (const e of scan.entries) known.add(e.path)
+    }
     for (const p of pairs) {
       if (files.list && (await files.list(p.from)) !== null) for (const f of await this.filesUnder(p.from)) known.add(f)
       else known.add(p.from)
     }
-    const names = pairs.map((p) => baseName(p.from))
-    const plans: { path: string; text: string; res: NonNullable<ReturnType<typeof retargetText>> }[] = []
+    const plans: { path: string; res: Extract<Retargeting, { kind: "changed" }> }[] = []
     for (const path of known) {
       if (!isAssembly(path) && !partExtOf(path)) continue
       const text = await files.read(path)
       if (text === null) continue
-      if (map(path) === path && !names.some((n) => text.includes(n))) continue
-      const res = retargetText(text, path, map(path), map)
-      if (!res) continue
-      if (res.clash) return refuse(ta(`装配「${partName(path)}」里已经有叫「${res.clash}」的零件，换个名字，或者先给那个零件改名`, `The assembly “${partName(path)}” already has a part called “${res.clash}”: pick another name, or rename that part first`))
-      plans.push({ path, text, res })
+      const res = retargetFile(text, path, map(path), mapRef)
+      if (res.kind === "newer") return refuse(newerText(path, res.why))
+      if (res.kind !== "changed") continue
+      if (res.clash) return refuse(clashText(path, res.clash))
+      plans.push({ path, res })
+    }
+    const planned = new Set(plans.map((p) => p.path))
+    /** The parts and assemblies that change place. */
+    const movers = [...known].filter((p) => (isAssembly(p) || partExtOf(p)) && map(p) !== p)
+
+    // The folder they go into, before anything else changes: if it can't be made, nothing was closed or touched.
+    const made: string[] = []
+    if (say.ensure && files.mkdir) {
+      const missing: string[] = []
+      for (let d = say.ensure; dirName(d) !== d && !(await this.exists(d)); d = dirName(d)) missing.push(d)
+      if (missing.length) {
+        try {
+          await files.mkdir(say.ensure)
+        } catch (e) {
+          return refuse(say.failed((e as Error).message))
+        }
+        made.push(...missing)
+      }
     }
 
     // Open files that move go with what they remember (undo, activity, what the agents have seen).
@@ -1332,13 +1404,25 @@ export class Engine {
       .filter((d) => map(d.path) !== d.path)
       .map((d) => ({ from: d.path, to: map(d.path), undo: d.undo, redo: d.redo, changes: d.changes, seq: d.seq, seen: d.seen, context: d.context, active: this.active === d.path, sessions: [...this.sessions].filter(([, p]) => p === d.path).map(([s]) => s) }))
     for (const k of kept) this.closePart(k.from, false)
+    /**
+     * A file's text on disk before and after this change rewrote it, by where it was. What an earlier edit
+     * of another file remembers (a colour given from an assembly: that file's text before and after) is
+     * brought along, so undo still finds the file as that edit left it. What isn't one of these two is
+     * retargeted the same way a file's text is, so a real outside change still differs.
+     */
+    const swapped = new Map<string, { before: string; after: string }>()
+    const fixEdit = (f: FileEdit): FileEdit => {
+      const sw = swapped.get(f.path)
+      const conv = (text: string) => (sw && text === sw.before ? sw.after : (retargetText(text, f.path, map(f.path), mapRef)?.text ?? text))
+      return { path: map(f.path), before: conv(f.before), after: conv(f.after) }
+    }
     /** The files opened again where they are now, as they were. */
     const reopen = async (back: boolean, summary?: string) => {
       for (const k of kept) {
         const at = back ? k.from : k.to
         const doc = await this.load(at, {})
         // Its earlier versions name files from where it was: from where it is now they read the same.
-        const entry = (x: Entry): Entry => (back ? x : { ...x, tree: refit(x.tree, k.from, k.to, map), ...(x.files ? { files: x.files.map((f) => ({ ...f, path: map(f.path) })) } : {}) })
+        const entry = (x: Entry): Entry => (back ? x : { ...x, tree: refit(x.tree, k.from, k.to, mapRef), ...(x.files ? { files: x.files.map(fixEdit) } : {}) })
         Object.assign(doc, { undo: k.undo.map(entry), redo: k.redo.map(entry), changes: k.changes, seq: k.seq, seen: k.seen })
         if (summary) doc.changes = [{ rev: doc.rev, actor: ctx.actor, at: Date.now(), summary, seq: ++doc.seq }, ...doc.changes].slice(0, MAX_CHANGES)
         if (k.context) {
@@ -1355,8 +1439,22 @@ export class Engine {
       if (now) this.emitDoc(now)
       else this.emitSnapshot()
     }
+    /**
+     * The file's text as it is now, retargeted: someone may have saved it since it was looked at, and that
+     * is what has to be kept. Null: nothing to change. A file that was to be rewritten and no longer can be
+     * stops the move.
+     */
+    const again = (path: string, text: string) => {
+      const res = retargetFile(text, path, map(path), mapRef)
+      if (res.kind === "newer") throw new InputError(newerText(path, res.why))
+      if (res.kind === "invalid") {
+        if (planned.has(path)) throw new InputError(ta(`「${partName(path)}」在这期间被改成了读不懂的内容，没有动它`, `“${partName(path)}” was changed in the meantime into something that can’t be read as a part, so it was left alone`))
+        return null
+      }
+      if (res.kind === "changed" && res.clash) throw new InputError(clashText(path, res.clash))
+      return res.kind === "changed" ? res : null
+    }
 
-    if (say.ensure && !(await this.exists(say.ensure))) await files.mkdir?.(say.ensure)
     const done: Move[] = []
     const wrote: { path: string; text: string }[] = []
     const edits: FileEdit[] = []
@@ -1367,23 +1465,34 @@ export class Engine {
         await move(s.from, s.to)
         done.push(s)
       }
-      // The files that moved have their references written for the new place, where they now are.
-      for (const p of plans.filter((x) => map(x.path) !== x.path)) {
-        wrote.push({ path: map(p.path), text: p.text })
-        await files.write(map(p.path), p.res.text)
+      // The files that moved have their references written for the new place, where they now are, from
+      // what they hold now (not from what was read before the move).
+      for (const path of movers) {
+        const at = map(path)
+        const latest = await files.read(at)
+        if (latest === null) {
+          if (planned.has(path)) throw new InputError(ta(`读不到 ${at}`, `Can’t read ${at}`))
+          continue
+        }
+        const res = again(path, latest)
+        if (!res) continue
+        wrote.push({ path: at, text: latest })
+        await files.write(at, res.text)
+        swapped.set(path, { before: latest, after: res.text })
       }
       // The others (open ones through their document, so their history has it too).
       for (const p of plans.filter((x) => map(x.path) === x.path)) {
-        const edit = await this.rewrite(p.path, (text) => retargetText(text, p.path, p.path, map)?.text ?? null, ctx, say.summary, undefined, { undoable: false })
+        const edit = await this.rewrite(p.path, (text) => again(p.path, text)?.text ?? null, ctx, say.summary, undefined, { undoable: false })
         if (edit) {
           edits.push(edit)
+          swapped.set(p.path, { before: edit.before, after: edit.after })
           updated.push(partName(p.path))
         }
       }
       // Its earlier versions, one undo away, name the files as they now are too: also when it no longer
       // uses a moved file but an undo would bring it back.
       for (const doc of this.docs.values()) {
-        const entry = (x: Entry): Entry => ({ ...x, tree: refit(x.tree, doc.path, doc.path, map), ...(x.files ? { files: x.files.map((f) => ({ ...f, path: map(f.path) })) } : {}) })
+        const entry = (x: Entry): Entry => ({ ...x, tree: refit(x.tree, doc.path, doc.path, mapRef), ...(x.files ? { files: x.files.map(fixEdit) } : {}) })
         doc.undo = doc.undo.map(entry)
         doc.redo = doc.redo.map(entry)
       }
@@ -1392,9 +1501,11 @@ export class Engine {
       for (const w of wrote.reverse()) await files.write(w.path, w.text).catch(() => {})
       for (const d of [...done].reverse()) await move(d.to, d.from).catch(() => {})
       for (const ed of edits.reverse()) await this.rewrite(ed.path, () => ed.before, ctx, say.summary, undefined, { undoable: false }).catch(() => {})
+      // The folders made for it go too, when nothing else came to be in them.
+      for (const dir of made) await files.rmdir?.(dir).catch(() => {})
       await reopen(true)
       publish()
-      return refuse(say.failed((e as Error).message))
+      return refuse(say.failed(e instanceof InputError ? e.message : (e as Error).message))
     }
     this.recent = this.recent.map(map)
     this.opts.onRecent?.(this.recent)

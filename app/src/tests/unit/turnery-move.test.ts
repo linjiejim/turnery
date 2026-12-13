@@ -7,6 +7,8 @@ import type { CallContext } from "@/desktop/core/protocol"
 import { pathMapper, retargetTree } from "@/desktop/core/relocate"
 import type { Tree } from "@/studio/dsl"
 import { initNodeKernel } from "@/studio/kernel/node"
+import { SCAN_MAX_FILES } from "@/desktop/core/project"
+import { BrowserFiles, memoryStore } from "@/studio/web-host/browser-files"
 import { memFiles } from "./mem-files"
 
 const AGENT: CallContext = { actor: "agent", session: "s1", cwd: "/work" }
@@ -191,8 +193,8 @@ describe("move_file", () => {
     expect(r.ok).toBe(false)
     expect(r.text).toMatch(/没能移动：磁盘满了/)
     files.rename = move
-    // (A folder made for the move stays, empty.)
-    expect(new Map([...disk].filter(([k]) => !k.endsWith(".folder")))).toEqual(before)
+    // The folder made for the move goes again.
+    expect(disk).toEqual(before)
     expect(read("/work/box.turnery-asm.json").features[0].file).toBe("parts/block.turnery.json")
   })
 
@@ -200,6 +202,184 @@ describe("move_file", () => {
     const { engine, user } = await workspace()
     await engine.run("open_project", { path: "/work" }, AGENT)
     expect((await user("move_file", { paths: ["parts/lid.turnery.json"], to: "parts" })).text).toMatch(/没有移动/)
+  })
+})
+
+describe("move_file: what it checks and keeps", () => {
+  it("goes by where a folder really is: a link in the project that leads out is refused", async () => {
+    const { engine, user, disk, files } = await workspace()
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    // Like the disk, `canonical` resolves the folders above a path but leaves its last name alone.
+    files.canonical = (p) => p.replace(/^\/work\/link\//, "/outside/")
+    await files.write("/outside/keep.txt", "x")
+    const before = new Map(disk)
+    const r = await user("move_file", { paths: ["parts/lid.turnery.json"], to: "link" })
+    expect(r.ok).toBe(false)
+    expect(r.text).toMatch(/项目外面/)
+    expect((await user("move_file", { paths: ["parts/lid.turnery.json"], to: "link/deeper" })).ok).toBe(false)
+    expect((await user("make_folder", { path: "link" })).text).toMatch(/项目外面/)
+    expect(disk).toEqual(before)
+  })
+
+  it("rewrites a moved part from what it holds when it moves, not from what it held when it was checked", async () => {
+    const { engine, user, disk, files, read } = await workspace()
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    const move = files.rename!
+    let saved = false
+    files.rename = async (a, b) => {
+      if (!saved && a.endsWith("parts/block.turnery.json")) {
+        saved = true
+        // Someone saves the part (and the assembly) after the check, before the move.
+        const part = JSON.parse(disk.get(a) as string)
+        await files.write(a, json({ ...part, params: { fresh: 7 } }))
+        const asm = JSON.parse(disk.get("/work/box.turnery-asm.json") as string)
+        await files.write("/work/box.turnery-asm.json", json({ ...asm, params: { gap: 3 } }))
+      }
+      await move(a, b)
+    }
+    const r = await user("move_file", { paths: ["parts/block.turnery.json"], to: "lib/deep" })
+    expect(r.ok, r.text).toBe(true)
+    expect(read("/work/lib/deep/block.turnery.json").params).toEqual({ fresh: 7 })
+    expect(read("/work/lib/deep/block.turnery.json").uses).toBe("../../box.params.json")
+    expect(read("/work/box.turnery-asm.json").params).toEqual({ gap: 3 })
+    expect(read("/work/box.turnery-asm.json").features[0].file).toBe("lib/deep/block.turnery.json")
+  })
+
+  it("stops and puts everything back when a moved part is no longer a feature tree by the time it is written", async () => {
+    const { engine, user, disk, files } = await workspace()
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    const move = files.rename!
+    files.rename = async (a, b) => {
+      if (a.endsWith("parts/block.turnery.json")) await files.write(a, "this is not a part")
+      await move(a, b)
+    }
+    const r = await user("move_file", { paths: ["parts/block.turnery.json"], to: "lib/deep" })
+    files.rename = move
+    expect(r.ok, r.text).toBe(false)
+    expect(r.text).toMatch(/没能移动：.*读不懂/)
+    expect(disk.get("/work/parts/block.turnery.json")).toBe("this is not a part")
+    expect([...disk.keys()].some((k) => k.startsWith("/work/lib"))).toBe(false)
+    expect(disk.has("/work/parts/block.notes.json")).toBe(true)
+  })
+
+  it("looks at the project again, so an assembly made since (or one the last scan didn't list) follows", async () => {
+    const { engine, user, files, read } = await workspace()
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    await files.write("/work/late.turnery-asm.json", json({ params: {}, features: [{ id: "x", op: "component", file: "parts/lid.turnery.json" }] }))
+    expect((await user("move_file", { paths: ["parts/lid.turnery.json"], to: "lib" })).ok).toBe(true)
+    expect(read("/work/late.turnery-asm.json").features[0].file).toBe("lib/lid.turnery.json")
+  })
+
+  it("refuses, before changing anything, when the project is too big to know what names a file", async () => {
+    const { engine, user, disk, files } = await workspace()
+    for (let i = 0; i <= SCAN_MAX_FILES; i++) await files.write(`/work/many/p${i}.turnery.json`, json({ params: {}, features: [] }))
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    const before = new Map(disk)
+    const r = await user("move_file", { paths: ["parts/lid.turnery.json"], to: "lib" })
+    expect(r.ok).toBe(false)
+    expect(r.text).toMatch(/文件太多/)
+    expect(disk).toEqual(before)
+  }, 30_000)
+
+  it("finds what names a file by what the JSON says, escaped or not", async () => {
+    const { engine, user, files, read } = await workspace()
+    await files.write("/work/parts/块.turnery.json", json({ params: {}, features: box(5, 5, 5) }))
+    // The name is written with \u escapes: the text never holds it as it is.
+    await files.write("/work/esc.turnery-asm.json", '{"params":{},"features":[{"id":"x","op":"component","file":"parts/\\u5757.turnery.json"}]}')
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    expect((await user("move_file", { paths: ["parts/块.turnery.json"], to: "lib" })).ok).toBe(true)
+    expect(read("/work/esc.turnery-asm.json").features[0].file).toBe("lib/块.turnery.json")
+  })
+
+  it("refuses to rewrite a file from a newer Turnery, before anything moves", async () => {
+    const { engine, user, disk, files } = await workspace()
+    await files.write("/work/new.turnery-asm.json", json({ turnery: { format: 999, app: "9.9.9" }, params: {}, features: [{ id: "x", op: "component", file: "parts/lid.turnery.json" }] }))
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    const before = new Map(disk)
+    const r = await user("move_file", { paths: ["parts/lid.turnery.json"], to: "lib" })
+    expect(r.ok).toBe(false)
+    expect(r.text).toMatch(/9\.9\.9/)
+    expect(disk).toEqual(before)
+  })
+
+  it("says what it moved: a folder picked with a file inside it is one move", async () => {
+    const { engine, user } = await workspace()
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    const r = await user("move_file", { paths: ["/work/parts", "/work/parts/lid.turnery.json"], to: "lib" })
+    expect(r.ok, r.text).toBe(true)
+    expect(r.moves).toEqual([{ from: "/work/parts", to: "/work/lib/parts" }])
+    const back = await user("move_file", { paths: r.moves!.map((m) => m.to), to: "/work" })
+    expect(back.ok, back.text).toBe(true)
+  })
+
+  it("makes the target folder before closing anything: if it can't be made, an open file stays open with its history", async () => {
+    const { engine, user, files, disk } = await workspace()
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    await engine.run("open_part", { path: "box.turnery-asm.json" }, AGENT)
+    await engine.run("set_params", { set: { gap: 1 } }, AGENT)
+    const before = new Map(disk)
+    files.mkdir = async () => {
+      throw new Error("没有权限")
+    }
+    const r = await user("move_file", { paths: ["box.turnery-asm.json"], to: "boxes" })
+    expect(r.ok).toBe(false)
+    expect(r.text).toMatch(/没有权限/)
+    expect(engine.snapshot().active).toBe("/work/box.turnery-asm.json")
+    expect(engine.docState()?.canUndo).toBe(true)
+    expect(new Map([...disk].filter(([k]) => k !== "/work/box.turnery-asm.json"))).toEqual(new Map([...before].filter(([k]) => k !== "/work/box.turnery-asm.json")))
+  })
+
+  it("takes away the folders it made for a move that failed, and only those", async () => {
+    const { engine, user, files, disk } = await workspace()
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    await files.write("/work/archive/keep.txt", "x")
+    const move = files.rename!
+    files.rename = async (a, b) => {
+      if (a.endsWith("block.notes.json")) throw new Error("磁盘满了")
+      await move(a, b)
+    }
+    expect((await user("move_file", { paths: ["parts/block.turnery.json"], to: "archive/old/deep" })).ok).toBe(false)
+    expect([...disk.keys()].filter((k) => k.startsWith("/work/archive")).sort()).toEqual(["/work/archive/keep.txt"])
+  })
+
+  it("won't make a folder, or move into one, under a plain file", async () => {
+    const { engine, user, disk } = await workspace()
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    const before = new Map(disk)
+    expect((await user("make_folder", { path: "box.params.json/x" })).text).toMatch(/是个文件/)
+    expect((await user("move_file", { paths: ["parts/lid.turnery.json"], to: "box.params.json/x" })).text).toMatch(/是个文件/)
+    expect(disk).toEqual(before)
+  })
+
+  it("brings an earlier colour change one undo away along with the part it wrote to", async () => {
+    const mem = memFiles()
+    const engine = new Engine({ kernel: new DirectKernel(), files: mem.files })
+    const put = (p: string, v: unknown) => mem.files.write(p, json(v))
+    await put("/work/box.params.json", { params: { w: 20 } })
+    await put("/work/parts/p.turnery.json", { uses: "../box.params.json", params: {}, features: box(10, 10, 10) })
+    await put("/work/a.turnery-asm.json", { params: {}, features: [{ id: "a", op: "component", file: "parts/p.turnery.json" }] })
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    const asm = "/work/a.turnery-asm.json"
+    const user = (name: string, input: unknown) => engine.run(name, input, { actor: "user", part: asm })
+    await engine.run("open_part", { path: "a.turnery-asm.json" }, AGENT)
+    const colour = await user("set_appearance", { parts: ["p"], color: "orange" })
+    expect(colour.ok, colour.text).toBe(true)
+    expect(JSON.parse(mem.disk.get("/work/parts/p.turnery.json") as string).appearance).toEqual({ color: "orange" })
+    // The part moves one folder down: the reference to its parameters is written again, and so is the text the undo expects.
+    const r = await user("move_file", { paths: ["parts/p.turnery.json"], to: "parts/deep" })
+    expect(r.ok, r.text).toBe(true)
+    expect(JSON.parse(mem.disk.get("/work/parts/deep/p.turnery.json") as string).uses).toBe("../../box.params.json")
+    const undone = await user("undo", {})
+    expect(undone.ok, undone.text).toBe(true)
+    expect(undone.text).not.toMatch(/又被改过/)
+    const part = JSON.parse(mem.disk.get("/work/parts/deep/p.turnery.json") as string)
+    expect(part.appearance).toBeUndefined()
+    expect(part.uses).toBe("../../box.params.json")
+    // A real outside change is still noticed.
+    await user("redo", {})
+    await mem.touch("/work/parts/deep/p.turnery.json", json({ ...JSON.parse(mem.disk.get("/work/parts/deep/p.turnery.json") as string), params: { x: 1 } }))
+    const kept = await user("undo", {})
+    expect(kept.text).toMatch(/又被改过/)
   })
 })
 
@@ -222,5 +402,24 @@ describe("folders", () => {
     expect(read("/work/box.turnery-asm.json").features[0].file).toBe("零件/block.turnery.json")
     expect(read("/work/零件/block.turnery.json").uses).toBe("../box.params.json")
     expect((await user("rename_file", { path: "/work/sub", name: "零件" })).text).toMatch(/已经有 零件/)
+  })
+})
+
+describe("the browser's files", () => {
+  it("won't make a folder, or move a file, under a plain file; an empty folder can be taken away again", async () => {
+    const f = await BrowserFiles.open(memoryStore())
+    await f.write("/web/p/a.txt", "x")
+    await f.write("/web/p/b.txt", "y")
+    await expect(f.mkdir("/web/p/a.txt/sub")).rejects.toThrow(/是个文件|is a file/)
+    await expect(f.mkdir("/web/p/a.txt")).rejects.toThrow()
+    await expect(f.rename("/web/p/b.txt", "/web/p/a.txt/b.txt")).rejects.toThrow(/是个文件|is a file/)
+    expect(await f.read("/web/p/b.txt")).toBe("y")
+    await f.mkdir("/web/p/empty")
+    expect(await f.list("/web/p/empty")).toEqual([{ name: ".folder", dir: false }])
+    await f.rmdir("/web/p/empty")
+    expect(f.exists("/web/p/empty")).toBe(false)
+    await f.write("/web/p/full/x.txt", "z")
+    await expect(f.rmdir("/web/p/full")).rejects.toThrow()
+    expect(await f.read("/web/p/full/x.txt")).toBe("z")
   })
 })

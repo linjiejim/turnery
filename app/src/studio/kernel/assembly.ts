@@ -5,7 +5,7 @@ import { mergeLook, ownLook, withoutLooks, type Appearance, type Look } from "..
 import { EMPTY_TREE, type Feature, type Tree } from "../dsl"
 import { ta } from "../../lib/agent-lang"
 import type { FastenerSpec } from "../fasteners"
-import { BOUNDS, MASS, VOLUMES } from "./body"
+import { BOUNDS, boundsOf, MASS, VOLUMES } from "./body"
 import { placeDisplay, restoreDisplay } from "./component-display"
 import { InputError } from "./errors"
 import { fastenerShape } from "./fastener-shapes"
@@ -44,7 +44,7 @@ export function buildComponent(src: ComponentSource, newKernel: () => SubKernel)
     try {
       for (const p of src.compiled.parts) {
         const shape = deserializeShape(p.brep) as Shape3D
-        parts.push({ name: p.name, shape, trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })
+        parts.push({ name: p.name, shape, own: p.own, trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })
         if (p.display) restoreDisplay(shape, p.display)
         if (p.bounds) BOUNDS.set(shape, p.bounds)
         if (p.volume !== undefined) VOLUMES.set(shape, p.volume)
@@ -80,7 +80,7 @@ export function buildComponent(src: ComponentSource, newKernel: () => SubKernel)
         throw new InputError(ta(`「${src.file}」一步都没有建成${err ? `：${err}` : ""}`, `Not a single step of “${src.file}” built${err ? `: ${err}` : ""}`))
       }
       const failed = rep.features.filter((x) => x.state === "error").length
-      const parts = last.parts && last.parts.length > 1 ? last.parts.map((p) => ({ name: p.name, shape: p.body.clone(), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })) : [{ name: null, shape: last.body.clone(), trail: last.parts?.[0]?.trail, faceColors: last.parts?.[0]?.faceColors, ...hardwareOf(last.parts?.[0] ?? {}) }]
+      const parts = last.parts && last.parts.length > 1 ? last.parts.map((p) => ({ name: p.name, shape: p.body.clone(), own: p.own ?? boundsOf(p.body), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })) : [{ name: null, shape: last.body.clone(), own: last.parts?.[0]?.own ?? boundsOf(last.body), trail: last.parts?.[0]?.trail, faceColors: last.parts?.[0]?.faceColors, ...hardwareOf(last.parts?.[0] ?? {}) }]
       // Only arithmetic on what the build left behind; a failure here must not cost the assembly its part.
       let dims: Built["dims"]
       try {

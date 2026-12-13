@@ -24,6 +24,7 @@ const ROW = 32
 type Item = { path: string; rel: string; folder: boolean; name: string; /** The folder it is in (relative, "" at the top). */ parent: string }
 
 const parentOf = (rel: string) => rel.slice(0, Math.max(rel.lastIndexOf("/"), 0))
+const dirOf = (path: string) => path.slice(0, Math.max(path.lastIndexOf("/"), 0)) || "/"
 const asMoving = (items: Item[]) => items.map((i) => ({ path: i.rel, folder: i.folder, parent: i.parent }))
 const NO_PICKED: ReadonlyMap<string, Item> = new Map()
 
@@ -33,11 +34,12 @@ const rowClass = (on: boolean) => cn("group relative flex h-8 items-center round
 const buttonClass = "flex h-full min-w-0 flex-1 items-center gap-2 px-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 const hoverGone = "group-hover:invisible group-focus-within:invisible group-has-data-[state=open]:invisible"
 
-const userCall = async (command: string, input: Record<string, unknown>) => {
+const userResult = async (command: string, input: Record<string, unknown>) => {
   const r = await turnery.call(command, input)
   if (!r.ok) notify.error(r.text.replace(/^✗ /, ""))
-  return r.ok
+  return r
 }
+const userCall = async (command: string, input: Record<string, unknown>) => (await userResult(command, input)).ok
 
 /** What the rows of the tree do: the same object for every row and every redraw. */
 type Actions = {
@@ -94,17 +96,20 @@ export function FilesTree({ project, parts, active, query, folded, onFold, hint,
 
   /** The files, or the folders, to move: the whole selection when this one is part of it. */
   const itemsFor = (item: Item) => (picked.has(item.path) ? [...picked.values()] : [item])
-  const baseOf = (path: string) => path.slice(path.lastIndexOf("/") + 1)
 
   const move = async (items: Item[], to: string) => {
-    const ok = await userCall("move_file", { paths: items.map((i) => i.path), to })
+    const r = await userResult("move_file", { paths: items.map((i) => i.path), to })
     setPicked(NO_PICKED)
-    if (!ok) return
+    if (!r.ok) return
     if (to) setOpened([to], true)
-    const sentence = items.every((i) => !i.folder) ? t(`已移动 ${items.length} 个文件`, items.length === 1 ? "Moved 1 file" : `Moved ${items.length} files`) : t(`已移动 ${items.length} 项`, items.length === 1 ? "Moved 1 item" : `Moved ${items.length} items`)
+    // What the engine moved, not what was asked: a folder and a file inside it make one move.
+    const moves = r.moves ?? []
+    if (!moves.length) return
+    const folders = new Set(items.filter((i) => i.folder).map((i) => i.path))
+    const sentence = moves.every((m) => !folders.has(m.from)) ? t(`已移动 ${moves.length} 个文件`, moves.length === 1 ? "Moved 1 file" : `Moved ${moves.length} files`) : t(`已移动 ${moves.length} 项`, moves.length === 1 ? "Moved 1 item" : `Moved ${moves.length} items`)
     // Back where each came from: one call for each folder they left.
     const back = new Map<string, string[]>()
-    for (const i of items.filter((x) => x.parent !== to)) back.set(i.parent, [...(back.get(i.parent) ?? []), `${to ? absolute(to) : root}/${baseOf(i.path)}`])
+    for (const m of moves) back.set(dirOf(m.from), [...(back.get(dirOf(m.from)) ?? []), m.to])
     notify.info(sentence, {
       action: {
         label: t("移回", "Move back"),
@@ -224,6 +229,18 @@ export function FilesTree({ project, parts, active, query, folded, onFold, hint,
     live.current = { move, picked, menuItems, rows }
   })
 
+  // A new folder is named in a row of its own: the section is opened and the row brought into view
+  // (in a long list it may be outside the rows drawn, until the list is scrolled to it).
+  useEffect(() => {
+    if (editing?.kind !== "new") return
+    const el = nav.current
+    const at = rows.findIndex((r) => r.kind === "new")
+    if (!el || at < 0) return
+    const top = (list.current?.offsetTop ?? 0) + at * ROW
+    if (top < el.scrollTop || top + ROW > el.scrollTop + el.clientHeight) el.scrollTop = Math.max(0, top - el.clientHeight / 2)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request scrolls, not every change of the rows
+  }, [editing])
+
   const empty = Boolean(project && project.files.length === 0 && !project.folders.length)
   return (
     <>
@@ -234,7 +251,10 @@ export function FilesTree({ project, parts, active, query, folded, onFold, hint,
         hint={hint}
         action={
           project && (
-            <IconButton label={t("新建文件夹", "New folder")} size="icon-sm" className="text-muted-foreground" onClick={() => setEditing({ kind: "new", parent: "" })}>
+            <IconButton label={t("新建文件夹", "New folder")} size="icon-sm" className="text-muted-foreground" onClick={() => {
+                if (folded) onFold()
+                setEditing({ kind: "new", parent: "" })
+              }}>
               <FolderPlus />
             </IconButton>
           )

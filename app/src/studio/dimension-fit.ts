@@ -37,7 +37,12 @@ export const MAX_LABELS = 20
 /** Room kept between two labels, px. */
 const GAP = 2
 
-export type FitOptions = { minLength?: number; max?: number }
+export type FitOptions = {
+  minLength?: number
+  max?: number
+  /** The viewport, px: a label whose box is wholly outside it can't be seen, and must not use up a place of the cap. */
+  view?: { w: number; h: number }
+}
 
 const overlaps = (a: Candidate, b: Candidate) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + GAP && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + GAP
 
@@ -45,8 +50,9 @@ const overlaps = (a: Candidate, b: Candidate) => Math.abs(a.x - b.x) < (a.w + b.
  * The ids to draw. Order of importance: selected, then pointed at, then driven by a parameter, then the larger
  * on screen. A candidate that overlaps one already kept, or comes after the cap, is dropped.
  */
-export function chooseLabels(all: Candidate[], { minLength = MIN_LENGTH_PX, max = MAX_LABELS }: FitOptions = {}): Set<string> {
-  const worth = all.filter((c) => c.asked || c.length >= minLength)
+export function chooseLabels(all: Candidate[], { minLength = MIN_LENGTH_PX, max = MAX_LABELS, view }: FitOptions = {}): Set<string> {
+  const inView = (c: Candidate) => !view || (c.x + c.w / 2 > 0 && c.x - c.w / 2 < view.w && c.y + c.h / 2 > 0 && c.y - c.h / 2 < view.h)
+  const worth = all.filter((c) => inView(c) && (c.asked || c.length >= minLength))
   worth.sort((a, b) => b.tier - a.tier || b.priority - a.priority || b.length - a.length || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const kept: Candidate[] = []
   for (const c of worth) {

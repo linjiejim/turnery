@@ -3,14 +3,23 @@
 // faces, distance between centres or axes).
 import { getOC, measureArea, type Shape3D } from "replicad"
 import { edgeInfo, faceInfo, type EdgeInfo, type FaceInfo } from "./select"
-import { edgesOf, facesOf } from "./topo"
+import { edgesOf, facesBordering, facesOf, isTangentLine } from "./topo"
 import { byAgentLang, ta } from "../../lib/agent-lang"
 
 type V3 = [number, number, number]
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type OC = any
 
-export type MeasureTarget = { kind: "face" | "edge"; hash: number; point: V3 }
+export type MeasureTarget = {
+  kind: "face" | "edge"
+  hash: number
+  point: V3
+  /**
+   * For an edge: the face under the pointer, meant instead where the edge is only the tangent line of a fillet.
+   * The kernel decides, so the window needs no round trip of its own (the answer's `items` say which one it measured).
+   */
+  orFace?: { hash: number; point: V3 }
+}
 /** What the agent can measure besides a face or edge: everything a feature made, or a whole part (or reference body). */
 export type MeasureSpec = MeasureTarget | { kind: "feature"; id: string } | { kind: "part"; name: string }
 
@@ -70,19 +79,29 @@ export const betweenName = (k: BetweenKey) => ta(BETWEEN[k][0], BETWEEN[k][1])
 /** Is a `between` row's name one of these, in either language? */
 export const isBetween = (name: string, ...keys: BetweenKey[]) => keys.some((k) => (BETWEEN[k] as readonly string[]).includes(name))
 
-export function measure(body: Shape3D, origins: string[], targets: MeasureTarget[]): MeasureResult | null {
+export function measure(body: Shape3D, origins: string[], asked: MeasureTarget[]): MeasureResult | null {
   const oc: OC = getOC()
   // Only the one or two things asked about are worked out (area, centre, geometry): on an assembly with tens of
   // thousands of faces, doing it for every face took seconds, too long for measuring as the pointer moves.
-  const all = { faces: facesOf(body), edges: targets.some((t) => t.kind === "edge") ? edgesOf(body) : [] }
-  const found = targets.map((t) => {
+  const all = { faces: facesOf(body), edges: asked.some((t) => t.kind === "edge") ? edgesOf(body) : [] }
+  const lookup = (t: MeasureTarget) => {
     if (t.kind === "face") {
       const i = all.faces.findIndex((f) => f.hashCode === t.hash)
       return i < 0 ? undefined : faceInfo(all.faces[i], i, origins)
     }
     const i = all.edges.findIndex((e) => e.hashCode === t.hash)
     return i < 0 ? undefined : edgeInfo(all.edges[i], i)
+  }
+  // An edge that comes with a face is the edge unless it is a fillet's tangent line (or a seam), then the face:
+  // the same rule as clicking on the model, worked out from this edge and its two faces only.
+  const targets = asked.map((t): MeasureTarget => {
+    if (t.kind !== "edge" || !t.orFace) return t
+    const x = lookup(t) as EdgeInfo | undefined
+    const bordering = x ? facesBordering(x.edge, all.faces) : []
+    const real = bordering.length >= 3 || (bordering.length === 2 && !isTangentLine(bordering, x!.mid))
+    return real ? { kind: "edge", hash: t.hash, point: t.point } : { kind: "face", ...t.orFace }
   })
+  const found = targets.map(lookup)
   try {
     if (found.some((x) => !x)) return null
     const geoms = found.map((x, i) => geomOf(oc, targets[i].kind, x!))
