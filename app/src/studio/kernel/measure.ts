@@ -2,7 +2,8 @@
 // diameter), or two of them (shortest distance, angle, gap between parallel
 // faces, distance between centres or axes).
 import { getOC, measureArea, type Shape3D } from "replicad"
-import { disposeInfos, edgeInfos, faceInfos, type EdgeInfo, type FaceInfo } from "./select"
+import { edgeInfo, faceInfo, type EdgeInfo, type FaceInfo } from "./select"
+import { edgesOf, facesOf } from "./topo"
 import { byAgentLang, ta } from "../../lib/agent-lang"
 
 type V3 = [number, number, number]
@@ -71,10 +72,18 @@ export const isBetween = (name: string, ...keys: BetweenKey[]) => keys.some((k) 
 
 export function measure(body: Shape3D, origins: string[], targets: MeasureTarget[]): MeasureResult | null {
   const oc: OC = getOC()
-  const faces = faceInfos(body, origins)
-  const edges = edgeInfos(body, faces)
+  // Only the one or two things asked about are worked out (area, centre, geometry): on an assembly with tens of
+  // thousands of faces, doing it for every face took seconds, too long for measuring as the pointer moves.
+  const all = { faces: facesOf(body), edges: targets.some((t) => t.kind === "edge") ? edgesOf(body) : [] }
+  const found = targets.map((t) => {
+    if (t.kind === "face") {
+      const i = all.faces.findIndex((f) => f.hashCode === t.hash)
+      return i < 0 ? undefined : faceInfo(all.faces[i], i, origins)
+    }
+    const i = all.edges.findIndex((e) => e.hashCode === t.hash)
+    return i < 0 ? undefined : edgeInfo(all.edges[i], i)
+  })
   try {
-    const found = targets.map((t) => (t.kind === "face" ? faces.find((f) => f.face.hashCode === t.hash) : edges.find((e) => e.edge.hashCode === t.hash)))
     if (found.some((x) => !x)) return null
     const geoms = found.map((x, i) => geomOf(oc, targets[i].kind, x!))
     const items = found.map((x, i) => describe(targets[i], x!, geoms[i]))
@@ -102,7 +111,8 @@ export function measure(body: Shape3D, origins: string[], targets: MeasureTarget
     between.push(...relate(geoms[0], geoms[1]))
     return { items, between, segment }
   } finally {
-    disposeInfos(faces, edges)
+    all.faces.forEach((f) => f.delete())
+    all.edges.forEach((e) => e.delete())
   }
 }
 

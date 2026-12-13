@@ -19,6 +19,7 @@ export type KernelOp =
   | "selectorFor"
   | "faceEdges"
   | "measure"
+  | "sizes"
   | "dimensions"
   | "drawing"
   | "exportBody"

@@ -17,6 +17,7 @@ import { turnery } from "./bridge"
 import { renderLook } from "./look-render"
 import type { DocState, PickRequest, ShowRequest, Snapshot } from "./core/protocol"
 import { useDesktopNotes, useDesktopStudio, useEngine, type Compose } from "./use-desktop"
+import { useSelectionSize } from "./use-sizes"
 import { AssistantProvider } from "./use-assistant"
 import { AssistantPanel } from "./ui/assistant-panel"
 import { StatusBar, type StatusTarget } from "./ui/status-bar"
@@ -135,6 +136,8 @@ export function DesktopApp() {
     return selectedNames.flatMap((name) => (at.has(name) ? [at.get(name)!] : []))
   }, [selectedNames, studio.display])
   const selectedFeature = selected && selected.path === path ? (selectedParts.length ? studio.display?.groups.find((g) => g.part === selectedParts.at(-1))?.origin ?? null : selected.parts.length ? null : selected.id) : null
+  // How big the selection is, for the status bar: asked once per file, version and selection.
+  const selectionSize = useSelectionSize(path, studio.display, selectedNames, Boolean(selected && selected.path === path && selected.id), Boolean(doc) && !studio.rollback)
   const pointedPart = pointed?.part && pointed.path === path ? studio.display?.parts?.findIndex((p) => p.name === pointed.part) : undefined
   const [locateStep, setLocateStep] = React.useState<{ id: string; request: number } | null>(null)
   // A step or part selected: its details are a tab, brought to the front; closing them goes back to `tab`.
@@ -180,7 +183,7 @@ export function DesktopApp() {
     const lit = new Set(pointedPiece ? [pointedPart] : wholeOf(pieces, pointedPart))
     return faces.filter((g) => g.part !== undefined && lit.has(g.part)).map((g) => g.hash)
   }, [pointedPart, pointedPiece, pieces, faces])
-  const ownHover = React.useMemo<Hover | null>(() => (selectionHover ? { ids: [selectionHover], feature: selectionHover, label: t("零件或步骤", "Part or step"), faces: hoverFaces } : null), [selectionHover, hoverFaces])
+  const ownHover = React.useMemo<Hover | null>(() => (selectionHover ? { ids: [selectionHover], feature: selectionHover, label: t("零件或步骤", "Part or step"), faces: hoverFaces, model: true } : null), [selectionHover, hoverFaces])
   const modelHover = ownHover ?? agentHover
   const tree = studio.tree
   const assemblyParts = React.useMemo(() => {
@@ -211,6 +214,14 @@ export function DesktopApp() {
           const hidden = new Set(partsView.hidden)
           if (hidden.has(p.index)) hidden.delete(p.index)
           else hidden.add(p.index)
+          setPartsView({ ...partsView, hidden })
+        },
+        onSetHidden: (items, hide) => {
+          const hidden = new Set(partsView.hidden)
+          for (const p of items) {
+            if (hide) hidden.add(p.index)
+            else hidden.delete(p.index)
+          }
           setPartsView({ ...partsView, hidden })
         },
         onNote: (p) => noteOnParts([p.name]),
@@ -436,7 +447,7 @@ export function DesktopApp() {
           )}
         </div>
       </main>
-      <StatusBar snapshot={snapshot} doc={doc} pick={pick} onGo={goStatus} agentSeen={agentSeen} sheet={sheet && Boolean(doc)} onSheet={setSheet} />
+      <StatusBar snapshot={snapshot} doc={doc} pick={pick} size={selectionSize} onGo={goStatus} agentSeen={agentSeen} sheet={sheet && Boolean(doc)} onSheet={setSheet} />
       </div>
       {/* The right panel runs the window's full height too, like the sidebar; the bars stay over the model. */}
       {hasSidebar && (

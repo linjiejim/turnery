@@ -7,9 +7,9 @@ import { PART_EXT, partExtOf } from "./protocol"
 import { ASM_EXT, asmExtOf, PARAMS_EXT } from "./sources"
 
 /** How deep, and how much, a scan looks: a project folder opened on a huge tree stays quick. */
-export const SCAN_DEPTH = 3
-export const SCAN_MAX_FILES = 300
-export const SCAN_MAX_DIRS = 400
+export const SCAN_DEPTH = 8
+export const SCAN_MAX_FILES = 2000
+export const SCAN_MAX_DIRS = 3000
 /** How far up from a part to look for the folder holding its assembly. */
 export const ROOT_SEARCH = 3
 
@@ -25,7 +25,8 @@ export type ProjectEntry = {
   features: number | null
 }
 
-export type Scan = { root: string; entries: ProjectEntry[]; truncated: boolean }
+/** `folders`: every folder found under the root (relative, "/" between levels), the empty ones too. */
+export type Scan = { root: string; entries: ProjectEntry[]; folders: string[]; truncated: boolean }
 
 /** What a scan remembers per file, so unchanged files aren't read again. */
 export type ScanCache = Map<string, { mtime: number; features: number | null }>
@@ -111,8 +112,9 @@ export async function rootFor(files: Files, path: string, current: string | null
 /** Every part and assembly under `root`, breadth first: shallow files before deep ones. */
 export async function scanProject(files: Files, root: string, cache: ScanCache): Promise<Scan> {
   const entries: ProjectEntry[] = []
+  const folders: string[] = []
   let truncated = false
-  if (!files.list) return { root, entries, truncated }
+  if (!files.list) return { root, entries, folders, truncated }
   let level = [root]
   let dirs = 0
   for (let depth = 0; depth <= SCAN_DEPTH && level.length; depth++) {
@@ -127,6 +129,7 @@ export async function scanProject(files: Files, root: string, cache: ScanCache):
         if (skip(e.name)) continue
         const p = join(dir, e.name)
         if (e.dir) {
+          folders.push(relativePath(root, p))
           if (depth < SCAN_DEPTH) next.push(p)
           continue
         }
@@ -142,7 +145,7 @@ export async function scanProject(files: Files, root: string, cache: ScanCache):
     }
     level = next
   }
-  return { root, entries, truncated }
+  return { root, entries, folders, truncated }
 }
 
 async function countFeatures(files: Files, path: string, cache: ScanCache): Promise<number | null> {

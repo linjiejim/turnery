@@ -497,10 +497,28 @@ function build(): CommandSpec[] {
       name: "rename_file",
       audience: "user",
       description: ta(
-        "给零件或装配文件改名（name 不带结尾）：文件和它的备注一起改，用到它的装配跟着改；打开着的照样开着。",
-        "Rename a part or assembly file (name without the ending): the file and its notes are renamed together, and the assemblies that use it follow; if it is open it stays open.",
+        "给零件、装配文件或项目里的文件夹改名（name 不带结尾）：文件和它的备注一起改，用到它的装配跟着改；打开着的照样开着。",
+        "Rename a part or assembly file, or a folder of the project (name without the ending): the file and its notes are renamed together, and the assemblies that use it follow; if it is open it stays open.",
       ),
       input: z.object({ path: z.string(), name: z.string().max(80) }),
+    },
+    {
+      name: "move_file",
+      audience: "both",
+      description: ta(
+        "把项目里的零件、装配文件或文件夹移到另一个文件夹（to，相对项目根，\"\" 是项目根，没有就新建；归档就是移到 archive）。会改引用：用到它的装配和零件里的 uses、component 和 import 的文件路径，以及它自己指向别处的路径，都按新位置重写；备注文件跟着走；打开着的文件照样开着。重名、把文件夹移进它自己里面会在动手前拒绝。",
+        "Move parts, assemblies or folders of the project into another folder (to: relative to the project root, \"\" is the root; made if missing; archiving is moving into archive). References are rewritten: uses, component and import paths in what names a moved file, and in the moved files themselves; notes go with their file; open files stay open. A name already taken or a folder moved into itself is refused beforehand.",
+      ),
+      input: z.object({
+        paths: z.array(z.string().min(1)).min(1).max(200).describe(ta("要移动的文件或文件夹：绝对路径或相对项目根", "What to move: absolute or relative to the project root")),
+        to: z.string().max(300).describe(ta("目标文件夹，相对项目根；\"\" 是项目根", "Target folder; \"\" is the project root")),
+      }),
+    },
+    {
+      name: "make_folder",
+      audience: "user",
+      description: ta("在项目里新建一个文件夹（相对项目根，可以多级）。", "Make a folder in the project (relative to the project root; several levels are fine)."),
+      input: z.object({ path: z.string().min(1).max(300) }),
     },
     {
       name: "rename_part",

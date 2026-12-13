@@ -126,7 +126,7 @@ export type ProjectFile = {
 }
 
 /** The folder the open files belong to (see core/project.ts). */
-export type ProjectSummary = { root: string; name: string; files: ProjectFile[]; truncated: boolean }
+export type ProjectSummary = { root: string; name: string; files: ProjectFile[]; /** Every folder under the root (relative), the empty ones too. */ folders: string[]; truncated: boolean }
 
 /** `cancellable`: opening a part (not applying an edit), on a host that can stop it: the window offers to cancel. */
 /** `rebuild`: an edit being built into a part that is already shown, not the part being opened. */
@@ -195,6 +195,8 @@ export type KernelCall =
   | { op: "selectorFor"; kind: "face" | "edge"; hashes: number[]; before: number }
   | { op: "faceEdges"; hash: number; before: number }
   | { op: "measure"; targets: MeasureTarget[] }
+  /** `parts`: the parts to size (none: the whole model). */
+  | { op: "sizes"; parts: string[] }
   | { op: "dims" }
   /** `page`, `views`: one of an assembly's later pages, only some views (kernel/drawing.ts). */
   | ({ op: "drawing"; iso: boolean } & DrawingRequest)

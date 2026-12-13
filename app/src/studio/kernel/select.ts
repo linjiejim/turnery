@@ -58,28 +58,31 @@ const r2 = (x: number) => Math.round(x * 100) / 100
 
 /** Per-face facts used by selectors, inspect and the UI. `origins[i]` = feature that first made face i. */
 export function faceInfos(shape: Shape3D, origins: string[]): FaceInfo[] {
-  return facesOf(shape).map((face, index) => {
-    const kind = SURF[face.geomType] ?? "freeform"
-    const { area, center } = faceProps(face)
-    const info: FaceInfo = { index, face, kind, center, area, origin: origins[index] ?? "?" }
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const adaptor: any = (face as any)._geomAdaptor()
-      if (kind === "cylinder") info.radius = adaptor.Cylinder().Radius()
-      else if (kind === "sphere") info.radius = adaptor.Sphere().Radius()
-      else if (kind === "cone") {
-        // The wide end (a countersink's mouth, a chamfer's outer edge); cone.ts says why not Cone().
-        const c = coneOf(face)
-        if (c) info.radius = Math.max(c.r0, c.r1)
-      }
-      else if (kind === "torus") info.radius = adaptor.Torus().MinorRadius()
-      adaptor.delete?.()
-    } catch {
-      /* radius is optional */
+  return facesOf(shape).map((face, index) => faceInfo(face, index, origins))
+}
+
+/** The facts of one face: what `faceInfos` gives each, for callers that need only the face they were pointed at. */
+export function faceInfo(face: Face, index: number, origins: string[]): FaceInfo {
+  const kind = SURF[face.geomType] ?? "freeform"
+  const { area, center } = faceProps(face)
+  const info: FaceInfo = { index, face, kind, center, area, origin: origins[index] ?? "?" }
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const adaptor: any = (face as any)._geomAdaptor()
+    if (kind === "cylinder") info.radius = adaptor.Cylinder().Radius()
+    else if (kind === "sphere") info.radius = adaptor.Sphere().Radius()
+    else if (kind === "cone") {
+      // The wide end (a countersink's mouth, a chamfer's outer edge); cone.ts says why not Cone().
+      const c = coneOf(face)
+      if (c) info.radius = Math.max(c.r0, c.r1)
     }
-    if (kind === "plane") info.normal = normalOf(face)
-    return info
-  })
+    else if (kind === "torus") info.radius = adaptor.Torus().MinorRadius()
+    adaptor.delete?.()
+  } catch {
+    /* radius is optional */
+  }
+  if (kind === "plane") info.normal = normalOf(face)
+  return info
 }
 
 export function edgeInfos(shape: Shape3D, faces: FaceInfo[]): EdgeInfo[] {
@@ -102,30 +105,33 @@ export function edgeInfos(shape: Shape3D, faces: FaceInfo[]): EdgeInfo[] {
     edge.delete()
     return []
   })
-  return real.map(({ edge, faces: adj }, index) => {
-    const t = edge.geomType
-    const kind: EdgeInfo["kind"] = t === "LINE" ? "line" : t === "CIRCLE" ? "circle" : "freeform"
-    const start = v3(edge.startPoint)
-    const end = v3(edge.endPoint)
-    const mid = v3(edge.pointAt(0.5))
-    const info: EdgeInfo = { index, edge, kind, start, mid, end, length: edge.length, faces: adj }
-    if (kind === "line") {
-      const d: V3 = [end[0] - start[0], end[1] - start[1], end[2] - start[2]]
-      const n = Math.hypot(...d) || 1
-      info.dir = [d[0] / n, d[1] / n, d[2] / n]
+  return real.map(({ edge, faces: adj }, index) => edgeInfo(edge, index, adj))
+}
+
+/** The facts of one edge (`adj`: the faces it borders, when known): what `edgeInfos` gives each. */
+export function edgeInfo(edge: Edge, index: number, adj: number[] = []): EdgeInfo {
+  const t = edge.geomType
+  const kind: EdgeInfo["kind"] = t === "LINE" ? "line" : t === "CIRCLE" ? "circle" : "freeform"
+  const start = v3(edge.startPoint)
+  const end = v3(edge.endPoint)
+  const mid = v3(edge.pointAt(0.5))
+  const info: EdgeInfo = { index, edge, kind, start, mid, end, length: edge.length, faces: adj }
+  if (kind === "line") {
+    const d: V3 = [end[0] - start[0], end[1] - start[1], end[2] - start[2]]
+    const n = Math.hypot(...d) || 1
+    info.dir = [d[0] / n, d[1] / n, d[2] / n]
+  }
+  if (kind === "circle") {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const adaptor: any = (edge as any)._geomAdaptor()
+      info.radius = adaptor.Circle().Radius()
+      adaptor.delete?.()
+    } catch {
+      /* optional */
     }
-    if (kind === "circle") {
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const adaptor: any = (edge as any)._geomAdaptor()
-        info.radius = adaptor.Circle().Radius()
-        adaptor.delete?.()
-      } catch {
-        /* optional */
-      }
-    }
-    return info
-  })
+  }
+  return info
 }
 
 /** The edges of a face's outer boundary (its outer wire), not of the holes in it. */

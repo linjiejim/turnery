@@ -6,6 +6,7 @@ import type { Scope } from "../../expr"
 import { num } from "../../expr"
 import { ta } from "../../../lib/agent-lang"
 import { buildComponent, hardwareOf, placeComponent, rigidOf, standardPart } from "../../kernel/assembly"
+import { componentDims } from "../../kernel/assembly-dims"
 import { BOUNDS, boundsOf, PARTS_OF, sizeOf } from "../../kernel/body"
 import { cylinderAxis } from "../../kernel/check"
 import { coneOf } from "../../kernel/cone"
@@ -15,6 +16,7 @@ import { applyMate, applyRigid, axisAngle, FREE, type Freedom, type MateGeo, typ
 import { TOUCH } from "../../kernel/proximity"
 import { DIRS, disposeInfos, faceInfos, faceShape, selectFaces, type FaceInfo } from "../../kernel/select"
 import { compoundOf } from "../../kernel/topo"
+import type { Dim, StepGeom } from "../../kernel/dims"
 import type { Built, Part, Placement } from "../../kernel/types"
 import { dot, fmt, mul, sub, type V3 } from "../../kernel/vec"
 import { many } from "../../kernel/words"
@@ -89,6 +91,7 @@ export const component: OpKernel<Component> = {
         hidden: f.hidden,
         component: f.id,
         placement: pl,
+        own: BOUNDS.get(p.shape),
         explodeHint: { ...placed[i].hint, ...(written ? { dir: written, axis: undefined } : {}), group: `${f.id}#${i}` },
         trail: [{ component: f.id, sub: p.name }, ...(p.trail ?? [])],
         faceColors: p.faceColors,
@@ -125,7 +128,19 @@ export const component: OpKernel<Component> = {
     PARTS_OF.set(body, parts.map((p) => p.body))
     const bounds = parts.map((p) => boundsOf(p.body))
     BOUNDS.set(body, [[0, 1, 2].map((k) => Math.min(...bounds.map((b) => b[0][k]))) as V3, [0, 1, 2].map((k) => Math.max(...bounds.map((b) => b[1][k]))) as V3])
-    return { body, parts, summary: `${ta(`零件「${base}」`, `Part “${base}”`)} ← ${source} · ${size.map(fmt).join(" × ")}${copies}${mates}` }
+    // Its dimensions, placed: worked out when first asked for, not while the assembly builds.
+    let dims: Dim[] | null = null
+    const geom: StepGeom = {
+      op: "component",
+      dims: () =>
+        (dims ??= componentDims(
+          f.id,
+          built,
+          placements.map((placement, i) => ({ name: placements.length > 1 ? `${base}#${i + 1}` : base, placement, parts: added.filter((a) => a.placement === placement) })),
+          base,
+        )),
+    }
+    return { body, parts, geom, summary: `${ta(`零件「${base}」`, `Part “${base}”`)} ← ${source} · ${size.map(fmt).join(" × ")}${copies}${mates}` }
   },
 }
 

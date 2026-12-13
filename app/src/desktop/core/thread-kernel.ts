@@ -10,6 +10,7 @@ import { BuildStopped, type BuildProgress, type BuildReport, type ComponentSourc
 import type { Dim } from "../../studio/kernel/dims"
 import type { DrawingData, DrawingRequest } from "../../studio/kernel/drawing"
 import type { MeasureResult, MeasureSpec } from "../../studio/kernel/measure"
+import type { SizesResult } from "../../studio/kernel/sizes"
 import type { KernelHost } from "./engine"
 import { sharedStop, type KernelOp, type KernelReply, type KernelSetup, type KernelThread, type ThreadEvents } from "./kernel-protocol"
 import type { KernelPhase, V3 } from "./protocol"
@@ -363,6 +364,9 @@ export abstract class ThreadKernel implements KernelHost {
   }
   measure(targets: MeasureSpec[]) {
     return this.call<MeasureResult | null>("measure", [targets])
+  }
+  sizes(names: string[]) {
+    return this.call<SizesResult | null>("sizes", [names])
   }
   dimensions() {
     return this.call<Dim[]>("dimensions", [])

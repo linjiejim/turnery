@@ -50,7 +50,7 @@ export function buildComponent(src: ComponentSource, newKernel: () => SubKernel)
         if (p.volume !== undefined) VOLUMES.set(shape, p.volume)
         if (p.mass) MASS.set(shape, p.mass)
       }
-      built = { parts, failed: src.compiled.failed }
+      built = { parts, failed: src.compiled.failed, dims: src.compiled.dims }
     } catch (e) {
       parts.forEach((p) => p.shape.delete())
       throw e
@@ -81,7 +81,14 @@ export function buildComponent(src: ComponentSource, newKernel: () => SubKernel)
       }
       const failed = rep.features.filter((x) => x.state === "error").length
       const parts = last.parts && last.parts.length > 1 ? last.parts.map((p) => ({ name: p.name, shape: p.body.clone(), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })) : [{ name: null, shape: last.body.clone(), trail: last.parts?.[0]?.trail, faceColors: last.parts?.[0]?.faceColors, ...hardwareOf(last.parts?.[0] ?? {}) }]
-      built = { parts, failed }
+      // Only arithmetic on what the build left behind; a failure here must not cost the assembly its part.
+      let dims: Built["dims"]
+      try {
+        dims = sub.dimensions()
+      } catch {
+        dims = undefined
+      }
+      built = { parts, failed, dims }
     } finally {
       sub.dispose()
     }

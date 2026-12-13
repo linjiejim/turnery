@@ -25,6 +25,8 @@ export type Hover = {
   /** Pointing at a requirement: the faces and edges it measures. */
   faces?: number[]
   edges?: number[]
+  /** Set by the view itself for what the pointer is over: a panel hover shows dimensions at once, this one waits for the pointer to rest. */
+  model?: true
 }
 
 /** The look a part (by index; none: the unsplit body) is drawn with. */

@@ -1,11 +1,10 @@
-import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
-import { Boxes, ChevronDown, ChevronRight, CircleAlert, Ellipsis, Eye, EyeOff, FolderOpen, PanelLeft, X } from "lucide-react"
+import { ChevronDown, ChevronRight, Ellipsis, Eye, EyeOff, FolderOpen, PanelLeft, X } from "lucide-react"
 import { TurneryWordmark } from "@/components/turnery-mark"
 import { WORD_VIEWBOX } from "@/components/turnery-mark-paths"
 import { cn } from "@/lib/utils"
 import { t } from "@/lib/i18n"
-import { Hint } from "@/components/hint"
 import { Button, IconButton } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -15,10 +14,14 @@ import { matchesPart } from "@/studio/part-selection"
 import { isSet, lookText, type Appearance, type Look, type LookChange } from "@/studio/appearance"
 import { LookPicker } from "@/studio/ui/look-picker"
 import { turnery } from "../bridge"
-import type { PartSummary, ProjectFile, Snapshot } from "../core/protocol"
+import type { Snapshot } from "../core/protocol"
 import { LEFT, STRUCTURE, type Panels } from "../panels"
-import { fileStem } from "./words"
 import { useTopInset } from "../use-full-screen"
+import { FilesTree } from "./files-tree"
+import { InlineName } from "./inline-name"
+import { SectionTitle } from "./section-title"
+import { buildStructure, type StructureRow } from "./structure-tree"
+import { useWindowed } from "./windowed"
 
 /**
  * A part of the open file: in an assembly, a component (`own` when it comes from a part file of its own,
@@ -36,6 +39,8 @@ export type Structure = {
   /** Shown alone (isolated) right now. */
   isolated: ReadonlySet<number>
   onToggleHidden: (p: Instance) => void
+  /** Hide or show several at once (a group's eye); without it each is toggled in turn. */
+  onSetHidden?: (parts: Instance[], hidden: boolean) => void
   onIsolate: (p: Instance) => void
   /** Open its own file; a string says why it can't be. */
   canOpen?: (p: Instance) => true | string
@@ -98,16 +103,15 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
   const project = snapshot?.project ?? null
   const parts = snapshot?.parts ?? []
   const active = snapshot?.active ?? null
-  const inProject = new Set(project?.files.map((f) => f.path))
-  const others = parts.filter((p) => !inProject.has(p.path) && matchesPart(query, p.name, p.path))
-  const assemblies = project?.files.filter((f) => f.kind === "assembly" && matchesPart(query, f.name, f.path)) ?? []
-  const files = project?.files.filter((f) => f.kind === "part" && matchesPart(query, f.name, f.path)) ?? []
-  const found = instances.filter((p) => matchesPart(query, p.name, p.id, p.file))
+  const found = useMemo(() => instances.filter((p) => matchesPart(query, p.name, p.id, p.file)), [instances, query])
   // Rows are drawn again only when something of their own changes (not on every hover in the view, or
   // every step of the explode slider): what they do is reached through one object that stays the same.
-  const live = useRef({ structure, onSelect, onPoint, onLook })
+  const picked = useMemo(() => new Set(selected), [selected])
+  // The groups open or closed by the person; a search shows everything.
+  const [groups, setGroups] = useState<Record<string, boolean>>({})
+  const live = useRef({ structure, onSelect, onPoint, onLook, picked })
   useEffect(() => {
-    live.current = { structure, onSelect, onPoint, onLook }
+    live.current = { structure, onSelect, onPoint, onLook, picked }
   })
   const [actions] = useState<RowActions>(() => ({
     select: (p, additive) => live.current.onSelect?.(p, additive),
@@ -119,8 +123,30 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
     editInPlace: (p) => live.current.structure?.onEditInPlace?.(p),
     note: (p) => live.current.structure?.onNote?.(p),
     rename: async (p, name) => (await live.current.structure?.onRename?.(p, name)) ?? false,
+    fold: (key, open) => setGroups((g) => ({ ...g, [key]: open })),
+    selectGroup: (items, additive) => {
+      const { picked: now, onSelect: select } = live.current
+      const all = items.every((i) => now.has(i.name))
+      // Each call below adds or removes one part, so they follow each other whatever the view makes of them.
+      if (additive || all) {
+        for (const i of all ? items : items.filter((x) => !now.has(x.name))) select?.(i, true)
+        return
+      }
+      const [first, ...rest] = items
+      if (!(now.size === 1 && now.has(first.name))) select?.(first, false)
+      for (const i of rest) select?.(i, true)
+    },
+    setHidden: (items, hidden) => {
+      const s = live.current.structure
+      if (s?.onSetHidden) return s.onSetHidden(items, hidden)
+      for (const i of items) if (s?.hidden.has(i.index) !== hidden) s?.onToggleHidden(i)
+    },
   }))
-  const picked = useMemo(() => new Set(selected), [selected])
+  const searching = Boolean(query.trim())
+  const rows = useMemo(() => buildStructure(found, groups, searching, instances.length), [found, groups, searching, instances.length])
+  const scroller = useRef<HTMLDivElement>(null)
+  const listEl = useRef<HTMLUListElement>(null)
+  const win = useWindowed(scroller, listEl, rows.length, STRUCTURE_ROW)
   // Several selected: a colour dot among them changes them all.
   const together = useMemo(() => (picked.size > 1 ? instances.filter((x) => picked.has(x.name)) : null), [picked, instances])
   const filesFolded = panels.filesFolded
@@ -175,45 +201,24 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
         </div>
         {tools}
       </div>
-      <SectionTitle
-        title={t("文件", "Files")}
+      <FilesTree
+        project={project}
+        parts={parts}
+        active={active}
+        query={query}
         folded={filesFolded}
         onFold={() => onPanels((p) => ({ ...p, filesFolded: !p.filesFolded }))}
         hint={
           filesHint ?? [
-            t("项目就是一个文件夹：里面的装配和零件都列在这里。", "A project is a folder: its assemblies and parts are listed here."),
+            t("项目就是一个文件夹：里面的装配和零件按文件夹列在这里。", "A project is a folder: its assemblies and parts are listed here by folder."),
             t("多个零件的东西：文件 → 新建项目，再在装配里加零件。", "For something with several parts: File → New Project, then add parts in the assembly."),
             t("点一个文件就打开它，agent 之后的命令也作用在它上面；双击改名。", "Click a file to open it; the agent’s next commands work on it too. Double-click to rename."),
+            t("拖到文件夹上就是移进去，引用它的装配会跟着改；⌘ 或 ⇧ 点击多选。⋯ 里能归档（收进 archive 文件夹）。", "Drag onto a folder to move it there; the assemblies that use it follow. ⌘ or ⇧ click selects several. ⋯ archives (moves into the archive folder)."),
           ]
         }
+        onRenameFile={onRenameFile}
+        onDeleteFile={onDeleteFile}
       />
-      <nav aria-label={t("文件", "Files")} className={cn("min-h-0 overflow-y-auto px-1.5 pb-2", filesFolded ? "hidden" : "flex-1")}>
-        {query.trim() && !assemblies.length && !files.length && !others.length && <p className="px-2 py-2 text-small text-faint-foreground">{t("没有匹配的项目文件", "No matching project files")}</p>}
-        {!project && parts.length === 0 && <p className="px-1.5 py-2 text-small text-faint-foreground">{t("还没有打开的零件", "No parts open yet")}</p>}
-        {project && project.files.length === 0 && <p className="px-1.5 py-2 text-small text-faint-foreground">{t("这个文件夹里还没有零件", "No parts in this folder yet")}</p>}
-        {assemblies.length > 0 && (
-          <Group title={t("装配", "Assemblies")}>
-            {assemblies.map((f) => (
-              <FileRow key={f.path} file={f} active={f.path === active} onRename={onRenameFile} onDelete={onDeleteFile} />
-            ))}
-          </Group>
-        )}
-        {files.length > 0 && (
-          <Group title={assemblies.length ? t("零件", "Parts") : undefined}>
-            {files.map((f) => (
-              <FileRow key={f.path} file={f} active={f.path === active} onRename={onRenameFile} onDelete={onDeleteFile} />
-            ))}
-          </Group>
-        )}
-        {others.length > 0 && (
-          <Group title={project ? t("其他", "Other") : undefined}>
-            {others.map((p) => (
-              <OpenRow key={p.path} part={p} active={p.path === active} onRename={onRenameFile} />
-            ))}
-          </Group>
-        )}
-        {project?.truncated && <p className="px-1.5 py-2 text-caption text-faint-foreground">{t("文件太多，只列出了一部分", "Too many files; only some are listed")}</p>}
-      </nav>
       {/* An empty assembly keeps its section: its ＋ is how the first part goes in. */}
       {structure && (instances.length > 0 || structure.kind === "assembly") && (
         <section
@@ -252,26 +257,36 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
           />
           {!structureFolded && (
             <>
-              <ul aria-label={structure.kind === "assembly" ? t("装配零件搜索结果", "Assembly parts found") : t("零件里的各部分", "Pieces of the part")} className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
-                {found.map((p) => (
-                  <StructureRow
-                    key={p.name}
-                    part={p}
-                    kind={structure.kind}
-                    selected={picked.has(p.name)}
-                    hidden={structure.hidden.has(p.index)}
-                    isolated={structure.isolated.has(p.index)}
-                    together={picked.has(p.name) ? together : null}
-                    open={structure.canOpen?.(p) ?? t("没有零件文件", "No part file")}
-                    looks={Boolean(onLook)}
-                    renames={Boolean(structure.onRename) && !p.body}
-                    edits={Boolean(structure.onEditInPlace)}
-                    notes={Boolean(structure.onNote)}
-                    opens={Boolean(structure.onOpen)}
-                    actions={actions}
-                  />
-                ))}
-              </ul>
+              <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
+                <ul ref={listEl} aria-label={structure.kind === "assembly" ? t("装配零件搜索结果", "Assembly parts found") : t("零件里的各部分", "Pieces of the part")}>
+                  {win.on && <li style={{ height: win.before }} aria-hidden />}
+                  {(win.on ? rows.slice(win.start, win.end) : rows).map((row) =>
+                    row.kind === "group" ? (
+                      <GroupRow key={row.key} row={row} selected={row.items.every((x) => picked.has(x.name))} hidden={row.items.every((x) => structure.hidden.has(x.index))} searching={searching} actions={actions} />
+                    ) : (
+                      <StructureRow
+                        key={row.key}
+                        part={row.item}
+                        depth={row.depth}
+                        lead={row.lead}
+                        kind={structure.kind}
+                        selected={picked.has(row.item.name)}
+                        hidden={structure.hidden.has(row.item.index)}
+                        isolated={structure.isolated.has(row.item.index)}
+                        together={picked.has(row.item.name) ? together : null}
+                        open={structure.canOpen?.(row.item) ?? t("没有零件文件", "No part file")}
+                        looks={Boolean(onLook)}
+                        renames={Boolean(structure.onRename) && !row.item.body}
+                        edits={Boolean(structure.onEditInPlace)}
+                        notes={Boolean(structure.onNote)}
+                        opens={Boolean(structure.onOpen)}
+                        actions={actions}
+                      />
+                    ),
+                  )}
+                  {win.on && <li style={{ height: win.after }} aria-hidden />}
+                </ul>
+              </div>
               {!found.length && (
                 <p className="px-3 py-2 text-small text-faint-foreground" role="status">
                   {instances.length ? t("没有匹配的零件", "No matching parts") : t("还没有零件：点上面的 ＋ 加一个", "No parts yet: click ＋ above to add one")}
@@ -340,21 +355,6 @@ function InstanceLook({ part, group, onLook }: { part: Instance; group: Instance
 /** A part file's look, after 「零件文件里」: 「是蓝」「没设颜色（白模）」. */
 const fileText = (l: Look | undefined) => (l && isSet(l) ? t(`是${lookText(l)}`, `is ${lookText(l, undefined, true)}`) : t("没设颜色（白模）", "has no color (clay)"))
 
-/** A section of the left panel: its title folds it; `action` sits on the right. */
-function SectionTitle({ title, count, folded, onFold, hint, action }: { title: string; count?: string; folded: boolean; onFold: () => void; hint?: string[]; action?: ReactNode }) {
-  return (
-    <div className="flex h-8 shrink-0 items-center gap-1 pr-1.5 pl-1.5">
-      <button type="button" aria-expanded={!folded} className="flex min-w-0 items-center gap-1 rounded-sm px-1 py-0.5 text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" onClick={onFold}>
-        {folded ? <ChevronRight className="size-3.5 shrink-0" /> : <ChevronDown className="size-3.5 shrink-0" />}
-        <span className="truncate">{title}</span>
-        {count && <span className="ml-1 text-faint-foreground tabular">{count}</span>}
-      </button>
-      {hint && <Hint label={t(`${title}怎么用`, `About ${title.toLowerCase()}`)} tips={hint} />}
-      <span className="ml-auto flex items-center">{action}</span>
-    </div>
-  )
-}
-
 /** What a row of 「结构」 does: the same object for every row and every redraw. */
 type RowActions = {
   select: (p: Instance, additive: boolean) => void
@@ -366,15 +366,26 @@ type RowActions = {
   editInPlace: (p: Instance) => void
   note: (p: Instance) => void
   rename: (p: Instance, name: string) => Promise<boolean>
+  /** Open (true) or close a group of 「结构」. */
+  fold: (key: string, open: boolean) => void
+  /** A group's row clicked: all of its parts selected (⇧: added to the selection, or taken out when they all are). */
+  selectGroup: (items: Instance[], additive: boolean) => void
+  setHidden: (items: Instance[], hidden: boolean) => void
 }
+
+/** Every row of 「结构」 is this tall, which is what lets a long list draw only the rows in view. */
+const STRUCTURE_ROW = 28
 
 /**
  * A part in 「结构」, on one line: colour, name (double-click renames), eye, and ⋯. What doesn't fit on
  * the line (the full name, its file, its step, its colour) is on a card to the right of the panel when
  * the pointer rests on the row or the keyboard is on it.
  */
-const StructureRow = memo(function StructureRow({ part: p, kind, selected, hidden, isolated, together, open, looks, renames, edits, notes, opens, actions: a }: {
+const StructureRow = memo(function StructureRow({ part: p, depth, lead, kind, selected, hidden, isolated, together, open, looks, renames, edits, notes, opens, actions: a }: {
   part: Instance
+  /** How many groups it is inside, and how much of its name they already say. */
+  depth: number
+  lead: number
   kind: Structure["kind"]
   selected: boolean
   hidden: boolean
@@ -394,12 +405,10 @@ const StructureRow = memo(function StructureRow({ part: p, kind, selected, hidde
   const group = together ?? [p]
   const [renaming, setRenaming] = useState(false)
   const reveal = "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100"
-  // 「机身/上盖」: what tells this row from its neighbours is the end, so the start gives way first.
-  const cut = p.name.lastIndexOf("/") + 1
   return (
     <TooltipPrimitive.Root delayDuration={350} disableHoverableContent>
       <TooltipPrimitive.Trigger asChild>
-        <li className={rowClass(selected)} onMouseEnter={() => a.point(p)} onMouseLeave={() => a.point(null)}>
+        <li className={rowClass(selected)} style={depth ? { paddingLeft: depth * 12 + 16 } : undefined} onMouseEnter={() => a.point(p)} onMouseLeave={() => a.point(null)}>
           {looks && (p.body ? <LookPicker look={p.look} label={t(`「${p.name}」的颜色`, `Color of “${p.name}”`)} className="ml-1.5" onChange={(change) => a.look(group.map((x) => x.name), change, false)} /> : <InstanceLook part={p} group={group} onLook={a.look} />)}
           {renaming && renames ? (
             <InlineName
@@ -437,8 +446,7 @@ const StructureRow = memo(function StructureRow({ part: p, kind, selected, hidde
               }}
             >
               <span className={cn("flex min-w-0 text-small", hidden && "line-through opacity-60")}>
-                {cut > 0 && <span className="min-w-[3ch] shrink-[50] truncate text-faint-foreground">{p.name.slice(0, cut)}</span>}
-                <span className="min-w-0 truncate">{p.name.slice(cut)}</span>
+                <span className="min-w-0 truncate">{p.name.slice(lead)}</span>
               </span>
             </button>
           )}
@@ -533,61 +541,6 @@ function PartCard({ part: p, hidden, isolated, kind, open }: { part: Instance; h
   )
 }
 
-/** A name being edited in place: Enter keeps it (the row stays open when it wasn't taken), Esc leaves it. */
-function InlineName({ value, label, onDone, onCancel }: { value: string; label: string; onDone: (name: string) => Promise<boolean>; onCancel: () => void }) {
-  const [draft, setDraft] = useState(value)
-  const [busy, setBusy] = useState(false)
-  const settled = useRef(false)
-  const commit = async () => {
-    if (settled.current || busy) return
-    const name = draft.trim()
-    if (!name) return onCancel()
-    setBusy(true)
-    const ok = await onDone(name)
-    setBusy(false)
-    if (ok) settled.current = true
-  }
-  return (
-    <Input
-      autoFocus
-      aria-label={label}
-      value={draft}
-      disabled={busy}
-      maxLength={60}
-      className="mx-1 h-7 min-w-0 flex-1 text-small"
-      onFocus={(e) => e.currentTarget.select()}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => {
-        if (!settled.current && !busy) {
-          settled.current = true
-          onCancel()
-        }
-      }}
-      onKeyDown={(e) => {
-        if (e.nativeEvent.isComposing) return
-        if (e.key === "Enter") {
-          e.preventDefault()
-          void commit()
-        } else if (e.key === "Escape") {
-          e.preventDefault()
-          e.stopPropagation()
-          settled.current = true
-          onCancel()
-        }
-      }}
-    />
-  )
-}
-
-function Group({ title, children }: { title?: string; children: ReactNode }) {
-  return (
-    <div className="pb-1">
-      {title && <div className="px-2.5 pt-2 pb-1 text-caption text-faint-foreground">{title}</div>}
-      {children}
-    </div>
-  )
-}
-
 /** The wordmark's height in the room it has: 18 px, down to 12 px when the panel is narrow. */
 const [, , WORD_W, WORD_H] = WORD_VIEWBOX.split(" ").map(Number)
 const wordmarkHeight = (room: number) => Math.max(12, Math.min(18, (room * WORD_H) / WORD_W))
@@ -596,108 +549,38 @@ const WORDMARK_MIN = Math.ceil((12 * WORD_W) / WORD_H)
 /** Width left for the name in the panel's head: after the inset (past the lights), 打开 and 收起左栏 (28 px each), the gaps and the padding. */
 const wordmarkRoom = (width: number, inset: number) => width - inset - 2 * 28 - 16
 
-const rowClass = (active: boolean) => cn("group relative flex items-center rounded-md", active ? "bg-selected" : "hover:bg-accent")
-const buttonClass = "flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+const rowClass = (active: boolean) => cn("group relative flex h-7 items-center rounded-md", active ? "bg-selected" : "hover:bg-accent")
 
-/** A file's row, or the field renaming it. Click opens the file; double-click or F2 renames it. */
-function Renamable({ path, onRename, children }: { path: string; onRename?: (path: string, name: string) => Promise<boolean>; children: (rename: { onDoubleClick?: () => void; onKeyDown?: (e: KeyboardEvent) => void }) => ReactNode }) {
-  const [renaming, setRenaming] = useState(false)
-  const stem = fileStem(path)
-  if (renaming && onRename)
-    return (
-      <div className={rowClass(false)}>
-        <InlineName
-          value={stem}
-          label={t("文件名", "File name")}
-          onDone={async (name) => {
-            const ok = name === stem || (await onRename(path, name))
-            if (ok) setRenaming(false)
-            return ok
-          }}
-          onCancel={() => setRenaming(false)}
-        />
-      </div>
-    )
-  return <>{children(onRename ? { onDoubleClick: () => setRenaming(true), onKeyDown: (e) => { if (e.key === "F2") { e.preventDefault(); setRenaming(true) } } } : {})}</>
-}
-
-/** A file of the project: open or not. `onDelete` (the website): a ⋯ with 改名 and 删除 instead of closing it. */
-function FileRow({ file: f, active, onRename, onDelete }: { file: ProjectFile; active: boolean; onRename?: (path: string, name: string) => Promise<boolean>; onDelete?: (path: string) => void }) {
-  const unit = f.kind === "assembly" ? t("个零件", "parts") : t("个特征", "features")
+/** A group of 「结构」 (a sub-assembly, a split part): a click selects all its parts, the arrow folds it, the eye hides or shows them. */
+const GroupRow = memo(function GroupRow({ row, selected, hidden, searching, actions: a }: { row: Extract<StructureRow, { kind: "group" }>; selected: boolean; hidden: boolean; searching: boolean; actions: RowActions }) {
+  const key = row.key.slice(2)
+  const open = searching || row.open
   return (
-    <Renamable path={f.path} onRename={onRename}>
-      {(rename) => (
-    <div className={rowClass(active)}>
-      <button type="button" className={buttonClass} title={t(`${f.path}\n双击改名`, `${f.path}\nDouble-click to rename`)} aria-current={active ? "page" : undefined} onClick={(e) => e.detail < 2 && void turnery.call("open_part", { path: f.path })} {...rename}>
-        <span className={cn("flex min-w-0 flex-1 items-center gap-1.5 truncate text-body", active && "font-medium", !f.open && !active && "text-muted-foreground")}>
-          {f.kind === "assembly" && <Boxes className="size-3.5 shrink-0 text-faint-foreground" />}
-          <span className="truncate">{f.name}</span>
-        </span>
-        <span className={cn("ml-auto shrink-0 text-caption text-faint-foreground", (f.open || onDelete) && "group-hover:invisible group-focus-within:invisible group-has-data-[state=open]:invisible")}>
-          {f.features === null ? t("读不了", "Unreadable") : `${f.features} ${unit}`}
-          {f.openNotes > 0 && <span className="ml-1 text-warning">{t(`${f.openNotes} 条备注`, f.openNotes === 1 ? "1 note" : `${f.openNotes} notes`)}</span>}
-        </span>
+    <li className={rowClass(selected)} style={{ paddingLeft: 4 + row.depth * 12 }}>
+      <button
+        type="button"
+        aria-label={open ? t(`折叠「${row.label}」`, `Collapse “${row.label}”`) : t(`展开「${row.label}」`, `Expand “${row.label}”`)}
+        aria-expanded={open}
+        disabled={searching}
+        className="flex size-6 shrink-0 items-center justify-center rounded-sm text-faint-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={() => a.fold(key, !open)}
+      >
+        {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
       </button>
-      {onDelete ? <FileMenu name={f.name} onRename={rename.onDoubleClick} onDelete={() => onDelete(f.path)} /> : f.open && <CloseButton path={f.path} />}
-    </div>
-      )}
-    </Renamable>
-  )
-}
-
-/** An open part outside the project (or any open part, without a project). */
-function OpenRow({ part: p, active, onRename }: { part: PartSummary; active: boolean; onRename?: (path: string, name: string) => Promise<boolean> }) {
-  return (
-    <Renamable path={p.path} onRename={onRename}>
-      {(rename) => (
-    <div className={rowClass(active)}>
-      <button type="button" className={buttonClass} title={t(`${p.path}\n双击改名`, `${p.path}\nDouble-click to rename`)} aria-current={active ? "page" : undefined} onClick={(e) => e.detail < 2 && void turnery.call("open_part", { path: p.path })} {...rename}>
-        <span className={cn("flex min-w-0 flex-1 items-center gap-1.5 truncate text-body", active && "font-medium")}>
-          {p.error && <CircleAlert className="size-3.5 shrink-0 text-destructive" aria-label={t("文件有错", "File has errors")} />}
-          {p.kind === "assembly" && <Boxes className="size-3.5 shrink-0 text-faint-foreground" />}
-          <span className="truncate">{p.name}</span>
-        </span>
-        <span className="ml-auto shrink-0 text-caption text-faint-foreground group-hover:invisible group-focus-within:invisible">
-          {t(`${p.features} 个${p.kind === "assembly" ? "零件" : "特征"}`, `${p.features} ${p.kind === "assembly" ? "parts" : "features"}`)}
-          {p.openNotes > 0 && <span className="ml-1 text-warning">{t(`${p.openNotes} 条备注`, p.openNotes === 1 ? "1 note" : `${p.openNotes} notes`)}</span>}
-        </span>
+      <button
+        type="button"
+        aria-label={t(`选择整组：${key}`, `Select the group: ${key}`)}
+        aria-pressed={selected}
+        title={key}
+        className="flex h-7 min-w-0 flex-1 items-center gap-1.5 px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={(e) => a.selectGroup(row.items, e.shiftKey)}
+      >
+        <span className={cn("min-w-0 truncate text-small", hidden && "line-through opacity-60")}>{row.label}</span>
+        <span className="shrink-0 text-caption text-faint-foreground tabular">{row.items.length}</span>
       </button>
-      <CloseButton path={p.path} />
-    </div>
-      )}
-    </Renamable>
+      <IconButton label={hidden ? t(`显示整组「${key}」`, `Show the group “${key}”`) : t(`隐藏整组「${key}」`, `Hide the group “${key}”`)} tooltip={false} size="icon-sm" className={cn("mr-0.5 size-6 text-muted-foreground", !hidden && "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100")} onClick={() => a.setHidden(row.items, !hidden)}>
+        {hidden ? <EyeOff /> : <Eye />}
+      </IconButton>
+    </li>
   )
-}
-
-/** The website's file actions: rename (as a double-click does) and delete. */
-function FileMenu({ name, onRename, onDelete }: { name: string; onRename?: () => void; onDelete: () => void }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <IconButton label={t(`「${name}」的操作`, `Actions for “${name}”`)} size="icon-sm" className="absolute right-1 bg-sunken opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100">
-          <Ellipsis />
-        </IconButton>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {onRename && <DropdownMenuItem onSelect={onRename}>{t("改名", "Rename")}</DropdownMenuItem>}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem tone="danger" onSelect={onDelete}>
-          {t("删除", "Delete")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-function CloseButton({ path }: { path: string }) {
-  return (
-    <IconButton
-      label={t("关闭（文件不动）", "Close (the file stays)")}
-      size="icon-sm"
-      className="absolute right-1 bg-sunken opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-      onClick={() => void turnery.call("close_part", { path })}
-    >
-      <X />
-    </IconButton>
-  )
-}
+})

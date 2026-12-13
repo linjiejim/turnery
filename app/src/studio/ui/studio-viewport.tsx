@@ -32,8 +32,9 @@ import type { PinNotes } from "../pin-notes"
 import { PinNoteCard } from "./pin-card"
 import { SketchLayer } from "./sketch-layer"
 import { gatherRegion } from "../region-pick"
-import { declutter, dimensionLayer, dimParam } from "../dimension-layer"
-import type { Dim } from "../kernel/dims"
+import { DimensionLayer, dimParam, type DimWant } from "../dimension-layer"
+import { TIER } from "../dimension-fit"
+import { boxDims, type Dim } from "../kernel/dims"
 import { DimEditor } from "./dim-editor"
 import { MeasurePanel, ViewTools, type ExportViewOptions } from "./viewport-tools"
 import { renderPicture } from "../figure"
@@ -226,6 +227,9 @@ export function StudioViewport({
   const [keysOpen, setKeysOpen] = React.useState(false)
   const [picked, setPicked] = React.useState<MeasureTarget[]>([])
   const [measured, setMeasured] = React.useState<{ key: string; result: MeasureResult | null } | null>(null)
+  /** What the pointer is over, measured against the one item picked: shown faint until it is clicked. `of`: the item it was measured from. */
+  const [previewed, setPreviewed] = React.useState<{ of: string; result: MeasureResult | null } | null>(null)
+  const previewReset = React.useRef<() => void>(() => {})
   const [section, setSection] = React.useState<Section | null>(null)
   const [looks, setLooks] = useLooksSwitch()
   const [prefs, setPrefs] = useViewPrefs()
@@ -250,6 +254,9 @@ export function StudioViewport({
   }
   const pickKey = JSON.stringify(picked)
   const result = measured?.key === pickKey ? measured.result : null
+  const previewResult = measuring && picked.length === 1 && previewed?.of === JSON.stringify(picked[0]) ? previewed.result : null
+  // A new model has new hashes: what was asked about the old one goes.
+  React.useEffect(() => previewReset.current(), [display])
   React.useEffect(() => {
     if (!picked.length) return
     let live = true
@@ -262,60 +269,6 @@ export function StudioViewport({
     setMeasuring(false)
     setPicked([])
   }, [])
-
-  // Dimensions on the model: a parameter's or a feature row's when pointed at, the main ones when switched on.
-  const [showDims, setShowDims] = React.useState(false)
-  const [editingDim, setEditingDim] = React.useState<{ dim: Dim; el: HTMLElement } | null>(null)
-  const held = useHeldHover(hover)
-  const shownDims = React.useMemo(() => {
-    const upTo = new Set(studio.tree.features.slice(0, (display?.index ?? -1) + 1).map((f) => f.id))
-    const drawable = studio.dims.filter((d) => d.source.type !== "derived" && upTo.has(d.feature))
-    let list: Dim[] = []
-    let accent = false
-    if (held.hover?.dim) {
-      list = drawable.filter((d) => d.id === held.hover!.dim)
-      accent = true
-    } else if (held.hover?.param) {
-      list = drawable.filter((d) => dimParam(d) === held.hover!.param)
-      accent = true
-    } else if (held.hover?.feature) {
-      list = drawable.filter((d) => d.feature === held.hover!.feature)
-      accent = true
-    } else if (showDims) list = [...drawable].sort((a, b) => b.priority - a.priority).slice(0, DIMS_SHOWN)
-    const editing = editingDim && studio.dims.find((d) => d.id === editingDim.dim.id)
-    if (editing && !list.some((d) => d.id === editing.id)) list = [...list, editing]
-    return { list, accent, total: drawable.length }
-  }, [studio.dims, studio.tree, display, held.hover, showDims, editingDim])
-  const scale = React.useMemo(() => {
-    const b = display?.bbox
-    return b ? Math.max(1, 0.02 * Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2])) : 2
-  }, [display])
-  const setLabelPointed = held.setLabelPointed
-  React.useEffect(() => {
-    if (!viewer || !shownDims.list.length || rs) return
-    const layer = dimensionLayer(shownDims.list, viewer.kit, {
-      scale,
-      accent: new Set(shownDims.accent ? shownDims.list.map((d) => d.id) : editingDim ? [editingDim.dim.id] : []),
-      onClick: busy ? undefined : (dim, el) => setEditingDim({ dim, el }),
-      onPointLabel: setLabelPointed,
-    })
-    viewer.scene.add(layer.group)
-    viewer.invalidate()
-    // Labels move with the camera: sort out overlaps once each move has been drawn.
-    let raf = requestAnimationFrame(() => declutter(layer.group))
-    const stop = viewer.onCameraChange(() => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => declutter(layer.group))
-    })
-    return () => {
-      stop()
-      cancelAnimationFrame(raf)
-      viewer.scene.remove(layer.group)
-      disposeObject(layer.group)
-      layer.dispose()
-      viewer.invalidate()
-    }
-  }, [viewer, shownDims, scale, busy, editingDim, setLabelPointed, rs])
 
   const onReady = React.useCallback((v: Viewer) => {
     setViewer(v)
@@ -394,6 +347,102 @@ export function StudioViewport({
     }
     return v
   }, [display, rs, parts])
+  // Dimensions on the model. With 「显示尺寸」 on, the model's overall length, width and height are always there;
+  // what the pointer rests on and the selected parts add theirs. A parameter's, a step's or a dimension's row
+  // pointed at in a panel shows its own whatever the switch says. Which of all that fits on screen is the
+  // layer's call (dimension-layer.ts, dimension-fit.ts).
+  const [showDims, setShowDims] = React.useState(false)
+  const [editingDim, setEditingDim] = React.useState<{ dim: Dim; el: HTMLElement } | null>(null)
+  const held = useHeldHover(hover)
+  /** The part or step under the pointer in the view. */
+  const [pointer, setPointer] = React.useState<{ part?: number; feature?: string } | null>(null)
+  const rested = useRested(pointer, showDims && !rs, held.onLabel)
+  const dimsOn = React.useRef(showDims)
+  React.useEffect(() => {
+    dimsOn.current = showDims
+  }, [showDims])
+  const drawable = React.useMemo(() => {
+    const upTo = new Set(studio.tree.features.slice(0, (display?.index ?? -1) + 1).map((f) => f.id))
+    return studio.dims.filter((d) => d.source.type !== "derived" && upTo.has(d.feature))
+  }, [studio.dims, studio.tree, display?.index])
+  /** The parts a dimension can belong to: what a click selects (a split part's pieces are one), and where its pieces are. */
+  const wholes = React.useMemo(() => {
+    const out = new Map<string, number[]>()
+    display?.parts?.forEach((p, i) => out.set(p.whole ?? p.name, [...(out.get(p.whole ?? p.name) ?? []), i]))
+    return out
+  }, [display])
+  const dimTotal = (display?.bbox ? 3 : 0) + drawable.length
+  const wants = React.useMemo<DimWant[]>(() => {
+    const out = new Map<string, DimWant>()
+    const put = (dim: Dim, tier: number, accent: boolean, asked = false) => {
+      const at = dim.part === undefined ? undefined : wholes.get(dim.part)
+      // Pulled apart or moved aside, a part's dimensions go with it; hidden, they go.
+      if (at && display && !at.some((i) => partVisible(display, view, i))) return
+      const was = out.get(dim.id)
+      if (was && was.tier >= tier) return
+      out.set(dim.id, { dim, tier, accent, asked, ...(at && display ? { offset: partOffset(display, view, at[0]) } : {}) })
+    }
+    // From a panel row; a dimension of the model's own pointing is the resting rule below, not this.
+    const panel = held.hover && !held.hover.model ? held.hover : null
+    if (panel?.dim) drawable.filter((d) => d.id === panel.dim).forEach((d) => put(d, TIER.asked, true, true))
+    else if (panel?.param) drawable.filter((d) => dimParam(d) === panel.param).forEach((d) => put(d, TIER.asked, true, true))
+    else if (panel?.feature) drawable.filter((d) => d.feature === panel.feature).forEach((d) => put(d, TIER.asked, true, true))
+    const editing = editingDim && studio.dims.find((d) => d.id === editingDim.dim.id)
+    if (editing) put(editing, TIER.asked, true, true)
+    if (showDims && !rs) {
+      if (display?.bbox) for (const d of boxDims(display.bbox, "bbox")) put(d, TIER.overall, false)
+      const chosen = new Set(selectedParts.flatMap((i) => (display?.parts?.[i] ? [display.parts[i].whole ?? display.parts[i].name] : [])))
+      for (const d of drawable) if (d.part !== undefined && chosen.has(d.part)) put(d, TIER.selected, true)
+      const p = rested && rested.part !== undefined ? display?.parts?.[rested.part] : undefined
+      if (p) {
+        for (const d of drawable) if (d.part === (p.whole ?? p.name)) put(d, TIER.hover, false)
+      } else if (rested?.feature) {
+        for (const d of drawable) if (d.part === undefined && d.feature === rested.feature) put(d, TIER.hover, false)
+      }
+    }
+    return [...out.values()]
+  }, [drawable, wholes, display, view, held.hover, editingDim, studio.dims, showDims, rs, selectedParts, rested])
+  const scale = React.useMemo(() => {
+    const b = display?.bbox
+    return b ? Math.max(1, 0.02 * Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2])) : 2
+  }, [display])
+  const setLabelPointed = held.setLabelPointed
+  // A click on a label: editable ones open their editor. In an assembly the number lives in the part's own file.
+  const dimClick = React.useRef<(d: Dim, el: HTMLElement) => void>(() => {})
+  React.useEffect(() => {
+    dimClick.current = (dim, el) => {
+      if (dim.part === undefined) return setEditingDim({ dim, el })
+      const index = wholes.get(dim.part)?.[0]
+      notify.info(
+        t("装配里的尺寸只读：这个数写在零件自己的文件里", "Dimensions are read-only in an assembly: the number lives in the part’s own file"),
+        onOpenPart && index !== undefined ? { action: { label: t("在装配里改", "Edit in the assembly"), onClick: () => onOpenPart(index, true) } } : undefined,
+      )
+    }
+  })
+  // One layer for the model as it is now; pointing somewhere else only changes which of its nodes show.
+  const [layer, setLayer] = React.useState<DimensionLayer | null>(null)
+  React.useEffect(() => {
+    if (!viewer || rs) return
+    const next = new DimensionLayer(viewer, {
+      scale,
+      onClick: busy ? undefined : (dim, el) => dimClick.current(dim, el),
+      onPointLabel: setLabelPointed,
+    })
+    viewer.scene.add(next.group)
+    // Labels follow the camera by themselves; what fits is sorted out once it has been still a moment.
+    const stop = viewer.onCameraChange(() => next.cameraMoved())
+    setLayer(next)
+    return () => {
+      stop()
+      setLayer(null)
+      viewer.scene.remove(next.group)
+      next.dispose()
+      viewer.invalidate()
+    }
+    // `display`: the overall box in it is part of what the nodes draw.
+  }, [viewer, scale, busy, studio.dims, display?.bbox, setLabelPointed, rs])
+  React.useEffect(() => layer?.set(wants), [layer, wants])
+
   // The model is built once per display; hiding, isolating and pulling apart only move and show its parts.
   const viewRef = React.useRef(view)
   const styleRef = React.useRef(style)
@@ -517,9 +566,11 @@ export function StudioViewport({
   }, [viewer, display, edgeHashes, view])
 
   // The shortest segment between two measured items, with its length on it.
-  const segment = result?.segment
+  // With one item picked, the pointer's item is measured against it: that is what shows, faint, until a click makes it the second.
+  const preview = Boolean(previewResult)
+  const segment = (previewResult ?? result)?.segment
   // Named in the kernel's language (BETWEEN in kernel/measure.ts).
-  const distance = result?.between.find((b) => b.name === "最短距离" || b.name === "Shortest distance")?.value
+  const distance = (previewResult ?? result)?.between.find((b) => b.name === "最短距离" || b.name === "Shortest distance")?.value
   React.useEffect(() => {
     if (!viewer || !segment) return
     const group = new THREE.Group()
@@ -531,6 +582,10 @@ export function StudioViewport({
       mat.color.copy(viewer.kit.edgeHighlight.color)
       mat.linewidth = 2
       mat.depthTest = false
+      if (preview) {
+        mat.transparent = true
+        mat.opacity = 0.45
+      }
       mat.resolution.copy(viewer.kit.dimension.resolution)
       const line = new LineSegments2(geo, mat)
       line.renderOrder = 6
@@ -538,7 +593,7 @@ export function StudioViewport({
     }
     for (const p of [a, b]) {
       const dot = document.createElement("div")
-      dot.className = "size-2 rounded-full bg-primary ring-2 ring-background"
+      dot.className = `size-2 rounded-full bg-primary ring-2 ring-background${preview ? " opacity-50" : ""}`
       const o = new CSS2DObject(dot)
       o.position.copy(p)
       group.add(o)
@@ -547,7 +602,7 @@ export function StudioViewport({
       // The renderer positions the outer box; the tag itself sits a little above the line.
       const box = document.createElement("div")
       const tag = document.createElement("div")
-      tag.className = "-translate-y-4 rounded-sm bg-primary px-1.5 py-0.5 font-mono text-caption whitespace-nowrap text-primary-foreground tabular"
+      tag.className = `-translate-y-4 rounded-sm bg-primary px-1.5 py-0.5 font-mono text-caption whitespace-nowrap text-primary-foreground tabular${preview ? " opacity-60" : ""}`
       tag.textContent = distance
       box.append(tag)
       const o = new CSS2DObject(box)
@@ -562,7 +617,7 @@ export function StudioViewport({
       disposeObject(group)
       viewer.invalidate()
     }
-  }, [viewer, segment, distance])
+  }, [viewer, segment, distance, preview])
 
   // Section: clip the model, paint the cut flat.
   const plane = React.useMemo(() => (section ? sectionPlane(section) : null), [section])
@@ -690,12 +745,12 @@ export function StudioViewport({
   const words = useWords()
   // On the site nobody else changes the model: busy is a rebuild, said in the host's own words.
   const busyText = copy?.busy ?? (words.helper ? t(`${words.helper}正在改模型，这一轮结束后再标注`, `The ${words.helper} is changing the model. Add notes once this turn ends.`) : words.busy)
-  const latest = React.useRef({ studio, busy, busyText, display, open: annotations.open, cancel: annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching })
+  const latest = React.useRef({ studio, busy, busyText, display, open: annotations.open, cancel: annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching, picked })
   const pickRevision = React.useRef(0)
   React.useEffect(() => { pickRevision.current++ }, [annotation, measuring, display, view, busy])
   React.useEffect(() => {
-    latest.current = { studio, busy, busyText, display, open: annotations.open, cancel: annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching }
-  }, [studio, busy, busyText, display, annotations.open, annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching])
+    latest.current = { studio, busy, busyText, display, open: annotations.open, cancel: annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching, picked }
+  }, [studio, busy, busyText, display, annotations.open, annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching, picked])
 
   React.useEffect(() => {
     if (!viewer) return
@@ -710,7 +765,77 @@ export function StudioViewport({
       press.at = null
       if (at && Math.hypot(e.clientX - at.x, e.clientY - at.y) <= CLICK_PX) void onClick(e)
     }
+    // Measuring with one item picked: what the pointer is over is measured against it as it moves, the way a
+    // click would pick it (`target` below is the click's own rule). One request at a time; the newest
+    // replaces the one waiting; the same face or edge under the pointer isn't asked twice.
+    const preview = { running: false, key: "", next: null as { key: string; edge: Target | null; face: Target | null } | null, useEdge: new Map<number, boolean>(), results: new Map<string, MeasureResult | null>() }
+    const clearPreview = () => {
+      preview.key = ""
+      preview.next = null
+      setPreviewed(null)
+    }
+    const previewMeasure = async (e: PointerEvent) => {
+      const l = latest.current
+      const first = l.picked[0]
+      const moved = l.view.explode > 0 || hasMoves(l.view)
+      if (!first || l.picked.length !== 1 || l.busy || moved || l.studio.rollback) return clearPreview()
+      const meshes = pickable(current.current)
+      if (!l.display?.mesh || !meshes.length || l.studio.kernel.phase !== "ready") return
+      const { edge, face } = pickTargets(viewer, l.display, meshes, e, l.plane, l.view)
+      const key = `${edge?.hash ?? "-"}:${face?.hash ?? "-"}`
+      if (key === preview.key) return
+      preview.key = key
+      if (!edge && !face) {
+        preview.next = null
+        return setPreviewed(null)
+      }
+      preview.next = { key, edge, face }
+      if (preview.running) return
+      preview.running = true
+      try {
+        while (preview.next) {
+          const { key: at, edge: eg, face: fc } = preview.next
+          preview.next = null
+          const now = latest.current
+          const base = now.picked[0]
+          if (!base || now.picked.length !== 1) break
+          // The click's rule: a fillet's tangent line means the face under the pointer.
+          let useEdge = false
+          if (eg) {
+            const known = preview.useEdge.get(eg.hash)
+            if (known !== undefined) useEdge = known
+            else {
+              const info = await now.studio.pick("edge", eg.hash, eg.point)
+              useEdge = Boolean(info && !info.smooth)
+              preview.useEdge.set(eg.hash, useEdge)
+            }
+          }
+          const target: MeasureTarget = eg && useEdge ? { kind: "edge", ...eg } : fc ? { kind: "face", ...fc } : { kind: "edge", ...eg! }
+          if (target.kind === base.kind && target.hash === base.hash) {
+            if (!preview.next) setPreviewed(null)
+            continue
+          }
+          // Coming back to something already measured against this one needs no new request.
+          const memo = `${JSON.stringify(base)}|${target.kind}${target.hash}`
+          let res = preview.results.get(memo)
+          if (res === undefined) {
+            res = await now.studio.measure([base, target])
+            preview.results.set(memo, res)
+          }
+          // A newer one is waiting: this answer is already out of date.
+          if (!preview.next && preview.key === at) setPreviewed({ of: JSON.stringify(base), result: res })
+        }
+      } finally {
+        preview.running = false
+      }
+    }
+    previewReset.current = () => {
+      preview.useEdge.clear()
+      preview.results.clear()
+      clearPreview()
+    }
     const onClick = async (e: PointerEvent) => {
+      clearPreview()
       const revision = ++pickRevision.current
       const { studio: s, busy: isBusy, busyText: whyBusy, display: d, open, cancel, measuring: isMeasuring, plane: cut, reselect: rsel } = latest.current
       if (!latest.current.annotation && !isMeasuring && !rsel?.state) {
@@ -754,14 +879,25 @@ export function StudioViewport({
     const onMove = (e: PointerEvent) => {
       cancelAnimationFrame(hoverFrame.current)
       hoverFrame.current = requestAnimationFrame(() => {
-        if (e.buttons || !latest.current.onPointFeature || latest.current.annotation) return
+        if (e.buttons || latest.current.annotation) return
+        if (latest.current.measuring) return void previewMeasure(e)
+        // Not showing dimensions: nothing the pointer rested on before is kept for later.
+        if (!dimsOn.current) setPointer((p) => (p ? null : p))
+        if (!latest.current.onPointFeature && !dimsOn.current) return
         const meshes = pickable(current.current)
         const hit = pickVisible(viewer, e, meshes, latest.current.plane)
         const group = hit ? groupAt(hit) : null
-        latest.current.onPointFeature(group?.origin ?? null, group?.part, e.altKey)
+        latest.current.onPointFeature?.(group?.origin ?? null, group?.part, e.altKey)
+        // What the dimensions follow: the part (an assembly) or the step (a part) under the pointer.
+        if (dimsOn.current) setPointer((p) => (p?.part === group?.part && p?.feature === group?.origin ? p : group ? { part: group.part, feature: group.origin } : null))
       })
     }
-    const onLeave = () => { cancelAnimationFrame(hoverFrame.current); latest.current.onPointFeature?.(null) }
+    const onLeave = () => {
+      cancelAnimationFrame(hoverFrame.current)
+      latest.current.onPointFeature?.(null)
+      setPointer(null)
+      clearPreview()
+    }
     // A double-click on a part (selecting, not noting or measuring) opens its own file.
     const onDouble = (e: MouseEvent) => {
       const l = latest.current
@@ -778,6 +914,7 @@ export function StudioViewport({
     canvas.addEventListener("pointerup", onUp)
     return () => {
       revisions.current++
+      previewReset.current = () => {}
       cancelAnimationFrame(hoverFrame.current)
       canvas.removeEventListener("dblclick", onDouble)
       canvas.removeEventListener("pointermove", onMove)
@@ -896,7 +1033,7 @@ export function StudioViewport({
   // with ⌘ / Ctrl / ⌥ held, or while the drawing sheet covers the view. By key position, so they work
   // with a Chinese input method on too. Esc goes back one level at a time: the open card or panel
   // handles its own, then the tool, then (the timeline's own handler) the selection and the step.
-  const keyActions = { tool, chooseTool, sketch, onAnnotation, onNoteSelection, selectedParts, section, bbox: display?.bbox ?? null, showDims, dimsTotal: shownDims.total, explodable: Boolean(display?.parts && display.parts.length > 1), exploding, openExplode, look, chooseLook, hasLooks: hasLooks(display), prefs, setPrefs, canHide: Boolean(onParts && display?.parts), hideSelected, showAll, isolateSelected, ghostOthers, oneComponent, frame, onOpenPart, busyCard: Boolean(draft || keysOpen || editingDim || openNote), stopMeasuring }
+  const keyActions = { tool, chooseTool, sketch, onAnnotation, onNoteSelection, selectedParts, section, bbox: display?.bbox ?? null, showDims, dimsTotal: dimTotal, explodable: Boolean(display?.parts && display.parts.length > 1), exploding, openExplode, look, chooseLook, hasLooks: hasLooks(display), prefs, setPrefs, canHide: Boolean(onParts && display?.parts), hideSelected, showAll, isolateSelected, ghostOthers, oneComponent, frame, onOpenPart, busyCard: Boolean(draft || keysOpen || editingDim || openNote), stopMeasuring }
   const keyRef = React.useRef(keyActions)
   React.useEffect(() => {
     keyRef.current = keyActions
@@ -1027,7 +1164,7 @@ export function StudioViewport({
           </div>
         </div>
       )}
-      {measuring && <MeasurePanel result={result} count={picked.length} onClose={stopMeasuring} />}
+      {measuring && <MeasurePanel result={previewResult ?? result} preview={preview} count={picked.length} onClose={stopMeasuring} />}
       {display?.mesh && kernel.phase === "ready" && !rs && (
         <ViewTools
           tool={tool}
@@ -1037,7 +1174,7 @@ export function StudioViewport({
           section={section}
           onSection={setSection}
           bbox={display.bbox}
-          dims={{ on: showDims, shown: Math.min(DIMS_SHOWN, shownDims.total), total: shownDims.total }}
+          dims={{ on: showDims, total: dimTotal, parts: Boolean(display.parts && display.parts.length > 1) }}
           onDims={setShowDims}
           explode={display.parts && display.parts.length > 1 ? parts.explode : null}
           exploding={exploding}
@@ -1135,8 +1272,6 @@ export function StudioViewport({
   )
 }
 
-/** At most this many dimensions with 「显示尺寸」 on, parameters first. */
-const DIMS_SHOWN = 12
 
 /** "3 parts", for the selection bar in English. */
 const countParts = (n: number) => `${n} ${n === 1 ? "part" : "parts"}`
@@ -1159,7 +1294,36 @@ function useHeldHover(hover: Hover | null) {
     const t = window.setTimeout(() => setExpired(true), 1200)
     return () => window.clearTimeout(t)
   }, [hover, onLabel])
-  return { hover: hover ?? (expired ? null : last), setLabelPointed: setOnLabel }
+  return { hover: hover ?? (expired ? null : last), setLabelPointed: setOnLabel, onLabel }
+}
+
+/** How long the pointer rests on a part or step before its dimensions show. */
+const REST_MS = 120
+/** How long they stay after it leaves (long enough to reach one of the labels). */
+const LEAVE_MS = 350
+
+/**
+ * What the pointer rests on: it takes hold after `REST_MS` on the same thing, and lets go `LEAVE_MS` after the
+ * pointer is off it, or at once when it moves to another thing. Held while the pointer is on a label.
+ */
+function useRested<T extends object>(pointer: T | null, on: boolean, hold: boolean): T | null {
+  const [rested, setRested] = React.useState<T | null>(null)
+  React.useEffect(() => {
+    if (!on) {
+      const t = window.setTimeout(() => setRested(null), 0)
+      return () => window.clearTimeout(t)
+    }
+    if (!pointer) {
+      if (hold) return
+      const t = window.setTimeout(() => setRested(null), LEAVE_MS)
+      return () => window.clearTimeout(t)
+    }
+    const t = window.setTimeout(() => setRested(pointer), REST_MS)
+    return () => window.clearTimeout(t)
+  }, [pointer, on, hold])
+  // Resting on another thing than the pointer is on now: gone at once, not after a delay.
+  if (!on || (pointer && JSON.stringify(rested) !== JSON.stringify(pointer))) return null
+  return rested
 }
 
 type Target = { hash: number; point: V3 }

@@ -89,7 +89,7 @@ export function useWebStructure(host: WebHost, doc: DocState | null, studio: Stu
     const lit = new Set(pointedPiece ? [pointedPart] : wholeOf(pieces, pointedPart))
     return faces.filter((g) => g.part !== undefined && lit.has(g.part)).map((g) => g.hash)
   }, [pointedPart, pointedPiece, pieces, faces])
-  const hover = React.useMemo<Hover | null>(() => (pointedFeature ? { ids: [pointedFeature], feature: pointedFeature, label: t("零件或步骤", "Part or step"), faces: hoverFaces } : null), [pointedFeature, hoverFaces])
+  const hover = React.useMemo<Hover | null>(() => (pointedFeature ? { ids: [pointedFeature], feature: pointedFeature, label: t("零件或步骤", "Part or step"), faces: hoverFaces, model: true } : null), [pointedFeature, hoverFaces])
 
   const assemblyParts = React.useMemo<Instance[]>(() => {
     const origin = new Map<number, string>()
@@ -130,6 +130,14 @@ export function useWebStructure(host: WebHost, doc: DocState | null, studio: Stu
             const hidden = new Set(partsView.hidden)
             if (hidden.has(p.index)) hidden.delete(p.index)
             else hidden.add(p.index)
+            setPartsView({ ...partsView, hidden })
+          },
+          onSetHidden: (items, hide) => {
+            const hidden = new Set(partsView.hidden)
+            for (const p of items) {
+              if (hide) hidden.add(p.index)
+              else hidden.delete(p.index)
+            }
             setPartsView({ ...partsView, hidden })
           },
           onIsolate: (p) => {

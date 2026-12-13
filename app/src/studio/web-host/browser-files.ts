@@ -76,6 +76,9 @@ export function normPath(p: string) {
   return `/${out.join("/")}`
 }
 
+/** What keeps an otherwise empty folder in existence. */
+export const FOLDER_MARK = ".folder"
+
 const sizeOf = (d: FileData) => (typeof d === "string" ? new TextEncoder().encode(d).byteLength : d.byteLength)
 
 export class BrowserFiles implements Files {
@@ -171,6 +174,13 @@ export class BrowserFiles implements Files {
   /** A write by the engine: its own watchers don't hear it (it knows what it wrote). */
   async write(raw: string, data: FileData) {
     this.set(normPath(raw), data)
+  }
+
+  /** The disk has files and no folders: an empty folder is a marker file in it, which projects and listings leave out (names that start with a dot). */
+  async mkdir(raw: string) {
+    const dir = normPath(raw)
+    if (this.exists(dir)) return
+    this.set(`${dir}/${FOLDER_MARK}`, "")
   }
 
   async rename(rawFrom: string, rawTo: string) {

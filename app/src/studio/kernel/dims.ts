@@ -23,6 +23,8 @@ export type StepGeom =
   | { op: "hole"; plane: Frame; centers: V3[]; r: number }
   | { op: "faces"; at: V3; out: V3 }
   | { op: "pattern"; seed: V3 | null }
+  /** An assembly's component: its part file's dimensions, already placed (assembly-dims.ts). Worked out when first asked for. */
+  | { op: "component"; dims: () => Dim[] }
 
 export type DimGeom = { type: "line"; a: V3; b: V3; offset: V3 } | { type: "leader"; at: V3; dir: V3 } | { type: "circle"; center: V3; normal: V3; r: number }
 
@@ -44,6 +46,11 @@ export type Dim = {
   priority: number
   /** False for callouts that aren't one number (a standard hole). */
   editable: boolean
+  /**
+   * In an assembly: which part this belongs to, by the name a click on that part selects (`wholeName`).
+   * Its number lives in that part's own file, so it is read-only here.
+   */
+  part?: string
 }
 
 const PRIORITY: Record<DimSource["type"], number> = { param: 3, factor: 2, literal: 1, derived: 0 }
@@ -75,6 +82,13 @@ export function dimensionsOf(tree: Tree, scope: Scope, geoms: Map<string, StepGe
   return tree.features.flatMap((f) => {
     const g = geoms.get(f.id)
     if (!g) return []
+    if (g.op === "component") {
+      try {
+        return g.dims()
+      } catch {
+        return []
+      }
+    }
     try {
       return featureDims(f, g, { tree, scope, off, geoms }, pitched, dimsOf(f.op))
     } catch {
@@ -125,4 +139,41 @@ export function planeOffset(on: { offset?: number | string; face?: unknown } | u
   const v = d.n(on.offset)
   if (Math.abs(v) < 1e-9) return
   d.push(path, "linear", on.offset, d.line(sub(plane.origin, mul(plane.normal, v)), plane.origin, mul(plane.x, -d.off)), { words: ta("偏移 ", "Offset ") })
+}
+
+/** Where `off` stands off a box: a few percent of its diagonal, at least 3 mm. */
+export const boxOffset = (box: [V3, V3]) => Math.max(3, 0.06 * Math.hypot(box[1][0] - box[0][0], box[1][1] - box[0][1], box[1][2] - box[0][2]))
+
+/**
+ * The three sides of a box as dimensions: length along X, width along Y, height along Z, each standing off the
+ * box on a different side so they don't cross. For the whole model, and for a part that has no design
+ * dimensions of its own (a STEP file, a standard part).
+ */
+export function boxDims(box: [V3, V3], id: string, o: { feature?: string; part?: string; label?: [string, string, string] } = {}): Dim[] {
+  const [lo, hi] = box
+  const off = boxOffset(box)
+  const label = o.label ?? [ta("长", "Length"), ta("宽", "Width"), ta("高", "Height")]
+  const side = (k: 0 | 1 | 2, a: V3, b: V3, offset: V3): Dim => {
+    const value = b[k] - a[k]
+    const source: DimSource = { type: "literal" }
+    return {
+      id: `${id}:${"xyz"[k]}`,
+      feature: o.feature ?? "",
+      path: [k],
+      kind: "linear",
+      value,
+      source,
+      label: label[k],
+      text: dimText("linear", value, source),
+      geom: { type: "line", a, b, offset },
+      priority: 0,
+      editable: false,
+      ...(o.part !== undefined ? { part: o.part } : {}),
+    }
+  }
+  return [
+    side(0, [lo[0], lo[1], lo[2]], [hi[0], lo[1], lo[2]], [0, -off, 0]),
+    side(1, [hi[0], lo[1], lo[2]], [hi[0], hi[1], lo[2]], [off, 0, 0]),
+    side(2, [lo[0], lo[1], lo[2]], [lo[0], lo[1], hi[2]], [-off, 0, 0]),
+  ]
 }

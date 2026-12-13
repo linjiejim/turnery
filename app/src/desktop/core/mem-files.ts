@@ -62,6 +62,13 @@ export function memFiles() {
         watchers.get(k)?.()
       }
     },
+    // Folders exist through what is in them: an empty one is a marker file (names with a dot are left out of projects).
+    mkdir: async (raw) => {
+      const p = norm(raw).replace(/\/+$/, "")
+      if (disk.has(p) || [...disk.keys()].some((k) => k.startsWith(`${p}/`))) return
+      disk.set(`${p}/.folder`, "")
+      written.set(`${p}/.folder`, ++clock)
+    },
     watch: (raw, cb) => {
       const p = norm(raw)
       watchers.set(p, cb)

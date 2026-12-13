@@ -14,7 +14,7 @@
 - 消息可以带图（照片、手绘、截图）：拖进对话栏、粘贴，或点图片按钮；最多 6 张，大图先缩到 1600 px。内置助手的模型能看图时（模型设置里的开关）才收图；Codex 和 OpenCode 直接收。
 - agent 做的时候可以接着说。Codex 和 OpenCode 当场把补充并进正在跑的这一轮（ACP 的 `_session/steering`，OpenCode 1.x 用第二个 prompt）；内置助手随它下一条建模命令的结果收到，跟新备注一样。收不进去的，这一轮结束后作为下一条消息发出；按了停止的话，放回输入框。
 - 零件就是一个 `.turnery.json` 文件（特征树 JSON），可以放进 git、可以直接编辑；备注在旁边的 `.notes.json`。
-- 一个文件夹就是一个项目：左栏列出里面的装配和零件。「文件 → 新建项目」建一个文件夹，里面放同名的空装配和共享参数文件；装配的特征树底部「+ 零件」新建零件（放在 `parts/` 下，共用项目参数）、放进已有零件或 STEP。
+- 一个文件夹就是一个项目：左栏按真实文件夹列出里面的装配和零件（文件夹在前，`archive/` 排最后、默认折叠；折叠状态按项目记在本机，不写进项目）。把文件或文件夹拖到另一个文件夹上就是移进去（⌘ 或 ⇧ 点击多选）；引用它的 `uses`、component 和 import 路径（装配和零件里）会按新位置重写，备注文件跟着走。每行的 ⋯ 里有新建文件夹、改名、移到…、归档（就是移到 `archive/`）和在访达中显示。扫描读 8 层、2000 个文件；行数超过几百时只画看得见的那一部分。「文件 → 新建项目」建一个文件夹，里面放同名的空装配和共享参数文件；装配的特征树底部「+ 零件」新建零件（放在 `parts/` 下，共用项目参数）、放进已有零件或 STEP。
 - 新建项目缺省放在 `~/.turnery/projects/` 下，不改名就用时间命名（`YYYYMMDDhhmmss`）。打开项目时优先打开和文件夹同名的装配。
 - 一个窗口一个项目，几个项目可以同时开、互不干扰：每个窗口有自己的引擎和内核线程。当前窗口已经有项目时，「新建项目」「打开项目」会开一个新窗口；同一个项目只在一个窗口里打开。「文件 → 新建窗口」（⌥⌘N）开一个空窗口。
 - 标题栏的首页按钮（⇧⌘H）关掉这个窗口的项目，回到首页；首页列出最近的项目，也能打开随 App 带的示例（传感器外壳）。第一次启动时会自动打开这个示例一次：它被拷到 `~/.turnery/projects/sensor-enclosure/`，改动都留在那份拷贝里。
@@ -187,7 +187,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 | 类 | 工具 |
 | --- | --- |
-| 零件和装配 | `guide`、`open_project`（一个文件夹作为项目，`create` 建出空装配和参数文件）、`open_part`（零件 `.turnery.json` 或装配 `.turnery-asm.json`；带 `context` 就是在装配里改这个零件，其他零件半透明显示在旁边）、`list_parts`（项目里的全部装配和零件）、`get_state`、`share_params`（几个零件共用一个参数文件 `*.params.json`）、`template`（列出模板库，或把一个模板复制成新项目并打开）、`open_package`（把 `.turnery` 分享包先检查再放进一个新项目） |
+| 零件和装配 | `guide`、`open_project`（一个文件夹作为项目，`create` 建出空装配和参数文件）、`open_part`（零件 `.turnery.json` 或装配 `.turnery-asm.json`；带 `context` 就是在装配里改这个零件，其他零件半透明显示在旁边）、`list_parts`（项目里的全部装配和零件）、`get_state`、`share_params`（几个零件共用一个参数文件 `*.params.json`）、`template`（列出模板库，或把一个模板复制成新项目并打开）、`open_package`（把 `.turnery` 分享包先检查再放进一个新项目）、`move_file`（把项目里的文件或文件夹移到另一个文件夹，引用跟着改；`archive` 就是归档）|
 | 建模（和网页工作台同一套） | `set_params`、`sketch`、`extrude`、`revolve`、`fillet`、`chamfer`、`shell`、`hole`、`linear_pattern`、`circular_pattern`、`mirror`、`sweep`、`loft`、`draft`、`split`、`rib`、`edit_feature`、`delete_feature` |
 | 只有桌面版的建模 | `import`：读一个 STEP 文件（开发板、元件的官方模型），缺省作参考体；`component`：装配里放一个零件文件、子装配、STEP 或标准件（`standard`：ISO 螺钉、螺母、垫圈、热熔螺母），用 `rotate` / `at` 或 `mates` 贴合摆放（面贴面、平齐、同轴；选中几个孔就放几个）；`thread`：真实螺纹几何（外螺纹、内螺纹，M2–M12 粗牙或自定螺距，可加打印间隙）。建模工具还多几个写法：加料时 `part` 写新名字就新建零件、`mode: "intersect"` 求交、`revolve.start` / `symmetric`、草图点的 `spline` 和拐角圆角 `r`、`extrude.onto` 沿平面或圆柱面等深刻字、`hole` 的 `fit: "insert"` 热熔螺母孔、选边的 `outer`（只要面的外轮廓） |
 | 整体改 | `set_tree`（可带 `base_rev` 防止覆盖）、`move_feature`、`undo`、`redo` |

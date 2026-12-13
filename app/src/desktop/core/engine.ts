@@ -35,17 +35,19 @@ import type { Dim } from "../../studio/kernel/dims"
 import type { DrawingData, DrawingRequest, ViewName } from "../../studio/kernel/drawing"
 import { InputError } from "../../studio/kernel/errors"
 import type { MeasureResult, MeasureSpec } from "../../studio/kernel/measure"
+import type { SizesResult } from "../../studio/kernel/sizes"
 import { STARTERS } from "../../studio/starters"
 import { newerFormat, treeFileText, withoutHeader } from "../../studio/format"
 import { buildPackage, folderName, ORIGIN, originText, PACKAGE_LIMITS, readOrigin, readPackage, type Origin } from "./package"
 import { CATEGORY_TITLES, templatesByCategory, type TemplateSource } from "./templates"
 import { resolveParams } from "../../studio/expr"
-import { ASM_EXT, asmExtOf, besides, effectiveTree, gather, isAssembly, loadShared, shadowed, sharedNameClash, sharedText, type Shared, normalizePath } from "./sources"
+import { ASM_EXT, PARAMS_EXT, asmExtOf, besides, effectiveTree, gather, isAssembly, loadShared, shadowed, sharedNameClash, sharedText, type Shared, normalizePath } from "./sources"
 import { baseName, canBeRoot, defaultExportPath, dirName, inside, isAssemblyFile, partFileName, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, type Scan, type ScanCache } from "./project"
 import { agentTools } from "../../studio/tools"
 import { AGENT_GUIDE, COMMAND } from "./catalog"
 import { newNote, notesText, parseNotes, pickLines, pinned, type NotesFile } from "./notes"
 import { badFileName, badPartName, componentById, renameInAssembly, renameInNotes } from "./rename"
+import { pathMapper, retargetText, retargetTree, type Move } from "./relocate"
 import {
   NOTES_EXT,
   PART_EXT,
@@ -117,6 +119,8 @@ export interface KernelHost {
   selectorFor(kind: "face" | "edge", hashes: number[], before: number): Promise<{ selector: Record<string, unknown>; count: number } | null>
   faceEdges(hash: number, before: number): Promise<number[]>
   measure(targets: MeasureSpec[]): Promise<MeasureResult | null>
+  /** How big the named parts are (none: the whole model). */
+  sizes(names: string[]): Promise<SizesResult | null>
   dimensions(): Promise<Dim[]>
   /** `req`: one of an assembly's later pages, only some views (kernel/drawing.ts). */
   drawing(withIso: boolean, req?: DrawingRequest): Promise<DrawingData | null>
@@ -155,6 +159,8 @@ export interface Files {
   list?(dir: string): Promise<{ name: string; dir: boolean }[] | null>
   /** Move a file (or folder) to a path that doesn't exist yet. Without it, files can't be renamed. */
   rename?(from: string, to: string): Promise<void>
+  /** Make a folder (and the ones above it that are missing); fine when it is there. Without it, folders only exist as long as something is in them. */
+  mkdir?(dir: string): Promise<void>
   /** Two paths are one file or folder on disk (a change of case, on a disk that ignores case). */
   same?(a: string, b: string): Promise<boolean>
 }
@@ -247,6 +253,9 @@ const COALESCED = new Set(["set_params", "edit_feature", "edit_tree"])
 const READS_ONLY = new Set(["get_state", "get_notes", "inspect", "measure", "look", "show"])
 
 const fail = (text: string): CommandResult => ({ ok: false, text: `✗ ${text}` })
+
+/** A tree as it reads once its file (and the ones it names) went from where they were: the same as retargeting it, whole. */
+const refit = (tree: Tree, oldOwn: string, newOwn: string, map: (p: string) => string) => retargetTree(tree, oldOwn, newOwn, map)?.tree ?? tree
 /** The person cancelled loading the part this needed (or opened another): not an error of the command. */
 const cancelled = (): CommandResult => ({ ...fail(ta("用户取消了加载。", "The user canceled loading.")), cancelled: true })
 const clip = (s: string, n = 30) => (s.length > n ? `${s.slice(0, n)}…` : s)
@@ -458,6 +467,7 @@ export class Engine {
       root: p.root,
       name: baseName(p.root),
       truncated: p.truncated,
+      folders: p.folders,
       files: p.entries.map((e) => {
         const doc = this.docs.get(e.path)
         return {
@@ -627,6 +637,8 @@ export class Engine {
       if (name === "close_part") return this.closePart(this.partKey(String(input.path)))
       if (name === "close_project") return this.closeProject()
       if (name === "rename_file") return await this.renameFile(input as { path: string; name: string }, ctx)
+      if (name === "move_file") return await this.moveFile(input as { paths: string[]; to: string }, ctx)
+      if (name === "make_folder") return await this.makeFolder(input as { path: string })
       const doc = await this.resolveDoc(ctx)
       if (!doc) return fail(ta("还没有打开零件：先用 open_part（path 写零件文件，新零件加 create: true）。", "No part is open yet: call open_part first (path: the part file; add create: true for a new part)."))
       // Catch up with the file first: an editor may have saved it a moment ago (the watcher is debounced).
@@ -1109,15 +1121,16 @@ export class Engine {
   }
 
   /**
-   * A part or assembly file renamed on disk, its notes with it. Every assembly in the project (and every
-   * open one) that uses it is rewritten to the new name; where a component went by the file's name, the
-   * mates, checks and notes naming its parts follow. An open file stays open under its new name, with its
-   * history.
+   * A part or assembly file (or a folder) renamed on disk, its notes with it. Every assembly in the
+   * project (and every open one) that uses it is rewritten to the new name; where a component went by the
+   * file's name, the mates, checks and notes naming its parts follow. An open file stays open under its
+   * new name, with its history.
    */
   private async renameFile(input: { path: string; name: string }, ctx: CallContext): Promise<CommandResult> {
     const files = this.opts.files
-    const move = files.rename
-    if (!move) return fail(ta("这里不能改文件名。", "Files can’t be renamed here."))
+    if (!files.rename) return fail(ta("这里不能改文件名。", "Files can’t be renamed here."))
+    const asGiven = this.placeKey(input.path, ctx.cwd)
+    if (files.list && (await files.list(asGiven)) !== null) return this.renameFolder(asGiven, input.name, ctx)
     const from = this.partKey(input.path, ctx.cwd)
     const base = baseName(from)
     const ext = asmExtOf(base) ?? partExtOf(base)
@@ -1129,150 +1142,274 @@ export class Engine {
     if (name === oldName) return { ok: true, text: ta("名字没变。", "The name didn’t change.") }
     const to = this.partKey(`${dirName(from)}/${name}${ext}`)
     if ((await files.read(from)) === null) return fail(ta(`没有这个文件：${from}`, `No such file: ${from}`))
+    const res = await this.relocate([{ from, to }], ctx, {
+      where: ta("这个文件夹里", "This folder"),
+      summary: ta(`文件改名：${oldName} → ${name}`, `renamed the file: ${oldName} → ${name}`),
+      failed: (why) => ta(`没能改名：${why}`, `Couldn’t rename: ${why}`),
+    })
+    if (!res.ok) return fail(res.text)
+    const asmText = res.updated.length ? ta(`用到它的 ${res.updated.join("、")} 已经改成新名字。`, ` What uses it now uses the new name: ${res.updated.join(", ")}.`) : ""
+    return { ok: true, text: `${ta(`已把 ${base} 改名为 ${name}${ext}。`, `Renamed ${base} to ${name}${ext}.`)}${asmText}` }
+  }
 
-    // Everything is checked before anything moves. Something already at a new path is in the way,
-    // unless it is this very file under another case (most Mac disks ignore case).
-    const inWay = async (a: string, b: string, there: boolean) => there && !(a.toLowerCase() === b.toLowerCase() && (await files.same?.(a, b)))
-    if (this.docs.has(to) || (await inWay(from, to, (await files.read(to)) !== null))) return fail(ta(`这个文件夹里已经有 ${name}${ext} 了`, `This folder already has ${name}${ext}`))
-    if (await inWay(notesPath(from), notesPath(to), (await files.read(notesPath(to))) !== null))
-      return fail(ta(`这个文件夹里已经有 ${name}${ext} 的备注文件，先把它移走`, `This folder already has a notes file for ${name}${ext}: move it away first`))
-    if (await inWay(notesDir(from), notesDir(to), files.list ? (await files.list(notesDir(to))) !== null : false))
-      return fail(ta(`这个文件夹里已经有 ${baseName(notesDir(to))} 文件夹（备注的截图放在这里），先把它移走`, `This folder already has a folder ${baseName(notesDir(to))} (where the notes’ pictures go): move it away first`))
+  private async renameFolder(from: string, rawName: string, ctx: CallContext): Promise<CommandResult> {
+    const root = this.rootKey()
+    if (!root || !inside(root, from) || from === root) return fail(ta("只能改项目里文件夹的名字。", "Only a folder inside the project can be renamed."))
+    const name = rawName.trim()
+    const bad = badFileName(name)
+    if (bad) return fail(bad)
+    if (name === baseName(from)) return { ok: true, text: ta("名字没变。", "The name didn’t change.") }
+    const to = `${dirName(from)}/${name}`
+    const res = await this.relocate([{ from, to }], ctx, {
+      where: ta("这个文件夹里", "This folder"),
+      summary: ta(`文件夹改名：${baseName(from)} → ${name}`, `renamed the folder: ${baseName(from)} → ${name}`),
+      failed: (why) => ta(`没能改名：${why}`, `Couldn’t rename: ${why}`),
+    })
+    if (!res.ok) return fail(res.text)
+    return { ok: true, text: ta(`已把文件夹 ${baseName(from)} 改名为 ${name}，里面的文件和引用它们的装配都跟着改了。`, `Renamed the folder ${baseName(from)} to ${name}; the files in it and the assemblies that use them follow.`) }
+  }
 
-    // Assemblies that use it: the project's, and any open one (a file opened on its own may be outside it).
-    const asms = new Set([...(this.project?.entries ?? []).filter((e) => e.kind === "assembly").map((e) => e.path), ...[...this.docs.keys()].filter(isAssembly)])
-    asms.delete(from)
-    asms.delete(to)
-    /** An assembly pointed at the new file; the parts named after the file (no `name` of their own) and the references to them renamed too. */
-    const retarget = (asm: string, raw: Tree) => {
-      let hit = false
-      let renamedParts = false
-      let tree = renameInAssembly(raw, "\u0000", "\u0000", (f) => {
-        if (!f.file || this.partKey(besides(asm, f.file)) !== from) return null
-        hit = true
-        if (!f.name) renamedParts = true
-        return { ...f, file: f.file.slice(0, f.file.length - base.length) + name + ext }
-      })
-      if (!hit) return null
-      if (renamedParts) tree = renameInAssembly(tree, oldName, name, () => null)
-      return { tree, renamedParts }
+  /** The project folder as a path key (symlinks resolved), null without a project. */
+  private rootKey() {
+    const root = this.project?.root
+    return root ? (this.opts.files.canonical?.(normalizePath(root)) ?? normalizePath(root)) : null
+  }
+
+  /** A file or folder path as given: absolute against the project (else the caller's folder), `..` worked out, no ending added. */
+  private placeKey(path: string, cwd?: string) {
+    const base = this.project?.root ?? cwd
+    let p = path.trim().replace(/\\/g, "/")
+    if (!/^([A-Za-z]:)?\//.test(p) && base) p = `${base.replace(/[\\/]+$/, "")}/${p}`
+    p = normalizePath(p).replace(/(.)\/+$/, "$1")
+    return this.opts.files.canonical?.(p) ?? p
+  }
+
+  private async exists(path: string) {
+    const files = this.opts.files
+    if (files.list && (await files.list(path)) !== null) return true
+    try {
+      return (await files.read(path)) !== null
+    } catch {
+      return true
     }
-    const treeOf = async (asm: string) => {
-      const open = this.docs.get(asm)
-      if (open) return open.tree
-      try {
-        const raw = JSON.parse((await files.read(asm)) ?? "null") as Tree
-        return Array.isArray(raw?.features) ? raw : null
-      } catch {
-        return null
+  }
+
+  /** Every part, assembly and shared parameter file under a folder. */
+  private async filesUnder(dir: string, out: string[] = []) {
+    const list = (await this.opts.files.list?.(dir)) ?? []
+    for (const e of list) {
+      if (e.name.startsWith(".") || e.name === "node_modules") continue
+      const p = `${dir}/${e.name}`
+      if (e.dir) await this.filesUnder(p, out)
+      else if (isAssembly(e.name) || partExtOf(e.name) || e.name.endsWith(PARAMS_EXT)) out.push(p)
+    }
+    return out
+  }
+
+  /**
+   * move_file: files and folders of the project into another folder of it (made when it isn't there). A
+   * file takes its notes with it; whatever names a moved file (or is named by one) is written again for
+   * the new places, in assemblies and parts open or not.
+   */
+  private async moveFile(input: { paths: string[]; to: string }, ctx: CallContext): Promise<CommandResult> {
+    const files = this.opts.files
+    if (!files.rename) return fail(ta("这里不能移动文件。", "Files can’t be moved here."))
+    const root = this.rootKey()
+    if (!root) return fail(ta("先打开一个项目：文件只能在项目里移动。", "Open a project first: files can only be moved inside one."))
+    const dest = input.to.trim() ? this.placeKey(input.to, root) : root
+    if (!inside(root, dest)) return fail(ta("目标文件夹要在项目里面。", "The target folder has to be inside the project."))
+    const rel = relativePath(root, dest)
+    for (const seg of rel === "." ? [] : rel.split("/")) {
+      const bad = badFileName(seg)
+      if (bad) return fail(bad)
+    }
+    const given = [...new Set(input.paths.map((p) => this.placeKey(p, root)))]
+    for (const p of given) {
+      if (!inside(root, p) || p === root) return fail(ta(`${p} 不在项目里，或者就是项目文件夹本身。`, `${p} is outside the project, or is the project folder itself.`))
+      if (!(await this.exists(p))) return fail(ta(`没有这个文件或文件夹：${p}`, `No such file or folder: ${p}`))
+    }
+    // A folder listed with something inside it takes that along already.
+    const top = given.filter((p) => !given.some((q) => q !== p && inside(q, p)))
+    for (const p of top) {
+      if (inside(p, dest) && (await files.list?.(p)) !== null) return fail(ta(`不能把文件夹「${baseName(p)}」移进它自己里面。`, `A folder can’t be moved into itself: “${baseName(p)}”.`))
+    }
+    const pairs = top.filter((p) => dirName(p) !== dest).map((from) => ({ from, to: `${dest}/${baseName(from)}` }))
+    if (!pairs.length) return { ok: true, text: ta("已经都在那里了，没有移动。", "They are all there already; nothing moved.") }
+    const where = rel === "." ? ta("项目根", "the project root") : rel
+    const res = await this.relocate(pairs, ctx, {
+      where: ta(`「${where}」里`, `“${where}”`),
+      ensure: dest,
+      summary: ta(`移动文件：${pairs.map((m) => baseName(m.from)).join("、")} → ${where}`, `moved: ${pairs.map((m) => baseName(m.from)).join(", ")} → ${where}`),
+      failed: (why) => ta(`没能移动：${why}`, `Couldn’t move: ${why}`),
+    })
+    if (!res.ok) return fail(res.text)
+    const refs = res.updated.length ? ta(` 引用它们的 ${res.updated.join("、")} 已经改好。`, ` What refers to them is updated: ${res.updated.join(", ")}.`) : ""
+    return { ok: true, text: `${ta(`已把 ${pairs.length} 项移到「${where}」。`, `Moved ${plural(pairs.length, "item")} to “${where}”.`)}${refs}` }
+  }
+
+  /** make_folder: an empty folder in the project. */
+  private async makeFolder(input: { path: string }): Promise<CommandResult> {
+    const files = this.opts.files
+    if (!files.mkdir) return fail(ta("这里不能新建文件夹。", "Folders can’t be made here."))
+    const root = this.rootKey()
+    if (!root) return fail(ta("先打开一个项目。", "Open a project first."))
+    const dir = this.placeKey(input.path, root)
+    if (!inside(root, dir) || dir === root) return fail(ta("文件夹要建在项目里面。", "The folder has to be inside the project."))
+    for (const seg of relativePath(root, dir).split("/")) {
+      const bad = badFileName(seg)
+      if (bad) return fail(bad)
+    }
+    if (await this.exists(dir)) return fail(ta(`已经有 ${relativePath(root, dir)} 了`, `${relativePath(root, dir)} already exists`))
+    await files.mkdir(dir)
+    await this.rescan()
+    return { ok: true, text: ta(`已新建文件夹 ${relativePath(root, dir)}。`, `Made the folder ${relativePath(root, dir)}.`) }
+  }
+
+  /**
+   * Files (or folders) to new places, everything that names them following. Checked before anything moves
+   * (a name already taken, a reference that would clash); a move that fails halfway puts back what moved.
+   * An open file stays open where it now is, with its history. `updated`: the files that were not moved
+   * and had to be rewritten.
+   */
+  private async relocate(
+    pairs: Move[],
+    ctx: CallContext,
+    say: { where: string; ensure?: string; summary: string; failed: (why: string) => string },
+  ): Promise<{ ok: true; updated: string[] } | { ok: false; text: string }> {
+    const files = this.opts.files
+    // Called on `files`: the browser's implementation reads its own state.
+    const move = (from: string, to: string) => files.rename!(from, to)
+    const map = pathMapper(pairs)
+    const refuse = (text: string) => ({ ok: false as const, text })
+
+    // What moves: each one, and a part's or assembly's notes (and their pictures) with it.
+    // `present`: false for a notes file this one doesn't have (only its target is checked: it mustn't be taken).
+    const steps: (Move & { kind: "file" | "notes" | "pictures"; of: string; present: boolean })[] = []
+    for (const p of pairs) {
+      const base = baseName(p.from)
+      steps.push({ ...p, kind: "file", of: base, present: true })
+      if (!(asmExtOf(base) ?? partExtOf(base))) continue
+      steps.push({ from: notesPath(p.from), to: notesPath(p.to), kind: "notes", of: base, present: (await files.read(notesPath(p.from))) !== null })
+      steps.push({ from: notesDir(p.from), to: notesDir(p.to), kind: "pictures", of: base, present: files.list ? (await files.list(notesDir(p.from))) !== null : false })
+    }
+    // Everything is checked before anything moves. Something already at a new path is in the way, unless
+    // it is this very file under another case (most Mac disks ignore case).
+    const spoken = new Set<string>()
+    for (const s of steps) {
+      const key = s.to.toLowerCase()
+      const twice = spoken.has(key)
+      spoken.add(key)
+      const there = twice || (s.kind === "file" && this.docs.has(s.to)) || (await this.exists(s.to))
+      const sameFile = s.from.toLowerCase() === s.to.toLowerCase() && Boolean(await files.same?.(s.from, s.to))
+      if (!there || sameFile) continue
+      const w = say.where
+      if (s.kind === "file") return refuse(ta(`${w}已经有 ${baseName(s.to)} 了`, `${w} already has ${baseName(s.to)}`))
+      if (s.kind === "notes") return refuse(ta(`${w}已经有 ${s.of} 的备注文件，先把它移走`, `${w} already has a notes file for ${s.of}: move it away first`))
+      return refuse(ta(`${w}已经有 ${baseName(s.to)} 文件夹（备注的截图放在这里），先把它移走`, `${w} already has a folder ${baseName(s.to)} (where the notes’ pictures go): move it away first`))
+    }
+
+    // What names what: the project's parts and assemblies, the open ones, and everything inside a moved folder.
+    const known = new Set<string>([...(this.project?.entries ?? []).map((e) => e.path), ...this.docs.keys()])
+    for (const p of pairs) {
+      if (files.list && (await files.list(p.from)) !== null) for (const f of await this.filesUnder(p.from)) known.add(f)
+      else known.add(p.from)
+    }
+    const names = pairs.map((p) => baseName(p.from))
+    const plans: { path: string; text: string; res: NonNullable<ReturnType<typeof retargetText>> }[] = []
+    for (const path of known) {
+      if (!isAssembly(path) && !partExtOf(path)) continue
+      const text = await files.read(path)
+      if (text === null) continue
+      if (map(path) === path && !names.some((n) => text.includes(n))) continue
+      const res = retargetText(text, path, map(path), map)
+      if (!res) continue
+      if (res.clash) return refuse(ta(`装配「${partName(path)}」里已经有叫「${res.clash}」的零件，换个名字，或者先给那个零件改名`, `The assembly “${partName(path)}” already has a part called “${res.clash}”: pick another name, or rename that part first`))
+      plans.push({ path, text, res })
+    }
+
+    // Open files that move go with what they remember (undo, activity, what the agents have seen).
+    const kept = [...this.docs.values()]
+      .filter((d) => map(d.path) !== d.path)
+      .map((d) => ({ from: d.path, to: map(d.path), undo: d.undo, redo: d.redo, changes: d.changes, seq: d.seq, seen: d.seen, context: d.context, active: this.active === d.path, sessions: [...this.sessions].filter(([, p]) => p === d.path).map(([s]) => s) }))
+    for (const k of kept) this.closePart(k.from, false)
+    /** The files opened again where they are now, as they were. */
+    const reopen = async (back: boolean, summary?: string) => {
+      for (const k of kept) {
+        const at = back ? k.from : k.to
+        const doc = await this.load(at, {})
+        // Its earlier versions name files from where it was: from where it is now they read the same.
+        const entry = (x: Entry): Entry => (back ? x : { ...x, tree: refit(x.tree, k.from, k.to, map), ...(x.files ? { files: x.files.map((f) => ({ ...f, path: map(f.path) })) } : {}) })
+        Object.assign(doc, { undo: k.undo.map(entry), redo: k.redo.map(entry), changes: k.changes, seq: k.seq, seen: k.seen })
+        if (summary) doc.changes = [{ rev: doc.rev, actor: ctx.actor, at: Date.now(), summary, seq: ++doc.seq }, ...doc.changes].slice(0, MAX_CHANGES)
+        if (k.context) {
+          doc.context = back ? k.context : map(k.context)
+          await this.ensureKernel(doc, true)
+        }
+        for (const s of k.sessions) this.sessions.set(s, at)
+        if (k.active) this.active = at
       }
     }
-    // A part taking the new name must not meet another part already called that.
-    for (const asm of asms) {
-      const tree = await treeOf(asm)
-      if (!tree) continue
-      const takes = (f: Feature) => f.op === "component" && !f.name && !!f.file && this.partKey(besides(asm, f.file)) === from
-      if (!tree.features.some(takes)) continue
-      if (tree.features.some((f) => f.op === "component" && !takes(f) && componentName(f) === name))
-        return fail(ta(`装配「${partName(asm)}」里已经有叫「${name}」的零件，换个名字，或者先给那个零件改名`, `The assembly “${partName(asm)}” already has a part called “${name}”: pick another name, or rename that part first`))
-    }
-
-    // The open file goes with what it remembers (undo, activity, what the agents have seen).
-    const open = this.docs.get(from)
-    const kept = open ? { undo: open.undo, redo: open.redo, changes: open.changes, seq: open.seq, seen: open.seen, context: open.context } : null
-    const wasActive = this.active === from
-    const sessions = [...this.sessions].filter(([, p]) => p === from).map(([s]) => s)
-    if (open) this.closePart(from, false)
-    /** The file opened again where it now is, as it was. */
-    const reopen = async (at: string, summary?: string) => {
-      if (!kept) return
-      const doc = await this.load(at, {})
-      Object.assign(doc, { undo: kept.undo, redo: kept.redo, changes: kept.changes, seq: kept.seq, seen: kept.seen })
-      if (summary) doc.changes = [{ rev: doc.rev, actor: ctx.actor, at: Date.now(), summary, seq: ++doc.seq }, ...doc.changes].slice(0, MAX_CHANGES)
-      if (kept.context) {
-        doc.context = kept.context === from ? to : kept.context
-        await this.ensureKernel(doc, true)
-      }
-      for (const s of sessions) this.sessions.set(s, at)
-      if (wasActive) this.active = at
-    }
-
-    /** The window told what it shows now (the file reopened, or what was active before). */
+    /** The window told what it shows now (the files reopened, or what was active before). */
     const publish = () => {
       const now = this.active ? this.docs.get(this.active) : null
       if (now) this.emitDoc(now)
       else this.emitSnapshot()
     }
 
-    const moves: [string, string][] = [[from, to]]
-    if ((await files.read(notesPath(from))) !== null) moves.push([notesPath(from), notesPath(to)])
-    if (files.list && (await files.list(notesDir(from))) !== null) moves.push([notesDir(from), notesDir(to)])
-    const done: [string, string][] = []
-    try {
-      for (const [a, b] of moves) {
-        await move(a, b)
-        done.push([a, b])
-      }
-    } catch (e) {
-      // Halfway is worse than not at all: what moved goes back.
-      for (const [a, b] of done.reverse()) await move(b, a).catch(() => {})
-      await reopen(from)
-      publish()
-      return fail(ta(`没能改名：${(e as Error).message}`, `Couldn’t rename: ${(e as Error).message}`))
-    }
-    this.recent = this.recent.map((p) => (p === from ? to : p))
-    this.opts.onRecent?.(this.recent)
-
-    const summary = ta(`文件改名：${oldName} → ${name}`, `renamed the file: ${oldName} → ${name}`)
+    if (say.ensure && !(await this.exists(say.ensure))) await files.mkdir?.(say.ensure)
+    const done: Move[] = []
+    const wrote: { path: string; text: string }[] = []
+    const edits: FileEdit[] = []
     const updated: string[] = []
-    for (const asm of asms) {
-      let renamedParts = false
-      const edit = await this.rewrite(
-        asm,
-        (text) => {
-          let raw: Tree
-          try {
-            raw = JSON.parse(text) as Tree
-          } catch {
-            return null
-          }
-          if (!Array.isArray(raw?.features)) return null
-          const next = retarget(asm, raw)
-          if (!next) return null
-          renamedParts = next.renamedParts
-          return `${JSON.stringify(next.tree, null, 2)}\n`
-        },
-        ctx,
-        summary,
-        undefined,
-        // Undoing it there can't move the file back: the old name would be gone from disk.
-        { undoable: false },
-      )
-      // Its earlier versions, one undo away, use the new name too: also when it no longer uses the file
-      // but an undo would bring it back, and the version an outside save just made (caught up in rewrite).
-      const doc = this.docs.get(asm)
-      if (doc) {
-        const entry = (x: Entry): Entry => ({ ...x, tree: retarget(asm, x.tree)?.tree ?? x.tree, ...(x.files ? { files: x.files.map((f) => (f.path === from ? { ...f, path: to } : f)) } : {}) })
+    try {
+      for (const s of steps) {
+        if (!s.present) continue
+        await move(s.from, s.to)
+        done.push(s)
+      }
+      // The files that moved have their references written for the new place, where they now are.
+      for (const p of plans.filter((x) => map(x.path) !== x.path)) {
+        wrote.push({ path: map(p.path), text: p.text })
+        await files.write(map(p.path), p.res.text)
+      }
+      // The others (open ones through their document, so their history has it too).
+      for (const p of plans.filter((x) => map(x.path) === x.path)) {
+        const edit = await this.rewrite(p.path, (text) => retargetText(text, p.path, p.path, map)?.text ?? null, ctx, say.summary, undefined, { undoable: false })
+        if (edit) {
+          edits.push(edit)
+          updated.push(partName(p.path))
+        }
+      }
+      // Its earlier versions, one undo away, name the files as they now are too: also when it no longer
+      // uses a moved file but an undo would bring it back.
+      for (const doc of this.docs.values()) {
+        const entry = (x: Entry): Entry => ({ ...x, tree: refit(x.tree, doc.path, doc.path, map), ...(x.files ? { files: x.files.map((f) => ({ ...f, path: map(f.path) })) } : {}) })
         doc.undo = doc.undo.map(entry)
         doc.redo = doc.redo.map(entry)
       }
-      if (!edit) continue
-      updated.push(partName(asm))
-      if (renamedParts) await this.renameNotesOf(asm, oldName, name)
+    } catch (e) {
+      // Halfway is worse than not at all: what was written and what moved goes back.
+      for (const w of wrote.reverse()) await files.write(w.path, w.text).catch(() => {})
+      for (const d of [...done].reverse()) await move(d.to, d.from).catch(() => {})
+      for (const ed of edits.reverse()) await this.rewrite(ed.path, () => ed.before, ctx, say.summary, undefined, { undoable: false }).catch(() => {})
+      await reopen(true)
+      publish()
+      return refuse(say.failed((e as Error).message))
     }
+    this.recent = this.recent.map(map)
+    this.opts.onRecent?.(this.recent)
+    for (const p of plans) for (const [was, now] of p.res.renamed) await this.renameNotesOf(map(p.path), was, now)
 
-    // A part being edited inside the renamed assembly stays in it.
+    // A part being edited inside a moved assembly stays in it.
     for (const d of this.docs.values()) {
-      if (d.context !== from) continue
-      d.context = to
+      if (!d.context || map(d.context) === d.context) continue
+      d.context = map(d.context)
       await this.ensureKernel(d)
     }
-
-    await reopen(to, summary)
+    await reopen(false, say.summary)
     if (this.project) this.project = await scanProject(files, this.project.root, this.scanCache)
     publish()
-    const asmText = updated.length ? ta(`用到它的 ${updated.join("、")} 已经改成新名字。`, ` What uses it now uses the new name: ${updated.join(", ")}.`) : ""
-    return { ok: true, text: `${ta(`已把 ${base} 改名为 ${name}${ext}。`, `Renamed ${base} to ${name}${ext}.`)}${asmText}` }
+    return { ok: true, updated }
   }
 
   /** An assembly's notes on parts that were renamed (open or not). */
@@ -2307,6 +2444,8 @@ export class Engine {
           return k.faceEdges(call.hash, call.before)
         case "measure":
           return k.measure(call.targets)
+        case "sizes":
+          return k.sizes(call.parts)
         case "dims":
           return k.dimensions()
         case "drawing":

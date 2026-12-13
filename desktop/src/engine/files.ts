@@ -59,6 +59,9 @@ export const nodeFiles: Files = {
     await writeFile(tmp, data)
     await rename(tmp, p)
   },
+  async mkdir(dir) {
+    await mkdir(dir, { recursive: true })
+  },
   async rename(from, to) {
     // Never over another file: only a change of case may land on "itself" (most Mac disks ignore case;
     // on one that doesn't, the two names can be two files).

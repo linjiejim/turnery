@@ -62,7 +62,7 @@ export function ViewTools({
   onSection: (s: Section | null) => void
   bbox: [V3, V3] | null
   /** 「显示尺寸」: on or off, and how many of how many it shows. */
-  dims: { on: boolean; shown: number; total: number }
+  dims: { on: boolean; total: number; /** An assembly's parts (or a split part's) can be pointed at; otherwise its steps. */ parts: boolean }
   onDims: (on: boolean) => void
   /** 0–1 when the body has parts, else null (no parts to pull apart). */
   explode: number | null
@@ -117,10 +117,11 @@ export function ViewTools({
         </IconButton>
         <IconButton
           label={t("显示尺寸", "Show dimensions")}
-          tooltip={t(
-            `${dims.total > dims.shown ? `显示尺寸：标出主要的 ${dims.shown} / ${dims.total} 个，单击可以改` : "显示尺寸：标出模型的尺寸，单击可以改"}（D）`,
-            `${dims.total > dims.shown ? `Show dimensions: the main ${dims.shown} of ${dims.total}, click one to edit` : "Show dimensions: label the model, click one to edit"} (D)`,
-          )}
+          tooltip={
+            dims.parts
+              ? t("显示尺寸：先标出整体的长宽高；指到零件上显示它的尺寸，选中的零件一直显示（D）", "Show dimensions: the overall length, width and height first; point at a part for its own, selected parts keep theirs (D)")
+              : t("显示尺寸：先标出整体的长宽高；指到某一步生成的面上显示这一步的尺寸，单击可以改（D）", "Show dimensions: the overall length, width and height first; point at a step’s faces for its dimensions, click one to edit (D)")
+          }
           tooltipSide="right"
           size="icon-sm"
           aria-pressed={dims.on}
@@ -392,9 +393,10 @@ function SectionPanel({ section, onChange, bbox }: { section: Section; onChange:
 }
 
 /** What the clicked items measure, where the annotation hint usually is. */
-export function MeasurePanel({ result, count, onClose }: { result: MeasureResult | null; count: number; onClose: () => void }) {
+/** `preview`: the result is for what the pointer is over, not yet picked: drawn faint. */
+export function MeasurePanel({ result, preview = false, count, onClose }: { result: MeasureResult | null; preview?: boolean; count: number; onClose: () => void }) {
   return (
-    <div role="region" aria-label={t("测量结果", "Measurement")} className="absolute top-3 left-1/2 w-72 max-w-[calc(100%-12rem)] -translate-x-1/2 rounded-md border bg-background/95 p-2.5 text-small shadow-popover">
+    <div role="region" aria-label={t("测量结果", "Measurement")} data-preview={preview || undefined} className={cn("absolute top-3 left-1/2 w-72 max-w-[calc(100%-12rem)] -translate-x-1/2 rounded-md border bg-background/95 p-2.5 text-small shadow-popover", preview && "[&>div:not(:first-child)]:opacity-60")}>
       <div className="flex items-center gap-2">
         <span className="font-medium">{t("测量", "Measure")}</span>
         <span className="text-caption text-faint-foreground">{count === 0 ? t("单击面或边", "Click a face or edge") : count === 1 ? t("再点一个，量两者之间", "Click another to measure between") : t("再点会重新开始", "Click again to start over")}</span>
@@ -405,7 +407,7 @@ export function MeasurePanel({ result, count, onClose }: { result: MeasureResult
       {result && (
         <div className="mt-1.5 space-y-1.5">
           {result.items.map((it, i) => (
-            <div key={i}>
+            <div key={i} className={cn(preview && i === 1 && "italic")}>
               <span className="text-muted-foreground">
                 {"①②"[i]} {it.kind === "face" ? t("面", "Face") : t("边", "Edge")} · {it.what}{t("：", ": ")}
               </span>

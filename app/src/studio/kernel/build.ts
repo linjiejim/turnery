@@ -30,6 +30,7 @@ import type { MeasureResult, MeasureSpec } from "./measure"
 import { classifyFaces, faceSignatures, meshBody, meshFaces, type Mesh } from "./mesh"
 import { newPart, onParts, partOf, startsPart } from "./parts"
 import { faceEdges, locate, measureOn, pickInfo, selectorFor } from "./pick"
+import { sizesOn, type SizesResult } from "./sizes"
 import { overlapVolume, Pieces, TooComplex } from "./pieces"
 import { resolvePlane } from "./plane"
 import { DIRTY, KEEP_AT_ONCE_MS, keepChecks, KEPT, keptChecks, recordOf, restoreMesh, restoreStep, STORE_VERSION } from "./store"
@@ -528,6 +529,11 @@ export class Kernel {
     return dimensionsOf(this.tree, this.scope, geoms, Math.max(3, 0.06 * diag), (op) => kernelOf(op).dims)
   }
 
+  /** How big the named parts are (none: the whole model): in their own files' frames, in the model's, and together. */
+  sizes(names: string[]): SizesResult | null {
+    return sizesOn(this.lastBuilt(this.steps.length), names)
+  }
+
   /** Sizes of one or two clicked faces / edges of the latest body, and how they relate. */
   measure(targets: MeasureSpec[]): MeasureResult | null {
     return measureOn(this.lastBuilt(this.steps.length), targets, this.tree, this.context)
@@ -849,7 +855,7 @@ export class Kernel {
 /** Portable OCCT geometry for a component worker/cache; no session-specific face hashes. */
 export function compileComponent(source: ComponentSource): CompiledComponent {
   const built = buildComponent(source, () => new Kernel(true))
-  return { parts: built.parts.map((p) => ({ name: p.name, brep: p.shape.serialize(), display: packDisplay(p.shape), bounds: boundsOf(p.shape), volume: volumeOf(p.shape), mass: massOf(p.shape), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })), failed: built.failed }
+  return { parts: built.parts.map((p) => ({ name: p.name, brep: p.shape.serialize(), display: packDisplay(p.shape), bounds: boundsOf(p.shape), volume: volumeOf(p.shape), mass: massOf(p.shape), trail: p.trail, faceColors: p.faceColors, ...hardwareOf(p) })), failed: built.failed, ...(built.dims ? { dims: built.dims } : {}) }
 }
 
 /** Conservative: any `of` reference keeps full provenance for component preparation. */

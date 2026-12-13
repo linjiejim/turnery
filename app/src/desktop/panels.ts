@@ -92,3 +92,49 @@ export function usePanels() {
 }
 
 export type PanelsState = ReturnType<typeof usePanels>
+
+const FOLDERS = "turnery:folders"
+/** Projects whose folded folders are remembered; the least recently changed are forgotten past this. */
+const FOLDER_PROJECTS = 40
+const NO_FOLDERS: Readonly<Record<string, boolean>> = {}
+
+function readFolders(): Record<string, Record<string, boolean>> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FOLDERS) ?? "null") as unknown
+    return saved && typeof saved === "object" && !Array.isArray(saved) ? (saved as Record<string, Record<string, boolean>>) : {}
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * Which folders of the file tree the person opened (true) or folded (false), by project folder, on this
+ * machine only: it isn't written into the project. A folder not in the list takes its default
+ * (`defaultOpen` in ui/file-tree.ts).
+ */
+export function useFolderState(root: string | null) {
+  const [all, setAll] = React.useState(readFolders)
+  const state = (root && all[root]) || NO_FOLDERS
+  const set = React.useCallback(
+    (paths: string[], open: boolean) => {
+      if (!root) return
+      setAll((prev) => {
+        const mine = { ...prev[root] }
+        for (const p of paths) mine[p] = open
+        // The project just used goes last, so what is forgotten is what hasn't been touched for longest.
+        const { [root]: _gone, ...rest } = prev
+        const next = { ...rest, [root]: mine }
+        const keys = Object.keys(next)
+        for (const k of keys.slice(0, Math.max(0, keys.length - FOLDER_PROJECTS))) delete next[k]
+        try {
+          localStorage.setItem(FOLDERS, JSON.stringify(next))
+        } catch {
+          /* private mode: this window only */
+        }
+        return next
+      })
+    },
+    [root],
+  )
+  return [state, set] as const
+}
