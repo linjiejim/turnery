@@ -37,7 +37,7 @@ export function PartInfoDialog({ path, name, info, onClose }: { path: string; na
         <DialogHeader title={t(`「${name}」的零件信息`, `Part info of “${name}”`)} description={t("零件清单（BOM）会列出料号、材料和供应商；改它不会重建模型。", "The BOM lists the part number, material and supplier; changing them doesn’t rebuild the model.")} />
         <DialogBody>
           <FieldGroup>
-            <Field label={t("名称", "Title")} hint={t("不填就用文件名", "Leave blank to use the file name")}>
+            <Field label={t("名称", "Title")}>
               <Input value={draft.title} onChange={(e) => set("title")(e.target.value)} placeholder={name} />
             </Field>
             <Field label={t("料号", "Part number")}>

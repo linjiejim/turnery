@@ -58,7 +58,8 @@ export function LibrarySaveDialog({ path, name, info, onClose }: { path: string;
     const r = await turnery.call("library_store", { path, title: title.trim() || undefined, category: category.trim() || undefined, ...(list.length ? { tags: list } : {}), ...(place ? { place } : {}) })
     setSaving(false)
     if (!r.ok) return notify.error(r.text.replace(/^✗ /, ""))
-    notify.success(r.text.split("\n")[0])
+    // The engine's answer is written for an agent (the id, the file count); the person only needs to know it is in.
+    notify.success(t(`已存进元件库：${title.trim()}`, `Saved to the library: ${title.trim()}`))
     onClose()
   }
 
