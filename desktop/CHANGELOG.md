@@ -4,6 +4,24 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.24.0 · 2026-12-14
+
+### New
+
+- Change the appearance, accent color and language from the status bar. Hover over an icon in the right sidebar to see what it does.
+
+### Improved
+
+- **Open assemblies faster.** Rotate and zoom the preview of a built-in template while it loads. Once the exact geometry is ready, you can select faces and take measurements.
+- Turnery builds parts in parallel based on the resources available on your Mac. Parts with repeated holes or blades also build faster at the same precision.
+- After you edit a part, Turnery reuses unaffected results to shorten the wait for the assembly to rebuild.
+
+### Fixed
+
+- Nearby surfaces and closely spaced edges flicker less when you zoom out of a complex assembly.
+- The template library and help dialogs use the available width and keep their layout steady when you filter or switch options.
+- Turnery refreshes the list of available Codex models when you start the app or check Codex again.
+
 ## 0.23.0 · 2026-12-14
 
 ### Heads-up
