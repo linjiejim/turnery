@@ -1,9 +1,8 @@
 /*
  * Turnery tokens on top of jim-uiux (import after jim-theme.css).
  *
- * 1. The one accent: 工程蓝. In CAD an under-defined sketch is blue and a
- *    fully defined one is black, so the accent doubles as "active / not yet
- *    fixed" in the viewport, and `--scene-defined` is plain foreground.
+ * 1. The desktop may change the UI accent. CAD keeps 工程蓝 for the active
+ *    step and under-defined sketch, and foreground for fully defined.
  * 2. The 3D scene palette. The viewport reads these at runtime
  *    (src/three/tokens.ts), so light/dark switch the scene with the UI.
  *    Axis colours follow the X red / Y green / Z blue convention every CAD
@@ -12,7 +11,12 @@
  * 4. Workbench layers between the kit's --z-sticky and --z-float.
  */
 :root {
-  --primary: #2759e0;
+  --accent-blue: #2759e0;
+  --accent-teal: #007365;
+  --accent-violet: #7241c7;
+  --accent-rose: #b32d62;
+  --accent-orange: #b34b09;
+  --primary: var(--accent-blue);
   --primary-foreground: #ffffff;
 
   /* IBM Plex: one skeleton for Latin, Chinese and mono. Body Chinese stays in the system font;
@@ -45,10 +49,10 @@
   --scene-ghost: #9a9a9a;
   --scene-plane: #8a8a8a;
   --scene-hover: #78c9d8;
-  --scene-highlight: var(--primary);
+  --scene-highlight: var(--accent-blue);
   /* Faces a feature changed but did not create (trimmed, split, offset). */
   --scene-modified: #d9761c;
-  --scene-sketch: var(--primary);
+  --scene-sketch: var(--accent-blue);
   --scene-defined: #1a1a1a;
   --scene-cut: #7a7a7a;
   /* Analysis colours (draft, overhang, fit checks): ok / needs attention / fails. */
@@ -68,7 +72,12 @@
 }
 
 .dark {
-  --primary: #7ea6ff;
+  --accent-blue: #7ea6ff;
+  --accent-teal: #57d5bb;
+  --accent-violet: #b798ff;
+  --accent-rose: #ff90ba;
+  --accent-orange: #ffa76b;
+  --primary: var(--accent-blue);
   --primary-foreground: #191919;
 
   --scene-bg: #121212;
@@ -99,6 +108,11 @@
   --axis-y: #5cc06c;
   --axis-z: #6f9cf0;
 }
+
+[data-accent="teal"] { --primary: var(--accent-teal); }
+[data-accent="violet"] { --primary: var(--accent-violet); }
+[data-accent="rose"] { --primary: var(--accent-rose); }
+[data-accent="orange"] { --primary: var(--accent-orange); }
 
 @theme inline {
   --color-scene: var(--scene-bg);

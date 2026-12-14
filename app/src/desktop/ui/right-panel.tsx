@@ -6,6 +6,7 @@ import { IconButton } from "@/components/ui/button"
 import { ResizeHandle } from "@/components/ui/resize-handle"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tooltip } from "@/components/ui/tooltip"
 import { RIGHT, RAIL } from "../panels"
 import { useAssistant } from "../use-assistant"
 
@@ -61,7 +62,29 @@ export function RightPanel({
   children: { chat: React.ReactNode } & Partial<Record<Exclude<PanelTab, "details" | "chat">, React.ReactNode>>
 }) {
   const tabs = TABS.filter((t) => (t.value === "details" ? details : t.value === "chat" || children[t.value as keyof typeof children] !== undefined))
-  const badge = (t: PanelTab) => (t === "notes" && openNotes ? String(openNotes) : t === "params" && checksFailing ? "!" : null)
+  const tabIcon = ({ value, icon }: (typeof TABS)[number]) => (
+    <>
+      {icon}
+      {value === "chat" && (
+        <span className="absolute top-0 right-0 rounded-full bg-background">
+          <ChatBusy />
+        </span>
+      )}
+      {value === "notes" && openNotes > 0 && (
+        <span className="absolute top-0 right-0 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-primary px-0.5 text-caption leading-none font-semibold text-primary-foreground tabular">
+          {openNotes > 9 ? "9+" : openNotes}
+        </span>
+      )}
+      {value === "params" && checksFailing > 0 && (
+        <span className="absolute top-0 right-0 grid size-3.5 place-items-center rounded-full bg-warning-subtle text-caption leading-none font-semibold text-warning">!</span>
+      )}
+    </>
+  )
+  const label = (item: (typeof TABS)[number]) => {
+    if (item.value === "notes" && openNotes) return t(`备注（${openNotes} 条待处理）`, `Notes (${openNotes} open)`)
+    if (item.value === "params" && checksFailing) return t(`参数（${checksFailing} 项未通过）`, `Parameters (${checksFailing} failed)`)
+    return item.label
+  }
   if (!open)
     return (
       <nav aria-label={t("右栏（已收起）", "Right panel (hidden)")} className="flex shrink-0 flex-col items-center gap-1 border-l pb-2" style={{ width: RAIL }}>
@@ -71,29 +94,19 @@ export function RightPanel({
             <PanelRightOpen />
           </IconButton>
         </div>
-        {tabs.map((t) => (
+        {tabs.map((item) => (
           <IconButton
-            key={t.value}
-            label={t.label}
+            key={item.value}
+            label={label(item)}
             tooltipSide="left"
             size="icon-sm"
-            className={cn("relative", tab === t.value && "bg-selected text-primary")}
+            className={cn("relative", tab === item.value && "bg-selected text-primary")}
             onClick={() => {
-              onTab(t.value)
+              onTab(item.value)
               onOpen(true)
             }}
           >
-            {t.icon}
-            {t.value === "chat" && (
-              <span className="absolute -top-0.5 -right-0.5">
-                <ChatBusy />
-              </span>
-            )}
-            {badge(t.value) && (
-              <span className={cn("absolute -top-0.5 -right-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full px-0.5 text-caption leading-none font-semibold tabular", t.value === "params" ? "bg-warning-subtle text-warning" : "bg-primary text-primary-foreground")}>
-                {badge(t.value)}
-              </span>
-            )}
+            {tabIcon(item)}
           </IconButton>
         ))}
       </nav>
@@ -111,14 +124,18 @@ export function RightPanel({
         onValueCommit={(w) => onWidth(w)}
       />
       {/* The top of the window, level with the title bar: the tabs, and room to drag the window by. */}
-      <div className="flex h-12 shrink-0 items-end border-b pr-1.5 select-none [-webkit-app-region:drag]">
-        <TabsList className="min-w-0 border-b-0 px-3 [-webkit-app-region:no-drag]">
-          {tabs.map((t) => (
-            <TabsTrigger key={t.value} value={t.value}>
-              {t.label}
-              {t.value === "notes" && openNotes > 0 ? ` ${openNotes}` : ""}
-              {t.value === "chat" && <ChatBusy />}
-            </TabsTrigger>
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b px-1.5 select-none [-webkit-app-region:drag]">
+        <TabsList aria-label={t("右栏", "Right panel")} className="min-w-0 border-b-0 [-webkit-app-region:no-drag] [&>div]:gap-0.5">
+          {tabs.map((item) => (
+            <Tooltip key={item.value} content={label(item)} side="bottom">
+              <TabsTrigger
+                value={item.value}
+                aria-label={label(item)}
+                className="mb-0 h-8 w-9 min-w-0 shrink justify-center rounded-md hover:bg-accent after:hidden focus-visible:-outline-offset-2 aria-selected:bg-selected aria-selected:text-primary"
+              >
+                {tabIcon(item)}
+              </TabsTrigger>
+            </Tooltip>
           ))}
         </TabsList>
         <IconButton label={t("收起右栏（⌥⌘B）", "Hide right panel (⌥⌘B)")} size="icon-sm" className="ml-auto self-center [-webkit-app-region:no-drag]" onClick={() => onOpen(false)}>

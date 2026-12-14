@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils"
 import { Button, IconButton } from "@/components/ui/button"
 import { StatusDot } from "@/components/ui/badge"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { LanguageMenu } from "@/components/language-menu"
 import { t } from "@/lib/i18n"
 import { turnery } from "../bridge"
 import type { DocState, PickRequest, Snapshot, UpdateStatus } from "../core/protocol"
@@ -15,7 +14,7 @@ import { useTopInset } from "../use-full-screen"
 /**
  * The window's top bar, beside the left panel (which has the brand, and on macOS the traffic lights, at its
  * top). Left: where you are (project / assembly / part), or with the panel closed the button that brings it
- * back. Right: the update, undo, redo, export, the conversation, and 「接入 Agent」 until one has worked here.
+ * back. Right: the update, undo, redo, export, and 「接入 Agent」 until one has worked here.
  * The bar drags the window.
  */
 export function TitleBar({
@@ -31,7 +30,6 @@ export function TitleBar({
   onSetup: () => void
   /** 「接入 Agent」 in the bar: until an agent has worked here (the menu and the status bar keep it after). */
   setup: boolean
-  /** The conversation's button (its tab in the right panel): shows or puts it away; spins while a turn runs. None on the start page. */
   /** The left panel: open (it holds the brand and the traffic lights), closed, or none at all (the start page). */
   sidebar: boolean | null
   onSidebar: () => void
@@ -110,10 +108,8 @@ export function TitleBar({
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
-            <span aria-hidden className="mx-1 h-4 w-px bg-border" />
           </>
         )}
-        <LanguageMenu size="icon-sm" />
         {setup && (
           <Button size="sm" variant="secondary" className="ml-1" onClick={onSetup}>
             <Plug />
