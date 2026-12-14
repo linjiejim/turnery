@@ -27,7 +27,7 @@ import { RequiredUpdateDialog } from "./ui/required-update"
 import { AddPartMenu } from "./ui/assembly"
 import { LibraryUpdateDialog } from "./ui/library-update-dialog"
 import type { LibraryStatus } from "./core/library"
-import { openTarget } from "./open-target"
+import { assemblyInstances, openTarget, previewBlock } from "./open-target"
 import { renamedPart } from "./core/rename"
 import { arrive, moveVisits, movesOf, renameVisits, type Renaming, type Visit, type Visits } from "./visits"
 import { ago, fileStem, useNow } from "./ui/words"
@@ -194,44 +194,50 @@ export function DesktopApp() {
   const modelHover = ownHover ?? agentHover
   const tree = studio.tree
   // Components copied from the component library, and which of them the library has a newer version of.
-  const [fetchedOutdated, setOutdatedFiles] = React.useState<ReadonlySet<string>>(new Set())
-  const [updating, setUpdating] = React.useState<Instance | null>(null)
+  const [status, setStatus] = React.useState<{ path: string; rev: number; files: ReadonlySet<string> } | null>(null)
+  const [updating, setUpdating] = React.useState<{ path: string; part: Instance } | null>(null)
   const [libraryTick, setLibraryTick] = React.useState(0)
   const hasLibrary = Boolean(snapshot?.library)
-  const libraryAssembly = hasLibrary && doc?.kind === "assembly" && !doc.context ? doc.path : null
+  const assembly = doc?.kind === "assembly" && !doc.context
+  const [presented, setPresented] = React.useState<unknown>(null)
+  const exact = !!display && !display.provisional && presented === display && !snapshot?.loading && !doc?.error
+  const preview = !!display?.provisional
+  const canSwitch = preview && presented === display && doc?.preview && !doc.error && !isVersionPath(doc.path) && snapshot?.loading?.path === doc.path && snapshot.loading.cancellable && snapshot.loading.switchable
+  // The library check is about the current, loaded assembly, never a speculative open.
+  const libraryAssembly = hasLibrary && assembly && exact ? doc.path : null
   React.useEffect(() => {
     const bump = () => setLibraryTick((n) => n + 1)
     window.addEventListener("focus", bump)
     return () => window.removeEventListener("focus", bump)
   }, [])
   const libraryRev = doc?.rev
-  const outdatedFiles = libraryAssembly ? fetchedOutdated : NO_FILES
+  const outdatedFiles = status && status.path === libraryAssembly && status.rev === libraryRev ? status.files : NO_FILES
+  if (status && status.path !== libraryAssembly) setStatus(null)
+  if (updating && updating.path !== path) setUpdating(null)
   React.useEffect(() => {
-    if (!libraryAssembly) return
+    if (!libraryAssembly || libraryRev === undefined) return
     let alive = true
     void turnery.call("library_status", {}, libraryAssembly).then((r) => {
       if (!alive || !r.ok) return
       const items = (JSON.parse(r.text) as LibraryStatus).items.filter((i) => i.outdated).map((i) => i.file)
-      setOutdatedFiles((s) => (s.size === items.length && items.every((f) => s.has(f)) ? s : new Set(items)))
+      setStatus({ path: libraryAssembly, rev: libraryRev, files: new Set(items) })
     })
     return () => {
       alive = false
     }
   }, [libraryAssembly, libraryRev, libraryTick])
-  const assemblyParts = React.useMemo(() => {
-    // The step each part's first face comes from, found in one pass over the faces.
-    const origin = new Map<number, string>()
-    for (const g of display?.groups ?? []) if (g.part !== undefined && !origin.has(g.part)) origin.set(g.part, g.origin)
-    const features = new Map(tree.features.map((f) => [f.id, f]))
-    return (display?.parts ?? []).map((p, index) => {
-      const id = p.component ?? origin.get(index) ?? ""
-      const feature = features.get(id)
-      const file = feature?.op === "component" ? feature.file ?? "" : ""
-      return { name: p.name, index, id, file, look: p.look, here: p.here, under: p.under, whole: p.whole, ...(file && outdatedFiles.has(file) ? { outdated: true } : {}), own: !!file && !/\.(step|stp)$/i.test(file) && !/-asm\.json$/i.test(file), layered: !!file && !/\.(step|stp)$/i.test(file) }
-    })
-  }, [display, tree, outdatedFiles])
-  const [presented, setPresented] = React.useState<unknown>(null)
-  const assembly = doc?.kind === "assembly" && !doc.context
+  const assemblyParts = React.useMemo(() => assemblyInstances(display, tree, outdatedFiles), [display, tree, outdatedFiles])
+  // Every entry point uses the same decision. Never use an index from a previous scene.
+  const blocked = (p: Instance) => {
+    if (!doc || assemblyParts[p.index] !== p || (!exact && !canSwitch)) return t("等待装配就绪", "Wait for the assembly to finish loading")
+    return (preview && previewBlock(p)) || openTarget(doc, p.file).reason
+  }
+  const openInstance = (p: Instance, inPlace = false) => {
+    if (!doc || !assembly || (inPlace && !exact)) return
+    const reason = blocked(p)
+    if (reason) return notify(reason)
+    void openPart(doc, p.file, inPlace)
+  }
   const indexOf = (name: string) => display?.parts?.findIndex((p) => p.name === name) ?? -1
   const isolated = new Set(partsView.focus?.mode === "isolate" ? partsView.focus.parts.map(indexOf).filter((i) => i >= 0) : [])
   const bodies = React.useMemo<Instance[]>(() => (!assembly && display?.parts && display.parts.length > 1 ? display.parts.map((p, index) => ({ name: p.name, index, id: display.groups.find((g) => g.part === index)?.origin ?? "", file: "", look: p.look, body: true })) : []), [assembly, display])
@@ -256,16 +262,20 @@ export function DesktopApp() {
           }
           setPartsView({ ...partsView, hidden })
         },
-        onNote: (p) => noteOnParts([p.name]),
+        onNote: exact ? (p) => noteOnParts([p.name]) : undefined,
         onIsolate: (p) => {
           const alone = partsView.focus?.mode === "isolate" && partsView.focus.parts.length === 1 && partsView.focus.parts[0] === p.name
           setPartsView({ ...partsView, focus: alone ? undefined : { parts: [p.name], mode: "isolate" } })
         },
         ...(assembly
           ? {
-              canOpen: (p: Instance) => openTarget(doc, p.file).reason ?? true,
-              onOpen: (p: Instance) => void openPart(doc, p.file, false),
-              onEditInPlace: (p: Instance) => void openPart(doc, p.file, true),
+              canOpen: (p: Instance) => blocked(p) ?? true,
+              onOpen: (p: Instance) => openInstance(p),
+            }
+          : {}),
+        ...(assembly && exact
+          ? {
+              onEditInPlace: (p: Instance) => openInstance(p, true),
               onRename: async (p: Instance, name: string) => {
                 const before = componentOf(p.name, assemblyParts.map((x) => x.name))
                 const r = await turnery.call("rename_part", { id: p.id, name }, doc.path)
@@ -283,15 +293,15 @@ export function DesktopApp() {
                 setSelected((s) => (s && s.path === doc.path ? { ...s, parts: s.parts.map(to) } : s))
                 return true
               },
-              onUpdate: (p: Instance) => setUpdating(p),
+              onUpdate: (p: Instance) => setUpdating({ path: doc.path, part: p }),
               add: <AddPartMenu doc={doc} library={hasLibrary} />,
             }
           : {}),
       }
   // Open the part under the pointer (double-click) or the one selected (↵): its own file, as from the files list.
   const openPartAt = (index: number, inPlace = false) => {
-    const p = assemblyParts.find((x) => x.index === index)
-    if (assembly && doc && p) void openPart(doc, p.file, inPlace)
+    const p = assemblyParts[index]
+    if (p) openInstance(p, inPlace)
   }
   /** Framing (R) and drawing (P) a note: kept like any other, with the area and its picture. */
   const sketchHost: SketchHost = {
@@ -311,9 +321,9 @@ export function DesktopApp() {
   }
   // One component of the assembly selected (all of it, or some of its pieces): it can be opened.
   const picked = assembly ? assemblyParts.filter((x) => selectedParts.includes(x.index)) : []
-  const one = picked.length && picked.every((x) => x.id === picked[0].id) ? picked[0] : undefined
-  const why = !assembly ? null : picked.length && !one ? t("一次打开一个零件", "Open one part at a time") : one ? (openTarget(doc!, one.file).reason ?? null) : null
-  const noteButton = (
+  const one = picked.length && picked.every((x) => x.id === picked[0].id && x.file === picked[0].file) ? picked[0] : undefined
+  const why = !assembly ? null : picked.length && !one ? t("一次打开一个零件", "Open one part at a time") : one ? (blocked(one) ?? null) : null
+  const noteButton = exact && (
     <Button size="sm" variant="ghost" title={t("给选中的零件写一条备注", "Write a note on the selected parts")} onClick={() => noteOnParts(selectedNames)}>
       {t("备注", "Note")}
       <Kbd>C</Kbd>
@@ -322,14 +332,14 @@ export function DesktopApp() {
   const selectionActions = !doc ? null : !assembly ? noteButton : (
     <>
       {noteButton}
-      <Button size="sm" variant="ghost" title={why ?? t("单独打开它的零件文件（也可以双击零件）", "Open its part file on its own (or double-click the part)")} disabled={Boolean(why) || !one} onClick={() => one && void openPart(doc, one.file, false)}>
+      <Button size="sm" variant="ghost" title={why ?? t("单独打开它的零件文件（也可以双击零件）", "Open its part file on its own (or double-click the part)")} disabled={Boolean(why) || !one} onClick={() => one && openInstance(one)}>
         {t("打开零件", "Open part")}
         <Kbd>↵</Kbd>
       </Button>
-      <Button size="sm" variant="ghost" title={why ?? t("在装配里改它，其余零件留在周围", "Edit it in the assembly, with the other parts around it")} disabled={Boolean(why) || !one} onClick={() => one && void openPart(doc, one.file, true)}>
+      {exact && <Button size="sm" variant="ghost" title={why ?? t("在装配里改它，其余零件留在周围", "Edit it in the assembly, with the other parts around it")} disabled={Boolean(why) || !one} onClick={() => one && openInstance(one, true)}>
         {t("在装配里改", "Edit in assembly")}
         <Kbd>⇧↵</Kbd>
-      </Button>
+      </Button>}
     </>
   )
   const goStatus = (to: StatusTarget) => {
@@ -366,7 +376,7 @@ export function DesktopApp() {
             selected={selectedNames}
             onSelect={(p, additive) => selectFeature(p.id || null, p.index, additive, true)}
             onPoint={(p) => pointFeature(p?.id || null, p?.index, true)}
-            onLook={async (parts, change, here) => {
+            onLook={!exact ? undefined : async (parts, change, here) => {
               if (!assembly) {
                 const err = await studio.editTree((t) => setPartLook(t, parts, change))
                 if (err) notify.error(err)
@@ -404,8 +414,8 @@ export function DesktopApp() {
           <>
             <StudioViewport
               studio={studio}
-              annotation={annotation || Boolean(pickHere)}
-              onAnnotation={setAnnotation}
+              annotation={!preview && (annotation || Boolean(pickHere))}
+              onAnnotation={preview ? undefined : setAnnotation}
               onPointFeature={pointFeature}
               onSelectFeature={selectFeature}
               onPresented={setPresented}
@@ -425,8 +435,8 @@ export function DesktopApp() {
               parts={stage ?? partsView}
               onParts={stage ? undefined : setPartsView}
               selectionActions={selectionActions}
-              sketch={sketchHost}
-              onNoteSelection={() => noteOnParts(selectedNames)}
+              sketch={exact ? sketchHost : undefined}
+              onNoteSelection={exact ? () => noteOnParts(selectedNames) : undefined}
               pinNotes={notes.pinNotes}
               onSaveFigure={async (figure) => void (await turnery.saveFigure(figure))}
               onOpenPart={assembly ? openPartAt : undefined}
@@ -444,7 +454,7 @@ export function DesktopApp() {
               locateStep={locateStep}
               onSelectFeature={selectFeature}
               reselect={reselect}
-              annotations={notes}
+              annotations={preview ? undefined : notes}
               parts={partsView}
               onParts={setPartsView}
               partsList={false}
@@ -504,7 +514,7 @@ export function DesktopApp() {
             ...(doc && {
               notes: <NotesPanel doc={doc} onLocate={notes.locateNote} onWrite={() => notes.setCompose({ text: "" })} />,
               activity: <ActivityPanel doc={doc} versions={snapshot?.history && snapshot.project ? <VersionsSection snapshot={snapshot} file={inProject(snapshot.project.root, doc.path)} /> : undefined} />,
-              params: <ParamsPanel studio={studio} onHover={setTreeHover} annotations={notes} />,
+              params: <ParamsPanel studio={studio} onHover={setTreeHover} annotations={preview ? undefined : notes} />,
               code: <CodePanel studio={studio} />,
             }),
           }}
@@ -512,11 +522,11 @@ export function DesktopApp() {
       )}
       <AgentSetupDialog open={setupOpen} onOpenChange={setSetupOpen} />
       {/* A release this version must update to: over everything until Turnery restarts. */}
-      {updating && doc && (
+      {updating && updating.path === libraryAssembly && doc && (
         <LibraryUpdateDialog
           assembly={doc.path}
-          file={updating.file}
-          name={updating.name}
+          file={updating.part.file}
+          name={updating.part.name}
           onClose={() => {
             setUpdating(null)
             setLibraryTick((n) => n + 1)
@@ -770,6 +780,6 @@ function useAgentSeen(snapshot: Snapshot | null) {
 async function openPart(doc: DocState, file: string, inPlace: boolean) {
   const t = openTarget(doc, file)
   if (t.reason) return notify(t.reason)
-  const r = await turnery.call("open_part", inPlace && !t.nested ? { path: t.path, context: doc.path } : { path: t.path })
+  const r = await turnery.call("open_part", inPlace && !t.nested ? { path: t.path, context: doc.path } : { path: t.path }, doc.path)
   if (!r.ok && !r.cancelled) notify.error(r.text.replace(/^✗ /, ""))
 }

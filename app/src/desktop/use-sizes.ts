@@ -16,7 +16,7 @@ export type SelectionSize = SizesResult & {
  * body's size then). `display` changes with every rebuild, which is when the answers expire.
  */
 export function useSelectionSize(path: string | undefined, display: DisplayData | null, names: string[], step: boolean, enabled: boolean): SelectionSize | null {
-  const want = enabled && Boolean(path) && (names.length > 0 || step)
+  const want = enabled && !!display && !display.provisional && Boolean(path) && (names.length > 0 || step)
   const key = names.join("\n")
   const cache = React.useRef<{ display: DisplayData | null; path?: string; answers: Map<string, SizesResult | null> }>({ display: null, answers: new Map() })
   const [got, setGot] = React.useState<{ path?: string; display: DisplayData | null; key: string; result: SizesResult | null } | null>(null)

@@ -327,7 +327,7 @@ function leaveHeadless() {
 }
 
 /** The person's menu and window actions. */
-const userCtx = (part?: string): CallContext => ({ actor: "user", part })
+const userCtx = (part?: string): CallContext => ({ actor: "user", part, currentOnly: true })
 
 // -------------------------------------------------------- where calls go
 
@@ -906,7 +906,7 @@ function wireIpc() {
     return { snapshot: engine.snapshot(), doc: engine.docState(), pick: engine.pickRequest() }
   })
   ipcMain.handle("turnery:call", (e, command: string, input: Record<string, unknown>, part?: string) => wsOf(e).engine.run(command, input, userCtx(part)))
-  ipcMain.handle("turnery:kernel", (e, p: string, call: KernelCall) => wsOf(e).engine.kernelCall(p, call))
+  ipcMain.handle("turnery:kernel", (e, p: string, call: KernelCall) => wsOf(e).engine.kernelCall(p, call, true))
   ipcMain.handle("turnery:cancel-load", (e) => wsOf(e).engine.cancelLoading())
   ipcMain.handle("turnery:answer-pick", (e, id: string, answer: { info: PickInfo; text?: string } | null) => wsOf(e).engine.answerPick(id, answer))
   ipcMain.handle("turnery:open-part", (e) => openPartDialog(wsOf(e)))

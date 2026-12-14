@@ -1,3 +1,5 @@
+import { assemblyInstances, openTarget, previewBlock } from "@/desktop/open-target"
+import type { Tree } from "@/studio/dsl"
 import * as THREE from "three"
 import { expect, it } from "vitest"
 import { applyStyle, applyView, hasMoves, modelObject, partOffset, partsBox, promotePreview, repaint, groupAt, faceTarget, withoutMoves, NO_PARTS_VIEW } from "@/studio/scene"
@@ -261,4 +263,29 @@ it("styles a body that isn't in parts as well", () => {
   expect(lines.material).toBe(ink)
   applyStyle(model, body, NO_PARTS_VIEW, styledKit, "shaded")
   expect(lines.material).toBe(edge)
+})
+
+it("resolves preview copies by stable component or unanimous face origin, never by their labels", () => {
+  const preview = { ...structuredClone(data), provisional: true }
+  preview.parts![0].component = "repeat"
+  const tree: Tree = { params: {}, features: [{ id: "repeat", op: "component", file: "parts/shaft.turnery.json" }] }
+  const copies = assemblyInstances(preview, tree)
+  expect(copies.map((p) => [p.file, previewBlock(p)])).toEqual(Array(2).fill(["parts/shaft.turnery.json", null]))
+  preview.parts![0].component = "gone"
+  preview.groups.push({ ...preview.groups[1], origin: "another" })
+  expect(assemblyInstances(preview, tree).every((p) => previewBlock(p) && !p.file)).toBe(true)
+  preview.parts![0].component = "repeat"
+  preview.parts![0].name = preview.parts![1].name
+  expect(assemblyInstances(preview, tree).every((p) => !p.file)).toBe(true)
+  expect(assemblyInstances({ ...preview, groups: [] }, tree).every((p) => !p.file)).toBe(true)
+})
+
+it("keeps nested assemblies, STEP and standard parts out of preview navigation", () => {
+  const preview = { ...data, provisional: true }
+  for (const file of ["sub.turnery-asm.json", "motor.STP", "base.step", "other.json", ""]) {
+    const [p] = assemblyInstances(preview, { params: {}, features: [{ op: "component", id: "repeat", file }] })
+    const doc = { path: "/p/main.turnery-asm.json" }
+    expect(previewBlock(p) || openTarget(doc, p.file).reason).toBeTruthy()
+    if (file === "sub.turnery-asm.json") expect(openTarget(doc, p.file)).toEqual({ path: "/p/sub.turnery-asm.json", nested: true })
+  }
 })

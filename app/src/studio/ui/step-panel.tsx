@@ -281,10 +281,10 @@ export function StepPanel({
             )}
           </div>
         )}
-        {pinned && busy && <p className="text-caption text-faint-foreground">{words.busy}</p>}
+        {pinned && busy && !studio.display?.provisional && <p className="text-caption text-faint-foreground">{words.busy}</p>}
       </div>
 
-      <footer className="flex shrink-0 items-center gap-2 border-t px-4 py-2.5">
+      {!studio.display?.provisional && <footer className="flex shrink-0 items-center gap-2 border-t px-4 py-2.5">
         {live ? (
           <>
             <IconButton label={t("删除这一步", "Delete this step")} size="icon-sm" className="-ml-1.5 text-muted-foreground" disabled={busy} onClick={() => void remove()}>
@@ -320,7 +320,7 @@ export function StepPanel({
               : t("单击这一步：在这一步查看，改尺寸和选择", "Click to view this step and edit its dimensions and selections")}
           </span>
         )}
-      </footer>
+      </footer>}
     </div>
   )
 }

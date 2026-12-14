@@ -80,11 +80,13 @@ export function useDesktopStudio(doc: DocState | null, snapshot: Snapshot | null
   }, [tree, rev, path])
 
   // Another part: forget the rollback and the old mesh.
+  const [dims, setDims] = React.useState<Dim[]>([])
   const [shownPath, setShownPath] = React.useState(path)
   if (shownPath !== path) {
     setShownPath(path)
     setRollback(null)
     setDisplay(null)
+    setDims([])
   }
   const at = rollback && tree.features.some((f) => f.id === rollback) ? rollback : null
   const atIndex = at ? tree.features.findIndex((f) => f.id === at) : -1
@@ -109,7 +111,6 @@ export function useDesktopStudio(doc: DocState | null, snapshot: Snapshot | null
   }, [path, rev, atIndex, ready])
 
   // Dimensions of every feature that built: drawn on the model, listed on the feature card.
-  const [dims, setDims] = React.useState<Dim[]>([])
   React.useEffect(() => {
     if (!path || !ready) return
     const life = { alive: true }
@@ -264,6 +265,7 @@ export function useDesktopNotes(
   const [draftPath, setDraftPath] = React.useState(path)
   if (draftPath !== path) {
     setDraftPath(path)
+    setCompose(null)
     setDraft(null)
     setFocus(null)
   }
@@ -349,6 +351,7 @@ export function useDesktopNotes(
   /** A step's note: pinned at the middle of its faces (on its part when they're all on one). */
   const startMessage = React.useCallback(
     (text: string, about?: { feature?: string; name?: string }) => {
+      if (display?.provisional) return
       if (!about?.feature || !display) return setCompose({ text })
       const id = about.feature
       const box = facesBox(display, NO_PARTS_VIEW, (g) => g.origin === id)
