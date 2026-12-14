@@ -281,7 +281,7 @@ function projectedOverlapArea(faceA: Face, faceB: Face, normalA: V3, shift: numb
       bWrapped = moved.wrapped
     }
     common = new oc.BRepAlgoAPI_Common(faceA.wrapped, bWrapped)
-    common.Build()
+    if (!common.IsDone()) common.Build()
     if (!common.IsDone()) return 0
     const res = common.Shape()
     try {

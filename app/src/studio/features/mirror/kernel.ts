@@ -1,3 +1,4 @@
+import { booleanSolid } from "../../kernel/boolean"
 import type { FeatureOf } from "../../dsl"
 import { ta } from "../../../lib/agent-lang"
 import { InputError } from "../../kernel/errors"
@@ -19,7 +20,7 @@ export const mirror: OpKernel<FeatureOf<"mirror">> = {
     const label = ta(`关于${PLANES[f.plane].label}${off ? `偏移 ${fmt(off)}` : ""}`, `about the ${PLANES[f.plane].en}${off ? ` offset ${fmt(off)}` : ""}`)
     if (!f.features?.length) {
       const mirrored = body.clone().mirror(f.plane, origin)
-      const next = body.fuse(mirrored)
+      const next = booleanSolid("add", body, mirrored)
       mirrored.delete()
       return { body: next, summary: ta(`镜像整个实体 · ${label}`, `Mirror the whole solid · ${label}`) }
     }

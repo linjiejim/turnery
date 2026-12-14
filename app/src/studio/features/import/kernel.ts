@@ -1,3 +1,4 @@
+import { booleanSolid } from "../../kernel/boolean"
 import type { AnyShape, Shape3D } from "replicad"
 import type { FeatureOf } from "../../dsl"
 import { ta } from "../../../lib/agent-lang"
@@ -28,7 +29,7 @@ export const importStep: OpKernel<FeatureOf<"import">> = {
       shape.delete()
       throw new InputError(ta("还没有实体，没有东西可以减", "No solid yet: nothing to subtract from"))
     }
-    const out = mode === "add" ? body.fuse(shape as Shape3D) : body.cut(shape as Shape3D)
+    const out = booleanSolid(mode, body, shape as Shape3D)
     shape.delete()
     return { body: out, summary }
   },

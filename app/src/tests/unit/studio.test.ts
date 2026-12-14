@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest"
-import { getOC } from "replicad"
+import { getOC, makeBox, makeCompound, makeCylinder, type Shape3D } from "replicad"
+import { booleanSolid } from "@/studio/kernel/boolean"
 import type { UIMessage } from "ai"
 import { applyEdit, executeTool, moveFeature, promoteToParam, replaceFeature, setFieldAt, treeText, type KernelPort } from "@/studio/apply"
 import { toBuild123d } from "@/studio/codegen"
@@ -197,6 +198,25 @@ describe("kernel", () => {
       ],
     })
     expect(mug.features[2].state).toBe("ok")
+  })
+
+  it("keeps exact curved array geometry and topology with one boolean build", () => {
+    for (const mode of ["add", "cut", "intersect"] as const) {
+      const build = (fast: boolean) => {
+        const base = makeBox([-10, -10, 0], [10, 10, 4])
+        const tools = makeCompound([-6, 0, 6].map(x => makeCylinder(1.75, 8, [x, 1.5, -2]))) as Shape3D
+        const result = fast ? booleanSolid(mode, base, tools)
+          : mode === "add" ? base.fuse(tools) : mode === "cut" ? base.cut(tools) : base.intersect(tools)
+        try {
+          return result.serialize()
+        } finally {
+          result.delete()
+          tools.delete()
+          base.delete()
+        }
+      }
+      expect(build(true)).toEqual(build(false))
+    }
   })
 
   it("takes pattern counts and polygon sides from parameters", () => {
