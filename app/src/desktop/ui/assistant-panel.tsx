@@ -365,9 +365,12 @@ function AgentOptions({ chat, agent }: { chat: Assistant; agent: AgentInfo }) {
   // Read again when a turn starts and ends (the agent may change them); they're only locked while it runs.
   React.useEffect(() => {
     let alive = true
-    void turnery.agentOptions(chat.id).then((o) => alive && setOptions(o))
+    const read = () => void turnery.agentOptions(chat.id).then((o) => alive && setOptions(o))
+    const off = turnery.onAgentOptionsChanged?.(read)
+    read()
     return () => {
       alive = false
+      off?.()
     }
   }, [chat.id, chat.busy, agent.id])
   const label: Record<string, string> = { model: t("模型", "Model"), reasoning_effort: t("推理强度", "Reasoning"), effort: t("推理强度", "Reasoning"), mode: agent.id === "opencode" ? t("模式", "Mode") : t("权限", "Permissions") }

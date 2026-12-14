@@ -381,6 +381,39 @@ describe("the agent's choices before this run of the app has a session", () => {
     expect(new AgentClient(AGENTS.codex, launch, { version: "0", offered: [{ id: "model", type: "select" }] as never }).options("c-1", {})).toEqual([])
   })
 
+  it("refreshes just the models before a prompt, once per client, keeping the person's choices", async () => {
+    const { proc, seen } = fakeAgent()
+    const keep = vi.fn()
+    const client = new AgentClient(AGENTS.codex, async () => proc, { version: "0", offered, onOffered: keep })
+    await client.status()
+    const load = vi.fn(async () => [{ value: "new", name: "New", isDefault: true }, { value: "gpt-6.2-astra", name: "6.2 Astra" }])
+    const refresh = client.refreshModels(load)
+    expect(client.options("chat", {})[0].value).toBe("gpt-6.1-sol")
+    expect(await client.refreshModels(load)).toBe(false)
+    expect(await refresh).toBe(true)
+    expect(load).toHaveBeenCalledOnce()
+    expect(client.options("chat", {})[0].value).toBe("new")
+    const options = client.options("chat", { model: "gpt-6.2-astra", reasoning_effort: "high" })
+    expect(options[0].choices.map((c) => c.value)).toEqual(["new", "gpt-6.2-astra"])
+    expect(options.map((o) => o.value)).toEqual(["gpt-6.2-astra", "high", "read-only"])
+    expect(keep).toHaveBeenCalledOnce()
+    expect(seen.prompts).toEqual([])
+    client.dispose()
+  })
+
+  it("ignores a late model list after a real session has supplied its options", async () => {
+    const { proc } = fakeAgent(async () => ({ stopReason: "end_turn" }), offered)
+    const client = new AgentClient(AGENTS.codex, async () => proc, { version: "0" })
+    await client.status()
+    const refresh = client.refreshModels(async () => {
+      await client.turn({ chat: "chat", cwd: "/tmp/p", text: "hello", earlier: [], lang: "en", defaults: {}, emit: () => {}, card: () => {}, signal: new AbortController().signal })
+      return [{ value: "late", name: "Late" }]
+    })
+    expect(await refresh).toBe(false)
+    expect(client.options("other", {})[0].value).toBe("gpt-6.1-sol")
+    client.dispose()
+  })
+
   it("picked before the session starts, they're applied once it does; what it offers is kept for the next run", async () => {
     const { proc, seen } = fakeAgent(async () => ({ stopReason: "end_turn" }), offered)
     const kept: SessionConfigOption[][] = []

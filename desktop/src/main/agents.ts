@@ -14,6 +14,7 @@ import type { Engine } from "../../../app/src/desktop/core/engine"
 import type { AgentInfo, AgentsState } from "../../../app/src/desktop/core/protocol"
 import { HOME, PROJECTS_DIR } from "../engine/home"
 import { tm } from "./lang"
+import { codexModels } from "./codex-models"
 
 declare const __TURNERY_VERSION__: string
 
@@ -215,8 +216,17 @@ async function info(id: AgentId, dist: string, log: (m: string) => void, recheck
   if (!where.version || !versionAtLeast(where.version, spec.minVersion)) return { ...base, problem: "old", checked: true }
   if (!deep && !recheck) return base
   try {
-    const s = await clientOf(id, dist, log).status()
+    const client = clientOf(id, dist, log)
+    const s = await client.status()
     if (s.signedIn === false) return { ...base, problem: "signed-out", checked: true }
+    const bin = where.path
+    if (id === "codex" && s.signedIn && clients.get(id) === client) {
+      // Keep the cached choices usable while the query runs. Recheck starts a fresh client.
+      const refresh = client.refreshModels(() => codexModels(bin, where.PATH, __TURNERY_VERSION__)).then((changed) => {
+        if (changed) for (const wc of webContents.getAllWebContents()) if (!wc.isDestroyed()) wc.send("turnery:agent-options-changed")
+      }).catch(() => log("Couldn't refresh Codex models, keeping the last choices"))
+      if (recheck) await refresh
+    }
     return { ...base, account: s.account, signedIn: s.signedIn, checked: true }
   } catch (e) {
     return { ...base, problem: "failed", detail: (e as Error).message.slice(0, 300), checked: true }

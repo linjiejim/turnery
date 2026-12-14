@@ -275,10 +275,11 @@ export interface TurneryBridge {
   agents(check?: "status" | "recheck"): Promise<AgentsState>
   /** `use`: who answers, "builtin" or an agent id. `agent` + `path`: where that agent's program is ("" or null: find it). */
   saveAgents(input: { use?: string; agent?: string; path?: string | null }): Promise<AgentsState>
-  /** The chosen agent's options for this conversation (model, reasoning, permissions). */
   /** Who answers in the chat window ("builtin" or an agent's id), read from the settings without checking the agent. */
   agentUse?(): Promise<string>
+  /** The chosen agent's options for this conversation (model, reasoning, permissions). */
   agentOptions(chat: string): Promise<AgentOption[]>
+  onAgentOptionsChanged?(cb: () => void): () => void
   setAgentOption(chat: string, option: string, value: string): Promise<AgentOption[]>
   /** Who answers changed (in this window or another): every chat window shows the same. */
   onAgentsChanged(cb: (state: AgentsState) => void): () => void
