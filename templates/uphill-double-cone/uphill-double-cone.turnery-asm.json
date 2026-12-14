@@ -1,0 +1,378 @@
+{
+  "uses": "geometry.params.json",
+  "params": {
+    "travel": 0.52,
+    "spread": 0,
+    "incline": "rise/span",
+    "loss": "taper*tan(flare)",
+    "norm": "sqrt(1-loss^2+incline^2)",
+    "first": "radius-taper*throat",
+    "last": "radius-taper*wide",
+    "run": "span-first-last",
+    "pos": "first+run*travel",
+    "localR": "first-loss*pos",
+    "axisZ": "31+incline*pos+localR*(norm-incline*loss)/(1-loss^2)",
+    "ratio": "loss*run*travel/(2*first-loss*(pos+first))",
+    "roll": "360*norm/(pi*loss)*(ratio+ratio^3/3+ratio^5/5+ratio^7/7+ratio^9/9+ratio^11/11)",
+    "lift": "32*min(1,max(0,3*spread-1))",
+    "apart": "24*max(0,3*spread-2)"
+  },
+  "paramNotes": {
+    "travel": "双锥的位置，0 抵窄端，1 抵宽端。改变位置看轴心高度和转角。",
+    "spread": "从 0 调到 1 依次提起双锥、拔出两轨、分开桥轨。逆向即可装好。",
+    "incline": "沿桌面中线每走 1 mm，轨面升高的毫米数。",
+    "loss": "沿中线每走 1 mm，轨棱处的锥半径减小量。",
+    "norm": "斜轨与锥面相切时的投影修正。",
+    "first": "窄挡肩处锥半径，决定起点离挡肩多远。",
+    "last": "宽挡肩处锥半径，决定终点离挡肩多远。",
+    "run": "扣除两挡肩处半径后，轴心沿中线的行程（mm）。",
+    "pos": "轴心到窄挡肩的水平距离（mm）。",
+    "localR": "在轴心所在的横截面上，内轨棱对应的锥半径。",
+    "axisZ": "按内棱和锥面相切求轴高。接触点与轴心有水平偏移。",
+    "ratio": "滚动半径的差与和之比，用来近似积分滚动角。",
+    "roll": "假定无滑动，将沿路的转角累加到当前位置（度）。",
+    "lift": "双锥离开后竖直拔榫，先不横移（mm）。",
+    "apart": "榫头完全拔出后两轨才各向外移（mm）。"
+  },
+  "features": [
+    {
+      "id": "start",
+      "name": "窄端横座",
+      "intent": "小横座的中心是基准，斜榫眼向宽端张开。",
+      "op": "component",
+      "file": "parts/narrow-foot.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "finish",
+      "name": "宽端横座",
+      "intent": "宽座中心随轨长投影定位，箭头指向两轨张开的一端。",
+      "op": "component",
+      "file": "parts/wide-foot.turnery.json",
+      "at": [
+        "span",
+        0,
+        0
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "near",
+      "name": "前桥轨",
+      "intent": "用同一片桥轨，前轨内棱在打印底面。两榫同时插到底，榫肩承重。",
+      "op": "component",
+      "file": "parts/rail.turnery.json",
+      "at": [
+        0,
+        "-throat-apart",
+        "lift"
+      ],
+      "explode": "-Y",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": "-flare"
+        }
+      ]
+    },
+    {
+      "id": "far",
+      "name": "后桥轨",
+      "intent": "后轨内棱在另一侧，按轨厚补偿位置，使两接触点关于中线对称。",
+      "op": "component",
+      "file": "parts/rail.turnery.json",
+      "at": [
+        "-thick*sin(flare)",
+        "throat+thick*cos(flare)+apart",
+        "lift"
+      ],
+      "explode": "+Y",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Z",
+          "angle": "flare"
+        }
+      ]
+    },
+    {
+      "id": "roller",
+      "name": "双锥滚子",
+      "intent": "两侧锥面直接坐在内轨棱上。上坡时接触圈变小，升高量小于半径损失时轴心下降。",
+      "op": "component",
+      "file": "parts/roller.turnery.json",
+      "at": [
+        "pos",
+        54,
+        "axisZ+100*min(1,3*spread)"
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        },
+        {
+          "axis": "Y",
+          "angle": "roll"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "near_contact",
+      "said": "双锥与前桥轨内棱相切",
+      "kind": "gap",
+      "a": {
+        "part": "双锥滚子"
+      },
+      "b": {
+        "part": "前桥轨"
+      },
+      "max": 0
+    },
+    {
+      "id": "near_start",
+      "said": "前桥轨的榫肩落在窄端横座上",
+      "kind": "gap",
+      "a": {
+        "part": "前桥轨"
+      },
+      "b": {
+        "part": "窄端横座"
+      },
+      "max": 0
+    },
+    {
+      "id": "near_finish",
+      "said": "前桥轨的榫肩落在宽端横座上",
+      "kind": "gap",
+      "a": {
+        "part": "前桥轨"
+      },
+      "b": {
+        "part": "宽端横座"
+      },
+      "max": 0
+    },
+    {
+      "id": "far_contact",
+      "said": "双锥与后桥轨内棱相切",
+      "kind": "gap",
+      "a": {
+        "part": "双锥滚子"
+      },
+      "b": {
+        "part": "后桥轨"
+      },
+      "max": 0
+    },
+    {
+      "id": "far_start",
+      "said": "后桥轨的榫肩落在窄端横座上",
+      "kind": "gap",
+      "a": {
+        "part": "后桥轨"
+      },
+      "b": {
+        "part": "窄端横座"
+      },
+      "max": 0
+    },
+    {
+      "id": "far_finish",
+      "said": "后桥轨的榫肩落在宽端横座上",
+      "kind": "gap",
+      "a": {
+        "part": "后桥轨"
+      },
+      "b": {
+        "part": "宽端横座"
+      },
+      "max": 0
+    },
+    {
+      "id": "clear_start",
+      "said": "中圈避开窄端横座，至少留 5 mm",
+      "kind": "gap",
+      "a": {
+        "part": "双锥滚子"
+      },
+      "b": {
+        "part": "窄端横座"
+      },
+      "min": 5
+    },
+    {
+      "id": "clear_finish",
+      "said": "中圈避开宽端横座，至少留 5 mm",
+      "kind": "gap",
+      "a": {
+        "part": "双锥滚子"
+      },
+      "b": {
+        "part": "宽端横座"
+      },
+      "min": 5
+    },
+    {
+      "id": "near_free",
+      "said": "前桥轨与其余零件不相交",
+      "kind": "interference",
+      "ref": "前桥轨"
+    },
+    {
+      "id": "far_free",
+      "said": "后桥轨与其余零件不相交",
+      "kind": "interference",
+      "ref": "后桥轨"
+    },
+    {
+      "id": "roller_free",
+      "said": "双锥滚子与其余零件不相交",
+      "kind": "interference",
+      "ref": "双锥滚子"
+    },
+    {
+      "id": "start_free",
+      "said": "窄端横座与其余零件不相交",
+      "kind": "interference",
+      "ref": "窄端横座"
+    },
+    {
+      "id": "near_start_fit",
+      "said": "前桥轨与窄端横座的内侧榫隙为 0.20 到 0.35 mm",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "near",
+          "kind": "plane",
+          "near": [
+            "0+(0)*sin(flare)",
+            "-(throat-(0)*cos(flare))",
+            4
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "start",
+          "kind": "plane",
+          "near": [
+            "0+(fit)*sin(flare)",
+            "-(throat-(fit)*cos(flare))",
+            4
+          ]
+        }
+      },
+      "min": 0.2,
+      "max": 0.35
+    },
+    {
+      "id": "near_finish_fit",
+      "said": "前桥轨与宽端横座的内侧榫隙为 0.20 到 0.35 mm",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "near",
+          "kind": "plane",
+          "near": [
+            "span+(0)*sin(flare)",
+            "-(wide-(0)*cos(flare))",
+            4
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "finish",
+          "kind": "plane",
+          "near": [
+            "span+(fit)*sin(flare)",
+            "-(wide-(fit)*cos(flare))",
+            4
+          ]
+        }
+      },
+      "min": 0.2,
+      "max": 0.35
+    },
+    {
+      "id": "far_start_fit",
+      "said": "后桥轨与窄端横座的内侧榫隙为 0.20 到 0.35 mm",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "far",
+          "kind": "plane",
+          "near": [
+            "0+(0)*sin(flare)",
+            "(throat-(0)*cos(flare))",
+            4
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "start",
+          "kind": "plane",
+          "near": [
+            "0+(fit)*sin(flare)",
+            "(throat-(fit)*cos(flare))",
+            4
+          ]
+        }
+      },
+      "min": 0.2,
+      "max": 0.35
+    },
+    {
+      "id": "far_finish_fit",
+      "said": "后桥轨与宽端横座的内侧榫隙为 0.20 到 0.35 mm",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "far",
+          "kind": "plane",
+          "near": [
+            "span+(0)*sin(flare)",
+            "(wide-(0)*cos(flare))",
+            4
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "finish",
+          "kind": "plane",
+          "near": [
+            "span+(fit)*sin(flare)",
+            "(wide-(fit)*cos(flare))",
+            4
+          ]
+        }
+      },
+      "min": 0.2,
+      "max": 0.35
+    },
+    {
+      "id": "walls",
+      "said": "五件的最小壁厚均达 0.8 mm",
+      "kind": "min_wall",
+      "min": 0.8
+    }
+  ]
+}

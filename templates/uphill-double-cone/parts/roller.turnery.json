@@ -1,0 +1,220 @@
+{
+  "uses": "../geometry.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "section",
+      "name": "双锥母线",
+      "intent": "两侧锥面用直母线，端部握圈和中圈都避开接触区。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              3.5,
+              0
+            ],
+            [
+              12.5,
+              0
+            ],
+            [
+              13.5,
+              1.2
+            ],
+            [
+              13.5,
+              3.4
+            ],
+            [
+              11.5,
+              5.8
+            ],
+            [
+              "radius-47*taper",
+              7
+            ],
+            [
+              "radius-4*taper",
+              50
+            ],
+            [
+              "radius",
+              52.4
+            ],
+            [
+              "radius",
+              55.6
+            ],
+            [
+              "radius-4*taper",
+              58
+            ],
+            [
+              "radius-47*taper",
+              101
+            ],
+            [
+              11.5,
+              102.2
+            ],
+            [
+              13.5,
+              104.6
+            ],
+            [
+              13.5,
+              106.8
+            ],
+            [
+              12.5,
+              108
+            ],
+            [
+              3.5,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spindle",
+      "name": "带握圈的双锥",
+      "intent": "绕轴整圈成形，避免在滚道上拼接。中孔标出轴心，便于比较两端高度。",
+      "op": "revolve",
+      "sketch": "section",
+      "axis": "Z"
+    },
+    {
+      "id": "marks",
+      "name": "三瓣轮标",
+      "intent": "三个长孔等距分布，便于看清滚动方向，同时保持转动平衡。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 6,
+          "width": 3.8,
+          "center": [
+            "7.7*cos(0)",
+            "7.7*sin(0)"
+          ],
+          "angle": 90
+        },
+        {
+          "type": "slot",
+          "length": 6,
+          "width": 3.8,
+          "center": [
+            "7.7*cos(120)",
+            "7.7*sin(120)"
+          ],
+          "angle": 210
+        },
+        {
+          "type": "slot",
+          "length": 6,
+          "width": 3.8,
+          "center": [
+            "7.7*cos(240)",
+            "7.7*sin(240)"
+          ],
+          "angle": 330
+        }
+      ]
+    },
+    {
+      "id": "ports",
+      "name": "贯通轮标",
+      "intent": "沿打印方向贯穿两端，让两面都能看到轮标，孔顶不搭桥。",
+      "op": "extrude",
+      "sketch": "marks",
+      "distance": 108,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "默认外形 70 × 70 × 108 mm",
+      "kind": "size",
+      "expect": [
+        70,
+        70,
+        108
+      ],
+      "tol": 0.03
+    },
+    {
+      "id": "bore",
+      "said": "轴心通孔直径 7 mm",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 3.5
+      },
+      "count": 1,
+      "d": 7
+    },
+    {
+      "id": "grips",
+      "said": "两端握圈直径均为 27 mm",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 13.5,
+        "expect": 2
+      },
+      "count": 1,
+      "d": 27
+    },
+    {
+      "id": "marks",
+      "said": "三个轮标各有两个直径 3.8 mm 的圆弧端",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.9
+      },
+      "count": 6,
+      "d": 3.8
+    },
+    {
+      "id": "overhang",
+      "said": "握圈朝下立打，两个锥面都无需支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "用 0.4 mm 喷嘴，壁厚至少 0.8 mm",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "贴床至少 365 mm²，放得进 256 mm 立方打印空间",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 365,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#ed7926",
+    "finish": "matte"
+  }
+}

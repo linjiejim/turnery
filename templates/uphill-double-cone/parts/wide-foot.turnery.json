@@ -1,0 +1,224 @@
+{
+  "uses": "../geometry.params.json",
+  "params": {
+    "dx": "8+fit",
+    "dy": "thick/2+fit"
+  },
+  "paramNotes": {
+    "dx": "榫眼半长，沿桥轨方向留出装拆余量。",
+    "dy": "榫眼半宽，沿桥轨法向留出装拆余量。"
+  },
+  "features": [
+    {
+      "id": "plan",
+      "name": "斜榫眼定位",
+      "intent": "把轨端榫头和单边间隙一起旋转，横座的两道孔始终与桥轨平行。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 38,
+          "h": 108,
+          "r": 8
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-dx*cos(flare)-(dy+thick/2)*sin(flare)",
+              "(wide-dx*sin(flare)+(dy+thick/2)*cos(flare))"
+            ],
+            [
+              "dx*cos(flare)-(dy+thick/2)*sin(flare)",
+              "(wide+dx*sin(flare)+(dy+thick/2)*cos(flare))"
+            ],
+            [
+              "dx*cos(flare)-(-dy+thick/2)*sin(flare)",
+              "(wide+dx*sin(flare)+(-dy+thick/2)*cos(flare))"
+            ],
+            [
+              "-dx*cos(flare)-(-dy+thick/2)*sin(flare)",
+              "(wide-dx*sin(flare)+(-dy+thick/2)*cos(flare))"
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-dx*cos(flare)-(dy+thick/2)*sin(flare)",
+              "-(wide-dx*sin(flare)+(dy+thick/2)*cos(flare))"
+            ],
+            [
+              "dx*cos(flare)-(dy+thick/2)*sin(flare)",
+              "-(wide+dx*sin(flare)+(dy+thick/2)*cos(flare))"
+            ],
+            [
+              "dx*cos(flare)-(-dy+thick/2)*sin(flare)",
+              "-(wide+dx*sin(flare)+(-dy+thick/2)*cos(flare))"
+            ],
+            [
+              "-dx*cos(flare)-(-dy+thick/2)*sin(flare)",
+              "-(wide-dx*sin(flare)+(-dy+thick/2)*cos(flare))"
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            {
+              "to": [
+                -10,
+                -6
+              ],
+              "r": 2
+            },
+            [
+              -1,
+              -6
+            ],
+            {
+              "to": [
+                -1,
+                -13
+              ],
+              "r": 1.6
+            },
+            {
+              "to": [
+                13,
+                0
+              ],
+              "r": 2
+            },
+            {
+              "to": [
+                -1,
+                13
+              ],
+              "r": 1.6
+            },
+            [
+              -1,
+              6
+            ],
+            {
+              "to": [
+                -10,
+                6
+              ],
+              "r": 2
+            }
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "shoe",
+      "name": "宽端横座",
+      "intent": "两孔分开支撑终点，中央的透空箭头指向升坡方向。",
+      "op": "extrude",
+      "sketch": "plan",
+      "distance": 8
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "默认外形 38 × 108 × 8 mm",
+      "kind": "size",
+      "expect": [
+        38,
+        108,
+        8
+      ],
+      "tol": 0.03
+    },
+    {
+      "id": "width",
+      "said": "榫眼净宽 6.5 mm，轨厚 6 mm 时每侧余 0.25 mm",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "near": [
+            "0",
+            "wide",
+            4
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "near": [
+            -1,
+            "wide+thick",
+            4
+          ]
+        }
+      },
+      "expect": 6.5
+    },
+    {
+      "id": "length",
+      "said": "榫眼净长 16.5 mm，可放下 16 mm 宽的榫头",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "near": [
+            -8.5,
+            "wide+1.5",
+            4
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "near": [
+            7.5,
+            "wide+4.5",
+            4
+          ]
+        }
+      },
+      "expect": 16.5
+    },
+    {
+      "id": "overhang",
+      "said": "横座平底贴床，榫眼朝上贯通，不加支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "用 0.4 mm 喷嘴，壁厚至少 0.8 mm",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "贴床至少 3300 mm²，放得进 256 mm 立方打印空间",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 3300,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#233c55",
+    "finish": "matte"
+  }
+}
