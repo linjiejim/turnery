@@ -125,13 +125,15 @@ it("home on a page that frames its own steps: the first click goes through, and 
   expect(v.controls.target.distanceTo(new THREE.Vector3(100, 0, 0))).toBeLessThan(1e-6)
 })
 
-it("clipping planes: the usual 0.5 mm – 20 m for anything up to a few metres; further out for a scene that reaches further", () => {
-  expect(viewClip(400, 80)).toEqual([0.5, 20000])
-  expect(viewClip(12000, 3000)).toEqual([0.5, 20000])
-  // A 5.6 m car body seen from 30 m: nothing of it beyond the far plane, and the depth range keeps its ratio.
-  const [near, far] = viewClip(30000, 3000)
-  expect(far).toBeGreaterThan(33000)
-  expect(far / near).toBeCloseTo(20000 / 0.5)
+it("moves the near plane with the model, even inside the original 20 m range", () => {
+  for (const [depth, radius] of [[400, 80], [2000, 150], [12000, 3000], [30000, 3000]]) {
+    const [near, far] = viewClip(depth, radius)
+    expect(near).toBeLessThan(depth - radius)
+    expect(near).toBeGreaterThan(depth / 4)
+    expect(far).toBeGreaterThan(depth + radius)
+  }
+  expect(viewClip(0, 3000)[0]).toBe(0.5)
+  expect(viewClip(-20, 100)[0]).toBe(0.5)
 })
 
 it("zoom limits: close in on a small part, and always room to back off past the framing distance", () => {

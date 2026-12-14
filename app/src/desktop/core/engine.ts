@@ -42,7 +42,7 @@ import { newerFormat, treeFileText, withoutHeader } from "../../studio/format"
 import { buildPackage, folderName, ORIGIN, originText, PACKAGE_LIMITS, projectManifestOf, readOrigin, readPackage, type LibraryOrigin, type Origin } from "./package"
 import { CATEGORY_TITLES, templatesByCategory, type TemplateSource } from "./templates"
 import { resolveParams } from "../../studio/expr"
-import { ASM_EXT, PARAMS_EXT, asmExtOf, besides, effectiveTree, gather, isAssembly, loadShared, shadowed, SharedFile, sharedNameClash, sharedText, type Shared, normalizePath } from "./sources"
+import { ASM_EXT, PARAMS_EXT, asmExtOf, besides, effectiveTree, gather, SourceScan, isAssembly, loadShared, shadowed, SharedFile, sharedNameClash, sharedText, type Shared, normalizePath } from "./sources"
 import { baseName, canBeRoot, defaultExportPath, dirName, entryOf, inside, isAssemblyFile, isPartFile, partFileName, PROJECT_MANIFEST, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, type Scan, type ScanCache } from "./project"
 import { agentTools } from "../../studio/tools"
 import { AGENT_GUIDE, COMMAND } from "./catalog"
@@ -1042,7 +1042,11 @@ export class Engine {
     const notes = Object.fromEntries(
       Object.entries(tree.paramNotes ?? {}).flatMap(([k, v]) => (k in sh.params || k in sh.notes ? (k in ownNotes ? [[k, ownNotes[k]]] : []) : [[k, v]])),
     )
-    return { ...tree, params, paramNotes: Object.keys(notes).length ? notes : undefined }
+    const own = { ...tree, params, paramNotes: Object.keys(notes).length ? notes : undefined }
+    // The tool just built the merged tree. Its unshared equivalent is the same
+    // build, so adopting it must not schedule a second assembly and diagnostics.
+    if (this.built.get(doc.path) === tree) this.built.set(doc.path, own)
+    return own
   }
 
   // ------------------------------------------------------------------ parts
@@ -1069,13 +1073,14 @@ export class Engine {
   }
 
   private async finishOpenPart(input: { path: string; create?: boolean; template?: string; context?: string }, ctx: CallContext, path: string): Promise<CommandResult> {
-    const existed = this.docs.has(path) || (await this.opts.files.read(path)) !== null
+    const existing = this.docs.has(path) ? undefined : await this.opts.files.read(path)
+    const existed = existing !== null
     // The project's files show while a big part loads: the person can open another one meanwhile.
     if (existed && !this.project) {
       await this.joinProject(path)
       this.emitSnapshot()
     }
-    const doc = await this.load(path, { create: input.create, template: isAssembly(path) ? undefined : input.template })
+    const doc = await this.load(path, { create: input.create, template: isAssembly(path) ? undefined : input.template, existing, inContext: !!input.context && !isAssembly(path) })
     // In an assembly (or out of one): the other parts come along as see-through references.
     const context = input.context ? this.partKey(input.context, ctx.cwd) : null
     let contextNote = ""
@@ -1087,12 +1092,18 @@ export class Engine {
         const found = await this.contextOf(doc, false)
         if (!found) {
           doc.context = before
+          if (existing !== undefined) this.closePart(path, false)
           return fail(ta(`${input.context} 里没有用到这个零件（要有一个 component 的 file 指向 ${partName(path)}），或者装配文件读不了`, `${input.context} doesn’t use this part (a component’s file must point to ${partName(path)}), or the assembly file can’t be read`))
         }
         contextNote = found.note ? `\n${found.note}${ta("。", ".")}` : ""
       } else doc.context = null
       this.assetsKeys.delete(path)
-      await this.ensureKernel(doc, true, true)
+      try {
+        await this.ensureKernel(doc, true, true)
+      } catch (e) {
+        if (existing !== undefined && e instanceof BuildStopped) this.closePart(path, false)
+        throw e
+      }
     } else if (!doc.report || LOAD_FAILED.some((p) => doc.error?.startsWith(p))) await this.ensureKernel(doc, false, true)
     this.active = path
     if (ctx.session) this.sessions.set(ctx.session, path)
@@ -1953,10 +1964,10 @@ export class Engine {
     return path ? (this.docs.get(path) ?? null) : null
   }
 
-  private async load(path: string, opts: { create?: boolean; template?: string }): Promise<Doc> {
+  private async load(path: string, opts: { create?: boolean; template?: string; existing?: string | null; inContext?: boolean }): Promise<Doc> {
     const existing = this.docs.get(path)
     if (existing) return existing
-    const text = await this.opts.files.read(path)
+    const text = opts.existing === undefined ? await this.opts.files.read(path) : opts.existing
     let tree: Tree
     if (text === null) {
       if (!opts.create) throw new InputError(ta(`没有这个文件：${path}。要新建就设 create=true。`, `No such file: ${path}. To create it, set create=true.`))
@@ -1991,7 +2002,8 @@ export class Engine {
     if (text === null) await this.save(doc, "agent")
     doc.unwatch = this.opts.files.watch(path, () => this.onDisk(() => this.fileChanged(doc)))
     try {
-      await this.ensureKernel(doc, false, true)
+      // finishOpenPart will supply the containing assembly before the first build.
+      if (!opts.inContext) await this.ensureKernel(doc, false, true)
     } catch (e) {
       // Cancelled before it ever showed: as if it hadn't been opened (opening it again carries on).
       if (e instanceof BuildStopped) this.closePart(path, false)
@@ -2676,13 +2688,15 @@ export class Engine {
    */
   private async syncAssets(doc: Doc, tree: Tree) {
     const files = this.opts.files
-    const probe = await gather(files, doc.path, tree, [], false)
-    const ctx = doc.context ? await this.contextOf(doc, false) : null
+    const scan = new SourceScan()
+    const probe = await gather(files, doc.path, tree, [], false, scan)
+    const ctx = doc.context ? await this.contextOf(doc, false, scan) : null
     this.watchAssets(doc, [...probe.watch, ...(doc.shared ? [doc.shared.path] : []), ...(ctx?.watch ?? [])])
     const key = JSON.stringify([doc.path, probe.signature, ctx?.key ?? null])
     if (key === this.assetsKeys.get(doc.path)) return false
-    const full = await gather(files, doc.path, tree, [], true)
-    const context = doc.context ? ((await this.contextOf(doc, true))?.source ?? null) : null
+    await scan.hydrate()
+    const full = probe
+    const context = ctx?.source ?? null
     await this.opts.kernel.preparePreview?.(doc.path, this.effective(doc, tree), full.assets, full.components, context, this.project && inside(this.project.root, doc.path) ? this.project.root : null)
     this.checkStop()
     await this.opts.kernel.setAssets?.(full.assets)
@@ -2698,7 +2712,7 @@ export class Engine {
    * The assembly a part is edited in: this part's placement and every other component's, worked out
    * with the assembly's parameters. `read`: with the components' contents (else only what to watch).
    */
-  private async contextOf(doc: Doc, read: boolean): Promise<{ source: ContextSource; watch: string[]; key: string; note?: string } | null> {
+  private async contextOf(doc: Doc, read: boolean, scan?: SourceScan): Promise<{ source: ContextSource; watch: string[]; key: string; note?: string } | null> {
     const asm = doc.context!
     const files = this.opts.files
     const text = await files.read(asm)
@@ -2712,7 +2726,7 @@ export class Engine {
     } catch {
       return null
     }
-    const g = await gather(files, asm, tree, [], read)
+    const g = await gather(files, asm, tree, [], read, scan)
     const comps = tree.features.filter((f): f is Extract<Feature, { op: "component" }> => f.op === "component" && !f.hidden && !!f.file)
     const canon = (f: string) => files.canonical?.(besides(asm, f)) ?? besides(asm, f)
     const mine = comps.filter((c) => canon(c.file!) === doc.path)

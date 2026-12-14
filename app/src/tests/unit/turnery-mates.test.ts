@@ -1,6 +1,6 @@
 // Standard parts (fasteners.ts), placing components by mates (kernel/mates.ts), heat-set insert holes,
 // and what the BOM says about them.
-import { beforeAll, describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine } from "@/desktop/core/engine"
 import type { CallContext } from "@/desktop/core/protocol"
@@ -226,6 +226,36 @@ describe("standard parts and mates in an assembly", () => {
     const st = await run("get_state", {})
     expect(st.text).toMatch(/盒体/)
   }, 120_000)
+
+  it("borrows finished placements without retaining a neighbour owned by another kernel", () => {
+    const part: Tree = { params: {}, features: [
+      { id: "s", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: 20, h: 20 }] },
+      { id: "e", op: "extrude", sketch: "s", distance: 10 },
+    ] }
+    const components = [{ file: "box.turnery.json", tree: part }]
+    const tree: Tree = { params: { lift: 20 }, features: [
+      { id: "a", op: "component", name: "A", file: components[0].file },
+      { id: "b", op: "component", name: "B", file: components[0].file, at: [0, 0, "lift"] },
+    ] }
+    const ctx = { assembly: "model", self: components[0].file, tree, components }
+    const assembly = new Kernel(), k = new Kernel()
+    assembly.setComponents(components)
+    assembly.rebuild(tree)
+    const spy = vi.spyOn(Kernel.prototype, "rebuild")
+    try {
+      k.setContext(ctx, [assembly])
+      expect(spy).not.toHaveBeenCalled()
+      k.setContext({ ...ctx, tree: { ...tree, params: { lift: 30 } } }, [assembly])
+      expect(spy).toHaveBeenCalledTimes(1)
+      k.setContext(ctx, [assembly])
+      assembly.dispose()
+      expect(k.rebuild(part).refs?.[0].name).toBe("B")
+      expect(k.display().refs?.[0].mesh.vertices.length).toBeGreaterThan(0)
+    } finally {
+      spy.mockRestore()
+      k.dispose()
+    }
+  })
 
   it("leaves the context empty, without failing, when an empty part's placement doesn't work out", () => {
     const k = new Kernel()

@@ -1,10 +1,10 @@
 // What the window draws for one step: the mesh with each face's status and origin, the edges, the parts
 // (exploded, coloured), the reference bodies, the sketch outline and the cosmetic threads.
 import { ownLook, type Appearance, type Look, type PartAppearance } from "../appearance"
-import { boundsOf, volumeOf } from "./body"
+import { boundsOf, faceIds, volumeOf } from "./body"
 import { explodeVectors } from "./explode"
 import { disposeInfos, faceInfos } from "./select"
-import { edgesOf, facesOf } from "./topo"
+import { edgeIds } from "./component-display"
 import type { DisplayData, Part, Ref, Step, Thread } from "./types"
 import { add, dot, mul, type V3 } from "./vec"
 
@@ -34,9 +34,7 @@ export function displayOf(src: DisplaySource, index?: number): DisplayData {
   // than re-triangulating every growing prefix of the assembly during rebuild.
   if (body) src.meshed(body)
   if (body?.body && body.mesh) {
-    const faces = facesOf(body.body)
-    const indexByHash = new Map(faces.map((f, k) => [f.hashCode, k]))
-    faces.forEach((f) => f.delete())
+    const indexByHash = new Map(faceIds(body.body).map((hash, k) => [hash, k]))
     const isThisStep = body === step && step.ownsBody
     out.mesh = { vertices: body.mesh.vertices.slice(), normals: body.mesh.normals.slice(), triangles: body.mesh.triangles.slice() }
     out.groups = body.mesh.faceGroups.map((g) => {
@@ -63,15 +61,11 @@ export function displayOf(src: DisplaySource, index?: number): DisplayData {
       const boxes = body.parts.map((p) => boundsOf(p.body))
       const exploded = explodeVectors(body.parts.map((p, k) => ({ name: p.name, box: boxes[k], base: p.explode, moves: !!p.auto, hint: p.explodeHint, volume: () => volumeOf(p.body) })))
       out.parts = body.parts.map((p, n) => {
-        const fs = facesOf(p.body)
-        const es = edgesOf(p.body)
-        fs.forEach((f, i) => {
-          faceToPart.set(f.hashCode, n)
-          if (p.faceColors?.[i]) faceColor.set(f.hashCode, p.faceColors[i]!)
+        faceIds(p.body).forEach((hash, i) => {
+          faceToPart.set(hash, n)
+          if (p.faceColors?.[i]) faceColor.set(hash, p.faceColors[i]!)
         })
-        es.forEach((e) => edgeToPart.set(e.hashCode, n))
-        fs.forEach((f) => f.delete())
-        es.forEach((e) => e.delete())
+        edgeIds(p.body).forEach(hash => edgeToPart.set(hash, n))
         const [a, b] = boxes[n]
         const where = p.trail?.[0]
         // The innermost file is the part itself: what it names inside (a split piece) comes off the end.
@@ -101,9 +95,7 @@ export function displayOf(src: DisplaySource, index?: number): DisplayData {
     out.look = only ? src.lookOf(only) : { ...ownLook(src.appearance, body.mainName), source: "part" }
     // A single STEP component: its own colours on its faces.
     if (only?.faceColors) {
-      const fs = facesOf(only.body)
-      const colors = new Map(fs.flatMap((f, i) => (only.faceColors![i] ? [[f.hashCode, only.faceColors![i]!] as const] : [])))
-      fs.forEach((f) => f.delete())
+      const colors = new Map(faceIds(only.body).flatMap((hash, i) => (only.faceColors![i] ? [[hash, only.faceColors![i]!] as const] : [])))
       out.groups = out.groups.map((g) => (colors.has(g.hash) ? { ...g, color: colors.get(g.hash) } : g))
     }
   }

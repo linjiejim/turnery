@@ -11,8 +11,10 @@ import type { BuildReport, DisplayData, ComponentSource, ContextSource } from ".
 import { BuildStopped } from "../../../app/src/studio/kernel/build"
 import { agentLang, ta } from "../../../app/src/lib/agent-lang"
 import { ComponentPool } from "./component-pool"
-import { ProjectPreview } from "./project-preview"
-import { AssemblyCache, assemblyKey } from "./assembly-cache"
+import { fileURLToPath } from "node:url"
+import { placementKeys, RecentDisplays, unchangedPairs } from "./display-cache"
+import { ProjectPreview, readPreview } from "./project-preview"
+import { AssemblyCache, assemblyKey, templateKey } from "./assembly-cache"
 import type { KernelThreadData } from "./kernel-thread"
 
 export class DesktopKernel extends ThreadKernel {
@@ -26,6 +28,10 @@ export class DesktopKernel extends ThreadKernel {
   private writes = new Set<Promise<void>>()
   /** The last preview the kernel thread sent: what an assembly's cache keeps. */
   private preview: DisplayData | null = null
+  private recent = new RecentDisplays()
+  private ready = new WeakMap<Slot, { key: string; save: boolean }>()
+  private priorChecks = new WeakMap<Slot, { keys: Map<string, string>; pairs: NonNullable<BuildReport["interferences"]> }>()
+  private prepared: { slot: string; key: string; hit: boolean; save: boolean } | null = null
   /** Where the main thread keeps built steps: one folder per build of the app, beside the components'. */
   private readonly steps: Promise<string | null>
   /** The folder a kernel thread started now keeps its steps in (null: none). */
@@ -60,6 +66,7 @@ export class DesktopKernel extends ThreadKernel {
   }
 
   protected open(setup: KernelSetup, on: ThreadEvents): KernelThread {
+    this.ready = new WeakMap()
     const worker = this.worker({ ...setup, ...(this.stepsDir ? { steps: this.stepsDir } : {}) })
     worker.on("message", (m: KernelReply) => on.message(m))
     worker.on("error", (e) => on.exit(e.message))
@@ -71,9 +78,10 @@ export class DesktopKernel extends ThreadKernel {
     this.onPhase()
   }
 
-  protected override previewed(display: DisplayData, slot: string) {
+  protected override previewed(display: DisplayData) {
+    // The interactive worker has already prepared this mesh. Its display request
+    // can consume it directly, without another topology walk or a second upload.
     this.preview = display
-    this.onPreview(display, slot)
   }
 
   /** The components being built stop too. */
@@ -89,13 +97,44 @@ export class DesktopKernel extends ThreadKernel {
   }
 
   async preparePreview(file: string, tree: Tree, assets: ComponentSource["assets"], components: ComponentSource[], context: ContextSource | null, root: string | null = null) {
-    if (!tree.features.some((f) => f.op === "component")) return
+    this.prepared = null
     this.previewRoots.set(file, root)
     const directory = await this.pool.directory
-    if (!directory) return
-    const key = assemblyKey([tree, assets ?? [], components, context])
-    const display = await this.projectPreview.read(file, key, path.basename(directory), root)
-    if (display) this.onPreview(display, file)
+    if (!directory || !tree.features.length) return
+    const inputs = [tree, assets ?? [], components, context]
+    const key = assemblyKey(inputs)
+    const build = path.basename(directory)
+    const start = performance.now()
+    const fromMemory = this.recent.get(key)
+    // Templates never reference external STEP data or an enclosing assembly.
+    const shipped = fromMemory || context || assets?.length || components.some(c => c.bytes) ? null : templateKey(inputs)
+    const bundled = !shipped ? null : await readPreview(fileURLToPath(new URL("../templates/" + shipped + ".preview", this.file)), shipped, build)
+    const display = fromMemory ?? bundled ?? await this.projectPreview.read(file, key, build, root)
+    this.prepared = { slot: file, key, hit: !!display, save: !!bundled || !display }
+    if (process.env.TURNERY_PROFILE) process.stderr.write(`CACHE ${fromMemory ? "memory" : bundled ? "template" : display ? "project" : "miss"} ${Math.round(performance.now()-start)} ms\n`)
+    if (display) this.onPreview({ ...display, provisional: true }, file)
+  }
+
+  private savePreview(slot: string, key: string, display: DisplayData) {
+    if (!path.isAbsolute(slot) || !display.mesh) return
+    const root = this.previewRoots.get(slot)
+    const write = this.pool.directory.then(dir => dir ? this.projectPreview.write(slot, key, path.basename(dir), display, root) : undefined)
+    this.writes.add(write)
+    void write.finally(() => this.writes.delete(write))
+  }
+
+  override async display(index?: number) {
+    if (index !== undefined) return super.display(index)
+    const state = this.ready.get(this.cur)
+    const frame = state && this.recent.get(state.key, this.cur)
+    if (frame) return frame
+    const display = await super.display()
+    if (state && state === this.ready.get(this.cur)) {
+      this.recent.put(state.key, this.cur, display)
+      if (state.save) this.savePreview(this.slot, state.key, display)
+      state.save = false
+    }
+    return display
   }
 
   override async setAssets(list: AssetSource[]) {
@@ -133,30 +172,41 @@ export class DesktopKernel extends ThreadKernel {
     const prior = this.diagnosticWorkers.get(slot)
     if (prior) { void prior.terminate(); this.diagnosticWorkers.delete(slot) }
     const assembly = tree.features.some((f) => f.op === "component")
-    const key = assembly ? assemblyKey([tree, this.cur.assets, this.cur.components, this.cur.context]) : null
+    this.ready.delete(this.cur)
+    const key = assemblyKey([tree, this.cur.assets, this.cur.components, this.cur.context])
+    const shown = this.prepared?.slot === slot && this.prepared.key === key && this.prepared.hit
+    const save = !shown || this.prepared?.save === true
+    this.prepared = null
     const cache = await this.cache
-    const cached = key ? await cache?.get(key) : null
+    const cached = assembly ? await cache?.get(key) : null
     this.preview = null
-    if (cached) this.onPreview(cached.display, slot)
+    if (!shown && cached) this.onPreview({ ...cached.display, provisional: true }, slot)
     const deferred = background && assembly
     const r = await this.build(tree, { interferences: cached?.interferences, deferChecks: deferred }, gen)
     if (process.env.TURNERY_PROFILE) process.stderr.write(`REBUILD ${slot} ${Math.round(r.ms)} ms${r.kept ? ` (${r.kept}/${tree.features.length} steps from the store)` : ""}\n`)
-    if (key && this.preview && !r.paramError && r.features.every((f) => f.state !== "error" && f.state !== "skipped")) {
-      const directory = await this.pool.directory
-      if (directory && path.isAbsolute(slot)) {
-        const write = this.projectPreview.write(slot, key, path.basename(directory), this.preview, this.previewRoots.get(slot))
-        this.writes.add(write)
-        void write.finally(() => this.writes.delete(write))
+    const valid = !r.paramError && r.features.every(f => f.state !== "error" && f.state !== "skipped")
+    const display = this.preview as DisplayData | null
+    this.preview = null
+    if (valid) {
+      this.ready.set(this.cur, { key, save: save && !display })
+      if (display) {
+        this.recent.put(key, this.cur, display)
+        if (save) this.savePreview(slot, key, display)
+        if (!r.checksPending) await cache?.put(key, { display, interferences: r.interferences })
       }
     }
-    if (key && this.preview && !r.checksPending && !r.paramError && r.features.every((f) => f.state !== "error" && f.state !== "skipped")) {
-      await cache?.put(key, { display: this.preview, interferences: r.interferences })
+    if (deferred && display) {
+      const owner = this.cur
+      const keys = valid ? placementKeys(tree, owner, display) : new Map<string, string>()
+      const known = cached?.interferences ?? unchangedPairs(this.priorChecks.get(owner), keys)
+      if (process.env.TURNERY_PROFILE) process.stderr.write(`CACHE pairs ${known.length}\n`)
+      this.checkInBackground(slot, generation, tree, { ...owner }, display, key, cache, r, known,
+        pairs => this.priorChecks.set(owner, { keys, pairs }))
     }
-    if (deferred && key && this.preview) this.checkInBackground(slot, generation, tree, { ...this.cur }, this.preview, key, cache, r, cached?.interferences)
     return r
   }
 
-  private checkInBackground(slot: string, generation: number, tree: Tree, source: Slot, display: DisplayData, key: string, cache: AssemblyCache | null, initial: BuildReport, known?: BuildReport["interferences"]) {
+  private checkInBackground(slot: string, generation: number, tree: Tree, source: Slot, display: DisplayData, key: string, cache: AssemblyCache | null, initial: BuildReport, known: BuildReport["interferences"], remember: (pairs: NonNullable<BuildReport["interferences"]>) => void) {
     const worker = this.worker()
     this.diagnosticWorkers.set(slot, worker)
     const requests: [KernelRequest["op"], unknown[]][] = [["setAssets", [source.assets]], ["setComponents", [source.components]], ["setContext", [source.context]], ["rebuild", [tree, { interferences: known }]]]
@@ -189,6 +239,7 @@ export class DesktopKernel extends ThreadKernel {
       const faces = new Map(checkedDisplay?.groups.map((g, i) => [g.hash, display.groups[i]?.hash]))
       const edges = new Map(checkedDisplay?.edgeGroups.map((g, i) => [g.hash, display.edgeGroups[i]?.hash]))
       report.checks?.forEach((c) => { c.faces = c.faces.flatMap((h) => faces.get(h) === undefined ? [] : [faces.get(h)!]); c.edges = c.edges.flatMap((h) => edges.get(h) === undefined ? [] : [edges.get(h)!]) })
+      if (report.interferences) remember(report.interferences)
       this.onDiagnostics(slot, report)
       finish()
       if (report.features.every((f) => f.state !== "error" && f.state !== "skipped")) await cache?.put(key, { display, interferences: report.interferences })
@@ -197,6 +248,7 @@ export class DesktopKernel extends ThreadKernel {
 
   override async restyle(tree: Tree) {
     const ok = await super.restyle(tree)
+    if (ok) this.ready.delete(this.cur)
     if (process.env.TURNERY_PROFILE) process.stderr.write(`RESTYLE ${this.slot} ${ok ? "ok" : "needs a rebuild"}\n`)
     return ok
   }

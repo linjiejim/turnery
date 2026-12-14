@@ -1,8 +1,10 @@
+import { createHash } from "node:crypto"
+import { gzipSync, gunzipSync } from "node:zlib"
 import { mkdtemp, copyFile, mkdir, readdir, readFile, stat, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { tmpdir } from "node:os"
 import { expect, it } from "vitest"
-import { ProjectPreview, legacyPreviewPath, previewPath } from "../../../../desktop/src/engine/project-preview"
+import { encodePreview, readPreview, ProjectPreview, legacyPreviewPath, previewPath } from "../../../../desktop/src/engine/project-preview"
 import { assemblyKey } from "../../../../desktop/src/engine/assembly-cache"
 import type { DisplayData } from "@/studio/kernel/build"
 
@@ -12,6 +14,30 @@ const display: DisplayData = {
   parts: [{ name: "piece", center: [0.5, 0.5, 0], explode: [0, 0, 20] }],
 }
 const exists = (file: string) => stat(file).then(() => true, () => false)
+
+it("reads a legacy project mesh but rejects a corrupt binary length even with a matching checksum", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "turnery-mesh-"))
+  const file = path.join(dir, "model.turnery.preview")
+  const save = async (data: Buffer) => {
+    const zipped = gzipSync(data)
+    await writeFile(file, Buffer.concat([Buffer.from(createHash("sha256").update(zipped).digest("hex")), zipped]))
+  }
+  try {
+    const legacy = JSON.stringify({ format: 1, kernel: "k", key: "key", display }, (_, v) =>
+      ArrayBuffer.isView(v) ? { array: v instanceof Float32Array ? "f32" : "u32", data: Buffer.from(v.buffer).toString("base64") } : v)
+    await save(Buffer.from(legacy))
+    expect(await readPreview(file, "key", "k")).toEqual({ ...display, provisional: true })
+    const raw = gunzipSync((await encodePreview("key", "k", display)).subarray(64))
+    expect(raw.toString("utf8", 0, 4)).toBe("TRP2")
+    await save(raw.subarray(0, raw.length - 4))
+    expect(await readPreview(file, "key", "k")).toBeNull()
+    raw.writeUInt32LE(0xffffffff, 4)
+    await save(raw)
+    expect(await readPreview(file, "key", "k")).toBeNull()
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
 
 it("moves a portable preview with its project, validates dependencies/version, and preserves typed geometry", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "turnery-preview-"))

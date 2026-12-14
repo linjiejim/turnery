@@ -2,7 +2,7 @@
 // part made), cached by content and shared by every kernel in the thread; then placed in the assembly.
 import { deserializeShape, type AnyShape, type Shape3D } from "replicad"
 import { mergeLook, ownLook, type Appearance, type Look } from "../appearance"
-import { geometryOnly } from "../info"
+import { componentGeometry } from "./dependencies"
 import { EMPTY_TREE, type Feature, type Tree } from "../dsl"
 import { ta } from "../../lib/agent-lang"
 import type { FastenerSpec } from "../fasteners"
@@ -26,7 +26,7 @@ const MAX_BUILT = 64
 export function componentKey(c: ComponentSource): string {
   if (c.error) return `error:${c.error}`
   if (c.bytes !== undefined) return `step:${c.bytes ? contentHash(c.bytes) : "missing"}`
-  return JSON.stringify([c.tree ? geometryOnly(c.tree) : c.tree, (c.assets ?? []).map((a) => [a.name, a.bytes ? contentHash(a.bytes) : a.error]), (c.components ?? []).map(componentKey)])
+  return JSON.stringify([c.tree ? componentGeometry(c.tree) : c.tree, (c.assets ?? []).map((a) => [a.name, a.bytes ? contentHash(a.bytes) : a.error]), (c.components ?? []).map(componentKey)])
 }
 
 /** The file's own name: a failure kept with the step is the same wherever the file is, since its key doesn't say the folder (build.ts `featureKeyOf`). */

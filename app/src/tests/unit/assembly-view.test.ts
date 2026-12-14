@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import { expect, it } from "vitest"
-import { applyStyle, applyView, hasMoves, modelObject, partOffset, partsBox, repaint, groupAt, faceTarget, withoutMoves, NO_PARTS_VIEW } from "@/studio/scene"
+import { applyStyle, applyView, hasMoves, modelObject, partOffset, partsBox, promotePreview, repaint, groupAt, faceTarget, withoutMoves, NO_PARTS_VIEW } from "@/studio/scene"
 import type { DisplayData } from "@/studio/kernel/build"
 import { MaterialKit } from "@/three/materials"
 import type { SceneTokens } from "@/three/tokens"
@@ -16,6 +16,22 @@ const solid = new THREE.MeshBasicMaterial(), ghost = new THREE.MeshBasicMaterial
 const kit = { model: solid, modelDark: solid, highlight: solid, modified: solid, ghost } as MaterialKit
 /** The parts' meshes that are shown (every part has one, shown or not). */
 const shown = (model: THREE.Object3D) => model.children.filter((c) => c.visible && (c as THREE.Mesh).isMesh) as THREE.Mesh[]
+
+it("reuses only an identical preview and rebinds face picks to current kernel hashes", () => {
+  const preview = { ...structuredClone(data), provisional: true }
+  const root = modelObject(preview, kit, { status: false })
+  const next = structuredClone(data)
+  const meshes = shown(root)
+  next.groups[1].hash = 35
+  next.mesh!.vertices[0] = 1
+  expect(promotePreview(root, preview, next)).toBe(false)
+  expect(meshes[1].userData.groups[0].hash).toBe(12)
+  next.mesh!.vertices[0] = 0
+  expect(promotePreview(root, preview, next)).toBe(true)
+  expect(shown(root)[1]).toBe(meshes[1])
+  expect(meshes[1].userData.groups[0]).toMatchObject({ hash: 35, start: 0 })
+  expect(preview.groups[1].hash).toBe(12)
+})
 
 it("isolates one instance, ghosts the others, and restores the complete assembly without changing source geometry", () => {
   const before = structuredClone(data)

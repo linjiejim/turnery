@@ -78,7 +78,7 @@ jobs:
         working-directory: desktop
       - run: npm run check && npm test
         working-directory: desktop
-      - run: node scripts/build.mjs && npx electron-builder --mac dir --arm64 --x64 --publish never
+      - run: node scripts/build.mjs --previews && npx electron-builder --mac dir --arm64 --x64 --publish never
         working-directory: desktop
       # A tarball, not the folders: an artifact drops the symlinks and modes an app bundle needs.
       - run: tar -czf "$RUNNER_TEMP/bundles.tgz" -C desktop/release mac-arm64/Turnery.app mac/Turnery.app

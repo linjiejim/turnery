@@ -18,16 +18,16 @@ const STAGES = { prepare: t("准备零件", "Preparing parts"), build: t("组装
 export function ModelLoading({ load, visible, onCancel }: { load: LoadState; visible: boolean; onCancel?: () => void }) {
   const [mountedAt] = React.useState(Date.now)
   const [now, setNow] = React.useState(Date.now)
-  const [due, setDue] = React.useState(!load.rebuild)
+  const [due, setDue] = React.useState(false)
   React.useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [load.startedAt])
   React.useEffect(() => {
     if (due) return
-    const timer = window.setTimeout(() => setDue(true), REBUILD_QUIET_MS)
+    const timer = window.setTimeout(() => setDue(true), load.rebuild ? REBUILD_QUIET_MS : 150)
     return () => window.clearTimeout(timer)
-  }, [due])
+  }, [due, load.rebuild])
   if (!due) return null
   const p = load.progress
   const title = load.rebuild

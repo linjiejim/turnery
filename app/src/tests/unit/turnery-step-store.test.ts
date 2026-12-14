@@ -61,6 +61,27 @@ beforeAll(async () => {
 })
 
 describe("steps kept between sessions", () => {
+  it("keeps the unchanged prefix across transitive parameter changes and invalidates bad inputs", () => {
+    const tree = structuredClone(TREE)
+    tree.params.reach = 20
+    tree.params.depth = "reach * 2"
+    Object.assign(tree.features[6], { distance: "depth" })
+    const k = new Kernel()
+    k.rebuild(tree)
+    const keep = k.lastBuilt(6), change = k.lastBuilt(7)
+    const next = { ...tree, params: { ...tree.params, reach: 10 } }
+    const r = k.rebuild(next)
+    expect(k.lastBuilt(6)).toBe(keep)
+    expect(k.lastBuilt(7)).not.toBe(change)
+    const clean = new Kernel()
+    expect(plain(r)).toEqual(plain(clean.rebuild(next)))
+    expect(drawn(k.display())).toEqual(drawn(clean.display()))
+    expect(k.rebuild({ ...next, params: { ...next.params, reach: "missing" } }).paramError).toBeTruthy()
+    expect(plain(k.rebuild(next))).toEqual(plain(r))
+    clean.dispose()
+    k.dispose()
+  })
+
   it("brings a part back exactly as it was built, without building a step", () => {
     const { store, stats } = memStore()
     const first = new Kernel(false, store)

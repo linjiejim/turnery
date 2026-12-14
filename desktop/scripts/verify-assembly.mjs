@@ -42,8 +42,17 @@ try {
     const state = await viewport.getAttribute("data-geometry-state")
     if (state !== "preview") throw new Error(`Expected portable preview before native geometry, got ${state}`)
     checks.push({ check: "empty-cache first rendered preview", ms: paintMs, state })
-    await page.screenshot({ path: path.join(out, "first-preview.png") })
+    await expect(page.getByTestId("model-loading")).toHaveCount(0)
+    await expect(page.getByText("恢复精确几何中", { exact: false })).toBeVisible()
+    for (const colorScheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme })
+      await page.waitForTimeout(120)
+      await page.screenshot({ path: path.join(out, colorScheme === "light" ? "first-preview.png" : "first-preview-dark.png") })
+    }
+    await page.emulateMedia({ colorScheme: "light" })
     await expect(viewport).toHaveAttribute("data-geometry-state", "ready", { timeout: 60_000 })
+    await expect(page.getByText("恢复精确几何中", { exact: false })).toHaveCount(0)
+    await page.screenshot({ path: path.join(out, "ready.png") })
     await page.evaluate((file) => window.turnery.call("open_part", { path: file }), assembly)
   }
   await expect(viewport).toHaveAttribute("data-document", assembly)

@@ -121,7 +121,10 @@ describe("sizes of the selection", () => {
       if (compiled === "old" && c) c = { ...c, parts: c.parts.map(({ own: _o, ...rest }) => (void _o, rest)) }
       const k = new Kernel()
       // Compiling cached the sub-assembly's build under its key; a different key makes the old entry the one used.
-      const src = compiled === "old" ? { ...inner, tree: { ...sub, params: { unused: 1 } } } : inner
+      const legacy = structuredClone(sub)
+      // Unused params no longer affect geometry keys. An explicit zero offset does.
+      Object.assign(legacy.features[0], { at: [0, 0, 0] })
+      const src = compiled === "old" ? { ...inner, tree: legacy } : inner
       k.setComponents([c ? { ...src, compiled: c } : src])
       k.rebuild(top)
       const r = k.sizes(["外面"])!

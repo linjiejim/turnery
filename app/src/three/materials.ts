@@ -108,8 +108,10 @@ export class MaterialKit {
   readonly edgeGhost = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.28, depthWrite: false })
   readonly edgeHighlight = new THREE.LineBasicMaterial()
   readonly planeEdge = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55 })
-  readonly gridMinor = new THREE.LineBasicMaterial({ transparent: true, opacity: 1, depthWrite: false })
-  readonly gridMajor = new THREE.LineBasicMaterial({ transparent: true, opacity: 1, depthWrite: false })
+  // Render these in the opaque queue before the model. In the transparent
+  // queue even a negative render order draws them across solids below XY.
+  readonly gridMinor = new THREE.LineBasicMaterial({ depthWrite: false })
+  readonly gridMajor = new THREE.LineBasicMaterial({ depthWrite: false })
 
   // 线描: paper faces (tinted when selected, pointed at or changed) and ink lines.
   readonly line = this.lineSurface()
@@ -184,6 +186,30 @@ export class MaterialKit {
       return x
     }
     return this.xray
+  }
+
+  private detailEdges = new Map<THREE.LineBasicMaterial, THREE.LineBasicMaterial>()
+
+  /** Fade by a whole CAD edge's projected span, never by its individual tessellation
+   * segments (a finely sampled circle should still read as a full circle). */
+  detailEdge(base: THREE.LineBasicMaterial) {
+    let edge = this.detailEdges.get(base)
+    if (edge) return edge
+    edge = new THREE.LineBasicMaterial({ transparent: true, opacity: base.opacity, depthWrite: false })
+    edge.color = base.color
+    edge.onBeforeCompile = (shader) => {
+      shader.vertexShader = "attribute float edgeSpan; varying float detail;\n" + shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+        float extent = edgeSpan * projectionMatrix[1][1] / max(0.001, gl_Position.w);
+        detail = mix(0.18, 1.0, smoothstep(0.003, 0.022, extent));`,
+      )
+      shader.fragmentShader = "varying float detail;\n" + shader.fragmentShader.replace("#include <opaque_fragment>", "diffuseColor.a *= detail;\n#include <opaque_fragment>")
+    }
+    edge.customProgramCacheKey = () => "turnery-detail"
+    this.clip([edge])
+    this.detailEdges.set(base, edge)
+    return edge
   }
 
   /** What an edge drawn with `m` when shaded is drawn with in `style`: ink on a line drawing. */
@@ -299,13 +325,13 @@ export class MaterialKit {
     }
     // Dark parts get light edges, light ones darker edges of their own hue.
     const edgeColor = luminance(hex) < 0.1 ? color.clone().lerp(new THREE.Color(1, 1, 1), 0.5) : color.clone().multiplyScalar(0.3)
-    const edge = new THREE.LineBasicMaterial({ color: edgeColor, ...(finish === "clear" ? { transparent: true, opacity: 0.6 } : {}) })
+    const edge = new THREE.LineBasicMaterial({ color: edgeColor, ...(finish === "clear" ? { transparent: true, opacity: 0.6, depthWrite: false } : {}) })
     this.clip([surface, edge])
     return { surface, edge }
   }
 
   private lookMaterials() {
-    return [...this.looks.values()].flatMap((m) => [m.surface, m.edge])
+    return [...this.looks.values()].flatMap((m) => [m.surface, m.edge]).concat([...this.detailEdges.values()])
   }
 
   /** The other styles' materials (线描, 半透明): clipped by a section like the shaded ones. */
@@ -343,6 +369,7 @@ export class MaterialKit {
   dispose() {
     for (const v of Object.values(this)) if (v instanceof THREE.Material) v.dispose()
     for (const m of [...this.lookMaterials(), ...this.styleMaterials()]) m.dispose()
+    this.detailEdges.clear()
     this.looks.clear()
     this.xrayLooks.clear()
   }

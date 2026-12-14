@@ -346,6 +346,8 @@ export function DesktopApp() {
   const hasSidebar = Boolean(doc || snapshot?.project || snapshot?.parts.length || snapshot?.loading)
   /** Without an open file the conversation is the panel's only tab. */
   const panelTab: PanelTab = !doc ? "chat" : details && detailsFront ? "details" : tab
+  const restoring = !!(studio.display?.mesh && studio.display.provisional && presented === studio.display && !doc?.error && snapshot?.kernel.phase !== "error" && !snapshot?.loading?.rebuild && (!snapshot?.loading || snapshot.loading.path === doc?.path))
+  const cancel = snapshot?.loading?.cancellable ? () => void turnery.cancelLoad() : undefined
   const loading = snapshot?.loading ?? (doc && !doc.error && snapshot?.kernel.phase !== "error" && (!studio.display || studio.display.provisional || presented !== studio.display) ? { path: doc.path, name: doc.name, startedAt: 0, progress: { stage: "mesh" as const, completed: 0, total: 1 } } : null)
   return (
     <WordsContext.Provider value={DESKTOP_WORDS}>
@@ -463,7 +465,7 @@ export function DesktopApp() {
         )}
         {/* Loading and recomputing sit at the top with the agent's banners, out of the model's way. */}
         <div className="pointer-events-none absolute inset-x-0 top-3 z-(--z-bench-cover) flex flex-col items-center gap-2 pr-80 pl-16">
-          {loading && <ModelLoading load={loading} visible={Boolean(doc?.path === loading.path && studio.display?.mesh)} onCancel={loading.cancellable ? () => void turnery.cancelLoad() : undefined} />}
+          {loading && !restoring && <ModelLoading load={loading} visible={Boolean(doc?.path === loading.path && studio.display?.mesh)} onCancel={cancel} />}
           {doc && (
             <>
               {snapshot?.history?.preview && isVersionPath(doc.path) && <VersionBanner preview={snapshot.history.preview} />}
@@ -481,7 +483,7 @@ export function DesktopApp() {
           )}
         </div>
       </main>
-      <StatusBar snapshot={snapshot} doc={doc} pick={pick} size={selectionSize} onGo={goStatus} agentSeen={agentSeen} sheet={sheet && Boolean(doc)} onSheet={setSheet} />
+      <StatusBar restoring={restoring} onCancel={cancel} snapshot={snapshot} doc={doc} pick={pick} size={selectionSize} onGo={goStatus} agentSeen={agentSeen} sheet={sheet && Boolean(doc)} onSheet={setSheet} />
       </div>
       {/* The right panel runs the window's full height too, like the sidebar; the bars stay over the model. */}
       {hasSidebar && (

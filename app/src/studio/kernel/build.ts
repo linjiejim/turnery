@@ -10,15 +10,16 @@
 import type { AnyShape, Face, Shape3D } from "replicad"
 import type { PickInfo } from "../annotations"
 import { ownLook, isSet, type Appearance, type Look } from "../appearance"
+import { inputsOf } from "./dependencies"
 import { geometryOnly } from "../info"
 import { addsMaterial, componentName, displayName, EMPTY_TREE, type Feature, type PlaneRef, type Tree } from "../dsl"
 import { num, resolveParams, type Scope } from "../expr"
 import { kernelOf, type OpKernel } from "../features/kernel"
 import { agentLang, ta } from "../../lib/agent-lang"
-import { buildComponent, componentKey, hardwareOf, trailLook, unplace, withFileColor } from "./assembly"
+import { buildComponent, componentKey, hardwareOf, trailLook, rigidOf, unplace, withFileColor } from "./assembly"
 import { boundsOf, FACE_IDS, faceIds, massOf, sizeOf, stats, volumeOf } from "./body"
 import { runChecks, type CheckBodies, type CheckResult } from "./check"
-import { packDisplay, assemblyDisplay } from "./component-display"
+import { packDisplay, assemblyDisplay, placeDisplay, displayFor } from "./component-display"
 import { narrows, slivers } from "./diagnose"
 import { dimensionsOf, type Dim, type StepGeom } from "./dims"
 import { displayOf } from "./display"
@@ -41,7 +42,8 @@ import { count } from "./tool-body"
 import { bounded, compoundOf, facesOf } from "./topo"
 import type { ApplyOut, Asset, BodyStats, BuildHooks, BuildReport, CompiledComponent, ComponentSource, ContextSource, DisplayData, FeatureResult, OpContext, OverlapJob, Part, Ref, ResolvedPlane, SketchData, Step, StepStore, Tool, Trail } from "./types"
 import { BuildStopped } from "./types"
-import { fmt, type V3 } from "./vec"
+import { applyR } from "./mates"
+import { fmt, mul, type V3 } from "./vec"
 
 export type { BodyStats, BuildHooks, BuildProgress, BuildReport, CompiledComponent, ComponentSource, ContextSource, DisplayData, FaceColors, FeatureResult, Placement, StepStore, Trail } from "./types"
 export { BuildStopped } from "./types"
@@ -63,7 +65,7 @@ export class Kernel {
   }
 
   private steps: Step[] = []
-  private paramsKey = ""
+  private invalidParams = false
   private scope: Scope = {}
   private tree: Tree = EMPTY_TREE
   /** Files the tree imports, by the name written in the feature. Empty on the site (no files to read). */
@@ -118,20 +120,31 @@ export class Kernel {
    * Editing a part inside an assembly: build the other components (cached) and place them in this part's
    * frame as see-through, read-only reference bodies. Null leaves the assembly.
    */
-  setContext(ctx: ContextSource | null) {
+  setContext(ctx: ContextSource | null, open: Iterable<Kernel> = []) {
     // Context parts draw see-through and uncoloured: their colours never rebuild the context.
-    const key = ctx ? JSON.stringify([ctx.self, geometryOnly(ctx.tree), ctx.components.map(componentKey)]) : ""
+    const geometry = ctx && JSON.stringify(geometryOnly(ctx.tree))
+    const sources = ctx?.components.map(c => [c.file, componentKey(c)] as const) ?? []
+    const key = ctx ? JSON.stringify([ctx.self, geometry, sources]) : ""
     if (key === this.contextKey) return
     this.context.forEach((r) => r.shape.delete())
     this.context = []
     this.contextSelfName = null
     this.contextKey = key
     if (!ctx) return
-    // Where everything sits, mates included: the assembly built in a kernel of its own (components cached).
-    const sub = new Kernel()
+    // Borrow only completed placements, never ownership of the assembly's
+    // native shapes. A changed source, a partial build or an import falls back.
+    const placed = ctx.tree.features.every(f => f.op === "component") && [...open].find(k =>
+      k !== this && !k.contextKey && !k.assets.size && !k.invalidParams &&
+      k.steps.length === ctx.tree.features.length && k.steps.every(s => s.result.state === "ok" || s.result.state === "suppressed") &&
+      k.components.size === sources.length && sources.every(([file, hash]) => k.components.get(file)?.key === hash) &&
+      JSON.stringify(geometryOnly(k.tree)) === geometry && k.keysOf(ctx.tree).every((key, i) => k.steps[i].key === key))
+    const sub = placed || new Kernel()
     try {
-      sub.setComponents(ctx.components)
-      sub.rebuild(ctx.tree)
+      if (!placed) {
+        sub.setComponents(ctx.components)
+        // Placement needs no interference report. The assembly runs its own diagnostics.
+        sub.rebuild(ctx.tree, { deferChecks: true })
+      }
       const parts = sub.lastBuilt(Infinity)?.parts ?? []
       const comp = (id?: string) => ctx.tree.features.find((x) => x.id === id)
       const self = parts.find((p) => { const c = comp(p.component); return c?.op === "component" && c.file === ctx.self })
@@ -151,13 +164,17 @@ export class Kernel {
         selfId = f.id
       }
       this.contextSelfName = self?.name ?? (selfId ? componentName(comp(selfId) as Extract<Feature, { op: "component" }>) : null)
+      const { R, t } = rigidOf(where)
+      const inverse = [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]]
+      const local = { R: inverse, t: applyR(inverse, mul(t, -1)) }
       for (const p of parts) {
         if (p.hidden || (p.component === selfId && (!self || p.name.split("/")[0] === self.name.split("/")[0]))) continue
         const shape = unplace(p.body.clone(), where)
-        this.context.push({ id: p.name, name: p.name, shape, ...meshBody(shape), owned: true, standard: p.standard, bites: p.bites })
+        placeDisplay(p.body, shape, local)
+        this.context.push({ id: p.name, name: p.name, shape, ...displayFor(shape), owned: true, standard: p.standard, bites: p.bites })
       }
     } finally {
-      sub.dispose()
+      if (!placed) sub.dispose()
     }
   }
 
@@ -199,6 +216,7 @@ export class Kernel {
   rebuild(tree: Tree, hooks: BuildHooks = {}): BuildReport {
     const t0 = performance.now()
     this.overlapJobs = []
+    if (this.builtContextKey !== this.contextKey) this.disposeFrom(0)
     this.builtContextKey = this.contextKey
     // Purely geometric selectors never read feature provenance. Intermediate
     // tessellations then exist only for the part editor's colours, not geometry.
@@ -206,7 +224,6 @@ export class Kernel {
     if (trackOrigins !== this.trackOrigins) this.disposeFrom(0)
     this.trackOrigins = trackOrigins
     this.tree = tree
-    const paramsKey = JSON.stringify(tree.params)
     let paramError: string | undefined
     try {
       this.scope = resolveParams(tree.params)
@@ -214,10 +231,10 @@ export class Kernel {
       paramError = (e as Error).message
       this.scope = {}
     }
-    if (paramsKey !== this.paramsKey) {
-      this.disposeFrom(0)
-      this.paramsKey = paramsKey
-    }
+    // A bad parameter table skips the entire tree. Never keep that skipped prefix
+    // on recovery, or restore valid records while the table is invalid.
+    if (paramError || this.invalidParams) this.disposeFrom(0)
+    this.invalidParams = paramError !== undefined
 
     const off = suppressedOf(tree)
     const keys = this.keysOf(tree)
@@ -345,11 +362,12 @@ export class Kernel {
    */
   private keysOf(tree: Tree): string[] {
     const off = suppressedOf(tree)
-    let key = JSON.stringify(tree.params)
+    let key = "feature-inputs-v1"
     return tree.features.map((f) => {
       key +=
         "\n" +
         this.featureKeyOf(f) +
+        "\n" + JSON.stringify(inputsOf(f, this.scope)) +
         (off.has(f.id) ? "\noff" : "") +
         (f.op === "import" ? `\n${this.assets.get(f.file)?.hash ?? "-"}` : "") +
         (f.op === "component" ? `\n${(f.file && this.components.get(f.file)?.key) ?? "-"}` : "")
@@ -378,6 +396,7 @@ export class Kernel {
   restyle(tree: Tree): boolean {
     // Checks measure against the assembly around a part too: a moved neighbour means measuring again.
     if (!this.steps.length || this.steps.length !== tree.features.length || this.contextKey !== this.builtContextKey || JSON.stringify(tree.checks) !== JSON.stringify(this.tree.checks)) return false
+    if (JSON.stringify(tree.params) !== JSON.stringify(this.tree.params)) return false
     const keys = this.keysOf(tree)
     if (keys.some((k, i) => this.steps[i].key !== k)) return false
     this.tree = tree
@@ -644,7 +663,7 @@ export class Kernel {
    */
   private checksOf(last: Step, tree: Tree): CheckResult[] {
     // The same body and requirements as the last rebuild (a tool that rebuilds to read the report): the same results.
-    const same = JSON.stringify([tree.checks, this.contextKey])
+    const same = JSON.stringify([tree.checks, this.contextKey, this.scope])
     const copy = (rs: CheckResult[]) => rs.map((r) => ({ ...r, faces: [...r.faces], edges: [...r.edges] }))
     if (this.checked?.step === last && this.checked.same === same) return copy(this.checked.results)
     const results = this.measureChecks(last, tree)
@@ -655,7 +674,7 @@ export class Kernel {
   private measureChecks(last: Step, tree: Tree): CheckResult[] {
     const run = () => runChecks(last.body!, last.origins, tree.checks!, this.scope, this.checkBodies(last))
     if (!this.store || last.parts || last.refs?.length || this.context.length) return run()
-    const key = this.storeKey(`checks\n${JSON.stringify(tree.checks)}\n${last.key}`)
+    const key = this.storeKey(`checks\n${JSON.stringify([tree.checks, this.scope])}\n${last.key}`)
     const body = last.body!
     const kept = keptChecks(this.store, key, body)
     if (kept) return kept

@@ -16,19 +16,14 @@ export function clipRange(dist: number, radius: number): [near: number, far: num
   return [near, far]
 }
 
-/** The interactive view's clipping planes before anything sets them: what every model up to a few metres is drawn with. */
-const VIEW_NEAR = 0.5
-const VIEW_FAR = 20000
-
 /**
- * The interactive view's clipping planes, for a camera `dist` away from the centre of what it shows
- * (a sphere of `radius`): the usual 0.5 mm – 20 m, unless the scene reaches further (a car body seen
- * from across the room), when the far plane goes past it and the near one follows so the depth
- * buffer keeps the same precision.
+ * The near plane matters most to perspective precision. Depth here is along the eye axis:
+ * panning sideways must never cut into the model. Leave space for annotations and handles.
+ * The ground grid can extend the far plane independently.
  */
-export function viewClip(dist: number, radius: number): [near: number, far: number] {
-  const far = Math.max(VIEW_FAR, (dist + radius) * 1.25 + 1)
-  return [Math.max(VIEW_NEAR, (far * VIEW_NEAR) / VIEW_FAR), far]
+export function viewClip(depth: number, radius: number): [near: number, far: number] {
+  const far = Math.max(20000, (depth + radius) * 1.25 + 1)
+  return [Math.max(MIN_NEAR, (depth - radius) * 0.5), far]
 }
 
 /**
