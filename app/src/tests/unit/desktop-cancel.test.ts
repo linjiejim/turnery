@@ -13,6 +13,7 @@ import type { KernelRequest, KernelSetup, KernelThread, ThreadEvents } from "@/d
 import { ThreadKernel } from "@/desktop/core/thread-kernel"
 import { DesktopKernel } from "../../../../desktop/src/engine/kernel-host"
 import { memFiles } from "./mem-files"
+import { fakeLibrary } from "./library-fixtures"
 
 const report = (tree: Tree): BuildReport => ({ params: {}, features: [], lastOk: tree.features.length - 1, body: null, ms: 0 })
 const display = (index = 0): DisplayData => ({ index, mesh: null, groups: [], edges: null, edgeGroups: [], sketch: null, bbox: null, threads: [] })
@@ -91,7 +92,7 @@ function setup() {
   for (const name of ["a", "b", "big"]) mem.disk.set(`/p/${name}.turnery.json`, PART)
   const kernel = new SlowKernel()
   kernel.slow.add("/p/big.turnery.json")
-  const engine = new Engine({ kernel, files: mem.files })
+  const engine = new Engine({ kernel, files: mem.files, library: fakeLibrary().port })
   const snapshots: Snapshot[] = []
   engine.on((e) => e.type === "snapshot" && snapshots.push(e.snapshot))
   const open = (p: string, actor: "user" | "agent" = "user") => engine.run("open_part", { path: p }, { actor })
@@ -104,6 +105,46 @@ function setup() {
 }
 
 describe("cancelling a load", () => {
+  it("drops queued library reads when the assembly they describe was cancelled", async () => {
+    const { engine, kernel, mem, open } = setup()
+    const part = "/p/main.turnery-asm.json"
+    mem.disk.set(part, JSON.stringify({ params: {}, features: [{ id: "a", op: "component", file: "a.turnery.json" }] }))
+    kernel.slow.add(part)
+    const opening = open(part)
+    await expect.poll(() => kernel.busy).toBe(part)
+    const ctx = { actor: "user" as const, part }
+    const status = engine.run("library_status", {}, ctx)
+    const diff = engine.run("library_update", { file: "a.turnery.json" }, ctx)
+    // A mistaken second load would finish, so we can count it without timing out.
+    kernel.slow.delete(part)
+    const next = open("/p/a.turnery.json")
+    expect((await opening).cancelled).toBe(true)
+    expect((await next).ok).toBe(true)
+    expect(kernel.built).toEqual(["/p/a.turnery.json"])
+    expect(engine.docState(part)).toBeNull()
+    expect((await status).cancelled).toBe(true)
+    expect((await diff).cancelled).toBe(true)
+    // IPC may deliver the query after the part has already changed.
+    expect((await engine.run("library_status", {}, { ...ctx, currentOnly: true })).cancelled).toBe(true)
+    await expect(engine.kernelCall(part, { op: "sizes", parts: ["a"] }, true)).rejects.toBeInstanceOf(BuildStopped)
+    expect(kernel.built).toEqual(["/p/a.turnery.json"])
+    expect((await open(part)).ok).toBe(true)
+    expect((await engine.run("library_status", {}, ctx)).ok).toBe(true)
+  })
+
+  it("opens only the last destination queued while an assembly is stopping", async () => {
+    const { engine, kernel, open, loadingBig } = setup()
+    const first = open("/p/big.turnery.json")
+    await loadingBig()
+    const intermediate = open("/p/a.turnery.json")
+    const last = open("/p/b.turnery.json")
+    expect((await first).cancelled).toBe(true)
+    expect((await intermediate).cancelled).toBe(true)
+    expect((await last).ok).toBe(true)
+    expect(kernel.built).toEqual(["/p/b.turnery.json"])
+    expect(engine.snapshot().active).toBe("/p/b.turnery.json")
+  })
+
   it("stops opening a part when asked: the window goes back to what it showed, and the part isn't left half open", async () => {
     const { engine, kernel, open, loadingBig } = setup()
     expect((await open("/p/a.turnery.json")).ok).toBe(true)

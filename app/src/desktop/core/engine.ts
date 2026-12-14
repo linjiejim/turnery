@@ -383,6 +383,8 @@ export class Engine {
   private loading: Loading | null = null
   /** The load the person cancelled: its steps stop as soon as they see it. */
   private stopping: Loading | null = null
+  /** Only the last plain window navigation waiting behind a cancelled build is still wanted. */
+  private navigation = 0
   private docs = new Map<string, Doc>()
   private active: string | null = null
   private sessions = new Map<string, string>()
@@ -463,7 +465,7 @@ export class Engine {
    * (a preview of a load that was cancelled is never put on the part opened next).
    */
   kernelPreview(display: DisplayData, path?: string) {
-    if (path !== undefined && path !== this.loading?.path) return
+    if (this.stopping === this.loading || (path !== undefined && path !== this.loading?.path)) return
     const doc = this.docs.get(this.loading?.path ?? "")
     if (!doc) return
     doc.preview = display
@@ -484,7 +486,7 @@ export class Engine {
     }))
     const l = this.loading
     const loading: LoadState | null = l
-      ? { path: l.path, name: l.name, startedAt: l.startedAt, progress: this.opts.kernel.progress, cancellable: Boolean(l.cancellable && this.opts.kernel.cancel && this.stopping !== l), ...(l.cancellable ? {} : { rebuild: true }) }
+      ? { path: l.path, name: l.name, startedAt: l.startedAt, progress: this.opts.kernel.progress, cancellable: Boolean(l.cancellable && this.opts.kernel.cancel && this.stopping !== l), ...(l.cancellable ? { switchable: l.by === "user" } : { rebuild: true }) }
       : null
     return { parts, active: this.active, kernel: this.opts.kernel.phase, agent: { ...this.agent }, project: this.projectSummary(), loading, ...(this.opts.history ? { history: this.historyState() } : {}), ...(this.opts.library ? { library: true } : {}) }
   }
@@ -572,6 +574,13 @@ export class Engine {
     const data = parsed.data as Record<string, unknown>
     if (name === "guide") return { ok: true, text: AGENT_GUIDE }
     try {
+      // A window call describes the document on screen. Keep its identity across the queue:
+      // resolveDoc would otherwise load a closed file again, even just to check library status.
+      // Explicit file calls (including --part without an open document) can still load by path.
+      const current = ctx.actor === "user" && ctx.part && (ctx.currentOnly || ctx.part === this.active) ? ctx.part : null
+      const shown = current ? this.docs.get(current) : null
+      if (current && (!shown || current !== this.active)) return cancelled()
+      const visit = name === "open_part" && ctx.actor === "user" && !data.create ? ++this.navigation : null
       // The person opens another part while one is still loading: that load stops, so this one needn't wait for it.
       if (name === "open_part" && ctx.actor === "user" && this.loading?.by === "user" && this.loading.path !== this.partKey(String(data.path ?? ""), ctx.cwd)) void this.cancelLoading()
       // Waits for the person outside the queue (and without "agent busy"): the window answers through kernel calls.
@@ -579,7 +588,11 @@ export class Engine {
       const key = ctx.actor === "user" && COALESCED.has(name) ? this.partKey(ctx.part ?? this.active ?? "", ctx.cwd) : null
       if (key) this.waiting.set(key, (this.waiting.get(key) ?? 0) + 1)
       try {
-        return await this.track(ctx, name, () => this.exclusive(() => this.runLocked(name, data, ctx)))
+        return await this.track(ctx, name, () => this.exclusive(async () => {
+          if (visit !== null && visit !== this.navigation) return cancelled()
+          if (current && visit === null && (this.active !== current || this.docs.get(current) !== shown)) return cancelled()
+          return this.runLocked(name, data, ctx)
+        }))
       } finally {
         if (key) {
           const left = (this.waiting.get(key) ?? 1) - 1
@@ -2814,9 +2827,11 @@ export class Engine {
   }
 
   /** The window's own kernel calls: drawing, clicking, measuring, exporting the part it shows. */
-  kernelCall(path: string, call: KernelCall): Promise<unknown> {
+  kernelCall(path: string, call: KernelCall, currentOnly = path === this.active): Promise<unknown> {
+    const shown = this.docs.get(path)
     return this.exclusive(async () => {
       const doc = this.docs.get(path)
+      if (currentOnly && (!shown || doc !== shown || path !== this.active)) throw new BuildStopped()
       if (!doc) throw new Error(ta("这个零件已经关闭了", "This part has been closed"))
       // The person cancelled its load: the window doesn't start it again by asking to draw it (opening it does).
       if (CANCELLED.some((p) => doc.error?.startsWith(p)) && this.built.get(doc.path) !== doc.tree) throw new BuildStopped()

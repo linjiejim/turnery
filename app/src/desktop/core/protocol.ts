@@ -133,7 +133,7 @@ export type ProjectSummary = { root: string; name: string; files: ProjectFile[];
 
 /** `cancellable`: opening a part (not applying an edit), on a host that can stop it: the window offers to cancel. */
 /** `rebuild`: an edit being built into a part that is already shown, not the part being opened. */
-export type LoadState = { path: string; name: string; startedAt: number; progress?: BuildProgress | null; cancellable?: boolean; rebuild?: boolean }
+export type LoadState = { path: string; name: string; startedAt: number; progress?: BuildProgress | null; cancellable?: boolean; switchable?: boolean; rebuild?: boolean }
 /** A saved version being looked at (read-only): which, and how it differs from the model now. */
 export type VersionPreview = { id: string; at: number; message: string; actor: string; milestone: boolean; /** The file shown first (absolute, inside `.turnery/versions`). */ entry: string; diff: string[] }
 /** The project's version history, desktop only: when the newest version was saved, whether something was written since, the version on show. */
@@ -192,7 +192,7 @@ export type EngineEvent =
 export type CommandResult = { ok: boolean; text: string; images?: string[]; imageNames?: string[]; cancelled?: boolean; path?: string; moves?: { from: string; to: string }[] }
 
 /** Context of a command: who runs it and on which part. */
-export type CallContext = { actor: Actor; part?: string; session?: string; cwd?: string }
+export type CallContext = { actor: Actor; part?: string; session?: string; cwd?: string; currentOnly?: boolean }
 
 /** Direct kernel calls the window makes to draw, pick and measure. */
 export type KernelCall =
