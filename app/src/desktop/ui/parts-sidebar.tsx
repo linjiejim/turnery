@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { ResizeHandle } from "@/components/ui/resize-handle"
 import { matchesPart } from "@/studio/part-selection"
 import { isSet, lookText, type Appearance, type Look, type LookChange } from "@/studio/appearance"
-import { LookPicker } from "@/studio/ui/look-picker"
+import { LookDot, LookPicker } from "@/studio/ui/look-picker"
 import { turnery } from "../bridge"
 import type { Snapshot } from "../core/protocol"
 import { LEFT, STRUCTURE, type Panels } from "../panels"
@@ -413,6 +413,7 @@ const StructureRow = memo(function StructureRow({ part: p, depth, lead, kind, se
     <TooltipPrimitive.Root delayDuration={350} disableHoverableContent>
       <TooltipPrimitive.Trigger asChild>
         <li className={rowClass(selected)} style={depth ? { paddingLeft: depth * 12 + 16 } : undefined} onMouseEnter={() => a.point(p)} onMouseLeave={() => a.point(null)}>
+          {!looks && p.look && <span className="ml-1.5 grid size-5 shrink-0 place-items-center"><LookDot look={p.look} mark={p.layered && isSet(p.here)} /></span>}
           {looks && (p.body ? <LookPicker look={p.look} label={t(`「${p.name}」的颜色`, `Color of “${p.name}”`)} className="ml-1.5" onChange={(change) => a.look(group.map((x) => x.name), change, false)} /> : <InstanceLook part={p} group={group} onLook={a.look} />)}
           {p.outdated && !renaming && (
             <IconButton label={t("库里有新版本", "A newer version is in the library")} size="icon-sm" className="ml-0.5 size-6 shrink-0 text-muted-foreground" onClick={() => a.update(p)}>
@@ -449,8 +450,8 @@ const StructureRow = memo(function StructureRow({ part: p, depth, lead, kind, se
                 // ↵ opens the part's own file, as in the view (Space still selects it); ⇧↵ edits it in the assembly.
                 if (e.key === "Enter" && opens && open === true) {
                   e.preventDefault()
-                  if (e.shiftKey && edits) a.editInPlace(p)
-                  else a.open(p)
+                  if (!e.shiftKey) a.open(p)
+                  else if (edits) a.editInPlace(p)
                 }
               }}
             >
@@ -511,7 +512,7 @@ const StructureRow = memo(function StructureRow({ part: p, depth, lead, kind, se
       {!renaming && (
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Content side="right" align="start" sideOffset={10} collisionPadding={8} className="z-(--z-overlay) w-64 rounded-lg border bg-popover p-3 text-small shadow-popover data-[state=delayed-open]:animate-fade-in data-[state=instant-open]:animate-fade-in">
-            <PartCard part={p} hidden={hidden} isolated={isolated} kind={kind} open={open} />
+            <PartCard part={p} hidden={hidden} isolated={isolated} kind={kind} open={open} renames={renames} />
           </TooltipPrimitive.Content>
         </TooltipPrimitive.Portal>
       )}
@@ -520,7 +521,7 @@ const StructureRow = memo(function StructureRow({ part: p, depth, lead, kind, se
 })
 
 /** What a row of 「结构」 has no room for. */
-function PartCard({ part: p, hidden, isolated, kind, open }: { part: Instance; hidden: boolean; isolated: boolean; kind: Structure["kind"]; open: true | string }) {
+function PartCard({ part: p, hidden, isolated, kind, open, renames }: { renames: boolean; part: Instance; hidden: boolean; isolated: boolean; kind: Structure["kind"]; open: true | string }) {
   const piece = p.whole ? p.name.slice(p.whole.length + 1) : ""
   const state = [hidden ? t("已隐藏", "Hidden") : "", isolated ? t("已隔离", "Isolated") : ""].filter(Boolean).join(" · ")
   const from = p.body ? "" : !p.file ? t("标准件", "Standard part") : /\.(step|stp)$/i.test(p.file) ? t("STEP 参考件", "STEP reference") : /-asm\.json$/i.test(p.file) ? t("子装配", "Subassembly") : t("零件文件", "Part file")
@@ -544,7 +545,7 @@ function PartCard({ part: p, hidden, isolated, kind, open }: { part: Instance; h
         ))}
       </dl>
       <p className="text-caption text-faint-foreground">
-        {kind === "assembly" ? t(`单击选中，Shift 多选${p.body ? "" : " · 双击改名"}${open === true ? " · ↵ 打开零件" : ""}`, `Click to select, Shift for several${p.body ? "" : " · double-click to rename"}${open === true ? " · ↵ opens the part" : ""}`) : t("单击选中 · 圆点改颜色", "Click to select · dot changes the color")}
+        {kind === "assembly" ? t(`单击选中，Shift 多选${renames ? " · 双击改名" : ""}${open === true ? " · ↵ 打开零件" : ""}`, `Click to select, Shift for several${renames ? " · double-click to rename" : ""}${open === true ? " · ↵ opens the part" : ""}`) : t("单击选中 · 圆点改颜色", "Click to select · dot changes the color")}
       </p>
     </div>
   )

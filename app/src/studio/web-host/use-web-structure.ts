@@ -6,8 +6,8 @@ import { notify } from "@/components/ui/toast"
 import { t } from "@/lib/i18n"
 import { renamedPart } from "@/desktop/core/rename"
 import type { DocState } from "@/desktop/core/protocol"
-import { openTarget } from "@/desktop/open-target"
-import type { Instance, Structure } from "@/desktop/ui/parts-sidebar"
+import { assemblyInstances, openTarget } from "@/desktop/open-target"
+import type { Structure } from "@/desktop/ui/parts-sidebar"
 import { setPartLook, type LookChange } from "../appearance"
 import { selectGroup, wholeOf } from "../part-selection"
 import { NO_PARTS_VIEW, type Hover, type PartsView } from "../scene"
@@ -91,17 +91,7 @@ export function useWebStructure(host: WebHost, doc: DocState | null, studio: Stu
   }, [pointedPart, pointedPiece, pieces, faces])
   const hover = React.useMemo<Hover | null>(() => (pointedFeature ? { ids: [pointedFeature], feature: pointedFeature, label: t("零件或步骤", "Part or step"), faces: hoverFaces, model: true } : null), [pointedFeature, hoverFaces])
 
-  const assemblyParts = React.useMemo<Instance[]>(() => {
-    const origin = new Map<number, string>()
-    for (const g of display?.groups ?? []) if (g.part !== undefined && !origin.has(g.part)) origin.set(g.part, g.origin)
-    const features = new Map(tree.features.map((f) => [f.id, f]))
-    return (display?.parts ?? []).map((p, index) => {
-      const id = p.component ?? origin.get(index) ?? ""
-      const feature = features.get(id)
-      const file = feature?.op === "component" ? (feature.file ?? "") : ""
-      return { name: p.name, index, id, file, look: p.look, here: p.here, under: p.under, whole: p.whole, own: !!file && !/\.(step|stp)$/i.test(file) && !/-asm\.json$/i.test(file), layered: !!file && !/\.(step|stp)$/i.test(file) }
-    })
-  }, [display, tree])
+  const assemblyParts = React.useMemo(() => assemblyInstances(display, tree), [display, tree])
 
   const openPart = React.useCallback(
     async (file: string, inPlace: boolean) => {

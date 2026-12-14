@@ -88,7 +88,7 @@ export function TitleBar({
             </IconButton>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <IconButton label={t("导出", "Export")} size="icon-sm" disabled={!doc}>
+                <IconButton label={t("导出", "Export")} size="icon-sm" disabled={!doc || !!doc.preview}>
                   <Download />
                 </IconButton>
               </DropdownMenuTrigger>
