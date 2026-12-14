@@ -3,7 +3,7 @@
 // site's Worker (studio/worker.ts) loads fonts on demand, the desktop app's thread
 // (desktop/src/engine/kernel-thread.ts) keeps built steps on disk.
 import { setAgentLang } from "../../lib/agent-lang"
-import { BuildStopped, compileComponent, type DisplayData, type StepStore } from "../../studio/kernel/build"
+import { BuildStopped, compileComponent, type CompiledComponent, type DisplayData, type StepStore } from "../../studio/kernel/build"
 import { DirectKernel, wasmHeapMB } from "./direct-kernel"
 import type { KernelReply, KernelRequest } from "./kernel-protocol"
 
@@ -80,6 +80,15 @@ export function serveKernel(host: HostChannel, opts: ServeOptions) {
       const result = req.op === "compileComponent" ? compileComponent(req.args[0] as Parameters<typeof compileComponent>[0]) : await (k as any)[req.op](...req.args)
       const transfer: ArrayBuffer[] = []
       if (req.op === "display" && result) transfer.push(...displayBuffers(result))
+      // packDisplay copied these arrays out of WASM for this reply. The
+      // worker keeps the B-rep, never the outgoing display buffers.
+      if (req.op === "compileComponent") {
+        for (const { display } of (result as CompiledComponent).parts) {
+          if (!display) continue
+          const { vertices, normals, triangles } = display.mesh
+          for (const a of [vertices, normals, triangles, display.edges.lines]) transfer.push(a.buffer as ArrayBuffer)
+        }
+      }
       if (req.op === "exportBody" && result) transfer.push((result as Uint8Array).buffer as ArrayBuffer)
       // Waits for what `persist` wrote, so a host about to end the thread loses nothing.
       if (req.op === "persist" && req.args[1] === true) await opts.flush?.()

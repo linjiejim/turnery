@@ -1,5 +1,7 @@
 // Run against a production build. Only opens new projects in the run's isolated folder.
 // node scripts/bench-open.mjs <output folder> [path to desktop] [template IDs...]
+// TURNERY_BENCH_SETTLED=1 measures just opens, including the working set
+// 5–10 seconds after checks. Use a fresh output folder for each repetition.
 // TURNERY_BENCH_COLD_ONLY=1 skips the second launch. TURNERY_BENCH_STEP
 // points to a fixed STEP to avoid comparing two differently exported assets.
 import { createRequire } from "node:module"
@@ -13,6 +15,7 @@ const { _electron } = require("playwright")
 const dir = path.resolve(process.argv[2])
 const desktop = path.resolve(process.argv[3] ?? path.join(root, "desktop"))
 const ids = process.argv.slice(4)
+const settled = process.env.TURNERY_BENCH_SETTLED === "1"
 const home = path.join(dir, "home")
 await mkdir(dir, { recursive: true })
 const seed = path.join(dir, "start.turnery.json")
@@ -47,32 +50,32 @@ for (const pass of process.env.TURNERY_BENCH_COLD_ONLY ? ["cold"] : ["cold", "wa
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1320, 880))
     await page.waitForTimeout(500)
     async function run(id, target, cmd = "open_part", input = { path: target }) {
-      console.log(pass, id, loadavg())
+      const loadStart = loadavg()
+      console.log(pass, id, loadStart)
       const samples = []
+      const started = performance.now()
       let collecting = false
-      const interval = setInterval(async () => {
+      const sample = async () => {
         if (collecting) return
         collecting = true
         try {
-          samples.push(
-            await app.evaluate(({ app }) =>
-              app
-                .getAppMetrics()
-                .reduce(
-                  (s, m) => [
-                    s[0] + m.cpu.percentCPUUsage,
-                    s[1] + m.memory.workingSetSize / 1024,
-                    s[2] + (m.type === "GPU" ? m.memory.workingSetSize / 1024 : 0),
-                  ],
-                  [0, 0, 0],
-                ),
+          const metrics = await app.evaluate(({ app }) =>
+            app.getAppMetrics().reduce(
+              (s, m) => [
+                s[0] + m.cpu.percentCPUUsage,
+                s[1] + m.memory.workingSetSize / 1024,
+                s[2] + (m.type === "GPU" ? m.memory.workingSetSize / 1024 : 0),
+              ],
+              [0, 0, 0],
             ),
           )
+          samples.push([...metrics, performance.now() - started])
         } catch {
         } finally {
           collecting = false
         }
-      }, 250)
+      }
+      const interval = setInterval(sample, settled ? 100 : 250)
       let result
       try {
         result = await page.evaluate(
@@ -150,12 +153,25 @@ for (const pass of process.env.TURNERY_BENCH_COLD_ONLY ? ["cold"] : ["cold", "wa
               build: Math.round(report.ms),
               kept: report.kept,
               volume: report.body?.volume,
+              body: report.body,
               overlap: report.interferences?.filter((p) => p.volume > 1e-6).length,
               failed: report.checks?.filter((c) => !c.pass).length,
             }
           },
           { target, cmd, input },
         )
+        if (settled) {
+          const end = performance.now() - started
+          await page.waitForTimeout(10000)
+          const rss = samples.filter((s) => s[3] >= end + 5000 && s[3] <= end + 10000).map((s) => s[1]).sort((a, b) => a - b)
+          if (rss.length < 10) throw Error("Not enough samples to measure idle memory")
+          const peakUntil = ms => Math.round(Math.max(0, ...samples.filter((s) => s[3] <= ms).map((s) => s[1]))) || null
+          result.loadStart = loadStart[0]
+          result.idleSamples = rss.length
+          result.idleRSS = Math.round(rss[Math.floor(rss.length / 2)])
+          result.peakOpenRSS = peakUntil(end)
+          result.peakReadyRSS = peakUntil(result.ready)
+        }
       } finally {
         clearInterval(interval)
       }
@@ -180,7 +196,7 @@ for (const pass of process.env.TURNERY_BENCH_COLD_ONLY ? ["cold"] : ["cold", "wa
           await cp(path.join(source, tree.uses.replace("../", "")), path.join(into, "kit.params.json"))
           files.set(id, target)
           await run(id, target)
-          for (const bevel of [0.32, 0.31, 0.33]) await run("bevel-" + bevel, target, "set_params", { set: { bevel } })
+          if (!settled) for (const bevel of [0.32, 0.31, 0.33]) await run("bevel-" + bevel, target, "set_params", { set: { bevel } })
         } else if (id === "step") {
           await mkdir(into)
           const file = path.join(into, "assembly.turnery-asm.json")
@@ -202,7 +218,7 @@ for (const pass of process.env.TURNERY_BENCH_COLD_ONLY ? ["cold"] : ["cold", "wa
           const file = path.join(into, entry)
           files.set(id, file)
           await run(id, file, "template", { id, into })
-          if (id === "tf18-turbofan") {
+          if (!settled && id === "tf18-turbofan") {
             await page.screenshot({ path: path.join(dir, "tf18.png") })
             await run("rotate", file, "set_params", { set: { lp: 37 } })
             await run("axisH", file, "set_params", { set: { axisH: 67 } })
@@ -214,7 +230,7 @@ for (const pass of process.env.TURNERY_BENCH_COLD_ONLY ? ["cold"] : ["cold", "wa
     } else {
       for (const [id, file] of files) await run(id, file)
       const recent = [...files.entries()].slice(-2)
-      if (recent.length === 2) for (let i = 0; i < 3; i++) for (const [id, file] of recent) await run("switch-" + id, file)
+      if (!settled && recent.length === 2) for (let i = 0; i < 3; i++) for (const [id, file] of recent) await run("switch-" + id, file)
     }
   } finally {
     await app.close()
