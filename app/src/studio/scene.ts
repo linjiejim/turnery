@@ -115,6 +115,42 @@ function sortedOf(d: DisplayData): Sorted | null {
   return out
 }
 
+/** Keep the uploaded preview only when the current kernel confirms its exact
+ * geometry and appearance. Face hashes are local to that kernel. Rebind only
+ * the live meshes, leaving any other consumers of the preview unmodified. */
+export function promotePreview(root: THREE.Group, before: DisplayData, after: DisplayData) {
+  if (!before.provisional || after.provisional || !before.mesh || !after.mesh || before.refs?.length || after.refs?.length || before.sketch || after.sketch) return false
+  const same = (a: Float32Array | Uint32Array | null, b: typeof a) => {
+    if (a === b) return true
+    if (!a || !b || a.length !== b.length) return false
+    for (let i = 0; i < a.length; ++i) if (a[i] !== b[i]) return false
+    return true
+  }
+  const style = (d: DisplayData) => JSON.stringify([d.parts, d.look, d.threads])
+  if (before.groups.length !== after.groups.length || before.edgeGroups.length !== after.edgeGroups.length || style(before) !== style(after)) return false
+  if (!same(before.mesh.vertices, after.mesh.vertices) || !same(before.mesh.normals, after.mesh.normals) || !same(before.mesh.triangles, after.mesh.triangles) || !same(before.edges, after.edges)) return false
+  const byPart = new Map<number | undefined, Group[]>()
+  for (const [i, g] of after.groups.entries()) {
+    const p = before.groups[i]
+    if (p.start !== g.start || p.count !== g.count || p.part !== g.part || p.color !== g.color || p.status !== g.status || p.origin !== g.origin) return false
+    const groups = byPart.get(g.part) ?? []
+    groups.push(g)
+    byPart.set(g.part, groups)
+  }
+  for (const [i, g] of after.edgeGroups.entries()) {
+    const p = before.edgeGroups[i]
+    if (p.start !== g.start || p.count !== g.count || p.part !== g.part) return false
+  }
+  const meshes = root.children.filter(o => o.userData.groups)
+  const faces = (o: THREE.Object3D) => after.parts ? byPart.get(o.userData.part) ?? [] : after.groups
+  if (meshes.some(o => faces(o).length !== o.userData.groups.length)) return false
+  for (const mesh of meshes) {
+    // Split meshes use local index offsets. Preserve them when rebinding.
+    mesh.userData.groups = faces(mesh).map((g, i) => ({ ...g, start: mesh.userData.groups[i].start }))
+  }
+  return true
+}
+
 /** `paint` with its lists as sets: asked once per face, on every hover. */
 type Brush = { status: boolean; selected: Set<number> | null; hovered: Set<number> | null; faces: Set<number> | null; highlight: Set<string> | null }
 const brushOf = (p: Paint): Brush => ({
@@ -200,6 +236,7 @@ export function modelObject(d: DisplayData, kit: MaterialKit, paint: Paint, view
     return mesh
   }
   if (sorted?.parts && d.parts) {
+    const spans = d.edgeGroups.length > 120 && d.edges ? edgeSpans(d, sorted.parts) : null
     sorted.parts.forEach((part, k) => {
       const mesh = meshOf(part.groups, new THREE.BufferAttribute(part.index, 1), part.box)
       mesh.userData.part = k
@@ -214,6 +251,14 @@ export function modelObject(d: DisplayData, kit: MaterialKit, paint: Paint, view
         const lines = new THREE.LineSegments(eg, edgeOf(k))
         lines.userData.part = k
         lines.userData.rest = lines.material
+        if (spans) {
+          eg.setAttribute("edgeSpan", new THREE.BufferAttribute(spans[k], 1))
+          lines.userData.detail = kit.detailEdge(lines.material)
+          lines.userData.selected = brush.selected?.has(k)
+        }
+        // Clear surfaces blend before their edges. Edges mustn't occlude later
+        // layers of the same transparent object.
+        if (lines.material.transparent) lines.renderOrder = 1
         root.add(lines)
       }
     })
@@ -306,7 +351,27 @@ export function applyStyle(root: THREE.Object3D, d: DisplayData, view: PartsView
 }
 
 /** An edge's material in `style` (its own when shaded). */
-const edgeIn = (o: THREE.Object3D, kit: MaterialKit, style: ViewStyle) => (style === "shaded" ? (o.userData.rest as THREE.Material) : kit.styledEdge(o.userData.rest as THREE.Material, style))
+function edgeIn(o: THREE.Object3D, kit: MaterialKit, style: ViewStyle): THREE.Material {
+  if (style !== "shaded") return kit.styledEdge(o.userData.rest, style)
+  return !o.userData.selected && o.userData.detail ? o.userData.detail : o.userData.rest
+}
+
+/** Bounding diagonal per original edge, in the same per-part order as sortedOf. */
+function edgeSpans(d: DisplayData, parts: { edges: Float32Array }[]) {
+  const out = parts.map((p) => new Float32Array(p.edges.length / 3))
+  const next = parts.map(() => 0)
+  const box = new THREE.Box3()
+  const p = new THREE.Vector3()
+  for (const g of d.edgeGroups) {
+    const k = g.part
+    if (k === undefined || !out[k]) continue
+    box.makeEmpty()
+    for (let i = g.start; i < g.start + g.count; i++) box.expandByPoint(p.fromArray(d.edges!, i * 3))
+    out[k].fill(box.getSize(p).length(), next[k], next[k] + g.count)
+    next[k] += g.count
+  }
+  return out
+}
 
 /** A mesh's materials in `style`, index for index (its faces keep their paint), made once per mesh and style. */
 function surfacesOf(mesh: THREE.Mesh, kit: MaterialKit, style: ViewStyle): THREE.Material[] {
@@ -400,6 +465,12 @@ export function repaint(root: THREE.Object3D, paint: Paint) {
   for (const o of root.children) {
     const mesh = o as THREE.Mesh
     if (mesh.isMesh && mesh.userData.groups) paintMesh(mesh, brush)
+    if (o.userData.detail) {
+      o.userData.selected = brush.selected?.has(o.userData.part)
+      const lines = o as THREE.LineSegments
+      if (root.userData.style === "shaded" && (lines.material === o.userData.detail || lines.material === o.userData.rest))
+        lines.material = o.userData.selected ? o.userData.rest : o.userData.detail
+    }
   }
 }
 

@@ -35,6 +35,7 @@ export type Projection = "perspective" | "orthographic"
  * front of it, so everything shown can be picked (a pick's ray starts in the camera's own plane).
  */
 const ORTHO_BACK = 10000
+const _drawn = new THREE.Sphere()
 
 export type ViewerOptions = {
   grid?: boolean
@@ -285,12 +286,18 @@ export class Viewer {
   /** The clipping planes for where the camera is now, around what the view shows (`reach`) and the ground grid. */
   private clip() {
     const cam = this.camera
-    let [near, far] = viewClip(cam.position.distanceTo(this.reach.center), this.reach.radius)
+    // A pulled-apart or manually moved part can be closer than the last fit. Other
+    // pages animate objects outside the fitted box, so keep their original near plane.
+    const model = this.content.children.find((o) => o.name === "studio-model")
+    const sphere = model ? shownBounds(this.content).getBoundingSphere(_drawn) : this.reach
+    const depth = _v.copy(sphere.center).sub(cam.position).dot(this.forward(_w))
+    const [front, back] = viewClip(depth, sphere.radius)
+    const near = model && sphere.radius > 0 ? front : 0.5
+    let far = Math.max(back, (cam.position.distanceTo(this.reach.center) + this.reach.radius) * 1.25 + 1)
     // The grid is centred on the origin, its corners half × √2 out (metres under a car body).
     const half = this.grid?.visible ? (this.grid.userData.half as number | undefined) : undefined
     if (half) {
-      const [n, f] = viewClip(cam.position.length(), half * Math.SQRT2)
-      if (f > far) [near, far] = [n, f]
+      far = Math.max(far, viewClip(cam.position.length(), half * Math.SQRT2)[1])
     }
     if (near === cam.near && far === cam.far) return
     cam.near = near
@@ -356,6 +363,7 @@ export class Viewer {
     }
     const g = new THREE.Group()
     g.name = "grid"
+    g.renderOrder = -2
     g.userData = { half, step }
     g.visible = was?.visible ?? true
     const minor: number[] = []
@@ -375,8 +383,10 @@ export class Viewer {
       return l
     }
     g.add(mk(minor, this.kit.gridMinor), mk(major, this.kit.gridMajor))
-    const ax = new THREE.LineBasicMaterial({ color: this.tokens.axisX, transparent: true, opacity: 0.7, depthWrite: false })
-    const ay = new THREE.LineBasicMaterial({ color: this.tokens.axisY, transparent: true, opacity: 0.7, depthWrite: false })
+    // Standard alpha factors, still in the same early draw queue as the grid.
+    const axis = (color: THREE.Color) => new THREE.LineBasicMaterial({ color, blending: THREE.CustomBlending, opacity: 0.7, depthWrite: false })
+    const ax = axis(this.tokens.axisX)
+    const ay = axis(this.tokens.axisY)
     this.axisMats = [ax, ay]
     g.add(mk([-half, 0, 0, half, 0, 0], ax), mk([0, -half, 0, 0, half, 0], ay))
     g.position.z = -0.02

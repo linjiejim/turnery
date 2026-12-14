@@ -20,7 +20,7 @@ import { circled, type PickInfo } from "../annotations"
 import type { DisplayData } from "../kernel/build"
 import type { MeasureResult, MeasureTarget } from "../kernel/measure"
 import type { Pin } from "../look"
-import { applyStyle, applyView, edgeHighlight, regionStrokes, facesBox, groupAt, faceTarget, hasLooks, hasMoves, partOffset, partsBox, partVisible, modelObject, NO_PARTS_VIEW, repaint, withoutMoves, type Hover, type Paint, type PartsView } from "../scene"
+import { applyStyle, applyView, edgeHighlight, regionStrokes, facesBox, groupAt, faceTarget, hasLooks, hasMoves, partOffset, partsBox, partVisible, modelObject, promotePreview, NO_PARTS_VIEW, repaint, withoutMoves, type Hover, type Paint, type PartsView } from "../scene"
 import type { Annotations, FocusRegion } from "../use-annotations"
 import type { Studio } from "../studio"
 import type { Reselect } from "../use-reselect"
@@ -459,13 +459,21 @@ export function StudioViewport({
   React.useEffect(() => layer?.set(wants), [layer, wants])
 
   // The model is built once per display; hiding, isolating and pulling apart only move and show its parts.
+  const pendingMesh = React.useRef<{ display: DisplayData; viewer: Viewer; coloured: boolean } | null>(null)
   const viewRef = React.useRef(view)
   const styleRef = React.useRef(style)
   React.useEffect(() => {
     if (!viewer || !display) return
-    const g = modelObject(display, viewer.kit, paintRef.current, viewRef.current, coloured, styleRef.current)
-    viewer.setContent(g)
-    current.current = g
+    const prev = pendingMesh.current
+    if (prev?.viewer === viewer && prev.coloured === coloured && shownKey.current === viewKey && current.current && promotePreview(current.current, prev.display, display)) {
+      repaint(current.current, paintRef.current)
+      viewer.invalidate()
+    } else {
+      const g = modelObject(display, viewer.kit, paintRef.current, viewRef.current, coloured, styleRef.current)
+      viewer.setContent(g)
+      current.current = g
+    }
+    pendingMesh.current = display.provisional ? { display, viewer, coloured } : null
     if (viewKey !== shownKey.current) {
       if (shownKey.current && fittedSize.current) cameras.set(shownKey.current, { position: viewer.camera.position.clone(), target: viewer.controls.target.clone(), size: fittedSize.current })
       shownKey.current = viewKey
