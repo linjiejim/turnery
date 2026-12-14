@@ -566,13 +566,15 @@ function MoveDialog({ items, project, onClose, onPick }: { items: Item[]; projec
   const title = items.length === 1 ? t(`把「${items[0].name}」移到…`, `Move “${items[0].name}” to…`) : t(`把 ${items.length} 项移到…`, `Move ${items.length} items to…`)
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent size="sm" fixed>
+      <DialogContent size="lg" fixed={all.length > 12}>
         <DialogHeader title={title} />
         <div className="px-5 pb-2">
           <Input type="search" aria-label={t("搜索文件夹", "Search folders")} placeholder={t("搜索文件夹", "Search folders")} value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <DialogBody>
-          <ul className="flex flex-col gap-0.5">
+          {/* Keep the unfiltered row count for short lists. Long lists already fill the fixed dialog. */}
+          <ul className="grid auto-rows-8 gap-0.5" style={all.length <= 12 ? { gridTemplateRows: `repeat(${all.length}, 2rem)` } : undefined}>
+            {!shown.length && <li className="flex items-center px-2 text-small text-faint-foreground">{t("没有匹配的文件夹", "No matching folders")}</li>}
             {shown.slice(0, 300).map((f) => {
               const ok = canDropOn(f, moving)
               return (
@@ -591,7 +593,6 @@ function MoveDialog({ items, project, onClose, onPick }: { items: Item[]; projec
             })}
           </ul>
           {shown.length > 300 && <p className="px-2 py-2 text-small text-faint-foreground">{t("只列出了前 300 个，输入名字缩小范围", "Only the first 300 are listed; type a name to narrow it down")}</p>}
-          {!shown.length && <p className="px-2 py-2 text-small text-faint-foreground">{t("没有匹配的文件夹", "No matching folders")}</p>}
         </DialogBody>
       </DialogContent>
     </Dialog>

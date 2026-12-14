@@ -66,11 +66,11 @@ export function LibrarySaveDialog({ path, name, info, onClose }: { path: string;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent size="sm">
+      <DialogContent size="lg">
         <DialogHeader title={t(`把「${name}」存到元件库`, `Save “${name}” to the library`)} description={t("连同它用到的文件；共享参数会写进各个文件里", "With the files it uses; shared parameters are written into each file")} />
         <DialogBody>
-          <FieldGroup>
-            <Field label={t("名字", "Name")}>
+          <FieldGroup className="sm:grid sm:grid-cols-2">
+            <Field className="sm:col-span-2" label={t("名字", "Name")}>
               <Input value={title} onChange={(e) => setTitle(e.target.value)} />
             </Field>
             <Field label={t("分类", "Category")} hint={t("例如 电机、支架", "e.g. motors, brackets")}>
@@ -79,7 +79,7 @@ export function LibrarySaveDialog({ path, name, info, onClose }: { path: string;
             <Field label={t("标签", "Tags")} hint={t("用逗号分隔", "Separated by commas")}>
               <Input value={tags} onChange={(e) => setTags(e.target.value)} />
             </Field>
-            <Field label={t("存到哪个库", "Library")}>
+            <Field className="sm:col-span-2" label={t("存到哪个库", "Library")}>
               <Select
                 value={place}
                 onValueChange={(v) => void choose(v)}

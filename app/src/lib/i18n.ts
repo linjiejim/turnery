@@ -15,6 +15,7 @@
  * the course's own text (lessons, cards); see docs/i18n.md.
  */
 export type Locale = "zh" | "en"
+export type LocalePreference = Locale | "system"
 
 export const LOCALES: readonly { id: Locale; label: string; html: string }[] = [
   { id: "zh", label: "中文", html: "zh-CN" },
@@ -29,12 +30,12 @@ const inBrowser = typeof window !== "undefined" && typeof document !== "undefine
 /** The desktop window (Electron, or its page opened from the dev server): no /en addresses there. */
 export const inDesktopWindow = inBrowser && (Boolean((window as { turnery?: unknown }).turnery) || /\/desktop\.html$/.test(window.location.pathname))
 
-function stored(): Locale | null {
+export function getLocalePreference(): LocalePreference {
   try {
     const v = localStorage.getItem(STORE)
-    return v === "en" || v === "zh" ? v : null
+    return v === "en" || v === "zh" ? v : "system"
   } catch {
-    return null
+    return "system"
   }
 }
 
@@ -45,16 +46,24 @@ export function pickLocale(s: { browser: boolean; desktop: boolean; path: string
   return EN_PREFIX.test(s.path) ? "en" : "zh"
 }
 
-export const locale: Locale = pickLocale({
-  browser: inBrowser,
-  desktop: inDesktopWindow,
-  path: inBrowser ? window.location.pathname : "/",
-  stored: inBrowser ? stored() : null,
-  system: inBrowser ? (navigator.languages?.[0] ?? navigator.language ?? "") : "",
-  env: (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TURNERY_LANG,
-})
+function currentLocale(): Locale {
+  const preference = inBrowser ? getLocalePreference() : "system"
+  return pickLocale({
+    browser: inBrowser,
+    desktop: inDesktopWindow,
+    path: inBrowser ? window.location.pathname : "/",
+    stored: preference === "system" ? null : preference,
+    system: inBrowser ? (navigator.languages?.[0] ?? navigator.language ?? "") : "",
+    env: (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TURNERY_LANG,
+  })
+}
+
+export const locale = currentLocale()
 
 export const isEn = locale === "en"
+
+/** In both languages so someone who can't read the interface can still find it. */
+export const LANGUAGE_LABEL = isEn ? "Language · 语言" : "语言 · Language"
 
 /** The string in the page's language. */
 export function t(zh: string, en: string): string {
@@ -83,16 +92,22 @@ export function localizedPath(path: string, to: Locale) {
 export function applyLocale(): boolean {
   if (!inBrowser) return false
   document.documentElement.lang = LOCALES.find((l) => l.id === locale)!.html
-  if (inDesktopWindow || isEn || stored() !== "en") return false
+  if (inDesktopWindow || isEn || getLocalePreference() !== "en") return false
   const { pathname, search, hash } = window.location
   window.location.replace(localizedPath(pathname, "en") + search + hash)
   return true
 }
 
-/** Switch language: remembered, then the page reloads in it (at its twin address on the website). */
-export function setLocale(to: Locale) {
+/** Choosing the current language explicitly can change the preference without changing any text. */
+export function refreshDesktopLocale() {
+  if (inDesktopWindow && currentLocale() !== locale) window.location.reload()
+}
+
+/** Remember the choice. Only the desktop window has a system option. */
+export function setLocale(to: LocalePreference) {
   try {
-    localStorage.setItem(STORE, to)
+    if (to === "system") localStorage.removeItem(STORE)
+    else localStorage.setItem(STORE, to)
   } catch {
     // Storage full or private mode: this visit only. An older English choice mustn't win either
     // (applyLocale would move a Chinese address straight back to /en); removing needs no room.
@@ -103,7 +118,8 @@ export function setLocale(to: Locale) {
     }
   }
   if (!inBrowser) return
-  if (inDesktopWindow) return window.location.reload()
+  if (inDesktopWindow) return refreshDesktopLocale()
+  if (to === "system") return
   const { pathname, search, hash } = window.location
   window.location.assign(localizedPath(pathname, to) + search + hash)
 }

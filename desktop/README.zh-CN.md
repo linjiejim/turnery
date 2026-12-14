@@ -9,7 +9,7 @@
 名字：turnery 是车削工坊，把料夹在轴上一刀刀车出形状的地方；turn 也是 agent 的一轮。标志是一个拉出厚度的小写 t，顶上斜切一刀：草图拉伸成实体。标志和图标由 `resources/logo/make-logo.py`（build123d 精确生成几何）和 `scripts/make-icons.py` 生成。
 
 - 建模能力和网页版 Turnery 工作台是同一套：特征树 JSON、语义选择器、OpenCascade 内核（`app/src/studio`）。
-- AI 来自你自己的 agent（这时 Turnery 不调用任何模型，也不需要 key），或者来自内置助手：窗口标题栏的「对话」按钮，用你自己配的模型和 key（`~/.turnery/providers.json`，或环境变量 `TURNERY_API_KEY_<预设>`）。命令行是 `turnery model`、`turnery ask "<一句话>"`。助手只能调建模命令；它和外部 agent 各记各的「自你上次调用以来」。
+- AI 来自你自己的 agent（这时 Turnery 不调用任何模型，也不需要 key），或者来自内置助手：右栏的「对话」图标，用你自己配的模型和 key（`~/.turnery/providers.json`，或环境变量 `TURNERY_API_KEY_<预设>`）。命令行是 `turnery model`、`turnery ask "<一句话>"`。助手只能调建模命令；它和外部 agent 各记各的「自你上次调用以来」。
 - 对话窗口也可以交给你本机的 Codex 或 OpenCode：点对话栏下方的模型名，在「谁来回答」里选。Codex 用的是你自己装的 `codex`（≥ 0.171.0）和你用 `codex login` 登录的 ChatGPT 订阅；OpenCode 用的是你自己装的 `opencode`（≥ 1.16），它自带免费模型，`opencode auth login` 能加上你自己的服务商。Turnery 不替你登录，也不碰它们的凭证。agent 在项目文件夹里工作，建模命令直接执行，改文件、跑命令之前会在对话里先问你（Codex 用别的工具前也问，OpenCode 抓网页前也问）。模型、推理强度和模式在对话栏下方选。设置存在 `~/.turnery/agents.json`。协议是 ACP：Codex 的适配器 codex-acp 打包在 `dist/agents/`；OpenCode 自己就会说（`opencode acp`）。
 - 消息可以带图（照片、手绘、截图）：拖进对话栏、粘贴，或点图片按钮；最多 6 张，大图先缩到 1600 px。内置助手的模型能看图时（模型设置里的开关）才收图；Codex 和 OpenCode 直接收。
 - agent 做的时候可以接着说。Codex 和 OpenCode 当场把补充并进正在跑的这一轮（ACP 的 `_session/steering`，OpenCode 1.x 用第二个 prompt）；内置助手随它下一条建模命令的结果收到，跟新备注一样。收不进去的，这一轮结束后作为下一条消息发出；按了停止的话，放回输入框。
@@ -17,6 +17,7 @@
 - 一个文件夹就是一个项目：左栏按真实文件夹列出里面的装配和零件（每一层先装配、再文件夹、最后零件，`archive/` 排在文件夹最后、默认折叠；折叠状态按项目记在本机，不写进项目）。把文件或文件夹拖到另一个文件夹上就是移进去（⌘ 或 ⇧ 点击多选）；引用它的 `uses`、component 和 import 路径（装配和零件里）会按新位置重写，备注文件跟着走。每行的 ⋯ 里有新建文件夹、改名、零件信息…（料号、材料、供应商、分类、标签、说明，零件清单会列出，改它不重建）、移到…、归档（就是移到 `archive/`）和在访达中显示。扫描读 8 层、2000 个文件；行数超过几百时只画看得见的那一部分。「文件 → 新建项目」建一个文件夹，里面放同名的空装配和共享参数文件、`turnery-project.json` 和一份 `.gitignore`（忽略 `exports/` 和 `.turnery/`）；装配的特征树底部「+ 零件」新建零件（放在 `parts/` 下，共用项目参数）、放进已有零件或 STEP。
 - 新建项目缺省放在 `~/.turnery/projects/` 下，不改名就用时间命名（`YYYYMMDDhhmmss`）。项目文件夹顶层的 `turnery-project.json`（可选，字段 name、description、entry、cover）说了这是项目根（从零件往上找最近的一个，不越过主目录）、左栏显示的项目名和打开项目时先开哪个文件（entry）；没有它就照旧猜，打开项目时优先打开和文件夹同名的装配。推荐的目录：大项目按功能模块分文件夹，每个模块放自己的子装配和零件；`lib/` 放元件库拷来的件，`refs/` 放外购 STEP，`exports/` 放导出，`archive/` 放归档。
 - 一个窗口一个项目，几个项目可以同时开、互不干扰：每个窗口有自己的引擎和内核线程。当前窗口已经有项目时，「新建项目」「打开项目」会开一个新窗口；同一个项目只在一个窗口里打开。「文件 → 新建窗口」（⌥⌘N）开一个空窗口。
+- 悬停在右栏图标上或用键盘聚焦，可以查看标签名称。点底部状态栏右端的齿轮打开「设置」，可切换外观、主题色和语言。外观和语言默认跟随系统。
 - 标题栏的首页按钮（⇧⌘H）关掉这个窗口的项目，回到首页；首页列出最近的项目，也能打开随 App 带的示例（传感器外壳）。第一次启动时会自动打开这个示例一次：它被拷到 `~/.turnery/projects/sensor-enclosure/`，改动都留在那份拷贝里。
 - 界面上的说明收在灰色 ⓘ 里：鼠标指上去就全部显示，移开就收起；单击会保持打开，直到点别处或按 Esc。
 - ⌘= / ⌘- / ⌘0 缩放整个窗口，下次启动还是这个比例。装配里选中零件后按 H 隐藏，⇧H 显示全部隐藏的零件（选中零件的工具栏里也有这两个按钮）。
@@ -246,6 +247,7 @@ cd app && npx vitest run src/tests/unit/desktop.test.ts   # 引擎的单元测�
 cd desktop && npm run check                               # 主进程、引擎、MCP、CLI 的类型检查
 npm test                                                   # 单元测试：更新、命令行参数、setup --link
 npm run build && npm run parity                            # MCP 和命令行列出的工具、返回的结果一样
+node scripts/verify-window.mjs                             # 用隔离配置在无窗口 Electron 里检查设置、右栏布局和元件库高度
 node scripts/smoke-mcp.mjs                                 # 用官方 MCP 客户端走一遍（不连 App；本机有 Chrome 时 look 也测）
 node scripts/smoke-mcp.mjs --app                           # 连正在运行的 App，含 look 和 show
 TURNERY_HOME=/tmp/turnery-dev npm start                         # 和装好的 Turnery 互不影响（单实例锁、~/.turnery 都换成这个目录）

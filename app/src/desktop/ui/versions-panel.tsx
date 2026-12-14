@@ -144,6 +144,7 @@ function SaveDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
         <DialogHeader title={t("存一版", "Save a version")} description={t("把项目现在的样子存下来，以后可以回到这里。", "Keep the project as it is now, so you can come back to it.")} />
         <DialogBody className="flex flex-col gap-3">
           <Textarea
+            className="field-sizing-fixed overflow-y-auto"
             rows={3}
             autoFocus
             value={message}

@@ -294,7 +294,7 @@ export function PickFileDialog({
   const step = kind === "step"
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="md">
+      <DialogContent size="lg">
         <DialogHeader title={step ? t("放一个 STEP 参考件", "Place a STEP reference") : t("放一个已有的零件或装配", "Place an existing part or assembly")} />
         <DialogBody>
           {files.length ? (
@@ -308,7 +308,7 @@ export function PickFileDialog({
                   >
                     {f.assembly ? <Boxes className="size-4 shrink-0 text-faint-foreground" /> : <Box className="size-4 shrink-0 text-faint-foreground" />}
                     <span className="truncate">{step ? (f.path.split("/").pop() ?? f.path) : fileStem(f.path)}</span>
-                    {f.folder && <span className="ml-auto shrink-0 text-caption text-faint-foreground">{f.folder}</span>}
+                    {f.folder && <span className="ml-auto max-w-1/2 truncate text-caption text-faint-foreground" title={f.folder}>{f.folder}</span>}
                   </button>
                 </li>
               ))}
@@ -359,12 +359,12 @@ export function TemplateDialog({ open, onOpenChange, onPick }: { open: boolean; 
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
+      <DialogContent size="xl">
         <DialogHeader title={t("从模板新建", "New from a template")} description={t("复制一份成新项目，原来的模板不变。", "Copies it into a new project; the template stays as it is.")} />
         <DialogBody>
           {error && <p className="mb-3 text-small text-destructive">{error}</p>}
           {!items && !error && <p className="text-small text-muted-foreground">{t("正在读取模板…", "Loading the templates…")}</p>}
-          {items && <TemplateLibrary items={items} columns={2} onOpen={(x) => void pick(x)} pending={opening} />}
+          {items && <TemplateLibrary items={items} onOpen={(x) => void pick(x)} pending={opening} />}
         </DialogBody>
       </DialogContent>
     </Dialog>

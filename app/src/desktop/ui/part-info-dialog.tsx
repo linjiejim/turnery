@@ -33,10 +33,10 @@ export function PartInfoDialog({ path, name, info, onClose }: { path: string; na
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent size="md">
+      <DialogContent size="lg" className="sm:max-w-3xl">
         <DialogHeader title={t(`「${name}」的零件信息`, `Part info of “${name}”`)} description={t("零件清单（BOM）会列出料号、材料和供应商；改它不会重建模型。", "The BOM lists the part number, material and supplier; changing them doesn’t rebuild the model.")} />
         <DialogBody>
-          <FieldGroup>
+          <FieldGroup className="sm:grid sm:grid-cols-2">
             <Field label={t("名称", "Title")}>
               <Input value={draft.title} onChange={(e) => set("title")(e.target.value)} placeholder={name} />
             </Field>
@@ -55,8 +55,8 @@ export function PartInfoDialog({ path, name, info, onClose }: { path: string; na
             <Field label={t("标签", "Tags")} hint={t("用逗号分隔", "Separated by commas")}>
               <Input value={draft.tags} onChange={(e) => set("tags")(e.target.value)} />
             </Field>
-            <Field label={t("说明", "Description")}>
-              <Textarea value={draft.description} onChange={(e) => set("description")(e.target.value)} />
+            <Field className="sm:col-span-2" label={t("说明", "Description")}>
+              <Textarea className="field-sizing-fixed overflow-y-auto" value={draft.description} onChange={(e) => set("description")(e.target.value)} />
             </Field>
           </FieldGroup>
         </DialogBody>

@@ -128,8 +128,9 @@ export function ModelSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="md">
+      <DialogContent size="lg" fixed>
         <DialogHeader
+          className="[&>p]:min-h-[2lh]"
           title={t("谁来回答", "Who answers")}
           description={
             agent

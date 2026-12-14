@@ -1213,7 +1213,6 @@ export function StudioViewport({
           tips={[
             ...(readOnly || copy?.hint === null ? [] : [t(`${copy?.hint ?? "单击模型上的面或边，标注要改的地方"}。`, `${copy?.hint ?? "Click a face or edge on the model to mark what to change"}.`)]),
             t("拖动转视角，滚轮缩放；拖右上角的方块也能转，点它的面、棱或角转到对应的视图。", "Drag to orbit, scroll to zoom. The cube at top right turns the view too: click a face, edge or corner of it for that view."),
-            ...(onParts && onSelectFeature && display.parts && display.parts.length > 1 ? [t("选中零件后拖它中间的 X / Y / Z 箭头，把它挪开看；只改视图，不改文件。", "Select a part, then drag its X / Y / Z arrows to move it aside. Only the view changes, not the file.")] : []),
           ]}
         />
       )}
@@ -1476,7 +1475,7 @@ function AnnotationCard({
           {draft.where} · {draft.facts}
         </div>
         <Textarea
-          className="mt-3 max-h-48 resize-none overflow-y-auto"
+          className="mt-3 field-sizing-fixed resize-none overflow-y-auto"
           rows={3}
           value={note}
           placeholder={draft.kind === "face" ? t("这里想怎么改？例如：开一个 ⌀8 的通孔", "What should change here? e.g. a ⌀8 through hole") : t("这条边想怎么改？例如：倒 R3 圆角", "What should change on this edge? e.g. an R3 fillet")}

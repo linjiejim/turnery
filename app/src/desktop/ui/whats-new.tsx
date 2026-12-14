@@ -1,7 +1,10 @@
 import * as React from "react"
 import { parseChangelog } from "@/lib/changelog"
 import { isEn } from "@/lib/i18n"
-import { ReleaseNotesDialog, useReleaseNotes } from "@/components/ui/release-notes"
+import { s } from "@/lib/strings"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog"
+import { ReleaseNotes, useReleaseNotes } from "@/components/ui/release-notes"
 import changelogEn from "../../../../desktop/CHANGELOG.md?raw"
 import changelogZh from "../../../../desktop/CHANGELOG.zh-CN.md?raw"
 import { turnery } from "../bridge"
@@ -25,6 +28,19 @@ export function WhatsNew() {
     openRef.current = openAll
   })
   React.useEffect(() => turnery.onMenu((action) => action === "whats-new" && openRef.current()), [])
-  // window.open goes to the main process, which hands web addresses to the browser (setWindowOpenHandler).
-  return <ReleaseNotesDialog {...notes.dialog} onMore={() => void window.open(RELEASES_URL, "_blank", "noopener")} />
+  return (
+    <Dialog open={notes.dialog.open} onOpenChange={notes.dialog.onOpenChange}>
+      <DialogContent size="lg" fixed className="sm:max-w-3xl">
+        <DialogHeader title={s().whatsNew} />
+        <DialogBody>
+          <ReleaseNotes releases={notes.dialog.releases} />
+        </DialogBody>
+        <DialogFooter className="justify-start border-t pt-3 pb-4">
+          <Button variant="link" size="sm" asChild>
+            <a href={RELEASES_URL} target="_blank" rel="noopener">{s().allReleaseNotes}</a>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
 }

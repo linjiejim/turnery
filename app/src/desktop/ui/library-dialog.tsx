@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Box } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogBody, DialogContent, DialogHeader } from "@/components/ui/dialog"
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
@@ -49,7 +49,7 @@ export function LibraryDialog({ doc, onClose }: { doc: DocState; onClose: () => 
   const [query, setQuery] = useState("")
   const [category, setCategory] = useState(ALL)
   const [list, setList] = useState<LibraryList | null>(null)
-  const [standard, setStandard] = useState<LibraryListItem | null>(null)
+  const [standardId, setStandardId] = useState<string | null>(null)
   const [choice, setChoice] = useState({ size: "M3", head: "socket", length: "10" })
   const [busy, setBusy] = useState(false)
   const latest = useRef(0)
@@ -82,60 +82,62 @@ export function LibraryDialog({ doc, onClose }: { doc: DocState; onClose: () => 
     onClose()
   }
 
+  const standard = list?.items.find((item) => item.id === standardId)
   const kind = standard?.standard
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent size="lg">
+      <DialogContent size="lg" className="h-[30rem] sm:max-w-4xl">
         <DialogHeader title={t("从元件库放进装配", "Add from the component library")} description={t("元件会拷一份到项目的 lib/ 文件夹", "A copy of the component goes into the project’s lib/ folder")} />
+        <div className="flex shrink-0 gap-2 px-5 py-2">
+          <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("搜名称、料号、标签", "Search name, part number, tags")} aria-label={t("搜元件", "Search components")} />
+          <Select className="w-40 shrink-0" options={categories} value={category} onValueChange={setCategory} aria-label={t("分类", "Category")} />
+        </div>
         <DialogBody>
-          <div className="mb-3 flex gap-2">
-            <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("搜名称、料号、标签", "Search name, part number, tags")} aria-label={t("搜元件", "Search components")} />
-            <Select className="w-40 shrink-0" options={categories} value={category} onValueChange={setCategory} aria-label={t("分类", "Category")} />
-          </div>
-          {standard && kind && (
-            <div className="mb-3 flex flex-wrap items-end gap-3 rounded-md border p-3">
-              <Field label={t("规格", "Size")}>
-                <Select className="w-24" options={kind.sizes.map((s) => ({ value: s, label: s }))} value={choice.size} onValueChange={(size) => setChoice((c) => ({ ...c, size }))} />
-              </Field>
-              {kind.type === "screw" && (
-                <>
-                  <Field label={t("头型", "Head")}>
-                    <Select className="w-40" options={kind.heads.map((h) => ({ value: h, label: t(HEADS[h].zh, HEADS[h].en) }))} value={choice.head} onValueChange={(head) => setChoice((c) => ({ ...c, head }))} />
-                  </Field>
-                  <Field label={t("长度 mm", "Length mm")}>
-                    <Select className="w-24" options={kind.lengths.map((l) => ({ value: String(l), label: String(l) }))} value={choice.length} onValueChange={(length) => setChoice((c) => ({ ...c, length }))} />
-                  </Field>
-                </>
-              )}
-              <Button
-                variant="primary"
-                loading={busy}
-                onClick={() => void insert(standard.id, { size: choice.size, ...(kind.type === "screw" ? { head: choice.head, length: Number(choice.length) } : {}) })}
-              >
-                {t(`放进装配：${standardName(kind.type)}`, `Add ${standardName(kind.type)}`)}
-              </Button>
-            </div>
-          )}
           {list && !list.items.length && <p className="grid place-items-center py-10 text-body text-muted-foreground">{t("没有匹配的元件。在文件的 ⋯ 菜单里「存到元件库…」就能攒起来。", "Nothing matches. Use “Save to the library…” in a file’s ⋯ menu to build it up.")}</p>}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-2">
             {(list?.items ?? []).map((item) => (
               <button
                 key={item.id}
                 type="button"
                 disabled={busy}
-                onClick={() => (item.standard ? setStandard(item) : void insert(item.id))}
-                className="group flex min-w-0 flex-col gap-1.5 rounded-md p-1.5 text-left outline-none transition-colors duration-(--duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-                data-selected={standard?.id === item.id || undefined}
+                onClick={() => (item.standard ? setStandardId(item.id) : void insert(item.id))}
+                className="group flex min-w-0 flex-col gap-1.5 rounded-md p-1.5 text-left outline-none transition-colors duration-(--duration-fast) hover:bg-accent aria-pressed:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                aria-pressed={item.standard ? standard?.id === item.id : undefined}
               >
                 <Thumb item={item} />
-                <span className="truncate px-0.5 text-body font-medium">{item.standard ? standardName(item.standard.type) : item.title}</span>
-                <span className="truncate px-0.5 text-caption text-faint-foreground">
+                <span className="w-full truncate px-0.5 text-body font-medium">{item.standard ? standardName(item.standard.type) : item.title}</span>
+                <span className="w-full truncate px-0.5 text-caption text-faint-foreground">
                   {item.standard ? t("标准件", "Standard") : [item.partNumber, item.category].filter(Boolean).join(" · ") || (item.kind === "assembly" ? t("装配", "Assembly") : t("零件", "Part"))}
                 </span>
               </button>
             ))}
           </div>
         </DialogBody>
+        {standard && kind && (
+          <DialogFooter className="flex-wrap items-end justify-start gap-3 border-t py-3">
+            <Field label={t("规格", "Size")}>
+              <Select className="w-24" options={kind.sizes.map((s) => ({ value: s, label: s }))} value={choice.size} onValueChange={(size) => setChoice((c) => ({ ...c, size }))} />
+            </Field>
+            {kind.type === "screw" && (
+              <>
+                <Field label={t("头型", "Head")}>
+                  <Select className="w-40" options={kind.heads.map((h) => ({ value: h, label: t(HEADS[h].zh, HEADS[h].en) }))} value={choice.head} onValueChange={(head) => setChoice((c) => ({ ...c, head }))} />
+                </Field>
+                <Field label={t("长度 mm", "Length mm")}>
+                  <Select className="w-24" options={kind.lengths.map((l) => ({ value: String(l), label: String(l) }))} value={choice.length} onValueChange={(length) => setChoice((c) => ({ ...c, length }))} />
+                </Field>
+              </>
+            )}
+            <Button
+              className="ml-auto"
+              variant="primary"
+              loading={busy}
+              onClick={() => void insert(standard.id, { size: choice.size, ...(kind.type === "screw" ? { head: choice.head, length: Number(choice.length) } : {}) })}
+            >
+              {t(`放进装配：${standardName(kind.type)}`, `Add ${standardName(kind.type)}`)}
+            </Button>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   )

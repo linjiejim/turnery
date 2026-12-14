@@ -459,7 +459,7 @@ function HistoryButton({ chat }: { chat: Assistant }) {
           <History />
         </IconButton>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
+      <PopoverContent align="end" className="flex h-64 w-md flex-col p-0">
         <div className="flex items-center gap-2 border-b px-3 py-2">
           <span className="text-small font-medium">{t("历史对话", "Past chats")}</span>
           <span className="flex-1" />
@@ -475,9 +475,9 @@ function HistoryButton({ chat }: { chat: Assistant }) {
           />
         </div>
         {chat.history.length === 0 ? (
-          <p className="px-3 py-6 text-center text-small text-muted-foreground">{t("还没有保存的对话。每一轮回答完都会自动保存。", "No saved chats yet. Each chat is saved after every answer.")}</p>
+          <p className="grid flex-1 place-items-center px-3 text-center text-small text-muted-foreground">{t("还没有保存的对话。每一轮回答完都会自动保存。", "No saved chats yet. Each chat is saved after every answer.")}</p>
         ) : (
-          <ul className="max-h-80 overflow-y-auto py-1" aria-label={t("历史对话", "Past chats")}>
+          <ul className="min-h-0 flex-1 overflow-y-auto py-1" aria-label={t("历史对话", "Past chats")}>
             {chat.history.map((c) => (
               <li key={c.id} className="group flex items-center">
                 <button
