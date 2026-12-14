@@ -38,6 +38,8 @@ export function StatusBar({ snapshot, doc, pick, size, onGo, agentSeen = true, s
   const passed = checks.filter((c) => c.pass).length
   const openNotes = doc?.notes.filter((n) => n.status === "open").length ?? 0
   const last = doc?.changes[0]
+  // The desktop app keeps the project's versions: the strip says whether what is on screen is saved. The website's workbench has none.
+  const history = snapshot?.history && snapshot.project ? snapshot.history : null
   return (
     // Under the model only (the panels beside it run the full height): as it narrows, the less useful items give way first.
     <footer className="@container flex h-7 shrink-0 items-center gap-4 overflow-hidden border-t px-3 text-caption whitespace-nowrap text-muted-foreground select-none" aria-label={t("状态", "Status")}>
@@ -79,10 +81,17 @@ export function StatusBar({ snapshot, doc, pick, size, onGo, agentSeen = true, s
           )}
           <span className="flex-1" />
           <span className="contents @max-2xl:hidden">
-            <Go label={t("看动态", "Show activity")} onClick={() => onGo("activity")}>
+            <Go label={history ? t("看存下的版本", "Show saved versions") : t("看动态", "Show activity")} onClick={() => onGo("activity")}>
               <span className="tabular">
-                {t(`第 ${doc.rev} 版`, `Version ${doc.rev}`)}
-                {last ? t(` · ${ACTOR_LABEL[last.actor]} ${ago(last.at, now)}`, ` · ${ACTOR_LABEL[last.actor]}, ${ago(last.at, now)}`) : ""}
+                {history ? (
+                  // The files themselves are always saved; what this tells is whether the latest changes are in a version yet.
+                  history.unsaved ? t("有改动还没存成版本", "Changes since the last version") : history.saved ? t(`已存版本 · ${ago(history.saved, now)}`, `Version saved · ${ago(history.saved, now)}`) : t("还没存过版本", "No version saved yet")
+                ) : (
+                  <>
+                    {t(`第 ${doc.rev} 版`, `Version ${doc.rev}`)}
+                    {last ? t(` · ${ACTOR_LABEL[last.actor]} ${ago(last.at, now)}`, ` · ${ACTOR_LABEL[last.actor]}, ${ago(last.at, now)}`) : ""}
+                  </>
+                )}
               </span>
             </Go>
           </span>

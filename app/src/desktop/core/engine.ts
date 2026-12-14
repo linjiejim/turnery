@@ -4,14 +4,15 @@
 // ports, so the same engine runs in Electron's main process and in the CLI.
 import type { PickInfo } from "../../studio/annotations"
 import { executeTool, moveFeature, treeText, type KernelPort } from "../../studio/apply"
-import { applyLook, changeText, colorName, colorWord, isSet, lookText, mergeLook, ownLook, sameGeometry, setPartLook, SOURCE_DEFAULT, type Appearance, type Finish, type Look, type LookChange } from "../../studio/appearance"
+import { applyLook, changeText, colorName, colorWord, isSet, lookText, mergeLook, ownLook, setPartLook, SOURCE_DEFAULT, type Appearance, type Finish, type Look, type LookChange } from "../../studio/appearance"
 import { toBuild123d } from "../../studio/codegen"
+import { applyInfo, InfoPatch, infoFieldsOf, infoText, keepInfo, mergedInfo, sameShape, withInfo, type InfoChange, type PartInfo } from "../../studio/info"
 import * as THREE from "three"
 import { drawnBox, fitCamera, lineFigure, type FigureLabels } from "../../studio/figure-lines"
 import type { PartsView } from "../../studio/scene"
 import { EMPTY_TREE, Feature, Tree, componentName, displayName } from "../../studio/dsl"
 import { designation } from "../../studio/fasteners"
-import { BuildStopped, type BuildReport, type BuildProgress, type ComponentSource, type ContextSource, type DisplayData } from "../../studio/kernel/build"
+import { BuildStopped, type BuildReport, type BuildProgress, type ComponentSource, type ContextSource, type DisplayData, type Trail } from "../../studio/kernel/build"
 import { num as evalNum } from "../../studio/expr"
 import {
   FOCUS_PADDING,
@@ -38,11 +39,11 @@ import type { MeasureResult, MeasureSpec } from "../../studio/kernel/measure"
 import type { SizesResult } from "../../studio/kernel/sizes"
 import { STARTERS } from "../../studio/starters"
 import { newerFormat, treeFileText, withoutHeader } from "../../studio/format"
-import { buildPackage, folderName, ORIGIN, originText, PACKAGE_LIMITS, readOrigin, readPackage, type Origin } from "./package"
+import { buildPackage, folderName, ORIGIN, originText, PACKAGE_LIMITS, projectManifestOf, readOrigin, readPackage, type LibraryOrigin, type Origin } from "./package"
 import { CATEGORY_TITLES, templatesByCategory, type TemplateSource } from "./templates"
 import { resolveParams } from "../../studio/expr"
-import { ASM_EXT, PARAMS_EXT, asmExtOf, besides, effectiveTree, gather, isAssembly, loadShared, shadowed, sharedNameClash, sharedText, type Shared, normalizePath } from "./sources"
-import { baseName, canBeRoot, defaultExportPath, dirName, inside, isAssemblyFile, partFileName, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, type Scan, type ScanCache } from "./project"
+import { ASM_EXT, PARAMS_EXT, asmExtOf, besides, effectiveTree, gather, isAssembly, loadShared, shadowed, SharedFile, sharedNameClash, sharedText, type Shared, normalizePath } from "./sources"
+import { baseName, canBeRoot, defaultExportPath, dirName, entryOf, inside, isAssemblyFile, isPartFile, partFileName, PROJECT_MANIFEST, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, type Scan, type ScanCache } from "./project"
 import { agentTools } from "../../studio/tools"
 import { AGENT_GUIDE, COMMAND } from "./catalog"
 import { newNote, notesText, parseNotes, pickLines, pinned, type NotesFile } from "./notes"
@@ -61,6 +62,7 @@ import {
   type EngineEvent,
   type ExportFormat,
   type FigureFormat,
+  type HistoryState,
   type KernelCall,
   type KernelPhase,
   type LookRequest,
@@ -74,6 +76,10 @@ import {
   type Snapshot,
 } from "./protocol"
 import { describeTreeChange } from "./tree-diff"
+import { HistoryKeeper, realTimers, type Timers } from "./history-keeper"
+import { decodeText, HISTORY_MAX_BYTES, HistoryBusy, isHistoryFile, isVersionPath, VERSIONS_DIR, type HistoryPort, type Version } from "./history-port"
+import { dependencies, paramsDiff, versionDiff } from "./version-tools"
+import { componentDiff, contentHash, copyName, freeName, gatherComponent, infoOfText, libFolderOf, matchesText, missingFiles, PREVIEW_FILE, readFolder, standardKinds, standardSpec, standardTypeOf, STANDARD, STANDARD_TYPE_NAMES, StandardChoice, type LibraryChanges, type LibraryItem, type LibraryList, type LibraryListItem, type LibraryPort, type LibraryStatus } from "./library"
 import { agentLang, ta } from "../../lib/agent-lang"
 
 type V3 = [number, number, number]
@@ -110,7 +116,7 @@ export interface KernelHost {
   /** Only colours or finishes changed since the last build: take the tree without rebuilding. False: rebuild. */
   restyle?(tree: Tree): Promise<boolean>
   /** Each part of the last body that built and how it looks (one entry for an unsplit body). */
-  looks?(): Promise<{ name: string; look: Look; here?: Appearance }[]>
+  looks?(): Promise<{ name: string; look: Look; here?: Appearance; trail?: Trail }[]>
   inspect(what: "body" | "faces" | "edges" | "seams", selector?: unknown): Promise<string>
   display(index?: number): Promise<DisplayData>
   pick(kind: "face" | "edge", hash: number, point: V3): Promise<PickInfo | null>
@@ -165,6 +171,8 @@ export interface Files {
   rmdir?(dir: string): Promise<void>
   /** Two paths are one file or folder on disk (a change of case, on a disk that ignores case). */
   same?(a: string, b: string): Promise<boolean>
+  /** Remove a folder with everything in it. Only for the history's unpacked old versions: it refuses any path that isn't under a `.turnery/versions/` folder. */
+  purge?(dir: string): Promise<void>
 }
 
 /** What draws `look`'s pictures: the window, or without one a browser that has none (desktop/src/engine/offscreen.ts). */
@@ -191,10 +199,19 @@ export type EngineOptions = {
   version?: string
   /** The template library (`template`); absent: there is none here. */
   templates?: TemplateSource
+  /** Where the project's version history is kept (the desktop app); absent: no history here. */
+  history?: HistoryPort
+  /** Where the component library is kept (the desktop app); absent: no library here. */
+  library?: LibraryPort
+  /** The timers that decide when the quiet spell before a saved version is over; the tests give their own. */
+  timers?: Timers
+  /** The time now, in milliseconds (for how old another session's preview copies are); the tests give their own. */
+  now?: () => number
 }
 
 /** A file this change rewrote besides the part's own (a component's part file, given a colour from its assembly). */
-type FileEdit = { path: string; before: string; after: string }
+/** `rebuild`: what it holds changes geometry (a restored version), so what reads it is built again, also when undone. */
+type FileEdit = { path: string; before: string; after: string; rebuild?: boolean }
 /**
  * `group`: the window's form that made it, and `wrote`: the tree that form's last edit left. The form's
  * next edit, while the part is still at `wrote`, joins this entry instead of pushing another.
@@ -253,6 +270,15 @@ const WINDOW_OK = new Set(["undo", "redo"])
 const COALESCED = new Set(["set_params", "edit_feature", "edit_tree"])
 /** What still runs on a part whose file a newer Turnery saved over: looking, nothing that writes. */
 const READS_ONLY = new Set(["get_state", "get_notes", "inspect", "measure", "look", "show"])
+/** What still runs on the preview of a saved version: looking and exporting, nothing that writes. */
+const PREVIEW_OK = new Set([...READS_ONLY, "export"])
+
+/** Bytes as base64, in slices (one spread of a big picture would overflow the stack). */
+const base64 = (bytes: Uint8Array) => {
+  let out = ""
+  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(out)
+}
 
 const fail = (text: string): CommandResult => ({ ok: false, text: `✗ ${text}` })
 
@@ -389,6 +415,7 @@ export class Engine {
   constructor(opts: EngineOptions) {
     this.opts = opts
     this.recent = opts.recent ?? []
+    if (opts.history) this.startHistory(opts)
   }
 
   // ------------------------------------------------------------------ events
@@ -459,7 +486,7 @@ export class Engine {
     const loading: LoadState | null = l
       ? { path: l.path, name: l.name, startedAt: l.startedAt, progress: this.opts.kernel.progress, cancellable: Boolean(l.cancellable && this.opts.kernel.cancel && this.stopping !== l), ...(l.cancellable ? {} : { rebuild: true }) }
       : null
-    return { parts, active: this.active, kernel: this.opts.kernel.phase, agent: { ...this.agent }, project: this.projectSummary(), loading }
+    return { parts, active: this.active, kernel: this.opts.kernel.phase, agent: { ...this.agent }, project: this.projectSummary(), loading, ...(this.opts.history ? { history: this.historyState() } : {}), ...(this.opts.library ? { library: true } : {}) }
   }
 
   private projectSummary(): ProjectSummary | null {
@@ -467,7 +494,7 @@ export class Engine {
     if (!p) return null
     return {
       root: p.root,
-      name: baseName(p.root),
+      name: p.manifest?.name || baseName(p.root),
       truncated: p.truncated,
       folders: p.folders,
       files: p.entries.map((e) => {
@@ -475,6 +502,7 @@ export class Engine {
         return {
           ...e,
           features: doc ? doc.tree.features.length : e.features,
+          info: doc ? doc.tree.info : e.info,
           open: Boolean(doc),
           openNotes: doc ? doc.notes.notes.filter((n) => n.status === "open").length : 0,
         }
@@ -628,7 +656,18 @@ export class Engine {
   }
 
   private async runLocked(name: string, input: Record<string, unknown>, ctx: CallContext): Promise<CommandResult> {
+    this.curActor = ctx.actor
     try {
+      const refused = this.previewBlocks(name, input)
+      if (refused) return fail(refused)
+      if (HISTORY_COMMANDS.has(name)) await this.projectForHistory(ctx, input)
+      if (name === "history") return await this.historyText(input as { version?: string; path?: string; limit?: number })
+      if (name === "restore_version") return await this.restoreVersion(input as { version: string; path?: string }, ctx)
+      if (name === "versions") return await this.versionsJson(input as { path?: string; limit?: number })
+      if (name === "save_version") return await this.saveVersionCommand(input as { message: string; milestone?: boolean }, ctx)
+      if (name === "preview_version") return await this.previewVersion(input as { version: string }, ctx)
+      if (name === "leave_preview") return await this.leavePreview()
+      if (name.startsWith("library_")) return await this.libraryCommand(name, input, ctx)
       if (name === "open_part") return await this.openPart(input as { path: string; create?: boolean; template?: string; context?: string }, ctx)
       if (name === "list_parts") return await this.listParts()
       if (name === "open_project") return await this.openProject(input as { path: string; create?: boolean }, ctx)
@@ -641,8 +680,15 @@ export class Engine {
       if (name === "rename_file") return await this.renameFile(input as { path: string; name: string }, ctx)
       if (name === "move_file") return await this.moveFile(input as { paths: string[]; to: string }, ctx)
       if (name === "make_folder") return await this.makeFolder(input as { path: string })
+      // set_info names the file it is about (the others work on the one in front): one that isn't open is written without opening it.
+      if (name === "set_info" && typeof input.path === "string" && input.path) {
+        const abs = this.partKey(input.path, ctx.cwd)
+        if (!this.docs.has(abs)) return await this.setInfoFile(abs, input as { info?: InfoChange; component?: string }, ctx)
+        ctx = { ...ctx, part: abs }
+      }
       const doc = await this.resolveDoc(ctx)
       if (!doc) return fail(ta("还没有打开零件：先用 open_part（path 写零件文件，新零件加 create: true）。", "No part is open yet: call open_part first (path: the part file; add create: true for a new part)."))
+      if (this.isPreviewPath(doc.path) && !PREVIEW_OK.has(name)) return fail(PREVIEW_READ_ONLY())
       // Catch up with the file first: an editor may have saved it a moment ago (the watcher is debounced).
       await this.fileChanged(doc)
       // Refused before anything runs: undo, shared parameters, an assembly's parts would be touched before adopt's own check.
@@ -718,7 +764,7 @@ export class Engine {
         if (base !== undefined && base !== doc.rev)
           return fail(ta(`模型已经是第 ${doc.rev} 版了（你基于第 ${base} 版）：先用 get_state 看最新的，再改。`, `The model is already at version ${doc.rev} (you based this on version ${base}): call get_state to see the latest, then change it.`))
         const group = name === "edit_tree" ? (input.group as string | undefined) : undefined
-        await this.adopt(doc, await this.stripShared(doc, input.tree as Tree, ctx), ctx.actor, { group, unbuilt: this.superseded(doc, name, ctx) })
+        await this.adopt(doc, keepInfo(doc.tree, await this.stripShared(doc, input.tree as Tree, ctx)), ctx.actor, { group, unbuilt: this.superseded(doc, name, ctx) })
         return { ok: this.allOk(doc), text: `${ta(`已替换特征树（第 ${doc.rev} 版）。`, `Replaced the feature tree (version ${doc.rev}).`)}\n${this.treeOut(doc)}` }
       }
       case "move_feature": {
@@ -734,6 +780,8 @@ export class Engine {
         return this.undoRedo(doc, name, ctx)
       case "set_appearance":
         return this.setAppearance(doc, input as Parameters<Engine["setAppearance"]>[1], ctx)
+      case "set_info":
+        return this.setInfo(doc, input as { info?: InfoChange; component?: string }, ctx)
       case "look":
         return this.look(doc, input)
       case "measure": {
@@ -1487,6 +1535,8 @@ export class Engine {
       return res.kind === "changed" ? res : null
     }
 
+    // The project's own file names the file that opens first: looked at before anything moves, written with the move.
+    const manifest = await this.movedManifest(mapRef)
     const done: Move[] = []
     const wrote: { path: string; text: string }[] = []
     const edits: FileEdit[] = []
@@ -1498,6 +1548,10 @@ export class Engine {
         if (!s.present) continue
         await move(s.from, s.to)
         done.push(s)
+      }
+      if (manifest) {
+        wrote.push({ path: manifest.path, text: manifest.before })
+        await files.write(manifest.path, manifest.after)
       }
       // The files that moved have their references written for the new place, where they now are, from
       // what they hold now (not from what was read before the move).
@@ -1574,6 +1628,31 @@ export class Engine {
     return { ok: true, updated, ...(broke.length ? { warning: ta(`已移动，但重建出错：${[...new Set(broke)].join("；")}`, `Moved, but rebuilding failed: ${[...new Set(broke)].join("; ")}`) } : {}) }
   }
 
+  /**
+   * The project's turnery-project.json as it has to read once the files in `map` have moved: its `entry`
+   * follows the file it names. Null: no project or manifest, no entry, or the entry doesn't move.
+   */
+  private async movedManifest(map: (p: string) => string): Promise<{ path: string; before: string; after: string } | null> {
+    const root = this.rootKey()
+    if (!root) return null
+    const path = `${root}/${PROJECT_MANIFEST}`
+    const before = await this.opts.files.read(path).catch(() => null)
+    if (before === null) return null
+    let raw: unknown
+    try {
+      raw = JSON.parse(before)
+    } catch {
+      return null
+    }
+    const entry = raw && typeof raw === "object" ? (raw as { entry?: unknown }).entry : undefined
+    const want = typeof entry === "string" ? entry.trim().replace(/\\/g, "/").replace(/^\.\//, "") : ""
+    if (!want) return null
+    const from = this.partKey(`${root}/${want}`)
+    const to = map(from)
+    if (to === from || !inside(root, to)) return null
+    return { path, before, after: `${JSON.stringify({ ...(raw as object), entry: relativePath(root, to) }, null, 2)}\n` }
+  }
+
   /** An assembly's notes on parts that were renamed (open or not). */
   private async renameNotesOf(asm: string, from: string, to: string) {
     const open = this.docs.get(asm)
@@ -1593,7 +1672,9 @@ export class Engine {
     if (!this.opts.files.list) return
     const root = await rootFor(this.opts.files, path, this.project?.root ?? null, this.opts.home)
     if (!root) return
+    if (this.project && this.project.root !== root) await this.saveQuietly()
     this.project = await scanProject(this.opts.files, root, this.scanCache)
+    await this.followProject()
   }
 
   private async rescan(): Promise<CommandResult> {
@@ -1645,6 +1726,9 @@ export class Engine {
         const hadParams = (await files.read(sk.params)) !== null
         if (!hadParams) await files.write(sk.params, sk.paramsText)
         await files.write(sk.assembly, sk.assemblyText)
+        // A folder that already has these keeps them.
+        if ((await files.read(sk.manifest)) === null) await files.write(sk.manifest, sk.manifestText)
+        if ((await files.read(sk.gitignore)) === null) await files.write(sk.gitignore, sk.gitignoreText)
         created = ta(
           `新建了装配 ${baseName(sk.assembly)}${hadParams ? `，用已有的参数文件 ${baseName(sk.params)}` : ` 和参数文件 ${baseName(sk.params)}`}。`,
           `Created the assembly ${baseName(sk.assembly)}${hadParams ? `, using the existing parameter file ${baseName(sk.params)}` : ` and the parameter file ${baseName(sk.params)}`}. `,
@@ -1653,12 +1737,17 @@ export class Engine {
     } else if (list === null) return fail(ta(`没有这个文件夹：${root}。要新建就设 create=true。`, `No such folder: ${root}. To create it, set create=true.`))
     // Another project: what was open from the last one goes (else the window keeps showing it, and its sidebar mixes both).
     if (this.project?.root !== root) {
+      await this.saveQuietly()
+      const left = this.rootKey()
+      this.leavePreviewNow()
+      await this.purgeVersions(left)
       for (const p of [...this.docs.keys()]) if (!inside(root, p)) this.closePart(p, false)
     }
     this.project = await scanProject(files, root, this.scanCache)
+    await this.followProject()
     // The top-level assembly is what the project is about: the only one, or the one named after the folder.
     const top = this.project.entries.filter((e) => e.kind === "assembly" && e.folder === "")
-    const main = top.length === 1 ? top[0] : top.find((e) => e.name === baseName(root))
+    const main = entryOf(this.project) ?? (top.length === 1 ? top[0] : top.find((e) => e.name === baseName(root)))
     if (main) {
       const r = await this.openPart({ path: main.path }, ctx)
       if (!r.ok) return r
@@ -1755,6 +1844,7 @@ export class Engine {
     const dec = new TextDecoder()
     for (const f of opened.files) await files.write(`${root}/${f.path}`, /\.json$/i.test(f.path) ? dec.decode(f.data) : f.data)
     await files.write(`${root}/${ORIGIN}`, originText(origin))
+    await files.write(`${root}/${PROJECT_MANIFEST}`, projectManifestOf(opened.manifest))
     const project = await this.openProject({ path: root }, ctx)
     if (!project.ok) return project
     const entry = await this.openPart({ path: `${root}/${opened.manifest.entry}` }, ctx)
@@ -1791,24 +1881,34 @@ export class Engine {
       file = relativePath(dir, abs)
       label = stripEnding(baseName(abs)).replace(/\.(step|stp)$/i, "")
     } else return fail(ta("写 name（新零件）或 file（已有的文件）", "Write name (a new part) or file (an existing file)"))
-    const taken = new Set(asm.tree.features.map((f) => f.id))
-    let n = asm.tree.features.length + 1
-    while (taken.has(`c${n}`)) n++
-    // A second copy of the same part (or another file with the same name) gets 「名字-2」.
-    const names = new Set(asm.tree.features.flatMap((f) => (f.op === "component" ? [componentName(f)] : [])))
-    let name = label
-    for (let k = 2; names.has(name); k++) name = `${label}-${k}`
-    const res = await this.onDoc(asm, "component", { id: `c${n}`, name, file }, { ...ctx, part: asm.path })
+    const { id, name } = this.freeSlot(asm.tree, label)
+    const res = await this.onDoc(asm, "component", { id, name, file }, { ...ctx, part: asm.path })
     if (!res.ok) return res
     if (input.name !== undefined) return this.openPart({ path: besides(asm.path, file), context: asm.path }, ctx)
     await this.rescan()
     return res
   }
 
+  /** The id and name a new component of `label` gets in the assembly: a second copy of the same part (or another file with the same name) is called 「名字-2」. */
+  private freeSlot(tree: Tree, label: string): { id: string; name: string } {
+    const taken = new Set(tree.features.map((f) => f.id))
+    let n = tree.features.length + 1
+    while (taken.has(`c${n}`)) n++
+    const names = new Set(tree.features.flatMap((f) => (f.op === "component" ? [componentName(f)] : [])))
+    let name = label
+    for (let k = 2; names.has(name); k++) name = `${label}-${k}`
+    return { id: `c${n}`, name }
+  }
+
   /** The window's 「回到首页」: every open file closed (files untouched), no project. */
-  private closeProject(): CommandResult {
+  private async closeProject(): Promise<CommandResult> {
+    await this.saveQuietly()
+    const root = this.rootKey()
     for (const p of [...this.docs.keys()]) this.closePart(p, false)
+    this.preview = null
+    await this.purgeVersions(root)
     this.project = null
+    await this.followProject()
     this.active = null
     this.sessions.clear()
     this.emitSnapshot()
@@ -1897,8 +1997,11 @@ export class Engine {
       if (e instanceof BuildStopped) this.closePart(path, false)
       throw e
     }
-    this.recent = [path, ...this.recent.filter((p) => p !== path)].slice(0, 20)
-    this.opts.onRecent?.(this.recent)
+    // A preview of a saved version is a look, not a file the person works on.
+    if (!this.isPreviewPath(path)) {
+      this.recent = [path, ...this.recent.filter((p) => p !== path)].slice(0, 20)
+      this.opts.onRecent?.(this.recent)
+    }
     return doc
   }
 
@@ -1965,6 +2068,7 @@ export class Engine {
     else if (!(await this.restyle(doc, prev))) await this.ensureKernel(doc, true)
     const earlier = doc.changes.slice(line ? 1 : 0)
     doc.changes = (undone && line ? earlier : [{ rev: doc.rev, actor, at: Date.now(), summary, seq: ++doc.seq, ...(opts.group ? { group: opts.group } : {}) }, ...earlier]).slice(0, MAX_CHANGES)
+    if (!this.isPreviewPath(doc.path)) this.keeper?.touch(actor, doc.name, summary)
     if (opts.save !== false && !(await this.save(doc, actor))) {
       // Someone saved the file while this ran: theirs wins, ours stays one undo away.
       doc.conflict = true
@@ -1991,13 +2095,22 @@ export class Engine {
     const kept: string[] = []
     const undo = which === "undo"
     const summary = ta(`${undo ? "撤销" : "重做"}：${entry.summary}`, `${undo ? "undo" : "redo"}: ${entry.summary}`)
+    // Files that went back to another version change geometry: what reads them is built again, not just restyled.
+    const regeometry = Boolean(files?.some((f) => f.rebuild))
+    const later = new Set<Doc>()
     for (const f of files ?? []) {
       const [from, to] = undo ? [f.after, f.before] : [f.before, f.after]
       let changed = false
-      await this.rewrite(f.path, (text) => (text === from ? to : ((changed = text !== to), null)), ctx, summary, doc)
+      await this.rewrite(f.path, (text) => (text === from ? to : ((changed = text !== to), null)), ctx, summary, doc, regeometry ? { later } : {})
       if (changed) kept.push(partName(f.path))
     }
+    if (regeometry) this.built.delete(doc.path)
     await this.adopt(doc, entry.tree, ctx.actor, { summary, undoable: false })
+    for (const d of later) {
+      if (d === doc || this.docs.get(d.path) !== d) continue
+      await this.ensureKernel(d).catch(() => {})
+      this.emitDoc(d)
+    }
     const note = kept.length ? ta(`\n⚠ ${kept.join("、")} 之后又被改过，没有${undo ? "改回去" : "重新写入"}。`, `\n⚠ ${kept.join(", ")} changed again after that: not ${undo ? "changed back" : "written again"}.`) : ""
     return { ok: true, text: `${ta(`已${undo ? "撤销" : "重做"}：${entry.summary}`, `${undo ? "Undid" : "Redid"}: ${entry.summary}`)}${note}\n${this.treeOut(doc)}` }
   }
@@ -2005,6 +2118,7 @@ export class Engine {
   /** Notes don't change the tree (no new version) but belong in the activity list: who wrote, handled or removed what. */
   private logNote(doc: Doc, actor: CallContext["actor"], summary: string, note: "added" | "changed" = "changed") {
     doc.changes = [{ rev: doc.rev, actor, at: Date.now(), summary, note, seq: ++doc.seq }, ...doc.changes].slice(0, MAX_CHANGES)
+    this.keeper?.touch(actor, doc.name, summary)
   }
 
   private allOk(doc: Doc) {
@@ -2137,7 +2251,7 @@ export class Engine {
    */
   private async restyle(doc: Doc, prev: Tree): Promise<boolean> {
     const k = this.opts.kernel
-    if (!k.restyle || !sameGeometry(prev, doc.tree)) return false
+    if (!k.restyle || !sameShape(prev, doc.tree)) return false
     await this.select(doc)
     if (this.built.get(doc.path) !== prev) return false
     // Handing over new sources stops the background checks of the last build: then only a rebuild restarts them.
@@ -2170,23 +2284,117 @@ export class Engine {
     } else {
       this.wrote.set(path, { text: after, actor: ctx.actor })
       await this.opts.files.write(path, after)
+      await this.notesWritten(path)
     }
     const written = open?.written ?? after
     for (const d of this.docs.values()) {
       if (!d.assetWatch.has(path)) continue
       // Its watcher would take this write for news: it is ours, followed right here.
       d.assetSeen.set(path, `text:${written}`)
+      // Shared parameters it reads: the new values are read before anything is built (its watcher would have, but it was told this write is ours).
+      // Also for `origin`, which the caller adopts and so builds.
+      const shared = d.shared?.path === path
+      if (shared) {
+        await this.refreshShared(d)
+        this.assetsKeys.delete(d.path)
+        this.built.delete(d.path)
+      }
       if (d === origin) continue
       d.rev += 1
       d.changes = [{ rev: d.rev, actor: ctx.actor, at: Date.now(), summary, seq: ++d.seq }, ...d.changes].slice(0, MAX_CHANGES)
       if (opts.later) {
         this.built.delete(d.path)
         opts.later.add(d)
-      } else if (!(await this.restyle(d, d.tree))) await this.ensureKernel(d, true)
+      } else if (shared || !(await this.restyle(d, d.tree))) await this.ensureKernel(d, true)
       // The window shows a new version only when told (a restyle doesn't go through the loading state).
       this.emitDoc(d)
     }
     return { path, before, after: written }
+  }
+
+  /** A notes file was written behind its document's back (restored, undone, redone): the notes in memory are read again, so the next note is added to these. */
+  private async notesWritten(path: string) {
+    for (const d of this.docs.values()) {
+      if (notesPath(d.path) !== path) continue
+      d.notes = parseNotes(await this.opts.files.read(path))
+      this.emitDoc(d)
+    }
+  }
+
+  /** A shared parameter file was written behind its users' back and nothing rewrote them: the documents using it read it again and are built again (collected in `later`). */
+  private async sharedWritten(path: string, later: Set<Doc>) {
+    for (const d of this.docs.values()) {
+      if (!d.tree.uses || besides(d.path, d.tree.uses) !== path) continue
+      await this.refreshShared(d)
+      this.assetsKeys.delete(d.path)
+      this.built.delete(d.path)
+      d.rev += 1
+      later.add(d)
+    }
+  }
+
+  /**
+   * The tree with `change` written into its info, or into one component's (a bought-in or standard part has
+   * no file to carry it). A string is why it can't be done.
+   */
+  private infoEdit(tree: Tree, input: { info?: InfoChange; component?: string }): { tree: Tree; changed: boolean; on: string; who: string; now: PartInfo | undefined } | string {
+    const patch = InfoPatch.safeParse(input.info ?? {})
+    if (!patch.success) return ta(`info 里有不认识的字段或类型不对：${patch.error.issues.slice(0, 3).map((i) => `${i.path.join(".") || "info"} ${i.message}`).join("；")}。可写 title、partNumber、material、supplier、category、tags（字符串数组）、description。`, `info has an unknown field or a wrong type: ${patch.error.issues.slice(0, 3).map((i) => `${i.path.join(".") || "info"} ${i.message}`).join("; ")}. Fields: title, partNumber, material, supplier, category, tags (array of strings), description.`)
+    const change: InfoChange = patch.data
+    if (!infoFieldsOf(change)) return ta("info 里写要改的字段：title、partNumber、material、supplier、category、tags、description（写 null 是删掉）。", "Write the fields to change in info: title, partNumber, material, supplier, category, tags, description (null removes one).")
+    if (input.component) {
+      const key = input.component.trim()
+      const comp = tree.features.find((f): f is Extract<Feature, { op: "component" }> => f.op === "component" && (f.id === key || componentName(f) === key))
+      if (!comp) {
+        const have = tree.features.flatMap((f) => (f.op === "component" ? [componentName(f)] : []))
+        return ta(`没有叫「${key}」的零件：现在有 ${have.join("、") || "（还没有零件）"}。component 写零件的名字或 id，只有装配里有。`, `No part called “${key}”: there are ${have.join(", ") || "(no parts yet)"}. component is a part's name or id, and only an assembly has them.`)
+      }
+      const now = applyInfo(comp.info, change)
+      const on = ta(`「${componentName(comp)}」`, `“${componentName(comp)}”`)
+      return { tree: { ...tree, features: tree.features.map((f) => (f === comp ? withInfo(comp, now) : f)) }, changed: JSON.stringify(now) !== JSON.stringify(comp.info), on, who: on, now }
+    }
+    const now = applyInfo(tree.info, change)
+    return { tree: withInfo(tree, now), changed: JSON.stringify(now) !== JSON.stringify(tree.info), on: ta("这个文件", "this file"), who: "", now }
+  }
+
+  private infoResult(e: Exclude<ReturnType<Engine["infoEdit"]>, string>): CommandResult {
+    const text = infoText(e.now) || ta("（没有）", "(none)")
+    return e.changed
+      ? { ok: true, text: ta(`已更新${e.on}的零件信息（不改形状，不重建）：${text}`, `Updated the part info of ${e.on} (the shape is unchanged, no rebuild): ${text}`) }
+      : { ok: true, text: ta(`零件信息没变：${text}`, `The part info didn’t change: ${text}`) }
+  }
+
+  private infoSummary(e: { who: string }, input: { info?: InfoChange }) {
+    const touched = infoFieldsOf(input.info ?? {})
+    return ta(`${e.who}零件信息：${touched}`, `part info${e.who ? ` of ${e.who}` : ""}: ${touched}`)
+  }
+
+  /** set_info on an open file: nothing is rebuilt, since info is not part of what a build reads. */
+  private async setInfo(doc: Doc, input: { info?: InfoChange; component?: string }, ctx: CallContext): Promise<CommandResult> {
+    const e = this.infoEdit(doc.tree, input)
+    if (typeof e === "string") return fail(e)
+    if (e.changed) await this.adopt(doc, e.tree, ctx.actor, { summary: this.infoSummary(e, input) })
+    return this.infoResult(e)
+  }
+
+  /** set_info on a file that isn't open: written to the file, without opening it (a build would be for nothing). */
+  private async setInfoFile(abs: string, input: { info?: InfoChange; component?: string }, ctx: CallContext): Promise<CommandResult> {
+    let result: CommandResult | null = null
+    const edit = await this.rewrite(
+      abs,
+      (text) => {
+        const parsed = parseTree(text)
+        if (!parsed.ok) throw new InputError(ta(`${abs} 不是合法的特征树：${parsed.error}`, `${abs} is not a valid feature tree: ${parsed.error}`))
+        const e = this.infoEdit(parsed.tree, input)
+        if (typeof e === "string") throw new InputError(e)
+        result = this.infoResult(e)
+        return e.changed ? treeFileText(e.tree) : null
+      },
+      ctx,
+      ta("零件信息", "part info"),
+    )
+    if (edit) await this.rescan()
+    return result ?? fail(ta(`读不到 ${abs}`, `Can’t read ${abs}`))
   }
 
   /**
@@ -2539,6 +2747,8 @@ export class Engine {
             doc.assetSeen.set(p, st)
             const ours = this.wrote.get(p)
             const mine = ours !== undefined && st === `text:${ours.text}`
+            // Our own writes went through the history's wrapper already; this one came from outside (an editor, git).
+            if (!mine && !this.isPreviewPath(doc.path)) this.trackedChange(p, "file")
             if (doc.shared?.path === p) {
               await this.refreshShared(doc)
               // writeShared already rebuilt every part using it and logged who changed what.
@@ -2661,6 +2871,7 @@ export class Engine {
       lines.push(ta(`零件：${sized.map((p) => `${p.name}（${p.size}）`).join("、")}`, `Parts: ${sized.map((p) => `${p.name} (${p.size})`).join(", ")}`))
     }
     if (report.body) lines.push(await this.looksText(doc))
+    if (infoText(doc.tree.info)) lines.push(ta(`零件信息：${infoText(doc.tree.info)}`, `Part info: ${infoText(doc.tree.info)}`))
     lines.push(treeText(doc.tree, report, this.sharedOf(doc)))
     lines.push(
       open.length
@@ -2673,6 +2884,79 @@ export class Engine {
       lines.push(`${ta("最近的改动：", "Recent changes:")}\n${changes.join("\n")}`)
     }
     return lines.join("\n")
+  }
+
+  /**
+   * The part info of each part the build reported (by the name its parts carry), as the BOM lists it. Starts
+   * from the part file the part really is, and puts over it, field by field, what the assembly that holds the
+   * part says on the component. For a part inside a sub-assembly that is the sub-assembly's component for it,
+   * not the outer assembly's component for the sub-assembly: that one describes the sub-assembly itself. A STEP
+   * file or a standard part has no file info, only its component's. Where a part came from is the kernel's
+   * `trail` (the components it came through, by id); a build without one is followed by the part's name.
+   */
+  private async partInfos(doc: Doc, parts: { name: string; trail?: Trail }[]): Promise<Map<string, PartInfo>> {
+    const out = new Map<string, PartInfo>()
+    if (!isAssembly(doc.path)) return out
+    const trees = new Map<string, Tree | null>()
+    const treeOf = async (abs: string) => {
+      if (trees.has(abs)) return trees.get(abs)!
+      let tree = this.docs.get(abs)?.tree ?? null
+      if (!tree) {
+        const text = await this.opts.files.read(abs)
+        const parsed = text === null ? null : parseTree(text)
+        tree = parsed?.ok ? parsed.tree : null
+      }
+      trees.set(abs, tree)
+      return tree
+    }
+    type Comp = Extract<Feature, { op: "component" }>
+    const componentsOf = (tree: Tree) => tree.features.filter((f): f is Comp => f.op === "component")
+    /** The info of `comp` as a part of its assembly: its file's info (when it is a part file) under its own. */
+    const infoOf = async (at: { path: string; tree: Tree }, comp: Comp) => {
+      if (!comp.file || comp.standard || /\.(step|stp)$/i.test(comp.file)) return { info: mergedInfo(undefined, comp.info) }
+      const abs = this.partKey(besides(at.path, comp.file))
+      const sub = await treeOf(abs)
+      return { info: mergedInfo(sub?.info, comp.info), abs, sub, assembly: isAssembly(comp.file) }
+    }
+    for (const { name, trail } of parts) {
+      let at: { path: string; tree: Tree } | null = { path: doc.path, tree: doc.tree }
+      let info: PartInfo | undefined
+      if (trail?.length) {
+        for (let i = 0; at && i < trail.length; i++) {
+          const comp = componentsOf(at.tree).find((f) => f.id === trail[i].component)
+          if (!comp) break
+          const got = await infoOf(at, comp)
+          if (i === trail.length - 1 || !("assembly" in got) || !got.assembly) {
+            info = got.info
+            break
+          }
+          at = got.sub ? { path: got.abs!, tree: got.sub } : null
+        }
+      } else {
+        const rest = name.split("/")
+        for (let depth = 0; at && depth < 8; depth++) {
+          const seg = rest.shift()
+          const comp = seg === undefined ? undefined : componentsOf(at.tree).find((f) => componentName(f) === seg.replace(/#\d+$/, ""))
+          if (!comp) break
+          const got = await infoOf(at, comp)
+          if (!("assembly" in got) || !got.assembly) {
+            info = got.info
+            break
+          }
+          at = got.sub ? { path: got.abs!, tree: got.sub } : null
+        }
+      }
+      if (info) out.set(name, info)
+    }
+    return out
+  }
+
+  /** The parts list of what was built, with the info of each part. */
+  private async bomOf(doc: Doc, report: BuildReport) {
+    const built = (await this.opts.kernel.looks?.()) ?? []
+    const looks = new Map(built.map((l) => [l.name, l.look]))
+    const trails = new Map(built.flatMap((l) => (l.trail ? [[l.name, l.trail] as const] : [])))
+    return bomText(doc, report, looks, await this.partInfos(doc, bomParts(doc, report, looks).map((p) => ({ name: p.name, trail: trails.get(p.name) }))))
   }
 
   private async look(doc: Doc, input: Record<string, unknown>): Promise<CommandResult> {
@@ -2914,7 +3198,7 @@ export class Engine {
     } else if (format === "json") data = treeFileText(doc.tree)
     else if (format === "bom") {
       const report = await this.ensureKernel(doc)
-      data = bomText(doc, report, new Map(((await this.opts.kernel.looks?.()) ?? []).map((l) => [l.name, l.look])))
+      data = await this.bomOf(doc, report)
     } else {
       const report = await this.ensureKernel(doc)
       data = await this.opts.kernel.exportBody(format)
@@ -2937,25 +3221,28 @@ export class Engine {
     }
   }
 
+  /** A picture of the model, as the window draws it (a PNG); null without a window to draw it, or when the model has no solid yet. */
+  private async picture(doc: Doc): Promise<Uint8Array | null> {
+    const screen = this.opts.screen?.()
+    if (!screen) return null
+    try {
+      await this.ensureKernel(doc)
+      const display = await this.opts.kernel.display()
+      if (!display.mesh) return null
+      const [image] = await screen.look({ display, views: [], pins: [], figure: { dir: VIEW_DIR.iso, projection: "perspective", style: "shaded", explode: 0, hide: [], background: "white", looks: true } })
+      return image?.startsWith(PNG_DATA) ? Uint8Array.from(atob(image.slice(PNG_DATA.length)), (c) => c.charCodeAt(0)) : null
+    } catch {
+      return null
+    }
+  }
+
   /**
    * A .turnery package (package.ts) of the part or assembly and everything it reads, with a picture
    * when the window can draw one, and where the project came from when it says.
    */
   private async exportPackage(doc: Doc, input: ExportInput, path: string): Promise<CommandResult> {
-    let preview: Uint8Array | null = null
-    const screen = this.opts.screen?.()
-    if (screen) {
-      try {
-        await this.ensureKernel(doc)
-        const display = await this.opts.kernel.display()
-        if (display.mesh) {
-          const [image] = await screen.look({ display, views: [], pins: [], figure: { dir: VIEW_DIR.iso, projection: "perspective", style: "shaded", explode: 0, hide: [], background: "white", looks: true } })
-          if (image?.startsWith(PNG_DATA)) preview = Uint8Array.from(atob(image.slice(PNG_DATA.length)), (c) => c.charCodeAt(0))
-        }
-      } catch {
-        // No picture then: the package is the model, the picture only shows it.
-      }
-    }
+    // No picture is not an error: the package is the model, the picture only shows it.
+    const preview = await this.picture(doc)
     // The project the part is in: the open one, or (a part open from elsewhere) the one its folder makes.
     const root = this.project && inside(this.project.root, doc.path) ? this.project.root : ((await rootFor(this.opts.files, doc.path, null, this.opts.home)) ?? dirName(doc.path))
     const from = await readOrigin(this.opts.files, root)
@@ -3164,8 +3451,919 @@ export class Engine {
     doc.seen[reader] = { seq: doc.seq, note: Math.max(doc.seen[reader].note, ...doc.notes.notes.map((n) => n.n)) }
   }
 
+  // -------------------------------------------------------- version history
+
+  private keeper: HistoryKeeper | null = null
+  /** Who runs the command in progress: the files it writes are theirs. */
+  private curActor: Actor | null = null
+  /** When the newest saved version was made, as far as this engine has looked. */
+  private savedAt: number | null = null
+  private historyRoot: string | null = null
+  /** The saved version on show (read-only), and where to go back to. */
+  private preview: Preview | null = null
+  /** Tells this engine's preview copies from another process's, which may be on show in a window at the same time. */
+  // getRandomValues, not randomUUID: the web workbench opened over plain http (another machine on the LAN) has no randomUUID.
+  private readonly instance = Array.from(globalThis.crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, "0")).join("")
+
+  /** Watch what is written to the project, so a quiet spell ends in a saved version. */
+  private startHistory(opts: EngineOptions) {
+    this.keeper = new HistoryKeeper(opts.timers ?? realTimers, () => {
+      if (!this.disposed) this.exclusive(() => this.saveQuietly()).catch(() => {})
+    })
+    const files = opts.files
+    const wrote = (p: string, any = false) => this.trackedChange(p, this.curActor ?? "file", any)
+    this.opts = {
+      ...opts,
+      files: {
+        ...files,
+        write: async (p, d) => {
+          await files.write(p, d)
+          wrote(p)
+        },
+        ...(files.rename
+          ? {
+              rename: async (a: string, b: string) => {
+                await files.rename!(a, b)
+                wrote(b, true)
+              },
+            }
+          : {}),
+      },
+    }
+  }
+
+  /** A file of the project was written or changed: when it is one the history keeps, there is something to save. */
+  private trackedChange(p: string, actor: string, any = false) {
+    const root = this.project?.root
+    if (!root || !inside(root, p) || p.includes("/.turnery/") || p.slice(root.length).startsWith("/exports/")) return
+    if (any || isHistoryFile(baseName(p))) this.keeper?.touch(actor)
+  }
+
+  private isPreviewPath(path: string) {
+    return isVersionPath(path)
+  }
+
+  private historyState(): HistoryState {
+    const p = this.preview && [...this.docs.keys()].some((k) => this.isPreviewPath(k)) ? this.preview : null
+    return {
+      saved: this.savedAt,
+      unsaved: Boolean(this.keeper?.dirty),
+      preview: p ? { id: p.version.id, at: p.version.at, message: p.version.message, actor: p.version.actor, milestone: p.version.milestone, entry: p.entry, diff: p.diff } : null,
+    }
+  }
+
+  /** The project changed (opened, switched, closed): when its newest version was made. */
+  private async followProject() {
+    const root = this.rootKey()
+    if (!this.opts.history || root === this.historyRoot) return
+    this.historyRoot = root
+    this.savedAt = null
+    // Copies left by a session that ended while one was on show: only the ones nobody has touched for a day.
+    await this.sweepVersions(root)
+    if (root) this.savedAt = (await this.opts.history.list(root, { limit: 1 }).catch(() => []))[0]?.at ?? null
+    this.emitSnapshot()
+  }
+
+  /**
+   * Save the project as a version now. Without `message` it is the line from what changed since the last
+   * one; `actor`: who made those changes (else the ones the engine saw, else `fallbackActor`). Null: nothing
+   * changed. Throws HistoryBusy when another process was saving: the changes stay to be saved by the next quiet spell.
+   */
+  private async saveVersion(o: { message?: string; actor?: string; fallbackActor?: string; milestone?: boolean } = {}): Promise<Version | null> {
+    const port = this.opts.history
+    const root = this.rootKey()
+    const keeper = this.keeper
+    if (!port || !root || !keeper || this.isPreviewPath(root)) return null
+    const taken = keeper.take()
+    let version: Version | null
+    try {
+      version = await port.checkpoint(root, {
+        message: o.message?.trim() || taken.message,
+        // Nobody the engine saw wrote anything: whatever changed on disk, changed by itself.
+        actor: o.actor ?? (taken.actors.join(",") || o.fallbackActor || "file"),
+        milestone: o.milestone,
+      })
+    } catch (e) {
+      // Not saved: what was taken from the keeper is still unsaved.
+      if (e instanceof HistoryBusy) for (const a of taken.actors.length ? taken.actors : [o.fallbackActor ?? "file"]) keeper.touch(a)
+      throw e
+    }
+    if (version) this.savedAt = version.at
+    this.emitSnapshot()
+    return version
+  }
+
+  /** Saving that must never get in the way of what the person or the agent is doing. */
+  private async saveQuietly() {
+    try {
+      await this.saveVersion()
+    } catch {
+      /* the history is a convenience: a failed save is tried again next time */
+    }
+  }
+
+  /** An agent's turn ended: save what it did as a version. */
+  turnEnded(): Promise<void> {
+    if (this.disposed || !this.keeper) return Promise.resolve()
+    return this.exclusive(() => this.saveQuietly())
+  }
+
+  /** Before the window closes or the app quits: save what is not saved yet. */
+  flushHistory(): Promise<void> {
+    return this.turnEnded()
+  }
+
+  private noHistory() {
+    return fail(ta("这个功能只在桌面版有。", "This is only in the desktop app."))
+  }
+
+  /**
+   * No project is open (a one-shot call from the command line, or a session that never opened one): the
+   * project the call is about is found the way open_part would find it, from the part it names, else the
+   * folder it runs in, so these commands answer the same there and in a session that opened the project first.
+   * A folder only counts as a project when it holds models: a history is never started in an arbitrary folder.
+   */
+  private async projectForHistory(ctx: CallContext, input: Record<string, unknown>) {
+    const files = this.opts.files
+    if (this.project || !this.opts.history || !files.list) return
+    const named = ctx.part ?? (typeof input.path === "string" && input.path.trim() ? input.path : null)
+    const at = named ? this.partKey(named, ctx.cwd) : ctx.cwd ? `${normalizePath(ctx.cwd)}/.` : null
+    if (!at) return
+    if (!named) {
+      const root = await rootFor(files, at, null, this.opts.home)
+      if (!root) return
+      const scan = await scanProject(files, root, this.scanCache)
+      if (!scan.entries.length && !scan.manifest) return
+    }
+    await this.joinProject(at)
+  }
+
+  /** The port, the project folder and the version asked for (a short id is enough), else the reason it can't be. */
+  private async findVersion(id: string): Promise<{ port: HistoryPort; root: string; version: Version; files: string[] } | CommandResult> {
+    const port = this.opts.history
+    if (!port) return this.noHistory()
+    const root = this.rootKey()
+    if (!root) return fail(ta("还没有打开项目：版本历史是按项目存的。", "No project is open: the history is kept per project."))
+    // The whole id matches exactly; a short one only when it fits one version, never "the newest that fits".
+    const hit = await port.version(root, id)
+    if (hit && "ambiguous" in hit) return fail(ta(`版本号 ${id} 对得上好几个版本：${hit.ambiguous.join("、")}。多写几位。`, `The version id ${id} fits several versions: ${hit.ambiguous.join(", ")}. Give more characters.`))
+    const files = hit ? await port.files(root, hit.version.oid) : null
+    if (!hit || !files) return fail(ta(`没有这个版本：${id}。用 history 看有哪些。`, `No such version: ${id}. Call history to see which there are.`))
+    return { port, root, version: hit.version, files }
+  }
+
+  private async versionsJson(input: { path?: string; limit?: number }): Promise<CommandResult> {
+    const port = this.opts.history
+    const root = this.rootKey()
+    const versions = port && root ? await port.list(root, { path: input.path ? relativePath(root, this.placeKey(input.path, root)) : undefined, limit: input.limit ?? 100 }) : []
+    return { ok: true, text: JSON.stringify({ versions }) }
+  }
+
+  private async saveVersionCommand(input: { message: string; milestone?: boolean }, ctx: CallContext): Promise<CommandResult> {
+    if (!this.opts.history) return this.noHistory()
+    if (!this.rootKey()) return fail(ta("还没有打开项目。", "No project is open."))
+    let v: Version | null
+    try {
+      v = await this.saveVersion({ message: input.message, milestone: input.milestone, fallbackActor: ctx.actor })
+    } catch (e) {
+      return e instanceof HistoryBusy ? fail(ta("另一个进程正在存这个项目的历史，稍后再存一次。", "Another process is saving this project’s history: try again in a moment.")) : fail(ta(`存不了：${(e as Error).message}`, `Couldn’t save: ${(e as Error).message}`))
+    }
+    return v
+      ? { ok: true, text: ta(`已存为版本 ${v.id}。`, `Saved as version ${v.id}.`) }
+      : { ok: true, text: ta("没有改动，没存新的一版。", "Nothing changed, so no new version was saved.") }
+  }
+
+  /** The model of a version, file by file, against the one now: lines to list, and the files made since. */
+  private async compareWith(root: string, v: Version, files: string[]): Promise<{ lines: string[]; fresh: string[] }> {
+    const port = this.opts.history!
+    const lines: string[] = []
+    for (const rel of files.filter((f) => isAssembly(f) || partExtOf(f)).slice(0, 80)) {
+      const bytes = await port.read(root, v.oid, rel)
+      const then = bytes ? parseTree(decodeText(bytes)) : null
+      if (!then?.ok) continue
+      const abs = `${root}/${rel}`
+      const label = partName(abs)
+      let now = this.docs.get(abs)?.tree ?? null
+      if (!now) {
+        const text = await this.opts.files.read(abs)
+        if (text === null) {
+          lines.push(ta(`${label}：现在没有这个文件`, `${label}: this file is gone now`))
+          continue
+        }
+        const parsed = parseTree(text)
+        if (!parsed.ok) continue
+        now = parsed.tree
+      }
+      for (const line of versionDiff(then.tree, now)) lines.push(`${label}：${line}`)
+    }
+    // The shared parameter files too: a model's sizes can differ between two versions with its own file untouched.
+    for (const rel of files.filter((f) => f.endsWith(PARAMS_EXT)).slice(0, 40)) {
+      const bytes = await port.read(root, v.oid, rel)
+      const then = bytes ? sharedParamsOf(decodeText(bytes)) : null
+      if (!then) continue
+      const text = await this.opts.files.read(`${root}/${rel}`)
+      if (text === null) {
+        lines.push(ta(`${baseName(rel)}：现在没有这个文件`, `${baseName(rel)}: this file is gone now`))
+        continue
+      }
+      const now = sharedParamsOf(text)
+      if (now) for (const line of paramsDiff(then, now, true)) lines.push(`${baseName(rel)}：${line}`)
+    }
+    const have = new Set(files)
+    const fresh = (await this.filesUnder(root)).map((p) => relativePath(root, p)).filter((p) => !have.has(p) && !p.startsWith("exports/"))
+    return { lines, fresh }
+  }
+
+  private async historyText(input: { version?: string; path?: string; limit?: number }): Promise<CommandResult> {
+    const port = this.opts.history
+    if (!port) return this.noHistory()
+    const root = this.rootKey()
+    if (!root) return fail(ta("还没有打开项目：版本历史是按项目存的。", "No project is open: the history is kept per project."))
+    if (input.version) {
+      const found = await this.findVersion(input.version)
+      if (!("version" in found)) return found
+      const { version: v, files } = found
+      const { lines, fresh } = await this.compareWith(root, v, files)
+      const shown = lines.slice(0, MAX_DIFF_LINES)
+      return {
+        ok: true,
+        text: [
+          versionLine(v),
+          ta(`这一版改了：${v.files.join("、") || "（无）"}`, `It changed: ${v.files.join(", ") || "(nothing)"}`),
+          shown.length
+            ? `${ta("和现在比：", "Compared with now:")}\n${shown.map((l) => `- ${l}`).join("\n")}${lines.length > shown.length ? `\n${ta(`…还有 ${lines.length - shown.length} 处`, `… ${lines.length - shown.length} more`)}` : ""}`
+            : ta("和现在比：零件和装配的参数、步骤没有不同。", "Compared with now: the parameters and steps of the parts and assemblies are the same."),
+          fresh.length ? ta(`那一版之后新建的文件：${fresh.join("、")}`, `Files made after that version: ${fresh.join(", ")}`) : "",
+          ta(`要恢复：restore_version version=${v.id}`, `To restore it: restore_version version=${v.id}`),
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      }
+    }
+    const rel = input.path ? relativePath(root, this.placeKey(input.path, root)) : undefined
+    const list = await port.list(root, { path: rel, limit: input.limit ?? 20 })
+    if (!list.length) return { ok: true, text: rel ? ta(`没有动过 ${rel} 的版本。`, `No version changed ${rel}.`) : ta("还没有存下来的版本。", "No version has been saved yet.") }
+    return { ok: true, text: `${ta("最近的版本（新的在前）：", "Latest versions (newest first):")}\n${list.map(versionLine).join("\n")}\n${ta("history version=<id> 看那一版改了什么、和现在差在哪。", "history version=<id> shows what one changed and how it differs from now.")}` }
+  }
+
+  /**
+   * Put the project (or one file of it) back as a version held it. The state now is saved first, and the
+   * restore after; files made since stay. Open files go through their documents (undo works), the ones that
+   * aren't open are rewritten, and the document being worked on carries all of that in one undo step.
+   * A file is only overwritten when what it holds now is in the history (it is the newest version's copy):
+   * what the history couldn't take (too big, or another process was saving) is never lost to a restore.
+   */
+  private async restoreVersion(input: { version: string; path?: string }, ctx: CallContext): Promise<CommandResult> {
+    const found = await this.findVersion(input.version)
+    if (!("version" in found)) return found
+    const { port, root, version: v, files: versionFiles } = found
+    let target = versionFiles
+    if (input.path) {
+      const rel = relativePath(root, this.placeKey(input.path, root))
+      if (rel.startsWith("..") || rel.startsWith(".turnery")) return fail(ta("只能恢复项目里的文件。", "Only files of the project can be restored."))
+      if (!versionFiles.includes(rel)) return fail(ta(`那一版里没有 ${rel}。`, `${rel} isn’t in that version.`))
+      target = [rel]
+    }
+    // Before anything is written: every target really lies in the project (a folder in it may be a link to somewhere else).
+    const realRoot = this.realDir(root)
+    const outside = target.filter((rel) => !inside(realRoot, this.realDir(dirName(`${root}/${rel}`))))
+    if (outside.length) {
+      return fail(
+        ta(
+          `这些文件的位置实际在项目外面（文件夹是指向别处的链接），没有恢复任何文件：${listed(outside.slice(0, 8))}`,
+          `These files actually lie outside the project (a folder is a link to somewhere else), so nothing was restored: ${listed(outside.slice(0, 8))}`,
+        ),
+      )
+    }
+    // The preview is only a look: leave it so the file being restored is the real one.
+    if (this.preview) await this.leavePreview()
+    // What an editor saved a moment ago and the watcher hasn't brought in yet is part of "now": taken in before it is saved.
+    const targetPaths = new Set(target.map((rel) => `${root}/${rel}`))
+    for (const d of [...this.docs.values()]) if (targetPaths.has(d.path)) await this.fileChanged(d).catch(() => {})
+    try {
+      await this.saveVersion({ message: ta("恢复前", "Before the restore"), fallbackActor: ctx.actor })
+    } catch (e) {
+      const why = e instanceof HistoryBusy ? ta("另一个进程正在存这个项目的历史", "another process is saving this project’s history") : (e as Error).message
+      return fail(ta(`恢复前存不了当前的版本，没有动任何文件：${why}`, `Couldn’t save the current state first, so nothing was touched: ${why}`))
+    }
+    const newest = (await port.list(root, { limit: 1 }))[0]
+    const todo: { rel: string; abs: string; bytes: Uint8Array; exists: boolean; json: boolean }[] = []
+    const failed: string[] = []
+    for (const rel of target) {
+      const bytes = await port.read(root, v.oid, rel)
+      if (!bytes) continue
+      const abs = `${root}/${rel}`
+      const now = await this.bytesOf(abs)
+      if (now && sameBytes(now, bytes)) continue
+      if (now) {
+        // The file as it is must be what the newest version holds, else it exists nowhere else and would be lost.
+        if (!(await this.heldByHistory(port, root, newest, rel, now))) {
+          failed.push(ta(`${rel}（现在的内容不在历史里：超过 ${HISTORY_MAX_BYTES / 1024 / 1024} MB，或者另一个进程正在存，没有覆盖）`, `${rel} (what it holds now isn’t in the history: over ${HISTORY_MAX_BYTES / 1024 / 1024} MB, or another process is saving; not overwritten)`))
+          continue
+        }
+      }
+      todo.push({ rel, abs, bytes, exists: now !== null, json: /\.json$/i.test(rel) })
+    }
+    if (!todo.length) {
+      return failed.length
+        ? fail(ta(`没有恢复任何文件。⚠ ${failed.join("；")}`, `Nothing was restored. ⚠ ${failed.join("; ")}`))
+        : { ok: true, text: ta(`现在就是版本 ${v.id} 的样子，没有改动。`, `The project already is as version ${v.id} had it; nothing changed.`) }
+    }
+
+    const summary = ta(`恢复到版本 ${v.id}`, `restored to version ${v.id}`)
+    const origin = this.docs.get(this.active ?? "")
+    const edits: FileEdit[] = []
+    const later = new Set<Doc>()
+    const done: string[] = []
+    let originText: string | null = null
+    for (const t of todo) {
+      try {
+        // A file that is gone, and anything that isn't a model file (pictures, STEP), is written back as it was.
+        if (!t.json || !t.exists) {
+          await this.opts.files.write(t.abs, t.json ? decodeText(t.bytes) : t.bytes)
+          if (t.abs.endsWith(PARAMS_EXT)) await this.sharedWritten(t.abs, later)
+        } else if (origin && t.abs === origin.path) originText = decodeText(t.bytes)
+        else {
+          const edit = await this.rewrite(t.abs, () => decodeText(t.bytes), ctx, summary, origin, { later })
+          // Saved by someone else while this ran: theirs stands, so this file is not restored.
+          const open = this.docs.get(t.abs)
+          if (open?.conflict) {
+            open.conflict = false
+            throw new Error(ta("写入时文件刚被别人保存过，以那边为准", "someone else saved the file while it was written: theirs stands"))
+          }
+          if (edit) edits.push({ ...edit, rebuild: true })
+        }
+        done.push(t.rel)
+      } catch (e) {
+        failed.push(`${t.rel}（${(e as Error).message}）`)
+      }
+    }
+    if (origin && (originText !== null || edits.length)) {
+      try {
+        const parsed = originText === null ? null : parseTree(originText)
+        if (parsed && !parsed.ok) throw new InputError(parsed.error)
+        // What it reads changed too: built again, not only restyled.
+        this.built.delete(origin.path)
+        await this.adopt(origin, parsed?.ok ? parsed.tree : origin.tree, ctx.actor, { summary, files: edits.map((e) => ({ ...e, rebuild: true })) })
+        if (origin.conflict) {
+          origin.conflict = false
+          throw new Error(ta("写入时文件刚被别人保存过，以那边为准", "someone else saved the file while it was written: theirs stands"))
+        }
+      } catch (e) {
+        const i = done.indexOf(relativePath(root, origin.path))
+        if (i >= 0) done.splice(i, 1)
+        failed.push(`${relativePath(root, origin.path)}（${(e as Error).message}）`)
+      }
+    }
+    for (const d of later) {
+      if (this.docs.get(d.path) !== d) continue
+      await this.ensureKernel(d).catch((e) => failed.push(`${partName(d.path)}（${(e as Error).message}）`))
+      this.emitDoc(d)
+    }
+    // Notes that came back as files (written directly, when the notes file was gone): the ones in memory are read again.
+    for (const rel of done) if (/\.notes\.json$/i.test(rel)) await this.notesWritten(`${root}/${rel}`)
+    if (this.project) this.project = await scanProject(this.opts.files, this.project.root, this.scanCache)
+    this.emitSnapshot()
+    let saved: Version | null = null
+    try {
+      saved = await this.saveVersion({ message: ta(`恢复到 ${v.id} ${clip(v.message, 100)}`.trim(), `Restored to ${v.id} ${clip(v.message, 100)}`.trim()), actor: ctx.actor })
+    } catch {
+      /* the restore is done; the next quiet spell saves it */
+    }
+    const have = new Set(versionFiles)
+    const since = input.path ? [] : (await this.filesUnder(root)).map((p) => relativePath(root, p)).filter((p) => !have.has(p) && !p.startsWith("exports/"))
+    return {
+      ok: failed.length === 0,
+      text: [
+        ta(`已恢复到版本 ${v.id}（${clip(v.message, 60)}）：改回了 ${done.length} 个文件：${listed(done.slice(0, 8))}${done.length > 8 ? "…" : ""}。`, `Restored to version ${v.id} (${clip(v.message, 60)}): ${plural(done.length, "file")} put back: ${listed(done.slice(0, 8))}${done.length > 8 ? "…" : ""}.`),
+        since.length ? ta(`那一版之后新建的文件没有删，还在原处：${listed(since)}。`, `Files made after that version were not deleted, they are still there: ${listed(since)}.`) : "",
+        failed.length ? ta(`⚠ 没能恢复：${failed.join("；")}`, `⚠ Couldn’t restore: ${failed.join("; ")}`) : "",
+        saved ? ta(`已存为新的一版 ${saved.id}。undo 可以撤回（图片、STEP 这类素材除外）。`, `Saved as the new version ${saved.id}. undo takes it back (not the pictures and STEP files).`) : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    }
+  }
+
+  /** Whether the newest version holds `now` as the content of `rel`: only then is overwriting the file no loss. */
+  private async heldByHistory(port: HistoryPort, root: string, newest: Version | undefined, rel: string, now: Uint8Array) {
+    const kept = newest ? await port.read(root, newest.oid, rel) : null
+    return Boolean(kept && sameBytes(kept, now))
+  }
+
+  /** Which of `rels` (relative to the project) a write would lose for good: they hold something the newest version doesn't. */
+  private async lostIfOverwritten(port: HistoryPort, root: string, rels: string[]): Promise<string[]> {
+    const newest = (await port.list(root, { limit: 1 }))[0]
+    const lost: string[] = []
+    for (const rel of rels) {
+      const now = await this.bytesOf(`${root}/${rel}`)
+      if (now && !(await this.heldByHistory(port, root, newest, rel, now))) lost.push(rel)
+    }
+    return lost
+  }
+
+  private async bytesOf(path: string): Promise<Uint8Array | null> {
+    const files = this.opts.files
+    if (files.readBytes) return files.readBytes(path)
+    const text = await files.read(path)
+    return text === null ? null : new TextEncoder().encode(text)
+  }
+
+  /**
+   * Look at a saved version: its file (the one being worked on, else the project's main assembly) and what
+   * that needs are unpacked under `.turnery/versions/<id>/` at the same relative places, and opened read-only.
+   */
+  private async previewVersion(input: { version: string }, ctx: CallContext): Promise<CommandResult> {
+    const found = await this.findVersion(input.version)
+    if (!("version" in found)) return found
+    const { port, root, version: v, files } = found
+    const back = this.preview?.back ?? (this.active && !this.isPreviewPath(this.active) ? this.active : null)
+    const trees = files.filter((f) => isAssembly(f) || partExtOf(f))
+    const wanted = back ? relativePath(root, back) : null
+    const entryRel = wanted && files.includes(wanted) ? wanted : (trees.find((f) => isAssembly(f) && !f.includes("/")) ?? trees.find(isAssembly) ?? trees[0])
+    if (!entryRel) return fail(ta("那一版里没有零件或装配。", "That version has no part or assembly."))
+    this.leavePreviewNow()
+    // The copies of whatever was looked at before: only the one on show is kept.
+    await this.purgeVersions(root)
+    const dir = `${this.versionsHome(root)}/${v.oid}`
+    await this.opts.files.write(`${this.versionsHome(root)}/${ALIVE}`, String(this.now()))
+    const inVersion = new Set(files)
+    const queue = [entryRel]
+    const seen = new Set<string>()
+    // What the models name inside the project is read from the copies of the same version. Something the
+    // version didn't have (made later) can't be: it is read as it is now, and the list of differences says so.
+    const missing = new Set<string>()
+    const map = (p: string) => {
+      if (!inside(root, p)) return p
+      const r = relativePath(root, p)
+      if (inVersion.has(r)) return `${dir}/${r}`
+      missing.add(r)
+      return p
+    }
+    while (queue.length) {
+      const rel = queue.shift()!
+      if (seen.has(rel)) continue
+      seen.add(rel)
+      const bytes = await port.read(root, v.oid, rel)
+      if (!bytes) continue
+      const isModel = isAssembly(rel) || partExtOf(rel)
+      const text = isModel ? decodeText(bytes) : null
+      const moved = text === null ? null : retargetFile(text, `${root}/${rel}`, `${dir}/${rel}`, map)
+      await this.opts.files.write(`${dir}/${rel}`, moved?.kind === "changed" ? moved.text : bytes)
+      if (text === null) continue
+      const parsed = parseTree(text)
+      if (!parsed.ok) continue
+      for (const dep of dependencies(parsed.tree, `${root}/${rel}`)) {
+        const r = relativePath(root, dep)
+        if (!r.startsWith("..") && inVersion.has(r)) queue.push(r)
+      }
+    }
+    const entry = `${dir}/${entryRel}`
+    this.preview = { version: v, entry, back, diff: [] }
+    try {
+      const result = await this.openPart({ path: entry }, { actor: ctx.actor })
+      if (!result.ok) {
+        this.leavePreviewNow()
+        return result
+      }
+    } catch (e) {
+      this.leavePreviewNow()
+      throw e
+    }
+    const { lines, fresh } = await this.compareWith(root, v, files)
+    this.preview.diff = [...lines.slice(0, MAX_DIFF_LINES), ...(lines.length > MAX_DIFF_LINES ? [ta(`…还有 ${lines.length - MAX_DIFF_LINES} 处`, `… ${lines.length - MAX_DIFF_LINES} more`)] : []), ...(fresh.length ? [ta(`那一版之后新建的文件：${fresh.join("、")}`, `Files made after that version: ${fresh.join(", ")}`)] : []), ...[...missing].map((m) => ta(`那一版没有 ${m}，预览用的是现在的`, `That version has no ${m}: the preview uses the one from now`))]
+    this.emitSnapshot()
+    return { ok: true, text: ta(`正在看版本 ${v.id}（只读）。`, `Looking at version ${v.id} (read-only).`) }
+  }
+
+  /** The preview's files are closed; the one worked on before is next. */
+  private leavePreviewNow() {
+    for (const p of [...this.docs.keys()]) if (this.isPreviewPath(p)) this.closePart(p, false)
+    this.preview = null
+  }
+
+  /** Where this engine unpacks versions to look at: its own folder under the project's `.turnery/versions/`. */
+  private versionsHome(root: string) {
+    return `${root}/${VERSIONS_DIR}/${this.instance}`
+  }
+
+  private now() {
+    return (this.opts.now ?? Date.now)()
+  }
+
+  /**
+   * Remove this engine's unpacked copies of old versions. Only ever its own folder under
+   * `<project>/.turnery/versions/`: the path is built here and checked again to still lie there once links are
+   * resolved, so nothing else can be reached, and another process's copies (a window may be showing them) stay.
+   */
+  private async purgeVersions(root: string | null) {
+    const purge = this.opts.files.purge
+    if (!root || !purge) return
+    const dir = this.versionsHome(root)
+    if (this.realDir(dir) !== `${this.realDir(root)}/${VERSIONS_DIR}/${this.instance}`) return
+    if (this.opts.files.list && (await this.opts.files.list(dir)) === null) return
+    await purge.call(this.opts.files, dir).catch(() => {})
+  }
+
+  /** Copies another session left under the project that nobody has touched for a day (it ended without leaving the preview). */
+  private async sweepVersions(root: string | null) {
+    const files = this.opts.files
+    if (!root || !files.purge || !files.list) return
+    const base = `${root}/${VERSIONS_DIR}`
+    if (this.realDir(base) !== `${this.realDir(root)}/${VERSIONS_DIR}`) return
+    for (const e of (await files.list(base).catch(() => null)) ?? []) {
+      if (!e.dir || e.name === this.instance) continue
+      const dir = `${base}/${e.name}`
+      // A session writes the time into its folder whenever it unpacks a version; one from before that is dated by the folder.
+      const stamp = Number(await files.read(`${dir}/${ALIVE}`).catch(() => null))
+      const at = Number.isFinite(stamp) && stamp > 0 ? stamp : await this.newestIn(dir)
+      if (at !== null && this.now() - at > STALE_PREVIEW_MS) await files.purge(dir).catch(() => {})
+    }
+  }
+
+  /** When a file directly in `dir` was last written (null: none there, or no way to tell). */
+  private async newestIn(dir: string): Promise<number | null> {
+    const files = this.opts.files
+    let at: number | null = null
+    for (const e of (await files.list?.(dir).catch(() => null)) ?? []) {
+      if (e.dir) continue
+      const t = (await files.stat?.(`${dir}/${e.name}`).catch(() => null))?.mtimeMs
+      if (t !== undefined && (at === null || t > at)) at = t
+    }
+    return at
+  }
+
+  private async leavePreview(): Promise<CommandResult> {
+    const p = this.preview
+    if (!p) return { ok: true, text: ta("现在没有在看旧版本。", "No old version is on show.") }
+    this.leavePreviewNow()
+    await this.purgeVersions(this.rootKey())
+    if (p.back && this.docs.has(p.back)) this.active = p.back
+    else if (p.back) await this.openPart({ path: p.back }, { actor: "user" }).catch(() => undefined)
+    const doc = this.docs.get(this.active ?? "")
+    if (doc) this.emitDoc(doc)
+    else this.emitSnapshot()
+    return { ok: true, text: ta("已回到现在的模型。", "Back to the model as it is now.") }
+  }
+
+  // ---------------------------------------------------------------- component library
+
+  private noLibrary() {
+    return fail(ta("元件库只在桌面版有。", "The component library is only in the desktop app."))
+  }
+
+  private async libraryCommand(name: string, input: Record<string, unknown>, ctx: CallContext): Promise<CommandResult> {
+    const port = this.opts.library
+    if (!port) return this.noLibrary()
+    const json = (v: unknown): CommandResult => ({ ok: true, text: JSON.stringify(v) })
+    const save = (place?: string) => this.librarySave(port, input as { path: string; title?: string; category?: string | null; tags?: string[] | null }, ctx, place)
+    switch (name) {
+      case "library_search":
+        return this.librarySearch(port, input as { query?: string; category?: string })
+      case "library_list":
+        return json(await this.libraryList(port, input as { query?: string; category?: string }))
+      case "library_preview": {
+        const bytes = await port.preview(String(input.id))
+        return json({ image: bytes ? `${PNG_DATA}${base64(bytes)}` : null })
+      }
+      case "library_insert":
+        return this.libraryInsert(port, input as { id: string; name?: string; standard?: unknown }, ctx)
+      case "library_save":
+        return save()
+      case "library_store":
+        return save(typeof input.place === "string" ? input.place : undefined)
+      case "library_folder":
+        return (await port.addFolder(String(input.path))) ? { ok: true, text: ta("已添加元件库文件夹。", "Added the library folder.") } : fail(ta("这不是一个文件夹。", "That is not a folder."))
+      case "library_status":
+        return json(await this.libraryStatus(port, ctx))
+      case "library_update":
+        return this.libraryUpdate(port, input as { file: string; apply?: boolean; token?: string }, ctx)
+    }
+    return fail(ta(`没有这个命令：${name}`, `No such command: ${name}`))
+  }
+
+  /** The standard parts as library entries, for a search; `category` names the shelf (standard, 标准件). */
+  private standardItems(query?: string, category?: string): LibraryListItem[] {
+    if (category && ![STANDARD, "标准件", "standard parts"].includes(category.trim().toLowerCase())) return []
+    return standardKinds()
+      .filter((k) => matchesText(`${k.type} ${STANDARD_TYPE_NAMES[k.type].zh} ${STANDARD_TYPE_NAMES[k.type].en} ISO ${STANDARD}`, query))
+      .map((k) => ({ id: k.id, name: k.type, title: ta(STANDARD_TYPE_NAMES[k.type].zh, STANDARD_TYPE_NAMES[k.type].en), category: STANDARD, tags: [], preview: false, kind: "standard" as const, standard: k }))
+  }
+
+  private async libraryList(port: LibraryPort, q: { query?: string; category?: string }): Promise<LibraryList> {
+    const found = await port.search(q)
+    const items: LibraryListItem[] = [
+      ...this.standardItems(q.query, q.category),
+      ...found.map((e) => ({ id: e.id, name: e.name, title: e.title, category: e.category, partNumber: e.partNumber, tags: e.tags, description: e.description, preview: e.preview, kind: e.kind, library: e.library })),
+    ]
+    const all = q.query || q.category ? await port.search({}) : found
+    const categories = [...new Set(all.flatMap((e) => (e.category ? [e.category] : [])))].sort((a, b) => a.localeCompare(b))
+    return { items, categories, places: await port.places() }
+  }
+
+  private async librarySearch(port: LibraryPort, q: { query?: string; category?: string }): Promise<CommandResult> {
+    const { items } = await this.libraryList(port, q)
+    if (!items.length)
+      return { ok: true, text: ta("元件库里没有匹配的元件。可以去掉 category 或换个词再搜；存进去用 library_save。", "No component in the library matches. Drop category or try another word; library_save stores one.") }
+    const shown = items.slice(0, 40)
+    const line = (i: LibraryListItem) => [i.id, i.title, i.category ?? "-", i.partNumber ?? "-", i.tags.join("/") || "-"].join(" | ")
+    return {
+      ok: true,
+      text: [
+        ta(`找到 ${items.length} 个（id | 名称 | 分类 | 料号 | 标签）：`, `${items.length} found (id | title | category | part number | tags):`),
+        ...shown.map(line),
+        ...(items.length > shown.length ? [ta(`…还有 ${items.length - shown.length} 个，缩小范围再搜`, `… ${items.length - shown.length} more: narrow the search`)] : []),
+        ta("用 library_insert 放进装配。", "Put one in the assembly with library_insert."),
+      ].join("\n"),
+    }
+  }
+
+  /** The folder a project's `lib/` is under: the project, or for an assembly outside one, its own folder. */
+  private libraryRoot(asm: Doc) {
+    const root = this.rootKey()
+    return root && inside(root, asm.path) ? root : dirName(asm.path)
+  }
+
+  /** The assembly a library command is about (a file that can take a component), else why not. */
+  private async libraryAssembly(ctx: CallContext): Promise<Doc | CommandResult> {
+    const asm = await this.resolveDoc(ctx)
+    if (!asm || !isAssembly(asm.path)) return fail(ta("先打开一个装配", "Open an assembly first"))
+    if (this.isPreviewPath(asm.path)) return fail(PREVIEW_READ_ONLY())
+    await this.fileChanged(asm)
+    if (asm.newer) return fail(asm.newer)
+    await this.libraryProject(asm)
+    return asm
+  }
+
+  /**
+   * Without a project open (a call from the command line), the assembly's own project is found the way
+   * open_part finds it, so a copy goes to the same `lib/` the window will look in, and the history is there.
+   */
+  private async libraryProject(asm: Doc) {
+    if (!this.project) await this.joinProject(asm.path)
+  }
+
+  /** The component `id` with all it needs, null when the library has none, else why it can't be used. */
+  private async libraryItem(port: LibraryPort, id: string): Promise<LibraryItem | null | CommandResult> {
+    const item = await port.read(id)
+    if (!item) return null
+    const title = item.entry.title
+    if (item.truncated) return fail(ta(`元件「${title}」的文件太多或文件夹太深，没有放进来。`, `The component “${title}” has too many files or folders nested too deep, so it was not put in.`))
+    const missing = missingFiles(item.entry.main, item.files)
+    if (!missing.length) return item
+    const shared = missing.some((m) => m.endsWith(PARAMS_EXT))
+    return fail(
+      ta(
+        `元件「${title}」缺少 ${listed(missing.slice(0, 6))}，没有放进来。${shared ? "它用了共享参数文件：用「存到元件库…」重新存一次，共享参数会写进文件里。" : ""}`,
+        `The component “${title}” is missing ${listed(missing.slice(0, 6))}, so it was not put in.${shared ? " It uses a shared parameter file: save it to the library again with “Save to library…”, which writes the shared parameters into the files." : ""}`,
+      ),
+    )
+  }
+
+  /** Why `paths` can't be written under `dest` (a name that leaves the folder, or a folder that really lies outside the project), else null. */
+  private writeBlocked(root: string, dest: string, paths: string[]): string | null {
+    const realRoot = this.realDir(root)
+    const bad = paths.filter((p) => {
+      const to = normalizePath(`${dest}/${p}`)
+      return !inside(dest, to) || !inside(realRoot, this.realDir(dirName(to)))
+    })
+    if (!bad.length) return null
+    return ta(
+      `这些文件的位置实际在项目外面（文件夹是指向别处的链接），没有写入任何文件：${listed(bad.slice(0, 6))}`,
+      `These files would really land outside the project (a folder is a link to somewhere else), so nothing was written: ${listed(bad.slice(0, 6))}`,
+    )
+  }
+
+  /** What `dir`'s files are worth now, against the copy's own record of them (only the files it was copied with). */
+  private async copyState(dir: string, origin: LibraryOrigin) {
+    const all = await readFolder(this.opts.files, dir)
+    const mine = origin.files ? all.filter((f) => origin.files!.includes(f.path)) : all
+    return { all, mine, modified: (await contentHash(mine)) !== origin.hash }
+  }
+
+  private async libraryInsert(port: LibraryPort, input: { id: string; name?: string; standard?: unknown }, ctx: CallContext): Promise<CommandResult> {
+    const asm = await this.libraryAssembly(ctx)
+    if (!("tree" in asm)) return asm
+    const ownCtx = { ...ctx, part: asm.path }
+    const type = standardTypeOf(input.id)
+    if (type) {
+      const choice = input.standard === undefined ? undefined : StandardChoice.safeParse(input.standard)
+      if (choice && !choice.success) return fail(ta(`standard 不对：${issuesText(choice.error.issues)}`, `Invalid standard: ${issuesText(choice.error.issues)}`))
+      let made: ReturnType<typeof standardSpec>
+      try {
+        made = standardSpec(type, choice?.data)
+      } catch (e) {
+        return fail((e as Error).message)
+      }
+      const { spec } = made
+      const standard = { type: spec.type, size: spec.size, ...(spec.head ? { head: spec.head } : {}), ...(spec.length !== undefined ? { length: spec.length } : {}) }
+      const slot = this.freeSlot(asm.tree, input.name?.trim() || componentName({ standard }))
+      const res = await this.onDoc(asm, "component", { id: slot.id, name: slot.name, standard }, ownCtx)
+      return res.ok ? { ...res, text: `${ta(`已放进装配：${made.name}。`, `Added to the assembly: ${made.name}.`)}\n${res.text}` } : res
+    }
+    const got = await this.libraryItem(port, input.id)
+    if (!got) return fail(ta(`元件库里没有 ${input.id}。用 library_search 看有哪些。`, `The library has no ${input.id}. library_search lists what there is.`))
+    if (!("entry" in got)) return got
+    const item = got
+    const root = this.libraryRoot(asm)
+    const libDir = `${root}/lib`
+    const have = (await this.opts.files.list?.(libDir)) ?? []
+    // The same component (same version) already in lib/ is used as it is, not copied again: when it is all
+    // still there, as it was copied (a file renamed or changed in the project is another thing).
+    let folder: string | null = null
+    for (const e of have) {
+      if (!e.dir) continue
+      const o = (await readOrigin(this.opts.files, `${libDir}/${e.name}`))?.library
+      if (o?.id !== item.entry.id || o.hash !== item.entry.hash) continue
+      const state = await this.copyState(`${libDir}/${e.name}`, o).catch(() => null)
+      if (!state || state.modified) continue
+      folder = e.name
+      break
+    }
+    const reused = folder !== null
+    if (folder === null) {
+      folder = freeName(copyName(item.entry.name), have.map((e) => e.name))
+      const blocked = this.writeBlocked(root, `${libDir}/${folder}`, [...item.files.map((f) => f.path), ORIGIN])
+      if (blocked) return fail(blocked)
+      for (const f of item.files) await this.opts.files.write(`${libDir}/${folder}/${f.path}`, f.data)
+      await this.opts.files.write(
+        `${libDir}/${folder}/${ORIGIN}`,
+        originText({ title: item.entry.title.slice(0, 120), library: { id: item.entry.id, hash: item.entry.hash, files: item.files.map((f) => f.path) } }),
+      )
+    }
+    const file = relativePath(dirName(asm.path), `${libDir}/${folder}/${item.entry.main}`)
+    const slot = this.freeSlot(asm.tree, input.name?.trim() || item.entry.title)
+    const res = await this.onDoc(asm, "component", { id: slot.id, name: slot.name, file }, ownCtx)
+    await this.rescan()
+    if (!res.ok) return res
+    const where = `lib/${folder}`
+    return {
+      ...res,
+      text: `${reused ? ta(`已放进装配：「${slot.name}」（用项目里已有的 ${where}）。`, `Added to the assembly: “${slot.name}” (using ${where}, already in the project).`) : ta(`已放进装配：「${slot.name}」，文件拷到了 ${where}。`, `Added to the assembly: “${slot.name}”; its files were copied to ${where}.`)}\n${res.text}`,
+    }
+  }
+
+  /** A picture of the file's model for the library: from the open part, else the file opened for a moment (the window is left as it was). */
+  private async pictureOf(abs: string): Promise<Uint8Array | null> {
+    if (!this.opts.screen?.()) return null
+    const open = this.docs.get(abs)
+    if (open) return this.picture(open)
+    const recent = this.recent
+    let doc: Doc
+    try {
+      doc = await this.load(abs, {})
+    } catch {
+      return null
+    }
+    try {
+      return await this.picture(doc)
+    } finally {
+      this.closePart(abs, false)
+      this.recent = recent
+      this.opts.onRecent?.(recent)
+      this.emitSnapshot()
+    }
+  }
+
+  /** `category` and `tags`: left out, the file's own stay in the copy; null clears them there (the file in the project is not touched). */
+  private async librarySave(port: LibraryPort, input: { path: string; title?: string; category?: string | null; tags?: string[] | null }, ctx: CallContext, place?: string): Promise<CommandResult> {
+    const abs = this.partKey(input.path, ctx.cwd)
+    if (!isPartFile(abs) && !isAssemblyFile(abs)) return fail(ta("只能把零件或装配存进元件库。", "Only a part or an assembly can be saved to the library."))
+    const text = await this.opts.files.read(abs)
+    if (text === null) return fail(ta(`读不到 ${abs}`, `Can’t read ${abs}`))
+    const title = input.title?.trim() || infoOfText(text)?.title?.trim() || stripEnding(baseName(abs))
+    let made: Awaited<ReturnType<typeof gatherComponent>>
+    try {
+      made = await gatherComponent(this.opts.files, abs, copyName(title), { title: input.title, category: input.category, tags: input.tags })
+    } catch (e) {
+      return fail((e as Error).message)
+    }
+    const preview = await this.pictureOf(abs)
+    const entry = await port.save({ name: title, main: made.main, files: made.files, preview, place })
+    return {
+      ok: true,
+      text: ta(`已存进元件库：「${entry.title}」（id ${entry.id}，${made.files.length} 个文件${preview ? "，带预览图" : "，没有预览图"}）。`, `Saved to the library: “${entry.title}” (id ${entry.id}, ${plural(made.files.length, "file")}${preview ? ", with a preview picture" : ", no preview picture"}).`),
+    }
+  }
+
+  /** The copy in lib/ a component file belongs to, with where it came from; null when it isn't from the library. */
+  private async copyOf(asm: Doc, file: string): Promise<{ dir: string; origin: LibraryOrigin } | null> {
+    const dir = libFolderOf(this.libraryRoot(asm), besides(asm.path, file))
+    const origin = dir ? (await readOrigin(this.opts.files, dir))?.library : undefined
+    return dir && origin ? { dir, origin } : null
+  }
+
+  /** The assembly's components that were copied from the library, and whether the library has a newer version of each. */
+  private async libraryStatus(port: LibraryPort, ctx: CallContext): Promise<LibraryStatus> {
+    const asm = await this.resolveDoc(ctx)
+    if (!asm || !isAssembly(asm.path)) return { items: [] }
+    await this.libraryProject(asm)
+    const latest = new Map<string, Awaited<ReturnType<LibraryPort["get"]>>>()
+    const items: LibraryStatus["items"] = []
+    for (const f of asm.tree.features) {
+      if (f.op !== "component" || !f.file) continue
+      const copy = await this.copyOf(asm, f.file)
+      if (!copy) continue
+      if (!latest.has(copy.dir)) latest.set(copy.dir, await port.get(copy.origin.id))
+      const now = latest.get(copy.dir)
+      items.push({ name: componentName(f), file: f.file, id: copy.origin.id, dir: relativePath(this.libraryRoot(asm), copy.dir), outdated: Boolean(now && now.hash !== copy.origin.hash), missing: !now })
+    }
+    return { items }
+  }
+
+  /**
+   * What updating a copy from the library changes. With `apply` (and the `token` the look gave), the copy is
+   * overwritten and its record moves to the new version: only when what was looked at is still what is there,
+   * and when everything it would overwrite is in the history.
+   */
+  private async libraryUpdate(port: LibraryPort, input: { file: string; apply?: boolean; token?: string }, ctx: CallContext): Promise<CommandResult> {
+    const asm = await this.libraryAssembly(ctx)
+    if (!("tree" in asm)) return asm
+    const copy = await this.copyOf(asm, input.file)
+    if (!copy) return fail(ta("这个零件不是从元件库拷来的。", "This part was not copied from the library."))
+    const got = await this.libraryItem(port, copy.origin.id)
+    if (!got) return fail(ta(`元件库里已经没有 ${copy.origin.id}。`, `The library no longer has ${copy.origin.id}.`))
+    if (!("entry" in got)) return got
+    const item = got
+    const dir = relativePath(this.libraryRoot(asm), copy.dir)
+    const { all, mine, modified } = await this.copyState(copy.dir, copy.origin)
+    const lines = componentDiff(mine, item.files)
+    // A file of the person's own, not from the library, where the library now has one of the same name.
+    const local = new Map((copy.origin.files ? all.filter((f) => !copy.origin.files!.includes(f.path) && f.path !== PREVIEW_FILE && f.path !== ORIGIN) : []).map((f) => [f.path, f.data]))
+    const overwritten = item.files.filter((f) => local.has(f.path) && !sameBytes(local.get(f.path)!, f.data)).map((f) => f.path)
+    if (overwritten.length) lines.unshift(ta(`会覆盖项目里的 ${overwritten.join("、")}（不是库里拷来的）`, `Overwrites ${overwritten.join(", ")} in the project (not copied from the library)`))
+    // The components of this assembly that use the copy must still find their files in it.
+    const used = asm.tree.features.flatMap((f) => (f.op === "component" && f.file && inside(copy.dir, besides(asm.path, f.file)) ? [relativePath(copy.dir, besides(asm.path, f.file))] : []))
+    const fromLibrary = (rel: string) => !copy.origin.files || copy.origin.files.includes(rel)
+    const orphan = used.find((rel) => fromLibrary(rel) && !item.files.some((f) => f.path === rel))
+    const blocked =
+      orphan !== undefined
+        ? ta(
+            `库里的入口文件改了名（${orphan} → ${item.entry.main}）：先从装配里删掉它，再从元件库重新放进来。`,
+            `The entry file in the library was renamed (${orphan} → ${item.entry.main}): remove it from the assembly first, then put it in again from the library.`,
+          )
+        : this.writeBlocked(this.libraryRoot(asm), copy.dir, [...item.files.map((f) => f.path), ORIGIN])
+    const changes: LibraryChanges = { dir, title: item.entry.title, lines, modified, same: item.entry.hash === copy.origin.hash, token: `${item.entry.hash}:${await contentHash(all)}`, ...(blocked ? { blocked } : {}) }
+    if (!input.apply) return { ok: true, text: JSON.stringify(changes) }
+    if (!input.token) return fail(ta("先不带 apply 看一遍差异，再把返回的 token 带上去应用。", "Look at the differences first (without apply), then apply with the token it returned."))
+    if (input.token !== changes.token) return { ok: false, text: JSON.stringify({ ...changes, stale: STALE_UPDATE() }) }
+    if (blocked) return fail(blocked)
+    // The copy may hold the person's own edits that no version has yet: kept in the history before they are overwritten.
+    try {
+      await this.saveVersion({ message: ta(`更新 ${dir} 前`, `Before updating ${dir}`), fallbackActor: ctx.actor })
+    } catch (e) {
+      const why = e instanceof HistoryBusy ? ta("另一个进程正在存这个项目的历史", "another process is saving this project’s history") : (e as Error).message
+      return fail(ta(`更新前存不了当前的版本，没有动任何文件：${why}`, `Couldn’t save the current state first, so nothing was touched: ${why}`))
+    }
+    // Saving takes a while; a copy changed in it (an editor saving) is looked at again, never overwritten unseen.
+    const after = await this.copyState(copy.dir, copy.origin)
+    if (`${item.entry.hash}:${await contentHash(after.all)}` !== changes.token) {
+      const again = await this.libraryUpdate(port, { file: input.file }, ctx)
+      return again.ok ? { ok: false, text: JSON.stringify({ ...(JSON.parse(again.text) as LibraryChanges), stale: STALE_UPDATE() }) } : again
+    }
+    // Only what may be the person's own is guarded: an untouched copy holds nothing but the library's old version,
+    // which the update replaces on purpose (a STEP over the history's size limit would otherwise block it for good).
+    const lost = await this.unsavedBeforeUpdate(copy.dir, after.all, item, (p) => after.modified || !copy.origin.files?.includes(p))
+    if (lost.length) {
+      return fail(
+        ta(
+          `这些文件里可能有你的改动，但现在的内容不在版本历史里（超过 ${HISTORY_MAX_BYTES / 1024 / 1024} MB、不是历史保存的类型，或者历史没存下来），覆盖了就找不回来，没有更新任何文件：${listed(lost.slice(0, 8))}。不要这些改动的话，从装配里删掉这个元件，再从元件库重新放进来。`,
+          `These files may hold your changes, but what they hold now isn’t in the version history (over ${HISTORY_MAX_BYTES / 1024 / 1024} MB, a type the history doesn’t keep, or the history couldn’t take it), so overwriting would lose it for good; nothing was updated: ${listed(lost.slice(0, 8))}. To drop those changes, remove the component from the assembly and put it in again from the library.`,
+        ),
+      )
+    }
+    for (const f of item.files) await this.opts.files.write(`${copy.dir}/${f.path}`, f.data)
+    await this.opts.files.write(`${copy.dir}/${ORIGIN}`, originText({ title: item.entry.title.slice(0, 120), library: { id: item.entry.id, hash: item.entry.hash, files: item.files.map((f) => f.path) } }))
+    await this.rescan()
+    return { ok: true, text: ta(`已用库里的版本更新 ${dir}。`, `Updated ${dir} from the library.`) }
+  }
+
+  /**
+   * The files an update of the copy would overwrite with something different, that the version history doesn't
+   * hold (none without a history). `guarded`: which paths in the copy may hold something of the person's own.
+   */
+  private async unsavedBeforeUpdate(dir: string, now: { path: string; data: Uint8Array }[], item: LibraryItem, guarded: (path: string) => boolean): Promise<string[]> {
+    const port = this.opts.history
+    const root = this.rootKey()
+    if (!port || !root || !inside(root, dir)) return []
+    const current = new Map(now.map((f) => [f.path, f.data]))
+    const changing = item.files.filter((f) => guarded(f.path) && current.has(f.path) && !sameBytes(current.get(f.path)!, f.data)).map((f) => relativePath(root, `${dir}/${f.path}`))
+    return this.lostIfOverwritten(port, root, changing)
+  }
+
+  /** What a read-only preview refuses besides the commands on its files: ones that would write elsewhere on its behalf. */
+  private previewBlocks(name: string, input: Record<string, unknown>): string | null {
+    const inVersions = (p: unknown) => typeof p === "string" && this.isPreviewPath(p.replace(/\\/g, "/"))
+    if (name === "add_part" && this.active && this.isPreviewPath(this.active)) return PREVIEW_READ_ONLY()
+    if (name === "rename_file" && inVersions(input.path)) return PREVIEW_READ_ONLY()
+    if (name === "make_folder" && inVersions(input.path)) return PREVIEW_READ_ONLY()
+    if (name === "move_file" && (Array.isArray(input.paths) ? input.paths : []).some(inVersions)) return PREVIEW_READ_ONLY()
+    return null
+  }
+
   dispose() {
     this.disposed = true
+    this.keeper?.cancel()
     for (const d of this.docs.values()) {
       d.unwatch()
       for (const stop of d.assetWatch.values()) stop()
@@ -3174,14 +4372,54 @@ export class Engine {
   }
 }
 
+/** A saved version being looked at: which, and where to go back to; `diff` lists how it differs from now. */
+type Preview = { version: Version; entry: string; back: string | null; diff: string[] }
+const MAX_DIFF_LINES = 40
+/** In a session's folder of preview copies: when it last unpacked a version. */
+const ALIVE = ".alive"
+const STALE_PREVIEW_MS = 24 * 60 * 60 * 1000
+const STALE_UPDATE = () => ta("库或副本在你确认前又变了，请看新的差异再确认。", "The library or the copy changed before you confirmed: look at the new differences and confirm again.")
+const sameBytes = (a: Uint8Array, b: Uint8Array) => a.byteLength === b.byteLength && a.every((x, i) => x === b[i])
+/** The parameters a shared parameter file's text holds (null: it isn't one). */
+function sharedParamsOf(text: string) {
+  try {
+    const parsed = SharedFile.safeParse(withoutHeader(JSON.parse(text)))
+    return parsed.success ? parsed.data.params : null
+  } catch {
+    return null
+  }
+}
+/** The commands that work on a project's history: without a project open (a call from the command line, no window) they find it from the part or the folder they come from. */
+const HISTORY_COMMANDS = new Set(["history", "restore_version", "versions", "save_version"])
+const PREVIEW_READ_ONLY = () => ta("这是旧版本的预览，只读。先点「回到现在」，或者「恢复这一版」。", "This is a preview of an old version and is read-only. Go back to the present first, or restore this version.")
+const ACTOR_WORD = (a: string) => (({ user: ta("用户", "the user"), agent: ta("agent", "agent"), assistant: ta("内置助手", "the built-in assistant"), file: ta("直接改的文件", "a file edited directly") }) as Record<string, string>)[a] ?? a
+/** 「abc1234  2026-12-13 23:11  agent  说明 ★」: one version on a line. */
+function versionLine(v: Version) {
+  const d = new Date(v.at)
+  const two = (n: number) => String(n).padStart(2, "0")
+  const when = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`
+  return `${v.id}  ${when}  ${v.actor.split(",").map(ACTOR_WORD).join(ta("、", ", "))}  ${v.message}${v.milestone ? ta("  ★里程碑", "  ★ milestone") : ""}`
+}
+
 function pickResult(answer: PickAnswer): CommandResult {
   const lines = [ta("用户在窗口里点了：", "The user picked in the window:"), ...pickLines({ ...answer.info, point: answer.info.point as V3 })]
   if (answer.text?.trim()) lines.push(ta(`- 用户补充：${answer.text.trim()}`, `- The user added: ${answer.text.trim()}`))
   return { ok: true, text: lines.join("\n") }
 }
 
-/** The parts list: one row per part file (a component used twice counts 2), with volume and size. */
-function bomText(doc: Doc, report: BuildReport, looks: Map<string, Look> = new Map()) {
+/**
+ * What the parts list is made of: the parts the build reported. A body that wasn't split is one part: the
+ * file's own name, and for an assembly with a single component that component, by the name its look carries.
+ */
+function bomParts(doc: Doc, report: BuildReport, looks: Map<string, Look>) {
+  if (report.parts) return report.parts
+  if (!report.body) return []
+  const name = isAssembly(doc.path) && looks.size === 1 ? [...looks.keys()][0] : doc.name
+  return [{ name, volume: report.body.volume, size: report.body.size }]
+}
+
+/** The parts list: one row per part file (a component used twice counts 2), with volume and size. `infos`: each part's info by its name (Engine.partInfos). */
+function bomText(doc: Doc, report: BuildReport, looks: Map<string, Look> = new Map(), infos: Map<string, PartInfo> = new Map()) {
   const asm = isAssembly(doc.path)
   // What each component (by the name its parts carry) is: a file, or a standard part by its designation.
   const what = new Map<string, { file: string; std?: string }>()
@@ -3198,11 +4436,11 @@ function bomText(doc: Doc, report: BuildReport, looks: Map<string, Look> = new M
     }
     what.set(componentName(f), { file: f.file ?? ta("标准件", "standard part"), std })
   }
-  const parts = report.parts ?? (report.body ? [{ name: doc.name, volume: report.body.volume, size: report.body.size }] : [])
+  const parts = bomParts(doc, report, looks)
   // An unsplit body is listed under the file's name: its one look is the only entry.
   const lookOf = (name: string) => looks.get(name) ?? (looks.size === 1 ? [...looks.values()][0] : undefined)
   const colour = (l: Look | undefined) => (l && isSet(l) ? lookText(l) : l?.fileColor ? ta(`${colorName(l.fileColor)}（STEP 自带）`, `${colorName(l.fileColor)} (from the STEP file)`) : "—")
-  const rows = new Map<string, { name: string; file: string; count: number; volume: number; size: number[]; look: string }>()
+  const rows = new Map<string, { name: string; file: string; count: number; volume: number; size: number[]; look: string; info: PartInfo | undefined }>()
   for (const p of parts) {
     // 「螺钉#3/垫圈」: component 螺钉, its third copy, the part 垫圈 of it.
     const comp = p.name.split("/")[0]
@@ -3211,21 +4449,30 @@ function bomText(doc: Doc, report: BuildReport, looks: Map<string, Look> = new M
     const w = asm ? what.get(base) : undefined
     const file = asm ? (w?.file ?? "") : doc.path.split(/[\\/]/).pop()!
     const look = colour(lookOf(p.name))
-    // The same part in two colours is two rows: they are bought or printed apart.
-    const key = `${!asm ? p.name : w?.std ? `std|${w.std}` : `${file}|${sub}`}|${look}`
+    const info = asm ? infos.get(p.name) : doc.tree.info
+    // The same part in two colours, or with two part numbers, is two rows: they are bought or printed apart.
+    // Part numbers and the like may hold any character, so the key is a list, not a joined string.
+    const key = JSON.stringify([!asm ? p.name : w?.std ? ["std", w.std] : [file, sub], look, info?.partNumber ?? "", info?.material ?? "", info?.supplier ?? ""])
     const name = w?.std ?? (asm ? `${base}${sub}` : p.name)
     const row = rows.get(key)
     if (row) row.count += 1
-    else rows.set(key, { name, file, count: 1, volume: p.volume, size: p.size, look })
+    else rows.set(key, { name, file, count: 1, volume: p.volume, size: p.size, look, info })
   }
   const r1 = (x: number) => Math.round(x * 10) / 10
   const total = [...rows.values()].reduce((n, r) => n + r.count, 0)
+  // Part number, material and supplier come after the file, only when some row has one: a project without
+  // them lists what it always did.
+  const labelled = [...rows.values()].some((r) => r.info?.partNumber || r.info?.material || r.info?.supplier)
+  const cell = (v: string | undefined) => (v ? v.replace(/\|/g, "/") : "—")
   const lines = [
     ta(`# 零件清单：${doc.name}`, `# Parts list: ${doc.name}`),
     "",
-    ta("| 序号 | 名称 | 文件 | 数量 | 颜色 | 单件体积 (cm³) | 外形 (mm) |", "| No. | Name | File | Qty | Color | Volume each (cm³) | Size (mm) |"),
-    "| --- | --- | --- | --- | --- | --- | --- |",
-    ...[...rows.values()].map((r, i) => `| ${i + 1} | ${r.name} | ${r.file} | ${r.count} | ${r.look} | ${Math.round(r.volume / 10) / 100} | ${r.size.map(r1).join(" × ")} |`),
+    ta(`| 序号 | 名称 | 文件 |${labelled ? " 料号 | 材料 | 供应商 |" : ""} 数量 | 颜色 | 单件体积 (cm³) | 外形 (mm) |`, `| No. | Name | File |${labelled ? " Part no. | Material | Supplier |" : ""} Qty | Color | Volume each (cm³) | Size (mm) |`),
+    `| --- | --- | --- |${labelled ? " --- | --- | --- |" : ""} --- | --- | --- | --- |`,
+    ...[...rows.values()].map(
+      (r, i) =>
+        `| ${i + 1} | ${r.name} | ${r.file} |${labelled ? ` ${cell(r.info?.partNumber)} | ${cell(r.info?.material)} | ${cell(r.info?.supplier)} |` : ""} ${r.count} | ${r.look} | ${Math.round(r.volume / 10) / 100} | ${r.size.map(r1).join(" × ")} |`,
+    ),
     "",
     ta(`共 ${total} 件。`, `${plural(total, "piece")} in all.`),
     "",

@@ -81,6 +81,7 @@ Turnery 的窗口和网站共用上面「随网站发布」的前端组件（Rea
 | replicad-opencascadejs | 1.2.1 | LGPL-2.1-only | 几何内核，见上一节 | 同上 |
 | `@agentclientprotocol/sdk` | 2.9.1 | Apache-2.0 | 对话窗口用 ACP 和本机的 coding agent 说话 | <https://github.com/agentclientprotocol/typescript-sdk> |
 | `@agentclientprotocol/codex-acp`（单文件产物，在 `dist/agents/codex-acp.mjs`，许可证在旁边的 `codex-acp.LICENSE`） | 2.10.0 | Apache-2.0 | 把用户自己装的 Codex CLI 接到对话窗口；不含 Codex 本身 | <https://github.com/agentclientprotocol/codex-acp> |
+| isomorphic-git（及其依赖 async-lock、clean-git-ref、crc-32、diff3、ignore、minimisted、pako、pify、simple-get、simple-concat、decompress-response、mimic-response、once、wrappy） | 1.45.10 | MIT；clean-git-ref、crc-32 为 Apache-2.0；pako 为 MIT 与 Zlib；once、wrappy 为 ISC | 项目的本地版本历史（`.turnery/history.git`），用户不用自己装 git | <https://github.com/isomorphic-git/isomorphic-git> |
 
 - **OpenCascade 的 wasm 怎么分发**：和网站一样是单独的文件，在 `Turnery.app/Contents/Resources/app/dist/vendor/opencascade/`（`replicad_single.js` + `replicad_single.wasm`，旁边附 `LICENSE`）。安装包不打 asar，替换这两个文件就能换成自己编译的版本。
 - 只在构建时用、不进安装包：electron-builder（MIT）、esbuild（MIT）。

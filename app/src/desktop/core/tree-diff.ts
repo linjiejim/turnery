@@ -17,6 +17,8 @@ export function describeTreeChange(before: Tree, after: Tree): string {
   for (const k of Object.keys(before.params)) if (!(k in after.params)) params.push(ta(`删 ${k}`, `removed ${k}`))
   if (params.length) parts.push(ta(`参数 ${clip(params)}`, `parameters ${clip(params)}`))
 
+  if (JSON.stringify(before.info) !== JSON.stringify(after.info)) parts.push(ta("零件信息", "part info"))
+
   const was = new Map(before.features.map((f) => [f.id, f]))
   const now = new Map(after.features.map((f) => [f.id, f]))
   const label = (t: Tree, f: Feature) => ta(`「${displayName(t, f)}」（${f.id}）`, `“${displayName(t, f)}” (${f.id})`)

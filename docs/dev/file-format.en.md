@@ -34,6 +34,16 @@ export const SINCE: Record<string, { rev: number; app: string }> = {
 - Never add to `format-baseline.json`: that is version 1 as it was.
 - The test only sees new paths. It can't see a looser value range (a limit raised from 200 to 500, say), but an older version refuses the new values, so register that too.
 
+## Project manifest, part info and folders
+
+- **`turnery-project.json`** (at the project root, optional): `{ "name", "description", "entry", "cover" }`, every field optional; `entry` and `cover` are paths relative to the root. The code is in [`app/src/desktop/core/project.ts`](../../app/src/desktop/core/project.ts).
+  - The project root is the first folder, going up from the folder of the opened file, that has one, looking no higher than the folder below the home folder; with none, it is guessed as before (the folder with an assembly in it). With a manifest, the root is the same however deep the part you open.
+  - The left panel shows `name` (the folder's name when it has none); opening the project opens `entry` first (when it is missing or the file isn't there, the old choice).
+  - Its name doesn't end in `.turnery.json`, so a scan never takes it for a part.
+  - A new project (`open_project` with `create`) gets one and a `.gitignore` (ignoring `exports/` and `.turnery/`); ones that are already there are kept.
+- **Part info `info`**: a part, an assembly and a component in an assembly can carry it, with `title`, `partNumber`, `material`, `supplier`, `category`, `tags` and `description`, all optional. It is registered as format version 3 (0.23.0). It is for people, the parts list and the component library, and never changes the shape: no geometry cache key contains it, so editing it rebuilds nothing. The parts list (`export` `bom`) gets part number, material and supplier columns when anything has one, and what a component says wins over its part file. `set_tree` without `info` keeps the old one; change it with `set_info`.
+- **Folder layout** (recommended, not required): split a big project into folders by function, each holding its own subassembly and parts; `lib/` for parts copied from the component library, `refs/` for bought-in STEP files, `exports/` for exports, `archive/` for archived files.
+
 ## `.turnery` packages
 
 The code is in [`app/src/desktop/core/package.ts`](../../app/src/desktop/core/package.ts). A package is a zip:
@@ -44,7 +54,7 @@ The code is in [`app/src/desktop/core/package.ts`](../../app/src/desktop/core/pa
 | The model's files | The entry and every file it reads through `uses`, `import` and `component`, in their folders as they were, relative to the deepest folder holding them all |
 | `preview.png` | A picture, when the window could draw one |
 
-- **Left out**: notes left in the window (`*.notes.json`), chats, exports and anything else in the folder.
+- **Left out**: notes left in the window (`*.notes.json`), chats, exports, the project's `turnery-project.json` (an older Turnery must still be able to open the package) and anything else in the folder.
 - **Can't be packed**: a model that refers to a file by an absolute path, or uses a file outside the project folder or one that isn't a part, assembly, shared parameter or STEP file; more than 100 MB or 200 files.
 - **Opening checks the whole package first** and writes nothing if anything fails:
   - the manifest is malformed, or from a newer version than this Turnery;
@@ -53,6 +63,6 @@ The code is in [`app/src/desktop/core/package.ts`](../../app/src/desktop/core/pa
   - a part or assembly uses a file (through `uses`, `import` or `component`) that isn't in the package: an absolute path, a `..` that climbs out of it, a file it doesn't list;
   - a feature tree goes past the limits the web import uses ([`limits.ts`](../../app/src/studio/limits.ts)), or a STEP file doesn't start with `ISO-10303-21`;
   - a file inflates to more than the zip says it holds.
-- **Once opened**, it is a new project (in `~/.turnery/projects` in the desktop app, in the browser in the web workbench) with a `.turnery-origin.json` saying where it came from; a package made from that project carries it as `from`.
+- **Once opened**, it is a new project (in `~/.turnery/projects` in the desktop app, in the browser in the web workbench) with a `.turnery-origin.json` saying where it came from and a `turnery-project.json` that Turnery makes (`name` is the package's title, `entry` its entry); a package made from that project carries it as `from`. A component copied from the component library into `lib/<name>/` has a `.turnery-origin.json` too, with `library`: `id` (the library's id), `hash` (the library's content hash when it was copied: the sha256 of the entry file and what it reads, by path order, without `preview.png`) and `files` (which files that hash is of).
 
 The template library uses packages too: the build makes one per template and language ([`templates.en.md`](templates.en.md)).

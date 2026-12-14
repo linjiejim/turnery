@@ -271,6 +271,7 @@ function createWindow(ws: Workspace, mode: "focus" | "inactive") {
   w.on("closed", () => {
     if (ws.win === w) ws.win = null
     looksDone(ws, "窗口关掉了")
+    void ws.engine.flushHistory()
     retire(ws)
   })
   w.webContents.setWindowOpenHandler(({ url }) => {
@@ -580,6 +581,12 @@ async function pickFileDialog(ws: Workspace, kind: "part" | "step") {
     filters: kind === "step" ? [{ name: "STEP", extensions: ["step", "stp"] }] : [{ name: tm("Turnery 零件和装配", "Turnery parts and assemblies"), extensions: ["json"] }],
     properties: ["openFile"],
   })
+  return res.canceled ? null : (res.filePaths[0] ?? null)
+}
+
+/** A folder to add to the component library. */
+async function pickFolderDialog(ws: Workspace) {
+  const res = await openDialog(ws, { title: tm("选一个元件库文件夹", "Choose a component library folder"), properties: ["openDirectory", "createDirectory"] })
   return res.canceled ? null : (res.filePaths[0] ?? null)
 }
 
@@ -913,6 +920,7 @@ function wireIpc() {
   ipcMain.handle("turnery:open-template", (e, id: string) => openTemplate(wsOf(e), String(id)))
   agents = wireAgents(ipcMain, (e) => wsOf(e).engine, DIST)
   wireAssistant(ipcMain, (e) => stoppable(wsOf(e).engine), agents)
+  ipcMain.handle("turnery:pick-folder", (e) => pickFolderDialog(wsOf(e)))
   ipcMain.handle("turnery:pick-file", (e, kind: "part" | "step") => pickFileDialog(wsOf(e), kind === "step" ? "step" : "part"))
   // A path from an answer too (`~/…`, relative to the project, or no longer there): only ever selected, never opened.
   ipcMain.handle("turnery:reveal", (e, p: string) => {
@@ -1002,7 +1010,16 @@ if (!app.requestSingleInstanceLock()) {
       if (headless && Date.now() - lastAgentCall > HEADLESS_IDLE_MS && !workspaces.some((w) => w.engine.snapshot().agent.busy)) app.quit()
     }, 60_000).unref()
     updater.start()
-    app.on("will-quit", () => {
+    // Quitting waits (a few seconds at most) for what is not yet saved as a version.
+    let historySaved = false
+    app.on("will-quit", (e) => {
+      if (!historySaved) {
+        historySaved = true
+        e.preventDefault()
+        const saving = Promise.all(workspaces.map((ws) => ws.engine.flushHistory().catch(() => {})))
+        void Promise.race([saving, new Promise((r) => setTimeout(r, 5000))]).finally(() => app.quit())
+        return
+      }
       updater.installOnQuit()
       clearEngineInfo(process.pid)
       void rpc.close()

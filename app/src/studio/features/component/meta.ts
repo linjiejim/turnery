@@ -3,6 +3,7 @@ import { ta } from "../../../lib/agent-lang"
 import { PartAppearance } from "../../appearance"
 import { FASTENER_TYPES, SCREW_HEADS } from "../../fasteners"
 import { SCREW_SIZES } from "../../holes"
+import { PartInfo } from "../../info"
 import { defineOp } from "../define"
 import { Axis, Base, Dir, FaceSelector, Num, Vec3 } from "../fields"
 
@@ -100,6 +101,8 @@ export const component = defineOp({
         "Color and finish in this assembly only; takes precedence over the part file's own. Colors of standard parts and purchased parts (STEP) go here. All copies placed by the same component change together. parts sets each part by the names the part file is split into (e.g. lid, base), taking precedence over the whole",
       ),
     ),
+    // For bought-in parts (STEP) and standard parts, which have no file of their own to carry it; wins over the file's info.
+    info: PartInfo.optional(),
   }),
   name: { zh: "零件", en: "Part" },
 })

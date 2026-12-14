@@ -34,6 +34,16 @@ export const SINCE: Record<string, { rev: number; app: string }> = {
 - 不要往 `format-baseline.json` 里加：那是第 1 版本来的样子。
 - 测试只看得出新路径。放宽取值范围（比如上限从 200 改到 500）测不出来，但旧版本会拒绝新的取值，也要登记。
 
+## 项目清单、零件信息和目录
+
+- **`turnery-project.json`**（项目根，可选）：`{ "name", "description", "entry", "cover" }`，每个字段都可以省，`entry` 和 `cover` 是相对项目根的路径。代码在 [`app/src/desktop/core/project.ts`](../../app/src/desktop/core/project.ts)。
+  - 项目根是从打开的文件所在的文件夹往上找到的第一个有它的文件夹，最多找到主目录的下一层，不越过主目录；找不到就按老办法猜（项目里有装配的文件夹）。有了它，从多深的零件打开，项目根都是它。
+  - 左栏的项目名用 `name`，没写就用文件夹名；打开项目时先开 `entry`，没写或文件不在就按老办法选。
+  - 文件名不以 `.turnery.json` 结尾，扫描不会把它当零件。
+  - 新项目（`open_project` 的 `create`）建出它和一份 `.gitignore`（忽略 `exports/` 和 `.turnery/`）；已有的不覆盖。
+- **零件信息 `info`**：零件、装配和装配里的 component 都可以带，字段有 `title`、`partNumber`、`material`、`supplier`、`category`、`tags`、`description`，都是可选的。登记在格式第 3 版（0.23.0）。它给人、零件清单和元件库看，不影响形状：所有几何缓存的键都不含它，改它不触发重建。零件清单（`export` 的 `bom`）在有任何一项时多出料号、材料、供应商三列，component 上写的盖过零件文件里的。`set_tree` 没写 `info` 时保留原来的，要改用 `set_info`。
+- **目录约定**（推荐，不强制）：大项目按功能模块分文件夹，每个模块放自己的子装配和零件；`lib/` 放元件库拷来的件，`refs/` 放外购 STEP，`exports/` 放导出，`archive/` 放归档。
+
 ## `.turnery` 分享包
 
 代码在 [`app/src/desktop/core/package.ts`](../../app/src/desktop/core/package.ts)。分享包是一个 zip：
@@ -44,7 +54,7 @@ export const SINCE: Record<string, { rev: number; app: string }> = {
 | 模型文件 | 入口文件，加上它经 `uses`、`import`、`component` 读到的每个文件，保持原来的文件夹结构，路径相对装下它们的最深的文件夹 |
 | `preview.png` | 窗口画得出来时附一张图 |
 
-- **不放进去的**：窗口里的备注（`*.notes.json`）、对话、导出的文件和文件夹里的其他东西。
+- **不放进去的**：窗口里的备注（`*.notes.json`）、对话、导出的文件、项目清单 `turnery-project.json`（旧版本的 Turnery 也要能打开包）和文件夹里的其他东西。
 - **打不了包的**：模型用绝对路径引用文件，或者用到项目文件夹外面的文件、不是零件、装配、共享参数或 STEP 的文件；文件加起来超过 100 MB 或超过 200 个。
 - **打开时先整个检查**，任何一项不过都不写任何东西：
   - 说明文件的格式不对，或者版本比这个 Turnery 新；
@@ -53,6 +63,6 @@ export const SINCE: Record<string, { rev: number; app: string }> = {
   - 零件或装配经 `uses`、`import`、`component` 用到的文件不在包里（绝对路径、`..` 跳出包、没列出的文件）；
   - 特征树超过网页导入用的上限（[`limits.ts`](../../app/src/studio/limits.ts)），STEP 文件开头不是 `ISO-10303-21`；
   - 解压出来比 zip 里写的大小还大。
-- **打开以后**是一个新项目（桌面版在 `~/.turnery/projects`，网页工作台在浏览器里），项目里多一个 `.turnery-origin.json` 记着它从哪来；再从这个项目打包时写进 `from`。
+- **打开以后**是一个新项目（桌面版在 `~/.turnery/projects`，网页工作台在浏览器里），项目里多一个 `.turnery-origin.json` 记着它从哪来，和一份由 Turnery 生成的 `turnery-project.json`（`name` 是包的标题，`entry` 是包的入口）；再从这个项目打包时写进 `from`。从元件库拷进项目 `lib/<名字>/` 的件也有一个 `.turnery-origin.json`，里面是 `library`：`id`（库里的 id）、`hash`（拷贝时库里的内容哈希：入口文件和它用到的文件按路径排序后的 sha256，不含 `preview.png`）、`files`（这个哈希算的是哪些文件）。
 
 模板库也用分享包：构建时每个模板按两种语言各打一个包（[`templates.md`](templates.md)）。

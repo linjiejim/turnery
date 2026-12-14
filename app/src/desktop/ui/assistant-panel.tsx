@@ -821,6 +821,8 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
   set_tree: ListTree,
   move_feature: ArrowUpDown,
   undo: Undo2,
+  history: History,
+  restore_version: Undo2,
   redo: Redo2,
   look: Eye,
   measure: Ruler,

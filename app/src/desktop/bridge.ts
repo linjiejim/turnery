@@ -51,6 +51,7 @@ const unavailable: TurneryBridge = {
   chatRename: missing,
   chatDelete: missing,
   pickFile: missing,
+  pickFolder: missing,
   reveal: missing,
   exportPart: missing,
   openInSlicer: missing,

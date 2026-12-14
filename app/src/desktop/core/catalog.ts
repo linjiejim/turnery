@@ -10,6 +10,7 @@ import { z } from "zod"
 import { type AgentLang, agentLang, ta, withAgentLang } from "../../lib/agent-lang"
 import { EdgeSelector, FaceSelector, Num, PlaneRef, Tree } from "../../studio/dsl"
 import { Color, Finish } from "../../studio/appearance"
+import { InfoInput } from "../../studio/info"
 import { guideSections } from "../../studio/prompt"
 import { STARTERS } from "../../studio/starters"
 import { agentTools } from "../../studio/tools"
@@ -293,6 +294,19 @@ function build(): CommandSpec[] {
       }),
     },
     {
+      name: "set_info",
+      audience: "both",
+      description: ta(
+        "写零件信息（料号、材料、供应商、分类、标签、说明）：零件清单（export bom）会列出。不改形状，不重建。写 null 是删掉，没写的字段不动。path 写要改的文件（缺省是当前文件）；外购件（STEP）和标准件没有自己的文件，在装配里用 component 写它的名字或 id。",
+        "Write part info (part number, material, supplier, category, tags, description); the BOM (export bom) lists it. The shape is unchanged and nothing rebuilds. null removes a field; fields left out stay. path is the file to change (default: the current one); a bought-in (STEP) or standard part has no file of its own: in an assembly, give its name or id as component.",
+      ),
+      input: z.object({
+        info: InfoInput.describe(ta("要改的字段：title、partNumber、material、supplier、category、tags（字符串数组）、description", "Fields to change: title, partNumber, material, supplier, category, tags (array of strings), description")),
+        path: z.string().optional(),
+        component: z.string().optional(),
+      }),
+    },
+    {
       name: "measure",
       audience: "both",
       description: ta(
@@ -404,6 +418,62 @@ function build(): CommandSpec[] {
         reply: z.string().max(400).optional(),
         reopen: z.boolean().optional().describe(ta("重新打开", "Reopen it")),
       }),
+    },
+    {
+      name: "history",
+      audience: "agent",
+      description: ta(
+        "项目存下来的版本（只在桌面版有）。不写 version：列出最近的版本（id、时间、谁改的、说明）；写 version：那一版改了什么，以及它和现在的参数、步骤有什么不同。path：只看动过这个文件的版本。",
+        "The project's saved versions (desktop only). Without version: the latest ones (id, time, who, summary). With version: what it changed, and how its parameters and steps differ from now. path: only versions that changed this file.",
+      ),
+      input: z.object({
+        version: z.string().max(40).optional(),
+        path: z.string().max(300).optional().describe(ta("相对项目根", "Relative to the project root")),
+        limit: z.number().int().min(1).max(200).optional().describe(ta("缺省 20", "Default 20")),
+      }),
+    },
+    {
+      name: "restore_version",
+      audience: "both",
+      description: ta(
+        "把项目恢复成某一版，或只恢复其中一个文件（path）。恢复前先存一版，恢复后再存一版，undo 能撤回；那一版之后新建的文件不删，会在结果里列出。",
+        "Restore the project to a saved version, or only one file of it (path). The current state is saved first and the restore is saved as a version too; undo reverts it. Files made after that version are not deleted: the result lists them.",
+      ),
+      input: z.object({
+        version: z.string().min(1).max(40),
+        path: z.string().max(300).optional().describe(ta("只恢复这个文件，相对项目根", "Only this file, relative to the project root")),
+      }),
+    },
+    {
+      name: "library_search",
+      audience: "agent",
+      description: ta(
+        "搜元件库（桌面版）：本机库、添加的文件夹，另有标准件（category 写 standard）。query 按名称、料号、分类、标签搜。结果给 id，用 library_insert 放进装配。",
+        "Search the component library (desktop): the local library, added folders, and the standard parts (category: standard). query matches name, part number, category and tags. Results give an id for library_insert.",
+      ),
+      input: z.object({ query: z.string().max(200).optional(), category: z.string().max(80).optional() }),
+    },
+    {
+      name: "library_insert",
+      audience: "both",
+      description: ta(
+        "把元件库里的元件放进当前装配：文件拷到项目的 lib/，同一个元件只拷一份，装配里加一个 component（在原点）。标准件 id 是 std:screw、std:nut、std:washer、std:insert，要写 standard（size，螺钉还要 length，可选 head）。",
+        "Put a library component into the current assembly: its files are copied to lib/ in the project (once per component) and a component is added at the origin. Standard part ids are std:screw, std:nut, std:washer, std:insert; they need standard (size; a screw also length, optionally head).",
+      ),
+      input: z.object({
+        id: z.string().max(500),
+        name: z.string().max(80).optional(),
+        standard: z.object({ size: z.string(), head: z.string().optional(), length: z.number().optional() }).optional(),
+      }),
+    },
+    {
+      name: "library_save",
+      audience: "both",
+      description: ta(
+        "把项目里的一个零件或装配（连同它用到的文件，共享参数写进各文件）存进本机元件库。title、category、tags 写进它的零件信息，另生成预览图。",
+        "Save a part or assembly of the project (with the files it uses; shared parameters are written into each file) to the local component library. title, category and tags go into its part info; a preview picture is made.",
+      ),
+      input: z.object({ path: z.string().max(300), title: z.string().max(120).optional(), category: z.string().max(80).optional(), tags: z.array(z.string().max(40)).max(20).optional() }),
     },
     {
       name: "request_pick",
@@ -555,6 +625,66 @@ function build(): CommandSpec[] {
         "Add a part to the current assembly: name creates parts/<name>.turnery.json and edits it in the assembly (it can come with a color and finish); file places an existing part, assembly or STEP.",
       ),
       input: z.object({ name: z.string().optional(), file: z.string().optional(), color: Color.optional(), finish: Finish.optional() }),
+    },
+    {
+      name: "versions",
+      audience: "user",
+      description: ta("窗口里的版本列表：JSON，{ versions: [...] }。", "The window's list of versions: JSON, { versions: [...] }."),
+      input: z.object({ path: z.string().max(300).optional(), limit: z.number().int().min(1).max(200).optional() }),
+    },
+    {
+      name: "save_version",
+      audience: "user",
+      description: ta("现在就存一版，说明由用户写，可标为里程碑。", "Save a version now, with the person's own note; it can be marked as a milestone."),
+      input: z.object({ message: z.string().max(200), milestone: z.boolean().optional() }),
+    },
+    {
+      name: "preview_version",
+      audience: "user",
+      description: ta("只读地打开某一版（解到 .turnery/versions/ 下），和现在对比。", "Open a version read-only (unpacked under .turnery/versions/), compared with now."),
+      input: z.object({ version: z.string().min(1).max(40) }),
+    },
+    {
+      name: "library_list",
+      audience: "user",
+      description: ta("窗口里的元件库列表：JSON，{ items, categories, places }。", "The window's component list: JSON, { items, categories, places }."),
+      input: z.object({ query: z.string().max(200).optional(), category: z.string().max(80).optional() }),
+    },
+    {
+      name: "library_preview",
+      audience: "user",
+      description: ta("一个元件的预览图：JSON，{ image }（data URL 或 null）。", "A component's preview picture: JSON, { image } (a data URL or null)."),
+      input: z.object({ id: z.string().max(500) }),
+    },
+    {
+      name: "library_store",
+      audience: "user",
+      description: ta("存到元件库，可选哪个库（place）；其余同 library_save。", "Save to the component library, optionally choosing which one (place); otherwise as library_save."),
+      input: z.object({ path: z.string().max(300), title: z.string().max(120).optional(), category: z.string().max(80).nullable().optional(), tags: z.array(z.string().max(40)).max(20).nullable().optional(), place: z.string().max(500).optional() }),
+    },
+    {
+      name: "library_folder",
+      audience: "user",
+      description: ta("添加一个元件库文件夹。", "Add a component library folder."),
+      input: z.object({ path: z.string().max(500) }),
+    },
+    {
+      name: "library_status",
+      audience: "user",
+      description: ta("当前装配里来自元件库的零件：库里有没有新版本、项目里的拷贝有没有被改过。JSON。", "The parts of the current assembly that came from the library: whether the library has a newer version, whether the copy in the project was changed. JSON."),
+      input: z.object({}),
+    },
+    {
+      name: "library_update",
+      audience: "user",
+      description: ta("用库里的新版本覆盖 lib/ 里的拷贝；不带 apply 只列差异。", "Overwrite the copy in lib/ with the library's newer version; without apply it only lists the differences."),
+      input: z.object({ file: z.string().max(500), apply: z.boolean().optional(), token: z.string().max(200).optional().describe(ta("看差异时给的标记", "From the look at the differences")) }),
+    },
+    {
+      name: "leave_preview",
+      audience: "user",
+      description: ta("退出旧版本预览，回到现在的模型。", "Leave the preview of an old version and go back to the model as it is now."),
+      input: z.object({}),
     },
   ]
 
@@ -755,6 +885,8 @@ const GUIDE_ZH = `# Turnery：用工具建参数化零件
 6. 用户在窗口里留的备注用 get_notes 读，处理完用 resolve_note 写一句回复。说不清用户指的是哪个面时，用 request_pick 请用户在窗口里点一下；要指给用户看时用 show。
 7. 结果开头写着「自你上次调用以来……」时，说明用户或文件改过模型：以最新状态为准，不要把用户的改动改回去。
 8. 交付用 export（step / stl / 3mf / py / json / bom）；不写 path 时默认存进项目下的 exports/，不和源 JSON 混在一起。用户明确要求打印或去切片软件打开时，传 format: "3mf", open: true。要图就导出 png（图片）或 svg（黑白线稿，可标号，专利附图用）。特征树文件也可以直接读写，保存后窗口会自动重建；改完文件用 get_state 看重建结果。
+9. 项目的版本会自动存下来（一轮做完时、人停手约 30 秒时）。想看以前的样子：history 列出版本，history version=<id> 看那一版和现在差在哪；要回去用 restore_version（恢复前后各存一版，可 undo；之后新建的文件不删）。只在桌面版有。
+10. 常用的件放元件库：library_search 搜，library_insert 放进装配（拷到 lib/；螺钉、螺母等标准件也在里面），library_save 把项目里的零件存进去。只在桌面版有。
 
 ${guideSections("zh")}
 
@@ -766,6 +898,7 @@ ${guideSections("zh")}
 | 要复用的零件、标准件、外购件（STEP）、超过 3 件，或者体积大、要分开维护 | 多文件装配 |
 - 单文件新建零件：加料（拉伸、旋转、扫掠、放样）写 part: "笔尖"，名字还不存在就新建一个零件，不和别的料合并（重叠会给 ⚠）。第一次加料写的 part 就是主体的名字；没写的话，主体叫「主体」。之后写 part 只改那个零件；修形、刻字只切它自己。
 - 项目：多个零件组成的东西，先 open_project（path 写文件夹名，create: true），会建好同名的空装配和共享参数文件并打开装配。零件放在 parts/ 下（open_part path: "pen/parts/笔杆.turnery.json" create: true），再在装配里用 component 放进来。list_parts 列出项目里的全部文件。
+- 目录约定（推荐，不强制）：大项目按功能模块分文件夹，每个模块放自己的子装配和零件；lib/ 放元件库拷来的件，refs/ 放外购 STEP，exports/ 放导出，archive/ 放归档。零件的料号、材料、供应商用 set_info 写，零件清单会列出。
 - 装配：每个零件一个文件（*.turnery.json），装配是 *.turnery-asm.json（open_part create: true 新建）。装配里只放 component：file 写零件文件、子装配或 .step 外购件，name 是它在装配里的名字，rotate、at 摆位置（先转后移，可以写参数），或者用 mates 贴合（见下一节）。装配不能放几何特征：要改形状就 open_part 打开那个零件。
 - 装配顺序：按实际装的顺序放零件。主体（外壳、水箱、底座）放第一个，装在里面的放在盖住它的零件之前，同样的零件挨着放。窗口底部的装配时间线按这个顺序一步步播放。
 - 共用尺寸：share_params 让零件和装配用同一个共享参数文件（*.params.json，move 把已有参数移进去）。共享参数以文件为准，set_params 改到它们会写回文件，用到它的零件一起重建。
@@ -844,6 +977,8 @@ This guide is long. If what you see is cut off, first call guide to read all of 
 6. Read the notes the user leaves in the window with get_notes; when you are done with one, write a one-sentence reply with resolve_note. When you can't tell which face the user means, use request_pick to ask the user to click it in the window; to point something out to the user, use show.
 7. When a result begins with "Since your last call…", the user or the file changed the model: go by the latest state, and don't change the user's changes back.
 8. Deliver with export (step / stl / 3mf / py / json / bom); omitting path writes to exports/ in the project so exports stay separate from source JSONs. When the user explicitly asks to print or open in a slicer, pass format: "3mf", open: true. For pictures, export png (an image) or svg (black-and-white line drawing, can carry reference numbers, for patent drawings). You can also read and write the feature tree file directly: when it is saved the window rebuilds automatically; after you edit the file, see the rebuild result with get_state.
+9. The project's versions are saved on their own (when a turn ends, and about 30 seconds after the person stops). To see how it used to be: history lists them, and history version=<id> shows how one differs from now; restore_version goes back (it saves a version before and after, undo reverts it, files made since stay). Desktop only.
+10. Keep parts you reuse in the component library: library_search finds them, library_insert puts one in the assembly (copied to lib/; standard parts such as screws and nuts are in it too), library_save stores a part of the project there. Desktop only.
 
 ${guideSections("en")}
 
@@ -855,6 +990,7 @@ ${guideSections("en")}
 | Parts to reuse, standard parts, purchased parts (STEP), more than 3 parts, or large parts to maintain separately | Multi-file assembly |
 - A new part in a single file: on a feature that adds material (extrude, revolve, sweep, loft) write part: "Nib". If that name doesn't exist yet, a new part is created, not merged with other material (overlap gives ⚠). The part written on the first material-adding feature is the main body's name; if none is written, the main body is called "主体". After that, writing part changes only that part; modifying features and engraving cut only that part.
 - Projects: for a thing made of several parts, first call open_project (path: the folder name, create: true); it creates an empty assembly and a shared parameter file with the same name and opens the assembly. Put the parts under parts/ (open_part path: "pen/parts/barrel.turnery.json" create: true), then place them in the assembly with component. list_parts lists every file in the project.
+- Folder layout (recommended, not required): split a big project into folders by function, each holding its own subassembly and parts; lib/ for parts copied from the component library, refs/ for bought-in STEP files, exports/ for exports, archive/ for archived files. Write a part's number, material and supplier with set_info; the BOM lists them.
 - Assemblies: one file per part (*.turnery.json); the assembly is *.turnery-asm.json (create it with open_part create: true). An assembly holds only components: file is a part file, a subassembly or a purchased .step part; name is its name in the assembly; rotate and at place it (rotate first, then move; parameters allowed), or mate it with mates (see the next section). An assembly can't hold geometry features: to change a shape, open that part with open_part.
 - Assembly order: place the components in the order they actually go together: the main body (housing, tank, base) first, what goes inside before what closes over it, parts that are the same next to each other. The assembly timeline at the bottom of the window plays it back step by step in this order.
 - Shared dimensions: share_params makes parts and assemblies use the same shared parameter file (*.params.json; move moves existing parameters into it). For shared parameters the file is the source of truth: set_params on them writes back to the file, and the parts that use it rebuild together.

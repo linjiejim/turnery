@@ -6,7 +6,7 @@ import { agentLang, ta } from "../../lib/agent-lang"
 import type { Appearance, Look } from "../../studio/appearance"
 import type { PickInfo } from "../../studio/annotations"
 import type { Tree } from "../../studio/dsl"
-import { BuildStopped, type BuildProgress, type BuildReport, type ComponentSource, type ContextSource, type DisplayData } from "../../studio/kernel/build"
+import { BuildStopped, type BuildProgress, type BuildReport, type ComponentSource, type ContextSource, type DisplayData, type Trail } from "../../studio/kernel/build"
 import type { Dim } from "../../studio/kernel/dims"
 import type { DrawingData, DrawingRequest } from "../../studio/kernel/drawing"
 import type { MeasureResult, MeasureSpec } from "../../studio/kernel/measure"
@@ -342,7 +342,7 @@ export abstract class ThreadKernel implements KernelHost {
   }
 
   looks() {
-    return this.call<{ name: string; look: Look; here?: Appearance }[]>("looks", [])
+    return this.call<{ name: string; look: Look; here?: Appearance; trail?: Trail }[]>("looks", [])
   }
   inspect(what: "body" | "faces" | "edges" | "seams", selector?: unknown) {
     return this.call<string>("inspect", [what, selector])

@@ -566,6 +566,7 @@ export function webBridge(host: WebHost): TurneryBridge {
     chatRename: async () => {},
     chatDelete: async () => {},
     pickFile: (kind) => host.ask.pickFile?.(kind) ?? none(),
+    pickFolder: async () => null,
     reveal: async () => {},
     exportPart: (format) => host.exportCurrent(format),
     openInSlicer: async () => {},

@@ -90,6 +90,11 @@ export function memFiles() {
       watchers.set(p, cb)
       return () => watchers.delete(p)
     },
+    purge: async (raw) => {
+      const p = norm(raw).replace(/\/+$/, "")
+      if (!p.includes("/.turnery/versions")) throw new Error(`${p} isn't an unpacked version`)
+      for (const k of [...disk.keys()]) if (k === p || k.startsWith(`${p}/`)) disk.delete(k)
+    },
     // Paths are told apart by case here, as on a disk that doesn't ignore it.
     same: async (a, b) => norm(a) === norm(b),
     // No symlinks in memory: `..` resolves by name, as the real file system would here.

@@ -1,7 +1,10 @@
-// A project is a folder: the assemblies and parts under it. Nothing to save
-// about it besides the files themselves. The engine scans it to fill the
-// window's sidebar and `list_parts`, and decides which folder that is from
-// what was opened last.
+// A project is a folder: the assemblies and parts under it. A `turnery-project.json` at its top is
+// optional and says which folder it is (the nearest one up from a file that has it), what it is called
+// and which file opens first; without it the folder is guessed from what was opened. The engine scans
+// the folder to fill the window's sidebar and `list_parts`.
+import { z } from "zod"
+import { ta } from "../../lib/agent-lang"
+import { PartInfo } from "../../studio/info"
 import type { Files } from "./engine"
 import { PART_EXT, partExtOf } from "./protocol"
 import { ASM_EXT, asmExtOf, PARAMS_EXT } from "./sources"
@@ -12,6 +15,30 @@ export const SCAN_MAX_FILES = 2000
 export const SCAN_MAX_DIRS = 3000
 /** How far up from a part to look for the folder holding its assembly. */
 export const ROOT_SEARCH = 3
+/** The project's own file. Its name doesn't end in `.turnery.json`, so a scan never takes it for a part. */
+export const PROJECT_MANIFEST = "turnery-project.json"
+/** How many folders up a manifest is looked for. */
+const MANIFEST_SEARCH = 40
+
+/** What the manifest says; every field is optional and a field that isn't text is ignored. */
+export type ProjectManifest = { name?: string; description?: string; entry?: string; cover?: string }
+
+const Manifest = z.object({ name: z.string().max(120).optional().catch(undefined), description: z.string().max(2000).optional().catch(undefined), entry: z.string().max(300).optional().catch(undefined), cover: z.string().max(300).optional().catch(undefined) })
+
+/** The manifest in `text`; null when it isn't a JSON object. */
+export function parseManifest(text: string | null): ProjectManifest | null {
+  if (text === null) return null
+  try {
+    const raw = JSON.parse(text) as unknown
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null
+    const m = Manifest.parse(raw)
+    return Object.fromEntries(Object.entries(m).flatMap(([k, v]) => (typeof v === "string" && v.trim() ? [[k, v.trim()]] : []))) as ProjectManifest
+  } catch {
+    return null
+  }
+}
+
+export const manifestText = (m: ProjectManifest) => `${JSON.stringify(m, null, 2)}\n`
 
 export type ProjectEntry = {
   /** Absolute, canonical: the same key as an open part's. */
@@ -23,13 +50,15 @@ export type ProjectEntry = {
   kind: "part" | "assembly"
   /** Features (parts) or components (assemblies); null when the file can't be read as a tree. */
   features: number | null
+  /** The file's own part info, when it has some. */
+  info?: PartInfo
 }
 
-/** `folders`: every folder found under the root (relative, "/" between levels), the empty ones too. */
-export type Scan = { root: string; entries: ProjectEntry[]; folders: string[]; truncated: boolean }
+/** `folders`: every folder found under the root (relative, "/" between levels), the empty ones too. `manifest`: turnery-project.json, when the folder has one. */
+export type Scan = { root: string; entries: ProjectEntry[]; folders: string[]; truncated: boolean; manifest: ProjectManifest | null }
 
 /** What a scan remembers per file, so unchanged files aren't read again. */
-export type ScanCache = Map<string, { mtime: number; features: number | null }>
+export type ScanCache = Map<string, { mtime: number; features: number | null; info?: PartInfo }>
 
 export const isPartFile = (name: string) => partExtOf(name) !== null
 export const isAssemblyFile = (name: string) => asmExtOf(name) !== null
@@ -86,12 +115,39 @@ export function canBeRoot(dir: string, home?: string) {
   return true
 }
 
+async function readManifestText(files: Files, dir: string): Promise<string | null> {
+  try {
+    return await files.read(join(dir, PROJECT_MANIFEST))
+  } catch {
+    // A folder this user can't read up the tree is not a project.
+    return null
+  }
+}
+
 /**
- * The project a just-opened file belongs to: the current one when the file is
- * in it; an assembly's own folder; else the nearest folder up (at most
- * ROOT_SEARCH levels) holding an assembly; else the file's folder.
+ * The nearest folder up from `path` (its own included) that holds a turnery-project.json, never the home
+ * folder or anything above it: a manifest out there belongs to something else.
+ */
+export async function manifestRoot(files: Files, path: string, home?: string): Promise<string | null> {
+  let d = dirName(path)
+  for (let i = 0; i < MANIFEST_SEARCH; i++) {
+    if (!canBeRoot(d, home)) return null
+    if ((await readManifestText(files, d)) !== null) return d
+    const up = dirName(d)
+    if (up === d) return null
+    d = up
+  }
+  return null
+}
+
+/**
+ * The project a just-opened file belongs to: the folder of the nearest turnery-project.json up from it;
+ * else the current one when the file is in it; an assembly's own folder; else the nearest folder up (at
+ * most ROOT_SEARCH levels) holding an assembly; else the file's folder.
  */
 export async function rootFor(files: Files, path: string, current: string | null, home?: string): Promise<string | null> {
+  const declared = await manifestRoot(files, path, home)
+  if (declared) return declared
   if (current && canBeRoot(current, home) && inside(current, path)) return current
   const dir = dirName(path)
   if (isAssemblyFile(path)) return canBeRoot(dir, home) ? dir : null
@@ -114,7 +170,8 @@ export async function scanProject(files: Files, root: string, cache: ScanCache):
   const entries: ProjectEntry[] = []
   const folders: string[] = []
   let truncated = false
-  if (!files.list) return { root, entries, folders, truncated }
+  const manifest = parseManifest(await readManifestText(files, root))
+  if (!files.list) return { root, entries, folders, truncated, manifest }
   let level = [root]
   let dirs = 0
   for (let depth = 0; depth <= SCAN_DEPTH && level.length; depth++) {
@@ -140,39 +197,64 @@ export async function scanProject(files: Files, root: string, cache: ScanCache):
           continue
         }
         const path = files.canonical?.(p) ?? p
-        entries.push({ path, name: stripEnding(e.name), folder: relativePath(root, dir) === "." ? "" : relativePath(root, dir), kind, features: await countFeatures(files, path, cache) })
+        const read = await readEntry(files, path, cache)
+        entries.push({ path, name: stripEnding(e.name), folder: relativePath(root, dir) === "." ? "" : relativePath(root, dir), kind, features: read.features, ...(read.info ? { info: read.info } : {}) })
       }
     }
     level = next
   }
-  return { root, entries, folders, truncated }
+  return { root, entries, folders, truncated, manifest }
 }
 
-async function countFeatures(files: Files, path: string, cache: ScanCache): Promise<number | null> {
+/** The file the manifest says opens first, if it names one that is in the scan. */
+export function entryOf(scan: Scan): ProjectEntry | null {
+  const want = scan.manifest?.entry?.trim().replace(/\\/g, "/").replace(/^\.\//, "")
+  return (want && scan.entries.find((e) => relativePath(scan.root, e.path) === want)) || null
+}
+
+/** What a scan takes from a file: how many features it has and its part info (null / none when it can't be read as a tree). */
+async function readEntry(files: Files, path: string, cache: ScanCache): Promise<{ features: number | null; info?: PartInfo }> {
   const st = await files.stat?.(path)
   const hit = cache.get(path)
-  if (st && hit && hit.mtime === st.mtimeMs) return hit.features
+  if (st && hit && hit.mtime === st.mtimeMs) return hit
   let features: number | null = null
+  let info: PartInfo | undefined
   try {
     const text = await files.read(path)
-    const tree = text === null ? null : (JSON.parse(text) as { features?: unknown })
+    const tree = text === null ? null : (JSON.parse(text) as { features?: unknown; info?: unknown })
     features = Array.isArray(tree?.features) ? tree.features.length : null
+    const parsed = PartInfo.safeParse(tree?.info)
+    if (parsed.success && parsed.data) info = parsed.data
   } catch {
     features = null
   }
-  if (st) cache.set(path, { mtime: st.mtimeMs, features })
-  return features
+  const read = { features, ...(info ? { info } : {}) }
+  if (st) cache.set(path, { mtime: st.mtimeMs, ...read })
+  return read
 }
 
-/** The skeleton of a new project: an empty assembly that uses an empty parameter file. */
+/**
+ * The skeleton of a new project: an empty assembly that uses an empty parameter file, the manifest that
+ * names it, and a .gitignore (exports are rebuilt from the models; `.turnery/` is Turnery's own state).
+ */
 export function projectSkeleton(root: string) {
   const name = baseName(root)
   const params = `${name}${PARAMS_EXT}`
+  const assembly = `${name}${ASM_EXT}`
   return {
-    assembly: join(root, `${name}${ASM_EXT}`),
+    assembly: join(root, assembly),
     params: join(root, params),
+    manifest: join(root, PROJECT_MANIFEST),
+    gitignore: join(root, ".gitignore"),
     assemblyText: `${JSON.stringify({ uses: params, params: {}, features: [] }, null, 2)}\n`,
     paramsText: `${JSON.stringify({ params: {} }, null, 2)}\n`,
+    manifestText: manifestText({ name, entry: assembly }),
+    gitignoreText: `${[
+      ta("# 导出的文件可以从模型重新生成，不用进版本库", "# Exported files can be made again from the models"),
+      `${EXPORTS_DIR}/`,
+      ta("# Turnery 自己的本机状态（版本历史、缓存）", "# Turnery's own state on this machine (version history, caches)"),
+      ".turnery/",
+    ].join("\n")}\n`,
   }
 }
 

@@ -9,7 +9,8 @@
 // Runs unchanged in a Web Worker (the studio) and in Node (evals, tests).
 import type { AnyShape, Face, Shape3D } from "replicad"
 import type { PickInfo } from "../annotations"
-import { ownLook, withoutLooks, isSet, type Appearance, type Look } from "../appearance"
+import { ownLook, isSet, type Appearance, type Look } from "../appearance"
+import { geometryOnly } from "../info"
 import { addsMaterial, componentName, displayName, EMPTY_TREE, type Feature, type PlaneRef, type Tree } from "../dsl"
 import { num, resolveParams, type Scope } from "../expr"
 import { kernelOf, type OpKernel } from "../features/kernel"
@@ -38,7 +39,7 @@ import { contentHash, readStep } from "./step-file"
 import { suppressedOf } from "./suppressed"
 import { count } from "./tool-body"
 import { bounded, compoundOf, facesOf } from "./topo"
-import type { ApplyOut, Asset, BodyStats, BuildHooks, BuildReport, CompiledComponent, ComponentSource, ContextSource, DisplayData, FeatureResult, OpContext, OverlapJob, Part, Ref, ResolvedPlane, SketchData, Step, StepStore, Tool } from "./types"
+import type { ApplyOut, Asset, BodyStats, BuildHooks, BuildReport, CompiledComponent, ComponentSource, ContextSource, DisplayData, FeatureResult, OpContext, OverlapJob, Part, Ref, ResolvedPlane, SketchData, Step, StepStore, Tool, Trail } from "./types"
 import { BuildStopped } from "./types"
 import { fmt, type V3 } from "./vec"
 
@@ -119,7 +120,7 @@ export class Kernel {
    */
   setContext(ctx: ContextSource | null) {
     // Context parts draw see-through and uncoloured: their colours never rebuild the context.
-    const key = ctx ? JSON.stringify([ctx.self, withoutLooks(ctx.tree), ctx.components.map(componentKey)]) : ""
+    const key = ctx ? JSON.stringify([ctx.self, geometryOnly(ctx.tree), ctx.components.map(componentKey)]) : ""
     if (key === this.contextKey) return
     this.context.forEach((r) => r.shape.delete())
     this.context = []
@@ -400,15 +401,15 @@ export class Kernel {
     return { ...(isSet(here) ? { here } : {}), under: withFileColor(under, p.faceColors) }
   }
 
-  /** Each part of the last body that built and how it looks (one entry for an unsplit body). */
-  looks(): { name: string; look: Look; here?: Appearance }[] {
+  /** Each part of the last body that built and how it looks (one entry for an unsplit body); `trail`: in an assembly, which components it came through. */
+  looks(): { name: string; look: Look; here?: Appearance; trail?: Trail }[] {
     const last = this.lastBuilt(this.steps.length)
-    return last?.body ? this.looksOf(last).map(({ name, look, here }) => ({ name, look, ...(here ? { here } : {}) })) : []
+    return last?.body ? this.looksOf(last).map(({ name, look, here, trail }) => ({ name, look, ...(here ? { here } : {}), ...(trail ? { trail } : {}) })) : []
   }
 
   /** The look of each part of a step's body (one entry for an unsplit body), for exports; `here`: what this assembly sets for it. */
-  private looksOf(step: Step): { name: string; body: Shape3D; look: Look; here?: Appearance }[] {
-    const one = (p: Part) => ({ look: this.lookOf(p), ...(this.layersOf(p)?.here ? { here: this.layersOf(p)!.here } : {}) })
+  private looksOf(step: Step): { name: string; body: Shape3D; look: Look; here?: Appearance; trail?: Trail }[] {
+    const one = (p: Part) => ({ look: this.lookOf(p), ...(this.layersOf(p)?.here ? { here: this.layersOf(p)!.here } : {}), ...(p.trail?.length ? { trail: p.trail } : {}) })
     if (step.parts && step.parts.length > 1) return step.parts.map((p) => ({ name: p.name, body: p.body, ...one(p) }))
     const only = step.parts?.length === 1 ? step.parts[0] : null
     return [{ name: only?.name ?? step.mainName ?? "零件", body: step.body!, ...(only ? one(only) : { look: { ...ownLook(this.tree.appearance, step.mainName), source: "part" as const } }) }]
@@ -877,11 +878,12 @@ function usesOrigins(value: unknown): boolean {
   return Object.entries(value).some(([key, child]) => key === "of" || usesOrigins(child))
 }
 
-/** A feature as far as building it goes: a component's colour in the assembly never rebuilds it. */
+/** A feature as far as building it goes: a component's colour or part info in the assembly never rebuilds it. */
 function featureKey(f: Feature) {
-  if (f.op !== "component" || !f.appearance) return JSON.stringify(f)
-  const { appearance: _a, ...rest } = f
+  if (f.op !== "component" || !(f.appearance || f.info)) return JSON.stringify(f)
+  const { appearance: _a, info: _i, ...rest } = f
   void _a
+  void _i
   return JSON.stringify(rest)
 }
 

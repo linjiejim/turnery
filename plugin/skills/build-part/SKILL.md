@@ -17,6 +17,7 @@ Turnery is a desktop app; its MCP server (`turnery`; your client may prefix the 
 6. **The user points, you read.** Notes the user pins on faces arrive through `get_notes`; answer each with `resolve_note`. When you cannot tell which face they mean, call `request_pick`.
 7. **Colors.** When the user names colors ("lid in orange", "black screws") or wants to see the final look, call `set_appearance` (a palette name or `#RRGGBB`; finish `matte`, `metal` or `clear`). It never changes geometry; `look` draws the colors and names them.
 8. **Deliver** with `export` (`step`, `stl`, `3mf`, `py`, `json`, `bom`, or `turnery` for a package to share with another Turnery user); STEP, 3MF and the BOM carry the colors. Leaving out `path` writes into `exports/` in the project so exported files stay separate from source JSONs. When the user explicitly asks to print or open in a slicer, call `export` with `format: "3mf", open: true` (and `app` if they named a slicer).
+9. **History.** Turnery saves the project's versions by itself (desktop app only). `history` lists them (`version` shows how one differs from now); `restore_version` goes back to one, whole or a single file, and `undo` reverts the restore.
 
 ## Without the MCP tools: the command line
 

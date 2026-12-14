@@ -66,6 +66,7 @@ const bridge: TurneryBridge = {
   chatRename: (id, title) => ipcRenderer.invoke("turnery:chat-rename", id, title),
   chatDelete: (id) => ipcRenderer.invoke("turnery:chat-delete", id),
   pickFile: (kind) => ipcRenderer.invoke("turnery:pick-file", kind),
+  pickFolder: () => ipcRenderer.invoke("turnery:pick-folder"),
   reveal: (path) => ipcRenderer.invoke("turnery:reveal", path),
   exportPart: (format) => ipcRenderer.invoke("turnery:export", format),
   openInSlicer: () => ipcRenderer.invoke("turnery:open-in-slicer"),
