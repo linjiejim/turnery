@@ -19,6 +19,7 @@ export function TemplateLibrary({
   ...grid
 }: GridProps & { items: TemplateCard[]; shelf?: TemplateShelf; onShelfChange?: (shelf: TemplateShelf) => void }) {
   const [own, setOwn] = React.useState<TemplateShelf>("all")
+  const library = React.useRef<HTMLDivElement>(null)
   const groups = templatesByCategory(items)
   const featured = featuredTemplates(items)
   const current = shelf ?? own
@@ -31,14 +32,17 @@ export function TemplateLibrary({
   )
   return (
     <Tabs
+      ref={library}
       value={value}
       onValueChange={(v) => {
         const next = templateShelf(v)
+        // In a dialog the category bar stays visible while the cards scroll beneath it.
+        if (grid.onOpen) library.current?.scrollIntoView({ block: "start" })
         setOwn(next)
         onShelfChange?.(next)
       }}
     >
-      <TabsList aria-label={t("模板分类", "Template categories")}>
+      <TabsList aria-label={t("模板分类", "Template categories")} className={grid.onOpen && "sticky top-0 z-(--z-sticky) bg-popover"}>
         <TabsTrigger value="all">{label(t("全部", "All"), items.length)}</TabsTrigger>
         {groups.map((g) => (
           <TabsTrigger key={g.category} value={g.category}>
@@ -94,18 +98,16 @@ export function TemplateGrid({
   onOpen,
   actions,
   pending,
-  columns = 3,
   showTry = false,
 }: {
   items: TemplateCard[]
   onOpen?: (item: TemplateCard) => void
   actions?: (item: TemplateCard) => React.ReactNode
   pending?: string | null
-  columns?: 2 | 3
   showTry?: boolean
 }) {
   return (
-    <ul className={cn("grid gap-3 max-sm:grid-cols-1", columns === 3 ? "grid-cols-3 max-lg:grid-cols-2" : "grid-cols-2")}>
+    <ul className={cn("grid gap-3", onOpen ? "grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]" : "grid-cols-3 max-lg:grid-cols-2 max-sm:grid-cols-1")}>
       {items.map((x) => {
         const body = (
           <>
@@ -114,7 +116,7 @@ export function TemplateGrid({
             </div>
             <div className="flex flex-1 flex-col gap-1 border-t p-3 text-left">
               <div className="flex items-baseline gap-2">
-                <span className="text-heading font-semibold">{x.title[locale]}</span>
+                <span className="text-heading font-semibold wrap-anywhere">{x.title[locale]}</span>
                 <span className="ml-auto shrink-0 text-caption text-faint-foreground">{pending === x.id ? t("正在打开…", "Opening…") : templateKind(x)}</span>
               </div>
               <p className="text-small text-muted-foreground">{x.summary[locale]}</p>
@@ -135,7 +137,7 @@ export function TemplateGrid({
                 type="button"
                 disabled={Boolean(pending)}
                 onClick={() => onOpen(x)}
-                className="flex w-full flex-col overflow-hidden rounded-lg border outline-none transition-colors duration-(--duration-fast) hover:border-input hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                className="flex w-full scroll-mt-12 flex-col overflow-hidden rounded-lg border outline-none transition-colors duration-(--duration-fast) hover:border-input hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
               >
                 {body}
               </button>

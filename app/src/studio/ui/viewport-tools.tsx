@@ -164,8 +164,8 @@ export function ViewTools({
               <Keyboard />
             </IconButton>
           </PopoverTrigger>
-          <PopoverContent side="right" align="start" className="w-80 space-y-3 text-small" aria-label={t("快捷键和用法", "Keys and tips")}>
-            <ul className="space-y-1 text-muted-foreground">
+          <PopoverContent side="right" align="center" className="w-3xl space-y-3 p-4 text-small" aria-label={t("快捷键和用法", "Keys and tips")}>
+            <ul className="space-y-1 border-b pb-3 text-muted-foreground">
               {tips.map((tip) => (
                 <li key={tip}>{tip}</li>
               ))}
@@ -174,7 +174,7 @@ export function ViewTools({
               <tbody>
                 {keys.map((k) => (
                   <tr key={k.keys}>
-                    <td className="w-16 py-0.5 pr-2 align-top">
+                    <td className="w-px py-0.5 pr-4 align-top">
                       <kbd className="rounded-sm border bg-muted px-1 font-mono text-caption whitespace-nowrap">{k.keys}</kbd>
                     </td>
                     <td className="py-0.5 align-top">{k.what}</td>
@@ -296,7 +296,7 @@ function ExportButton({ onExport, numbered }: { onExport: (o: ExportViewOptions)
           <ImageDown />
         </IconButton>
       </PopoverTrigger>
-      <PopoverContent side="right" align="start" className="w-72 space-y-3 p-2.5 text-small" aria-label={t("导出视图", "Export view")}>
+      <PopoverContent side="right" align="start" className="w-96 space-y-3 p-3 text-small" aria-label={t("导出视图", "Export view")}>
         <Segmented
           size="sm"
           aria-label={t("导出成", "Export as")}
@@ -308,16 +308,16 @@ function ExportButton({ onExport, numbered }: { onExport: (o: ExportViewOptions)
             { value: "svg", label: t("线稿 SVG", "Line drawing SVG") },
           ]}
         />
-        {format === "png" ? (
-          <>
+        {/* Both formats size the same grid cell so switching keeps the export button still. */}
+        <div className="grid">
+          <div className={cn("col-start-1 row-start-1 space-y-3", format !== "png" && "invisible")}>
             <p className="text-muted-foreground">{t("按现在的样式、视角、爆炸和挪开的位置出图，裁到零件周围；选中高亮、网格和箭头不画。", "Drawn as you see it now (style, angle, explode, moved parts), cropped to the parts. Selection highlights, grid and arrows are left out.")}</p>
             <div className="flex items-center gap-3">
               <span className="text-muted-foreground">{t("背景", "Background")}</span>
               <Segmented size="sm" aria-label={t("背景", "Background")} value={background} onValueChange={setBackground} options={[{ value: "white", label: t("白底", "White") }, { value: "transparent", label: t("透明", "Transparent") }]} />
             </div>
-          </>
-        ) : (
-          <>
+          </div>
+          <div className={cn("col-start-1 row-start-1 space-y-3", format !== "svg" && "invisible")}>
             <p className="text-muted-foreground">{t("黑白线稿：看得见的边和轮廓，挡住的线去掉，剖开的地方画剖面线。视角、爆炸、挪开和隐藏的零件照现在的样子。", "Black-and-white line drawing: visible edges and outlines, hidden lines removed, cut faces hatched. Angle, explode, moved and hidden parts stay as they are now.")}</p>
             {numbered && (
               <div className="flex items-center gap-3">
@@ -325,13 +325,13 @@ function ExportButton({ onExport, numbered }: { onExport: (o: ExportViewOptions)
                 <Segmented size="sm" aria-label={t("标号", "Labels")} value={labels} onValueChange={setLabels} options={[{ value: "none", label: t("不标", "None") }, { value: "numbers", label: t("10、20…", "10, 20…") }, { value: "names", label: t("零件名", "Part names") }]} />
               </div>
             )}
-            {numbered && labels !== "none" && <p className="text-caption text-muted-foreground">{t("选中了零件时只给选中的标号。", "With parts selected, only those are labeled.")}</p>}
+            {numbered && <p className={cn("text-caption text-muted-foreground", labels === "none" && "invisible")}>{t("选中了零件时只给选中的标号。", "With parts selected, only those are labeled.")}</p>}
             <label className="flex items-center gap-2">
               <Checkbox checked={hidden} onCheckedChange={(v) => setHidden(v === true)} />
               {t("挡住的线画成虚线", "Draw hidden lines dashed")}
             </label>
-          </>
-        )}
+          </div>
+        </div>
         <div className="flex justify-end">
           <Button size="sm" variant="primary" disabled={busy} onClick={() => void run()}>
             {busy ? t("正在导出…", "Exporting…") : t("导出…", "Export…")}

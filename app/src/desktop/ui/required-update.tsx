@@ -37,7 +37,7 @@ export function RequiredUpdateDialog() {
   }
   return (
     <Dialog open>
-      <DialogContent size="md" hideClose onEscapeKeyDown={keep} onPointerDownOutside={keep} onInteractOutside={keep}>
+      <DialogContent size="md" className="h-[23rem]" hideClose onEscapeKeyDown={keep} onPointerDownOutside={keep} onInteractOutside={keep}>
         <DialogHeader
           title={t("Turnery 需要更新", "Turnery needs an update")}
           description={

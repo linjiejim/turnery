@@ -131,10 +131,10 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
         )}
       </div>
       <Dialog open={allTemplates} onOpenChange={setAllTemplates}>
-        <DialogContent size="lg">
+        <DialogContent size="xl">
           <DialogHeader title={t("从模板开始", "Start from a template")} description={t("复制一份成新项目，改参数，或者让 agent 接着改。", "Copies it into a new project: change its parameters, or have your agent take it from there.")} />
           <DialogBody>
-            <TemplateLibrary items={templates} columns={2} onOpen={(x) => void openTemplate(x)} pending={opening} />
+            <TemplateLibrary items={templates} onOpen={(x) => void openTemplate(x)} pending={opening} />
           </DialogBody>
         </DialogContent>
       </Dialog>
