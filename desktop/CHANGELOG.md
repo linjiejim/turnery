@@ -4,6 +4,30 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.23.0 · 2026-12-14
+
+### Heads-up
+
+- **Sharing files with earlier versions.** Adding part information to a part, assembly or component saves the file in format 3. Anyone opening it needs Turnery 0.23.0 or later. Existing projects still open without a project manifest.
+- **Restoring a project.** Turnery saves your current work first. Files added since the chosen version stay in place. If a file fails to restore, others may already have changed. Check the files listed in the message and use the version saved before the restore to go back. Files over 50 MB are excluded from history.
+
+### New
+
+- **Local version history.** Save a milestone with a note or let Turnery save after a pause or an agent’s turn. Open Activity to preview an earlier version, compare changes and restore the project or just one file.
+- **Project and part information.** Give a project a name and choose which assembly opens first. Add part numbers, materials and suppliers to parts or individual components and see them in the bill of materials.
+- **A component library on your Mac.** Save a part with its dependencies, search by name or tag and add a copy to another assembly. Review differences before updating a copy from the library.
+- **Two new model kits.** Explore the Tesla Roadster 2 concept with removable wheels and glazing, or the Renault FT with tracks that print in one piece.
+
+### Improved
+
+- **Organize large assemblies.** Expand folders in the sidebar, move several files together or archive them. Turnery updates the references when you move files.
+- **Measure in an assembly.** See the size of selected parts in the status bar. Hover to preview a measurement or select a dimension to keep it visible.
+- The TF-18 cutaway has two independently turning shafts. The Falcon 9 display comes with a removable SLC-40 launch stand.
+
+### Fixed
+
+- Long tooltips, option lists and confirmation dialogs fit narrow windows. You can reach the last option with End and close a picker with Escape while keeping focus in the dialog.
+
 ## 0.22.0 · 2026-12-08
 
 ### Heads-up
