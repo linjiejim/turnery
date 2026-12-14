@@ -1906,11 +1906,36 @@ export class Engine {
       label = stripEnding(baseName(abs)).replace(/\.(step|stp)$/i, "")
     } else return fail(ta("写 name（新零件）或 file（已有的文件）", "Write name (a new part) or file (an existing file)"))
     const { id, name } = this.freeSlot(asm.tree, label)
-    const res = await this.onDoc(asm, "component", { id, name, file }, { ...ctx, part: asm.path })
+    const res = await this.addComponent(asm, { id, name, file }, { ...ctx, part: asm.path }, input.name !== undefined)
     if (!res.ok) return res
     if (input.name !== undefined) return this.openPart({ path: besides(asm.path, file), context: asm.path }, ctx)
     await this.rescan()
     return res
+  }
+
+  /**
+   * A component the window or the library puts in the assembly: beside the parts already there, not on top
+   * of them at the origin (#172). `at` given: there. Nothing built yet: the origin (the first part sets the
+   * frame). `empty`: a new part with no shape yet.
+   */
+  private async addComponent(asm: Doc, f: Record<string, unknown>, ctx: CallContext, empty = false): Promise<CommandResult> {
+    const body = f.at === undefined ? (await this.ensureKernel(asm)).body : null
+    if (!body) return this.onDoc(asm, "component", f, ctx)
+    const spot = besideBox(body.bbox)
+    if (empty) return this.onDoc(asm, "component", { ...f, at: [spot.empty, 0, 0] }, ctx)
+    // Its own box is known only once it is built: placed first as if drawn from its origin toward +X; one that
+    // starts elsewhere (drawn round its origin, as a screw is) is moved to keep the gap, and built again. Only
+    // the last placement is adopted: one undo step, one line in the activity.
+    const before = this.effective(asm, asm.tree)
+    const place = (x: number) => executeTool(this.port(asm), before, "component", { ...f, at: [x, 0, 0] })
+    let run = await place(spot.x)
+    const name = String(f.name)
+    const mine = (run.report?.parts ?? []).map((p) => p.name).filter((n) => n === name || n.startsWith(`${name}/`) || n.startsWith(`${name}#`))
+    const box = mine.length ? (await this.opts.kernel.sizes(mine))?.box : undefined
+    const x = box ? spot.from(box[0][0] - spot.x) : spot.x
+    if (x !== spot.x) run = await place(x)
+    if (run.tree !== before) await this.adopt(asm, this.unshare(asm, run.tree), ctx.actor, { report: run.report })
+    return { ok: run.output.ok, text: run.output.text }
   }
 
   /** The id and name a new component of `label` gets in the assembly: a second copy of the same part (or another file with the same name) is called 「名字-2」. */
@@ -4056,7 +4081,7 @@ export class Engine {
         return json({ image: bytes ? `${PNG_DATA}${base64(bytes)}` : null })
       }
       case "library_insert":
-        return this.libraryInsert(port, input as { id: string; name?: string; standard?: unknown }, ctx)
+        return this.libraryInsert(port, input as Parameters<Engine["libraryInsert"]>[1], ctx)
       case "library_save":
         return save()
       case "library_store":
@@ -4170,10 +4195,11 @@ export class Engine {
     return { all, mine, modified: (await contentHash(mine)) !== origin.hash }
   }
 
-  private async libraryInsert(port: LibraryPort, input: { id: string; name?: string; standard?: unknown }, ctx: CallContext): Promise<CommandResult> {
+  private async libraryInsert(port: LibraryPort, input: { id: string; name?: string; standard?: unknown; at?: unknown[] }, ctx: CallContext): Promise<CommandResult> {
     const asm = await this.libraryAssembly(ctx)
     if (!("tree" in asm)) return asm
     const ownCtx = { ...ctx, part: asm.path }
+    const at = input.at ? { at: input.at } : {}
     const type = standardTypeOf(input.id)
     if (type) {
       const choice = input.standard === undefined ? undefined : StandardChoice.safeParse(input.standard)
@@ -4187,7 +4213,7 @@ export class Engine {
       const { spec } = made
       const standard = { type: spec.type, size: spec.size, ...(spec.head ? { head: spec.head } : {}), ...(spec.length !== undefined ? { length: spec.length } : {}) }
       const slot = this.freeSlot(asm.tree, input.name?.trim() || componentName({ standard }))
-      const res = await this.onDoc(asm, "component", { id: slot.id, name: slot.name, standard }, ownCtx)
+      const res = await this.addComponent(asm, { id: slot.id, name: slot.name, standard, ...at }, ownCtx)
       return res.ok ? { ...res, text: `${ta(`已放进装配：${made.name}。`, `Added to the assembly: ${made.name}.`)}\n${res.text}` } : res
     }
     const got = await this.libraryItem(port, input.id)
@@ -4222,7 +4248,7 @@ export class Engine {
     }
     const file = relativePath(dirName(asm.path), `${libDir}/${folder}/${item.entry.main}`)
     const slot = this.freeSlot(asm.tree, input.name?.trim() || item.entry.title)
-    const res = await this.onDoc(asm, "component", { id: slot.id, name: slot.name, file }, ownCtx)
+    const res = await this.addComponent(asm, { id: slot.id, name: slot.name, file, ...at }, ownCtx)
     await this.rescan()
     if (!res.ok) return res
     const where = `lib/${folder}`
@@ -4539,6 +4565,25 @@ export function measureText(res: MeasureResult) {
 }
 
 const round2 = (x: number) => Math.round(x * 100) / 100
+
+/**
+ * Where a component added to an assembly goes, as the x of its origin (it moves along +X only, so it keeps
+ * the height and depth its own file gives it): its box starts past the +X side of `box` (the parts already
+ * there), a gap apart, so it overlaps none of them and reads as just put down, not yet fitted. The gap is a
+ * tenth of the assembly's longest side, at least 5 mm, so it looks the same at any scale; whole millimetres,
+ * rounded up, keep the file's numbers tidy and the gap never smaller.
+ * - `from(minX)`: for a part whose own box starts at x = minX.
+ * - `x`: the same for one drawn from its origin toward +X (minX = 0), the guess before it is built.
+ * - `empty`: for a new part with no shape yet, a second gap further on, so one drawn round its origin
+ *   (up to a gap each way) clears too.
+ */
+function besideBox(box: [V3, V3]) {
+  const gap = Math.max(5, Math.ceil(Math.max(...[0, 1, 2].map((a) => box[1][a] - box[0][a])) / 10))
+  const edge = box[1][0] + gap
+  // To 0.01 mm first: a box a hair past a whole number (the kernel's tolerance) doesn't round up a whole millimetre.
+  const from = (minX: number) => Math.ceil(Math.round((edge - minX) * 100) / 100)
+  return { from, x: from(0), empty: from(-gap) }
+}
 
 /** Bounding box of a flat vertex array. */
 function meshBox(v: Float32Array): Box {
