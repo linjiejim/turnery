@@ -17,8 +17,10 @@ export type StatusTarget = "activity" | "failed" | "params" | "notes" | "setup"
  * Each item says itself in a few words; the panels hold the detail, and an item with one clear place to
  * go (the activity, the failed step, the checks, the notes) goes there when clicked.
  */
-export function StatusBar({ snapshot, doc, pick, size, onGo, agentSeen = true, sheet = false, onSheet }: {
+export function StatusBar({ snapshot, restoring, onCancel, doc, pick, size, onGo, agentSeen = true, sheet = false, onSheet }: {
   snapshot: Snapshot | null
+  restoring?: boolean
+  onCancel?: () => void
   doc: DocState | null
   pick: PickRequest | null
   /** How big what is selected is (null: nothing, or not measured yet). */
@@ -50,7 +52,14 @@ export function StatusBar({ snapshot, doc, pick, size, onGo, agentSeen = true, s
       {kernel?.phase === "error" && <StatusDot className="text-caption" tone="danger">{t("内核出错", "Kernel error")}</StatusDot>}
       {doc && (
         <>
-          {loading ? (
+          {restoring ? (
+            <Item>
+              <Spinner className="size-3" />
+              {t("恢复精确几何中", "Restoring exact geometry")}
+              {loading?.progress && loading.progress.total > 0 && <span className="tabular">{loading.progress.completed}/{loading.progress.total}</span>}
+              {onCancel && <button type="button" className="ml-1 text-foreground hover:underline" data-testid="cancel-load" onClick={onCancel}>{t("取消加载", "Cancel loading")}</button>}
+            </Item>
+          ) : loading ? (
             <Item>
               <Spinner className="size-3" />
               {loading.progress?.stage === "checks" ? t("正在核对", "Checking") : t("正在重建", "Rebuilding")}
@@ -64,14 +73,14 @@ export function StatusBar({ snapshot, doc, pick, size, onGo, agentSeen = true, s
           ) : report ? (
             <StatusDot className="text-caption" tone="success">{t("已重建", "Rebuilt")}{report.ms ? ` · ${report.ms < 1000 ? `${Math.round(report.ms)} ms` : `${(report.ms / 1000).toFixed(1)} s`}` : ""}</StatusDot>
           ) : null}
-          {checks.length > 0 && !loading && (
+          {checks.length > 0 && !loading && !restoring && (
             <Go label={t("看核对", "Show checks")} onClick={() => onGo("params")}>
               <StatusDot className="text-caption" tone={passed === checks.length ? "success" : "warning"}>
                 {t(`核对 ${passed}/${checks.length}`, `Checks ${passed}/${checks.length}`)}
               </StatusDot>
             </Go>
           )}
-          {report?.checksPending && <Item><Spinner className="size-3" />{t("后台核对中", "Checking in the background")}</Item>}
+          {report?.checksPending && !restoring && <Item><Spinner className="size-3" />{t("后台核对中", "Checking in the background")}</Item>}
           {openNotes > 0 && (
             <span className="contents @max-lg:hidden">
               <Go label={t("看备注", "Show notes")} onClick={() => onGo("notes")}>

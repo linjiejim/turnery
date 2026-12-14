@@ -2,12 +2,68 @@ import { mkdir, mkdtemp, readdir, rm, stat, utimes, writeFile } from "node:fs/pr
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+import { SourceScan, gather } from "@/desktop/core/sources"
+import { memFiles } from "@/desktop/core/mem-files"
 import { ComponentCache, ComponentPool, sourceKey } from "../../../../desktop/src/engine/component-pool"
 import { AssemblyCache, assemblyKey } from "../../../../desktop/src/engine/assembly-cache"
+import { placementKeys, unchangedPairs, RecentDisplays } from "../../../../desktop/src/engine/display-cache"
+import type { Slot } from "@/desktop/core/thread-kernel"
+import type { Tree } from "@/studio/dsl"
+import type { DisplayData } from "@/studio/kernel/build"
 import { DAY_MS, trimCacheRoot } from "../../../../desktop/src/engine/cache-trim"
 
 describe("desktop content caches", () => {
+  it("promotes a dependency probe without reading a shared STEP or JSON twice", async () => {
+    const { files } = memFiles()
+    const part = { params: {}, features: [{ id: "c", op: "component", file: "board.step" }] }
+    await files.write("/p/module.turnery-asm.json", JSON.stringify(part))
+    await files.write("/p/board.step", "vendor")
+    const bytes = vi.spyOn(files, "readBytes")
+    const text = vi.spyOn(files, "read")
+    const top = { params: {}, features: [{ id: "m", op: "component", file: "module.turnery-asm.json" }, { id: "b", op: "component", file: "board.step" }] } as Tree
+    const scan = new SourceScan()
+    const probe = await gather(files, "/p/top.turnery-asm.json", top, [], false, scan)
+    expect(bytes).not.toHaveBeenCalled()
+    await scan.hydrate()
+    expect(bytes).toHaveBeenCalledTimes(1)
+    expect(text).toHaveBeenCalledTimes(1)
+    expect(probe.components[0].components?.[0].bytes).toBe(probe.components[1].bytes)
+    expect(probe).toEqual(await gather(files, "/p/top.turnery-asm.json", top))
+  })
+
+  it("ignores unused shared parameters but tracks nested expressions, mate order and moved pairs", () => {
+    const source = { file: "part", tree: { params: { w: 2, h: 3 }, features: [{ op: "extrude", id: "solid", sketch: "s", distance: "w * 2" }] } as Tree }
+    const key = sourceKey(source)
+    source.tree.params.h = 4
+    expect(sourceKey({ ...source, compiled: { parts: [], failed: 0 } })).toBe(key)
+    source.tree.params.w = 5
+    expect(sourceKey(source)).not.toBe(key)
+    const tree = { params: { x: 10 }, features: ["a", "b", "c", "d"].map(id => ({ id, op: "component", file: "part", at: [id === "c" ? "x" : 0, 0, 0], ...(id === "d" ? { mates: [{}] } : {}) })) } as Tree
+    const slot: Slot = { context: null, assets: [], components: [source], lastTree: tree }
+    const display = { parts: tree.features.map(f => ({ name: f.id, component: f.id })) } as DisplayData
+    const keys = placementKeys(tree, slot, display)
+    const pairs = ["b", "c", "d"].map(b => ({ feature: b, a: "a", b, volume: 1 }))
+    expect(unchangedPairs({ keys, pairs }, keys)).toEqual(pairs)
+    const moved = placementKeys({ ...tree, params: { x: 20 } }, slot, display)
+    expect(unchangedPairs({ keys, pairs }, moved)).toEqual([pairs[0]])
+    expect(unchangedPairs({ keys, pairs }, placementKeys(tree, { ...slot, components: [] }, display))).toEqual([])
+  })
+
+  it("never promotes a different kernel or a previous tree to an interactive frame", () => {
+    const slot: Slot = { context: null, assets: [], components: [], lastTree: { params: {}, features: [] } }
+    const frame = { groups: [], edgeGroups: [], mesh: { vertices: new Float32Array(3), normals: new Float32Array(3), triangles: new Uint32Array(3) } } as unknown as DisplayData
+    const cache = new RecentDisplays(40)
+    cache.put("a", slot, frame)
+    expect(cache.get("a", slot)).toBe(frame)
+    expect(cache.get("a", { ...slot })).toBeNull()
+    slot.lastTree = { params: {}, features: [] }
+    expect(cache.get("a", slot)).toBeNull()
+    expect(cache.get("a")).toBe(frame)
+    cache.put("b", slot, frame)
+    expect(cache.get("a")).toBeNull()
+  })
+
   it("disables caching when a worker build cannot be fingerprinted without rejecting at startup", async () => {
     const pool = new ComponentPool(new URL("file:///does-not-exist/turnery-kernel.mjs"))
     expect(await pool.directory).toBeNull()
@@ -29,6 +85,15 @@ describe("desktop content caches", () => {
       mutate(changed)
       expect(assemblyKey(changed)).not.toBe(key)
     }
+  })
+
+  it("matches edited and reopened trees regardless of object field order, without reordering arrays", () => {
+    const features = [{ id: "a" }, { id: "b" }]
+    const params = { width: 18 }
+    const paramNotes = { width: "width in mm" }
+    const key = assemblyKey([{ params, paramNotes, features }])
+    expect(assemblyKey([{ params, features, paramNotes }])).toBe(key)
+    expect(assemblyKey([{ params, features: [...features].reverse(), paramNotes }])).not.toBe(key)
   })
 
   it("keys a vendor's STEP by a hash of its bytes, not by spelling them out", () => {

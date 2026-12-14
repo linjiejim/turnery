@@ -8,6 +8,7 @@
 // The shared code lives in app/src; its packages resolve from app/node_modules.
 //
 //   node scripts/build.mjs          build once
+//   node scripts/build.mjs --previews   include prebuilt template meshes for release
 //   node scripts/build.mjs --dev    build, start Vite with hot reload, launch Electron
 import { spawn } from "node:child_process"
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
@@ -119,6 +120,14 @@ const buildTemplates = () =>
 if (!dev) {
   await run(["build", "--config", "vite.desktop.config.ts"])
   await buildTemplates()
+  if (process.argv.includes("--previews")) {
+    await new Promise((resolve, reject) => {
+      const p = spawn(process.execPath, ["--expose-gc", "--import", "tsx", path.join(root, "scripts/bake-previews.mts"), dist], {
+        cwd: appDir, stdio: "inherit", env: { ...process.env, TSX_TSCONFIG_PATH: path.join(appDir, "tsconfig.app.json") },
+      })
+      p.on("exit", (code) => code === 0 ? resolve() : reject(new Error("Template preview build failed")))
+    })
+  }
   console.log(`built Turnery ${pkg.version} → ${path.relative(process.cwd(), dist) || "."}`)
 } else {
   await buildTemplates()

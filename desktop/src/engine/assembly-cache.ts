@@ -10,7 +10,10 @@ export type AssemblySnapshot = { display: DisplayData; interferences: BuildRepor
 const hash = (b: Uint8Array | string) => createHash("sha256").update(b).digest("hex")
 
 /** The complete dependency content, including shared params and STEP bytes. */
-export const assemblyKey = contentKey
+export const assemblyKey = (inputs: unknown) => contentKey(inputs, true)
+
+/** Shipped packages are immutable and addressed by the exact original input. */
+export const templateKey = (inputs: unknown) => contentKey(inputs)
 
 /** Binary typed-array previews; never used for picking until fresh B-reps are ready. */
 export class AssemblyCache {

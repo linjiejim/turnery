@@ -104,18 +104,51 @@ const isStep = (file: string) => /\.(step|stp)$/i.test(file)
 /** What a tree reads from disk, for the kernel: imports' bytes and components (recursively). */
 export type Gathered = { assets: { name: string; bytes: Uint8Array | null; error?: string }[]; components: ComponentSource[]; watch: string[]; signature: string }
 
+/** One immutable read of each shared JSON document per dependency scan. A
+ * probe can be promoted to a full load without re-reading the same trees. */
+export class SourceScan {
+  private documents = new Map<string, Promise<string | null>>()
+  private binaries = new Map<string, Promise<Uint8Array | null>>()
+  private shared = new Map<string, Promise<Shared>>()
+  private stamps = new Map<string, Promise<{ size: number; mtimeMs: number } | null>>()
+  private pending: (() => Promise<void>)[] = []
+  text(files: Files, path: string) {
+    if (!this.documents.has(path)) this.documents.set(path, files.read(path))
+    return this.documents.get(path)!
+  }
+  bytes(files: Files, path: string) {
+    if (!this.binaries.has(path)) this.binaries.set(path, files.readBytes?.(path) ?? Promise.resolve(null))
+    return this.binaries.get(path)!
+  }
+  stat(files: Files, path: string) {
+    if (!this.stamps.has(path)) this.stamps.set(path, files.stat?.(path) ?? Promise.resolve(null))
+    return this.stamps.get(path)!
+  }
+  params(files: Files, path: string, uses: string) {
+    const key = besides(path, uses)
+    if (!this.shared.has(key)) this.shared.set(key, loadShared(files, path, uses))
+    return this.shared.get(key)!
+  }
+  defer(job: () => Promise<void>) {
+    this.pending.push(job)
+  }
+  async hydrate() {
+    for (const job of this.pending.splice(0)) await job()
+  }
+}
+
 /**
  * Everything `tree` (in the file at `path`) reads: STEP imports, and for an assembly each component file
  * with its own shared parameters, imports and sub-components. `stack`: the assembly files above, to stop
  * a file from containing itself. `read`: false only stats and parses (to tell whether anything changed),
  * without reading STEP bytes.
  */
-export async function gather(files: Files, path: string, tree: Tree, stack: string[] = [], read = true): Promise<Gathered> {
+export async function gather(files: Files, path: string, tree: Tree, stack: string[] = [], read = true, scan = new SourceScan()): Promise<Gathered> {
   const watch: string[] = []
   const sig: string[] = []
   const stamp = async (abs: string) => {
     watch.push(abs)
-    const st = (await files.stat?.(abs)) ?? null
+    const st = await scan.stat(files, abs)
     sig.push(`${abs}:${st ? `${st.size}:${st.mtimeMs}` : "missing"}`)
     return st
   }
@@ -125,8 +158,13 @@ export async function gather(files: Files, path: string, tree: Tree, stack: stri
     imports.map(async (name) => {
       const abs = besides(path, name)
       const st = await stamp(abs)
-      const bytes = st && read ? ((await files.readBytes?.(abs)) ?? null) : null
-      return { name, bytes, error: bytes ? undefined : ta(`找不到 ${abs}（路径相对零件文件所在的文件夹）`, `Can’t find ${abs} (paths are relative to the folder the part file is in)`) }
+      const bytes = st && read ? await scan.bytes(files, abs) : null
+      const asset = { name, bytes, error: bytes ? undefined : ta(`找不到 ${abs}（路径相对零件文件所在的文件夹）`, `Can’t find ${abs} (paths are relative to the folder the part file is in)`) }
+      if (st && !read) scan.defer(async () => {
+        asset.bytes = await scan.bytes(files, abs)
+        if (asset.bytes) asset.error = undefined
+      })
+      return asset
     }),
   )
 
@@ -140,7 +178,9 @@ export async function gather(files: Files, path: string, tree: Tree, stack: stri
       continue
     }
     if (isStep(name)) {
-      components.push({ file: name, bytes: read ? ((await files.readBytes?.(abs)) ?? null) : null })
+      const component = { file: name, bytes: read ? await scan.bytes(files, abs) : null }
+      if (!read) scan.defer(async () => { component.bytes = await scan.bytes(files, abs) })
+      components.push(component)
       continue
     }
     if (stack.includes(abs) || abs === path) {
@@ -152,7 +192,7 @@ export async function gather(files: Files, path: string, tree: Tree, stack: stri
       components.push({ file: name, error: ta(`装配最多套 ${MAX_DEPTH} 层`, `Assemblies nest at most ${MAX_DEPTH} levels deep`) })
       continue
     }
-    const text = await files.read(abs)
+    const text = await scan.text(files, abs)
     let parsed: Tree
     try {
       const raw = JSON.parse(text ?? "") as unknown
@@ -170,14 +210,14 @@ export async function gather(files: Files, path: string, tree: Tree, stack: stri
     }
     let shared: Shared | null = null
     if (parsed.uses) {
-      shared = await loadShared(files, abs, parsed.uses)
+      shared = await scan.params(files, abs, parsed.uses)
       await stamp(shared.path)
       if (shared.error) {
         components.push({ file: name, error: shared.error })
         continue
       }
     }
-    const inner = await gather(files, abs, parsed, [...stack, path], read)
+    const inner = await gather(files, abs, parsed, [...stack, path], read, scan)
     watch.push(...inner.watch)
     sig.push(inner.signature)
     components.push({ file: name, tree: effectiveTree(parsed, shared), assets: inner.assets, components: inner.components })

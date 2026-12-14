@@ -3,7 +3,7 @@
 // site's Worker (studio/worker.ts) loads fonts on demand, the desktop app's thread
 // (desktop/src/engine/kernel-thread.ts) keeps built steps on disk.
 import { setAgentLang } from "../../lib/agent-lang"
-import { BuildStopped, compileComponent, type StepStore } from "../../studio/kernel/build"
+import { BuildStopped, compileComponent, type DisplayData, type StepStore } from "../../studio/kernel/build"
 import { DirectKernel, wasmHeapMB } from "./direct-kernel"
 import type { KernelReply, KernelRequest } from "./kernel-protocol"
 
@@ -35,6 +35,17 @@ export type ServeOptions = {
 /** Quiet this long after the last request, the thread collects: not between edits typed in a row. */
 const COLLECT_IDLE_MS = 250
 
+/** displayOf supplies copies. Hand over the copies, including context meshes,
+ * without cloning the whole assembly again at the worker boundary. */
+function displayBuffers(d: DisplayData) {
+  const buffers = new Set<ArrayBuffer>()
+  for (const p of [d, ...(d.refs ?? [])]) {
+    for (const a of [p.mesh?.vertices, p.mesh?.normals, p.mesh?.triangles, p.edges]) if (a) buffers.add(a.buffer as ArrayBuffer)
+  }
+  if (d.sketch) buffers.add(d.sketch.buffer as ArrayBuffer)
+  return [...buffers]
+}
+
 export function serveKernel(host: HostChannel, opts: ServeOptions) {
   const stopCount = opts.stop ? new Int32Array(opts.stop) : null
   /** The stop count of the request being worked on. */
@@ -44,7 +55,7 @@ export function serveKernel(host: HostChannel, opts: ServeOptions) {
       new DirectKernel(
         {
           progress: (progress) => host.post({ type: "progress", progress, gen }),
-          preview: (display) => host.post({ type: "preview", display, gen }),
+          preview: (display) => host.post({ type: "preview", display, gen }, displayBuffers(display)),
           stop: () => stopCount !== null && gen >= 0 && Atomics.load(stopCount, 0) !== gen,
         },
         opts.store ?? null,
@@ -68,12 +79,7 @@ export function serveKernel(host: HostChannel, opts: ServeOptions) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result = req.op === "compileComponent" ? compileComponent(req.args[0] as Parameters<typeof compileComponent>[0]) : await (k as any)[req.op](...req.args)
       const transfer: ArrayBuffer[] = []
-      if (req.op === "display" && result) {
-        const d = result as { mesh: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array } | null; edges: Float32Array | null; sketch: Float32Array | null }
-        if (d.mesh) transfer.push(d.mesh.vertices.buffer as ArrayBuffer, d.mesh.normals.buffer as ArrayBuffer, d.mesh.triangles.buffer as ArrayBuffer)
-        if (d.edges) transfer.push(d.edges.buffer as ArrayBuffer)
-        if (d.sketch) transfer.push(d.sketch.buffer as ArrayBuffer)
-      }
+      if (req.op === "display" && result) transfer.push(...displayBuffers(result))
       if (req.op === "exportBody" && result) transfer.push((result as Uint8Array).buffer as ArrayBuffer)
       // Waits for what `persist` wrote, so a host about to end the thread loses nothing.
       if (req.op === "persist" && req.args[1] === true) await opts.flush?.()

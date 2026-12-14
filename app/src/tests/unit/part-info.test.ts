@@ -19,7 +19,7 @@ beforeAll(async () => {
   await initNodeKernel()
 }, 60_000)
 
-const box = (w: number, h: number, d: number): Tree["features"] => [
+const box = (w: number | string, h: number, d: number): Tree["features"] => [
   { id: "sk", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w, h }] },
   { id: "box", op: "extrude", sketch: "sk", distance: d },
 ]
@@ -67,7 +67,7 @@ describe("the file format", () => {
 describe("info never reaches a cache key", () => {
   const tree = (info?: Tree["info"], cinfo?: Tree["info"]): Tree => ({
     params: { L: 10 },
-    features: [...box(10, 10, 5), { id: "c", op: "component", file: "p.turnery.json", ...(cinfo ? { info: cinfo } : {}) }],
+    features: [...box("L", 10, 5), { id: "c", op: "component", file: "p.turnery.json", ...(cinfo ? { info: cinfo } : {}) }],
     ...(info ? { info } : {}),
   })
 

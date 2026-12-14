@@ -7,7 +7,7 @@ import { mkdir, readFile, readdir, rename, rm, stat, utimes, writeFile } from "n
 import { serialize, deserialize } from "node:v8"
 import { Worker } from "node:worker_threads"
 import type { ComponentSource, CompiledComponent } from "../../../app/src/studio/kernel/build"
-import { geometryOnly } from "../../../app/src/studio/info"
+import { componentGeometry } from "../../../app/src/studio/kernel/dependencies"
 import type { KernelReply, KernelRequest } from "../../../app/src/desktop/core/kernel-protocol"
 import { contentKey } from "./content-key"
 import { HOME } from "./home"
@@ -35,7 +35,7 @@ export const touch = (file: string) => {
  * assembly names the file by: moving a part to another folder rewrites that path, and the part is still built from
  * the same tree and bytes.
  */
-const geometryOf = ({ file: _file, ...s }: ComponentSource): unknown => ({ ...s, ...(s.tree ? { tree: geometryOnly(s.tree) } : {}), ...(s.components ? { components: s.components.map(geometryOf) } : {}) })
+const geometryOf = ({ file: _file, compiled: _compiled, ...s }: ComponentSource): unknown => ({ ...s, ...(s.tree ? { tree: componentGeometry(s.tree) } : {}), ...(s.components ? { components: s.components.map(geometryOf) } : {}) })
 export const sourceKey = (s: ComponentSource) => contentKey(geometryOf(s))
 
 /** A disposable cache: corrupt, stale or unwritable entries behave as misses. */
@@ -80,6 +80,11 @@ export class ComponentCache {
 
 type Runner = { worker: Worker; call: (source: ComponentSource) => Promise<CompiledComponent> }
 
+export async function kernelFingerprint(file: URL) {
+  const [js, wasm] = await Promise.all([readFile(file), readFile(new URL("../vendor/opencascade/replicad_single.wasm", file))])
+  return createHash("sha256").update(js).update(wasm).digest("hex")
+}
+
 export class ComponentPool {
   readonly directory: Promise<string | null>
   private runners: Runner[] = []
@@ -95,10 +100,7 @@ export class ComponentPool {
   constructor(private readonly file: URL, root = path.join(HOME, "cache", "components")) {
     // The bundle includes the kernel and replicad. Include the external WASM too,
     // so even a replaceable OpenCascade binary invalidates old geometry.
-    this.directory = Promise.all([
-      readFile(file),
-      readFile(new URL("../vendor/opencascade/replicad_single.wasm", file)),
-    ]).then(([js, wasm]) => path.join(root, hash(Buffer.concat([js, wasm])))).catch(() => null)
+    this.directory = kernelFingerprint(file).then((key) => path.join(root, key)).catch(() => null)
     this.cache = this.directory.then((dir) => dir ? new ComponentCache(dir) : null)
     // Not before the window is up, and never keeping a CLI command from ending.
     void this.directory.then((dir) => dir && setTimeout(() => void this.trimAll(), LAUNCH_TRIM_MS).unref())
@@ -151,6 +153,7 @@ export class ComponentPool {
   }
 
   async prepare(sources: ComponentSource[], progress: (done: number, total: number, label: string) => void) {
+    if (!sources.length) return []
     const cache = await this.cache
     const output = [...sources]
     const jobs: { i: number; key: string }[] = []
@@ -199,7 +202,7 @@ export class ComponentPool {
     // Parallel preparation is a burst. Release the extra WASM heaps afterwards;
     // their exact shapes are now in the main kernel and the content cache.
     await Promise.all(this.runners.splice(0).map((r) => r.worker.terminate()))
-    await cache?.trim()
+    if (jobs.length) void cache?.trim()
     void this.trimAll()
     return output
   }

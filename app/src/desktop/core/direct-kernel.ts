@@ -104,7 +104,7 @@ export class DirectKernel implements KernelHost {
     this.k.setComponents(list)
   }
   async setContext(ctx: ContextSource | null) {
-    this.k.setContext(ctx)
+    this.k.setContext(ctx, this.slots.values())
   }
   async exportBody(format: "step" | "stl" | "3mf", index?: number) {
     const blob = await this.k.exportBody(format, index)

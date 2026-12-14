@@ -18,7 +18,7 @@
     "test": "node --test src/*/*.test.ts",
     "parity": "node scripts/parity.mjs",
     "icons": "node scripts/icons.mjs",
-    "dist": "node scripts/build.mjs && electron-builder --mac dir --publish never && node scripts/release.mjs"
+    "dist": "node scripts/build.mjs --previews && electron-builder --mac dir --publish never && node scripts/release.mjs"
   },
   "devDependencies": {
     "@agentclientprotocol/codex-acp": "2.10.0",
