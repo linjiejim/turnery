@@ -154,6 +154,8 @@ Claude Code 也可以装插件，除了 MCP 服务还带一个 `build-part` skil
 
 ### 对话窗口里的外部 agent
 
+用 Codex 时，模型菜单先显示上次保存的选项。启动时，Turnery 在后台通过本机 `codex app-server` 的 `model/list` 刷新列表，不创建对话，也不发消息。升级 Codex 后可以在模型设置里点「重新检查」主动刷新。查询失败时保留原列表，已有会话以该会话提供的选项为准。
+
 对话窗口可以交给用户自己装、自己登录的 agent。Turnery 启动它的 ACP 适配器（或 agent 自带的 ACP 模式），把 Turnery 的 MCP 服务交给它；从不替人登录，也不读、不存、不转发 agent 的凭证，凭证由 agent 自己管，和在终端里一样。
 
 | Agent | 官方怎么说 | Turnery 怎么做 |

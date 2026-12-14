@@ -45,6 +45,7 @@ const bridge: TurneryBridge = {
   saveAgents: (input) => ipcRenderer.invoke("turnery:agents-save", input),
   agentUse: () => ipcRenderer.invoke("turnery:agent-use"),
   agentOptions: (chat) => ipcRenderer.invoke("turnery:agent-options", chat),
+  onAgentOptionsChanged: (cb) => listen("turnery:agent-options-changed", cb),
   setAgentOption: (chat, option, value) => ipcRenderer.invoke("turnery:agent-option", chat, option, value),
   answerPermission: (id, optionId) => ipcRenderer.invoke("turnery:agent-permission", id, optionId),
   onAgentsChanged: (cb) => {

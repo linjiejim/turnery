@@ -290,6 +290,7 @@ export class AgentClient {
    * right away, without starting a session for it.
    */
   private lastOptions: SessionConfigOption[] | null
+  private modelsRequested = false
 
   readonly spec: AgentSpec
   private launch: () => Promise<AgentProcess>
@@ -310,6 +311,20 @@ export class AgentClient {
     if (!keep.length) return
     this.lastOptions = keep
     this.opts.onOffered?.(keep)
+  }
+
+  /** Once per client. A recheck replaces the client, and a live session always has the last word. */
+  async refreshModels(load: () => Promise<{ value: string; name: string; description?: string; isDefault?: boolean }[]>) {
+    if (this.modelsRequested) return false
+    this.modelsRequested = true
+    const before = this.lastOptions
+    const models = await load()
+    if (!models.length || this.lastOptions !== before || !this.conn) return false
+    const previous = before?.find((o) => o.id === "model")?.currentValue
+    const current = models.find((m) => m.value === previous) ?? models.find((m) => m.isDefault) ?? models[0]
+    const options = models.map(({ value, name, description }) => ({ value, name, description }))
+    this.offered([{ id: "model", name: "Model", type: "select", currentValue: current.value, options }, ...(before ?? []).filter((o) => o.id !== "model")])
+    return true
   }
 
   private log(msg: string) {

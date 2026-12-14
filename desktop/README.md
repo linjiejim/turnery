@@ -154,6 +154,8 @@ Then tell the agent, for example: “Use turnery to build an 80×50×30 box, 2 m
 
 ### Outside agents in the chat window
 
+With Codex, the model menu shows the last saved choices while Turnery refreshes them in the background at startup. It asks the local `codex app-server` for `model/list` without starting a conversation or sending a prompt. After upgrading Codex, click “Check again” in model settings to refresh the list. A failed refresh leaves the saved choices in place. An existing session uses its own options.
+
 The chat window can hand a conversation to an agent the person installed and signed in to themselves. Turnery starts that agent's ACP adapter (or the agent's own ACP mode) and gives it Turnery's MCP server. It never signs anyone in, and never reads, stores or forwards an agent's credentials: the agent keeps them itself, as it does in a terminal.
 
 | Agent | What its maker allows | What Turnery does |
