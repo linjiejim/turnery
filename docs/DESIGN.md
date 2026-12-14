@@ -1,6 +1,6 @@
 # 设计
 
-基于 jim-uiux 1.11.0（https://design.linjiejim.com）。本文只记录与默认值不同的地方。
+基于 jim-uiux 1.11.0（https://design.linjiejim.com）。已安装的弹层相关组件同步到 jim-uiux 1.12.1。Tooltip 在侧向提示节点卸载时重置方向，避免在布局 effect 里同步更新状态。本文只记录与默认值不同的地方。
 
 ## 旋钮
 
