@@ -4,6 +4,16 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.25.0 · 2026-12-14
+
+### New
+
+- **Open a part from an assembly preview.** Double-click a part with its own Turnery file to open it on its own. Turnery stops building the assembly and builds the selected part first.
+
+### Fixed
+
+- After you switch to another part, a pending library update check no longer restarts a cancelled assembly build.
+
 ## 0.24.0 · 2026-12-14
 
 ### New
