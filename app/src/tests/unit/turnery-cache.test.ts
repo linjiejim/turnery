@@ -5,13 +5,59 @@ import { pathToFileURL } from "node:url"
 import { describe, expect, it, vi } from "vitest"
 import { SourceScan, gather } from "@/desktop/core/sources"
 import { memFiles } from "@/desktop/core/mem-files"
-import { ComponentCache, ComponentPool, sourceKey } from "../../../../desktop/src/engine/component-pool"
+import { ComponentCache, ComponentPool, componentCost, sourceKey, workerLimit } from "../../../../desktop/src/engine/component-pool"
 import { AssemblyCache, assemblyKey } from "../../../../desktop/src/engine/assembly-cache"
 import { placementKeys, unchangedPairs, RecentDisplays } from "../../../../desktop/src/engine/display-cache"
 import type { Slot } from "@/desktop/core/thread-kernel"
 import type { Tree } from "@/studio/dsl"
 import type { DisplayData } from "@/studio/kernel/build"
 import { DAY_MS, trimCacheRoot } from "../../../../desktop/src/engine/cache-trim"
+
+describe("component scheduling", () => {
+  it("leaves a core for the view and caps each burst by memory", () => {
+    expect(workerLimit(1, 8192, 4096)).toBe(1)
+    expect(workerLimit(4, 8192, 4096)).toBe(3)
+    expect(workerLimit(12, 8192, 4096)).toBe(4)
+    expect(workerLimit(12, 16384, 8192)).toBe(6)
+    expect(workerLimit(12, 32768, 16384)).toBe(8)
+    expect(workerLimit(12, 32768, 16384, 0.1)).toBe(4)
+    expect(workerLimit(12, 32768, 1280)).toBe(3)
+    expect(workerLimit(12, 32768, 128)).toBe(1)
+  })
+
+  it("ranks nested arrays by resolved counts and leaves invalid inputs to the kernel", () => {
+    const tree: Tree = {
+      params: { pairs: 12, blades: "2*pairs" },
+      features: [
+        { id: "hole", op: "hole", on: { plane: "XY" }, at: [[10, 0]], d: 1 },
+        { id: "array", op: "circular_pattern", axis: "Z", features: ["hole"], count: "blades" },
+        { id: "repeat", op: "circular_pattern", axis: "Z", features: ["array"], count: 3 },
+      ],
+    }
+    expect(componentCost({ file: "rotor", tree })).toBe(1 + 24 + 72)
+    expect(componentCost({ file: "rotor", tree: { ...tree, params: {} } })).toBe(1 + 4 + 12)
+  })
+
+  it("compiles equal sources once while preserving both paths and progress", async () => {
+    const src = 'import {parentPort} from "node:worker_threads"; parentPort.on("message", ({id}) => parentPort.postMessage({id, ok:true, result:{parts:[],failed:0}}))'
+    const pool = new ComponentPool(new URL("data:text/javascript," + encodeURIComponent(src)))
+    try {
+      const tree = { params: {}, features: [] }
+      const step = vi.fn()
+      const output = await pool.prepare([{ file: "a", tree }, { file: "b", tree }], step)
+      expect(output.map(o => o.file)).toEqual(["a", "b"])
+      expect(output[0].compiled).toBeDefined()
+      expect(output[1].compiled).toBe(output[0].compiled)
+      expect(step.mock.calls).toEqual([[1, 2, "a"], [2, 2, "b"]])
+      const stale = pool.prepare([{ file: "c", tree }], step)
+      pool.abort()
+      expect((await stale)[0].compiled).toBeUndefined()
+      expect(step).toHaveBeenCalledTimes(2)
+    } finally {
+      await pool.dispose()
+    }
+  })
+})
 
 describe("desktop content caches", () => {
   it("promotes a dependency probe without reading a shared STEP or JSON twice", async () => {

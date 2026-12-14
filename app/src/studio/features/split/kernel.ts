@@ -1,3 +1,4 @@
+import { booleanSolid } from "../../kernel/boolean"
 import { drawRectangle, measureShapeVolumeProperties, Plane, type Shape3D } from "replicad"
 import type { FeatureOf } from "../../dsl"
 import { ta } from "../../../lib/agent-lang"
@@ -38,8 +39,8 @@ export const split: OpKernel<FeatureOf<"split">> = {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const slab = (drawRectangle(4 * big, 4 * big).sketchOnPlane(pl) as any).extrude(2 * big) as Shape3D
     pl.delete()
-    let upper = bounded(target.intersect(slab))
-    let lower = bounded(target.cut(slab))
+    let upper = bounded(booleanSolid("intersect", target, slab))
+    let lower = bounded(booleanSolid("cut", target, slab))
     slab.delete()
     const vol = (x: Shape3D) => measureShapeVolumeProperties(x).volume
     const [vl, vu] = [vol(lower), vol(upper)]

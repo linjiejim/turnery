@@ -4,6 +4,7 @@ import { getOC, makeCompound, measureShapeVolumeProperties, type Shape3D } from 
 import { MAX_COUNT } from "../limits"
 import { ta } from "../../lib/agent-lang"
 import { looseBoundsOf, volumeOf } from "./body"
+import { booleanSolid } from "./boolean"
 import { InputError } from "./errors"
 import { closest, TOUCH } from "./proximity"
 import { countOf, own, solidsOf } from "./topo"
@@ -25,7 +26,7 @@ export function bigLength(body: Shape3D | null) {
 export function applyTool(body: Shape3D | null, tool: Shape3D, mode: "add" | "cut" | "intersect", warnings: string[], quiet = false): Shape3D {
   if (mode === "intersect") {
     if (!body) throw new InputError(ta("还没有实体，不能求交", "No solid yet: can't intersect"))
-    const next = body.intersect(tool)
+    const next = booleanSolid("intersect", body, tool)
     const v = measureShapeVolumeProperties(next).volume
     if (v < 1e-9) {
       next.delete()
@@ -36,15 +37,15 @@ export function applyTool(body: Shape3D | null, tool: Shape3D, mode: "add" | "cu
   if (mode === "cut") {
     if (!body) throw new InputError(ta("还没有实体，不能切除", "No solid yet: can't cut"))
     const before = quiet ? 0 : volumeOf(body)
-    const next = body.cut(tool)
+    const next = booleanSolid("cut", body, tool)
     const after = quiet ? 0 : volumeOf(next)
     if (!quiet && Math.abs(before - after) < 1e-6 * Math.max(1, before)) warnings.push(ta("切除没有碰到实体，模型没有变化", "The cut doesn't touch the solid: the model didn't change"))
     return next
   }
   // Booleans already unify same-domain faces; the first solid needs it too,
   // or an extruded circle keeps two half-cylinders and two half-arcs per rim.
-  const solidsBefore = body ? countOf(body, "solid") : 0
-  const next = body ? body.fuse(tool) : unified(tool)
+  const solidsBefore = body && !quiet ? countOf(body, "solid") : 0
+  const next = body ? booleanSolid("add", body, tool) : unified(tool)
   if (body && !quiet) {
     const before = volumeOf(body)
     const after = volumeOf(next)

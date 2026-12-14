@@ -21,6 +21,7 @@
 import { getOC, measureShapeVolumeProperties, type AnyShape, type Shape3D } from "replicad"
 import { closest, TOUCH } from "./proximity"
 import { ta } from "../../lib/agent-lang"
+import { booleanSolid } from "./boolean"
 import { looseBoundsOf } from "./body"
 import { compoundOf, solidsOf } from "./topo"
 
@@ -437,7 +438,7 @@ function innerPoint(a: Piece, b: Piece): V3 | null {
 
 /** Volume two solids share, by one boolean. */
 function exactOverlap(a: AnyShape, b: AnyShape): number {
-  const common = (a as Shape3D).intersect(b as Shape3D, { simplify: false })
+  const common = booleanSolid("intersect", a as Shape3D, b as Shape3D, false)
   try {
     return measureShapeVolumeProperties(common).volume
   } finally {

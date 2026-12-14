@@ -1,6 +1,7 @@
 // The common features added after tier 1: thin walls (closed outline or open
 // path), extrude up to a face or the next face, tapered extrusions, and ribs.
 // Plain 2D geometry for open paths lives here too (offset, discretising arcs).
+import { booleanSolid } from "./boolean"
 import { draw, FaceFinder, makeBox, makeCompound, Plane, type Drawing, type Shape3D } from "replicad"
 import type { FaceSelector } from "../dsl"
 import type { Scope } from "../expr"
@@ -220,7 +221,7 @@ function lowAlong(s: Shape3D, dir: V3): number {
  * far it actually went.
  */
 export function untilNext(long: Shape3D, body: Shape3D, start: V3, dir: V3, mode: "add" | "cut" | "intersect"): { tool: Shape3D; length: number } {
-  const pieces = mode === "add" ? long.cut(body) : long.intersect(body)
+  const pieces = booleanSolid(mode === "add" ? "cut" : "intersect", long, body)
   const s0 = dot(start, dir)
   const solids = solidsOf(pieces)
   const kept = solids.filter((s) => Math.abs(lowAlong(s, dir) - s0) < 1e-4)
@@ -297,8 +298,12 @@ export function ribTool(body: Shape3D, path: V2[], plane: Frame, t: number, far:
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const slab = (polygon(poly).sketchOnPlane(pl) as any).extrude(t) as Shape3D
     pl.delete()
-    const region = slab.intersect(box).cut(body)
+    const clipped = booleanSolid("intersect", slab, box)
+    slab.delete()
+    const region = booleanSolid("cut", clipped, body)
+    clipped.delete()
     const kept = solidsOf(region).filter(inside)
+    region.delete()
     // How near this side's cavity is to the body's middle: its box centre, projected on the plane.
     const mid = at3([(path[0][0] + path[n][0]) / 2 + nrm[0], (path[0][1] + path[n][1]) / 2 + nrm[1]])
     return { kept, near: Math.hypot(...sub(mid, center)) }

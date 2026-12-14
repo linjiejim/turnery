@@ -1,12 +1,13 @@
 // Independent component files can build in parallel. Cache native B-reps by the
 // complete source content and the worker build, never by file name or mtime.
 import { createHash } from "node:crypto"
-import { availableParallelism } from "node:os"
+import { availableParallelism, cpus, freemem, totalmem } from "node:os"
 import path from "node:path"
 import { mkdir, readFile, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises"
 import { serialize, deserialize } from "node:v8"
 import { Worker } from "node:worker_threads"
 import type { ComponentSource, CompiledComponent } from "../../../app/src/studio/kernel/build"
+import { num, resolveParams, type Scope } from "../../../app/src/studio/expr"
 import { componentGeometry } from "../../../app/src/studio/kernel/dependencies"
 import type { KernelReply, KernelRequest } from "../../../app/src/desktop/core/kernel-protocol"
 import { contentKey } from "./content-key"
@@ -81,13 +82,65 @@ export class ComponentCache {
 type Runner = { worker: Worker; call: (source: ComponentSource) => Promise<CompiledComponent> }
 
 export async function kernelFingerprint(file: URL) {
-  const [js, wasm] = await Promise.all([readFile(file), readFile(new URL("../vendor/opencascade/replicad_single.wasm", file))])
+  const binary = new URL("../vendor/opencascade/replicad_single.wasm", file)
+  const [js, wasm] = await Promise.all([readFile(file), readFile(binary)])
   return createHash("sha256").update(js).update(wasm).digest("hex")
+}
+
+const MiB = 1024 ** 2
+
+/** Allow for each worker's independent OCCT heap, plus the live view. This
+ * budgets admission, not a hard limit on a single part's native allocations. */
+export function workerLimit(cores: number, totalMB: number, availableMB: number, idleFraction = 1) {
+  const tier = totalMB <= 8192 ? 4 : totalMB <= 16384 ? 6 : 8
+  // Let a busy machine keep the original four-way ceiling instead of
+  // introducing extra competition. Always leave a logical CPU for the UI.
+  const cpuBudget = Math.max(4, Math.ceil(cores * idleFraction))
+  return Math.max(1, Math.min(cores - 1, cpuBudget, tier, Math.floor((availableMB - 512) / 256)))
+}
+
+function cpuTime() {
+  let idle = 0, total = 0
+  for (const { times } of cpus()) {
+    idle += times.idle
+    total += times.idle + times.user + times.sys + times.nice + times.irq
+  }
+  return { idle, total }
+}
+
+function capacity(idle: number) {
+  // Electron reports KiB. macOS keeps few pages completely free; allow a
+  // fraction of file-backed pages, without counting purgeable pages twice.
+  const info = process.getSystemMemoryInfo?.()
+  // Plain Node on macOS (CLI and release baking) lacks reclaimable memory
+  // figures. Keep its four-worker cap instead of keying off free pages alone.
+  if (!info && process.platform === "darwin") return Math.max(1, Math.min(4, availableParallelism() - 1))
+  const available = info ? (info.available || info.free + Math.max(info.purgeable || 0, (info.fileBacked || 0) / 2)) / 1024 : freemem() / MiB
+  return workerLimit(availableParallelism(), totalmem() / MiB, available, idle)
+}
+
+/** Prefer expensive arrays early even when their count comes from shared
+ * parameters. Broken expressions must still reach the kernel for diagnosis. */
+export function componentCost(source: ComponentSource) {
+  const copies = new Map<string, number>()
+  let scope: Scope = {}
+  try { scope = resolveParams(source.tree?.params ?? {}) } catch { /* invalid parameters */ }
+  return (source.tree?.features ?? []).reduce((total, f) => {
+    let count = f.op === "sketch" ? Math.max(1, f.shapes.length) : 1
+    if (f.op === "linear_pattern" || f.op === "circular_pattern") {
+      let n = 4
+      try { n = num(f.count, scope) } catch { /* unknown count */ }
+      count = n * f.features.reduce((sum, id) => sum + (copies.get(id) ?? 1), 0)
+    }
+    copies.set(f.id, count)
+    return total + count
+  }, 0)
 }
 
 export class ComponentPool {
   readonly directory: Promise<string | null>
-  private runners: Runner[] = []
+  private runners = new Set<Runner>()
+  private cpu = cpuTime()
   private memory = new Map<string, CompiledComponent>()
   private cache: Promise<ComponentCache | null>
   private closed = false
@@ -119,9 +172,8 @@ export class ComponentPool {
     return this.trimmingAll
   }
 
-  private runner(index: number): Runner {
+  private runner(): Runner {
     if (this.closed) throw new Error(ta("零件工作线程已关闭", "The part worker threads are closed"))
-    if (this.runners[index]) return this.runners[index]
     const worker = new Worker(this.file, { stdout: true, stderr: true })
     worker.stdout.on("data", (b: Buffer) => process.stderr.write(b))
     worker.stderr.on("data", (b: Buffer) => process.stderr.write(b))
@@ -148,60 +200,74 @@ export class ComponentPool {
         worker.postMessage({ id: ++seq, op: "compileComponent", args: [source], lang: agentLang() } satisfies KernelRequest)
       }),
     }
-    this.runners[index] = runner
+    this.runners.add(runner)
     return runner
   }
 
   async prepare(sources: ComponentSource[], progress: (done: number, total: number, label: string) => void) {
     if (!sources.length) return []
+    const round = this.round
     const cache = await this.cache
     const output = [...sources]
-    const jobs: { i: number; key: string }[] = []
     let done = 0
-    // Cache reads are independent and cheap; a completely cached assembly starts
-    // no extra workers at all.
-    await Promise.all(sources.map(async (source, i) => {
+    // Equal sources can have different filenames. Keep the caller's ordering
+    // and provenance but schedule only one compile per missing geometry.
+    const groups = new Map<string, number[]>()
+    sources.forEach((source, i) => {
       const key = sourceKey(source)
-      const hit = this.memory.get(key) ?? await cache?.get(key)
-      if (hit) {
-        output[i] = { ...source, compiled: hit }
-        progress(++done, sources.length, source.file)
-      } else if (source.error) progress(++done, sources.length, source.file)
-      else jobs.push({ i, key })
-    }))
-    // Biggest trees first reduces the final straggler on ordinary assemblies.
-    const cost = (source: ComponentSource) => {
-      const copies = new Map<string, number>()
-      return (source.tree?.features ?? []).reduce((total, f) => {
-        const count = f.op === "linear_pattern" || f.op === "circular_pattern" ? (typeof f.count === "number" ? f.count : 4) * f.features.reduce((sum, id) => sum + (copies.get(id) ?? 1), 0) : 1
-        copies.set(f.id, count)
-        return total + count
-      }, 0)
-    }
-    jobs.sort((a, b) => cost(sources[b.i]) - cost(sources[a.i]))
-    let next = 0
-    const round = this.round
-    await Promise.all(Array.from({ length: Math.min(jobs.length, 4, Math.max(1, availableParallelism() - 1)) }, async (_, runnerIndex) => {
-      while (next < jobs.length && !this.closed && round === this.round) {
-        const { i, key } = jobs[next++]
-        try {
-          const started = performance.now()
-          const compiled = await this.runner(runnerIndex).call(sources[i])
-          if (process.env.TURNERY_PROFILE) process.stderr.write(`COMPONENT ${sources[i].file} ${Math.round(performance.now() - started)} ms\n`)
-          output[i] = { ...sources[i], compiled }
-          this.memory.set(key, compiled)
-          if (!compiled.failed) await cache?.put(key, compiled)
-        } catch { /* The main kernel retries and reports the actual feature error. */ }
+      const group = groups.get(key)
+      if (group) group.push(i)
+      else groups.set(key, [i])
+    })
+    const finish = (indices: number[], compiled?: CompiledComponent) => {
+      if (this.closed || round !== this.round) return
+      for (const i of indices) {
+        if (compiled) output[i] = { ...sources[i], compiled }
         progress(++done, sources.length, sources[i].file)
       }
+    }
+    const jobs: { indices: number[]; key: string; cost: number }[] = []
+    await Promise.all(Array.from(groups, async ([key, indices]) => {
+      const source = sources[indices[0]]
+      const hit = this.memory.get(key) ?? await cache?.get(key)
+      if (hit || source.error) finish(indices, hit ?? undefined)
+      else jobs.push({ indices, key, cost: componentCost(source) })
     }))
+    if (round !== this.round || this.closed) return output
+    jobs.sort((a, b) => b.cost - a.cost || a.indices[0] - b.indices[0])
+    let next = 0
+    const now = cpuTime()
+    const idle = now.total > this.cpu.total ? (now.idle - this.cpu.idle) / (now.total - this.cpu.total) : 1
+    this.cpu = now
+    const workers = jobs.length ? Math.min(jobs.length, capacity(idle)) : 0
+    if (process.env.TURNERY_PROFILE) process.stderr.write(`PROFILE ${workers} workers for ${jobs.length} uncached components\n`)
+    await Promise.all(Array.from({ length: workers }, async () => {
+      let runner: Runner | undefined
+      try {
+        while (next < jobs.length && !this.closed && round === this.round) {
+          const { indices, key } = jobs[next++]
+          const source = sources[indices[0]]
+          let compiled: CompiledComponent | undefined
+          try {
+            const started = performance.now()
+            compiled = await (runner ??= this.runner()).call(source)
+            if (process.env.TURNERY_PROFILE) process.stderr.write(`COMPONENT ${source.file} ${Math.round(performance.now() - started)} ms\n`)
+            if (round !== this.round || this.closed) return
+            this.memory.set(key, compiled)
+            if (!compiled.failed) await cache?.put(key, compiled)
+          } catch { /* The main kernel retries and reports the actual feature error. */ }
+          finish(indices, compiled)
+        }
+      } finally {
+        // Don't keep an idle WASM heap alive for the last, slowest part.
+        if (runner && this.runners.delete(runner)) await runner.worker.terminate()
+      }
+    }))
+    if (round !== this.round || this.closed) return output
     for (const key of this.memory.keys()) {
       if (this.memory.size <= 64) break
       this.memory.delete(key)
     }
-    // Parallel preparation is a burst. Release the extra WASM heaps afterwards;
-    // their exact shapes are now in the main kernel and the content cache.
-    await Promise.all(this.runners.splice(0).map((r) => r.worker.terminate()))
     if (jobs.length) void cache?.trim()
     void this.trimAll()
     return output
@@ -210,12 +276,14 @@ export class ComponentPool {
   /** Stop a preparation under way (the load was cancelled): its threads end now, what is cached stays. */
   abort() {
     this.round++
-    for (const r of this.runners.splice(0)) void r.worker.terminate()
+    for (const r of this.runners) void r.worker.terminate()
+    this.runners.clear()
   }
 
   async dispose() {
     this.closed = true
-    await Promise.all(this.runners.splice(0).map((r) => r.worker.terminate()))
+    await Promise.all(Array.from(this.runners, r => r.worker.terminate()))
+    this.runners.clear()
     this.memory.clear()
   }
 }

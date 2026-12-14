@@ -5,6 +5,7 @@
 // The band's inner face slopes 40° off the lip's direction right up to the wall: printed upside down, a lid has
 // no ledge or strip to bridge. Whatever of the band would stand outside the part (a lid that narrows above the
 // cut) is left off; that goes by what touches the lip, not by a sealed outside, so a vented box keeps its band.
+import { booleanSolid } from "./boolean"
 import { basicFaceExtrusion, drawRectangle, makeCompound, makeFace, measureShapeVolumeProperties, Plane, Vector, type Edge, type Face, type Shape3D, type Sketch, type Wire } from "replicad"
 import { ta } from "../../lib/agent-lang"
 import { InputError } from "./errors"
@@ -23,7 +24,7 @@ const fmt = (x: number) => String(Math.round(x * 100) / 100)
 
 /** `a` without `b`; both are used up. */
 function minus(a: Shape3D, b: Shape3D): Shape3D {
-  const out = a.cut(b) as Shape3D
+  const out = booleanSolid("cut", a, b)
   a.delete()
   b.delete()
   return out
@@ -101,7 +102,7 @@ function chunks(shape: Shape3D): Shape3D[] {
  */
 function blocksSideOpening(band: Shape3D[], wire: Wire, grown: Face, whole: Shape3D, origin: V3, up: Vector, reach: number): boolean {
   const zone = minus(basicFaceExtrusion(grown, up), basicFaceExtrusion(makeFace(wire.clone()), up))
-  const inWall = band.flatMap((b) => chunks(b.intersect(zone) as Shape3D))
+  const inWall = band.flatMap((b) => chunks(booleanSolid("intersect", b, zone)))
   zone.delete()
   if (!inWall.length) return false
   // Round the outside of the zone, at the band's height: the air round the part (the biggest piece) and anything walled in.
@@ -261,7 +262,7 @@ export function addLip(holder: Shape3D, other: Shape3D, otherName: string, whole
       }
       // Of the band, what's outside the part is the bit in the cavity, which touches the lip, and whatever pokes
       // out through a lid that narrows above the cut, which doesn't: that goes.
-      const stray = gusset.cut(whole) as Shape3D
+      const stray = booleanSolid("cut", gusset, whole)
       const kept: Shape3D[] = []
       const loose = solidsOf(stray).filter((s) => {
         const c = closest(s, ring)
@@ -280,7 +281,7 @@ export function addLip(holder: Shape3D, other: Shape3D, otherName: string, whole
       grown.delete()
       if (loose.length) {
         const away = makeCompound(loose) as Shape3D
-        const trimmed = gusset.cut(away) as Shape3D
+        const trimmed = booleanSolid("cut", gusset, away)
         loose.forEach((s) => s.delete())
         away.delete()
         gusset.delete()
@@ -298,8 +299,8 @@ export function addLip(holder: Shape3D, other: Shape3D, otherName: string, whole
             `The inner lip overlaps “${otherName}” by ${fmt(v)} mm³: something stands just inside the opening (a post not joined to a wall, say); make fit bigger or move it`,
           ),
         )
-      const withRing = body.fuse(ring) as Shape3D
-      const next = withRing.fuse(collar) as Shape3D
+      const withRing = booleanSolid("add", body, ring)
+      const next = booleanSolid("add", withRing, collar)
       withRing.delete()
       if (body !== holder) body.delete()
       body = next

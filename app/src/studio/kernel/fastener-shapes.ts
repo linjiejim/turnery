@@ -1,5 +1,6 @@
 // Shapes of the standard parts (fasteners.ts): simplified but true to the outline and the main sizes,
 // threads shown as plain cylinders at the nominal diameter (cosmetic), the hex socket cut into the head.
+import { booleanSolid } from "./boolean"
 import { draw, drawPolysides, makeCylinder, type Shape3D } from "replicad"
 import { fastenerGeometry, type FastenerSpec } from "../fasteners"
 import { ta } from "../../lib/agent-lang"
@@ -22,14 +23,14 @@ function revolved(points: [number, number][], arc?: { from: number; via: [number
 }
 
 function fuse(a: Shape3D, b: Shape3D) {
-  const out = a.fuse(b)
+  const out = booleanSolid("add", a, b)
   a.delete()
   b.delete()
   return out
 }
 
 function cut(a: Shape3D, b: Shape3D) {
-  const out = a.cut(b)
+  const out = booleanSolid("cut", a, b)
   a.delete()
   b.delete()
   return out

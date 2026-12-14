@@ -3,6 +3,7 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import type { KernelReply, KernelRequest } from "@/desktop/core/kernel-protocol"
 import { serveKernel } from "@/desktop/core/kernel-serve"
+import type { CompiledComponent } from "@/studio/kernel/build"
 import { initNodeKernel } from "@/studio/kernel/node"
 
 beforeAll(async () => {
@@ -17,6 +18,26 @@ const tree = (W: number) => ({
   ],
 })
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+it("transfers a fresh set of display buffers even on a component cache hit", async () => {
+  let send: (req: KernelRequest) => void = () => {}
+  const replies: CompiledComponent[] = []
+  const counts: number[] = []
+  serveKernel({
+    post(m, transfer = []) {
+      if (!("id" in m) || !m.ok) return
+      counts.push(transfer.length)
+      replies.push(structuredClone(m.result as CompiledComponent, { transfer }))
+    },
+    listen: (on) => (send = on),
+  }, { ready: Promise.resolve() })
+  for (const id of [1, 2]) {
+    await send({ id, op: "compileComponent", args: [{ file: "slab", tree: tree(37) }] } as KernelRequest)
+  }
+  expect(counts).toEqual([4, 4])
+  expect(replies[0].parts[0].display?.mesh.vertices.length).toBeGreaterThan(0)
+  expect(replies[1].parts[0].display).toEqual(replies[0].parts[0].display)
+})
 
 describe("kernel thread: garbage collection", () => {
   it("collects once after requests in a row, when they're all answered and it's been quiet", async () => {

@@ -1,3 +1,4 @@
+import { booleanSolid } from "../../kernel/boolean"
 import { Blueprints, CompoundBlueprint, Drawing, drawRectangle, makeCompound, makeCylinder, measureShapeVolumeProperties, Plane, type Blueprint, type Shape3D } from "replicad"
 import type { FaceSelector, FeatureOf } from "../../dsl"
 import type { Scope } from "../../expr"
@@ -98,7 +99,7 @@ export const extrude: OpKernel<FeatureOf<"extrude">> = {
       tool.delete()
       const long = mergeOverlaps(sketchOn(profile.clone(), plane, add(plane.origin, mul(plane.normal, -bigLength(body)))).extrude(2 * bigLength(body), { extrusionDirection: plane.normal }) as Shape3D)
       const band = bandOf(body, prev.origins, f.onto, n(f.distance!), mode, ctx.scope)
-      tool = long.intersect(band.shape)
+      tool = booleanSolid("intersect", long, band.shape)
       long.delete()
       band.shape.delete()
       // Projected straight through, the sketch also lands on the far side of a cylinder: keep the side it faces.
@@ -208,7 +209,7 @@ function taperedExtrude(profile: Drawing, angle: number, d: number, plane: Resol
     let solid = wall(outer as Blueprint, angle, ta("轮廓", "outline"))
     for (const h of holes) {
       const tool = wall(h as Blueprint, -angle, ta("孔", "hole"))
-      const next = solid.cut(tool)
+      const next = booleanSolid("cut", solid, tool)
       solid.delete()
       tool.delete()
       solid = next
@@ -256,7 +257,7 @@ function bandOf(body: Shape3D, origins: string[], sel: FaceSelector, depth: numb
       const cyl = (rad: number) => makeCylinder(rad, 2 * big, base, ax.d) as unknown as Shape3D
       const o = cyl(outer)
       const i = cyl(inner)
-      const shape = o.cut(i)
+      const shape = booleanSolid("cut", o, i)
       o.delete()
       i.delete()
       return { shape, what: ta(`圆柱面（R${fmt(r)}）`, `cylinder face (R${fmt(r)})`), axis: { p: ax.p, d: ax.d } }
