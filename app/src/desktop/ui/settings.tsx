@@ -1,13 +1,15 @@
 import * as React from "react"
 import { Check, Monitor, Moon, Settings, Sun } from "lucide-react"
-import { IconButton } from "@/components/ui/button"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Button, IconButton } from "@/components/ui/button"
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Segmented } from "@/components/ui/segmented"
 import { Tooltip } from "@/components/ui/tooltip"
 import { notify } from "@/components/ui/toast"
 import { setAppearance, type Appearance } from "@/lib/appearance"
 import { LANGUAGE_LABEL, LOCALES, setLocale, t, type LocalePreference } from "@/lib/i18n"
 import { ACCENTS, applyDesktopTheme, preferences, setAccent } from "../preferences"
+import { turnery } from "../bridge"
+import { openSpaces } from "./spaces"
 
 export function SettingsButton() {
   const [prefs, update] = React.useState(preferences)
@@ -84,6 +86,16 @@ export function SettingsButton() {
             options={[{ value: "system", label: system }, ...LOCALES.map((l) => ({ value: l.id, label: <span lang={l.html}>{l.label}</span> }))]}
           />
         </div>
+        {turnery.spaces && (
+          <div className="flex items-center justify-between gap-2 border-t pt-3">
+            <span className="text-small font-medium">{t("共享空间", "Shared spaces")}</span>
+            <PopoverClose asChild>
+              <Button size="sm" onClick={() => openSpaces()}>
+                {t("管理…", "Manage…")}
+              </Button>
+            </PopoverClose>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   )

@@ -4,6 +4,7 @@
 import type { ChatRecord, ChatSummary } from "./chats"
 import type { TemplateEntry } from "./templates"
 import type { PickInfo } from "../../studio/annotations"
+import type { SyncConflict } from "./space"
 import type { Tree } from "../../studio/dsl"
 import type { PartInfo } from "../../studio/info"
 import type { BuildReport, BuildProgress, DisplayData } from "../../studio/kernel/build"
@@ -138,7 +139,50 @@ export type LoadState = { path: string; name: string; startedAt: number; progres
 export type VersionPreview = { id: string; at: number; message: string; actor: string; milestone: boolean; /** The file shown first (absolute, inside `.turnery/versions`). */ entry: string; diff: string[] }
 /** The project's version history, desktop only: when the newest version was saved, whether something was written since, the version on show. */
 export type HistoryState = { saved: number | null; unsaved: boolean; preview: VersionPreview | null }
-export type Snapshot = { parts: PartSummary[]; active: string | null; kernel: KernelPhase; agent: AgentActivity; project: ProjectSummary | null; loading?: LoadState | null; history?: HistoryState; /** The component library is here (the desktop app). */ library?: boolean }
+/**
+ * The open project's place in a shared space (#175), as last looked at. `local` / `remote`: how many files
+ * changed here and in the space since the last sync (`remote` as of the last fetch).
+ */
+export type SpaceView = {
+  /** owner/repo. */
+  id: string
+  name: string
+  project: string
+  readOnly: boolean
+  /** Somebody is signed in: without it nothing is fetched or pushed. */
+  signedIn: boolean
+  local: number
+  remote: number
+  conflicts: SyncConflict[]
+  /** Files here over the size limit: never synced. */
+  tooBig: string[]
+  /** Why the space's files can't come in (nothing is written while there is one). */
+  problems: string[]
+  /** GitHub names of who changed what the space has new. */
+  authors: string[]
+  /** The space no longer has the project. */
+  gone: boolean
+  /** Not synced yet. */
+  fresh: boolean
+  fetchedAt: number | null
+  syncedAt: number | null
+  /** The last fetch failed: why. */
+  offline: string | null
+  syncing: boolean
+}
+export type Snapshot = {
+  parts: PartSummary[]
+  active: string | null
+  kernel: KernelPhase
+  agent: AgentActivity
+  project: ProjectSummary | null
+  loading?: LoadState | null
+  history?: HistoryState
+  /** The component library is here (the desktop app). */
+  library?: boolean
+  /** Shared spaces are here (the desktop app); null: the project isn't in one. */
+  space?: SpaceView | null
+}
 
 /** The agent asks the person to click a face or an edge. */
 export type PickRequest = { id: string; path: string; prompt: string; kind: "face" | "edge" | "any" }
@@ -225,7 +269,40 @@ export type RecentProject = { root: string; name: string }
 /** A template as the window lists it: `image` is its preview (a URL the page can load). */
 export type TemplateCard = TemplateEntry & { image: string }
 
+/** A GitHub sign-in waiting for its code to be entered in the browser. */
+export type DeviceCode = { code: string; url: string; expiresAt: number }
+/** The shared spaces on this machine and the GitHub account they go through (#175, desktop only). */
+export type SpacesState = {
+  account: { login: string; name: string } | null
+  /** The sign-in is kept (encrypted) across restarts; else it lasts until Turnery quits. */
+  remembered: boolean
+  pending: DeviceCode | null
+  /** Why the last sign-in failed, or why the account was signed out. */
+  error: string | null
+  spaces: { id: string; name: string; readOnly: boolean; projects: { name: string; root: string }[] }[]
+}
+/** A repository the account can reach that Turnery Spaces is installed on. `readOnly`: the account can't push to it. */
+export type SpaceRepo = { id: string; private: boolean; readOnly: boolean; added: boolean }
+export type SpacesBridge = {
+  state(): Promise<SpacesState>
+  /** Start a device-code sign-in: the code to enter on GitHub. The outcome arrives through onChanged. */
+  signIn(): Promise<DeviceCode>
+  signOut(): Promise<SpacesState>
+  repos(): Promise<SpaceRepo[]>
+  /** Copy a repository here as a space. */
+  add(id: string): Promise<{ ok: boolean; text: string }>
+  /** Take a space off this machine (into the Trash). Projects with changes not synced yet are named and nothing happens, unless `force`. */
+  remove(id: string, force?: boolean): Promise<{ ok: boolean; text: string; unsynced?: string[] }>
+  /** Move the window's project into a space and sync it. */
+  upload(id: string): Promise<{ ok: boolean; text: string }>
+  /** Open a GitHub page: install the app on more repositories, make a new repository, or the app's authorization. */
+  github(page: "install" | "new" | "authorizations"): Promise<void>
+  onChanged(cb: (s: SpacesState) => void): () => void
+}
+
 export interface TurneryBridge {
+  /** Shared spaces: only in the desktop app. */
+  spaces?: SpacesBridge
   state(): Promise<{ snapshot: Snapshot; doc: DocState | null; pick: PickRequest | null }>
   subscribe(cb: (e: EngineEvent) => void): () => void
   call(command: string, input: Record<string, unknown>, part?: string): Promise<CommandResult>
@@ -349,7 +426,7 @@ export type RequiredUpdate = { minimum: string; why?: { zh: string; en: string }
 
 export type Notice = { tone: "info" | "success" | "error"; text: string }
 
-export type MenuAction = "undo" | "redo" | "agent-setup" | "whats-new" | "focus" | "toggle-left" | "toggle-right" | "back" | "forward"
+export type MenuAction = "undo" | "redo" | "agent-setup" | "whats-new" | "focus" | "toggle-left" | "toggle-right" | "back" | "forward" | "spaces" | "upload-space"
 
 export type ExportFormat = "step" | "stl" | "3mf" | "py" | "json" | "turnery"
 /** Pictures `export` makes as well: the model as seen, or a line drawing. */

@@ -80,6 +80,10 @@ export const nodeFiles: Files = {
     await rename(from, to)
   },
   same: sameEntry,
+  async unlink(p) {
+    // A file only: rm without recursive refuses a folder.
+    await rm(p, { force: true })
+  },
   async purge(dir) {
     // Whatever asks, only the history's unpacked old versions go: a folder named `versions` inside a `.turnery` folder, or below one.
     const parts = path.resolve(dir).split(path.sep)

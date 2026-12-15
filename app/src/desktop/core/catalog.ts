@@ -682,6 +682,24 @@ function build(): CommandSpec[] {
       input: z.object({ file: z.string().max(500), apply: z.boolean().optional(), token: z.string().max(200).optional().describe(ta("看差异时给的标记", "From the look at the differences")) }),
     },
     {
+      name: "space_status",
+      audience: "user",
+      description: ta(
+        "当前项目在共享空间里的状态：JSON。fetch：先从空间抓取最新的；auto：本机没改动、agent 也没在改时，把空间的新改动直接合进来。",
+        "Where the current project stands in its shared space: JSON. fetch: fetch the space's newest first; auto: when nothing changed here and no agent is at work, bring the space's changes in.",
+      ),
+      input: z.object({ fetch: z.boolean().optional(), auto: z.boolean().optional() }),
+    },
+    {
+      name: "space_sync",
+      audience: "user",
+      description: ta(
+        "同步当前项目：合入空间的改动，再推送本机的改动。resolve：冲突的文件怎么办（mine 用我的、theirs 用对方的、both 两份都留）；reupload：空间删了这个项目时重新上传。",
+        "Sync the current project: bring the space's changes in, then push this machine's. resolve: what to do with each conflicting file (mine, theirs, or both kept); reupload: put the project back when the space removed it.",
+      ),
+      input: z.object({ resolve: z.record(z.string().max(500), z.enum(["mine", "theirs", "both"])).optional(), reupload: z.boolean().optional() }),
+    },
+    {
       name: "leave_preview",
       audience: "user",
       description: ta("退出旧版本预览，回到现在的模型。", "Leave the preview of an old version and go back to the model as it is now."),

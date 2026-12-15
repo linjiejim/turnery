@@ -18,7 +18,7 @@ import type { AgentRunner } from "./agents"
  * Until Turnery is signed, keys stay in ~/.turnery/providers.json as they are (file mode 600).
  */
 declare const __TURNERY_SIGNED__: boolean | undefined
-function secretBox(): SecretBox {
+export function secretBox(): SecretBox {
   const signed = typeof __TURNERY_SIGNED__ !== "undefined" && __TURNERY_SIGNED__
   if ((process.platform === "darwin" && !signed) || !safeStorage.isEncryptionAvailable()) return null
   return {

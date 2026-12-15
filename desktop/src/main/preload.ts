@@ -1,6 +1,6 @@
 // The window's only door to the engine: a small typed API on `window.turnery`.
 import { contextBridge, ipcRenderer, webFrame, type IpcRendererEvent } from "electron"
-import type { TurneryBridge, EngineEvent, LookRequest, MenuAction, Notice, UpdateStatus } from "../../../app/src/desktop/core/protocol"
+import type { TurneryBridge, EngineEvent, LookRequest, MenuAction, Notice, SpacesState, UpdateStatus } from "../../../app/src/desktop/core/protocol"
 
 declare const __TURNERY_VERSION__: string
 
@@ -82,6 +82,17 @@ const bridge: TurneryBridge = {
     const off = listen<[boolean]>("turnery:fullscreen", cb)
     void ipcRenderer.invoke("turnery:fullscreen").then((on: boolean) => cb(on))
     return off
+  },
+  spaces: {
+    state: () => ipcRenderer.invoke("turnery:spaces"),
+    signIn: () => ipcRenderer.invoke("turnery:spaces-sign-in"),
+    signOut: () => ipcRenderer.invoke("turnery:spaces-sign-out"),
+    repos: () => ipcRenderer.invoke("turnery:spaces-repos"),
+    add: (id) => ipcRenderer.invoke("turnery:spaces-add", id),
+    remove: (id, force) => ipcRenderer.invoke("turnery:spaces-remove", id, force),
+    upload: (id) => ipcRenderer.invoke("turnery:spaces-upload", id),
+    github: (page) => ipcRenderer.invoke("turnery:spaces-github", page),
+    onChanged: (cb) => listen<[SpacesState]>("turnery:spaces-changed", cb),
   },
   zoomFactor: () => webFrame.getZoomFactor(),
   platform: process.platform,
