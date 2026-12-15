@@ -23,7 +23,7 @@ describe("which files a space carries", () => {
   })
 
   it("names every system takes", () => {
-    for (const bad of ["CON", "aux.txt", "lpt1", "a.", "a ", "a:b", "a|b", "..", ""]) expect(nameProblem(bad), bad).not.toBeNull()
+    for (const bad of ["CON", "aux.txt", "lpt1", "a.", "a ", "a:b", "a|b", "a\tb", `a${String.fromCharCode(1)}b`, "..", ""]) expect(nameProblem(bad), bad).not.toBeNull()
     for (const ok of ["lid", "盖子", "a.b", "control"]) expect(nameProblem(ok), ok).toBeNull()
   })
 })

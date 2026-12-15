@@ -497,7 +497,7 @@ async function commitProject(root: string, tip: string | null, message: string):
  * How a server says the branch moved after this push was worked out: someone pushed first. Not a refusal
  * for any other reason (a protected branch, a hook): those are no race and going round won't help.
  */
-const LOST_RACE = /non-fast-forward|fetch first|stale info|failed to update ref|cannot lock ref/i
+const LOST_RACE = /non-fast-forward|fetch first|stale info|incorrect old value|failed to update ref|cannot lock ref/i
 
 async function pushCommit(root: string, commit: string): Promise<{ pushed: boolean; rejected: boolean }> {
   const at = locate(root)

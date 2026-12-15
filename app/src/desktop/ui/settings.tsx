@@ -9,7 +9,7 @@ import { setAppearance, type Appearance } from "@/lib/appearance"
 import { LANGUAGE_LABEL, LOCALES, setLocale, t, type LocalePreference } from "@/lib/i18n"
 import { ACCENTS, applyDesktopTheme, preferences, setAccent } from "../preferences"
 import { turnery } from "../bridge"
-import { openSpaces } from "./spaces"
+import { openSpaces } from "./spaces-state"
 
 export function SettingsButton() {
   const [prefs, update] = React.useState(preferences)

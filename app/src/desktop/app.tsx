@@ -43,7 +43,8 @@ import { VersionsSection } from "./ui/versions-panel"
 import { isVersionPath } from "./core/history-port"
 import { TitleBar } from "./ui/title-bar"
 import { ProjectStart, Welcome } from "./ui/welcome"
-import { openSpaces, SpacesHost } from "./ui/spaces"
+import { SpacesHost } from "./ui/spaces"
+import { openSpaces } from "./ui/spaces-state"
 import { ModelLoading } from "./ui/model-loading"
 
 /** A note pinned on a face or an edge (not one about the whole part). */

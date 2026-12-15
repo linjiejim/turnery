@@ -13,6 +13,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog"
 import { turnery } from "../bridge"
 import type { SpaceRepo, SpacesState, SpaceView } from "../core/protocol"
 import type { SyncConflict } from "../core/space"
+import { OPEN_SPACES, openSpaces, type SpacesMode, useSpaces } from "./spaces-state"
 import { ago, useNow } from "./words"
 
 // Shared spaces in the window (#175): the row at the top of the left panel for a project in a space, the
@@ -21,34 +22,6 @@ import { ago, useNow } from "./words"
 /** The engine fetches the space this often while the window is in front. */
 const FETCH_EVERY_MS = 5 * 60_000
 const FOCUS_FETCH_MS = 60_000
-const OPEN = "turnery:open-spaces"
-type Mode = "manage" | "upload"
-
-/** Open the spaces dialog from anywhere: the settings, the File menu, the start page. */
-export function openSpaces(mode: Mode = "manage") {
-  window.dispatchEvent(new CustomEvent(OPEN, { detail: mode }))
-}
-
-/** The account and the spaces on this machine, kept current (null: not in the desktop app, or not read yet). */
-export function useSpaces(): SpacesState | null {
-  const [state, setState] = React.useState<SpacesState | null>(null)
-  React.useEffect(() => {
-    const b = turnery.spaces
-    if (!b) return
-    let alive = true
-    void b
-      .state()
-      .then((s) => alive && setState(s))
-      .catch(() => {})
-    const off = b.onChanged((s) => alive && setState(s))
-    return () => {
-      alive = false
-      off()
-    }
-  }, [])
-  return state
-}
-
 const plain = (text: string) => text.replace(/^✗ /, "")
 
 /** Sync the open project; a sync that went through says so in a toast. */
@@ -126,22 +99,17 @@ export function SpaceBar({ space }: { space: SpaceView | null | undefined }) {
   const now = useNow(30_000)
   const [conflictsOpen, setConflictsOpen] = React.useState(false)
   const conflicts = space?.conflicts.length ?? 0
-  // A sync the person started that stopped at conflicts asks about them at once, no toast (the snapshot that
-  // has them arrives before the answer); any other stop is said in one.
-  const [stopped, setStopped] = React.useState<string | null>(null)
-  React.useEffect(() => {
-    if (stopped === null) return
-    if (conflicts) setConflictsOpen(true)
-    else notify.error(stopped)
-    setStopped(null)
-  }, [stopped, conflicts])
   if (!space) return null
   const status = statusOf(space)
   const counts = (space.readOnly ? 0 : space.local) || space.remote
   const label = [space.name, status.text || t(`本机改了 ${space.local} 个，空间有 ${space.remote} 个新改动`, `${space.local} changed here, ${space.remote} new in the space`)].join(" · ")
   const syncNow = async () => {
     const r = await sync()
-    if (!r.ok) setStopped(plain(r.text))
+    if (r.ok) return
+    // Stopped at conflicts: asked about at once, no toast. Any other stop is said in one.
+    const now = await turnery.state().catch(() => null)
+    if (now?.snapshot.space?.conflicts.length) setConflictsOpen(true)
+    else notify.error(plain(r.text))
   }
   return (
     <div className="mx-2 mb-2 flex h-7 shrink-0 items-center gap-1 rounded-md bg-muted/60 pr-0.5 pl-2 text-small">
@@ -242,9 +210,11 @@ type Choice = "mine" | "theirs" | "both"
 function ConflictDialog({ open, onOpenChange, conflicts }: { open: boolean; onOpenChange: (open: boolean) => void; conflicts: SyncConflict[] }) {
   const [choices, setChoices] = React.useState<Record<string, Choice>>({})
   const [busy, setBusy] = React.useState(false)
-  React.useEffect(() => {
-    if (open) setChoices({})
-  }, [open])
+  // The choices start over each time it closes.
+  const openChange = (o: boolean) => {
+    if (!o) setChoices({})
+    onOpenChange(o)
+  }
   const all = conflicts.every((c) => choices[c.path])
   const options = (c: SyncConflict): { value: Choice; label: string }[] =>
     c.kind === "both"
@@ -268,14 +238,14 @@ function ConflictDialog({ open, onOpenChange, conflicts }: { open: boolean; onOp
     setBusy(true)
     try {
       const r = await sync({ resolve: choices })
-      if (r.ok) onOpenChange(false)
+      if (r.ok) openChange(false)
       else notify.error(plain(r.text))
     } finally {
       setBusy(false)
     }
   }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={openChange}>
       <DialogContent size="md">
         <DialogHeader title={t("两边都改了的文件", "Files changed on both sides")} description={t("每个文件选一边。两份都留时，对方的用原名，你的那份名字后面带上你的 GitHub 名。", "Choose a side for each. Keeping both: theirs keeps the name, yours gets your GitHub name after it.")} />
         <DialogBody>
@@ -294,7 +264,7 @@ function ConflictDialog({ open, onOpenChange, conflicts }: { open: boolean; onOp
           </ul>
         </DialogBody>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => openChange(false)}>
             {t("取消", "Cancel")}
           </Button>
           <Button variant="primary" disabled={!all || busy} loading={busy} onClick={() => void apply()}>
@@ -308,17 +278,22 @@ function ConflictDialog({ open, onOpenChange, conflicts }: { open: boolean; onOp
 
 /** Rendered once: the spaces dialog, opened by openSpaces(). `project`: the window's project, for uploading. */
 export function SpacesHost({ project }: { project: { root: string; name: string; space: boolean } | null }) {
-  const [mode, setMode] = React.useState<Mode | null>(null)
+  const [mode, setMode] = React.useState<SpacesMode | null>(null)
+  // Each opening is a new dialog: nothing left from the last time (the repositories are read again).
+  const [opened, setOpened] = React.useState(0)
   React.useEffect(() => {
-    const on = (e: Event) => setMode(((e as CustomEvent).detail as Mode) ?? "manage")
-    window.addEventListener(OPEN, on)
-    return () => window.removeEventListener(OPEN, on)
+    const on = (e: Event) => {
+      setMode(((e as CustomEvent).detail as SpacesMode) ?? "manage")
+      setOpened((n) => n + 1)
+    }
+    window.addEventListener(OPEN_SPACES, on)
+    return () => window.removeEventListener(OPEN_SPACES, on)
   }, [])
   if (!turnery.spaces) return null
-  return <SpacesDialog mode={mode} onClose={() => setMode(null)} project={project} />
+  return <SpacesDialog key={opened} mode={mode} onClose={() => setMode(null)} project={project} />
 }
 
-function SpacesDialog({ mode, onClose, project }: { mode: Mode | null; onClose: () => void; project: { root: string; name: string; space: boolean } | null }) {
+function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onClose: () => void; project: { root: string; name: string; space: boolean } | null }) {
   const state = useSpaces()
   const [repos, setRepos] = React.useState<SpaceRepo[] | null>(null)
   const [busy, setBusy] = React.useState<string | null>(null)
@@ -327,8 +302,7 @@ function SpacesDialog({ mode, onClose, project }: { mode: Mode | null; onClose: 
   const signedIn = Boolean(state?.account)
   const open = mode !== null
   const upload = mode === "upload"
-  const loadRepos = React.useCallback(() => {
-    setRepos(null)
+  const fetchRepos = React.useCallback(() => {
     void b
       .repos()
       .then(setRepos)
@@ -337,9 +311,13 @@ function SpacesDialog({ mode, onClose, project }: { mode: Mode | null; onClose: 
         notify.error(t(`读不到仓库：${e.message}`, `Couldn’t list the repositories: ${e.message}`))
       })
   }, [b])
+  const loadRepos = () => {
+    setRepos(null)
+    fetchRepos()
+  }
   React.useEffect(() => {
-    if (open && signedIn && !upload) loadRepos()
-  }, [open, signedIn, upload, loadRepos])
+    if (open && signedIn && !upload) fetchRepos()
+  }, [open, signedIn, upload, fetchRepos])
   const run = async (key: string, fn: () => Promise<void>) => {
     setBusy(key)
     try {

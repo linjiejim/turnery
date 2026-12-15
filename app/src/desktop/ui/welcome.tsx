@@ -10,7 +10,7 @@ import { turnery, inApp } from "../bridge"
 import type { RecentProject, TemplateCard } from "../core/protocol"
 import { TemplateLibrary } from "@/components/template-grid"
 import { featuredTemplates } from "../core/templates"
-import { openSpaces, useSpaces } from "./spaces"
+import { openSpaces, useSpaces } from "./spaces-state"
 
 /** Templates on the welcome page: one row of the featured ones; the rest, and what each one is, are behind 「查看全部」. */
 const SHOWN = 4

@@ -46,13 +46,15 @@ export function isSpaceFile(rel: string): boolean {
 }
 
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i
-const WINDOWS_BAD = /[<>:"\\|?*\x00-\x1f]/
+const WINDOWS_BAD = /[<>:"\\|?*]/
+/** A control character (code below 32): no system takes it in a name. */
+const hasControl = (name: string) => [...name].some((c) => c.charCodeAt(0) < 32)
 
 /** Why a name can't be a file or folder on every system (null: it can). */
 export function nameProblem(name: string): string | null {
   if (name === "" || name === "." || name === "..") return "not a name"
   if (WINDOWS_RESERVED.test(name)) return "reserved on Windows"
-  if (WINDOWS_BAD.test(name) || /[. ]$/.test(name)) return "not allowed on Windows"
+  if (WINDOWS_BAD.test(name) || hasControl(name) || /[. ]$/.test(name)) return "not allowed on Windows"
   return null
 }
 
