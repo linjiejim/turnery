@@ -64,6 +64,10 @@ describe("browser files", () => {
     const again = await BrowserFiles.open(store)
     expect(await again.read("/web/projects/盒子/parts/盖.turnery.json")).toBe("{}")
     await again.rename("/web/projects/盒子", "/web/projects/箱子")
+    // A reload as soon as the tree shows the new path must see the complete move.
+    const reloaded = await BrowserFiles.open(store)
+    expect(reloaded.under("/web/projects/箱子")).toHaveLength(2)
+    expect(reloaded.exists("/web/projects/盒子")).toBe(false)
     expect(again.under("/web/projects/箱子")).toHaveLength(2)
     expect(again.exists("/web/projects/盒子")).toBe(false)
     const gone = await again.remove("/web/projects/箱子/parts")
