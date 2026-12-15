@@ -1,0 +1,376 @@
+// Shared spaces on the main-process side (#175): the GitHub account (a device-code sign-in through the
+// Turnery Spaces app), the spaces copied to this machine, and moving a project into one.
+//
+// The token stays in this process. The engines borrow the network through connectSpaces and never see it,
+// and neither do the window, the MCP server or an agent. Refreshing a token replaces both it and the
+// refresh token, and the old ones stop working at once, so it happens here only, one refresh at a time.
+import { BrowserWindow, net, shell, type IpcMain, type IpcMainInvokeEvent } from "electron"
+import { cpSync, existsSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import path from "node:path"
+import type { Engine } from "../../../app/src/desktop/core/engine"
+import type { DeviceCode, SpaceRepo, SpacesState } from "../../../app/src/desktop/core/protocol"
+import { nameProblem, SpaceOffline, type SpaceRef } from "../../../app/src/desktop/core/space"
+import { HOME } from "../engine/home"
+import { cloneSpace, connectSpaces, httpVia, outsideOf, readSpaces, spaceDirFor, spaceProjects, spaces, unsyncedProjects, writeSpaces } from "../engine/space"
+import { secretBox } from "./assistant"
+import { tm } from "./lang"
+
+/** The Turnery Spaces GitHub App: a device-code sign-in needs only its public client id, no secret. */
+const CLIENT_ID = "Iv23ctxnWPTSTmOaHzE5"
+const APP_SLUG = "turnery-spaces"
+// The tests point these at a GitHub of their own.
+const WEB = (process.env.TURNERY_GITHUB_URL || "https://github.com").replace(/\/+$/, "")
+const API = (process.env.TURNERY_GITHUB_API || "https://api.github.com").replace(/\/+$/, "")
+const ACCOUNT_FILE = path.join(HOME, "github.json")
+/** A token this close to expiring is refreshed before it is used. */
+const EARLY_MS = 5 * 60_000
+
+type Account = { login: string; id: number; name: string; email: string }
+type Tokens = { access: string; accessExpires: number | null; refresh: string | null; refreshExpires: number | null }
+
+let account: Account | null = null
+let tokens: Tokens | null = null
+let pending: (DeviceCode & { stop: () => void }) | null = null
+let lastError: string | null = null
+let refreshing: Promise<string | null> | null = null
+
+// Electron's fetch goes through the system's proxy, as the browser would: a direct line to GitHub is slow or cut in some places.
+const fetchVia = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string | Uint8Array }) => net.fetch(url, init as never) as unknown as Promise<Response>
+
+class ApiError extends Error {
+  constructor(readonly status: number) {
+    super(`GitHub ${status}`)
+  }
+}
+
+async function oauth(pathname: string, body: Record<string, string>): Promise<Record<string, unknown>> {
+  const res = await fetchVia(`${WEB}${pathname}`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body).toString() })
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>
+  if (!res.ok && !data.error) throw new ApiError(res.status)
+  return data
+}
+
+async function api<T>(pathname: string, token: string): Promise<T> {
+  const res = await fetchVia(`${API}${pathname}`, { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Turnery" } })
+  if (!res.ok) throw new ApiError(res.status)
+  return (await res.json()) as T
+}
+
+function tokensOf(d: Record<string, unknown>): Tokens {
+  const now = Date.now()
+  const secs = (v: unknown) => (typeof v === "number" || typeof v === "string") && Number(v) > 0 ? now + Number(v) * 1000 : null
+  return { access: String(d.access_token), accessExpires: secs(d.expires_in), refresh: typeof d.refresh_token === "string" ? d.refresh_token : null, refreshExpires: secs(d.refresh_token_expires_in) }
+}
+
+// ------------------------------------------------------------------ kept across restarts
+
+/** Kept only encrypted by the system: where that isn't to be had, the sign-in lasts until Turnery quits. */
+const realRoot = (p: string) => {
+  try {
+    return realpathSync(p)
+  } catch {
+    return p
+  }
+}
+
+function load() {
+  const box = secretBox()
+  if (!box) return
+  try {
+    const raw = JSON.parse(readFileSync(ACCOUNT_FILE, "utf8")) as { account?: Account; tokens?: string }
+    if (!raw.account?.login || !raw.tokens) return
+    const t = JSON.parse(box.decrypt(raw.tokens)) as Tokens
+    if (t.refreshExpires !== null && t.refreshExpires < Date.now()) return
+    account = raw.account
+    tokens = t
+  } catch {
+    /* nobody signed in, or written by another build that can't be read here */
+  }
+}
+
+function save() {
+  const box = secretBox()
+  if (!box || !account || !tokens) {
+    rmSync(ACCOUNT_FILE, { force: true })
+    return
+  }
+  const tmp = `${ACCOUNT_FILE}.${process.pid}.tmp`
+  writeFileSync(tmp, `${JSON.stringify({ account, tokens: box.encrypt(JSON.stringify(tokens)) })}\n`, { mode: 0o600 })
+  renameSync(tmp, ACCOUNT_FILE)
+}
+
+// ------------------------------------------------------------------ the account
+
+function signOut(why: string | null) {
+  pending?.stop()
+  pending = null
+  account = null
+  tokens = null
+  lastError = why
+  save()
+  changed()
+}
+
+/** A token that works for the next while (refreshed first when it is about to expire); null: nobody is signed in. */
+async function token(): Promise<string | null> {
+  if (!tokens) return null
+  if (tokens.accessExpires === null || tokens.accessExpires - Date.now() > EARLY_MS) return tokens.access
+  if (!tokens.refresh) {
+    signOut(tm("GitHub 登录已过期，请重新登录。", "The GitHub sign-in expired: sign in again."))
+    return null
+  }
+  return (refreshing ??= refresh().finally(() => {
+    refreshing = null
+  }))
+}
+
+async function refresh(): Promise<string | null> {
+  const used = tokens?.refresh
+  if (!used) return null
+  // A failure of the network throws: the token may still be good once the network is back.
+  const r = await oauth("/login/oauth/access_token", { client_id: CLIENT_ID, grant_type: "refresh_token", refresh_token: used })
+  if (r.error || typeof r.access_token !== "string") {
+    if (tokens?.refresh === used) signOut(tm("GitHub 登录已过期，请重新登录。", "The GitHub sign-in expired: sign in again."))
+    return null
+  }
+  tokens = tokensOf(r)
+  save()
+  return tokens.access
+}
+
+/** GitHub refused the token: when it refuses it for who the account is too, the authorization was revoked. */
+async function refused() {
+  const t = tokens?.access
+  if (!t) return
+  try {
+    await api("/user", t)
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401 && tokens?.access === t) signOut(tm("GitHub 上的授权已经撤销，请重新登录。", "The authorization was revoked on GitHub: sign in again."))
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** Start a sign-in: GitHub shows the person a page to enter the code on; this waits for them in the background. */
+async function signIn(): Promise<DeviceCode> {
+  pending?.stop()
+  lastError = null
+  const d = await oauth("/login/device/code", { client_id: CLIENT_ID })
+  if (typeof d.device_code !== "string") throw new Error(String(d.error_description ?? d.error ?? tm("GitHub 没有给登录码", "GitHub gave no sign-in code")))
+  let interval = Math.max(1, Number(d.interval) || 5) * 1000
+  const expiresAt = Date.now() + (Number(d.expires_in) || 900) * 1000
+  let stopped = false
+  const me = { code: String(d.user_code), url: String(d.verification_uri || `${WEB}/login/device`), expiresAt, stop: () => void (stopped = true) }
+  pending = me
+  const finish = (error: string | null) => {
+    if (pending === me) pending = null
+    lastError = error
+    changed()
+  }
+  void (async () => {
+    while (!stopped && Date.now() < expiresAt) {
+      await sleep(interval)
+      if (stopped) return
+      let r: Record<string, unknown>
+      try {
+        r = await oauth("/login/oauth/access_token", { client_id: CLIENT_ID, device_code: String(d.device_code), grant_type: "urn:ietf:params:oauth:grant-type:device_code" })
+      } catch {
+        continue
+      }
+      if (r.error === "authorization_pending") continue
+      if (r.error === "slow_down") {
+        interval = (Number(r.interval) || interval / 1000 + 5) * 1000
+        continue
+      }
+      if (r.error || typeof r.access_token !== "string") {
+        return finish(r.error === "access_denied" ? tm("在 GitHub 上取消了登录。", "The sign-in was cancelled on GitHub.") : String(r.error_description ?? r.error ?? tm("登录没有成功", "The sign-in didn’t go through")))
+      }
+      const t = tokensOf(r)
+      try {
+        const user = await api<{ login: string; id: number; name: string | null }>("/user", t.access)
+        if (stopped) return
+        account = { login: user.login, id: user.id, name: user.name || user.login, email: `${user.id}+${user.login}@users.noreply.github.com` }
+        tokens = t
+        save()
+        return finish(null)
+      } catch (e) {
+        return finish(tm(`登录后读不到账号：${(e as Error).message}`, `Signed in, but the account couldn’t be read: ${(e as Error).message}`))
+      }
+    }
+    if (!stopped) finish(tm("登录码过期了，再试一次。", "The code expired: try again."))
+  })()
+  changed()
+  return { code: me.code, url: me.url, expiresAt }
+}
+
+// ------------------------------------------------------------------ spaces
+
+async function state(): Promise<SpacesState> {
+  const list = readSpaces()
+  return {
+    account: account && { login: account.login, name: account.name },
+    remembered: secretBox() !== null,
+    pending: pending && { code: pending.code, url: pending.url, expiresAt: pending.expiresAt },
+    error: lastError,
+    // Roots as the engines name them (links resolved), so the window can tell a space's project among the recent ones.
+    spaces: await Promise.all(list.map(async (s) => ({ id: s.id, name: s.name, readOnly: s.readOnly, projects: (await spaceProjects(s)).map((name) => ({ name, root: realRoot(path.join(s.dir, name)) })) }))),
+  }
+}
+
+let notify: (s: SpacesState) => void = () => {}
+function changed() {
+  void state().then((s) => notify(s))
+}
+
+/** The repositories Turnery Spaces is installed on that the account can reach, and whether each is here already. */
+async function repos(): Promise<SpaceRepo[]> {
+  const t = await token()
+  if (!t) return []
+  const here = readSpaces()
+  const out: SpaceRepo[] = []
+  const { installations } = await api<{ installations: { id: number }[] }>("/user/installations?per_page=100", t)
+  for (const inst of installations) {
+    for (let page = 1; page <= 10; page++) {
+      const r = await api<{ repositories: { full_name: string; private: boolean; permissions?: { push?: boolean } }[] }>(`/user/installations/${inst.id}/repositories?per_page=100&page=${page}`, t)
+      for (const x of r.repositories) out.push({ id: x.full_name, private: x.private, readOnly: !x.permissions?.push, added: here.some((s) => s.id === x.full_name) })
+      if (r.repositories.length < 100) break
+    }
+  }
+  // What the account may do changes on GitHub: the spaces here follow.
+  const next = here.map((s) => {
+    const r = out.find((x) => x.id === s.id)
+    return r && r.readOnly !== s.readOnly ? { ...s, readOnly: r.readOnly } : s
+  })
+  if (next.some((s, i) => s !== here[i])) {
+    writeSpaces(next)
+    changed()
+  }
+  return out.sort((a, b) => a.id.localeCompare(b.id))
+}
+
+const failText = (e: unknown) => (e instanceof SpaceOffline ? tm(`连不上 GitHub：${e.message}`, `Couldn’t reach GitHub: ${e.message}`) : (e as Error).message)
+
+async function add(id: string): Promise<{ ok: boolean; text: string }> {
+  const repo = (await repos().catch(() => [])).find((r) => r.id === id)
+  if (!repo) return { ok: false, text: tm("这个仓库没有装 Turnery Spaces，或者这个账号进不去。", "Turnery Spaces isn’t installed on this repository, or this account can’t reach it.") }
+  if (readSpaces().some((s) => s.id === id)) return { ok: true, text: tm("这个空间已经在了。", "This space is here already.") }
+  const space: SpaceRef = { id, name: id.split("/")[1] ?? id, dir: spaceDirFor(id), readOnly: repo.readOnly }
+  try {
+    const r = await cloneSpace(space, space.name)
+    writeSpaces([...readSpaces().filter((s) => s.id !== id), { ...space, name: r.name }])
+    changed()
+    const refused = r.refused.map((x) => `${x.project}（${x.problems.slice(0, 3).join("；")}）`)
+    return {
+      ok: true,
+      text: [
+        tm(`已添加空间 ${r.name}，有 ${r.projects.length} 个项目。`, `Added the space ${r.name}, with ${r.projects.length} project(s).`),
+        refused.length ? tm(`这些项目的文件没通过检查，没有拿下来：${refused.join("、")}`, `These projects failed the checks and weren’t brought here: ${refused.join(", ")}`) : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    }
+  } catch (e) {
+    return { ok: false, text: failText(e) }
+  }
+}
+
+async function remove(id: string, force: boolean, openRoots: string[]): Promise<{ ok: boolean; text: string; unsynced?: string[] }> {
+  const space = readSpaces().find((s) => s.id === id)
+  if (!space) return { ok: true, text: "" }
+  const dir = realRoot(space.dir)
+  const inIt = (p: string) => realRoot(p) === dir || realRoot(p).startsWith(`${dir}${path.sep}`)
+  if (openRoots.some(inIt)) return { ok: false, text: tm("这个空间里有项目正打开着，先关掉它。", "A project of this space is open: close it first.") }
+  if (!force) {
+    const unsynced = await unsyncedProjects(space)
+    if (unsynced.length) return { ok: false, unsynced, text: tm(`这些项目还有没同步的改动：${unsynced.join("、")}`, `These projects have changes not synced yet: ${unsynced.join(", ")}`) }
+  }
+  writeSpaces(readSpaces().filter((s) => s.id !== id))
+  // Into the Trash, not gone: what was never synced can still be had back.
+  if (existsSync(space.dir)) await shell.trashItem(space.dir).catch(() => {})
+  changed()
+  return { ok: true, text: tm(`已移除空间 ${space.name}，本机的副本放进了废纸篓。`, `Removed the space ${space.name}; the copy here went to the Trash.`) }
+}
+
+/** Move a folder: a rename on one disk; across disks a copy, and the original to the Trash. */
+async function moveFolder(from: string, to: string) {
+  try {
+    renameSync(from, to)
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "EXDEV") throw e
+    cpSync(from, to, { recursive: true, preserveTimestamps: true, verbatimSymlinks: true })
+    await shell.trashItem(from)
+  }
+}
+
+/** Move the window's project into a space, its own history with it, then sync it there. */
+async function upload(engine: Engine, id: string): Promise<{ ok: boolean; text: string; root?: string }> {
+  const root = engine.projectRoot
+  if (!root) return { ok: false, text: tm("先打开一个项目。", "Open a project first.") }
+  const space = readSpaces().find((s) => s.id === id)
+  if (!space) return { ok: false, text: tm("没有这个空间。", "No such space.") }
+  if (space.readOnly) return { ok: false, text: tm("这个空间你只能读，传不了。", "You can only read this space: nothing can be uploaded to it.") }
+  if (await spaces.spaceOf(root)) return { ok: false, text: tm("这个项目已经在共享空间里了。", "This project is in a shared space already.") }
+  const name = path.basename(root)
+  if (nameProblem(name) || name.startsWith(".")) return { ok: false, text: tm(`项目文件夹名「${name}」在别的系统上用不了，先改个名。`, `The project folder’s name “${name}” doesn’t work on every system: rename it first.`) }
+  const outside = await outsideOf(root)
+  if (outside.length) {
+    return { ok: false, text: tm(`这些模型用到了项目外的文件，放进空间以后别人拿不到。先把文件放进项目：\n${outside.slice(0, 10).join("\n")}`, `These models use files outside the project, which others wouldn’t get from the space. Move the files into the project first:\n${outside.slice(0, 10).join("\n")}`) }
+  }
+  let dest = path.join(space.dir, name)
+  for (let i = 2; existsSync(dest); i++) dest = path.join(space.dir, `${name} ${i}`)
+  await engine.flushHistory()
+  await engine.run("close_project", {}, { actor: "user" })
+  try {
+    await moveFolder(root, dest)
+  } catch (e) {
+    await engine.run("open_project", { path: root }, { actor: "user" })
+    return { ok: false, text: tm(`没能搬进空间：${(e as Error).message}`, `Couldn’t move it into the space: ${(e as Error).message}`) }
+  }
+  const opened = await engine.run("open_project", { path: dest }, { actor: "user" })
+  if (!opened.ok) return { ok: false, text: opened.text, root: dest }
+  changed()
+  const synced = await engine.run("space_sync", {}, { actor: "user" })
+  return {
+    ok: synced.ok,
+    root: dest,
+    text: synced.ok ? tm(`已上传到 ${space.name}。`, `Uploaded to ${space.name}.`) : tm(`项目已搬进空间，但还没推上去：${synced.text.replace(/^✗ /, "")}`, `The project is in the space now but isn’t pushed yet: ${synced.text.replace(/^✗ /, "")}`),
+  }
+}
+
+const GITHUB_PAGES = {
+  install: `${WEB}/apps/${APP_SLUG}/installations/new`,
+  new: `${WEB}/new`,
+  authorizations: `${WEB}/settings/apps/authorizations`,
+}
+
+/**
+ * Sign in from what was kept, lend the engines the network, and answer the window. `engineOf`: the
+ * window's engine; `openRoots`: the projects open in any window.
+ */
+export function wireSpaces(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) => Engine, openRoots: () => string[]) {
+  load()
+  connectSpaces({
+    http: httpVia((url, init) => fetchVia(url, init)),
+    token,
+    identity: () => account && { login: account.login, name: account.name, email: account.email },
+    url: (id) => `${WEB}/${id}.git`,
+    refused: () => void refused(),
+  })
+  notify = (s) => {
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send("turnery:spaces-changed", s)
+  }
+  ipcMain.handle("turnery:spaces", () => state())
+  ipcMain.handle("turnery:spaces-sign-in", () => signIn())
+  ipcMain.handle("turnery:spaces-sign-out", async () => {
+    signOut(null)
+    return state()
+  })
+  ipcMain.handle("turnery:spaces-repos", () => repos())
+  ipcMain.handle("turnery:spaces-add", (_e, id: unknown) => (typeof id === "string" && /^[\w.-]+\/[\w.-]+$/.test(id) ? add(id) : { ok: false, text: "?" }))
+  ipcMain.handle("turnery:spaces-remove", (_e, id: unknown, force: unknown) => (typeof id === "string" ? remove(id, force === true, openRoots()) : { ok: false, text: "?" }))
+  ipcMain.handle("turnery:spaces-upload", (e, id: unknown) => (typeof id === "string" ? upload(engineOf(e), id) : { ok: false, text: "?" }))
+  ipcMain.handle("turnery:spaces-github", (_e, page: unknown) => {
+    const url = GITHUB_PAGES[page as keyof typeof GITHUB_PAGES]
+    if (url) void shell.openExternal(url)
+  })
+}

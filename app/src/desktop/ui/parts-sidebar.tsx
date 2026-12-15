@@ -18,6 +18,7 @@ import type { Snapshot } from "../core/protocol"
 import { LEFT, STRUCTURE, type Panels } from "../panels"
 import { useTopInset } from "../use-full-screen"
 import { FilesTree } from "./files-tree"
+import { SpaceBar } from "./spaces"
 import { InlineName } from "./inline-name"
 import { SectionTitle } from "./section-title"
 import { buildStructure, type StructureRow } from "./structure-tree"
@@ -196,6 +197,7 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
           </IconButton>
         </div>
       </div>}
+      <SpaceBar space={snapshot?.space} />
       <div className="mx-2 mb-2 flex items-center gap-0.5">
         <div className="relative min-w-0 flex-1">
           <Input type="search" aria-label={t("搜索零件", "Search parts")} placeholder={t("搜索零件、文件、步骤", "Search")} value={query} className="pr-8 [&::-webkit-search-cancel-button]:hidden"

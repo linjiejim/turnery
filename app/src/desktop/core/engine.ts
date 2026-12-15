@@ -74,12 +74,14 @@ import {
   type ProjectFile,
   type ProjectSummary,
   type Snapshot,
+  type SpaceView,
 } from "./protocol"
 import { describeTreeChange } from "./tree-diff"
 import { HistoryKeeper, realTimers, type Timers } from "./history-keeper"
 import { decodeText, HISTORY_MAX_BYTES, HistoryBusy, isHistoryFile, isVersionPath, VERSIONS_DIR, type HistoryPort, type Version } from "./history-port"
 import { dependencies, paramsDiff, versionDiff } from "./version-tools"
 import { componentDiff, contentHash, copyName, freeName, gatherComponent, infoOfText, libFolderOf, matchesText, missingFiles, PREVIEW_FILE, readFolder, standardKinds, standardSpec, standardTypeOf, STANDARD, STANDARD_TYPE_NAMES, StandardChoice, type LibraryChanges, type LibraryItem, type LibraryList, type LibraryListItem, type LibraryPort, type LibraryStatus } from "./library"
+import { SpaceOffline, type ProjectSync, type Resolution, type SpacePort, type SpaceRef } from "./space"
 import { agentLang, ta } from "../../lib/agent-lang"
 
 type V3 = [number, number, number]
@@ -171,6 +173,8 @@ export interface Files {
   rmdir?(dir: string): Promise<void>
   /** Two paths are one file or folder on disk (a change of case, on a disk that ignores case). */
   same?(a: string, b: string): Promise<boolean>
+  /** Remove a file (not a folder); fine when it is gone already. Without it, a sync can't take away a file the shared space deleted. */
+  unlink?(path: string): Promise<void>
   /** Remove a folder with everything in it. Only for the history's unpacked old versions: it refuses any path that isn't under a `.turnery/versions/` folder. */
   purge?(dir: string): Promise<void>
 }
@@ -203,6 +207,8 @@ export type EngineOptions = {
   history?: HistoryPort
   /** Where the component library is kept (the desktop app); absent: no library here. */
   library?: LibraryPort
+  /** Shared spaces (the desktop app); absent: no project is in one. */
+  spaces?: SpacePort
   /** The timers that decide when the quiet spell before a saved version is over; the tests give their own. */
   timers?: Timers
   /** The time now, in milliseconds (for how old another session's preview copies are); the tests give their own. */
@@ -489,7 +495,7 @@ export class Engine {
     const loading: LoadState | null = l
       ? { path: l.path, name: l.name, startedAt: l.startedAt, progress: this.opts.kernel.progress, cancellable: Boolean(l.cancellable && this.opts.kernel.cancel && this.stopping !== l), ...(l.cancellable ? { switchable: l.by === "user" } : { rebuild: true }) }
       : null
-    return { parts, active: this.active, kernel: this.opts.kernel.phase, agent: { ...this.agent }, project: this.projectSummary(), loading, ...(this.opts.history ? { history: this.historyState() } : {}), ...(this.opts.library ? { library: true } : {}) }
+    return { parts, active: this.active, kernel: this.opts.kernel.phase, agent: { ...this.agent }, project: this.projectSummary(), loading, ...(this.opts.history ? { history: this.historyState() } : {}), ...(this.opts.library ? { library: true } : {}), ...(this.opts.spaces ? { space: this.spaceView && { ...this.spaceView, syncing: this.syncing } } : {}) }
   }
 
   private projectSummary(): ProjectSummary | null {
@@ -586,6 +592,8 @@ export class Engine {
       if (name === "open_part" && ctx.actor === "user" && this.loading?.by === "user" && this.loading.path !== this.partKey(String(data.path ?? ""), ctx.cwd)) void this.cancelLoading()
       // Waits for the person outside the queue (and without "agent busy"): the window answers through kernel calls.
       if (name === "request_pick") return await this.requestPick(data, ctx)
+      // The network can take a while: only the steps that write the project wait in the queue.
+      if (name === "space_status" || name === "space_sync") return await this.spaceCommand(name, data, ctx)
       const key = ctx.actor === "user" && COALESCED.has(name) ? this.partKey(ctx.part ?? this.active ?? "", ctx.cwd) : null
       if (key) this.waiting.set(key, (this.waiting.get(key) ?? 0) + 1)
       try {
@@ -3546,6 +3554,14 @@ export class Engine {
               },
             }
           : {}),
+        ...(files.unlink
+          ? {
+              unlink: async (p: string) => {
+                await files.unlink!(p)
+                wrote(p)
+              },
+            }
+          : {}),
       },
     }
   }
@@ -3554,7 +3570,10 @@ export class Engine {
   private trackedChange(p: string, actor: string, any = false) {
     const root = this.project?.root
     if (!root || !inside(root, p) || p.includes("/.turnery/") || p.slice(root.length).startsWith("/exports/")) return
-    if (any || isHistoryFile(baseName(p))) this.keeper?.touch(actor)
+    if (any || isHistoryFile(baseName(p))) {
+      this.keeper?.touch(actor)
+      this.spaceSoon()
+    }
   }
 
   private isPreviewPath(path: string) {
@@ -3572,6 +3591,7 @@ export class Engine {
 
   /** The project changed (opened, switched, closed): when its newest version was made. */
   private async followProject() {
+    await this.followSpace()
     const root = this.rootKey()
     if (!this.opts.history || root === this.historyRoot) return
     this.historyRoot = root
@@ -3805,7 +3825,7 @@ export class Engine {
       return fail(ta(`恢复前存不了当前的版本，没有动任何文件：${why}`, `Couldn’t save the current state first, so nothing was touched: ${why}`))
     }
     const newest = (await port.list(root, { limit: 1 }))[0]
-    const todo: { rel: string; abs: string; bytes: Uint8Array; exists: boolean; json: boolean }[] = []
+    const todo: WriteBack[] = []
     const failed: string[] = []
     for (const rel of target) {
       const bytes = await port.read(root, v.oid, rel)
@@ -3820,7 +3840,7 @@ export class Engine {
           continue
         }
       }
-      todo.push({ rel, abs, bytes, exists: now !== null, json: /\.json$/i.test(rel) })
+      todo.push({ rel, bytes, exists: now !== null })
     }
     if (!todo.length) {
       return failed.length
@@ -3828,23 +3848,63 @@ export class Engine {
         : { ok: true, text: ta(`现在就是版本 ${v.id} 的样子，没有改动。`, `The project already is as version ${v.id} had it; nothing changed.`) }
     }
 
-    const summary = ta(`恢复到版本 ${v.id}`, `restored to version ${v.id}`)
+    const { done, failed: unwritten } = await this.writeBack(root, todo, ta(`恢复到版本 ${v.id}`, `restored to version ${v.id}`), ctx)
+    failed.push(...unwritten)
+    let saved: Version | null = null
+    try {
+      saved = await this.saveVersion({ message: ta(`恢复到 ${v.id} ${clip(v.message, 100)}`.trim(), `Restored to ${v.id} ${clip(v.message, 100)}`.trim()), actor: ctx.actor })
+    } catch {
+      /* the restore is done; the next quiet spell saves it */
+    }
+    const have = new Set(versionFiles)
+    const since = input.path ? [] : (await this.filesUnder(root)).map((p) => relativePath(root, p)).filter((p) => !have.has(p) && !p.startsWith("exports/"))
+    return {
+      ok: failed.length === 0,
+      text: [
+        ta(`已恢复到版本 ${v.id}（${clip(v.message, 60)}）：改回了 ${done.length} 个文件：${listed(done.slice(0, 8))}${done.length > 8 ? "…" : ""}。`, `Restored to version ${v.id} (${clip(v.message, 60)}): ${plural(done.length, "file")} put back: ${listed(done.slice(0, 8))}${done.length > 8 ? "…" : ""}.`),
+        since.length ? ta(`那一版之后新建的文件没有删，还在原处：${listed(since)}。`, `Files made after that version were not deleted, they are still there: ${listed(since)}.`) : "",
+        failed.length ? ta(`⚠ 没能恢复：${failed.join("；")}`, `⚠ Couldn’t restore: ${failed.join("; ")}`) : "",
+        saved ? ta(`已存为新的一版 ${saved.id}。undo 可以撤回（图片、STEP 这类素材除外）。`, `Saved as the new version ${saved.id}. undo takes it back (not the pictures and STEP files).`) : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    }
+  }
+
+  /**
+   * Put files into the project, the way a restore or a sync does: an open model goes through adopt (undo
+   * takes it back, and what reads it is built again), any other file is written as bytes, and `bytes: null`
+   * removes one (closed first when it is open). `ready`: asked just before a file is touched, why not to
+   * touch it (null: go ahead). The files touched, and the ones not with why.
+   */
+  private async writeBack(root: string, todo: WriteBack[], summary: string, ctx: CallContext, ready?: (rel: string) => Promise<string | null>): Promise<{ done: string[]; failed: string[] }> {
     const origin = this.docs.get(this.active ?? "")
     const edits: FileEdit[] = []
     const later = new Set<Doc>()
     const done: string[] = []
+    const failed: string[] = []
     let originText: string | null = null
     for (const t of todo) {
+      const abs = `${root}/${t.rel}`
+      const json = /\.json$/i.test(t.rel)
       try {
-        // A file that is gone, and anything that isn't a model file (pictures, STEP), is written back as it was.
-        if (!t.json || !t.exists) {
-          await this.opts.files.write(t.abs, t.json ? decodeText(t.bytes) : t.bytes)
-          if (t.abs.endsWith(PARAMS_EXT)) await this.sharedWritten(t.abs, later)
-        } else if (origin && t.abs === origin.path) originText = decodeText(t.bytes)
+        const why = ready ? await ready(t.rel) : null
+        if (why) throw new Error(why)
+        if (t.bytes === null) {
+          if (!this.opts.files.unlink) throw new Error(ta("这里删不了文件", "files can't be removed here"))
+          if (this.docs.has(abs)) this.closePart(abs, false)
+          await this.opts.files.unlink(abs)
+          if (abs.endsWith(PARAMS_EXT)) await this.sharedWritten(abs, later)
+        } else if (!json || !t.exists) {
+          // A file that is gone, and anything that isn't a model file (pictures, STEP), is written as it comes.
+          await this.opts.files.write(abs, json ? decodeText(t.bytes) : t.bytes)
+          if (abs.endsWith(PARAMS_EXT)) await this.sharedWritten(abs, later)
+        } else if (origin && abs === origin.path) originText = decodeText(t.bytes)
         else {
-          const edit = await this.rewrite(t.abs, () => decodeText(t.bytes), ctx, summary, origin, { later })
-          // Saved by someone else while this ran: theirs stands, so this file is not restored.
-          const open = this.docs.get(t.abs)
+          const bytes = t.bytes
+          const edit = await this.rewrite(abs, () => decodeText(bytes), ctx, summary, origin, { later })
+          // Saved by someone else while this ran: theirs stands, so this file is not written.
+          const open = this.docs.get(abs)
           if (open?.conflict) {
             open.conflict = false
             throw new Error(ta("写入时文件刚被别人保存过，以那边为准", "someone else saved the file while it was written: theirs stands"))
@@ -3856,7 +3916,7 @@ export class Engine {
         failed.push(`${t.rel}（${(e as Error).message}）`)
       }
     }
-    if (origin && (originText !== null || edits.length)) {
+    if (origin && this.docs.get(origin.path) === origin && (originText !== null || edits.length)) {
       try {
         const parsed = originText === null ? null : parseTree(originText)
         if (parsed && !parsed.ok) throw new InputError(parsed.error)
@@ -3882,25 +3942,7 @@ export class Engine {
     for (const rel of done) if (/\.notes\.json$/i.test(rel)) await this.notesWritten(`${root}/${rel}`)
     if (this.project) this.project = await scanProject(this.opts.files, this.project.root, this.scanCache)
     this.emitSnapshot()
-    let saved: Version | null = null
-    try {
-      saved = await this.saveVersion({ message: ta(`恢复到 ${v.id} ${clip(v.message, 100)}`.trim(), `Restored to ${v.id} ${clip(v.message, 100)}`.trim()), actor: ctx.actor })
-    } catch {
-      /* the restore is done; the next quiet spell saves it */
-    }
-    const have = new Set(versionFiles)
-    const since = input.path ? [] : (await this.filesUnder(root)).map((p) => relativePath(root, p)).filter((p) => !have.has(p) && !p.startsWith("exports/"))
-    return {
-      ok: failed.length === 0,
-      text: [
-        ta(`已恢复到版本 ${v.id}（${clip(v.message, 60)}）：改回了 ${done.length} 个文件：${listed(done.slice(0, 8))}${done.length > 8 ? "…" : ""}。`, `Restored to version ${v.id} (${clip(v.message, 60)}): ${plural(done.length, "file")} put back: ${listed(done.slice(0, 8))}${done.length > 8 ? "…" : ""}.`),
-        since.length ? ta(`那一版之后新建的文件没有删，还在原处：${listed(since)}。`, `Files made after that version were not deleted, they are still there: ${listed(since)}.`) : "",
-        failed.length ? ta(`⚠ 没能恢复：${failed.join("；")}`, `⚠ Couldn’t restore: ${failed.join("; ")}`) : "",
-        saved ? ta(`已存为新的一版 ${saved.id}。undo 可以撤回（图片、STEP 这类素材除外）。`, `Saved as the new version ${saved.id}. undo takes it back (not the pictures and STEP files).`) : "",
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    }
+    return { done, failed }
   }
 
   /** Whether the newest version holds `now` as the content of `rel`: only then is overwriting the file no loss. */
@@ -4420,9 +4462,203 @@ export class Engine {
     return null
   }
 
+  // ----------------------------------------------------------- shared spaces
+
+  /** The open project's place in a shared space, as last looked at (null: it isn't in one). */
+  private spaceView: SpaceView | null = null
+  /** The project `spaceView` is about. */
+  private spaceRoot: string | null = null
+  private syncing = false
+  /** A look at the status that started before a newer one is dropped. */
+  private spaceSeq = 0
+  private spaceTimer: unknown = null
+
+  /** The project changed (opened, switched, closed): where the new one stands in its space. */
+  private async followSpace() {
+    const root = this.rootKey()
+    if (!this.opts.spaces || root === this.spaceRoot) return
+    this.spaceRoot = root
+    this.spaceView = null
+    this.spaceSeq++
+    if (root) await this.refreshSpace()
+  }
+
+  /** Something was written to the project: look again at what changed here once the writing settles. */
+  private spaceSoon() {
+    if (!this.spaceView || this.disposed) return
+    // Real timers even in the tests: this only freshens what the window shows, nothing waits on it.
+    if (this.spaceTimer !== null) realTimers.clear(this.spaceTimer)
+    this.spaceTimer = realTimers.set(() => {
+      this.spaceTimer = null
+      if (!this.disposed && !this.syncing) void this.refreshSpace()
+    }, SPACE_SETTLE_MS)
+  }
+
+  /** Where the project stands, from what was last fetched; the window hears of it. */
+  private async refreshSpace(): Promise<ProjectSync | null> {
+    const port = this.opts.spaces
+    const root = this.spaceRoot
+    if (!port || !root) return null
+    const seq = ++this.spaceSeq
+    const s = await port.status(root).catch(() => null)
+    if (seq !== this.spaceSeq || root !== this.spaceRoot || this.disposed) return s
+    this.spaceView = s ? spaceViewOf(s, Boolean(port.identity())) : null
+    this.emitSnapshot()
+    return s
+  }
+
+  private async spaceCommand(name: string, input: Record<string, unknown>, ctx: CallContext): Promise<CommandResult> {
+    const port = this.opts.spaces
+    if (!port) return this.noHistory()
+    await this.followSpace()
+    const root = this.spaceRoot
+    const at = root ? await port.spaceOf(root) : null
+    if (!root || !at) return fail(ta("这个项目不在共享空间里。", "This project isn’t in a shared space."))
+    if (name === "space_sync") return this.spaceSync(root, at.space, input as { resolve?: Record<string, Resolution>; reupload?: boolean }, ctx)
+    const { fetch, auto } = input as { fetch?: boolean; auto?: boolean }
+    if (fetch && !this.syncing) {
+      await port.fetch(at.space).catch((e) => {
+        if (!(e instanceof SpaceOffline)) throw e
+      })
+    }
+    const s = await this.refreshSpace()
+    // Nothing changed here and nobody is at work on it: the space's changes come in by themselves. Never pushed without the person.
+    if (auto && s && this.quietForSpace(s)) await this.spaceSync(root, at.space, {}, ctx, { pullOnly: true })
+    return { ok: true, text: JSON.stringify({ space: this.snapshot().space ?? null }) }
+  }
+
+  /** The space has changes, this project has none of its own and nobody is changing it: safe to bring them in unasked. */
+  private quietForSpace(s: ProjectSync) {
+    const a = this.agent
+    const agentQuiet = !a.busy && (a.at === null || Date.now() - a.at > SPACE_AGENT_QUIET_MS)
+    return s.remote.length > 0 && !s.local.length && !s.conflicts.length && !s.problems.length && !s.gone && !s.fresh && !s.offline && agentQuiet && !this.syncing && !this.preview && !this.keeper?.dirty
+  }
+
+  /**
+   * Sync the project with its space: fetch, merge the space's changes into the project, push one commit of
+   * the project on top of the space's newest. A push the space refused (someone pushed first) goes round
+   * again. `pullOnly`: bring the space's changes in, push nothing.
+   */
+  private async spaceSync(root: string, space: SpaceRef, input: { resolve?: Record<string, Resolution>; reupload?: boolean }, ctx: CallContext, opts: { pullOnly?: boolean } = {}): Promise<CommandResult> {
+    const port = this.opts.spaces!
+    if (this.syncing) return fail(ta("正在同步，等这次完成。", "A sync is already running: wait for it to finish."))
+    this.syncing = true
+    this.emitSnapshot()
+    const got = { wrote: new Set<string>(), authors: new Set<string>(), copies: {} as Record<string, string> }
+    let since: number | null | undefined
+    try {
+      if (input.reupload) await port.forget(root)
+      for (let round = 0; round < SYNC_ROUNDS; round++) {
+        await port.fetch(space)
+        const step = await this.exclusive(() => this.spaceMerge(root, input.resolve ?? {}, ctx))
+        if ("stop" in step) return step.stop
+        for (const w of step.wrote) got.wrote.add(w)
+        for (const a of step.authors) got.authors.add(a)
+        Object.assign(got.copies, step.copies)
+        if (since === undefined) since = step.syncedAt
+        if (opts.pullOnly || space.readOnly) return syncedText(got, false, space.readOnly)
+        // Edits not yet saved as a version (the keeper waits for a quiet spell) are what this commit sends: saved now, the message can say what they were.
+        if (this.keeper?.dirty) await this.exclusive(() => this.saveQuietly())
+        const message = await this.syncMessage(root, since)
+        const commit = await this.exclusive(() => port.commit(root, step.tip, message))
+        if (!commit) return syncedText(got, false, false)
+        const pushed = await port.push(root, commit)
+        if (pushed.rejected) continue
+        await port.merged(root, commit)
+        return syncedText(got, true, false)
+      }
+      return fail(
+        ta(
+          `空间里一直有人在推送，试了 ${SYNC_ROUNDS} 次没推上去。空间的改动已经合进来了，本机的改动还在，稍后再同步。`,
+          `Others kept pushing to the space: ${SYNC_ROUNDS} tries didn’t get through. The space’s changes are in; the changes here are kept, sync again in a moment.`,
+        ),
+      )
+    } catch (e) {
+      if (e instanceof SpaceOffline) return fail(ta(`连不上空间（${e.message}）。本机的改动还在，联网后再同步。`, `Couldn’t reach the space (${e.message}). The changes here are kept: sync again once online.`))
+      throw e
+    } finally {
+      this.syncing = false
+      await this.refreshSpace()
+    }
+  }
+
+  /**
+   * One round of a sync, in the queue with the commands: work out the merge against what was fetched and
+   * write it into the project. Nothing is written while the space's files fail the checks, while a file
+   * waits for the person to choose, or when the space removed the project.
+   */
+  private async spaceMerge(
+    root: string,
+    resolve: Record<string, Resolution>,
+    ctx: CallContext,
+  ): Promise<{ stop: CommandResult } | { tip: string | null; wrote: string[]; authors: string[]; copies: Record<string, string>; syncedAt: number | null }> {
+    const port = this.opts.spaces!
+    if (this.preview) await this.leavePreview()
+    // What an editor saved a moment ago and the watcher hasn't brought in yet is part of "here".
+    for (const d of [...this.docs.values()]) if (inside(root, d.path)) await this.fileChanged(d).catch(() => {})
+    const plan = await port.plan(root, resolve)
+    if (plan.gone) {
+      return { stop: fail(ta("空间里已经没有这个项目了（有人删了它），本机的文件没有动。要放回空间就重新上传。", "The space no longer has this project (someone removed it); nothing here was touched. Upload it again to put it back.")) }
+    }
+    if (plan.problems.length) {
+      return { stop: fail(ta(`空间里这个项目的文件有问题，一个文件都没有写：${listed(plan.problems.slice(0, 8))}`, `The space’s files for this project fail the checks, so nothing was written: ${listed(plan.problems.slice(0, 8))}`)) }
+    }
+    if (plan.conflicts.length) {
+      return { stop: fail(ta(`有 ${plan.conflicts.length} 个文件两边都改了，选好每个用哪边再同步。`, `${plural(plan.conflicts.length, "file")} changed on both sides: choose which to keep for each, then sync again.`)) }
+    }
+    let wrote: string[] = []
+    if (plan.writes.length) {
+      // The project as it is now becomes a version first: whatever the space's files replace can be had back.
+      if (this.opts.history) {
+        try {
+          await this.saveVersion({ fallbackActor: ctx.actor })
+        } catch (e) {
+          const why = e instanceof HistoryBusy ? ta("另一个进程正在存这个项目的历史", "another process is saving this project’s history") : (e as Error).message
+          return { stop: fail(ta(`同步前存不了当前的版本，没有合入任何文件：${why}`, `Couldn’t save the current state first, so nothing came in: ${why}`)) }
+        }
+      }
+      const expect = new Map(plan.writes.map((w) => [w.path, w.expect]))
+      const who = plan.authors.join(", ")
+      const summary = who ? ta(`同步：合入了 ${who} 的改动`, `Sync: brought in ${who}’s changes`) : ta("同步：合入了空间的改动", "Sync: brought in the space’s changes")
+      this.curActor = null
+      const { done, failed } = await this.writeBack(
+        root,
+        plan.writes.map((w) => ({ rel: w.path, bytes: w.bytes, exists: w.expect !== null })),
+        summary,
+        ctx,
+        // Changed since the plan looked (another program wrote it): not overwritten, the next sync sees it.
+        async (rel) => ((await port.current(root, rel)) === expect.get(rel) ? null : ta("同步时刚被改过", "changed while syncing")),
+      )
+      wrote = done
+      try {
+        await this.saveVersion({ message: summary, actor: plan.authors.join(",") || "file" })
+      } catch {
+        /* merged all the same; the next quiet spell saves it */
+      }
+      // Not all of it is in: the project isn't at the space's newest, so it isn't marked so (what is in stays, and the next sync takes it as the same on both sides).
+      if (failed.length) return { stop: fail(ta(`有些文件没能合入：${failed.join("；")}。其余的已经合入，再同步一次。`, `Some files didn’t come in: ${failed.join("; ")}. The rest did; sync again.`)) }
+    }
+    if (plan.tip) await port.merged(root, plan.tip)
+    return { tip: plan.tip, wrote, authors: plan.authors, copies: plan.copies, syncedAt: plan.syncedAt }
+  }
+
+  /** What the commit says: the project, and the versions saved here since the last sync, each with who made it. */
+  private async syncMessage(root: string, since: number | null): Promise<string> {
+    const project = baseName(root)
+    const list = this.opts.history ? await this.opts.history.list(root, { limit: 100 }).catch(() => []) : []
+    // The versions a sync wrote are named after the space's people: theirs, not this machine's.
+    // A version's time is whole seconds: one saved in the same second as the last sync counts as after it.
+    const own = list.filter((v) => (since === null || Math.floor(v.at / 1000) >= Math.floor(since / 1000)) &&v.actor.split(",").every((a) => a in ACTOR_WORDS))
+    const by = (actor: string) => actor.split(",").map((a) => ACTOR_WORDS[a]()).join(", ")
+    const title = own.length ? `${project}: ${clip(own[0].message || ta("改动", "changes"), 60)}${own.length > 1 ? ta(` 等 ${own.length} 版`, ` (+${own.length - 1} more)`) : ""}` : `${project}: ${ta("更新", "update")}`
+    const lines = own.slice(0, 30).map((v) => `- ${clip(v.message || ta("改动", "changes"), 120)} (${by(v.actor)})`)
+    return [title, lines.join("\n")].filter(Boolean).join("\n\n")
+  }
+
   dispose() {
     this.disposed = true
     this.keeper?.cancel()
+    if (this.spaceTimer !== null) realTimers.clear(this.spaceTimer)
     for (const d of this.docs.values()) {
       d.unwatch()
       for (const stop of d.assetWatch.values()) stop()
@@ -4431,6 +4667,59 @@ export class Engine {
   }
 }
 
+/** Writing settles this long before a look at what changed here (for the sync status). */
+const SPACE_SETTLE_MS = 2_000
+/** An agent that worked on the project this recently may be back: the space's changes wait for the person. */
+const SPACE_AGENT_QUIET_MS = 2 * 60_000
+/** A push the space refused because someone pushed first is tried again this many times in all. */
+const SYNC_ROUNDS = 4
+/** Who made a version, as a commit message says it. */
+const ACTOR_WORDS: Record<string, () => string> = {
+  user: () => ta("人", "person"),
+  agent: () => "agent",
+  assistant: () => ta("内置助手", "assistant"),
+  file: () => ta("其他程序", "another program"),
+}
+
+function spaceViewOf(s: ProjectSync, signedIn: boolean): SpaceView {
+  return {
+    id: s.space.id,
+    name: s.space.name,
+    project: s.project,
+    readOnly: s.space.readOnly,
+    signedIn,
+    local: s.local.length,
+    remote: s.remote.length,
+    conflicts: s.conflicts.slice(0, 200),
+    tooBig: s.tooBig.slice(0, 50),
+    problems: s.problems.slice(0, 20),
+    authors: s.authors.slice(0, 10),
+    gone: s.gone,
+    fresh: s.fresh,
+    fetchedAt: s.fetchedAt,
+    syncedAt: s.syncedAt,
+    offline: s.offline,
+    syncing: false,
+  }
+}
+
+/** A sync went through: what came in, from whom, and whether this machine's changes went out. */
+function syncedText(got: { wrote: Set<string>; authors: Set<string>; copies: Record<string, string> }, pushed: boolean, readOnly: boolean): CommandResult {
+  const who = listed([...got.authors])
+  // A kept-both copy is this machine's own file under a new name: not one that came in.
+  const mine = new Set(Object.values(got.copies))
+  const n = [...got.wrote].filter((p) => !mine.has(p)).length
+  const lines = [
+    n ? ta(`合入了${who ? ` ${who} 的` : ""} ${n} 个文件。`, `Brought in ${plural(n, "file")}${who ? ` from ${who}` : ""}.`) : "",
+    pushed ? ta("本机的改动已推送到空间。", "The changes here are pushed to the space.") : "",
+    readOnly ? ta("这个空间你只能读，本机的改动没有推送。", "You can only read this space: the changes here weren’t pushed.") : "",
+    ...Object.entries(got.copies).map(([p, c]) => ta(`${p} 两份都留了：你的那份是 ${c}。`, `${p} is kept both ways: yours is ${c}.`)),
+  ].filter(Boolean)
+  return { ok: true, text: lines.length ? ta(`已同步。${lines.join("")}`, `Synced. ${lines.join(" ")}`) : ta("已同步，两边一样。", "Synced: both sides are the same.") }
+}
+
+/** A file to put into the project: its bytes (null: remove it), and whether it is there now. */
+type WriteBack = { rel: string; bytes: Uint8Array | null; exists: boolean }
 /** A saved version being looked at: which, and where to go back to; `diff` lists how it differs from now. */
 type Preview = { version: Version; entry: string; back: string | null; diff: string[] }
 const MAX_DIFF_LINES = 40

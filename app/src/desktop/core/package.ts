@@ -138,6 +138,28 @@ export async function modelFiles(files: Files, entry: string, root?: string | nu
   return found
 }
 
+/**
+ * The files the models `entries` read that lie outside `root`, or are named by an absolute path: what a
+ * copy of the project folder alone would be missing ("part → file" each).
+ */
+export async function outsideRefs(files: Files, root: string, entries: string[]): Promise<string[]> {
+  const out = new Set<string>()
+  for (const abs of entries) {
+    const text = await files.read(abs)
+    if (text === null) continue
+    let raw: unknown
+    try {
+      raw = JSON.parse(text)
+    } catch {
+      continue
+    }
+    const parsed = Tree.safeParse(withoutHeader(raw))
+    if (!parsed.success) continue
+    for (const ref of treeRefs(parsed.data)) if (isAbsolute(ref) || !inside(root, besides(abs, ref))) out.add(`${relativePath(root, abs)} → ${ref}`)
+  }
+  return [...out].sort()
+}
+
 /** The deepest folder holding every one of `paths`. */
 export function commonFolder(paths: string[]) {
   const split = paths.map((p) => dirOf(p).split("/"))

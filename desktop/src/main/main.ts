@@ -23,6 +23,7 @@ import { serveEngine } from "../engine/rpc"
 import { agentSetup } from "./setup"
 import { wireAssistant } from "./assistant"
 import { wireAgents, type AgentRunner } from "./agents"
+import { wireSpaces } from "./spaces"
 import { createUpdater } from "./updater"
 
 declare const __TURNERY_VERSION__: string
@@ -798,6 +799,9 @@ function refreshMenu() {
         { type: "separator" },
         { label: tm("回到首页", "Back to start"), accelerator: "CmdOrCtrl+Shift+H", click: () => void goHome(focused()) },
         { type: "separator" },
+        { label: tm("共享空间…", "Shared spaces…"), click: () => send("spaces") },
+        { label: tm("上传到共享空间…", "Upload to a shared space…"), click: () => send("upload-space") },
+        { type: "separator" },
         { label: tm("导出 STEP…", "Export STEP…"), accelerator: "CmdOrCtrl+E", click: () => void exportDialog(focused(), "step") },
         { label: tm("导出 STL…", "Export STL…"), accelerator: "CmdOrCtrl+Shift+E", click: () => void exportDialog(focused(), "stl") },
         { label: tm("导出 3MF…", "Export 3MF…"), click: () => void exportDialog(focused(), "3mf") },
@@ -920,6 +924,11 @@ function wireIpc() {
   ipcMain.handle("turnery:open-template", (e, id: string) => openTemplate(wsOf(e), String(id)))
   agents = wireAgents(ipcMain, (e) => wsOf(e).engine, DIST)
   wireAssistant(ipcMain, (e) => stoppable(wsOf(e).engine), agents)
+  wireSpaces(
+    ipcMain,
+    (e) => wsOf(e).engine,
+    () => workspaces.map((w) => w.engine.projectRoot).filter((r): r is string => Boolean(r)),
+  )
   ipcMain.handle("turnery:pick-folder", (e) => pickFolderDialog(wsOf(e)))
   ipcMain.handle("turnery:pick-file", (e, kind: "part" | "step") => pickFileDialog(wsOf(e), kind === "step" ? "step" : "part"))
   // A path from an answer too (`~/…`, relative to the project, or no longer there): only ever selected, never opened.

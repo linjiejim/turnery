@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Box, Folder, FolderOpen, FolderPlus, PanelLeft, Plug } from "lucide-react"
+import { Box, Cloud, Folder, FolderOpen, FolderPlus, PanelLeft, Plug } from "lucide-react"
 import { TurneryMark } from "@/components/turnery-mark"
 import { Hint } from "@/components/hint"
 import { Button } from "@/components/ui/button"
@@ -10,6 +10,7 @@ import { turnery, inApp } from "../bridge"
 import type { RecentProject, TemplateCard } from "../core/protocol"
 import { TemplateLibrary } from "@/components/template-grid"
 import { featuredTemplates } from "../core/templates"
+import { openSpaces, useSpaces } from "./spaces-state"
 
 /** Templates on the welcome page: one row of the featured ones; the rest, and what each one is, are behind 「查看全部」. */
 const SHOWN = 4
@@ -20,6 +21,10 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
   const [templates, setTemplates] = React.useState<TemplateCard[]>([])
   const [opening, setOpening] = React.useState<string | null>(null)
   const [allTemplates, setAllTemplates] = React.useState(false)
+  const shared = useSpaces()?.spaces.filter((s) => s.projects.length) ?? []
+  // A project of a space is listed with its space, not again among the recent ones.
+  const inSpace = new Set(shared.flatMap((s) => s.projects.map((p) => p.root)))
+  const recentHere = recent.filter((p) => !inSpace.has(p.root))
   React.useEffect(() => {
     let alive = true
     void turnery.recentProjects().then((list) => alive && setRecent(list))
@@ -91,11 +96,11 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
           </Button>
           <p className="text-caption text-faint-foreground">{t("不用接 agent。打开后在「参数」里把 t 改成 3：壁变厚，「壁厚 2」这项核对变红。", "No agent needed. Open it and change t to 3 under Parameters: the walls get thicker and the wall-thickness check turns red.")}</p>
         </div>
-        {recent.length > 0 && (
+        {recentHere.length > 0 && (
           <section aria-label={t("最近的项目", "Recent projects")} className="mt-10 w-full text-left">
             <h2 className="font-sans px-2.5 pb-1.5 text-caption text-faint-foreground">{t("最近的项目", "Recent projects")}</h2>
             <ul className="flex flex-col">
-              {recent.map((p) => (
+              {recentHere.map((p) => (
                 <li key={p.root}>
                   <button
                     type="button"
@@ -111,6 +116,40 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
                   </button>
                 </li>
               ))}
+            </ul>
+          </section>
+        )}
+        {shared.length > 0 && (
+          <section aria-label={t("共享空间", "Shared spaces")} className="mt-8 w-full text-left">
+            <div className="flex items-baseline px-2.5 pb-1.5">
+              <h2 className="font-sans text-caption text-faint-foreground">{t("共享空间", "Shared spaces")}</h2>
+              <button
+                type="button"
+                onClick={() => openSpaces()}
+                className="ml-auto rounded-sm text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t("管理", "Manage")}
+              </button>
+            </div>
+            <ul className="flex flex-col">
+              {shared.flatMap((s) =>
+                s.projects.map((p) => (
+                  <li key={p.root}>
+                    <button
+                      type="button"
+                      title={`${s.id}/${p.name}`}
+                      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={async () => {
+                        if (!(await turnery.openProjectAt(p.root).catch(() => false))) notify.error(t(`打不开 ${p.name}`, `Couldn’t open ${p.name}`))
+                      }}
+                    >
+                      <Cloud className="size-4 shrink-0 text-faint-foreground" />
+                      <span className="max-w-[60%] shrink-0 truncate text-body">{p.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-right text-caption text-faint-foreground">{s.name}</span>
+                    </button>
+                  </li>
+                )),
+              )}
             </ul>
           </section>
         )}
