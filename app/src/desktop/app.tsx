@@ -43,6 +43,8 @@ import { VersionsSection } from "./ui/versions-panel"
 import { isVersionPath } from "./core/history-port"
 import { TitleBar } from "./ui/title-bar"
 import { ProjectStart, Welcome } from "./ui/welcome"
+import { SpacesHost } from "./ui/spaces"
+import { openSpaces } from "./ui/spaces-state"
 import { ModelLoading } from "./ui/model-loading"
 
 /** A note pinned on a face or an edge (not one about the whole part). */
@@ -91,6 +93,8 @@ export function DesktopApp() {
     () =>
       turnery.onMenu((action) => {
         if (action === "agent-setup") return setSetupOpen(true)
+        if (action === "spaces") return openSpaces()
+        if (action === "upload-space") return openSpaces("upload")
         // 查看更新内容…: WhatsNew, next to the Toaster, opens it.
         if (action === "whats-new") return
         if (action === "toggle-left") return menuRef.current.toggleLeft()
@@ -521,6 +525,7 @@ export function DesktopApp() {
         </RightPanel>
       )}
       <AgentSetupDialog open={setupOpen} onOpenChange={setSetupOpen} />
+      <SpacesHost project={snapshot?.project ? { root: snapshot.project.root, name: snapshot.project.name, space: Boolean(snapshot.space) } : null} />
       {/* A release this version must update to: over everything until Turnery restarts. */}
       {updating && updating.path === libraryAssembly && doc && (
         <LibraryUpdateDialog

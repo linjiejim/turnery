@@ -90,6 +90,13 @@ export function memFiles() {
       watchers.set(p, cb)
       return () => watchers.delete(p)
     },
+    unlink: async (raw) => {
+      const p = norm(raw)
+      if ([...disk.keys()].some((k) => k.startsWith(`${p}/`))) throw new Error(`${p} is a folder`)
+      disk.delete(p)
+      written.delete(p)
+      watchers.get(p)?.()
+    },
     purge: async (raw) => {
       const p = norm(raw).replace(/\/+$/, "")
       if (!p.includes("/.turnery/versions")) throw new Error(`${p} isn't an unpacked version`)
