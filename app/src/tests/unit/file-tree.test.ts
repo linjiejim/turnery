@@ -1,7 +1,7 @@
 // The left panel's trees: files by real folder, what a scan finds (empty folders too, up to its limits),
 // the structure's groups, and which rows of a long list are drawn.
 import { describe, expect, it } from "vitest"
-import { SCAN_DEPTH, SCAN_MAX_FILES, scanProject, type ScanCache } from "@/desktop/core/project"
+import { SCAN_DEPTH, SCAN_MAX_FILES, scanProject, visibleFolders, type ScanCache } from "@/desktop/core/project"
 import type { ProjectFile } from "@/desktop/core/protocol"
 import { buildTree, canDropOn, defaultOpen, relativeTo, targetFolders, within } from "@/desktop/ui/file-tree"
 import type { Instance } from "@/desktop/ui/parts-sidebar"
@@ -34,6 +34,7 @@ describe("the file tree", () => {
     expect(defaultOpen("parts")).toBe(true)
     expect(defaultOpen("parts/deep")).toBe(false)
     expect(defaultOpen("archive")).toBe(false)
+    expect(defaultOpen("归档")).toBe(false)
     const rows = buildTree(files, ["parts", "parts/deep", "archive"], { open: { "parts/deep": true, parts: false, archive: true } })
     expect(names(rows)).toEqual(["main", "parts/(folded) 2", "zeta/ 1", "  z", "archive/ 1", "  old", "a-part", "b-part"])
     expect(rows.filter((r) => r.kind === "file").map((r) => (r.kind === "file" ? r.file.name : ""))).toContain("old")
@@ -91,6 +92,21 @@ describe("scanning folders", () => {
     disk.set("/p/.git/config", "")
     const scan = await scanProject(files, "/p", new Map() as ScanCache)
     expect([...scan.folders].sort()).toEqual(["empty", "images", "parts"])
+  })
+
+  it("shows only model paths and new destinations in the tree, search and Move to", async () => {
+    const { files, disk } = memFiles()
+    for (const name of ["empty/.folder", "tools/__pycache__/a.pyc", "box.asm.notes/n1.png", "parts/lid.notes/n1.png", "view/image.png", "parts/shared.params.json", "new/deep/.folder"]) disk.set(`/p/${name}`, "")
+    disk.set("/p/parts/lid.turnery.json", tree)
+    disk.set("/p/tools/nested/old.arbor-asm.json", tree)
+    disk.set("/p/other/broken.turnery.json", "{")
+    const scan = await scanProject(files, "/p", new Map())
+    const folders = visibleFolders(scan, new Set(["/p/new/deep", "/p/gone", "/else/empty"]))
+    expect([...folders].sort()).toEqual(["new", "new/deep", "other", "parts", "tools", "tools/nested"])
+    const models = scan.entries.map((e) => ({ ...e, open: false, openNotes: 0 }))
+    expect(targetFolders(folders, models)).toEqual(["", "new", "new/deep", "other", "parts", "tools", "tools/nested"])
+    expect(buildTree(models, folders, { match: () => false, matchFolder: (path) => path.includes("notes") })).toEqual([])
+    expect(names(buildTree(models, folders))).toContain("  broken")
   })
 
   it("reads eight levels down and up to two thousand files", async () => {

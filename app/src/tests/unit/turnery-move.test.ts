@@ -546,6 +546,25 @@ describe("folders", () => {
     expect((await user("make_folder", { path: "../x" })).ok).toBe(false)
   })
 
+  it("keeps new folders through rescans, renames and moves until the project closes", async () => {
+    const { engine, user, files } = await workspace()
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    const folders = () => engine.snapshot().project?.folders
+    expect(folders()).not.toContain("models")
+    expect((await user("make_folder", { path: "new/deep" })).ok).toBe(true)
+    expect((await user("rename_file", { path: "/work/new", name: "renamed" })).ok).toBe(true)
+    expect(folders()).toContain("renamed/deep")
+    expect((await user("move_file", { paths: ["/work/renamed"], to: "parts" })).ok).toBe(true)
+    await user("scan_project", {})
+    expect(folders()).toContain("parts/renamed/deep")
+    expect((await user("close_project", {})).ok).toBe(true)
+    await engine.run("open_project", { path: "/work" }, AGENT)
+    expect(folders()).not.toContain("parts/renamed/deep")
+    expect(await files.list?.("/work/parts/renamed/deep")).not.toBeNull()
+    expect((await user("move_file", { paths: ["parts/lid.turnery.json"], to: "parts/renamed/deep" })).ok).toBe(true)
+    expect(folders()).toContain("parts/renamed/deep")
+  })
+
   it("rename_file renames a folder, and what names its files follows", async () => {
     const { engine, user, read } = await workspace()
     await engine.run("open_project", { path: "/work" }, AGENT)

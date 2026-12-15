@@ -206,6 +206,20 @@ export async function scanProject(files: Files, root: string, cache: ScanCache):
   return { root, entries, folders, truncated, manifest }
 }
 
+/** The file tree and Move to share the same destinations. Let a folder made in this session
+ * accept its first file, but only while it still exists in the scan. */
+export function visibleFolders(scan: Scan, created: ReadonlySet<string>): string[] {
+  const keep = new Set(scan.entries.map((e) => e.folder))
+  // Scans are breadth first. Going backwards keeps each ancestor of a visible folder in one pass.
+  for (let i = scan.folders.length - 1; i >= 0; i--) {
+    const folder = scan.folders[i]
+    if (created.size && created.has(join(scan.root, folder))) keep.add(folder)
+    const slash = folder.lastIndexOf("/")
+    if (slash > 0 && keep.has(folder)) keep.add(folder.slice(0, slash))
+  }
+  return scan.folders.filter((folder) => keep.has(folder))
+}
+
 /** The file the manifest says opens first, if it names one that is in the scan. */
 export function entryOf(scan: Scan): ProjectEntry | null {
   const want = scan.manifest?.entry?.trim().replace(/\\/g, "/").replace(/^\.\//, "")

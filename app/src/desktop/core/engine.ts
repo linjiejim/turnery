@@ -43,7 +43,7 @@ import { buildPackage, folderName, ORIGIN, originText, PACKAGE_LIMITS, projectMa
 import { CATEGORY_TITLES, templatesByCategory, type TemplateSource } from "./templates"
 import { resolveParams } from "../../studio/expr"
 import { ASM_EXT, PARAMS_EXT, asmExtOf, besides, effectiveTree, gather, SourceScan, isAssembly, loadShared, shadowed, SharedFile, sharedNameClash, sharedText, type Shared, normalizePath } from "./sources"
-import { baseName, canBeRoot, defaultExportPath, dirName, entryOf, inside, isAssemblyFile, isPartFile, partFileName, PROJECT_MANIFEST, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, type Scan, type ScanCache } from "./project"
+import { baseName, canBeRoot, defaultExportPath, dirName, entryOf, inside, isAssemblyFile, isPartFile, partFileName, PROJECT_MANIFEST, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, visibleFolders, type Scan, type ScanCache } from "./project"
 import { agentTools } from "../../studio/tools"
 import { AGENT_GUIDE, COMMAND } from "./catalog"
 import { newNote, notesText, parseNotes, pickLines, pinned, type NotesFile } from "./notes"
@@ -412,6 +412,7 @@ export class Engine {
   private opts: EngineOptions
   /** The project folder and what's in it (see project.ts). */
   private project: Scan | null = null
+  private createdFolders = new Set<string>()
   private scanCache: ScanCache = new Map()
 
   constructor(opts: EngineOptions) {
@@ -498,7 +499,7 @@ export class Engine {
       root: p.root,
       name: p.manifest?.name || baseName(p.root),
       truncated: p.truncated,
-      folders: p.folders,
+      folders: visibleFolders(p, this.createdFolders),
       files: p.entries.map((e) => {
         const doc = this.docs.get(e.path)
         return {
@@ -1373,6 +1374,7 @@ export class Engine {
     } catch (e) {
       return fail(ta(`没能新建文件夹：${(e as Error).message}`, `Couldn’t make the folder: ${(e as Error).message}`))
     }
+    this.createdFolders.add(dir)
     await this.rescan()
     return { ok: true, text: ta(`已新建文件夹 ${relativePath(root, dir)}。`, `Made the folder ${relativePath(root, dir)}.`) }
   }
@@ -1620,6 +1622,7 @@ export class Engine {
       publish()
       return refuse(say.failed(e instanceof InputError ? e.message : (e as Error).message))
     }
+    this.createdFolders = new Set([...this.createdFolders].map(map))
     this.recent = this.recent.map(map)
     this.opts.onRecent?.(this.recent)
     for (const p of plans) for (const [was, now] of p.res.renamed) await this.renameNotesOf(map(p.path), was, now)
@@ -1957,6 +1960,7 @@ export class Engine {
     this.preview = null
     await this.purgeVersions(root)
     this.project = null
+    this.createdFolders.clear()
     await this.followProject()
     this.active = null
     this.sessions.clear()

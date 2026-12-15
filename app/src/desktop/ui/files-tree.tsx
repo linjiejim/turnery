@@ -364,6 +364,13 @@ type ItemProps = {
   onRenameFile?: (path: string, name: string) => Promise<boolean>
 }
 
+/** Keep the unit in the accessible description without taking space from the file name. */
+function countDescription(file: ProjectFile | PartSummary) {
+  const n = file.features
+  if (n === null) return undefined
+  return file.kind === "assembly" ? t(`${n} 个零件`, n === 1 ? "1 part" : `${n} parts`) : t(`${n} 个特征`, n === 1 ? "1 feature" : `${n} features`)
+}
+
 const indent = (depth: number) => ({ paddingLeft: 4 + depth * 14 })
 
 /** One row of the tree: a folder, a file, or the field a new folder is named in. Drawn again only when something of its own changes. */
@@ -406,7 +413,7 @@ const TreeItem = memo(function TreeItem(p: ItemProps) {
       >
         <button
           type="button"
-          className={cn(buttonClass, "gap-1.5 pr-1")}
+          className={cn(buttonClass, "gap-1.5")}
           style={indent(row.depth)}
           title={row.path}
           onClick={(e: MouseEvent) => (e.metaKey || e.ctrlKey || e.shiftKey ? a.pick(item) : a.toggleFolder(row.path))}
@@ -420,7 +427,7 @@ const TreeItem = memo(function TreeItem(p: ItemProps) {
           {p.searching || row.open ? <ChevronDown className="size-3.5 shrink-0 text-faint-foreground" /> : <ChevronRight className="size-3.5 shrink-0 text-faint-foreground" />}
           {row.open ? <FolderOpen className="size-3.5 shrink-0 text-muted-foreground" /> : <Folder className="size-3.5 shrink-0 text-muted-foreground" />}
           <span className="min-w-0 flex-1 truncate text-body">{row.name}</span>
-          {row.count > 0 && <span className={cn("ml-auto shrink-0 pr-1 text-caption text-faint-foreground tabular", p.menu && hoverGone)}>{row.count}</span>}
+          {row.count > 0 && <span className={cn("ml-auto shrink-0 text-caption text-faint-foreground tabular", p.menu && hoverGone)}>{row.count}</span>}
         </button>
         {p.menu && <RowMenu label={t(`文件夹「${row.name}」的操作`, `Actions for folder “${row.name}”`)} item={item} actions={a} />}
       </div>
@@ -428,7 +435,6 @@ const TreeItem = memo(function TreeItem(p: ItemProps) {
   }
   const f = row.file
   const item = p.fileItem(f)
-  const unit = f.kind === "assembly" ? t("个零件", "parts") : t("个特征", "features")
   const body = (rename: { onDoubleClick?: () => void; onKeyDown?: (e: KeyboardEvent) => void }) => (
     <div
       role="treeitem"
@@ -444,6 +450,7 @@ const TreeItem = memo(function TreeItem(p: ItemProps) {
         className={buttonClass}
         style={{ paddingLeft: 4 + row.depth * 14 + 14 }}
         title={t(`${f.path}\n双击改名`, `${f.path}\nDouble-click to rename`)}
+        aria-description={countDescription(f)}
         aria-current={p.active ? "page" : undefined}
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey) return a.pick(item)
@@ -455,8 +462,8 @@ const TreeItem = memo(function TreeItem(p: ItemProps) {
           {f.kind === "assembly" && <Boxes className="size-3.5 shrink-0 text-faint-foreground" />}
           <span className="truncate">{f.name}</span>
         </span>
-        <span className={cn("ml-auto shrink-0 text-caption text-faint-foreground", p.menu && hoverGone)}>
-          {f.features === null ? t("读不了", "Unreadable") : `${f.features} ${unit}`}
+        <span className={cn("ml-auto shrink-0 text-caption text-faint-foreground tabular", p.menu && hoverGone)}>
+          {f.features === null ? t("读不了", "Unreadable") : f.features}
           {f.openNotes > 0 && <span className="ml-1 text-warning">{t(`${f.openNotes} 条备注`, f.openNotes === 1 ? "1 note" : `${f.openNotes} notes`)}</span>}
         </span>
       </button>
@@ -525,14 +532,14 @@ function OpenRow({ part: p, active, onRename }: { part: PartSummary; active: boo
     <Renamable path={p.path} onRename={onRename}>
       {(rename) => (
         <div className={rowClass(active)}>
-          <button type="button" className={buttonClass} title={t(`${p.path}\n双击改名`, `${p.path}\nDouble-click to rename`)} aria-current={active ? "page" : undefined} onClick={(e) => e.detail < 2 && void turnery.call("open_part", { path: p.path })} {...rename}>
+          <button type="button" className={buttonClass} aria-description={countDescription(p)} title={t(`${p.path}\n双击改名`, `${p.path}\nDouble-click to rename`)} aria-current={active ? "page" : undefined} onClick={(e) => e.detail < 2 && void turnery.call("open_part", { path: p.path })} {...rename}>
             <span className={cn("flex min-w-0 flex-1 items-center gap-1.5 truncate text-body", active && "font-medium")}>
               {p.error && <CircleAlert className="size-3.5 shrink-0 text-destructive" aria-label={t("文件有错", "File has errors")} />}
               {p.kind === "assembly" && <Boxes className="size-3.5 shrink-0 text-faint-foreground" />}
               <span className="truncate">{p.name}</span>
             </span>
-            <span className="ml-auto shrink-0 text-caption text-faint-foreground group-hover:invisible group-focus-within:invisible">
-              {t(`${p.features} 个${p.kind === "assembly" ? "零件" : "特征"}`, `${p.features} ${p.kind === "assembly" ? "parts" : "features"}`)}
+            <span className="ml-auto shrink-0 text-caption text-faint-foreground tabular group-hover:invisible group-focus-within:invisible">
+              {p.features}
               {p.openNotes > 0 && <span className="ml-1 text-warning">{t(`${p.openNotes} 条备注`, p.openNotes === 1 ? "1 note" : `${p.openNotes} notes`)}</span>}
             </span>
           </button>

@@ -129,7 +129,7 @@ export type ProjectFile = {
 }
 
 /** The folder the open files belong to (see core/project.ts). */
-export type ProjectSummary = { root: string; name: string; files: ProjectFile[]; /** Every folder under the root (relative), the empty ones too. */ folders: string[]; truncated: boolean }
+export type ProjectSummary = { root: string; name: string; files: ProjectFile[]; /** Relative paths of model folders and newly created destinations, including their ancestors. */ folders: string[]; truncated: boolean }
 
 /** `cancellable`: opening a part (not applying an edit), on a host that can stop it: the window offers to cancel. */
 /** `rebuild`: an edit being built into a part that is already shown, not the part being opened. */
