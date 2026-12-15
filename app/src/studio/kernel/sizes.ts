@@ -19,6 +19,8 @@ export type SizesResult = {
   parts: PartSize[]
   /** The box round them all in the model's frame (the whole body when no part was named). */
   total: V3
+  /** Where that box is: its lowest and highest corner. */
+  box: [V3, V3]
   /** How many parts the model has (1 for a body that isn't split). */
   count: number
 }
@@ -47,11 +49,11 @@ export function sizesOn(step: Step | null, names: string[]): SizesResult | null 
   if (!step?.body) return null
   const all = step.parts ?? []
   const count = Math.max(all.length, 1)
-  if (!names.length) return { parts: [], total: sizeOf(step.body), count }
+  if (!names.length) return { parts: [], total: sizeOf(step.body), box: boundsOf(step.body), count }
   // A body that isn't split is one part whose own frame is the model's.
   if (!all.length) {
     const size = sizeOf(step.body)
-    return { parts: [{ name: step.mainName ?? "主体", own: size, now: size }], total: size, count }
+    return { parts: [{ name: step.mainName ?? "主体", own: size, now: size }], total: size, box: boundsOf(step.body), count }
   }
   const wanted = new Set(names)
   const chosen = all.filter((p) => wanted.has(p.name))
@@ -62,6 +64,7 @@ export function sizesOn(step: Step | null, names: string[]): SizesResult | null 
   return {
     parts: chosen.map((p, i) => ({ name: p.name, own: p.placement ? sizeOfBox(ownBox(p)) : sizeOfBox(boxes[i]), now: sizeOfBox(boxes[i]) })),
     total: sizeOfBox([lo, hi]),
+    box: [lo, hi],
     count,
   }
 }

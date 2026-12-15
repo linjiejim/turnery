@@ -457,13 +457,14 @@ function build(): CommandSpec[] {
       name: "library_insert",
       audience: "both",
       description: ta(
-        "把元件库里的元件放进当前装配：文件拷到项目的 lib/，同一个元件只拷一份，装配里加一个 component（在原点）。标准件 id 是 std:screw、std:nut、std:washer、std:insert，要写 standard（size，螺钉还要 length，可选 head）。",
-        "Put a library component into the current assembly: its files are copied to lib/ in the project (once per component) and a component is added at the origin. Standard part ids are std:screw, std:nut, std:washer, std:insert; they need standard (size; a screw also length, optionally head).",
+        "把元件库里的元件放进当前装配：文件拷到项目的 lib/，同一个元件只拷一份，装配里加一个 component。不写 at 时它沿 +X 摆在已有零件外面、隔开一点，不和它们重叠；写了 at 就放在 at（零件自己的原点放到这里）。标准件 id 是 std:screw、std:nut、std:washer、std:insert，要写 standard（size，螺钉还要 length，可选 head）。",
+        "Put a library component into the current assembly: its files are copied to lib/ in the project (once per component) and a component is added. Without at it is set down beside the parts already there (along +X, a little apart), overlapping none of them; with at it goes there (its own origin at that point). Standard part ids are std:screw, std:nut, std:washer, std:insert; they need standard (size; a screw also length, optionally head).",
       ),
       input: z.object({
         id: z.string().max(500),
         name: z.string().max(80).optional(),
         standard: z.object({ size: z.string(), head: z.string().optional(), length: z.number().optional() }).optional(),
+        at: z.array(Num).length(3).optional().describe(ta("平移 [x, y, z]，和 component 的 at 一样", "Translation [x, y, z], as component's at")),
       }),
     },
     {
