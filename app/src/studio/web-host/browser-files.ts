@@ -220,7 +220,8 @@ export class BrowserFiles implements Files {
       this.disk.delete(k)
       writes.push([dest, e])
     }
-    void this.persist(async () => {
+    // Once the sidebar shows the move, a reload must find every file at its new path.
+    await this.persist(async () => {
       for (const [p, e] of writes) await this.store.put(p, e)
       await this.store.remove(moved)
     })

@@ -585,6 +585,27 @@ test.describe("工作台", () => {
 test.describe("工作台 · 项目和装配", () => {
   test.setTimeout(180_000)
 
+  test("/studio 新建空文件夹可接收零件，刷新后只保留有模型的目录", async ({ page }) => {
+    await page.goto("/studio")
+    const files = page.getByRole("navigation", { name: "文件" })
+    await expect(files.getByRole("button", { name: /^零件/ })).toBeVisible({ timeout: 90_000 })
+    for (const name of ["待装配", "留空"]) {
+      await page.getByRole("button", { name: "新建文件夹", exact: true }).click()
+      const input = page.getByRole("textbox", { name: "文件夹名" })
+      await input.fill(name)
+      await input.press("Enter")
+      await expect(files.getByText(name, { exact: true })).toBeVisible()
+    }
+    await files.getByRole("button", { name: "「零件」的操作" }).click()
+    await page.getByRole("menuitem", { name: "移到…" }).click()
+    await page.getByRole("dialog").getByRole("button", { name: "待装配" }).click()
+    const folder = files.getByRole("button", { name: /^待装配/ })
+    await expect(folder).toHaveText("待装配1")
+    await page.reload()
+    await expect(folder).toHaveText("待装配1", { timeout: 90_000 })
+    await expect(files.getByText("留空")).toHaveCount(0)
+  })
+
   test("/studio 新建装配项目：加新零件、亲手建形状、放 STEP 参考件、导出零件清单", async ({ page }) => {
     await page.goto("/studio")
     const files = page.getByRole("navigation", { name: "文件" })
@@ -598,6 +619,7 @@ test.describe("工作台 · 项目和装配", () => {
     await dialog.getByText("几个零件（装配）").click()
     await dialog.getByRole("button", { name: "新建项目" }).click()
     await expect(files.getByRole("button", { name: /^笔/ })).toBeVisible({ timeout: 30_000 })
+    await expect(files.getByRole("button", { name: /^笔/ })).toHaveText("笔0")
     const structure = page.getByRole("region", { name: "装配零件" })
     await expect(structure.getByText(/还没有零件/)).toBeVisible()
 
@@ -617,6 +639,9 @@ test.describe("工作台 · 项目和装配", () => {
     await page.getByRole("menuitem", { name: "拉伸", exact: true }).click()
     await page.getByRole("dialog", { name: "新建拉伸" }).getByRole("button", { name: "完成" }).click()
     await expect(page.getByRole("navigation", { name: "特征树" }).getByText("2 个特征")).toBeVisible()
+
+    await expect(files.getByRole("button", { name: /^笔杆/ })).toHaveText("笔杆2")
+    await expect(files.getByRole("button", { name: /^笔杆/ })).toHaveAccessibleDescription("2 个特征")
 
     // Back to the assembly: a STEP reference uploaded from the computer goes in beside the part.
     await page.getByRole("button", { name: /^回到装配/ }).click()

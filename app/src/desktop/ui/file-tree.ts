@@ -19,7 +19,7 @@ const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric
 
 /** A folder is open unless the person folded it: the first level and below is, the archive and the deeper levels are not. */
 export function defaultOpen(path: string) {
-  return !path.includes("/") && path !== ARCHIVE
+  return !path.includes("/") && path !== ARCHIVE && path !== "归档"
 }
 
 export type TreeOptions = {
