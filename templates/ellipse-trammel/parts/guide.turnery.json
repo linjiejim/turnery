@@ -1,0 +1,247 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../trammel.params.json",
+  "params": {
+    "length": "seat+web"
+  },
+  "paramNotes": {
+    "length": "笔套从规臂顶面伸到纸面，给悬臂末端一个滑动支点。"
+  },
+  "features": [
+    {
+      "id": "sk_flange",
+      "name": "凸缘轮廓",
+      "intent": "凸缘比插入段每侧宽 3 mm，在两档孔口都有落脚面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "barrel+6",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flange",
+      "name": "提手凸缘",
+      "intent": "把使用时的顶面放在打印床上，扩大的凸缘无需悬空成形。",
+      "op": "extrude",
+      "sketch": "sk_flange",
+      "distance": "cap"
+    },
+    {
+      "id": "grip",
+      "name": "凸缘斜边",
+      "intent": "四周做出斜边，便于指尖捏起。",
+      "op": "chamfer",
+      "edges": {
+        "extreme": "-Z"
+      },
+      "d": 0.6
+    },
+    {
+      "id": "sk_flute",
+      "name": "指槽圆弧",
+      "intent": "浅槽只切凸缘外侧，避开套座的支承区。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3,
+          "center": [
+            "(barrel/2+3.7)*cos(15)",
+            "(barrel/2+3.7)*sin(15)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flute",
+      "name": "指槽",
+      "intent": "槽壁沿打印方向贯通，拔套时指腹有着力处。",
+      "op": "extrude",
+      "sketch": "sk_flute",
+      "distance": "cap",
+      "mode": "cut"
+    },
+    {
+      "id": "knurl",
+      "name": "环形握纹",
+      "intent": "绕套口均布十二道浅槽，转到任意角度都能捏住。",
+      "op": "circular_pattern",
+      "features": [
+        "flute"
+      ],
+      "axis": "Z",
+      "count": 12
+    },
+    {
+      "id": "sk_guide",
+      "name": "导向段圆截面",
+      "intent": "两档共用同一个外径，换笔径不用改规臂。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "cap"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "barrel",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guide",
+      "name": "下伸套筒",
+      "intent": "插入段穿过规臂，靠近笔尖处仍能限制笔杆侧偏。",
+      "op": "extrude",
+      "sketch": "sk_guide",
+      "distance": "length"
+    },
+    {
+      "id": "nose",
+      "name": "滑脚倒角",
+      "intent": "脚底外缘倒角，插入套座时导向，在纸上滑动时减少刮蹭。",
+      "op": "chamfer",
+      "edges": {
+        "extreme": "+Z"
+      },
+      "d": 0.6
+    },
+    {
+      "id": "sk_bore",
+      "name": "量笔配孔",
+      "intent": "按笔杆实测直径留出两侧滑动余量，笔可自由上下。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pen+2*slip",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "贯通笔孔",
+      "intent": "换档前先抽出笔，不让笔尖在两圈之间拖线。",
+      "op": "extrude",
+      "sketch": "sk_bore",
+      "distance": "length+cap",
+      "mode": "cut"
+    },
+    {
+      "id": "mouth",
+      "name": "进笔倒角",
+      "intent": "入口朝上，倒角也给打印首层留出空间。",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "-Z",
+        "radius": "pen/2+slip"
+      },
+      "d": 0.4
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "笔套凸缘外径 18 mm，总高 19 mm",
+      "kind": "size",
+      "expect": [
+        18,
+        18,
+        19
+      ]
+    },
+    {
+      "id": "bore",
+      "said": "默认笔孔直径 8.4 mm，每侧放 0.2 mm",
+      "kind": "holes",
+      "faces": {
+        "of": "bore",
+        "kind": "cylinder"
+      },
+      "count": 1,
+      "d": 8.4
+    },
+    {
+      "id": "guide",
+      "said": "插入段外径 12 mm",
+      "kind": "holes",
+      "faces": {
+        "of": "guide",
+        "kind": "cylinder"
+      },
+      "count": 1,
+      "d": 12
+    },
+    {
+      "id": "flange",
+      "said": "握持凸缘厚 4 mm",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "flange",
+          "normal": "+Z"
+        }
+      },
+      "axis": "Z",
+      "expect": 4
+    },
+    {
+      "id": "overhang",
+      "said": "宽凸缘贴床，细筒朝上，免支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按零件原姿态核对贴床面积和 160 × 160 × 160 mm 打印空间",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 110,
+      "fits": [
+        160,
+        160,
+        160
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#e7624c",
+    "finish": "matte"
+  }
+}
