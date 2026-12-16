@@ -4,6 +4,24 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.27.1 · 2026-12-17
+
+### New
+
+- **See how far an update has downloaded.** Once you check for updates from the menu and the download starts, the top right shows the percentage, and the “Turnery needs an update” window has a progress bar. Every update from this version on does this.
+
+### Improved
+
+- **Cleaner assembly steps.** A step with no way in that misses every part already in place no longer gets a red mark and red text; the part still comes in the way that runs into the least. A step’s card no longer repeats the part’s name and design notes, and while a card is open, pointing at a step no longer pops up a second card saying the same.
+- **Files in the left panel no longer show feature and part counts.** A file says something only when it can’t be read or has open notes; folders keep their numbers.
+- Moving with the keyboard, the focus ring is drawn inside a button instead of over its neighbours or cut off; a button or tab you clicked no longer keeps a blue ring.
+- Plainer wording: no more internal names such as the modeling kernel, step ids, version commit ids or process ids, and repeated hints are gone. Annotations are called notes everywhere, and shared spaces always say sync. “Used in” under a parameter lists a few steps, and shared parameters carry a “Shared” tag.
+- The welcome page and the chat panel no longer repeat “Connect an agent” and “Set up a model”; with no agent at work, the status bar no longer says so. Checks that don’t pass are red everywhere.
+
+### Fixed
+
+- **Your GitHub sign-in is remembered.** Turnery used to forget it every time it quit; the sign-in and the model keys saved in the window are now encrypted in the keychain. A key saved in the window from now on can’t be read from the command line: `turnery ask` tells you to set the environment variable, or to save a copy with `turnery model key`.
+
 ## 0.27.0 · 2026-12-16
 
 ### New
