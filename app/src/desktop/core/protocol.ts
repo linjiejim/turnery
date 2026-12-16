@@ -26,10 +26,17 @@ export type Change = { rev: number; actor: Actor; at: number; summary: string; n
 export type PartNote = {
   /** The part the pin sits on (it moves with it when the parts are pulled apart). */
   part?: string
-  /** Stable id the agent uses: "n3". */
+  /** Stable id the agent uses: "n3" (written before #176), "n3-k2x9" (with a part no other machine picks). */
   id: string
-  /** The number on the pin: 3. Never reused within a part. */
+  /** The number on the pin: 3. Never reused within a part (a merge renumbers one two machines both gave out). */
   n: number
+  /** Who wrote it: their GitHub name, when signed in to shared spaces (#176). */
+  author?: string
+  /** When its text was last edited. */
+  editedAt?: number
+  /** When it was last marked handled or opened again, and by whom (a GitHub name, else "agent" / "assistant"). */
+  statusAt?: number
+  statusBy?: string
   /**
    * face / edge: a clicked spot. part: the whole file (no pin). parts: parts selected as a whole.
    * feature: one step (from its panel). region: an area framed (R) or drawn on (P).
@@ -170,6 +177,10 @@ export type SpaceView = {
   offline: string | null
   /** Another Turnery has the space's copy: its process id (0: unknown). */
   busy: number | null
+  /** The space holds files of a newer format than this Turnery reads: changes come in, none go out until it is updated. */
+  newer: { format: number; app?: string } | null
+  /** An agent synced and wants this machine's changes pushed: shown for the person to confirm (#177). */
+  pushAsk: { files: string[]; at: number } | null
   syncing: boolean
 }
 export type Snapshot = {
@@ -272,7 +283,8 @@ export type RecentProject = { root: string; name: string }
 export type TemplateCard = TemplateEntry & { image: string }
 
 /** A GitHub sign-in waiting for its code to be entered in the browser. */
-export type DeviceCode = { code: string; url: string; expiresAt: number }
+/** A sign-in waiting for the code to be entered on GitHub. `offline`: GitHub couldn't be reached just now (it keeps trying). */
+export type DeviceCode = { code: string; url: string; expiresAt: number; offline?: boolean }
 /** The shared spaces on this machine and the GitHub account they go through (#175, desktop only). */
 export type SpacesState = {
   account: { login: string; name: string } | null
@@ -291,6 +303,11 @@ export type SpacesState = {
 export type SpaceHere = { id: string; name: string; readOnly: boolean; dir: string; missing: boolean; own: boolean; include: string[]; projects: { name: string; root: string }[] }
 /** A repository the account can reach that Turnery Spaces is installed on. `readOnly`: the account can't push to it. */
 export type SpaceRepo = { id: string; private: boolean; readOnly: boolean; added: boolean }
+/**
+ * A folder found when uploading several projects (#184): its name, where it is, how many models it holds, and
+ * why it can't go (null: it can). `outside`: models reading files outside it (named, "part → file").
+ */
+export type UploadCandidate = { name: string; dir: string; models: number; problem: "name" | "in-space" | "open" | "outside" | null; outside?: string[] }
 export type SpacesBridge = {
   state(): Promise<SpacesState>
   /** Start a device-code sign-in: the code to enter on GitHub. The outcome arrives through onChanged. */
@@ -311,6 +328,14 @@ export type SpacesBridge = {
   setInclude(id: string, include: string[]): Promise<{ ok: boolean; text: string }>
   /** Move the window's project into a space and sync it. */
   upload(id: string): Promise<{ ok: boolean; text: string }>
+  /** Ask for a folder and list the projects in it (or it, when it is one) that could go into a space. Null: the pick was cancelled. */
+  scan(): Promise<{ folder: string; items: UploadCandidate[] } | null>
+  /** Move these project folders into a space, one push each. */
+  uploadMany(id: string, dirs: string[]): Promise<{ ok: boolean; text: string }>
+  /** Take a project out of a space: the space drops it, the folder here goes to the Trash. */
+  removeProject(id: string, project: string): Promise<{ ok: boolean; text: string }>
+  /** Rename a project of a space, here and in the space. */
+  renameProject(id: string, project: string, to: string): Promise<{ ok: boolean; text: string }>
   /** Open a GitHub page: install the app on more repositories, make a new repository, or the app's authorization. */
   github(page: "install" | "new" | "authorizations"): Promise<void>
   onChanged(cb: (s: SpacesState) => void): () => void

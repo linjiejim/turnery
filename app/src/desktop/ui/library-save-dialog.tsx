@@ -83,7 +83,10 @@ export function LibrarySaveDialog({ path, name, info, onClose }: { path: string;
               <Select
                 value={place}
                 onValueChange={(v) => void choose(v)}
-                options={[...places.map((p) => ({ value: p.path, label: p.local ? t("本机元件库", "Local library") : p.label })), { value: ADD, label: t("添加库文件夹…", "Add a library folder…") }]}
+                options={[
+                  ...places.filter((p) => !p.readOnly).map((p) => ({ value: p.path, label: p.local ? t("本机元件库", "Local library") : p.space ? t(`空间「${p.label}」（存完推送给空间里的人）`, `Space “${p.label}” (pushed to everyone in it)`) : p.label })),
+                  { value: ADD, label: t("添加库文件夹…", "Add a library folder…") },
+                ]}
               />
             </Field>
           </FieldGroup>

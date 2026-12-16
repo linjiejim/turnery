@@ -84,6 +84,22 @@ export function LibraryDialog({ doc, onClose }: { doc: DocState; onClose: () => 
 
   const standard = list?.items.find((item) => item.id === standardId)
   const kind = standard?.standard
+  // By where they are kept: the standard parts, the local library, added folders, each shared space's library (#177).
+  const groups = useMemo(() => {
+    const out: { key: string; label: string; space: boolean; items: LibraryListItem[] }[] = []
+    for (const item of list?.items ?? []) {
+      const key = item.standard ? STANDARD : (item.library ?? "")
+      let g = out.find((x) => x.key === key)
+      if (!g) {
+        const place = list?.places.find((p) => p.path === item.library)
+        const label = item.standard ? t("标准件", "Standard parts") : !place || place.local ? t("本机元件库", "Local library") : place.space ? t(`空间「${place.label}」`, `Space “${place.label}”`) : place.label
+        g = { key, label, space: Boolean(place?.space), items: [] }
+        out.push(g)
+      }
+      g.items.push(item)
+    }
+    return out
+  }, [list])
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent size="lg" className="h-[30rem] sm:max-w-4xl">
@@ -94,24 +110,29 @@ export function LibraryDialog({ doc, onClose }: { doc: DocState; onClose: () => 
         </div>
         <DialogBody>
           {list && !list.items.length && <p className="grid place-items-center py-10 text-body text-muted-foreground">{t("没有匹配的元件。在文件的 ⋯ 菜单里「存到元件库…」就能攒起来。", "Nothing matches. Use “Save to the library…” in a file’s ⋯ menu to build it up.")}</p>}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-2">
-            {(list?.items ?? []).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                disabled={busy}
-                onClick={() => (item.standard ? setStandardId(item.id) : void insert(item.id))}
-                className="group flex min-w-0 flex-col gap-1.5 rounded-md p-1.5 text-left outline-none transition-colors duration-(--duration-fast) hover:bg-accent aria-pressed:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-                aria-pressed={item.standard ? standard?.id === item.id : undefined}
-              >
-                <Thumb item={item} />
-                <span className="w-full truncate px-0.5 text-body font-medium">{item.standard ? standardName(item.standard.type) : item.title}</span>
-                <span className="w-full truncate px-0.5 text-caption text-faint-foreground">
-                  {item.standard ? t("标准件", "Standard") : [item.partNumber, item.category].filter(Boolean).join(" · ") || (item.kind === "assembly" ? t("装配", "Assembly") : t("零件", "Part"))}
-                </span>
-              </button>
-            ))}
-          </div>
+          {groups.map((g) => (
+            <section key={g.key} aria-label={g.label} className="mb-3 last:mb-0">
+              {(groups.length > 1 || g.space) && <h3 className="px-1.5 pb-1 text-caption text-faint-foreground">{g.label}</h3>}
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-2">
+                {g.items.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => (item.standard ? setStandardId(item.id) : void insert(item.id))}
+                    className="group flex min-w-0 flex-col gap-1.5 rounded-md p-1.5 text-left outline-none transition-colors duration-(--duration-fast) hover:bg-accent aria-pressed:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                    aria-pressed={item.standard ? standard?.id === item.id : undefined}
+                  >
+                    <Thumb item={item} />
+                    <span className="w-full truncate px-0.5 text-body font-medium">{item.standard ? standardName(item.standard.type) : item.title}</span>
+                    <span className="w-full truncate px-0.5 text-caption text-faint-foreground">
+                      {item.standard ? t("标准件", "Standard") : [item.partNumber, item.category].filter(Boolean).join(" · ") || (item.kind === "assembly" ? t("装配", "Assembly") : t("零件", "Part"))}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
         </DialogBody>
         {standard && kind && (
           <DialogFooter className="flex-wrap items-end justify-start gap-3 border-t py-3">

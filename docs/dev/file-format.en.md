@@ -44,6 +44,11 @@ export const SINCE: Record<string, { rev: number; app: string }> = {
 - **Part info `info`**: a part, an assembly and a component in an assembly can carry it, with `title`, `partNumber`, `material`, `supplier`, `category`, `tags` and `description`, all optional. It is registered as format version 3 (0.23.0). It is for people, the parts list and the component library, and never changes the shape: no geometry cache key contains it, so editing it rebuilds nothing. The parts list (`export` `bom`) gets part number, material and supplier columns when anything has one, and what a component says wins over its part file. `set_tree` without `info` keeps the old one; change it with `set_info`.
 - **Folder layout** (recommended, not required): split a big project into folders by function, each holding its own subassembly and parts; `lib/` for parts copied from the component library, `refs/` for bought-in STEP files, `exports/` for exports, `archive/` for archived files.
 
+## Notes and a shared space's description
+
+- **Notes** (`<name>.notes.json` beside a part, `<name>.asm.notes.json` beside an assembly): `{ "next", "notes": [...] }`, code in [`app/src/desktop/core/notes.ts`](../../app/src/desktop/core/notes.ts). Each note has an `id`, `n` (the number on the pin), `text`, `status` and so on. In a project of a shared space (#176) a note also records `author` (the writer's GitHub name), `editedAt`, `statusAt` and `statusBy`; its `id` is like `n3-k2x9`, the letters keeping notes written on two machines at once apart, and a framed area's picture is saved as `<id>.png`. These fields came with 0.27.0, without a header: an older Turnery reads the new notes and keeps the fields it doesn't know as they are; the new one reads old notes as before.
+- **`turnery-space.json`** (at the top of a shared space's repository): `name` is the space's name, `include` the file name patterns it also syncs ([`studio.md`](studio.md), "共享空间"). When the space's files use a newer format, the commit that pushes them writes the same header model files carry here, `"turnery": { "format", "app" }`, raising it only; one newer than this Turnery reads means it pulls and doesn't push, and says to update.
+
 ## `.turnery` packages
 
 The code is in [`app/src/desktop/core/package.ts`](../../app/src/desktop/core/package.ts). A package is a zip:

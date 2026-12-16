@@ -6,6 +6,8 @@ import type { SpacesState } from "../core/protocol"
 
 /** The window event that opens the spaces dialog (SpacesHost listens). */
 export const OPEN_SPACES = "turnery:open-spaces"
+/** Bring the chat to the front (something was just handed to the agent there). */
+export const SHOW_CHAT = "turnery:show-chat"
 export type SpacesMode = "manage" | "upload"
 
 /** Open the spaces dialog from anywhere: the settings, the File menu, the start page. */

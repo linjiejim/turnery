@@ -14,6 +14,7 @@ import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
 import git from "../../../app/node_modules/isomorphic-git/index.js"
 import type { HttpClient } from "../../../app/node_modules/isomorphic-git/index.js"
+import { FORMAT, headerOf, HEADER } from "../../../app/src/studio/format"
 import { HISTORY_MAX_BYTES } from "../../../app/src/desktop/core/history-port"
 import { outsideRefs } from "../../../app/src/desktop/core/package"
 import { SCAN_DEPTH, SCAN_MAX_FILES, scanProject } from "../../../app/src/desktop/core/project"
@@ -28,9 +29,12 @@ import {
   screen,
   SPACE_DATA,
   SPACE_FILE,
+  SPACE_LIBRARY,
   SpaceBusy,
   SpaceOffline,
   spaceRulesOf,
+  wholeChoice,
+  type AutoMerge,
   type ProjectSync,
   type Resolution,
   type SpaceIdentity,
@@ -38,10 +42,12 @@ import {
   type SpaceRef,
   type SpaceRules,
   type SpaceWrite,
+  type SyncConflict,
   type SyncPlan,
   type TreeEntry,
   type TreeFiles,
 } from "../../../app/src/desktop/core/space"
+import { mergeable, mergeFile, type MergeOutcome } from "../../../app/src/desktop/core/space-merge"
 import { nodeFiles } from "./files"
 import { HOME } from "./home"
 
@@ -62,6 +68,8 @@ export type SpaceNet = {
   refused?(): void
   /** Projects came here from a space (someone else made them): the lists showing them are out of date. */
   changed?(): void
+  /** Project folders open in a window now: a rename someone made in the space waits until they are closed. */
+  openRoots?(): string[]
 }
 
 let net: SpaceNet | null = null
@@ -121,7 +129,8 @@ export function spaceDirFor(id: string) {
 
 // ------------------------------------------------------------------ state
 
-type ProjectState = { base: string | null; syncedAt: number | null }
+/** `as`: the project's name in `base`, when it was renamed since (here or by someone else). */
+type ProjectState = { base: string | null; syncedAt: number | null; as?: string }
 type SpaceState = {
   projects: Record<string, ProjectState>
   /** Hashes of the files on disk by path, while their size and time stay the same. */
@@ -290,12 +299,26 @@ async function rulesAt(gitdir: string, commit: string | null): Promise<SpaceRule
   return r
 }
 
+/** The newest file format the space's files use, as its turnery-space.json at `commit` says (its header). */
+async function needsAt(gitdir: string, commit: string | null): Promise<{ format: number; app?: string } | null> {
+  return headerOf((await spaceFileAt(gitdir, commit))?.doc ?? null)
+}
+
+/** The space needs a newer Turnery than this one: what it says, else null. */
+async function newerAt(gitdir: string, commit: string | null) {
+  const h = await needsAt(gitdir, commit)
+  return h && h.format > FORMAT ? h : null
+}
+
 /** The project's folder in a commit: its tree (null: not there) and its files. */
 async function projectAt(gitdir: string, commit: string | null, project: string): Promise<{ tree: string | null; files: TreeFiles }> {
   if (!commit) return { tree: null, files: new Map() }
   const e = (await rootEntries(gitdir, commit)).find((t) => t.path === project && t.type === "tree")
   return e ? { tree: e.oid, files: await flatten(gitdir, e.oid) } : { tree: null, files: new Map() }
 }
+
+/** What a project last synced to: its folder in that commit, under the name it had then. */
+const baseOf = (gitdir: string, ps: ProjectState, project: string) => projectAt(gitdir, ps.base, ps.as ?? project)
 
 const sortKey = (e: { path: string; type: string }) => (e.type === "tree" ? `${e.path}/` : e.path)
 const byGit = (a: { path: string; type: string }, b: { path: string; type: string }) => (sortKey(a) < sortKey(b) ? -1 : sortKey(a) > sortKey(b) ? 1 : 0)
@@ -400,6 +423,54 @@ async function asInSpace(gitdir: string, local: TreeFiles, ...refs: TreeFiles[])
   return out
 }
 
+/** What a content merge came to, by the three sides' object ids and the person's picks: the same files merge the same. */
+const mergesSeen = new Map<string, MergeOutcome>()
+
+/**
+ * Files both sides changed that Turnery merges by what they hold (#176): each that merges stands as its merge
+ * (`entries`, stored in the object store when `store`), each that doesn't stays a conflict with what clashes.
+ */
+async function mergeByContent(
+  gitdir: string,
+  conflicts: SyncConflict[],
+  base: TreeFiles,
+  theirs: TreeFiles,
+  mine: TreeFiles,
+  resolve: Record<string, Resolution>,
+  store: boolean,
+): Promise<{ left: SyncConflict[]; entries: Map<string, TreeEntry>; merged: AutoMerge[] }> {
+  const left: SyncConflict[] = []
+  const entries = new Map<string, TreeEntry>()
+  const merged: AutoMerge[] = []
+  const blob = async (oid: string | undefined) => (oid ? Buffer.from((await git.readBlob({ fs, gitdir, oid })).blob).toString("utf8") : null)
+  for (const c of conflicts) {
+    const r = resolve[c.path]
+    if (c.kind !== "both" || !mergeable(c.path) || wholeChoice(r)) {
+      left.push(c)
+      continue
+    }
+    const picks = r && typeof r === "object" ? r.items : undefined
+    const ids = [base.get(c.path)?.oid, mine.get(c.path)!.oid, theirs.get(c.path)!.oid]
+    const key = `${c.path}\0${ids.join("\0")}\0${JSON.stringify(picks ?? null)}`
+    const [b, m, t] = await Promise.all(ids.map(blob))
+    let out = mergesSeen.get(key)
+    if (!out) {
+      out = mergeFile(c.path, b, m!, t!, picks)
+      if (mergesSeen.size > 2_000) mergesSeen.clear()
+      mergesSeen.set(key, out)
+    }
+    if (out.kind === "merged") {
+      const bytes = Buffer.from(out.text)
+      const oid = store ? await git.writeBlob({ fs, gitdir, blob: bytes }) : (await git.hashBlob({ object: bytes })).oid
+      entries.set(c.path, { oid, mode: "100644", type: "blob" })
+      merged.push({ path: c.path, mine: m!, theirs: t!, items: out.items, picked: Boolean(picks) })
+    } else if (out.kind === "conflict") left.push({ ...c, items: out.items })
+    else if (out.kind === "newer") left.push({ ...c, newer: { format: out.format, ...(out.app ? { app: out.app } : {}) } })
+    else left.push(c)
+  }
+  return { left, entries, merged }
+}
+
 async function blobSize(gitdir: string, oid: string): Promise<number> {
   const { blob } = await git.readBlob({ fs, gitdir, oid })
   return blob.length
@@ -484,8 +555,32 @@ function fetchSpace(space: SpaceRef, opts: { adopt?: boolean } = {}) {
       writeState(space.dir, state)
     })
     if (offline) throw new SpaceOffline(offline)
-    if (opts.adopt !== false && (await adoptProjects(space)).length) net?.changed?.()
+    if (opts.adopt === false) return
+    if ((await adoptProjects(space)).length) net?.changed?.()
+    await pullLibrary(space).catch(() => {})
   })
+}
+
+/** What others saved to the space's component library comes in with every fetch (nothing goes out: #177 D1). */
+async function pullLibrary(space: SpaceRef) {
+  const root = path.join(space.dir, SPACE_LIBRARY)
+  if (!fs.existsSync(root)) return
+  const plan = await spaces.plan(root)
+  if (plan.gone || plan.problems.length || plan.conflicts.length || !plan.tip) return
+  if (await applyPlan(root, plan)) await spaces.merged(root, plan.tip)
+}
+
+/** Write a plan into a project no window has open. False: a file changed since the plan looked (the rest waits for the next sync). */
+async function applyPlan(root: string, plan: SyncPlan): Promise<boolean> {
+  for (const w of plan.writes) {
+    if ((await currentOid(root, w.path)) !== w.expect) return false
+    const abs = path.join(root, w.path)
+    if (w.bytes) {
+      await mkdir(path.dirname(abs), { recursive: true })
+      await writeFile(abs, w.bytes)
+    } else fs.rmSync(abs, { force: true })
+  }
+  return true
 }
 
 async function statusOf(root: string): Promise<ProjectSync | null> {
@@ -497,7 +592,7 @@ async function statusOf(root: string): Promise<ProjectSync | null> {
   const ps = state.projects[project] ?? { base: null, syncedAt: null }
   const tip = await tipOf(gitdir)
   const rules = await rulesAt(gitdir, tip)
-  const base = await projectAt(gitdir, ps.base, project)
+  const base = await baseOf(gitdir, ps, project)
   const there = await projectAt(gitdir, tip, project)
   const screened = screen(there.files, undefined, rules)
   const local = await scanLocal(space.dir, project, state, rules)
@@ -509,13 +604,13 @@ async function statusOf(root: string): Promise<ProjectSync | null> {
     const b = baseFiles.get(p)
     if (b) mine.set(p, b)
   }
-  const { conflicts } = merge3(baseFiles, screened.files, mine, { keep })
+  const content = await mergeByContent(gitdir, merge3(baseFiles, screened.files, mine, { keep }).conflicts, baseFiles, screened.files, mine, {}, false)
   return {
     space,
     project,
     local: changedPaths(baseFiles, mine),
     remote: changedPaths(baseFiles, screened.files),
-    conflicts,
+    conflicts: content.left,
     tooBig: local.tooBig,
     skipped: screened.skipped,
     problems: screened.problems,
@@ -526,12 +621,13 @@ async function statusOf(root: string): Promise<ProjectSync | null> {
     offline: state.offline,
     syncedAt: ps.syncedAt,
     busy: null,
+    newer: await newerAt(gitdir, tip),
   }
 }
 
 /** Where a project stands when another Turnery has its copy: nothing read from it but who has it. */
 function busyStatus(at: { space: SpaceRef; project: string }, e: SpaceBusy): ProjectSync {
-  return { space: at.space, project: at.project, local: [], remote: [], conflicts: [], tooBig: [], skipped: [], problems: [], authors: [], gone: false, fresh: false, fetchedAt: null, offline: null, syncedAt: null, busy: e.pid }
+  return { space: at.space, project: at.project, local: [], remote: [], conflicts: [], tooBig: [], skipped: [], problems: [], authors: [], gone: false, fresh: false, fetchedAt: null, offline: null, syncedAt: null, busy: e.pid, newer: null }
 }
 
 async function planOf(root: string, resolve?: Record<string, Resolution>): Promise<SyncPlan> {
@@ -543,13 +639,13 @@ async function planOf(root: string, resolve?: Record<string, Resolution>): Promi
   const ps = state.projects[project] ?? { base: null, syncedAt: null }
   const tip = await tipOf(gitdir)
   const rules = await rulesAt(gitdir, tip)
-  const baseAt = await projectAt(gitdir, ps.base, project)
+  const baseAt = await baseOf(gitdir, ps, project)
   const base = managed(baseAt.files, rules)
   const thereAt = await projectAt(gitdir, tip, project)
   const there = thereAt.files
   const authors = await authorsBetween(gitdir, project, ps.base, tip)
   // Removed from the space since the last sync: never emptied here by a merge, the person decides.
-  const none = { conflicts: [], problems: [], skipped: [], writes: [], copies: {}, gone: false, syncedAt: ps.syncedAt }
+  const none = { conflicts: [], problems: [], skipped: [], writes: [], copies: {}, gone: false, syncedAt: ps.syncedAt, merged: [], newer: await newerAt(gitdir, tip) }
   if (baseAt.tree && !thereAt.tree) return { ...none, tip, authors, gone: true }
   const local = await scanLocal(space.dir, project, state, rules)
   writeState(space.dir, state)
@@ -562,14 +658,16 @@ async function planOf(root: string, resolve?: Record<string, Resolution>): Promi
   const tag = net?.identity()?.login ?? "mine"
   const here = await asInSpace(gitdir, local.files, base, screened.files)
   const { merged, conflicts, copies } = merge3(base, screened.files, here, { keep, resolve, tag })
-  if (conflicts.length) return { ...none, tip, authors, conflicts, skipped: screened.skipped }
+  const content = await mergeByContent(gitdir, conflicts, base, screened.files, here, resolve ?? {}, true)
+  if (content.left.length) return { ...none, tip, authors, conflicts: content.left, skipped: screened.skipped }
+  for (const [p, e] of content.entries) merged.set(p, e)
   const writes: SpaceWrite[] = []
   for (const p of changedPaths(here, merged)) {
     if (keep.has(p)) continue
     const e = merged.get(p)
     writes.push({ path: p, bytes: e ? (await git.readBlob({ fs, gitdir, oid: e.oid })).blob : null, expect: local.files.get(p)?.oid ?? null })
   }
-  return { ...none, tip, authors, skipped: screened.skipped, writes, copies }
+  return { ...none, tip, authors, skipped: screened.skipped, writes, copies, merged: content.merged }
 }
 
 async function markMerged(root: string, tip: string | null) {
@@ -605,11 +703,44 @@ async function commitProject(root: string, tip: string | null, message: string):
   for (const [p, e] of await asInSpace(gitdir, local.files, there.files)) files.set(p, e)
   const tree = files.size ? await writeTreeOf(gitdir, files) : null
   if (tree === there.tree) return null
-  const entries = (tip ? await rootEntries(gitdir, tip) : []).filter((e) => e.path !== project)
+  let entries = (tip ? await rootEntries(gitdir, tip) : []).filter((e) => e.path !== project)
   if (tree) entries.push({ mode: "040000", path: project, oid: tree, type: "tree" })
+  // The space says the newest file format in it, so a Turnery too old for its files knows before it changes any (#176).
+  const needs = await newestFormat(gitdir, files)
+  if (needs && needs.format > ((await needsAt(gitdir, tip))?.format ?? 1)) {
+    const doc = (await spaceFileAt(gitdir, tip))?.doc ?? { name: space.name }
+    const { [HEADER]: _old, ...rest } = doc
+    void _old
+    const blob = await git.writeBlob({ fs, gitdir, blob: Buffer.from(`${JSON.stringify({ [HEADER]: needs, ...rest }, null, 2)}\n`) })
+    entries = [...entries.filter((e) => e.path !== SPACE_FILE), { mode: "100644", path: SPACE_FILE, oid: blob, type: "blob" }]
+  }
   const rootTree = await git.writeTree({ fs, gitdir, tree: entries.sort(byGit) })
   const person = { name: who.name || who.login, email: who.email, timestamp: Math.floor(Date.now() / 1000), timezoneOffset: 0 }
   return git.writeCommit({ fs, gitdir, commit: { tree: rootTree, parent: tip ? [tip] : [], author: person, committer: person, message } })
+}
+
+/** A model or parameter file's format header, by object id (null: it has none, or isn't one). */
+const headersSeen = new Map<string, { format: number; app?: string } | null>()
+const FORMAT_FILE = /\.((turnery|arbor)(-asm)?|params)\.json$/i
+
+/** The newest format header among a project's model and parameter files. */
+async function newestFormat(gitdir: string, files: TreeFiles): Promise<{ format: number; app?: string } | null> {
+  let best: { format: number; app?: string } | null = null
+  for (const [p, e] of files) {
+    if (e.type !== "blob" || !FORMAT_FILE.test(p)) continue
+    let h = headersSeen.get(e.oid)
+    if (h === undefined) {
+      try {
+        h = headerOf(JSON.parse(Buffer.from((await git.readBlob({ fs, gitdir, oid: e.oid })).blob).toString("utf8")))
+      } catch {
+        h = null
+      }
+      if (headersSeen.size > 10_000) headersSeen.clear()
+      headersSeen.set(e.oid, h)
+    }
+    if (h && (!best || h.format > best.format)) best = h
+  }
+  return best
 }
 
 /**
@@ -693,15 +824,31 @@ export const spaces: SpacePort = {
   identity() {
     return net?.identity() ?? null
   },
+  async list() {
+    return Promise.all(readSpaces().filter((s) => fs.existsSync(s.dir)).map(async (space) => ({ space, projects: await spaceProjects(space) })))
+  },
+  sides(root, rel) {
+    const at = locate(root)
+    if (!at) return Promise.reject(new Error("not a project of a space"))
+    return inSpace(at.space.dir, async () => {
+      const gitdir = gitdirOf(at.space.dir)
+      const ps = readState(at.space.dir).projects[at.project] ?? { base: null, syncedAt: null }
+      const read = async (files: TreeFiles) => {
+        const e = files.get(rel)
+        return e && e.type === "blob" ? (await git.readBlob({ fs, gitdir, oid: e.oid })).blob : null
+      }
+      return { base: await read((await baseOf(gitdir, ps, at.project)).files), theirs: await read((await projectAt(gitdir, await tipOf(gitdir), at.project)).files) }
+    })
+  },
 }
 
 // ------------------------------------------------------------------ the app's side: adding a space
 
-/** The projects of a space's copy: its top-level folders. */
-export async function spaceProjects(space: SpaceRef): Promise<string[]> {
+/** The projects of a space's copy: its top-level folders, the space's component library left out unless `library`. */
+export async function spaceProjects(space: SpaceRef, opts: { library?: boolean } = {}): Promise<string[]> {
   const list = await readdir(space.dir, { withFileTypes: true }).catch(() => [])
   return list
-    .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !nameProblem(e.name))
+    .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !nameProblem(e.name) && (opts.library || e.name !== SPACE_LIBRARY))
     .map((e) => e.name)
     .sort((a, b) => a.localeCompare(b))
 }
@@ -800,7 +947,7 @@ export function adoptProjects(space: SpaceRef): Promise<string[]> {
     if (!tip) return []
     const state = readState(space.dir)
     const rules = await rulesAt(gitdir, tip)
-    const brought: string[] = []
+    const brought = await followMoves(space, state, tip)
     for (const e of await rootEntries(gitdir, tip)) {
       if (e.type !== "tree" || e.path.startsWith(".") || nameProblem(e.path)) continue
       if (state.projects[e.path] || fs.existsSync(path.join(space.dir, e.path))) continue
@@ -812,6 +959,156 @@ export function adoptProjects(space: SpaceRef): Promise<string[]> {
     if (brought.length) writeState(space.dir, state)
     return brought
   })
+}
+
+/** What a rename's commit says: `Turnery-Moved: old -> new`, one line per project moved. */
+const MOVED = /^Turnery-Moved: (.+?) -> (.+)$/gm
+const movedLine = (from: string, to: string) => `Turnery-Moved: ${from} -> ${to}`
+
+/**
+ * Projects someone renamed in the space since this copy last synced them: the folder here takes the new name,
+ * with what changed here and not synced yet, and keeps what it last synced to (under its old name), so the
+ * rename is neither a removal nor a new project. A folder open in a window waits until it is closed. The names
+ * the projects have now are returned.
+ */
+async function followMoves(space: SpaceRef, state: SpaceState, tip: string): Promise<string[]> {
+  const gitdir = gitdirOf(space.dir)
+  const there = new Set((await rootEntries(gitdir, tip)).filter((e) => e.type === "tree").map((e) => e.path))
+  const open = new Set((net?.openRoots?.() ?? []).map(realOr))
+  const out: string[] = []
+  for (const [p, ps] of Object.entries(state.projects)) {
+    if (!ps.base || there.has(p) || !fs.existsSync(path.join(space.dir, p)) || open.has(realOr(path.join(space.dir, p)))) continue
+    const log = await git.log({ fs, gitdir, ref: tip, depth: 500 }).catch(() => [])
+    const since: string[] = []
+    for (const c of log) {
+      if (c.oid === ps.base) break
+      since.push(c.commit.message)
+    }
+    let name = p
+    for (const message of since.reverse()) for (const m of message.matchAll(MOVED)) if (m[1] === name) name = m[2].trim()
+    if (name === p || !there.has(name) || nameProblem(name) || state.projects[name] || fs.existsSync(path.join(space.dir, name))) continue
+    fs.renameSync(path.join(space.dir, p), path.join(space.dir, name))
+    state.projects[name] = { ...ps, as: ps.as ?? p }
+    delete state.projects[p]
+    renameCache(state, p, name)
+    out.push(name)
+  }
+  if (out.length) writeState(space.dir, state)
+  return out
+}
+
+/** The hashes kept for a project's files follow it to its new name. */
+function renameCache(state: SpaceState, from: string, to: string) {
+  for (const k of Object.keys(state.cache)) {
+    if (!k.startsWith(`${from}/`)) continue
+    state.cache[`${to}/${k.slice(from.length + 1)}`] = state.cache[k]
+    delete state.cache[k]
+  }
+}
+
+/** Commit `change` of the space's newest root (null: nothing to change) and push it; again when someone pushed first. */
+async function changeRoot(space: SpaceRef, message: string, change: (entries: Awaited<ReturnType<typeof rootEntries>>) => Promise<Awaited<ReturnType<typeof rootEntries>> | null>): Promise<string | null> {
+  if (space.readOnly) throw new SpaceOffline("this account can't write to the space")
+  const who = requireNet().identity()
+  if (!who) throw new SpaceOffline("not signed in")
+  for (let round = 0; round < 3; round++) {
+    await fetchSpace(space, { adopt: false })
+    const commit = await inSpace(space.dir, async () => {
+      const gitdir = gitdirOf(space.dir)
+      const tip = await tipOf(gitdir)
+      if (!tip) return null
+      const next = await change(await rootEntries(gitdir, tip))
+      if (!next) return null
+      const tree = await git.writeTree({ fs, gitdir, tree: next.sort(byGit) })
+      const person = { name: who.name || who.login, email: who.email, timestamp: Math.floor(Date.now() / 1000), timezoneOffset: 0 }
+      return git.writeCommit({ fs, gitdir, commit: { tree, parent: [tip], author: person, committer: person, message } })
+    })
+    if (!commit) return null
+    const pushed = await queued(pushes, space.dir, () => pushSpace(space, commit))
+    if (!pushed.rejected) return commit
+  }
+  throw new SpaceOffline("others kept pushing to the space")
+}
+
+/**
+ * Take a project out of the space (#184): one commit without its folder. What this copy remembers of it goes;
+ * the folder here is the caller's to put away. False: the space didn't have it (it was never synced).
+ */
+export async function removeProject(space: SpaceRef, project: string, message: string): Promise<boolean> {
+  const commit = await changeRoot(space, message, async (entries) => (entries.some((e) => e.path === project) ? entries.filter((e) => e.path !== project) : null))
+  await inSpace(space.dir, async () => {
+    const state = readState(space.dir)
+    delete state.projects[project]
+    for (const k of Object.keys(state.cache)) if (k.startsWith(`${project}/`)) delete state.cache[k]
+    writeState(space.dir, state)
+  })
+  return commit !== null
+}
+
+/** The projects the space has at its newest (as last fetched), whether or not this copy has them. */
+export async function tipProjects(space: SpaceRef): Promise<string[]> {
+  const gitdir = gitdirOf(space.dir)
+  const tip = await tipOf(gitdir)
+  return tip ? (await rootEntries(gitdir, tip)).filter((e) => e.type === "tree").map((e) => e.path) : []
+}
+
+/** Why a project can't take this name (null: it can). */
+export function projectNameProblem(space: SpaceRef, name: string): "bad" | "reserved" | "taken" | null {
+  if (!name || name.startsWith(".") || /[\\/]/.test(name) || nameProblem(name) || name.length > 120) return "bad"
+  if (name.toLowerCase() === SPACE_LIBRARY) return "reserved"
+  if (fs.existsSync(path.join(space.dir, name))) return "taken"
+  return null
+}
+
+/**
+ * Rename a project of the space (#184): one commit that moves its folder (saying so, for the others' copies to
+ * follow), then the folder here, with its history and what isn't synced yet. A project never synced is only renamed here.
+ */
+export async function renameProject(space: SpaceRef, from: string, to: string, message: string): Promise<void> {
+  const why = projectNameProblem(space, to)
+  if (why) throw new Error(why)
+  await changeRoot(space, `${message}\n\n${movedLine(from, to)}`, async (entries) => {
+    const e = entries.find((x) => x.path === from && x.type === "tree")
+    if (!e) return null
+    if (entries.some((x) => x.path.toLowerCase() === to.toLowerCase())) throw new Error("taken")
+    return [...entries.filter((x) => x !== e), { ...e, path: to }]
+  })
+  await inSpace(space.dir, async () => {
+    fs.renameSync(path.join(space.dir, from), path.join(space.dir, to))
+    const state = readState(space.dir)
+    const ps = state.projects[from]
+    if (ps) state.projects[to] = { ...ps, as: ps.as ?? from }
+    delete state.projects[from]
+    renameCache(state, from, to)
+    writeState(space.dir, state)
+  })
+}
+
+/**
+ * Sync a project no window has open (the space's component library, a project just uploaded): merge the
+ * space's changes into its folder and, with `push`, push what changed here. Stops at what needs the person.
+ */
+export async function syncProject(space: SpaceRef, project: string, opts: { push: boolean; message: string }): Promise<{ ok: boolean; why?: string; wrote: number; pushed: boolean }> {
+  const root = path.join(space.dir, project)
+  let wrote = 0
+  for (let round = 0; round < 4; round++) {
+    await fetchSpace(space, { adopt: false })
+    const plan = await spaces.plan(root)
+    if (plan.gone) return { ok: false, why: "gone", wrote, pushed: false }
+    if (plan.problems.length) return { ok: false, why: plan.problems.slice(0, 3).join("; "), wrote, pushed: false }
+    if (plan.conflicts.length) return { ok: false, why: "conflicts", wrote, pushed: false }
+    if (!(await applyPlan(root, plan))) return { ok: false, why: "changed", wrote, pushed: false }
+    wrote += plan.writes.length
+    if (plan.tip) await spaces.merged(root, plan.tip)
+    if (!opts.push || space.readOnly || plan.newer) return { ok: true, wrote, pushed: false }
+    const commit = await spaces.commit(root, plan.tip, opts.message)
+    if (!commit) return { ok: true, wrote, pushed: false }
+    const pushed = await spaces.push(root, commit)
+    if (pushed.rejected) continue
+    await spaces.merged(root, commit)
+    return { ok: true, wrote, pushed: true }
+  }
+  return { ok: false, why: "busy", wrote, pushed: false }
 }
 
 // ------------------------------------------------------------------ where a copy goes
@@ -942,7 +1239,7 @@ export async function outsideOf(root: string): Promise<string[]> {
 /** The projects of a space with changes here that the space doesn't have yet (asked before the copy is removed). */
 export async function unsyncedProjects(space: SpaceRef): Promise<string[]> {
   const out: string[] = []
-  for (const p of await spaceProjects(space)) {
+  for (const p of await spaceProjects(space, { library: true })) {
     const s = await spaces.status(path.join(space.dir, p)).catch(() => null)
     if (!s || s.local.length || (s.fresh && (await readdir(path.join(space.dir, p)).catch(() => [])).length)) out.push(p)
   }

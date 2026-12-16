@@ -44,7 +44,7 @@ import { isVersionPath } from "./core/history-port"
 import { TitleBar } from "./ui/title-bar"
 import { ProjectStart, Welcome } from "./ui/welcome"
 import { SpacesHost } from "./ui/spaces"
-import { openSpaces } from "./ui/spaces-state"
+import { openSpaces, SHOW_CHAT } from "./ui/spaces-state"
 import { ModelLoading } from "./ui/model-loading"
 
 /** A note pinned on a face or an edge (not one about the whole part). */
@@ -346,6 +346,16 @@ export function DesktopApp() {
       </Button>}
     </>
   )
+  // Something was handed to the agent in the chat (a conflict to merge): the chat comes to the front.
+  React.useEffect(() => {
+    const on = () => {
+      panels.toggleRight(true)
+      setDetailsFront(false)
+      setTab("chat")
+    }
+    window.addEventListener(SHOW_CHAT, on)
+    return () => window.removeEventListener(SHOW_CHAT, on)
+  }, [panels])
   const goStatus = (to: StatusTarget) => {
     if (to === "setup") return setSetupOpen(true)
     panels.toggleRight(true)

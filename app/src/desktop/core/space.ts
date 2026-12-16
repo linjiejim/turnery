@@ -13,6 +13,7 @@ import { HISTORY_MAX_BYTES, isHistoryFile } from "./history-port"
 import { SCAN_MAX_FILES } from "./project"
 import { PART_EXT } from "./protocol"
 import { ASM_EXT } from "./sources"
+import type { ItemPicks, MergeItem } from "./space-merge"
 
 /** At the top of a space: its name. */
 export const SPACE_FILE = "turnery-space.json"
@@ -33,9 +34,23 @@ export type TreeFiles = Map<string, TreeEntry>
  * Two sides changed one file and the merge can't choose. `both`: both changed it, differently. `gone-there`:
  * the space deleted it, it was changed here. `gone-here`: it was deleted here, the space changed it.
  */
-export type SyncConflict = { path: string; kind: "both" | "gone-there" | "gone-here" }
-/** What the person chose for a conflict: keep this machine's file, take the space's, or keep both (theirs under the name, mine beside it). */
-export type Resolution = "mine" | "theirs" | "both"
+export type SyncConflict = {
+  path: string
+  kind: "both" | "gone-there" | "gone-here"
+  /** A file Turnery merges by what it holds (#176): every change of either side, the ones that clash marked. */
+  items?: MergeItem[]
+  /** A side was written by a newer Turnery: only the space's file can be taken. */
+  newer?: { format: number; app?: string }
+  /** It merged, but the merge doesn't hold up: a step fails or a requirement stopped passing (said for the person). */
+  reason?: string
+}
+/**
+ * What the person chose for a conflict: keep this machine's file, take the space's, keep both (theirs under
+ * the name, mine beside it), or, for a file merged by what it holds, a side for each item (`items`).
+ */
+export type Resolution = "mine" | "theirs" | "both" | { items: ItemPicks }
+/** A resolution that is a whole file's. */
+export const wholeChoice = (r: Resolution | undefined): "mine" | "theirs" | "both" | undefined => (typeof r === "string" ? r : undefined)
 
 /**
  * What a space carries besides Turnery's own files, as its turnery-space.json says (`include`): file name
@@ -187,7 +202,7 @@ export function merge3(base: TreeFiles, theirs: TreeFiles, mine: TreeFiles, opts
     if (l === r || l === b) side = "theirs"
     else if (r === b) side = "mine"
     else {
-      const choice = opts.resolve?.[p]
+      const choice = wholeChoice(opts.resolve?.[p])
       if (!choice) {
         conflicts.push({ path: p, kind: !r ? "gone-there" : !l ? "gone-here" : "both" })
         continue
@@ -275,6 +290,8 @@ export type ProjectSync = {
   syncedAt: number | null
   /** Another Turnery has the space's copy (its process id; 0 when it can't be told): nothing was read, nothing syncs. */
   busy: number | null
+  /** The space holds files of a newer format than this Turnery reads (as its turnery-space.json says): changes come in, none go out. */
+  newer: { format: number; app?: string } | null
 }
 
 /**
@@ -299,7 +316,17 @@ export type SyncPlan = {
   gone: boolean
   /** When the project last synced, before this sync (ms). */
   syncedAt: number | null
+  /**
+   * Files both sides changed that merged by what they hold (#176): the engine rebuilds the models among them
+   * and takes the merge back to the person when it doesn't hold up. `picked`: the person chose its items.
+   */
+  merged: AutoMerge[]
+  /** The space holds files of a newer format than this Turnery reads: nothing goes out. */
+  newer: { format: number; app?: string } | null
 }
+
+/** A file merged by what it holds: what each side had (to rebuild them), and what changed. */
+export type AutoMerge = { path: string; mine: string; theirs: string; items: MergeItem[]; picked: boolean }
 
 /** The person signed in, as commits name them. */
 export type SpaceIdentity = { login: string; name: string; email: string }
@@ -349,4 +376,11 @@ export interface SpacePort {
   push(root: string, commit: string): Promise<{ pushed: boolean; rejected: boolean }>
   /** Who is signed in (null: nobody, so nothing can be pushed). */
   identity(): SpaceIdentity | null
+  /** The spaces here and their projects (top-level folders; the space's component library left out). */
+  list(): Promise<{ space: SpaceRef; projects: string[] }[]>
+  /** A file of the project as it last synced and as the space has it now (null: not there), to merge it by hand. */
+  sides(root: string, rel: string): Promise<{ base: Uint8Array | null; theirs: Uint8Array | null }>
 }
+
+/** The folder of a space that is its component library (#177): synced like a project, listed with the library. */
+export const SPACE_LIBRARY = "library"

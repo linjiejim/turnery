@@ -1,9 +1,10 @@
 import * as React from "react"
-import { ArrowDown, ArrowUp, Check, Cloud, CloudOff, Ellipsis, Folder, LoaderCircle, Plus, TriangleAlert } from "lucide-react"
+import { ArrowDown, ArrowUp, Bot, Check, Cloud, CloudOff, Ellipsis, Folder, LoaderCircle, Plus, TriangleAlert, Upload } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { t } from "@/lib/i18n"
 import { Button, IconButton } from "@/components/ui/button"
 import { Callout } from "@/components/ui/callout"
+import { Checkbox } from "@/components/ui/checkbox"
 import { CopyButton } from "@/components/ui/copy-button"
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -13,9 +14,11 @@ import { RadioGroup } from "@/components/ui/radio-group"
 import { notify } from "@/components/ui/toast"
 import { useConfirm } from "@/components/ui/confirm-dialog"
 import { turnery } from "../bridge"
-import type { SpaceHere, SpaceRepo, SpacesState, SpaceView } from "../core/protocol"
-import type { SyncConflict } from "../core/space"
-import { OPEN_SPACES, openSpaces, type SpacesMode, useSpaces } from "./spaces-state"
+import type { SpaceHere, SpaceRepo, SpacesState, SpaceView, UploadCandidate } from "../core/protocol"
+import type { Resolution, SyncConflict } from "../core/space"
+import type { MergeItem } from "../core/space-merge"
+import { useAssistant } from "../use-assistant"
+import { OPEN_SPACES, openSpaces, SHOW_CHAT, type SpacesMode, useSpaces } from "./spaces-state"
 import { ago, useNow } from "./words"
 
 // Shared spaces in the window (#175): the row at the top of the left panel for a project in a space, the
@@ -32,7 +35,7 @@ const busyLine = (pid: number) =>
 
 /** Sync the open project; a sync that went through says so in a toast. */
 async function sync(input: Record<string, unknown> = {}) {
-  const r = await turnery.call("space_sync", input).catch((e: Error) => ({ ok: false, text: e.message }))
+  const r = await turnery.call(Object.keys(input).length ? "space_resolve" : "space_sync", input).catch((e: Error) => ({ ok: false, text: e.message }))
   if (r.ok) notify.success(plain(r.text))
   return r
 }
@@ -65,10 +68,15 @@ function useSpaceFetch(space: SpaceView | null | undefined) {
   }, [key])
 }
 
+/** The space's files need a newer Turnery than this one. */
+const newerLine = (n: { app?: string }) =>
+  t(`空间里有文件要 Turnery ${n.app ?? "更新的版本"} 才能读：这里只拉取、不推送，更新 Turnery 后再同步。`, `Files in the space need Turnery ${n.app ?? "a newer version"}: changes come in here, none go out until Turnery is updated.`)
+
 /** What the row says about the project: one word or two, and whether it wants attention. */
 function statusOf(s: SpaceView): { text: string; icon: React.ReactNode; tone: "quiet" | "busy" | "warn" } {
   if (s.syncing) return { text: t("正在同步…", "Syncing…"), icon: <LoaderCircle className="animate-spin" />, tone: "busy" }
   if (s.busy !== null) return { text: t("被占用", "In use elsewhere"), icon: <TriangleAlert />, tone: "warn" }
+  if (s.newer) return { text: t("要更新 Turnery", "Update Turnery"), icon: <TriangleAlert />, tone: "warn" }
   if (!s.signedIn) return { text: t("没有登录", "Not signed in"), icon: <CloudOff />, tone: "warn" }
   if (s.gone) return { text: t("空间里已删除", "Removed from the space"), icon: <TriangleAlert />, tone: "warn" }
   if (s.problems.length) return { text: t("空间的文件有问题", "The space’s files fail the checks"), icon: <TriangleAlert />, tone: "warn" }
@@ -119,35 +127,67 @@ export function SpaceBar({ space }: { space: SpaceView | null | undefined }) {
     else notify.error(plain(r.text))
   }
   return (
-    <div className="mx-2 mb-2 flex h-7 shrink-0 items-center gap-1 rounded-md bg-muted/60 pr-0.5 pl-2 text-small">
-      <Popover>
-        <PopoverTrigger asChild>
-          <button type="button" aria-label={label} className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Cloud className="size-3.5 shrink-0 text-faint-foreground" />
-            <span className="min-w-0 truncate text-muted-foreground">{space.name}</span>
-            <span className={cn("ml-auto flex shrink-0 items-center gap-1 [&_svg]:size-3.5", status.tone === "warn" ? "text-warning" : status.tone === "busy" ? "text-foreground" : "text-faint-foreground")}>
-              {status.icon}
-              {status.text && <span>{status.text}</span>}
-            </span>
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-72 space-y-2 p-3 text-small">
-          <SpaceDetails space={space} now={now} onConflicts={() => setConflictsOpen(true)} />
-        </PopoverContent>
-      </Popover>
-      {conflicts > 0 ? (
-        <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => setConflictsOpen(true)}>
-          {t("解决", "Resolve")}
-        </Button>
-      ) : (
-        space.signedIn &&
-        !space.gone && (
-          <Button size="sm" variant="ghost" className="h-6 px-2" disabled={space.syncing} onClick={() => void syncNow()} title={counts ? undefined : t("从空间抓取并同步", "Fetch from the space and sync")}>
-            {t("同步", "Sync")}
+    <div className="mx-2 mb-2 shrink-0">
+      <div className="flex h-7 items-center gap-1 rounded-md bg-muted/60 pr-0.5 pl-2 text-small">
+        <Popover>
+          <PopoverTrigger asChild>
+            <button type="button" aria-label={label} className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Cloud className="size-3.5 shrink-0 text-faint-foreground" />
+              <span className="min-w-0 truncate text-muted-foreground">{space.name}</span>
+              <span className={cn("ml-auto flex shrink-0 items-center gap-1 [&_svg]:size-3.5", status.tone === "warn" ? "text-warning" : status.tone === "busy" ? "text-foreground" : "text-faint-foreground")}>
+                {status.icon}
+                {status.text && <span>{status.text}</span>}
+              </span>
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-72 space-y-2 p-3 text-small">
+            <SpaceDetails space={space} now={now} onConflicts={() => setConflictsOpen(true)} />
+          </PopoverContent>
+        </Popover>
+        {conflicts > 0 ? (
+          <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => setConflictsOpen(true)}>
+            {t("解决", "Resolve")}
           </Button>
-        )
-      )}
-      <ConflictDialog open={conflictsOpen} onOpenChange={setConflictsOpen} conflicts={space.conflicts} />
+        ) : (
+          space.signedIn &&
+          !space.gone && (
+            <Button size="sm" variant="ghost" className="h-6 px-2" disabled={space.syncing} onClick={() => void syncNow()} title={counts ? undefined : t("从空间抓取并同步", "Fetch from the space and sync")}>
+              {t("同步", "Sync")}
+            </Button>
+          )
+        )}
+        <ConflictDialog open={conflictsOpen} onOpenChange={setConflictsOpen} conflicts={space.conflicts} />
+      </div>
+      {space.pushAsk && !space.syncing && <PushAsk space={space} onSync={() => void syncNow()} />}
+    </div>
+  )
+}
+
+/** An agent synced and wants this machine's changes to go out: the person pushes them, or not (#177 D1). */
+function PushAsk({ space, onSync }: { space: SpaceView; onSync: () => void }) {
+  const files = space.pushAsk?.files ?? []
+  return (
+    <div role="alert" className="mt-1.5 rounded-md border bg-background p-2.5 text-small shadow-xs">
+      <p className="flex items-center gap-1.5 font-medium">
+        <Bot className="size-3.5 shrink-0 text-faint-foreground" />
+        {t(`agent 想把 ${space.local} 个文件推送到空间`, `An agent wants to push ${space.local} file(s) to the space`)}
+      </p>
+      <ul className="mt-1 max-h-24 overflow-y-auto text-caption text-muted-foreground">
+        {files.slice(0, 8).map((f) => (
+          <li key={f} className="truncate" title={f}>
+            {f}
+          </li>
+        ))}
+        {files.length > 8 && <li>{t(`等 ${files.length} 个`, `and ${files.length - 8} more`)}</li>}
+      </ul>
+      <div className="mt-2 flex justify-end gap-1">
+        <Button size="sm" variant="ghost" onClick={() => void turnery.call("space_status", { dismiss: true }).catch(() => {})}>
+          {t("不推", "Not now")}
+        </Button>
+        <Button size="sm" variant="primary" onClick={onSync}>
+          {t("同步", "Sync")}
+        </Button>
+      </div>
     </div>
   )
 }
@@ -161,6 +201,7 @@ function SpaceDetails({ space, now, onConflicts }: { space: SpaceView; now: numb
         <p className="truncate text-caption text-faint-foreground">{`${space.id} / ${space.project}`}</p>
       </div>
       {space.busy !== null && <Callout tone="warning">{busyLine(space.busy)}</Callout>}
+      {space.newer && <Callout tone="warning">{newerLine(space.newer)}</Callout>}
       {space.readOnly && line(t("这个空间你只能读：能拉取，不能推送。", "You can only read this space: changes come in, none go out."))}
       {!space.signedIn && (
         <Callout tone="warning" action={<Button size="sm" onClick={() => openSpaces()}>{t("登录", "Sign in")}</Button>}>
@@ -215,61 +256,154 @@ function SpaceDetails({ space, now, onConflicts }: { space: SpaceView; now: numb
   )
 }
 
-type Choice = "mine" | "theirs" | "both"
+type Choice = "mine" | "theirs" | "both" | "items"
 
-/** Both sides changed these files: for each, keep this machine's, take the space's, or keep both; then sync. */
+/** An item of a model, named as people know it. */
+function itemName(i: MergeItem) {
+  switch (i.kind) {
+    case "param":
+      return t(`参数 ${i.name}`, `Parameter ${i.name}`)
+    case "paramNote":
+      return t(`参数 ${i.name} 的说明`, `Note of parameter ${i.name}`)
+    case "feature":
+      return t(`步骤 ${i.name}`, `Step ${i.name}`)
+    case "check":
+      return t(`要求 ${i.name}`, `Requirement ${i.name}`)
+    case "info":
+      return t(`零件信息 · ${i.name}`, `Part info · ${i.name}`)
+    case "appearance":
+      return t(`外观 · ${i.name}`, `Appearance · ${i.name}`)
+    case "order":
+      return i.name === "checks" ? t("要求的顺序", "Order of the requirements") : t("步骤的顺序", "Order of the steps")
+    default:
+      return i.name
+  }
+}
+const valueText = (v: string | null) => v ?? t("（没有）", "(none)")
+
+/**
+ * Both sides changed these files: for each, keep this machine's, take the space's, keep both, or (a model
+ * merged by what it holds) choose item by item; then sync. A file can also go to the agent to merge by hand.
+ */
 function ConflictDialog({ open, onOpenChange, conflicts }: { open: boolean; onOpenChange: (open: boolean) => void; conflicts: SyncConflict[] }) {
   const [choices, setChoices] = React.useState<Record<string, Choice>>({})
+  const [picks, setPicks] = React.useState<Record<string, Record<string, "mine" | "theirs">>>({})
   const [busy, setBusy] = React.useState(false)
+  const chat = useAssistant()
   // The choices start over each time it closes.
   const openChange = (o: boolean) => {
-    if (!o) setChoices({})
+    if (!o) {
+      setChoices({})
+      setPicks({})
+    }
     onOpenChange(o)
   }
-  const all = conflicts.every((c) => choices[c.path])
+  const decided = (c: SyncConflict) => {
+    const choice = choices[c.path]
+    if (choice !== "items") return Boolean(choice)
+    const mine = picks[c.path] ?? {}
+    // A merge that didn't hold up: any choice is the person's; else every clashing item needs one.
+    return c.reason ? Object.keys(mine).length > 0 : (c.items ?? []).every((i) => !i.clash || mine[i.key])
+  }
+  const all = conflicts.length > 0 && conflicts.every(decided)
   const options = (c: SyncConflict): { value: Choice; label: string }[] =>
-    c.kind === "both"
-      ? [
-          { value: "mine", label: t("用我的", "Mine") },
-          { value: "theirs", label: t("用对方的", "Theirs") },
-          { value: "both", label: t("两份都留", "Keep both") },
-        ]
-      : c.kind === "gone-there"
+    c.newer
+      ? [{ value: "theirs", label: t("用对方的", "Theirs") }]
+      : c.kind === "both"
         ? [
-            { value: "mine", label: t("留着我的", "Keep mine") },
-            { value: "theirs", label: t("删掉", "Delete") },
-          ]
-        : [
-            { value: "mine", label: t("就是删掉", "Keep it deleted") },
+            { value: "mine", label: t("用我的", "Mine") },
             { value: "theirs", label: t("用对方的", "Theirs") },
+            { value: "both", label: t("两份都留", "Keep both") },
+            ...(c.items?.length ? [{ value: "items" as const, label: t("逐项选", "Item by item") }] : []),
           ]
+        : c.kind === "gone-there"
+          ? [
+              { value: "mine", label: t("留着我的", "Keep mine") },
+              { value: "theirs", label: t("删掉", "Delete") },
+            ]
+          : [
+              { value: "mine", label: t("就是删掉", "Keep it deleted") },
+              { value: "theirs", label: t("用对方的", "Theirs") },
+            ]
   const why = (c: SyncConflict) =>
-    c.kind === "both" ? t("两边都改了", "Changed on both sides") : c.kind === "gone-there" ? t("空间里删了，你这里改了", "Deleted in the space, changed here") : t("你这里删了，空间里改了", "Deleted here, changed in the space")
+    c.newer
+      ? t(`对方的要 Turnery ${c.newer.app ?? "更新的版本"} 才能读，只能用对方的`, `Theirs needs Turnery ${c.newer.app ?? "a newer version"}: only theirs can be taken`)
+      : c.reason
+        ? t(`合在一起不成立：${c.reason}`, `Merged, but it doesn’t hold up: ${c.reason}`)
+        : c.kind === "both"
+          ? c.items?.some((i) => i.clash)
+            ? t(`两边改了同一处：${c.items.filter((i) => i.clash).map(itemName).join("、")}`, `Both changed the same: ${c.items.filter((i) => i.clash).map(itemName).join(", ")}`)
+            : t("两边都改了", "Changed on both sides")
+          : c.kind === "gone-there"
+            ? t("空间里删了，你这里改了", "Deleted in the space, changed here")
+            : t("你这里删了，空间里改了", "Deleted here, changed in the space")
   const apply = async () => {
     setBusy(true)
     try {
-      const r = await sync({ resolve: choices })
+      const resolve: Record<string, Resolution> = {}
+      for (const c of conflicts) {
+        const choice = choices[c.path]
+        if (choice === "items") resolve[c.path] = { items: picks[c.path] ?? {} }
+        else if (choice) resolve[c.path] = choice
+      }
+      const r = await sync({ resolve })
       if (r.ok) openChange(false)
       else notify.error(plain(r.text))
     } finally {
       setBusy(false)
     }
   }
+  /** The file to the agent in the chat: the three versions side by side, merged into this machine's file. */
+  const toAgent = async (c: SyncConflict) => {
+    const r = await turnery.call("space_sides", { path: c.path }).catch((e: Error) => ({ ok: false, text: e.message }))
+    if (!r.ok) return notify.error(plain(r.text))
+    const f = JSON.parse(r.text) as { file: string; base: string | null; theirs: string | null }
+    const clash = (c.items ?? []).filter((i) => i.clash || c.reason)
+    const text = [
+      t(`共享空间里 ${c.path} 两边都改了，合不上${c.reason ? `（${c.reason}）` : ""}。请把两边的改动合进本机的这个文件：${f.file}`, `${c.path} changed on both sides of the shared space and doesn’t merge${c.reason ? ` (${c.reason})` : ""}. Merge both sides’ changes into this machine’s file: ${f.file}`),
+      f.base ? t(`上次同步时的样子：${f.base}`, `As it last synced: ${f.base}`) : t("上次同步时还没有这个文件。", "The file wasn’t there at the last sync."),
+      f.theirs ? t(`空间里（同事）的：${f.theirs}`, `The space’s (teammates’): ${f.theirs}`) : t("空间里删了这个文件。", "The space deleted the file."),
+      clash.length ? t(`要定的地方：${clash.map(itemName).join("、")}`, `What needs deciding: ${clash.map(itemName).join(", ")}`) : "",
+      t("两边的改动都留下，合完重建并跑一遍 check，告诉我结果。不要同步，我看过以后在冲突里选「用我的」。", "Keep both sides’ changes; rebuild and run check when done, and tell me how it went. Don’t sync: I’ll look and choose “Mine” in the conflict."),
+    ]
+      .filter(Boolean)
+      .join("\n")
+    if (chat.busy) chat.setDraft(text)
+    else if (!chat.send(text)) chat.setDraft(text)
+    window.dispatchEvent(new CustomEvent(SHOW_CHAT))
+    openChange(false)
+  }
   return (
     <Dialog open={open} onOpenChange={openChange}>
       <DialogContent size="md">
-        <DialogHeader title={t("两边都改了的文件", "Files changed on both sides")} description={t("每个文件选一边。两份都留时，对方的用原名，你的那份名字后面带上你的 GitHub 名。", "Choose a side for each. Keeping both: theirs keeps the name, yours gets your GitHub name after it.")} />
+        <DialogHeader title={t("两边都改了的文件", "Files changed on both sides")} description={t("每个文件选一边，模型也可以逐项选。两份都留时，对方的用原名，你的那份名字后面带上你的 GitHub 名。", "Choose a side for each file, or item by item for a model. Keeping both: theirs keeps the name, yours gets your GitHub name after it.")} />
         <DialogBody>
           <ul className="flex flex-col divide-y">
             {conflicts.map((c) => (
               <li key={c.path} className="flex flex-col gap-1.5 py-2.5">
-                <div className="min-w-0">
-                  <p className="truncate text-body" title={c.path}>
-                    {c.path}
-                  </p>
-                  <p className="text-caption text-faint-foreground">{why(c)}</p>
+                <div className="flex min-w-0 items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-body" title={c.path}>
+                      {c.path}
+                    </p>
+                    <p className={cn("text-caption", c.reason || c.newer ? "text-warning" : "text-faint-foreground")}>{why(c)}</p>
+                  </div>
+                  {c.kind === "both" && !c.newer && (
+                    <Button size="sm" variant="ghost" className="shrink-0" onClick={() => void toAgent(c)} title={t("把三份交给对话里的 agent，合进你的文件", "Give the three versions to the agent in the chat, merged into your file")}>
+                      <Bot />
+                      {t("交给 agent", "Ask the agent")}
+                    </Button>
+                  )}
                 </div>
                 <RadioGroup<Choice> aria-label={c.path} className="flex-row flex-wrap gap-x-5" value={choices[c.path]} onValueChange={(v) => setChoices((x) => ({ ...x, [c.path]: v }))} options={options(c)} />
+                {choices[c.path] === "items" && (
+                  <ItemPicks
+                    items={c.items ?? []}
+                    all={Boolean(c.reason)}
+                    picks={picks[c.path] ?? {}}
+                    onPick={(key, side) => setPicks((x) => ({ ...x, [c.path]: { ...x[c.path], [key]: side } }))}
+                  />
+                )}
               </li>
             ))}
           </ul>
@@ -284,6 +418,30 @@ function ConflictDialog({ open, onOpenChange, conflicts }: { open: boolean; onOp
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** The items of a model both sides changed, each with its two values: the ones that clash first. `all`: offer every change, not only clashes. */
+function ItemPicks({ items, all, picks, onPick }: { items: MergeItem[]; all: boolean; picks: Record<string, "mine" | "theirs">; onPick: (key: string, side: "mine" | "theirs") => void }) {
+  const shown = [...items].filter((i) => all || i.clash).sort((a, b) => Number(b.clash) - Number(a.clash))
+  return (
+    <ul className="mt-1 flex flex-col gap-2 rounded-md bg-muted/50 p-2.5">
+      {shown.map((i) => (
+        <li key={i.key} className="min-w-0">
+          <p className="text-small font-medium">{itemName(i)}</p>
+          <RadioGroup<"mine" | "theirs">
+            aria-label={itemName(i)}
+            className="mt-1 gap-1"
+            value={picks[i.key]}
+            onValueChange={(v) => onPick(i.key, v)}
+            options={[
+              { value: "mine", label: <span className="break-all">{t("我的：", "Mine: ")}{valueText(i.mine)}</span> },
+              { value: "theirs", label: <span className="break-all">{t("对方的：", "Theirs: ")}{valueText(i.theirs)}</span> },
+            ]}
+          />
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -338,6 +496,28 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
     }
   }
   const [including, setIncluding] = React.useState<SpaceHere | null>(null)
+  const [renaming, setRenaming] = React.useState<{ space: SpaceHere; project: string } | null>(null)
+  const [uploading, setUploading] = React.useState<{ space: SpaceHere; folder: string; items: UploadCandidate[] } | null>(null)
+  const removeProject = (s: SpaceHere, project: string) =>
+    run(`${s.id}/${project}`, async () => {
+      const go = await confirm({
+        title: t(`从空间「${s.name}」删除项目「${project}」？`, `Remove the project “${project}” from the space “${s.name}”?`),
+        description: t("空间里的每个人都会看到它被删了，他们本机的文件留着。你这里的文件夹放进废纸篓。", "Everyone in the space sees it removed; the files on their machines stay. The folder here goes to the Trash."),
+        confirmLabel: t("删除", "Remove"),
+        tone: "danger",
+      })
+      if (!go) return
+      const r = await b.removeProject(s.id, project)
+      if (r.ok) notify.success(r.text)
+      else notify.error(r.text)
+    })
+  const pickProjects = (s: SpaceHere) =>
+    run(s.id, async () => {
+      const found = await b.scan()
+      if (!found) return
+      if (!found.items.length) return void notify.error(t("这个文件夹里没找到有模型的项目。", "No project with models in this folder."))
+      setUploading({ space: s, ...found })
+    })
   const add = (id: string, pick = false) =>
     run(id, async () => {
       const r = await b.add(id, pick)
@@ -433,6 +613,11 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
                               <DropdownMenuItem disabled={s.missing} onSelect={() => setIncluding(s)}>
                                 {t("同步的文件…", "Files it syncs…")}
                               </DropdownMenuItem>
+                              {!s.readOnly && (
+                                <DropdownMenuItem disabled={s.missing || !signedIn} onSelect={() => void pickProjects(s)}>
+                                  {t("上传多个项目…", "Upload several projects…")}
+                                </DropdownMenuItem>
+                              )}
                               <DropdownMenuSeparator />
                               {/* A copy the person put somewhere stays where it is; only Turnery's own goes to the Trash. */}
                               <DropdownMenuItem tone="danger" onSelect={() => void remove(s.id, s.name)}>
@@ -446,10 +631,10 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
                         {s.projects.length > 0 && (
                           <ul className="mt-1.5 flex flex-col">
                             {s.projects.map((p) => (
-                              <li key={p.root}>
+                              <li key={p.root} className="group/project flex items-center gap-1">
                                 <button
                                   type="button"
-                                  className="flex w-full items-center gap-2 rounded-sm px-1 py-1 text-left text-small outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                                  className="flex min-w-0 flex-1 items-center gap-2 rounded-sm px-1 py-1 text-left text-small outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                                   onClick={async () => {
                                     if (await turnery.openProjectAt(p.root).catch(() => false)) onClose()
                                   }}
@@ -457,6 +642,30 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
                                   <Folder className="size-3.5 shrink-0 text-faint-foreground" />
                                   <span className="truncate">{p.name}</span>
                                 </button>
+                                {busy === `${s.id}/${p.name}` && <LoaderCircle className="size-3.5 animate-spin text-faint-foreground" />}
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <IconButton label={t(`项目「${p.name}」的操作`, `Actions for the project “${p.name}”`)} tooltip={false} size="icon-sm" disabled={Boolean(busy)} className="opacity-0 group-hover/project:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100">
+                                      <Ellipsis />
+                                    </IconButton>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onSelect={() => void turnery.reveal(p.root)}>
+                                      {turnery.platform === "darwin" ? t("在访达中显示", "Show in Finder") : t("在文件夹中显示", "Show in folder")}
+                                    </DropdownMenuItem>
+                                    {!s.readOnly && (
+                                      <>
+                                        <DropdownMenuItem disabled={!signedIn} onSelect={() => setRenaming({ space: s, project: p.name })}>
+                                          {t("改名…", "Rename…")}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem tone="danger" disabled={!signedIn} onSelect={() => void removeProject(s, p.name)}>
+                                          {t("从空间删除…", "Remove from the space…")}
+                                        </DropdownMenuItem>
+                                      </>
+                                    )}
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
                               </li>
                             ))}
                           </ul>
@@ -517,6 +726,121 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
         </DialogBody>
         {confirmEl}
         {including && <IncludeDialog key={including.id} space={including} onClose={() => setIncluding(null)} />}
+        {renaming && <RenameDialog key={`${renaming.space.id}/${renaming.project}`} {...renaming} onClose={() => setRenaming(null)} />}
+        {uploading && <UploadManyDialog key={uploading.folder} {...uploading} onClose={() => setUploading(null)} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** A new name for a project of a space: here and in the space, the others' copies follow. */
+function RenameDialog({ space, project, onClose }: { space: SpaceHere; project: string; onClose: () => void }) {
+  const [name, setName] = React.useState(project)
+  const [saving, setSaving] = React.useState(false)
+  const save = async () => {
+    if (saving || !name.trim()) return
+    setSaving(true)
+    try {
+      const r = await turnery.spaces!.renameProject(space.id, project, name.trim())
+      if (r.ok) {
+        if (r.text) notify.success(r.text)
+        onClose()
+      } else notify.error(r.text)
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent size="sm">
+        <DialogHeader title={t(`给「${project}」改名`, `Rename “${project}”`)} description={t("空间里和本机一起改，同事拉取后他们那边也跟着改，没同步的改动都留着。", "Renamed here and in the space; teammates’ copies follow when they fetch, with what they haven’t synced kept.")} />
+        <DialogBody>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void save()
+            }}
+          >
+            <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} aria-label={t("新名字", "New name")} onFocus={(e) => e.currentTarget.select()} />
+          </form>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            {t("取消", "Cancel")}
+          </Button>
+          <Button variant="primary" loading={saving} disabled={!name.trim() || name.trim() === project} onClick={() => void save()}>
+            {t("改名", "Rename")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Why a folder found can't go into the space. */
+const problemText = (c: UploadCandidate) =>
+  c.problem === "name"
+    ? t("文件夹名在别的系统上用不了", "The folder name doesn’t work on every system")
+    : c.problem === "in-space"
+      ? t("已经在共享空间里", "Already in a shared space")
+      : c.problem === "open"
+        ? t("正打开着，先关掉", "Open in a window: close it first")
+        : c.problem === "outside"
+          ? t(`用到了项目外的文件：${(c.outside ?? []).slice(0, 2).join("、")}`, `Uses files outside the project: ${(c.outside ?? []).slice(0, 2).join(", ")}`)
+          : ""
+
+/** The projects found in a folder, checked to go: confirmed, they move into the space, one push each (#184). */
+function UploadManyDialog({ space, folder, items, onClose }: { space: SpaceHere; folder: string; items: UploadCandidate[]; onClose: () => void }) {
+  const ok = items.filter((c) => !c.problem)
+  const [chosen, setChosen] = React.useState<Set<string>>(() => new Set(ok.map((c) => c.dir)))
+  const [going, setGoing] = React.useState(false)
+  const toggle = (dir: string, on: boolean) =>
+    setChosen((x) => {
+      const next = new Set(x)
+      if (on) next.add(dir)
+      else next.delete(dir)
+      return next
+    })
+  const go = async () => {
+    setGoing(true)
+    try {
+      const r = await turnery.spaces!.uploadMany(space.id, [...chosen])
+      if (r.ok) notify.success(r.text)
+      else notify.error(r.text)
+      onClose()
+    } finally {
+      setGoing(false)
+    }
+  }
+  return (
+    <Dialog open onOpenChange={(o) => !o && !going && onClose()}>
+      <DialogContent size="md">
+        <DialogHeader
+          title={t(`上传到「${space.name}」`, `Upload to “${space.name}”`)}
+          description={t(`勾上的项目会从 ${shortPath(folder)} 搬进空间（本机只留空间里这一份），各推送一次。`, `The projects checked move from ${shortPath(folder)} into the space (the copy in the space is the only one here afterwards), one push each.`)}
+        />
+        <DialogBody>
+          <ul className="flex flex-col divide-y">
+            {items.map((c) => (
+              <li key={c.dir} className="flex items-center gap-2.5 py-2">
+                <Checkbox checked={chosen.has(c.dir)} disabled={Boolean(c.problem) || going} onCheckedChange={(v) => toggle(c.dir, v === true)} aria-label={c.name} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-body">{c.name}</p>
+                  <p className={cn("truncate text-caption", c.problem ? "text-warning" : "text-faint-foreground")}>{c.problem ? problemText(c) : t(`${c.models} 个模型`, `${c.models} model(s)`)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" disabled={going} onClick={onClose}>
+            {t("取消", "Cancel")}
+          </Button>
+          <Button variant="primary" loading={going} disabled={!chosen.size} onClick={() => void go()}>
+            <Upload />
+            {t(`上传 ${chosen.size} 个项目`, `Upload ${chosen.size} project(s)`)}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
@@ -609,6 +933,7 @@ function Account({ state }: { state: SpacesState | null }) {
           <span className="font-mono text-title tracking-wider select-all">{state.pending.code}</span>
           <CopyButton value={state.pending.code} iconOnly size="icon-sm" />
         </p>
+        {state.pending.offline && <p className="mt-1 text-caption text-warning">{t("连不上 GitHub，正在重试…", "Can’t reach GitHub: trying again…")}</p>}
       </Callout>
     )
   return (
