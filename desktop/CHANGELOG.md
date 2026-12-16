@@ -4,6 +4,22 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.26.0 · 2026-12-16
+
+### New
+
+- **Shared spaces.** Sign in with GitHub and add a repository that has Turnery Spaces installed as a space: each folder in it is a project. A project from a space shows where it stands at the top of the left panel. Sync brings in your teammates’ changes, then sends yours. When both sides changed the same file, choose one side or keep both. Teammates’ changes come in by themselves when nothing changed here. File → Upload to a shared space… puts a project of yours into a space.
+- Choose the folder a space goes in (Add to…). A copy of a space already on disk is taken as it is, without downloading it again.
+- .md documents in a project sync too. Add scripts or other files under “Files it syncs…” in the space’s menu, the same for everyone in the space. Projects your teammates make in the space show up here.
+
+### Improved
+
+- A part added to an assembly is placed beside the parts already there, not at the origin.
+
+### Fixed
+
+- The left panel no longer lists folders without models, and part and feature counts show just the number.
+
 ## 0.25.0 · 2026-12-14
 
 ### New
