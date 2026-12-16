@@ -115,7 +115,7 @@ test.describe("学习栏目", () => {
     await expect(page.locator('[id="4.2.2"]')).toBeVisible()
   })
 
-  test("互动课留在学习栏目里：侧栏在旁边、可收起且记住；「返回」回到所在章", async ({ page }) => {
+  test("互动课留在学习栏目里：侧栏在旁边、可收起且记住；「回到」所在章", async ({ page }) => {
     await page.goto("/learn/lesson/revolve")
     // 1440 wide: the sidebar starts open beside the lesson, the lesson marked; one button folds it, at its top.
     await expect(contents(page).locator('a[href="/learn/lesson/revolve"]')).toHaveAttribute("aria-current", "page")
@@ -132,7 +132,7 @@ test.describe("学习栏目", () => {
     await contents(page).locator('a[href="/learn/lesson/revolve"]').click()
     await expect(page).toHaveURL(/\/learn\/lesson\/revolve$/)
     await expect(contents(page)).toBeVisible()
-    await page.getByRole("button", { name: "返回「基础特征」" }).click()
+    await page.getByRole("button", { name: "回到「基础特征」" }).click()
     await expect(page).toHaveURL(/\/learn\/1\.2$/)
   })
 
