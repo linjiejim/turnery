@@ -403,7 +403,7 @@ export function TreeOverlay({
         className={cn(
           "pointer-events-auto flex h-12 max-w-full items-stretch rounded-lg border border-transparent bg-background/40 opacity-70",
           "transition-[background-color,opacity,border-color,box-shadow] duration-(--duration-fast) ease-out",
-          "timeline-lit:border-border timeline-lit:bg-background/90 timeline-lit:opacity-100 timeline-lit:shadow-sm",
+          "timeline-lit:border-border timeline-lit:bg-background/90 timeline-lit:opacity-100 timeline-lit:shadow-popover",
         )}
         onMouseLeave={hide}
       >
@@ -428,18 +428,8 @@ export function TreeOverlay({
                 label={t("特征树怎么用", "How the feature tree works")}
                 side="top"
                 tips={byLocale(
-                  [
-                    "点一步：模型回到这一步，右侧显示它的详情，可以直接改尺寸、在模型上重选面或边。",
-                    "指向一步只看一眼：图标下方出现它的名字，停一下上方弹出小卡片；蓝色是这一步新生成的面，橙色是被它修改的面。",
-                    "再点一次、点「关闭」或按 Esc，回到最新一步；← → 在各步之间移动；双击一步改名。",
-                    "‹ › 往前、往后看一步；▶ 从第一步起把建模过程放一遍；›| 回到最新。",
-                  ],
-                  [
-                    "Click a step: the model rolls back to it and its details open on the right, where you can edit dimensions or re-pick faces and edges on the model.",
-                    "Point at a step for a quick look: its name shows under the icon, and a small card pops up after a moment. Blue faces are new in this step, orange ones it modified.",
-                    "Click it again, click Close or press Esc to go back to the latest step. ← → move between steps; double-click a step to rename it.",
-                    "‹ › step back and forward; ▶ replays the modeling from the first step; ›| goes back to latest.",
-                  ],
+                  ["指向一步：蓝色是这一步新生成的面，橙色是它修改的面。", "双击一步改名；← → 在各步之间移动。"],
+                  ["Point at a step: blue faces are new in it, orange ones it modified.", "Double-click a step to rename it; ← → move between steps."],
                 )}
               />
             </span>
@@ -506,8 +496,9 @@ export function TreeOverlay({
                         onFocus={() => show(f)}
                         onBlur={hide}
                         aria-current={active ? "step" : undefined}
-                        // The icon on top; the row under it is where the name shows (drawn once, for the whole strip).
-                        className={cn("group/step flex w-8 flex-col items-center rounded-md text-muted-foreground", (after || f.suppressed) && "opacity-50")}
+                        // Just the icon: the row under it is where the name shows (drawn once, for the whole strip),
+                        // and the focus ring stays inside the icon instead of reaching into its neighbours.
+                        className={cn("group/step flex h-7 w-8 self-start rounded-md text-muted-foreground focus-inset", (after || f.suppressed) && "opacity-50")}
                       >
                         <span
                           className={cn(

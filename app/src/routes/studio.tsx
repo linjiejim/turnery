@@ -360,7 +360,7 @@ function Workbench({ host }: { host: WebHost }) {
                 type="button"
                 title={t(`回到装配：${context.name}`, `Back to assembly: ${context.name}`)}
                 aria-label={t(`回到装配：${context.name}`, `Back to assembly: ${context.name}`)}
-                className="max-w-40 truncate rounded-sm px-1 text-body text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="max-w-40 truncate rounded-sm px-1 text-body text-muted-foreground hover:text-foreground"
                 onClick={() => void run(() => host.call("open_part", { path: context.assembly }))}
               >
                 {context.name}

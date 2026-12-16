@@ -131,7 +131,7 @@ export function RightPanel({
               <TabsTrigger
                 value={item.value}
                 aria-label={label(item)}
-                className="mb-0 h-8 w-9 min-w-0 shrink justify-center rounded-md hover:bg-accent after:hidden focus-visible:-outline-offset-2 aria-selected:bg-selected aria-selected:text-primary"
+                className="mb-0 h-8 w-9 min-w-0 shrink justify-center rounded-md hover:bg-accent after:hidden focus-inset aria-selected:bg-selected aria-selected:text-primary"
               >
                 {tabIcon(item)}
               </TabsTrigger>

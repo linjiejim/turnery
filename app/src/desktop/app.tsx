@@ -495,7 +495,7 @@ export function DesktopApp() {
               {snapshot?.history?.preview && isVersionPath(doc.path) && <VersionBanner preview={snapshot.history.preview} />}
               {pick && <PickBanner request={pick} elsewhere={pick.path !== path} />}
               {show && show.path === path && !pick && <ShowBanner request={show} onClose={clearShow} />}
-              {doc.report?.checksError && <Banner tone="info" icon={<Boxes />}>
+              {doc.report?.checksError && <Banner tone="warning" icon={<Boxes />}>
                   {t(`后台检查失败：${doc.report.checksError}。可继续查看，精确结果暂不可用。`, `Background checks failed: ${doc.report.checksError}. You can keep looking; exact results aren’t available for now.`)}
                 </Banner>}
               {doc.error && (

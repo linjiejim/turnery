@@ -250,7 +250,7 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
           <button
             type="button"
             className={cn(
-              "flex min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+              "flex min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-caption text-muted-foreground hover:text-foreground",
               // Just the agent's name beside its choices: that stays whole, the choices give way.
               agent && !agent.problem && "shrink-0",
             )}
@@ -286,7 +286,7 @@ function AttachedRow({ images, onRemove }: { images: Attached[]; onRemove: (id: 
             type="button"
             aria-label={t(`去掉「${i.name}」`, `Remove “${i.name}”`)}
             title={t("去掉", "Remove")}
-            className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border bg-background text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border bg-background text-muted-foreground hover:text-foreground focus-inset"
             onClick={() => onRemove(i.id)}
           >
             <X className="size-3" />
@@ -332,7 +332,7 @@ function NotesToSend({ notes, usable, onSend }: { notes: OpenNotes; usable: bool
       <button
         type="button"
         title={t("看全部备注", "See all notes")}
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left text-small outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left text-small"
         onClick={notes.onShow}
       >
         <MessageSquareText className="size-3.5 shrink-0 text-muted-foreground" />
@@ -437,7 +437,7 @@ function ChatTitle({ chat }: { chat: Assistant }) {
     <button
       type="button"
       title={t("改名", "Rename")}
-      className="min-w-0 truncate rounded-md px-1 py-0.5 text-left text-small font-medium outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+      className="min-w-0 truncate rounded-md px-1 py-0.5 text-left text-small font-medium hover:bg-accent"
       onClick={() => {
         setDraft(chat.title)
         setEditing(true)
@@ -483,7 +483,8 @@ function HistoryButton({ chat }: { chat: Assistant }) {
                 <button
                   type="button"
                   disabled={chat.busy}
-                  className={cn("flex min-w-0 flex-1 flex-col px-3 py-1.5 text-left outline-none hover:bg-accent focus-visible:bg-accent disabled:opacity-50", c.id === chat.id && "bg-accent")}
+                  aria-current={c.id === chat.id || undefined}
+                  className={cn("flex min-w-0 flex-1 flex-col px-3 py-1.5 text-left focus-inset hover:bg-accent disabled:opacity-50", c.id === chat.id && "bg-selected hover:bg-selected")}
                   onClick={() => {
                     void chat.open(c.id)
                     setOpen(false)
@@ -629,7 +630,7 @@ function Pictures({ owner, srcs }: { owner: string; srcs: string[] }) {
           key={i}
           type="button"
           aria-label={t(`看大图：附图 ${i + 1}`, `Enlarge picture ${i + 1}`)}
-          className="shrink-0 rounded border bg-card outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+          className="shrink-0 rounded border bg-card hover:border-ring focus-inset"
           onClick={() => view(attachedId(owner, i))}
         >
           <img src={src} alt={t(`附图 ${i + 1}`, `Picture ${i + 1}`)} className="h-20 max-w-40 rounded object-cover" />
@@ -667,7 +668,7 @@ function StepLine({ icon, title, detail, tone = "muted", open, onToggle, label }
       </div>
     )
   return (
-    <button type="button" aria-expanded={open} aria-label={label} onClick={onToggle} className={cn(line, "group outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring")}>
+    <button type="button" aria-expanded={open} aria-label={label} onClick={onToggle} className={cn(line, "group hover:bg-accent focus-inset")}>
       {body}
     </button>
   )
@@ -902,7 +903,7 @@ function ToolRow({ part }: { part: ToolPart }) {
               key={i}
               type="button"
               aria-label={t(`看大图：视图 ${i + 1}`, `Enlarge view ${i + 1}`)}
-              className="shrink-0 rounded border bg-card outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 rounded border bg-card hover:border-ring focus-inset"
               onClick={() => view(imageId(part, i))}
             >
               <img src={src} alt={t(`视图 ${i + 1}`, `View ${i + 1}`)} className="h-20 rounded" />

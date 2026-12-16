@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
-import { ArrowUpDown, Bolt, Box, Boxes, ChevronLast, ChevronLeft, ChevronRight, CircleAlert, CircleArrowUp, Package, Pause, Play } from "lucide-react"
+import { ArrowUpDown, Bolt, Box, Boxes, ChevronLast, ChevronLeft, ChevronRight, CircleArrowUp, Package, Pause, Play } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { byLocale, t } from "@/lib/i18n"
 import { Button, IconButton } from "@/components/ui/button"
@@ -68,8 +68,8 @@ export function AssemblyTimeline({
   const [pinned, setPinned] = React.useState(false)
   /** The step pointed at (or focused). */
   const [peek, setPeek] = React.useState<number | null>(null)
-  /** Why the last move didn't happen (or what went wrong writing it). */
-  const [note, setNote] = React.useState<string | null>(null)
+  /** Why the last move didn't happen (`error`: what went wrong writing it). */
+  const [note, setNote] = React.useState<{ text: string; error?: boolean } | null>(null)
   const shown = at !== null && at <= last ? at : null
 
   const show = React.useCallback((i: number | null, opts: { pin?: boolean } = {}) => {
@@ -186,9 +186,9 @@ export function AssemblyTimeline({
     if (!plan || shown === null || !display) return
     const r = await moveSteps(plan, shown, by, tree.features, display)
     if (!r) return
-    if (!("order" in r)) return setNote(refusal(r))
+    if (!("order" in r)) return setNote({ text: refusal(r) })
     const err = await studio.editTree((x) => reorderComponents(x, r.order))
-    if (err) return setNote(err)
+    if (err) return setNote({ text: err, error: true })
     setAt(shown + by)
     setPinned(true)
     setNote(null)
@@ -196,7 +196,7 @@ export function AssemblyTimeline({
   const writeOrder = async () => {
     if (!plan) return
     const err = await studio.editTree((x) => reorderComponents(x, plan.order))
-    setNote(err)
+    setNote(err ? { text: err, error: true } : null)
   }
 
   // What sits above the strip keeps clear of it: its height, on the parent.
@@ -253,7 +253,7 @@ export function AssemblyTimeline({
   return (
     <nav ref={nav} aria-label={t("装配步骤", "Assembly steps")} className="pointer-events-none absolute right-3 bottom-3 left-3 z-(--z-sticky) flex flex-col items-start gap-1.5">
       {current && shown !== null && (
-        <div role="status" aria-live="polite" className="pointer-events-auto flex w-80 max-w-full flex-col gap-1 rounded-lg border bg-background/95 px-3 py-2 shadow-sm">
+        <div role="status" aria-live="polite" className="pointer-events-auto flex w-80 max-w-full flex-col gap-1 rounded-lg border bg-background/95 px-3 py-2 shadow-popover">
           <StepInfo step={current} index={shown} count={count} />
           {current.ahead && listed.reordered && !playing && (
             <Button size="sm" variant="secondary" className="self-start" disabled={busy} onClick={() => void writeOrder()}>
@@ -272,7 +272,7 @@ export function AssemblyTimeline({
               </Button>
             </div>
           )}
-          {note && <p className="text-caption text-destructive">{note}</p>}
+          {note && <p className={cn("text-caption", note.error ? "text-destructive" : "text-muted-foreground")}>{note.text}</p>}
         </div>
       )}
       <div
@@ -281,7 +281,7 @@ export function AssemblyTimeline({
         className={cn(
           "pointer-events-auto flex h-12 max-w-full items-stretch rounded-lg border border-transparent bg-background/40 opacity-70",
           "transition-[background-color,opacity,border-color,box-shadow] duration-(--duration-fast) ease-out",
-          "timeline-lit:border-border timeline-lit:bg-background/90 timeline-lit:opacity-100 timeline-lit:shadow-sm",
+          "timeline-lit:border-border timeline-lit:bg-background/90 timeline-lit:opacity-100 timeline-lit:shadow-popover",
         )}
         onMouseLeave={() => setPeek(null)}
       >
@@ -298,18 +298,8 @@ export function AssemblyTimeline({
                 label={t("装配步骤怎么用", "How the assembly steps work")}
                 side="top"
                 tips={byLocale(
-                  [
-                    "从主体开始一步步装：同样的零件一起装，每个零件沿一条不穿过已装零件的路线飞进来。",
-                    "点一步：只显示装到这一步的零件，这一步的零件飞进来，上方写着它是什么、装到哪；再点一次、按 Esc 或点 ›| 回到完整装配。",
-                    "‹ › 往前、往后看一步；▶ 从第一步起放一遍。",
-                    "文件里的顺序装不进去时（先放了盖板，后放盖板下面的零件），这里会把它提前，图标右上角标一个向上的箭头。「往前一步装」「往后一步装」和「按这个顺序写进文件」会改装配文件，可以撤销。",
-                  ],
-                  [
-                    "Put together step by step from the main body: parts that are the same go in together, and each flies in along a way that passes through nothing already in place.",
-                    "Click a step: only the parts up to it are shown, its own flying in, and a card above says what they are and where they go. Click it again, press Esc or click ›| for the whole assembly.",
-                    "‹ › look one step back or on; ▶ plays it from the first step.",
-                    "When the file’s order can’t go together (a lid placed before what goes under it), the part goes in earlier here, its icon marked with an up arrow. Earlier, Later and Write this order to the file change the assembly file, and can be undone.",
-                  ],
+                  ["点一步，只看装到这一步的零件，它们沿一条不穿过已装零件的路线飞进来。"],
+                  ["Click a step to see only the parts up to it, flying in along a way that misses what is already in place."],
                 )}
               />
             </span>
@@ -344,7 +334,7 @@ export function AssemblyTimeline({
               const after = shown !== null && i > shown
               return (
                 <li key={s.ids.join("+")} className="flex shrink-0">
-                  <TooltipPrimitive.Root delayDuration={CARD_DELAY} disableHoverableContent>
+                  <TooltipPrimitive.Root delayDuration={CARD_DELAY} disableHoverableContent open={open ? false : undefined}>
                     <TooltipPrimitive.Trigger asChild>
                       <button
                         type="button"
@@ -356,7 +346,7 @@ export function AssemblyTimeline({
                         aria-expanded={pinned && shown === i}
                         aria-current={shown === i ? "step" : undefined}
                         aria-label={stepAria(s, i)}
-                        className={cn("group/step flex w-8 flex-col items-center rounded-md text-muted-foreground", after && "opacity-50")}
+                        className={cn("group/step flex h-7 w-8 self-start rounded-md text-muted-foreground focus-inset", after && "opacity-50")}
                       >
                         <span
                           className={cn(
@@ -369,11 +359,7 @@ export function AssemblyTimeline({
                         >
                           <Icon className="size-4" />
                           {s.count > 1 && <span className="absolute -right-0.5 -bottom-0.5 rounded-sm bg-background px-0.5 text-caption leading-none tabular text-muted-foreground">{s.count}</span>}
-                          {s.stuck ? (
-                            <CircleAlert className="absolute top-0 right-0 size-3 rounded-full bg-background text-destructive" />
-                          ) : s.ahead ? (
-                            <CircleArrowUp className="absolute top-0 right-0 size-3 rounded-full bg-background text-faint-foreground" />
-                          ) : null}
+                          {s.ahead && <CircleArrowUp className="absolute top-0 right-0 size-3 rounded-full bg-background text-faint-foreground" />}
                         </span>
                       </button>
                     </TooltipPrimitive.Trigger>
@@ -417,10 +403,11 @@ const REPLAY_BUTTON = "size-5 text-muted-foreground [&_svg]:size-3.5"
 const KIND_WORDS = (k: AssemblyStep["kind"]) => ({ part: t("零件", "Part"), assembly: t("子装配", "Subassembly"), step: t("外购件", "Purchased part"), standard: t("标准件", "Standard part") })[k]
 
 function stepAria(s: AssemblyStep, i: number) {
-  return `${t(`第 ${i + 1} 步`, `Step ${i + 1}`)}${t("：", ": ")}${stepName(s)}${s.count > 1 ? ` ×${s.count}` : ""}${s.ahead ? t("（提前装）", " (moved earlier)") : ""}${s.stuck ? t("（找不到路线）", " (no clear way in)") : ""}`
+  return `${t(`第 ${i + 1} 步`, `Step ${i + 1}`)}${t("：", ": ")}${stepName(s)}${s.count > 1 ? ` ×${s.count}` : ""}${s.ahead ? t("（提前装）", " (moved earlier)") : ""}`
 }
 
-/** What a step is: which, how many, where it goes, the part's own intent, and what changed in its order. */
+/** What a step is: which, how many, where it goes, and what changed in its order. (The part's intent is
+ * written for the agent and often repeats the name: the step leaves it out.) */
 function StepInfo({ step: s, index, count }: { step: AssemblyStep; index: number; count: number }) {
   return (
     <div className="flex flex-col gap-0.5">
@@ -432,9 +419,7 @@ function StepInfo({ step: s, index, count }: { step: AssemblyStep; index: number
         {s.count > 1 && <span className="ml-1 text-muted-foreground tabular">×{s.count}</span>}
       </div>
       <div className="text-caption text-muted-foreground">{howWords(s)}</div>
-      {s.intent && <div className="line-clamp-2 text-caption text-muted-foreground">{s.intent}</div>}
       {s.ahead && <div className="text-caption text-faint-foreground">{t(`提前了：文件里它排在「${s.ahead}」后面，那样会被挡住`, `Moved earlier: the file has it after “${s.ahead}”, which would be in its way`)}</div>}
-      {s.stuck && <div className="text-caption text-destructive">{t("找不到完全不碰到已装零件的路线，从碰得最少的方向装进来", "No way in clears the parts already in place: it comes in the way that runs into the least")}</div>}
     </div>
   )
 }

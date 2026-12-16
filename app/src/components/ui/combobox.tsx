@@ -129,7 +129,7 @@ function SingleCombobox(props: ComboboxSingleProps) {
               <Search className="size-4 text-faint-foreground" />
               <Command.Input
                 placeholder={searchPlaceholder}
-                className="h-(--control-md) w-full min-w-0 bg-transparent text-body outline-none placeholder:text-faint-foreground"
+                className="h-(--control-md) w-full min-w-0 bg-transparent text-body outline-hidden placeholder:text-faint-foreground"
               />
             </div>
             <Command.List label={searchPlaceholder} className={resultsClass}>
@@ -143,7 +143,7 @@ function SingleCombobox(props: ComboboxSingleProps) {
                     onValueChange?.(o.value)
                     setOpen(false)
                   }}
-                  className="relative flex min-h-(--control-md) cursor-default items-center gap-2 rounded-sm py-1 pl-2 pr-8 text-body outline-none data-[selected=true]:bg-accent"
+                  className="relative flex min-h-(--control-md) cursor-default items-center gap-2 rounded-sm py-1 pl-2 pr-8 text-body outline-hidden data-[selected=true]:bg-accent"
                 >
                   <span className="truncate">{o.label}</span>
                   {o.hint && <span className="ml-auto max-w-1/2 shrink-0 truncate text-small text-faint-foreground">{o.hint}</span>}
@@ -497,7 +497,7 @@ function MultiCombobox(props: ComboboxMultipleProps) {
                 setCreateFailed(null)
               }}
               onKeyDown={onSearchKeyDown}
-              className="h-(--control-md) w-full min-w-0 bg-transparent text-body outline-none placeholder:text-faint-foreground"
+              className="h-(--control-md) w-full min-w-0 bg-transparent text-body outline-hidden placeholder:text-faint-foreground"
             />
             {spinning && items.length > 0 && <Spinner label={s().searching} className="shrink-0 text-faint-foreground" />}
           </div>

@@ -363,14 +363,14 @@ export function DataTable<T>({
                     tabIndex={clickable ? 0 : undefined}
                     onClick={(e) => onRowActivate(e, row)}
                     onKeyDown={(e) => e.key === "Enter" && onRowActivate(e, row)}
-                    className={cn("group/row", clickable && "cursor-pointer focus-visible:outline-offset-[-2px]")}
+                    className={cn("group/row", clickable && "cursor-pointer focus-inset")}
                   >
                     {row.getVisibleCells().map((cell) => (
                       <BodyCell key={cell.id} cell={cell} className={cellClass(cell.column.columnDef.meta, cell.column.id)} style={pinStyle(cell.column.id, cell.column.columnDef.meta)} />
                     ))}
                     {rowActions && (
                       <td className="sticky right-0 h-(--row-h) w-px whitespace-nowrap border-b bg-background px-2 text-right group-hover/row:shadow-[inset_0_0_0_9999px_var(--accent)] group-data-[state=selected]/row:bg-selected">
-                        <div className="flex items-center justify-end gap-0.5">{rowActions(row.original)}</div>
+                        <div className="flex items-center justify-end gap-0.5 *:focus-inset">{rowActions(row.original)}</div>
                       </td>
                     )}
                   </tr>
@@ -402,7 +402,7 @@ export function DataTable<T>({
                 data-state={row.getIsSelected() || row.id === activeRowId ? "selected" : undefined}
                 className={cn(
                   "flex min-h-14 items-center gap-3 border-b px-4 py-2.5 data-[state=selected]:bg-selected",
-                  clickable && "cursor-pointer active:bg-pressed",
+                  clickable && "cursor-pointer focus-inset active:bg-pressed",
                 )}
               >
                 {selection && (
@@ -440,7 +440,7 @@ export function DataTable<T>({
                 options={pageSizes.map((n) => ({ value: String(n), label: s().perPage(n) }))}
               />
               <span className="tabular">{s().pageOf(page.pageIndex + 1, pageCount)}</span>
-              <div className="flex">
+              <div className="flex *:focus-inset">
                 <IconButton label={s().prevPage} size="icon-sm" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
                   <ChevronLeft />
                 </IconButton>

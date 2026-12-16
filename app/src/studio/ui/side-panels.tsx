@@ -165,14 +165,14 @@ function Checklist({
   const [open, setOpen] = React.useState<boolean | null>(null)
   const shown = open ?? passed < counted
   return (
-    <section aria-label={t("要求核对", "Checks")} className={cn("mb-2 rounded-md border px-2 py-1.5", rolledBack && "opacity-60")}>
+    <section aria-label={t("要求核对", "Checks")} className="mb-2 rounded-md border px-2 py-1.5">
       <button type="button" className="flex w-full items-center gap-2 text-left text-small" aria-expanded={shown} onClick={() => setOpen(!shown)}>
         <ChevronRight className={cn("size-3.5 shrink-0 transition-transform duration-(--duration-fast)", shown && "rotate-90")} />
         <span className="font-medium">{t("要求核对", "Checks")}</span>
         <span className={cn("tabular", passed === counted ? "text-success" : "text-muted-foreground")}>
           {passed}/{counted}
         </span>
-        {rolledBack && <span className="ml-auto text-caption text-faint-foreground">{t("回滚中，按最新一步核对", "Rolled back: checked against the latest step")}</span>}
+        {rolledBack && <span className="ml-auto text-caption text-muted-foreground">{t("回滚中，按最新一步核对", "Rolled back: checked against the latest step")}</span>}
       </button>
       {shown && (
         <ul className="mt-1 space-y-1">

@@ -120,7 +120,7 @@ export function LibraryDialog({ doc, onClose }: { doc: DocState; onClose: () => 
                     type="button"
                     disabled={busy}
                     onClick={() => (item.standard ? setStandardId(item.id) : void insert(item.id))}
-                    className="group flex min-w-0 flex-col gap-1.5 rounded-md p-1.5 text-left outline-none transition-colors duration-(--duration-fast) hover:bg-accent aria-pressed:bg-selected focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                    className="group flex min-w-0 flex-col gap-1.5 rounded-md p-1.5 text-left transition-colors duration-(--duration-fast) hover:bg-accent aria-pressed:bg-selected disabled:opacity-60"
                     aria-pressed={item.standard ? standard?.id === item.id : undefined}
                   >
                     <Thumb item={item} />

@@ -131,7 +131,7 @@ export function SpaceBar({ space }: { space: SpaceView | null | undefined }) {
       <div className="flex h-7 items-center gap-1 rounded-md bg-muted/60 pr-0.5 pl-2 text-small">
         <Popover>
           <PopoverTrigger asChild>
-            <button type="button" aria-label={label} className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <button type="button" aria-label={label} className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left">
               <Cloud className="size-3.5 shrink-0 text-faint-foreground" />
               <span className="min-w-0 truncate text-muted-foreground">{space.name}</span>
               <span className={cn("ml-auto flex shrink-0 items-center gap-1 [&_svg]:size-3.5", status.tone === "warn" ? "text-warning" : status.tone === "busy" ? "text-foreground" : "text-faint-foreground")}>
@@ -167,7 +167,7 @@ export function SpaceBar({ space }: { space: SpaceView | null | undefined }) {
 function PushAsk({ space, onSync }: { space: SpaceView; onSync: () => void }) {
   const files = space.pushAsk?.files ?? []
   return (
-    <div role="alert" className="mt-1.5 rounded-md border bg-background p-2.5 text-small shadow-xs">
+    <div role="alert" className="mt-1.5 rounded-md border bg-background p-2.5 text-small">
       <p className="flex items-center gap-1.5 font-medium">
         <Bot className="size-3.5 shrink-0 text-faint-foreground" />
         {t(`agent 想把 ${space.local} 个文件推送到空间`, `An agent wants to push ${space.local} file(s) to the space`)}
@@ -634,7 +634,7 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
                               <li key={p.root} className="group/project flex items-center gap-1">
                                 <button
                                   type="button"
-                                  className="flex min-w-0 flex-1 items-center gap-2 rounded-sm px-1 py-1 text-left text-small outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                                  className="flex min-w-0 flex-1 items-center gap-2 rounded-sm px-1 py-1 text-left text-small hover:bg-accent focus-inset"
                                   onClick={async () => {
                                     if (await turnery.openProjectAt(p.root).catch(() => false)) onClose()
                                   }}

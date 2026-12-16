@@ -13,10 +13,12 @@ import { Toaster } from "@/components/ui/toast"
 import { NewVersionPrompt } from "@/components/new-version-prompt"
 import { App } from "./App"
 import { applyLocale } from "./lib/i18n"
+import { trackFocusModality } from "./lib/focus-modality"
 import "./index.css"
 
 // A stored choice of English moves a Chinese address to its /en twin: nothing to render here then.
 if (!applyLocale()) {
+  trackFocusModality()
   // Optional sign-in (src/auth/): only in a build given an account center; otherwise none of it ships.
   // Started here so a return from the account center (#acct_code) is handled on whatever page it lands.
   if (import.meta.env.VITE_ACCOUNT_BASE) void import("@/auth/store").then((m) => m.initAuth())

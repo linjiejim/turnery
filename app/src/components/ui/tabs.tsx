@@ -12,9 +12,9 @@ export const TabsContent = TabsPrimitive.Content
 export function TabsList({ className, children, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
   return (
     <TabsPrimitive.List className={cn("flex border-b", className)} {...props}>
-      {/* The scroller clips both axes, so it pads 6px above and below (pulled back by the
-          negative margin): focus rings and the active underline aren't cut off. */}
-      <div className="-my-1.5 flex min-w-0 flex-1 gap-5 overflow-x-auto py-1.5">{children}</div>
+      {/* The scroller clips both axes, so it pads 6px on every side (pulled back by the negative
+          margin): focus rings (the first tab's left edge too) and the active underline aren't cut off. */}
+      <div className="-m-1.5 flex min-w-0 flex-1 gap-5 overflow-x-auto p-1.5">{children}</div>
     </TabsPrimitive.List>
   )
 }

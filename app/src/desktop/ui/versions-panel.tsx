@@ -81,7 +81,7 @@ export function VersionsSection({ snapshot, file }: { snapshot: Snapshot | null;
               <li key={v.id} className={cn("group relative flex items-start gap-2.5 px-4 py-2.5 hover:bg-muted/60", showing === v.id && "bg-selected")}>
                 <button
                   type="button"
-                  className="flex min-w-0 flex-1 items-start gap-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-w-0 flex-1 items-start gap-2.5 text-left focus-inset"
                   title={t("只读地看这一版", "Look at this version, read-only")}
                   onClick={() => void ask("preview_version", { version: v.id })}
                 >
@@ -90,7 +90,7 @@ export function VersionsSection({ snapshot, file }: { snapshot: Snapshot | null;
                   </Badge>
                   <span className="min-w-0 flex-1">
                     <span className="block text-body break-words">
-                      {v.milestone && <Flag className="mr-1 inline size-3.5 -translate-y-px text-warning" aria-label={t("里程碑", "Milestone")} />}
+                      {v.milestone && <Flag className="mr-1 inline size-3.5 -translate-y-px text-muted-foreground" aria-label={t("里程碑", "Milestone")} />}
                       {v.message}
                     </span>
                     <span className="mt-0.5 block text-caption text-faint-foreground tabular" title={new Date(v.at).toLocaleString(t("zh-CN", "en-US"))}>

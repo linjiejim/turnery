@@ -619,7 +619,7 @@ test.describe("工作台 · 项目和装配", () => {
     await dialog.getByText("几个零件（装配）").click()
     await dialog.getByRole("button", { name: "新建项目" }).click()
     await expect(files.getByRole("button", { name: /^笔/ })).toBeVisible({ timeout: 30_000 })
-    await expect(files.getByRole("button", { name: /^笔/ })).toHaveText("笔0")
+    await expect(files.getByRole("button", { name: /^笔/ })).toHaveText("笔")
     const structure = page.getByRole("region", { name: "装配零件" })
     await expect(structure.getByText(/还没有零件/)).toBeVisible()
 
@@ -640,7 +640,7 @@ test.describe("工作台 · 项目和装配", () => {
     await page.getByRole("dialog", { name: "新建拉伸" }).getByRole("button", { name: "完成" }).click()
     await expect(page.getByRole("navigation", { name: "特征树" }).getByText("2 个特征")).toBeVisible()
 
-    await expect(files.getByRole("button", { name: /^笔杆/ })).toHaveText("笔杆2")
+    await expect(files.getByRole("button", { name: /^笔杆/ })).toHaveText("笔杆")
     await expect(files.getByRole("button", { name: /^笔杆/ })).toHaveAccessibleDescription("2 个特征")
 
     // Back to the assembly: a STEP reference uploaded from the computer goes in beside the part.

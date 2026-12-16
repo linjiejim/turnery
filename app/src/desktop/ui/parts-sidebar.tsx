@@ -180,7 +180,7 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
             type="button"
             title={t("回到首页（⇧⌘H）", "Back to start (⇧⌘H)")}
             aria-label={t("回到首页（⇧⌘H）", "Back to start (⇧⌘H)")}
-            className="flex min-w-0 items-center rounded-md px-0.5 py-1 text-foreground outline-none [-webkit-app-region:no-drag] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-w-0 items-center rounded-md px-0.5 py-1 text-foreground [-webkit-app-region:no-drag] hover:bg-accent"
             onClick={() => void turnery.call("close_project", {})}
           >
             <TurneryWordmark className="w-auto shrink-0" style={{ height: wordmarkHeight(wordmarkRoom(width, inset)) }} />
@@ -438,7 +438,7 @@ const StructureRow = memo(function StructureRow({ part: p, depth, lead, kind, se
               type="button"
               aria-label={t(`选择零件：${p.name}`, `Select part: ${p.name}`)}
               aria-pressed={selected}
-              className="flex h-7 min-w-0 flex-1 items-center px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-7 min-w-0 rounded-md flex-1 items-center px-2 text-left focus-inset"
               onFocus={() => a.point(p)}
               onBlur={() => a.point(null)}
               // The second click of a double-click renames; it doesn't toggle the selection back.
@@ -574,7 +574,7 @@ const GroupRow = memo(function GroupRow({ row, selected, hidden, searching, acti
         aria-label={open ? t(`折叠「${row.label}」`, `Collapse “${row.label}”`) : t(`展开「${row.label}」`, `Expand “${row.label}”`)}
         aria-expanded={open}
         disabled={searching}
-        className="flex size-6 shrink-0 items-center justify-center rounded-sm text-faint-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex size-6 shrink-0 items-center justify-center rounded-sm text-faint-foreground hover:text-foreground focus-inset"
         onClick={() => a.fold(key, !open)}
       >
         {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
@@ -584,7 +584,7 @@ const GroupRow = memo(function GroupRow({ row, selected, hidden, searching, acti
         aria-label={t(`选择整组：${key}`, `Select the group: ${key}`)}
         aria-pressed={selected}
         title={key}
-        className="flex h-7 min-w-0 flex-1 items-center gap-1.5 px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-7 min-w-0 rounded-md flex-1 items-center gap-1.5 px-1 text-left focus-inset"
         onClick={(e) => a.selectGroup(row.items, e.shiftKey)}
       >
         <span className={cn("min-w-0 truncate text-small", hidden && "line-through opacity-60")}>{row.label}</span>

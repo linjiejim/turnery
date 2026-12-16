@@ -105,7 +105,7 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
                   <button
                     type="button"
                     title={p.root}
-                    className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-accent focus-inset"
                     onClick={async () => {
                       if (!(await turnery.openProjectAt(p.root).catch(() => false))) notify.error(t(`打不开 ${p.name}`, `Couldn’t open ${p.name}`))
                     }}
@@ -126,7 +126,7 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
               <button
                 type="button"
                 onClick={() => openSpaces()}
-                className="ml-auto rounded-sm text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="ml-auto rounded-sm text-caption text-muted-foreground hover:text-foreground"
               >
                 {t("管理", "Manage")}
               </button>
@@ -138,7 +138,7 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
                     <button
                       type="button"
                       title={`${s.id}/${p.name}`}
-                      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-accent focus-inset"
                       onClick={async () => {
                         if (!(await turnery.openProjectAt(p.root).catch(() => false))) notify.error(t(`打不开 ${p.name}`, `Couldn’t open ${p.name}`))
                       }}
@@ -160,7 +160,7 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
               <button
                 type="button"
                 onClick={() => setAllTemplates(true)}
-                className="ml-auto rounded-sm text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="ml-auto rounded-sm text-caption text-muted-foreground hover:text-foreground"
               >
                 {templates.length > SHOWN ? t(`查看全部 ${templates.length} 个`, `See all ${templates.length}`) : t("查看介绍", "What they are")}
               </button>
@@ -197,7 +197,7 @@ function TemplateRow({ items, onOpen, pending }: { items: TemplateCard[]; onOpen
             title={x.summary[locale]}
             disabled={Boolean(pending)}
             onClick={() => onOpen(x)}
-            className="group flex w-full flex-col gap-1.5 rounded-md p-1.5 text-left outline-none transition-colors duration-(--duration-fast) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            className="group flex w-full flex-col gap-1.5 rounded-md p-1.5 text-left transition-colors duration-(--duration-fast) hover:bg-accent disabled:opacity-60"
           >
             <span className="block aspect-[4/3] w-full overflow-hidden rounded-sm border bg-scene">
               <img

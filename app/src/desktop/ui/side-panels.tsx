@@ -83,7 +83,7 @@ export function NotesPanel({ doc, onLocate, onWrite }: { doc: DocState; onLocate
                         <button
                           type="button"
                           title={t("点一下改文字", "Click to edit")}
-                          className={cn("min-w-0 cursor-text rounded-sm text-left text-body break-words outline-none focus-visible:ring-2 focus-visible:ring-ring", !n.text && "text-muted-foreground")}
+                          className={cn("min-w-0 cursor-text rounded-sm text-left text-body break-words", !n.text && "text-muted-foreground")}
                           onClick={() => setEditing(n.id)}
                         >
                           {n.text || t("（只标了位置）", "(location only)")}

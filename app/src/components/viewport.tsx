@@ -210,7 +210,7 @@ export function ViewCube({ viewer, className }: { viewer: Viewer; className?: st
                 onPointerEnter={() => !drag.current?.moved && setHot(r.key)}
                 onPointerLeave={() => setHot((h) => (h === r.key ? null : h))}
                 className={cn(
-                  "grid min-h-0 min-w-0 place-items-center outline-none transition-colors duration-(--duration-fast) focus-visible:bg-selected",
+                  "grid min-h-0 min-w-0 place-items-center transition-colors duration-(--duration-fast) focus-inset focus-visible:bg-selected",
                   // English face names are wider than the middle square: centre the overflow, on one line.
                   isEn && "place-content-center whitespace-nowrap",
                   hot === r.key && "bg-primary/30 text-foreground",

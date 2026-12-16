@@ -63,7 +63,7 @@ export function TitleBar({
         )}
         {context && (
           <>
-            <button type="button" title={t(`回到装配：${context.assembly}`, `Back to assembly: ${context.assembly}`)} className={cn("max-w-40 truncate rounded-sm text-body text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring", noDrag)} onClick={() => void turnery.call("open_part", { path: context.assembly })}>
+            <button type="button" title={t(`回到装配：${context.assembly}`, `Back to assembly: ${context.assembly}`)} className={cn("max-w-40 truncate rounded-sm text-body text-muted-foreground hover:text-foreground", noDrag)} onClick={() => void turnery.call("open_part", { path: context.assembly })}>
               {context.name}
             </button>
             <span className="text-faint-foreground">/</span>

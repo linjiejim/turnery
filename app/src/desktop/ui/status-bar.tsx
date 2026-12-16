@@ -80,7 +80,7 @@ export function StatusBar({ snapshot, restoring, onCancel, doc, pick, size, onGo
             ) : null}
             {checks.length > 0 && !loading && !restoring && (
               <Go label={t("看核对", "Show checks")} onClick={() => onGo("params")}>
-                <StatusDot className="text-caption" tone={passed === checks.length ? "success" : "warning"}>
+                <StatusDot className="text-caption" tone={passed === checks.length ? "success" : "danger"}>
                   {t(`核对 ${passed}/${checks.length}`, `Checks ${passed}/${checks.length}`)}
                 </StatusDot>
               </Go>
@@ -121,7 +121,7 @@ export function StatusBar({ snapshot, restoring, onCancel, doc, pick, size, onGo
               type="button"
               role="radio"
               aria-checked={sheet === on}
-              className={cn("h-5 rounded-sm px-1.5 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring", sheet === on && "bg-muted font-medium text-foreground")}
+              className={cn("h-5 rounded-sm px-1.5 hover:text-foreground focus-inset", sheet === on && "bg-selected text-primary")}
               onClick={() => onSheet(on)}
             >
               {label}
@@ -137,7 +137,7 @@ export function StatusBar({ snapshot, restoring, onCancel, doc, pick, size, onGo
 /** A status item that leads somewhere: looks like the others until pointed at. */
 function Go({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" title={label} className="-mx-1 flex items-center rounded px-1 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" onClick={onClick}>
+    <button type="button" title={label} className="-mx-1 flex items-center rounded px-1 hover:bg-accent hover:text-foreground focus-inset" onClick={onClick}>
       {children}
     </button>
   )
@@ -176,7 +176,7 @@ function SizeItem({ size, assembly }: { size: SelectionSize; assembly: boolean }
     <button
       type="button"
       title={`${what}${aside}。${t("点一下复制数字", "Click to copy the numbers")}`}
-      className="-mx-1 flex items-center rounded px-1 tabular outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      className="-mx-1 flex items-center rounded px-1 tabular hover:bg-accent hover:text-foreground focus-inset"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(mm(dims))

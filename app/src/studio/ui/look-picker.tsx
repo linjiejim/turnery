@@ -20,6 +20,7 @@ const defaultFinish = (look: Look | undefined): Finish => (look?.source === "sta
 export function LookDot({ look, mark, className }: { look: Look | Appearance | undefined; mark?: boolean; className?: string }) {
   const hex = hexOf(look?.color ?? (look && "fileColor" in look ? look.fileColor : undefined))
   const finish = look?.finish
+  // design-allow: a mark set in this assembly, not focus
   const ring = mark && "outline-1 outline-offset-2 outline-foreground/70 outline-solid"
   // Nothing set: a dashed ring, so it never reads as a white part.
   if (!hex) return <span aria-hidden className={cn("inline-block size-2.5 shrink-0 rounded-full border border-dashed border-muted-foreground", ring, className)} />
@@ -94,7 +95,7 @@ export function LookPicker({
             aria-label={tip}
             onPointerMove={() => (quiet.current = false)}
             onBlur={() => (quiet.current = false)}
-            className={cn("grid size-5 shrink-0 place-items-center rounded-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40", className)}
+            className={cn("grid size-5 shrink-0 place-items-center rounded-sm hover:bg-accent disabled:pointer-events-none disabled:opacity-40", className)}
             onClick={(e) => e.stopPropagation()}
           >
             <LookDot look={look} mark={mark} />
@@ -128,7 +129,7 @@ export function LookPicker({
                 type="button"
                 aria-label={c.name}
                 aria-pressed={current?.id === c.id}
-                className="relative grid size-7 place-items-center rounded-full ring-1 ring-foreground/20 outline-none transition-transform duration-(--duration-fast) hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring"
+                className="relative grid size-7 place-items-center rounded-full ring-1 ring-foreground/20 transition-transform duration-(--duration-fast) hover:scale-110"
                 style={{ backgroundColor: c.hex }}
                 onClick={() => pick({ color: c.id })}
               >
@@ -185,9 +186,11 @@ export function PaletteChoice({ value, onChange }: { value: string | null; onCha
           role="radio"
           aria-checked={value === null}
           aria-label={t("不设颜色", "No color")}
-          className={cn("size-6 rounded-full border border-dashed border-faint-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring", value === null && "ring-2 ring-primary ring-offset-1 ring-offset-background")}
+          className="grid size-6 place-items-center rounded-full border border-dashed border-faint-foreground"
           onClick={() => onChange(null)}
-        />
+        >
+          {value === null && <Check className="size-3.5 text-foreground" />}
+        </button>
       </Tooltip>
       {PALETTE.map((c) => (
         <Tooltip key={c.id} content={c.name}>
@@ -196,10 +199,12 @@ export function PaletteChoice({ value, onChange }: { value: string | null; onCha
             role="radio"
             aria-checked={value === c.id}
             aria-label={c.name}
-            className={cn("size-6 rounded-full ring-1 ring-foreground/20 outline-none focus-visible:ring-2 focus-visible:ring-ring", value === c.id && "ring-2 ring-primary ring-offset-1 ring-offset-background")}
+            className="grid size-6 place-items-center rounded-full ring-1 ring-foreground/20"
             style={{ backgroundColor: c.hex }}
             onClick={() => onChange(c.id)}
-          />
+          >
+            {value === c.id && <Check className="size-3.5 text-background mix-blend-difference" />}
+          </button>
         </Tooltip>
       ))}
     </div>

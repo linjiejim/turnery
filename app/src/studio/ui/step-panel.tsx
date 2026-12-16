@@ -515,7 +515,7 @@ function StepName({ studio, feature: f, name, rename, onStart }: { studio: Studi
   }
   if (!editing)
     return (
-      <button type="button" title={t("双击改名", "Double-click to rename")} className={cn("min-w-0 truncate rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring", f.suppressed && "line-through")} onDoubleClick={start} onKeyDown={(e) => { if (e.key === "F2") { e.preventDefault(); start() } }}>
+      <button type="button" title={t("双击改名", "Double-click to rename")} className={cn("min-w-0 truncate rounded-sm text-left", f.suppressed && "line-through")} onDoubleClick={start} onKeyDown={(e) => { if (e.key === "F2") { e.preventDefault(); start() } }}>
         {name}
       </button>
     )
