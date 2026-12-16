@@ -91,7 +91,7 @@ function Progressing({ status }: { status: UpdateStatus }) {
     )
   if (status.phase === "downloading") {
     const label = t(`正在下载 ${status.version}`, `Downloading ${status.version}`)
-    // Electron's updater (team-signed copies) doesn't report progress: no bar that pretends to know.
+    // Until the download's share is known (team-signed copies learn it once Squirrel's file appears): no bar that pretends to know.
     if (status.percent === null)
       return (
         <p className="flex items-center gap-2 text-body">

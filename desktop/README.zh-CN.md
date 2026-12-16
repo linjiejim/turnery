@@ -50,7 +50,7 @@ npm start          # 打开 Turnery
 - 更新后第一次打开，右上角会说几秒「已更新到 x.y.z · 查看更新内容」；点「查看更新内容」列出从你原来那一版之后每一版改了什么。菜单 Turnery → 查看更新内容… 列出全部。更新内容打包在 App 里（`desktop/CHANGELOG.zh-CN.md`，跟随窗口的语言）；第一次安装不提示。
 - 菜单 Turnery → 自动检查更新：取消勾选后就不再自动检查，设置存在 `~/.turnery/settings.json`。
 - 只有放在可写位置的 Turnery.app 能自动更新：直接从 dmg 里运行不行，被 macOS 隔离运行（App Translocation）时也不行，检查更新会说明原因。
-- 下载跟随系统代理（清单和更新源走 Chromium 的网络栈，Squirrel 的下载走 macOS 的）。Squirrel 不报下载进度，所以它下载时不显示百分比。
+- 下载跟随系统代理（清单和更新源走 Chromium 的网络栈，Squirrel 的下载走 macOS 的）。Squirrel 自己不报下载进度：百分比是看它下载时写的临时文件（`$TMPDIR` 里的 `CFNetworkDownload_*.tmp`）有多大、占更新源里写的大小多少算出来的。同时有别的 App 也在这样下载、分不出是哪个文件时，就不显示百分比。
 - 测试时可以用环境变量 `TURNERY_UPDATE_URL` 指向另一份清单、`TURNERY_FEED_URL` 指向另一份更新源；签名照样要校验。
 
 ### 强制更新

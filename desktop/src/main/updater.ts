@@ -3,7 +3,8 @@
 // - Signed by a team: Electron's autoUpdater (Squirrel.Mac) reads this platform's turnery-feed-*.json.
 //   It downloads a delta from the running version when the feed offers one, the full zip otherwise
 //   (or when the delta fails), resumes interrupted downloads, installs only a bundle whose signature
-//   satisfies the running app's, and puts it in place when Turnery quits. Such an app never falls back
+//   satisfies the running app's, and puts it in place when Turnery quits. It doesn't say how far the
+//   download is: the share shown comes from the file it downloads into (update/squirrel-progress.ts). Such an app never falls back
 //   to the second way: that would let an update in without the signature check.
 // - Ad hoc or unsigned (the 0.14.x copies out there, local builds): turnery-update.json names the
 //   version and, per platform, a zip of Turnery.app with its size, SHA-256 and a signature from
@@ -26,6 +27,7 @@ import path from "node:path"
 import type { Notice, RequiredUpdate, UpdateStatus } from "../../../app/src/desktop/core/protocol"
 import { readSettings, writeSettings } from "../engine/home"
 import { feedUrl, feedVersion, signatureKind } from "../update/feed"
+import { feedSizes, watchDownload } from "../update/squirrel-progress"
 import { bundleOf, cannotReplace, clearStaging, download, stagingDir, swapBundles, unpack } from "../update/install"
 import { assetFor, compareVersions, parseManifest, platformKey, requiredMinimum } from "../update/manifest"
 import { UPDATE_PUBLIC_KEY, UPDATE_URL } from "../update/public-key"
@@ -193,12 +195,19 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
     if (why) throw new Error(why)
     await clearOnce()
     set({ phase: "downloading", version, percent: null, asked })
+    const stopWatching = watchDownload({
+      dir: app.getPath("temp"),
+      sizes: feedSizes(json, version, app.getVersion()),
+      onShare: (percent) => set({ phase: "downloading", version, percent, asked }),
+    })
     let got: string | null
     try {
       got = await squirrelCheck(version)
     } catch (e) {
       set({ phase: "idle" })
       throw e
+    } finally {
+      stopWatching()
     }
     if (!got) {
       set({ phase: "idle" })

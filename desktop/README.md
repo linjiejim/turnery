@@ -50,7 +50,7 @@ Once installed, Turnery updates itself: it checks 15 seconds after launch and th
 - The first launch after an update says “Updated to x.y.z · See what’s new” (已更新到 x.y.z · 查看更新内容) for a few seconds; “See what’s new” lists what changed in every version since the one you had. Menu Turnery → “What’s new…” (查看更新内容…) shows all of it. The notes are built into the app (`desktop/CHANGELOG.md`, in the window's language); a first install says nothing.
 - Menu Turnery → “Check for updates automatically” (自动检查更新): untick it to stop the automatic checks. The setting is stored in `~/.turnery/settings.json`.
 - Only a Turnery.app in a writable location can update itself: not when it runs straight from the dmg, and not when macOS runs it in isolation (App Translocation). Checking for updates tells you why.
-- Downloads follow the system proxy (Chromium's network stack for the manifest and the feed, macOS's for Squirrel's downloads). Squirrel doesn't report progress, so its download shows no percentage.
+- Downloads follow the system proxy (Chromium's network stack for the manifest and the feed, macOS's for Squirrel's downloads). Squirrel doesn't report its progress: the percentage comes from the size of the temporary file it downloads into (`CFNetworkDownload_*.tmp` in `$TMPDIR`) against the size the feed names. When another app downloads the same way at the same time and the files can't be told apart, no percentage is shown.
 - For testing, the environment variable `TURNERY_UPDATE_URL` points to another manifest and `TURNERY_FEED_URL` to another feed; signatures are still verified.
 
 ### Forced updates
