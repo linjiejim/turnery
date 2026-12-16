@@ -103,7 +103,7 @@ export function LibraryDialog({ doc, onClose }: { doc: DocState; onClose: () => 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent size="lg" className="h-[30rem] sm:max-w-4xl">
-        <DialogHeader title={t("从元件库放进装配", "Add from the component library")} description={t("元件会拷一份到项目的 lib/ 文件夹", "A copy of the component goes into the project’s lib/ folder")} />
+        <DialogHeader title={t("从元件库放进装配", "Add from the library")} />
         <div className="flex shrink-0 gap-2 px-5 py-2">
           <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("搜名称、料号、标签", "Search name, part number, tags")} aria-label={t("搜元件", "Search components")} />
           <Select className="w-40 shrink-0" options={categories} value={category} onValueChange={setCategory} aria-label={t("分类", "Category")} />

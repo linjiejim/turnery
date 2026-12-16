@@ -14,7 +14,7 @@ import { fromOthers, pinned } from "../core/notes"
 import { useSpaces } from "./spaces-state"
 import { ACTOR_LABEL, ago, noteAbout, useNow } from "./words"
 
-/** The person's notes on the part: what the agent reads with get_notes, and what it answered. */
+/** The person's notes on the part, and what the agent answered. */
 export function NotesPanel({ doc, onLocate, onWrite }: { doc: DocState; onLocate: (n: PartNote) => void; onWrite: () => void }) {
   const [filter, setFilter] = React.useState<"open" | "all">("open")
   const open = doc.notes.filter((n) => n.status === "open")
@@ -46,7 +46,7 @@ export function NotesPanel({ doc, onLocate, onWrite }: { doc: DocState; onLocate
               t("备注模式（C）下单击一个面或一条边，写下要改什么；选中零件时按 C，写的是关于这些零件的。", "In note mode (C), click a face or an edge and write what to change. With parts selected, C writes a note about those parts."),
               t("R 框出一片、P 用画笔圈出一处，再写备注。", "R boxes an area and P circles one with the pen; then write the note."),
               t(`关于整个${whole}的，点「写一条」。点模型上的编号或这里的文字可以改。`, `For a note about the whole ${whole}, click “Write one”. Click a number on the model or the text here to edit a note.`),
-              t("agent 用 get_notes 读备注，改完会写一句回复。", "The agent reads notes with get_notes and writes a reply when it’s done."),
+              t("agent 改完会在备注下回复。", "The agent replies under the note when it’s done."),
             ]}
           />
           <Button size="sm" variant="ghost" onClick={onWrite}>
@@ -60,7 +60,7 @@ export function NotesPanel({ doc, onLocate, onWrite }: { doc: DocState; onLocate
           <StateView
             size="sm"
             kind="empty"
-            title={filter === "open" && doc.notes.length ? t("备注都处理完了", "All notes resolved") : t("还没有备注", "No notes yet")}
+            title={filter === "open" && doc.notes.length ? t("备注都处理完了", "All notes handled") : t("还没有备注", "No notes yet")}
           />
         ) : (
           <ul className="divide-y">
@@ -89,7 +89,7 @@ export function NotesPanel({ doc, onLocate, onWrite }: { doc: DocState; onLocate
                           {n.text || t("（只标了位置）", "(location only)")}
                         </button>
                       )}
-                      <Badge tone={n.status === "open" ? "warning" : "success"}>{n.status === "open" ? t("未处理", "Open") : t("已处理", "Resolved")}</Badge>
+                      <Badge tone={n.status === "open" ? "warning" : "success"}>{n.status === "open" ? t("未处理", "Open") : t("已处理", "Handled")}</Badge>
                     </div>
                     <p className="mt-0.5 text-caption text-muted-foreground">
                       {noteAbout(n, whole)} · {n.id}
@@ -111,7 +111,7 @@ export function NotesPanel({ doc, onLocate, onWrite }: { doc: DocState; onLocate
                       {n.status === "open" ? (
                         <Button size="sm" variant="ghost" onClick={() => void update(n, { status: "resolved" })}>
                           <Check />
-                          {t("标为已处理", "Mark resolved")}
+                          {t("标为已处理", "Mark as handled")}
                         </Button>
                       ) : (
                         <Button size="sm" variant="ghost" onClick={() => void update(n, { status: "open" })}>
@@ -185,16 +185,7 @@ export function ActivityPanel({ doc, versions }: { doc: DocState; versions?: Rea
     <div className="flex min-h-0 flex-1 flex-col">
       <section className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-11 shrink-0 items-center gap-1 border-b px-4">
-        <span className="text-caption text-muted-foreground">{t("这次打开以来谁改了什么，新的在上面", "Who changed what since this was opened, newest first")}</span>
-        <Hint
-          className="ml-auto"
-          align="end"
-          label={t("动态是什么", "What activity shows")}
-          tips={[
-            t("agent、你在窗口里，或者直接改文件：每一次改动都记在这里。", "Every change is recorded here: the agent’s, yours in the window, or edits made to the file directly."),
-            t("每一条都能撤销（⌘Z）。", "Each one can be undone (⌘Z)."),
-          ]}
-        />
+        <span className="text-caption text-muted-foreground">{t("本次打开后的改动", "Changes since opening")}</span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {doc.changes.length === 0 ? (
@@ -208,9 +199,8 @@ export function ActivityPanel({ doc, versions }: { doc: DocState; versions?: Rea
                 </Badge>
                 <div className="min-w-0 flex-1">
                   <p className="text-body break-words">{c.summary}</p>
-                  <p className="mt-0.5 text-caption text-faint-foreground tabular">
-                    {t(`第 ${c.rev} 版 · ${ago(c.at, now)}`, `Version ${c.rev} · ${ago(c.at, now)}`)}
-                  </p>
+                  {/* Just when: a revision count would read like a saved version, which it isn't. */}
+                  <p className="mt-0.5 text-caption text-faint-foreground tabular">{ago(c.at, now)}</p>
                 </div>
               </li>
             ))}

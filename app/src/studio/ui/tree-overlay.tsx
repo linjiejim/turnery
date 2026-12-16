@@ -498,11 +498,13 @@ export function TreeOverlay({
                         aria-current={active ? "step" : undefined}
                         // Just the icon: the row under it is where the name shows (drawn once, for the whole strip),
                         // and the focus ring stays inside the icon instead of reaching into its neighbours.
-                        className={cn("group/step flex h-7 w-8 self-start rounded-md text-muted-foreground focus-inset", (after || f.suppressed) && "opacity-50")}
+                        className="group/step flex h-7 w-8 self-start rounded-md text-muted-foreground focus-inset"
                       >
                         <span
                           className={cn(
+                            // the cell fades, not the button: the focus ring stays at full strength
                             "relative flex h-7 w-full items-center justify-center rounded-md border border-transparent",
+                            (after || f.suppressed) && "opacity-50",
                             "transition-[background-color,color,border-color] duration-(--duration-fast) ease-out",
                             "group-hover/step:bg-muted group-hover/step:text-foreground group-focus-visible/step:bg-muted group-focus-visible/step:text-foreground",
                             peek === f.id && "bg-muted text-foreground",
@@ -626,8 +628,8 @@ function StepCard({ feature: f, result: r, index, name, full, dims }: { feature:
         <div className="text-caption text-faint-foreground">{t("前面的步骤失败了，这一步没有重建", "An earlier step failed, so this one wasn’t rebuilt")}</div>
       ) : r?.state === "ok" && r.faces ? (
         <div className="text-caption text-faint-foreground tabular">
-          {t(`新面 ${r.faces.new}`, `New faces ${r.faces.new}`)}
-          {r.faces.modified ? t(` · 改动 ${r.faces.modified}`, ` · modified ${r.faces.modified}`) : ""}
+          {t(`新增 ${r.faces.new} 个面`, `${r.faces.new} new ${r.faces.new === 1 ? "face" : "faces"}`)}
+          {r.faces.modified ? t(` · 修改 ${r.faces.modified} 个面`, ` · ${r.faces.modified} modified`) : ""}
         </div>
       ) : null}
       {f.intent && <div className="truncate text-caption text-muted-foreground">{f.intent}</div>}

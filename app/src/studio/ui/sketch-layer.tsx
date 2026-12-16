@@ -151,7 +151,7 @@ export function SketchLayer({
             }}
             onPointerDown={(e) => e.stopPropagation()}
           >
-            <div className="text-body font-medium">{shape === "box" ? t("框选的区域", "Boxed area") : t("画笔圈出的地方", "Drawn area")}</div>
+            <div className="text-body font-medium">{shape === "box" ? t("框选的区域", "Boxed area") : t("画笔圈出的地方", "Circled area")}</div>
             <div className="mt-0.5 text-small text-muted-foreground">{covered}</div>
             <Textarea
               className="mt-3 field-sizing-fixed resize-none overflow-y-auto"

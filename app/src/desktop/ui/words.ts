@@ -1,7 +1,7 @@
 import * as React from "react"
 import { OP_NAMES, opLabel, type FeatureOp } from "@/studio/dsl"
 import { t } from "@/lib/i18n"
-import type { Actor, PartNote } from "../core/protocol"
+import type { Actor, PartNote, PickRequest, Snapshot } from "../core/protocol"
 
 /** Re-render every few seconds, for 「12 秒前」. */
 export function useNow(ms = 5000) {
@@ -60,6 +60,9 @@ export const commandLabel = (name: string) => COMMAND_LABELS[name] ?? (name in O
 
 export const ACTOR_LABEL: Record<Actor, string> = { agent: "Agent", assistant: t("助手", "Assistant"), user: t("你", "You"), file: t("文件", "File") }
 
+/** Whether the agent's status (AgentStatus) has anything to say: an agent waiting for a pick, at work, or done with something. */
+export const agentActive = (snapshot: Snapshot | null, pick: PickRequest | null) => Boolean(pick || (snapshot?.agent.tool && (snapshot.agent.busy || snapshot.agent.at)))
+
 /** 「刚刚」「12 秒前」「3 分钟前」 */
 export function ago(at: number, now: number) {
   const s = Math.max(0, Math.round((now - at) / 1000))
@@ -87,7 +90,7 @@ export function noteAbout(n: PartNote, whole = t("零件", "part")) {
     case "feature":
       return t(`步骤「${n.what}」`, `Step “${n.what}”`)
     case "region":
-      return `${n.region?.shape === "pen" ? t("画笔圈出的区域", "Circled area") : t("框选的区域", "Boxed area")}${n.parts?.length ? ` · ${quote(n.parts)}` : ""}`
+      return `${n.region?.shape === "pen" ? t("画笔圈出的地方", "Circled area") : t("框选的区域", "Boxed area")}${n.parts?.length ? ` · ${quote(n.parts)}` : ""}`
   }
 }
 

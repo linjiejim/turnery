@@ -120,7 +120,7 @@ export function DesktopApp() {
       shownByAgent.current = false
     }
   }, [show, path, setFocus])
-  const agentHover: Hover | null = show?.feature && show.path === path ? { ids: [show.feature], label: show.label ?? t("Agent 指的特征", "Feature the agent points to") } : null
+  const agentHover: Hover | null = show?.feature && show.path === path ? { ids: [show.feature], label: show.label ?? t("agent 指的特征", "Feature the agent points to") } : null
   const clearShow = () => setShow(null)
   // A pick request is answered only on the part it asks about.
   const pickHere = pick && pick.path === path ? pick : null
@@ -373,6 +373,8 @@ export function DesktopApp() {
   const restoring = !!(studio.display?.mesh && studio.display.provisional && presented === studio.display && !doc?.error && snapshot?.kernel.phase !== "error" && !snapshot?.loading?.rebuild && (!snapshot?.loading || snapshot.loading.path === doc?.path))
   const cancel = snapshot?.loading?.cancellable ? () => void turnery.cancelLoad() : undefined
   const loading = snapshot?.loading ?? (doc && !doc.error && snapshot?.kernel.phase !== "error" && (!studio.display || studio.display.provisional || presented !== studio.display) ? { path: doc.path, name: doc.name, startedAt: 0, progress: { stage: "mesh" as const, completed: 0, total: 1 } } : null)
+  /** Nothing open and nothing on its way: the welcome page. */
+  const welcome = !doc && !loading && !snapshot?.project
   return (
     <WordsContext.Provider value={DESKTOP_WORDS}>
     <AssistantProvider project={snapshot?.project?.root ?? null} part={doc?.path ?? null}>
@@ -419,7 +421,8 @@ export function DesktopApp() {
         snapshot={snapshot}
         doc={doc}
         onSetup={() => setSetupOpen(true)}
-        setup={!agentSeen}
+        // The welcome page has its own 「接入 Agent」 in the middle.
+        setup={!agentSeen && !welcome}
         sidebar={hasSidebar ? panels.panels.left.open : null}
         onSidebar={panels.toggleLeft}
       />
@@ -440,10 +443,9 @@ export function DesktopApp() {
               annotations={notes}
               busy={Boolean(loading)}
               copy={{
-                hint: pick || loading || !annotation ? null : t("单击模型上的面或边，给 agent 留一条备注", "Click a face or an edge on the model to leave the agent a note"),
                 add: pickHere ? t("就是这里", "This one") : t("记下备注", "Save note"),
                 next: notes.nextPin,
-                busy: t("模型还在加载，完成后即可选面和标注", "The model is still loading. You can pick faces and add notes once it’s done."),
+                busy: t("模型还在加载，加载完才能选面和备注", "The model is still loading. You can pick faces and add notes once it’s loaded."),
               }}
               reselect={reselect}
               parts={stage ?? partsView}
@@ -485,7 +487,7 @@ export function DesktopApp() {
             )}
           </>
         ) : (
-          !loading && (snapshot?.project ? <ProjectStart name={snapshot.project.name} /> : <Welcome onSetup={() => setSetupOpen(true)} />)
+          welcome ? <Welcome onSetup={() => setSetupOpen(true)} /> : !loading && snapshot?.project && <ProjectStart name={snapshot.project.name} />
         )}
         {/* Loading and recomputing sit at the top with the agent's banners, out of the model's way. */}
         <div className="pointer-events-none absolute inset-x-0 top-3 z-(--z-bench-cover) flex flex-col items-center gap-2 pr-80 pl-16">
@@ -496,7 +498,7 @@ export function DesktopApp() {
               {pick && <PickBanner request={pick} elsewhere={pick.path !== path} />}
               {show && show.path === path && !pick && <ShowBanner request={show} onClose={clearShow} />}
               {doc.report?.checksError && <Banner tone="warning" icon={<Boxes />}>
-                  {t(`后台检查失败：${doc.report.checksError}。可继续查看，精确结果暂不可用。`, `Background checks failed: ${doc.report.checksError}. You can keep looking; exact results aren’t available for now.`)}
+                  {t(`装配核对失败：${doc.report.checksError}`, `Assembly checks failed: ${doc.report.checksError}`)}
                 </Banner>}
               {doc.error && (
                 <Banner tone="danger" icon={<CircleAlert />}>
@@ -600,7 +602,7 @@ function PickBanner({ request, elsewhere }: { request: PickRequest; elsewhere: b
         </>
       }
     >
-      <span className="font-medium">{t(`Agent 请你${elsewhere ? `在 ${part} 上` : ""}点${what}：`, `The agent asks you to click ${what}${elsewhere ? ` on ${part}` : ""}: `)}</span>
+      <span className="font-medium">{t(`agent 请你${elsewhere ? `在 ${part} 上` : ""}点${what}：`, `The agent asks you to click ${what}${elsewhere ? ` on ${part}` : ""}: `)}</span>
       {request.prompt}
     </Banner>
   )
@@ -664,7 +666,7 @@ function ShowBanner({ request, onClose }: { request: ShowRequest; onClose: () =>
         </IconButton>
       }
     >
-      <span className="font-medium">{t("Agent 指给你看：", "The agent shows you: ")}</span>
+      <span className="font-medium">{t("agent 指给你看：", "The agent shows you: ")}</span>
       {request.label ??
         (request.hashes
           ? t(
@@ -759,10 +761,7 @@ function composeAbout(c: Compose, whole: string, parts: { name: string; whole?: 
   if (a?.feature) return t(`关于步骤「${a.name ?? a.feature}」。`, `About step “${a.name ?? a.feature}”.`)
   if (a?.parts?.length) {
     const names = wholeNames(parts, a.parts)
-    return t(
-      `关于零件${names.map((p) => `「${p}」`).join("")}（整个零件，不用点在面或边上）。`,
-      `About ${names.length === 1 ? "part" : "parts"} ${names.map((p) => `“${p}”`).join(", ")} as a whole (no need to click a face or an edge).`,
-    )
+    return t(`关于零件${names.map((p) => `「${p}」`).join("")}。`, `About ${names.length === 1 ? "part" : "parts"} ${names.map((p) => `“${p}”`).join(", ")}.`)
   }
   return t(`关于整个${whole}。`, `About the whole ${whole}.`)
 }

@@ -195,7 +195,7 @@ export function Markdown({
                   type="button"
                   onClick={() => onPin(Number(pin[1]))}
                   className="mx-0.5 font-semibold text-primary underline decoration-primary/40 underline-offset-4"
-                  aria-label={t(`在模型上显示标注 ${pin[1]}`, `Show note ${pin[1]} on the model`)}
+                  aria-label={t(`在模型上显示备注 ${pin[1]}`, `Show note ${pin[1]} on the model`)}
                 >
                   {props.children}
                 </button>

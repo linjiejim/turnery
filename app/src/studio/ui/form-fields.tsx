@@ -231,7 +231,7 @@ export function PickField({ ctx, path, kind, label, onPicked }: { ctx: FormCtx; 
               : active.result
                 ? selectorWords(active.result.selector, kind, tree, true)
                 : active.hashes.length
-                  ? t(`这 ${active.hashes.length} 个${kind === "edge" ? "边" : "面"}找不到一句共同的描述：少选几个，或者分成两步`, `No single description fits these ${active.hashes.length} ${what}: pick fewer, or split it into two steps`)
+                  ? t(`这 ${active.hashes.length} ${kind === "edge" ? "条边" : "个面"}找不到一句共同的描述：少选几个，或者分成两步`, `No single description fits these ${active.hashes.length} ${what}: pick fewer, or split it into two steps`)
                   : t(`在模型上点要选的${what}`, `Click the ${what} to pick on the model`)}
           </p>
           <div className="mt-2 flex justify-end gap-2">
@@ -239,7 +239,7 @@ export function PickField({ ctx, path, kind, label, onPicked }: { ctx: FormCtx; 
               {t("取消", "Cancel")}
             </Button>
             <Button size="sm" variant="primary" disabled={!active.result} onClick={() => void reselect!.apply()}>
-              {t("用这些", "Use these")}
+              {t("应用", "Apply")}
             </Button>
           </div>
         </div>
@@ -247,7 +247,7 @@ export function PickField({ ctx, path, kind, label, onPicked }: { ctx: FormCtx; 
         <div className="flex items-start gap-2">
           <p className={cn("min-w-0 flex-1", !value && "text-muted-foreground")}>{value ? selectorWords(value, kind, tree, true) : t(`还没选${what}`, `No ${what} picked yet`)}</p>
           <Button size="sm" variant="secondary" disabled={ctx.busy || !reselect || Boolean(state)} onClick={start}>
-            {value ? t("重选", "Re-pick") : t("在模型上选", "Pick on model")}
+            {value ? t("在模型上重选", "Re-pick on the model") : t("在模型上选", "Pick on the model")}
           </Button>
         </div>
       )}

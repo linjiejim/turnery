@@ -70,7 +70,7 @@ test.describe("工作台", () => {
     // A chamfer's edge box is on from the start; a click on a face picks the edges around it.
     await newStep(page, "倒角")
     const form = page.getByRole("dialog", { name: "新建倒角" })
-    await expect(page.getByRole("status").filter({ hasText: "这一步开始时的样子" })).toBeVisible()
+    await expect(page.getByRole("status").filter({ hasText: "点边选中" })).toBeVisible()
     const box = (await page.locator("canvas").first().boundingBox())!
     // The top face's four edges, however the kernel words them.
     const picked = form.getByText(/· 4 条$/)
@@ -82,14 +82,14 @@ test.describe("工作台", () => {
       if (await form.getByText(/条|个面/).isVisible().catch(() => false)) await page.mouse.click(at.x, at.y)
     }
     await expect(picked, "the top face's loop of edges").toBeVisible()
-    await form.getByRole("button", { name: "用这些" }).click()
+    await form.getByRole("button", { name: "应用" }).click()
     await expect(form.getByText(/^C1 · 4 条边/)).toBeVisible()
     await form.getByRole("button", { name: "完成" }).click()
     const row = card.getByRole("listitem").filter({ hasText: "顶面一圈倒 1 的倒角" })
     await expect(row.getByLabel("做到了")).toBeVisible()
   })
 
-  test("/studio 调整特征顺序：外圆角上移一步，练习完成；看参考做法", async ({ page }) => {
+  test("/studio 调整特征顺序：外圆角往前移，练习完成；看参考做法", async ({ page }) => {
     const p = PRACTICE.find((x) => x.id === "fillet-shell-order-1")!
     await page.goto(`/studio?practice=${p.id}`)
     const card = page.getByRole("region", { name: "练习" })
@@ -97,7 +97,7 @@ test.describe("工作台", () => {
     await expect(card.getByText("练习完成")).toHaveCount(0)
     const tree = page.getByRole("navigation", { name: "特征树" })
     await tree.getByRole("button", { name: /外圆角/ }).click()
-    await page.getByRole("dialog", { name: "「外圆角」" }).getByRole("button", { name: "上移一步（往前）" }).click()
+    await page.getByRole("dialog", { name: "「外圆角」" }).getByRole("button", { name: "往前移" }).click()
     await expect(card.getByText("练习完成")).toBeVisible()
 
     // Another practice's reference answer: a part of its own, replayed from its first step.
@@ -138,16 +138,16 @@ test.describe("工作台", () => {
     const fillet = page.getByRole("dialog", { name: "「外圆角」" })
     await expect(fillet.getByText("除了最上面一圈以外的边")).toBeVisible()
     await fillet.getByRole("button", { name: "在模型上重选" }).click()
-    await expect(page.getByRole("status").filter({ hasText: "之前的样子" })).toBeVisible()
+    await expect(page.getByRole("status").filter({ hasText: "点边选中" })).toBeVisible()
     await expect(fillet.getByText("直线边，除了最上面一圈 · 8 条")).toBeVisible()
     await fillet.getByRole("button", { name: "取消" }).click()
-    await expect(page.getByRole("status").filter({ hasText: "之前的样子" })).toHaveCount(0)
+    await expect(page.getByRole("status").filter({ hasText: "点边选中" })).toHaveCount(0)
     await page.goto("/studio?start=flange")
     await expect(tree.getByText("5 个特征")).toBeVisible({ timeout: 90_000 })
 
     // Parameters say what they are and where they're used.
     await expect(page.getByText("螺栓孔所在圆的直径（节圆）")).toBeVisible()
-    await expect(page.getByText("用在：螺栓孔 · 位置")).toBeVisible()
+    await expect(page.getByTitle("螺栓孔 · 位置").first()).toContainText("用在：螺栓孔")
 
     // Measure: a click on the model shows what it is.
     await page.getByRole("button", { name: "测量" }).click()

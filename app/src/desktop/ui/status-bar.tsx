@@ -7,14 +7,14 @@ import type { SelectionSize } from "../use-sizes"
 import type { DocState, PickRequest, Snapshot } from "../core/protocol"
 import { SettingsButton } from "./settings"
 import { AgentStatus } from "./title-bar"
-import { ACTOR_LABEL, ago, useNow } from "./words"
+import { agentActive, ago, useNow } from "./words"
 
 /** Where a status item leads: a panel, the first step that didn't build, or how to plug an agent in. */
 export type StatusTarget = "activity" | "failed" | "params" | "notes" | "setup"
 
 /**
  * The strip along the bottom: how things stand, with view and settings pinned on the right. Who is working on the model, whether
- * it built, how many of the stated requirements hold, notes waiting, and the version with who made it.
+ * it built, how many of the stated requirements hold, notes waiting, and whether the latest changes are in a saved version.
  * Each item says itself in a few words; the panels hold the detail, and an item with one clear place to
  * go (the activity, the failed step, the checks, the notes) goes there when clicked.
  */
@@ -47,17 +47,20 @@ export function StatusBar({ snapshot, restoring, onCancel, doc, pick, size, onGo
     // Under the model only (the panels beside it run the full height): as it narrows, the less useful items give way first.
     <footer className="@container flex h-7 shrink-0 items-center gap-2 border-t pr-1.5 pl-3 text-caption whitespace-nowrap text-muted-foreground select-none" aria-label={t("状态", "Status")}>
       <div className="flex min-w-0 flex-1 items-center gap-4 overflow-x-auto px-1 [scrollbar-width:none] @max-xl:gap-2">
-        <Go label={agentSeen ? t("看动态", "Show activity") : t("接入 Agent", "Connect an agent")} onClick={() => onGo(agentSeen ? "activity" : "setup")}>
-          <AgentStatus snapshot={snapshot} pick={pick} className="text-caption" />
-        </Go>
-        {kernel?.phase === "loading" && <Item><Spinner className="size-3" />{t("内核加载中", "Loading the kernel")}</Item>}
-        {kernel?.phase === "error" && <StatusDot className="text-caption" tone="danger">{t("内核出错", "Kernel error")}</StatusDot>}
+        {agentActive(snapshot, pick) && (
+          <Go label={agentSeen ? t("看动态", "Show activity") : t("接入 Agent", "Connect an agent")} onClick={() => onGo(agentSeen ? "activity" : "setup")}>
+            <AgentStatus snapshot={snapshot} pick={pick} className="text-caption" />
+          </Go>
+        )}
+        {/* With a model opening, its card in the view already says it's loading. */}
+        {kernel?.phase === "loading" && !doc && !loading && <Item><Spinner className="size-3" />{t("正在准备建模", "Getting modeling ready")}</Item>}
+        {kernel?.phase === "error" && <StatusDot className="text-caption" tone="danger">{t("建模出错", "Modeling error")}</StatusDot>}
         {doc && (
           <>
             {restoring ? (
               <Item>
                 <Spinner className="size-3" />
-                {t("恢复精确几何中", "Restoring exact geometry")}
+                {t("正在加载完整模型", "Loading the full model")}
                 {loading?.progress && loading.progress.total > 0 && <span className="tabular">{loading.progress.completed}/{loading.progress.total}</span>}
                 {onCancel && <button type="button" className="ml-1 text-foreground hover:underline" data-testid="cancel-load" onClick={onCancel}>{t("取消加载", "Cancel loading")}</button>}
               </Item>
@@ -75,7 +78,6 @@ export function StatusBar({ snapshot, restoring, onCancel, doc, pick, size, onGo
             ) : report ? (
               <StatusDot className={cn("text-caption", checks.length > 0 && "@max-md:hidden")} tone="success">
                 {t("已重建", "Rebuilt")}
-                {report.ms ? <span className="@max-lg:hidden">· {report.ms < 1000 ? `${Math.round(report.ms)} ms` : `${(report.ms / 1000).toFixed(1)} s`}</span> : null}
               </StatusDot>
             ) : null}
             {checks.length > 0 && !loading && !restoring && (
@@ -94,21 +96,19 @@ export function StatusBar({ snapshot, restoring, onCancel, doc, pick, size, onGo
               </span>
             )}
             <span className="flex-1" />
-            <span className="contents @max-2xl:hidden">
-              <Go label={history ? t("看存下的版本", "Show saved versions") : t("看动态", "Show activity")} onClick={() => onGo("activity")}>
-                <span className="tabular">
-                  {history ? (
-                    // The files themselves are always saved; what this tells is whether the latest changes are in a version yet.
-                    history.unsaved ? t("有改动还没存成版本", "Changes since the last version") : history.saved ? t(`已存版本 · ${ago(history.saved, now)}`, `Version saved · ${ago(history.saved, now)}`) : t("还没存过版本", "No version saved yet")
-                  ) : (
-                    <>
-                      {t(`第 ${doc.rev} 版`, `Version ${doc.rev}`)}
-                      {last ? t(` · ${ACTOR_LABEL[last.actor]} ${ago(last.at, now)}`, ` · ${ACTOR_LABEL[last.actor]}, ${ago(last.at, now)}`) : ""}
-                    </>
-                  )}
-                </span>
-              </Go>
-            </span>
+            {(history || last) && (
+              <span className="contents @max-2xl:hidden">
+                <Go label={history ? t("看存下的版本", "Show saved versions") : t("看动态", "Show activity")} onClick={() => onGo("activity")}>
+                  <span className="tabular">
+                    {history
+                      ? // The files themselves are always saved; what this tells is whether the latest changes are in a version yet.
+                        history.unsaved ? t("有改动还没存成版本", "Changes since the last version") : history.saved ? t(`已存版本 · ${ago(history.saved, now)}`, `Version saved · ${ago(history.saved, now)}`) : t("还没存过版本", "No version saved yet")
+                      : // No saved versions here: just when it last changed (the revision count isn't a version one could go back to).
+                        last && t(`${ago(last.at, now)}改过`, `Changed ${ago(last.at, now)}`)}
+                  </span>
+                </Go>
+              </span>
+            )}
             {size && <span className="contents @max-xl:hidden"><SizeItem size={size} assembly={doc.kind === "assembly"} /></span>}
           </>
         )}

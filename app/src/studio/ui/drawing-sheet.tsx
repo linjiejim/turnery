@@ -93,7 +93,7 @@ function layoutOf(page: PageData, iso: boolean, names: boolean): SheetLayout {
     names,
     iso,
     notes: page.note ? [page.note] : [],
-    omittedNote: (n) => t(`另有 ${n} 个尺寸这里放不下，没有标出；零件的 3D 视图里都有`, `${n} more dimension${n > 1 ? "s" : ""} didn’t fit and ${n > 1 ? "are" : "is"} left out; the part’s 3D view has them all`),
+    omittedNote: (n) => t(`另有 ${n} 个尺寸未标注`, `${n} more dimension${n > 1 ? "s" : ""} not shown`),
   })
 }
 
@@ -295,7 +295,6 @@ export function DrawingSheet({ studio, title }: { studio: Studio; title: string 
         {layout && (
           <span className="text-muted-foreground">
             {t(`${layout.sheet.name} 横版 · 比例 ${scaleText(layout.s)} · 第一角投影`, `${layout.sheet.name} landscape · Scale ${scaleText(layout.s)} · First-angle projection`)}
-            {layout.omitted > 0 && t(` · 省略 ${layout.omitted} 个尺寸`, ` · ${layout.omitted} dimension${layout.omitted > 1 ? "s" : ""} left out`)}
             {layout.isoLeftOut && t(" · 轴测图放不下", " · No room for the isometric view")}
           </span>
         )}

@@ -26,8 +26,8 @@ export function OpenInDesktop({ name, download }: { name: string | null; downloa
     <Tooltip
       side="bottom"
       content={t(
-        "在 Turnery 桌面版里打开这个项目：本机的 Claude Code、Codex、Cursor 等 agent 可以通过 MCP 直接改它，你在窗口里看着。",
-        "Open this project in the Turnery desktop app, where agents on your computer such as Claude Code, Codex or Cursor change it over MCP while you watch.",
+        "在桌面版里打开，本机的 Claude Code、Codex 等可以直接改它",
+        "Open it in the desktop app, where Claude Code, Codex and others on your computer can change it directly",
       )}
     >
       <Button size="sm" variant="secondary" className="max-md:px-2" onClick={() => void open()}>

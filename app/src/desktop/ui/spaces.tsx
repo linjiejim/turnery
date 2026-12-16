@@ -30,8 +30,7 @@ const FOCUS_FETCH_MS = 60_000
 const plain = (text: string) => text.replace(/^✗ /, "")
 const shortPath = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, "~")
 /** Another Turnery has the space's copy: said where the person looks first. */
-const busyLine = (pid: number) =>
-  t(`另一个 Turnery${pid ? `（进程 ${pid}）` : ""}正在用这个空间的副本，关掉它以后才能在这里同步。`, `Another Turnery${pid ? ` (process ${pid})` : ""} is using this copy of the space: quit it to sync here.`)
+const busyLine = () => t("另一个 Turnery 正在用这个空间的副本，关掉它以后才能在这里同步。", "Another Turnery is using this copy of the space: quit it to sync here.")
 
 /** Sync the open project; a sync that went through says so in a toast. */
 async function sync(input: Record<string, unknown> = {}) {
@@ -70,7 +69,7 @@ function useSpaceFetch(space: SpaceView | null | undefined) {
 
 /** The space's files need a newer Turnery than this one. */
 const newerLine = (n: { app?: string }) =>
-  t(`空间里有文件要 Turnery ${n.app ?? "更新的版本"} 才能读：这里只拉取、不推送，更新 Turnery 后再同步。`, `Files in the space need Turnery ${n.app ?? "a newer version"}: changes come in here, none go out until Turnery is updated.`)
+  t(`空间里有文件要 Turnery ${n.app ?? "更新的版本"} 才能读。更新前，本机的改动不会同步上去。`, `Files in the space need Turnery ${n.app ?? "a newer version"}. Until it’s updated, changes here don’t sync to the space.`)
 
 /** What the row says about the project: one word or two, and whether it wants attention. */
 function statusOf(s: SpaceView): { text: string; icon: React.ReactNode; tone: "quiet" | "busy" | "warn" } {
@@ -79,7 +78,7 @@ function statusOf(s: SpaceView): { text: string; icon: React.ReactNode; tone: "q
   if (s.newer) return { text: t("要更新 Turnery", "Update Turnery"), icon: <TriangleAlert />, tone: "warn" }
   if (!s.signedIn) return { text: t("没有登录", "Not signed in"), icon: <CloudOff />, tone: "warn" }
   if (s.gone) return { text: t("空间里已删除", "Removed from the space"), icon: <TriangleAlert />, tone: "warn" }
-  if (s.problems.length) return { text: t("空间的文件有问题", "The space’s files fail the checks"), icon: <TriangleAlert />, tone: "warn" }
+  if (s.problems.length) return { text: t("文件有问题", "Files have problems"), icon: <TriangleAlert />, tone: "warn" }
   if (s.conflicts.length) return { text: t(`${s.conflicts.length} 个冲突`, `${s.conflicts.length} conflict${s.conflicts.length > 1 ? "s" : ""}`), icon: <TriangleAlert />, tone: "warn" }
   if (s.offline) return { text: t("离线", "Offline"), icon: <CloudOff />, tone: "quiet" }
   const up = s.readOnly ? 0 : s.local
@@ -116,7 +115,6 @@ export function SpaceBar({ space }: { space: SpaceView | null | undefined }) {
   const conflicts = space?.conflicts.length ?? 0
   if (!space) return null
   const status = statusOf(space)
-  const counts = (space.readOnly ? 0 : space.local) || space.remote
   const label = [space.name, status.text || t(`本机改了 ${space.local} 个，空间有 ${space.remote} 个新改动`, `${space.local} changed here, ${space.remote} new in the space`)].join(" · ")
   const syncNow = async () => {
     const r = await sync()
@@ -151,7 +149,7 @@ export function SpaceBar({ space }: { space: SpaceView | null | undefined }) {
         ) : (
           space.signedIn &&
           !space.gone && (
-            <Button size="sm" variant="ghost" className="h-6 px-2" disabled={space.syncing} onClick={() => void syncNow()} title={counts ? undefined : t("从空间抓取并同步", "Fetch from the space and sync")}>
+            <Button size="sm" variant="ghost" className="h-6 px-2" disabled={space.syncing} onClick={() => void syncNow()}>
               {t("同步", "Sync")}
             </Button>
           )
@@ -170,7 +168,7 @@ function PushAsk({ space, onSync }: { space: SpaceView; onSync: () => void }) {
     <div role="alert" className="mt-1.5 rounded-md border bg-background p-2.5 text-small">
       <p className="flex items-center gap-1.5 font-medium">
         <Bot className="size-3.5 shrink-0 text-faint-foreground" />
-        {t(`agent 想把 ${space.local} 个文件推送到空间`, `An agent wants to push ${space.local} file(s) to the space`)}
+        {t(`agent 想把 ${space.local} 个文件同步到空间`, `An agent wants to sync ${space.local} file(s) to the space`)}
       </p>
       <ul className="mt-1 max-h-24 overflow-y-auto text-caption text-muted-foreground">
         {files.slice(0, 8).map((f) => (
@@ -182,7 +180,7 @@ function PushAsk({ space, onSync }: { space: SpaceView; onSync: () => void }) {
       </ul>
       <div className="mt-2 flex justify-end gap-1">
         <Button size="sm" variant="ghost" onClick={() => void turnery.call("space_status", { dismiss: true }).catch(() => {})}>
-          {t("不推", "Not now")}
+          {t("先不同步", "Not now")}
         </Button>
         <Button size="sm" variant="primary" onClick={onSync}>
           {t("同步", "Sync")}
@@ -200,15 +198,15 @@ function SpaceDetails({ space, now, onConflicts }: { space: SpaceView; now: numb
         <p className="font-medium">{space.name}</p>
         <p className="truncate text-caption text-faint-foreground">{`${space.id} / ${space.project}`}</p>
       </div>
-      {space.busy !== null && <Callout tone="warning">{busyLine(space.busy)}</Callout>}
+      {space.busy !== null && <Callout tone="warning">{busyLine()}</Callout>}
       {space.newer && <Callout tone="warning">{newerLine(space.newer)}</Callout>}
-      {space.readOnly && line(t("这个空间你只能读：能拉取，不能推送。", "You can only read this space: changes come in, none go out."))}
+      {space.readOnly && line(t("这个空间你只能读：本机的改动不会同步上去。", "You can only read this space: changes here don’t sync to it."))}
       {!space.signedIn && (
         <Callout tone="warning" action={<Button size="sm" onClick={() => openSpaces()}>{t("登录", "Sign in")}</Button>}>
           {t("登录 GitHub 才能同步。", "Sign in to GitHub to sync.")}
         </Callout>
       )}
-      {space.offline && <Callout tone="neutral">{t(`上次抓取没成功：${space.offline}`, `The last fetch failed: ${space.offline}`)}</Callout>}
+      {space.offline && <Callout tone="neutral">{t(`上次同步没成功：${space.offline}`, `The last sync failed: ${space.offline}`)}</Callout>}
       {space.gone && (
         <Callout
           tone="warning"
@@ -223,7 +221,7 @@ function SpaceDetails({ space, now, onConflicts }: { space: SpaceView; now: numb
       )}
       {space.problems.length > 0 && (
         <Callout tone="danger">
-          {t("空间里这个项目的文件没通过检查，同步不会写入任何文件：", "The space’s files for this project fail the checks, so a sync writes nothing:")}
+          {t("空间里的文件有问题，同步不会写入任何文件：", "Files in the space have problems, so a sync writes nothing:")}
           <ul className="mt-1 list-disc pl-4">
             {space.problems.slice(0, 5).map((p) => (
               <li key={p} className="break-all">
@@ -238,7 +236,7 @@ function SpaceDetails({ space, now, onConflicts }: { space: SpaceView; now: numb
           {t(`${space.conflicts.length} 个文件两边都改了。`, `${space.conflicts.length} file(s) changed on both sides.`)}
         </Callout>
       )}
-      {!space.readOnly && space.local > 0 && line(t(`本机改了 ${space.local} 个文件，还没推送。`, `${space.local} file(s) changed here, not pushed yet.`))}
+      {!space.readOnly && space.local > 0 && line(t(`本机改了 ${space.local} 个文件，还没同步。`, `${space.local} file(s) changed here, not synced yet.`))}
       {space.remote > 0 && line(space.authors.length ? t(`${space.authors.join("、")} 改了 ${space.remote} 个文件。`, `${space.authors.join(", ")} changed ${space.remote} file(s).`) : t(`空间里有 ${space.remote} 个文件改了。`, `${space.remote} file(s) changed in the space.`))}
       {space.tooBig.length > 0 && (
         <p className="text-muted-foreground">
@@ -249,7 +247,7 @@ function SpaceDetails({ space, now, onConflicts }: { space: SpaceView; now: numb
       {/* In another Turnery's hands nothing of the copy was read: no times to tell. */}
       {space.busy === null && (
         <p className="text-caption text-faint-foreground">
-          {[space.syncedAt ? t(`上次同步 ${ago(space.syncedAt, now)}`, `Synced ${ago(space.syncedAt, now)}`) : t("还没同步过", "Never synced"), space.fetchedAt ? t(`抓取于 ${ago(space.fetchedAt, now)}`, `fetched ${ago(space.fetchedAt, now)}`) : ""].filter(Boolean).join(t("，", ", "))}
+          {space.syncedAt ? t(`上次同步 ${ago(space.syncedAt, now)}`, `Synced ${ago(space.syncedAt, now)}`) : t("还没同步过", "Never synced")}
         </p>
       )}
     </>
@@ -561,7 +559,7 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
           title={upload ? t(`把「${project?.name ?? ""}」上传到共享空间`, `Upload “${project?.name ?? ""}” to a shared space`) : t("共享空间", "Shared spaces")}
           description={
             upload
-              ? t("项目会搬进空间的文件夹，本机历史跟着走，然后同步一次。本机只留空间里这一份。", "The project moves into the space’s folder with its history, then syncs. The copy in the space is the only one here afterwards.")
+              ? t("项目会连同历史移进这个空间并同步。", "The project moves into this space with its history, then syncs.")
               : t("一个空间是一个 GitHub 仓库，里面每个文件夹是一个项目，一个项目一个项目地同步。", "A space is a GitHub repository with one project per folder; each project syncs on its own.")
           }
         />
@@ -753,7 +751,7 @@ function RenameDialog({ space, project, onClose }: { space: SpaceHere; project: 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent size="sm">
-        <DialogHeader title={t(`给「${project}」改名`, `Rename “${project}”`)} description={t("空间里和本机一起改，同事拉取后他们那边也跟着改，没同步的改动都留着。", "Renamed here and in the space; teammates’ copies follow when they fetch, with what they haven’t synced kept.")} />
+        <DialogHeader title={t(`给「${project}」改名`, `Rename “${project}”`)} description={t("空间里和本机一起改，同事同步后他们那边也跟着改，没同步的改动都留着。", "Renamed here and in the space; teammates’ copies follow when they sync, with what they haven’t synced kept.")} />
         <DialogBody>
           <form
             onSubmit={(e) => {
@@ -817,7 +815,7 @@ function UploadManyDialog({ space, folder, items, onClose }: { space: SpaceHere;
       <DialogContent size="md">
         <DialogHeader
           title={t(`上传到「${space.name}」`, `Upload to “${space.name}”`)}
-          description={t(`勾上的项目会从 ${shortPath(folder)} 搬进空间（本机只留空间里这一份），各推送一次。`, `The projects checked move from ${shortPath(folder)} into the space (the copy in the space is the only one here afterwards), one push each.`)}
+          description={t(`勾上的项目会从 ${shortPath(folder)} 连同历史移进这个空间，各同步一次。`, `The projects checked move from ${shortPath(folder)} into this space with their history, each synced once.`)}
         />
         <DialogBody>
           <ul className="flex flex-col divide-y">

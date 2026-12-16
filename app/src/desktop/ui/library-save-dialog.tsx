@@ -67,7 +67,7 @@ export function LibrarySaveDialog({ path, name, info, onClose }: { path: string;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent size="lg">
-        <DialogHeader title={t(`把「${name}」存到元件库`, `Save “${name}” to the library`)} description={t("连同它用到的文件；共享参数会写进各个文件里", "With the files it uses; shared parameters are written into each file")} />
+        <DialogHeader title={t(`把「${name}」存到元件库`, `Save “${name}” to the library`)} description={t("连同它用到的文件", "With the files it uses")} />
         <DialogBody>
           <FieldGroup className="sm:grid sm:grid-cols-2">
             <Field className="sm:col-span-2" label={t("名字", "Name")}>
@@ -84,7 +84,7 @@ export function LibrarySaveDialog({ path, name, info, onClose }: { path: string;
                 value={place}
                 onValueChange={(v) => void choose(v)}
                 options={[
-                  ...places.filter((p) => !p.readOnly).map((p) => ({ value: p.path, label: p.local ? t("本机元件库", "Local library") : p.space ? t(`空间「${p.label}」（存完推送给空间里的人）`, `Space “${p.label}” (pushed to everyone in it)`) : p.label })),
+                  ...places.filter((p) => !p.readOnly).map((p) => ({ value: p.path, label: p.local ? t("本机元件库", "Local library") : p.space ? t(`空间「${p.label}」（存完同步给空间里的人）`, `Space “${p.label}” (synced to everyone in it)`) : p.label })),
                   { value: ADD, label: t("添加库文件夹…", "Add a library folder…") },
                 ]}
               />

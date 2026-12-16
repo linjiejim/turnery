@@ -206,7 +206,6 @@ export function FeatureForm({ studio, request, reselect, busy, onDone }: { studi
         <div className="flex h-6 items-center gap-2 text-caption text-faint-foreground">
           <span className="tabular">{t(`第 ${at + 1} 步`, `Step ${at + 1}`)}</span>
           <span>{request.mode === "new" ? t("新建", "New") : t("编辑", "Editing")}</span>
-          <span className="font-mono">{draft.id}</span>
           <IconButton label={t("取消", "Cancel")} size="icon-sm" className="-mr-2 ml-auto" onClick={() => void cancel()}>
             <X />
           </IconButton>
@@ -234,7 +233,8 @@ export function FeatureForm({ studio, request, reselect, busy, onDone }: { studi
           {error && <p role="alert" className="text-destructive">{error}</p>}
           {!error && (result?.state === "error" || result?.state === "skipped") && (
             <div role="alert" className="text-destructive">
-              {result.message ?? t("前面的步骤失败了，这一步没有重建", "An earlier step failed, so this one wasn’t rebuilt")}
+              {/* Skipped: the kernel's message is worded for the agent; the timeline's words are these. */}
+              {result.state === "skipped" ? t("前面的步骤失败了，这一步没有重建", "An earlier step failed, so this one wasn’t rebuilt") : (result.message ?? t("这一步没建成", "This step failed"))}
               {result.hint && <div className="mt-0.5 text-muted-foreground">{result.hint}</div>}
             </div>
           )}
@@ -248,7 +248,6 @@ export function FeatureForm({ studio, request, reselect, busy, onDone }: { studi
       </div>
 
       <footer className="flex shrink-0 items-center gap-2 border-t px-4 py-2.5">
-        <span className="text-caption text-faint-foreground">{t("改动会直接重建；整张表单是一步撤销", "Changes rebuild right away; the whole form is one undo step")}</span>
         <Button size="sm" variant="ghost" className="ml-auto" onClick={() => void cancel()}>
           {t("取消", "Cancel")}
         </Button>

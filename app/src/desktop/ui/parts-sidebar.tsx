@@ -214,12 +214,7 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
         folded={filesFolded}
         onFold={() => onPanels((p) => ({ ...p, filesFolded: !p.filesFolded }))}
         hint={
-          filesHint ?? [
-            t("项目就是一个文件夹：里面的装配和零件按文件夹列在这里。", "A project is a folder: its assemblies and parts are listed here by folder."),
-            t("多个零件的东西：文件 → 新建项目，再在装配里加零件。", "For something with several parts: File → New Project, then add parts in the assembly."),
-            t("点一个文件就打开它，agent 之后的命令也作用在它上面；双击改名。", "Click a file to open it; the agent’s next commands work on it too. Double-click to rename."),
-            t("拖到文件夹上就是移进去，引用它的装配会跟着改；⌘ 或 ⇧ 点击多选。⋯ 里能归档（收进 archive 文件夹）。", "Drag onto a folder to move it there; the assemblies that use it follow. ⌘ or ⇧ click selects several. ⋯ archives (moves into the archive folder)."),
-          ]
+          filesHint ?? [t("拖到文件夹里移动；⌘ 或 ⇧ 点击多选。", "Drag onto a folder to move it there; ⌘ or ⇧ click selects several.")]
         }
         onRenameFile={onRenameFile}
         onDeleteFile={onDeleteFile}
@@ -227,7 +222,7 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
       {/* An empty assembly keeps its section: its ＋ is how the first part goes in. */}
       {structure && (instances.length > 0 || structure.kind === "assembly") && (
         <section
-          aria-label={structure.kind === "assembly" ? t("装配零件", "Assembly parts") : t("零件里的各部分", "Pieces of the part")}
+          aria-label={structure.kind === "assembly" ? t("装配零件", "Assembly parts") : t("零件拆成的块", "Pieces of the part")}
           className={cn("relative flex min-h-0 flex-col border-t", structureFolded ? "shrink-0" : filesFolded ? "flex-1" : "shrink-0")}
           style={both ? { height: panels.structureH, maxHeight: "calc(100% - 8rem)" } : undefined}
         >
@@ -252,18 +247,17 @@ export function PartsSidebar({ snapshot, width, panels, onPanels, onCollapse, st
               structure.kind === "assembly"
                 ? [
                     t("点一行选中它，Shift 点击多选；拆成几块的零件每块一行，在 3D 视图里点一下选中整个零件。", "Click a row to select it, Shift-click to select several. A split part has a row per piece; clicking it in the 3D view selects the whole part."),
-                    t("鼠标停在一行上，右边弹出它的文件、步骤和颜色。", "Rest the pointer on a row to see its file, step and color on the right."),
                     t("点圆点改颜色，选中的一起改；带外圈的只在这个装配里改过。", "Click a dot to change the color; selected parts change together. A ringed dot was changed only in this assembly."),
                     t("双击改名；⋯ 里可以单独打开零件、在装配里改、隔离。", "Double-click to rename. ⋯ opens the part on its own, edits it in the assembly, or isolates it."),
                   ]
-                : [t("这个零件拆成了几个部分：点圆点改颜色，眼睛隐藏或显示。", "This part is split into pieces: click a dot to change its color, the eye to hide or show it.")]
+                : [t("这个零件拆成了几块：点圆点改颜色，眼睛隐藏或显示。", "This part is split into pieces: click a dot to change its color, the eye to hide or show it.")]
             }
             action={structure.add}
           />
           {!structureFolded && (
             <>
               <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
-                <ul ref={listEl} aria-label={structure.kind === "assembly" ? t("装配零件搜索结果", "Assembly parts found") : t("零件里的各部分", "Pieces of the part")}>
+                <ul ref={listEl} aria-label={structure.kind === "assembly" ? t("装配零件搜索结果", "Assembly parts found") : t("零件拆成的块", "Pieces of the part")}>
                   {win.on && <li style={{ height: win.before }} aria-hidden />}
                   {(win.on ? rows.slice(win.start, win.end) : rows).map((row) =>
                     row.kind === "group" ? (
@@ -384,7 +378,7 @@ const STRUCTURE_ROW = 28
 
 /**
  * A part in 「结构」, on one line: colour, name (double-click renames), eye, and ⋯. What doesn't fit on
- * the line (the full name, its file, its step, its colour) is on a card to the right of the panel when
+ * the line (the full name, its file, its colour) is on a card to the right of the panel when
  * the pointer rests on the row or the keyboard is on it.
  */
 const StructureRow = memo(function StructureRow({ part: p, depth, lead, kind, selected, hidden, isolated, together, open, looks, renames, edits, notes, opens, actions: a }: {
@@ -514,7 +508,7 @@ const StructureRow = memo(function StructureRow({ part: p, depth, lead, kind, se
       {!renaming && (
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Content side="right" align="start" sideOffset={10} collisionPadding={8} className="z-(--z-overlay) w-64 rounded-lg border bg-popover p-3 text-small shadow-popover data-[state=delayed-open]:animate-fade-in data-[state=instant-open]:animate-fade-in">
-            <PartCard part={p} hidden={hidden} isolated={isolated} kind={kind} open={open} renames={renames} />
+            <PartCard part={p} hidden={hidden} isolated={isolated} />
           </TooltipPrimitive.Content>
         </TooltipPrimitive.Portal>
       )}
@@ -522,8 +516,8 @@ const StructureRow = memo(function StructureRow({ part: p, depth, lead, kind, se
   )
 })
 
-/** What a row of 「结构」 has no room for. */
-function PartCard({ part: p, hidden, isolated, kind, open, renames }: { renames: boolean; part: Instance; hidden: boolean; isolated: boolean; kind: Structure["kind"]; open: true | string }) {
+/** What a row of 「结构」 has no room for. How to use the rows is in the section's ⓘ, not on every card. */
+function PartCard({ part: p, hidden, isolated }: { part: Instance; hidden: boolean; isolated: boolean }) {
   const piece = p.whole ? p.name.slice(p.whole.length + 1) : ""
   const state = [hidden ? t("已隐藏", "Hidden") : "", isolated ? t("已隔离", "Isolated") : ""].filter(Boolean).join(" · ")
   const from = p.body ? "" : !p.file ? t("标准件", "Standard part") : /\.(step|stp)$/i.test(p.file) ? t("STEP 参考件", "STEP reference") : /-asm\.json$/i.test(p.file) ? t("子装配", "Subassembly") : t("零件文件", "Part file")
@@ -531,7 +525,6 @@ function PartCard({ part: p, hidden, isolated, kind, open, renames }: { renames:
     ...(p.whole ? [[t("属于", "Part of"), p.whole] as [string, ReactNode]] : []),
     ...(from ? [[t("来源", "Source"), from] as [string, ReactNode]] : []),
     ...(p.file ? [[t("文件", "File"), <span key="f" className="font-mono text-caption break-all">{p.file}</span>] as [string, ReactNode]] : []),
-    ...(p.id ? [[t("步骤", "Step"), <span key="i" className="font-mono text-caption break-all">{p.id}</span>] as [string, ReactNode]] : []),
     [t("颜色", "Color"), `${lookText(p.look, t("没设（白模）", "None (clay)"), true)}${p.layered && isSet(p.here) ? t("，只在这个装配里", ", only in this assembly") : ""}`],
     ...(state ? [[t("状态", "State"), state] as [string, ReactNode]] : []),
   ]
@@ -546,9 +539,6 @@ function PartCard({ part: p, hidden, isolated, kind, open, renames }: { renames:
           </div>
         ))}
       </dl>
-      <p className="text-caption text-faint-foreground">
-        {kind === "assembly" ? t(`单击选中，Shift 多选${renames ? " · 双击改名" : ""}${open === true ? " · ↵ 打开零件" : ""}`, `Click to select, Shift for several${renames ? " · double-click to rename" : ""}${open === true ? " · ↵ opens the part" : ""}`) : t("单击选中 · 圆点改颜色", "Click to select · dot changes the color")}
-      </p>
     </div>
   )
 }

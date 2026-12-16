@@ -25,7 +25,7 @@ export function LinearPatternFields({ ctx }: { ctx: FormCtx }) {
       />
       {d.dir2 !== undefined && (
         <>
-          <DirField ctx={ctx} path={["dir2"]} label={t("第二方向", "Second direction")} />
+          <DirField ctx={ctx} path={["dir2"]} label={t("方向", "Direction")} />
           <div className="grid grid-cols-2 gap-3">
             <NumField ctx={ctx} path={["count2"]} label={t("个数", "Count")} />
             <NumField ctx={ctx} path={["spacing2"]} label={t("间距", "Spacing")} />

@@ -31,7 +31,7 @@ function selectionOf(f: Feature): { field: (string | number)[]; kind: "face" | "
   return null
 }
 
-const FIT: Record<string, string> = { clearance: t("过孔", "Clearance"), close: t("精配过孔", "Close-fit clearance"), tap: t("螺纹孔", "Tapped") }
+const FIT: Record<string, string> = { clearance: t("过孔", "Clearance"), close: t("精配过孔", "Close fit"), tap: t("螺纹孔", "Tapped") }
 
 /**
  * One step of the tree, in the panel above the timeline. Pointed at (`pinned`
@@ -124,7 +124,6 @@ export function StepPanel({
         <div className="flex h-6 items-center gap-2 text-caption text-faint-foreground">
           <span className="tabular">{t(`第 ${index + 1} 步`, `Step ${index + 1}`)}</span>
           <span>{kind}</span>
-          <span className="font-mono">{f.id}</span>
           {pinned && (
             <IconButton label={t("关闭", "Close")} size="icon-sm" className="-mr-2 ml-auto" onClick={onClose}>
               <X />
@@ -140,21 +139,18 @@ export function StepPanel({
             <span className={cn("min-w-0 truncate", f.suppressed && "line-through")}>{name}</span>
           )}
         </h2>
-        {r?.state === "ok" && (
+        {r?.state === "ok" && r.faces && (
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-faint-foreground tabular">
-            {r.faces && (
-              <span className="flex items-center gap-1.5">
-                <span aria-hidden className="size-2.5 rounded-xs bg-primary" />
-                {t(`新面 ${r.faces.new}`, `New faces ${r.faces.new}`)}
-              </span>
-            )}
-            {r.faces?.modified ? (
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden className="size-2.5 rounded-xs bg-primary" />
+              {t(`新增 ${r.faces.new} 个面`, `${r.faces.new} ${r.faces.new === 1 ? "face" : "faces"} added`)}
+            </span>
+            {r.faces.modified ? (
               <span className="flex items-center gap-1.5">
                 <span aria-hidden className="size-2.5 rounded-xs bg-scene-modified" />
-                {t(`改动 ${r.faces.modified} 个面`, `${r.faces.modified} ${r.faces.modified === 1 ? "face" : "faces"} modified`)}
+                {t(`修改 ${r.faces.modified} 个面`, `${r.faces.modified} ${r.faces.modified === 1 ? "face" : "faces"} modified`)}
               </span>
             ) : null}
-            <span>{t(`用时 ${Math.round(r.ms)} ms`, `Took ${Math.round(r.ms)} ms`)}</span>
           </div>
         )}
       </header>
@@ -163,7 +159,8 @@ export function StepPanel({
         <section aria-label={t("这一步做了什么", "What this step does")} className="space-y-1">
           {failed ? (
             <div role={pinned ? "alert" : undefined} className="text-destructive">
-              {r?.message ?? t("前面的特征失败了，这一步没有重建", "An earlier feature failed, so this step wasn’t rebuilt")}
+              {/* Skipped: the kernel's message is worded for the agent; the timeline's words are these. */}
+              {r?.state === "skipped" ? t("前面的步骤失败了，这一步没有重建", "An earlier step failed, so this one wasn’t rebuilt") : (r?.message ?? t("这一步没建成", "This step failed"))}
               {r?.hint && <div className="mt-0.5 text-muted-foreground">{r.hint}</div>}
             </div>
           ) : (
@@ -185,14 +182,12 @@ export function StepPanel({
         {(shown.length > 0 || derived.length > 0) && (
           <section aria-label={t("尺寸", "Dimensions")}>
             <h3 className={heading}>{t("尺寸", "Dimensions")}</h3>
-            {shown.length ? (
+            {shown.length > 0 && (
               <ul className="-mx-1">
                 {shown.map((d) => (
                   <DimRow key={d.id} dim={d} studio={studio} busy={busy || !live} onPoint={onPointDim} />
                 ))}
               </ul>
-            ) : (
-              <p className="text-muted-foreground">{t("这一步的数都由公式算出", "Every number in this step comes from a formula")}</p>
             )}
             {derived.length > 0 && (
               <details className="mt-1">
@@ -292,10 +287,10 @@ export function StepPanel({
             </IconButton>
             {f.op !== "component" && (
               <>
-                <IconButton label={t("上移一步（往前）", "Move up a step (earlier)")} size="icon-sm" className="text-muted-foreground" disabled={busy || index <= 0} onClick={() => void move(-1)}>
+                <IconButton label={t("往前移", "Move earlier")} size="icon-sm" className="text-muted-foreground" disabled={busy || index <= 0} onClick={() => void move(-1)}>
                   <ArrowLeft />
                 </IconButton>
-                <IconButton label={t("下移一步（往后）", "Move down a step (later)")} size="icon-sm" className="text-muted-foreground" disabled={busy || index >= tree.features.length - 1} onClick={() => void move(1)}>
+                <IconButton label={t("往后移", "Move later")} size="icon-sm" className="text-muted-foreground" disabled={busy || index >= tree.features.length - 1} onClick={() => void move(1)}>
                   <ArrowRight />
                 </IconButton>
               </>

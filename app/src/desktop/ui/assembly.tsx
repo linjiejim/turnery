@@ -64,7 +64,7 @@ function NewPartDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpen
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="sm">
-        <DialogHeader title={t("新零件", "New part")} description={t("建在 parts/ 下，放进这个装配，然后在装配里编辑它", "Created under parts/ and added to this assembly, where you then edit it")} />
+        <DialogHeader title={t("新零件", "New part")} description={t("放进这个装配，然后在装配里编辑它", "Added to this assembly, where you then edit it")} />
         <DialogBody>
           <form
             onSubmit={(e) => {

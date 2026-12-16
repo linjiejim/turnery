@@ -346,11 +346,13 @@ export function AssemblyTimeline({
                         aria-expanded={pinned && shown === i}
                         aria-current={shown === i ? "step" : undefined}
                         aria-label={stepAria(s, i)}
-                        className={cn("group/step flex h-7 w-8 self-start rounded-md text-muted-foreground focus-inset", after && "opacity-50")}
+                        className="group/step flex h-7 w-8 self-start rounded-md text-muted-foreground focus-inset"
                       >
                         <span
                           className={cn(
+                            // the cell fades, not the button: the focus ring stays at full strength
                             "relative flex h-7 w-full items-center justify-center rounded-md border border-transparent",
+                            after && "opacity-50",
                             "transition-[background-color,color,border-color] duration-(--duration-fast) ease-out",
                             "group-hover/step:bg-muted group-hover/step:text-foreground group-focus-visible/step:bg-muted group-focus-visible/step:text-foreground",
                             peek === i && "bg-muted text-foreground",

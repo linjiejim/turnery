@@ -1,7 +1,6 @@
 import * as React from "react"
 import { Box, Cloud, Folder, FolderOpen, FolderPlus, PanelLeft, Plug } from "lucide-react"
 import { TurneryMark } from "@/components/turnery-mark"
-import { Hint } from "@/components/hint"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogBody, DialogContent, DialogHeader } from "@/components/ui/dialog"
 import { notify } from "@/components/ui/toast"
@@ -12,7 +11,7 @@ import { TemplateLibrary } from "@/components/template-grid"
 import { featuredTemplates } from "../core/templates"
 import { openSpaces, useSpaces } from "./spaces-state"
 
-/** Templates on the welcome page: one row of the featured ones; the rest, and what each one is, are behind 「查看全部」. */
+/** Templates on the welcome page: one row of the featured ones; the rest, and what each one is, are behind the link beside the row's title. */
 const SHOWN = 4
 
 /** Nothing open yet: the mark, one line, the three ways in, the projects opened lately, and the templates. */
@@ -56,19 +55,7 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
     <div className="grid h-full place-items-center overflow-y-auto p-8">
       <div className="flex w-full max-w-md flex-col items-center text-center">
         <TurneryMark className="size-14" />
-        <h1 className="mt-5 flex items-center gap-1.5 text-heading font-semibold">
-          {t("让本机的 agent 来建模", "Let your local agent do the modeling")}
-          <Hint
-            label={t("怎么开始", "How to start")}
-            align="center"
-            tips={[
-              t("点「接入 Agent」，把一条命令复制到终端运行一次。", "Click “Connect an agent” and run the one command in a terminal."),
-              t("然后对 agent 说要建什么，它会在这里一步步建出来。", "Then tell the agent what to build; it builds it here step by step."),
-              t("你在这里看每一步、拖参数，在面上给它留备注。", "Here you watch each step, drag parameters and leave it notes on faces."),
-              t("零件和装配都是 JSON 文件，可以放进 git。", "Parts and assemblies are JSON files, so they can go in git."),
-            ]}
-          />
-        </h1>
+        <h1 className="mt-5 text-heading font-semibold">{t("让本机的 agent 来建模", "Let your local agent do the modeling")}</h1>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button variant="primary" onClick={onSetup}>
             <Plug />
@@ -83,7 +70,7 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
             {t("打开…", "Open…")}
           </Button>
         </div>
-        <div className="mt-5 flex flex-col items-center gap-1">
+        <div className="mt-5 flex flex-col items-center">
           <Button
             variant="ghost"
             size="sm"
@@ -94,7 +81,6 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
             <Box />
             {t("先看一个示例：传感器外壳", "See an example first: sensor enclosure")}
           </Button>
-          <p className="text-caption text-faint-foreground">{t("不用接 agent。打开后在「参数」里把 t 改成 3：壁变厚，「壁厚 2」这项核对变红。", "No agent needed. Open it and change t to 3 under Parameters: the walls get thicker and the wall-thickness check turns red.")}</p>
         </div>
         {recentHere.length > 0 && (
           <section aria-label={t("最近的项目", "Recent projects")} className="mt-10 w-full text-left">
@@ -162,7 +148,7 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
                 onClick={() => setAllTemplates(true)}
                 className="ml-auto rounded-sm text-caption text-muted-foreground hover:text-foreground"
               >
-                {templates.length > SHOWN ? t(`查看全部 ${templates.length} 个`, `See all ${templates.length}`) : t("查看介绍", "What they are")}
+                {templates.length > SHOWN ? t(`查看全部 ${templates.length} 个`, `See all ${templates.length}`) : t("全部", "See all")}
               </button>
             </div>
             <TemplateRow items={row} onOpen={(x) => void openTemplate(x)} pending={opening} />
