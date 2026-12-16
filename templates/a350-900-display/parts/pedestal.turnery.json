@@ -1,0 +1,326 @@
+{
+  "uses": "../airbus.params.json",
+  "params": {},
+  "appearance": {
+    "color": "#263746",
+    "finish": "matte"
+  },
+  "features": [
+    {
+      "id": "keyed_foot_profile",
+      "op": "sketch",
+      "name": "可拆支柱",
+      "intent": "支柱后掠给腹面留出握持区，截面逐步加厚到承重底部。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            6.0,
+            0
+          ],
+          "w": 23,
+          "h": 18,
+          "r": 2.0
+        }
+      ]
+    },
+    {
+      "id": "keyed_foot",
+      "op": "extrude",
+      "name": "可拆支柱",
+      "intent": "支柱后掠给腹面留出握持区，截面逐步加厚到承重底部。",
+      "sketch": "keyed_foot_profile",
+      "distance": 5.1,
+      "mode": "add"
+    },
+    {
+      "id": "swept_post_s1",
+      "op": "sketch",
+      "name": "可拆支柱",
+      "intent": "支柱后掠给腹面留出握持区，截面逐步加厚到承重底部。",
+      "on": {
+        "plane": "XY",
+        "offset": 5.0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            6,
+            0
+          ],
+          "w": 27.4,
+          "h": 22.0,
+          "r": 3.2
+        }
+      ]
+    },
+    {
+      "id": "swept_post_s2",
+      "op": "sketch",
+      "name": "可拆支柱",
+      "intent": "支柱后掠给腹面留出握持区，截面逐步加厚到承重底部。",
+      "on": {
+        "plane": "XY",
+        "offset": 8.6
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            6,
+            0
+          ],
+          "w": 26.9,
+          "h": 21.6,
+          "r": 3.65
+        }
+      ]
+    },
+    {
+      "id": "swept_post_s3",
+      "op": "sketch",
+      "name": "可拆支柱",
+      "intent": "支柱后掠给腹面留出握持区，截面逐步加厚到承重底部。",
+      "on": {
+        "plane": "XY",
+        "offset": 16
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            6.3,
+            0
+          ],
+          "w": 22.4,
+          "h": 18.45,
+          "r": 4.2
+        }
+      ]
+    },
+    {
+      "id": "swept_post_s4",
+      "op": "sketch",
+      "name": "可拆支柱",
+      "intent": "支柱后掠给腹面留出握持区，截面逐步加厚到承重底部。",
+      "on": {
+        "plane": "XY",
+        "offset": 28
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            3.9,
+            0
+          ],
+          "w": 18.9,
+          "h": 15.6,
+          "r": 3.6
+        }
+      ]
+    },
+    {
+      "id": "swept_post_s5",
+      "op": "sketch",
+      "name": "可拆支柱",
+      "intent": "支柱后掠给腹面留出握持区，截面逐步加厚到承重底部。",
+      "on": {
+        "plane": "XY",
+        "offset": 37
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 16.5,
+          "h": 13.1,
+          "r": 3.1
+        }
+      ]
+    },
+    {
+      "id": "swept_post_s6",
+      "op": "sketch",
+      "name": "可拆支柱",
+      "intent": "支柱后掠给腹面留出握持区，截面逐步加厚到承重底部。",
+      "on": {
+        "plane": "XY",
+        "offset": 45.0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 15.7,
+          "h": 12.7,
+          "r": 2.7
+        }
+      ]
+    },
+    {
+      "id": "swept_post",
+      "op": "loft",
+      "name": "可拆支柱",
+      "intent": "支柱后掠给腹面留出握持区，截面逐步加厚到承重底部。",
+      "sketches": [
+        "swept_post_s1",
+        "swept_post_s2",
+        "swept_post_s3",
+        "swept_post_s4",
+        "swept_post_s5",
+        "swept_post_s6"
+      ],
+      "mode": "add",
+      "ruled": false
+    },
+    {
+      "id": "receiver_key_profile",
+      "op": "sketch",
+      "name": "定向机腹插座",
+      "intent": "偏角阻止倒装；支柱由厚连接座承载并从侧面止退。",
+      "on": {
+        "plane": "XY",
+        "offset": 44.7
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -7.0,
+              -5.0
+            ],
+            [
+              6.0,
+              -5.0
+            ],
+            [
+              7.0,
+              -4.0
+            ],
+            [
+              7.0,
+              3.4
+            ],
+            [
+              4.6,
+              5.0
+            ],
+            [
+              -7.0,
+              5.0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "receiver_key",
+      "op": "extrude",
+      "name": "定向机腹插座",
+      "intent": "偏角阻止倒装；支柱由厚连接座承载并从侧面止退。",
+      "sketch": "receiver_key_profile",
+      "distance": 8.85,
+      "mode": "add"
+    },
+    {
+      "id": "pedestal_pilot_profile",
+      "op": "sketch",
+      "name": "紧固孔",
+      "intent": "从腹面接近止退螺钉，连接可反复拆装。",
+      "on": {
+        "plane": "XZ",
+        "offset": -5.1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            49.8
+          ],
+          "d": 2.45
+        }
+      ]
+    },
+    {
+      "id": "pedestal_pilot",
+      "op": "extrude",
+      "name": "紧固孔",
+      "intent": "从腹面接近止退螺钉，连接可反复拆装。",
+      "sketch": "pedestal_pilot_profile",
+      "distance": 7.7,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "pedestal_bottom_pilot_profile",
+      "op": "sketch",
+      "name": "紧固孔",
+      "intent": "从腹面接近止退螺钉，连接可反复拆装。",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            6,
+            0
+          ],
+          "d": 2.45
+        }
+      ]
+    },
+    {
+      "id": "pedestal_bottom_pilot",
+      "op": "extrude",
+      "name": "紧固孔",
+      "intent": "从腹面接近止退螺钉，连接可反复拆装。",
+      "sketch": "pedestal_bottom_pilot_profile",
+      "distance": 12,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 180,
+      "fits": [
+        180,
+        180,
+        180
+      ],
+      "said": "按实际朝向核对 180 mm 打印空间。"
+    },
+    {
+      "id": "minimum_wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "按选定打印方向检查 0.8 mm 最小壁厚。"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 45,
+      "area": 3500,
+      "said": "悬垂核对用来选择局部支撑，详见打印指南。"
+    }
+  ]
+}

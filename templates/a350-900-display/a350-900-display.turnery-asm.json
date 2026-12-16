@@ -1,0 +1,241 @@
+{
+  "uses": "airbus.params.json",
+  "params": {
+    "spread": 0
+  },
+  "paramNotes": {
+    "spread": "分解距离，0 为巡航展示，1 为展开。实际装拆先解除止退。"
+  },
+  "features": [
+    {
+      "id": "base",
+      "name": "展示底板",
+      "intent": "扩大桌面支承范围，并把可选配重留在底面。",
+      "op": "component",
+      "file": "parts/plinth.turnery.json",
+      "at": [
+        172,
+        0,
+        "-spread*32"
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "post",
+      "name": "可拆展示柱",
+      "intent": "支柱后掠给腹面留出握持区，截面逐步加厚到承重底部。",
+      "op": "component",
+      "file": "parts/pedestal.turnery.json",
+      "at": [
+        172,
+        0,
+        "9+spread*(-12)"
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "center",
+      "name": "中机身",
+      "intent": "整流罩向前后收拢，封住左右主翼的根部接缝。",
+      "op": "component",
+      "file": "parts/center.turnery.json",
+      "at": [
+        0,
+        0,
+        72
+      ]
+    },
+    {
+      "id": "nose",
+      "name": "前机身",
+      "intent": "机鼻底部先收圆，风挡上方再过渡至等径机身。",
+      "op": "component",
+      "file": "parts/nose.turnery.json",
+      "at": [
+        "-spread*43",
+        0,
+        72
+      ],
+      "explode": "-X"
+    },
+    {
+      "id": "tail",
+      "name": "后机身",
+      "intent": "光顺收尖保持尾锥上部和抬升的机腹轮廓。",
+      "op": "component",
+      "file": "parts/tail.turnery.json",
+      "at": [
+        "245+spread*38",
+        0,
+        72
+      ],
+      "explode": "+X"
+    },
+    {
+      "id": "wing_starboard",
+      "name": "右主翼",
+      "intent": "光顺放样含翼载外形的上弯估计，翼梢保留连续曲面。",
+      "op": "component",
+      "file": "parts/wing-starboard.turnery.json",
+      "at": [
+        0,
+        "spread*43",
+        72
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "tailplane_starboard",
+      "name": "右平尾",
+      "intent": "沿展向缩短弦长，保留后掠和上反。",
+      "op": "component",
+      "file": "parts/tailplane-starboard.turnery.json",
+      "at": [
+        "287.2+spread*38",
+        "spread*25",
+        75.9
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "wing_port",
+      "name": "左主翼",
+      "intent": "光顺放样含翼载外形的上弯估计，翼梢保留连续曲面。",
+      "op": "component",
+      "file": "parts/wing-port.turnery.json",
+      "at": [
+        0,
+        "spread*-43",
+        72
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "tailplane_port",
+      "name": "左平尾",
+      "intent": "沿展向缩短弦长，保留后掠和上反。",
+      "op": "component",
+      "file": "parts/tailplane-port.turnery.json",
+      "at": [
+        "287.2+spread*38",
+        "spread*-25",
+        75.9
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "fin",
+      "name": "垂直尾翼",
+      "intent": "背鳍下缘过渡进尾段，垂尾从背部拔出。",
+      "op": "component",
+      "file": "parts/fin.turnery.json",
+      "at": [
+        "275.4+spread*38",
+        0,
+        "86.3+spread*36"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "nacelle_starboard",
+      "name": "右短舱",
+      "intent": "进气唇、最大鼓形与收缩喷口共享同一轴线；两端以浅盲口留出阴影。",
+      "op": "component",
+      "file": "parts/nacelle-starboard.turnery.json",
+      "at": [
+        "109.85-spread*12",
+        "52.5+spread*43",
+        "55.8-spread*36"
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "nacelle_port",
+      "name": "左短舱",
+      "intent": "进气唇、最大鼓形与收缩喷口共享同一轴线；两端以浅盲口留出阴影。",
+      "op": "component",
+      "file": "parts/nacelle-port.turnery.json",
+      "at": [
+        "109.85-spread*12",
+        "-52.5+spread*-43",
+        "55.8-spread*36"
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "finish",
+      "name": "风挡涂色参考",
+      "intent": "用与机鼻相同的放样定位六片风挡，实体打印时在机鼻外侧涂色。",
+      "op": "component",
+      "file": "parts/windscreen-finish.turnery.json",
+      "at": [
+        "-spread*43",
+        0,
+        72
+      ],
+      "explode": "-X"
+    }
+  ],
+  "checks": [
+    {
+      "id": "barrel_forward",
+      "kind": "gap",
+      "a": {
+        "part": "中机身"
+      },
+      "b": {
+        "part": "前机身"
+      },
+      "min": 0,
+      "said": "核对装配时的接头干涉。"
+    },
+    {
+      "id": "barrel_aft",
+      "kind": "gap",
+      "a": {
+        "part": "中机身"
+      },
+      "b": {
+        "part": "后机身"
+      },
+      "min": 0,
+      "said": "核对装配时的接头干涉。"
+    },
+    {
+      "id": "stand",
+      "kind": "gap",
+      "a": {
+        "part": "中机身"
+      },
+      "b": {
+        "part": "可拆展示柱"
+      },
+      "min": 0,
+      "said": "核对装配时的接头干涉。"
+    },
+    {
+      "id": "right_pylon",
+      "kind": "gap",
+      "a": {
+        "part": "右主翼"
+      },
+      "b": {
+        "part": "右短舱"
+      },
+      "min": 0,
+      "said": "核对装配时的接头干涉。"
+    },
+    {
+      "id": "left_pylon",
+      "kind": "gap",
+      "a": {
+        "part": "左主翼"
+      },
+      "b": {
+        "part": "左短舱"
+      },
+      "min": 0,
+      "said": "核对装配时的接头干涉。"
+    }
+  ]
+}

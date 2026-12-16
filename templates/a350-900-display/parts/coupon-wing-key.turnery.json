@@ -1,0 +1,100 @@
+{
+  "uses": "../airbus.params.json",
+  "params": {},
+  "appearance": {
+    "color": "#d9dfe3",
+    "finish": "matte"
+  },
+  "features": [
+    {
+      "id": "coupon_handle_profile",
+      "op": "sketch",
+      "name": "机身止口榫",
+      "intent": "不同的前后榫偏置限定位置，贴合端面承受弯矩。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 22,
+          "h": 18,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "coupon_handle",
+      "op": "extrude",
+      "name": "机身止口榫",
+      "intent": "不同的前后榫偏置限定位置，贴合端面承受弯矩。",
+      "sketch": "coupon_handle_profile",
+      "distance": 5,
+      "mode": "add"
+    },
+    {
+      "id": "coupon_key_profile",
+      "op": "sketch",
+      "name": "机身止口榫",
+      "intent": "不同的前后榫偏置限定位置，贴合端面承受弯矩。",
+      "on": {
+        "plane": "XY",
+        "offset": 4.9
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 13.0,
+          "h": 4.45,
+          "r": 0.4
+        }
+      ]
+    },
+    {
+      "id": "coupon_key",
+      "op": "extrude",
+      "name": "机身止口榫",
+      "intent": "不同的前后榫偏置限定位置，贴合端面承受弯矩。",
+      "sketch": "coupon_key_profile",
+      "distance": 12.55,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100,
+      "fits": [
+        180,
+        180,
+        180
+      ],
+      "said": "按实际朝向核对 180 mm 打印空间。"
+    },
+    {
+      "id": "minimum_wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "按选定打印方向检查 0.8 mm 最小壁厚。"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 45,
+      "area": 500,
+      "said": "悬垂核对用来选择局部支撑，详见打印指南。"
+    }
+  ]
+}
