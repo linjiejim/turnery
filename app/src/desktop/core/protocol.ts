@@ -168,6 +168,8 @@ export type SpaceView = {
   syncedAt: number | null
   /** The last fetch failed: why. */
   offline: string | null
+  /** Another Turnery has the space's copy: its process id (0: unknown). */
+  busy: number | null
   syncing: boolean
 }
 export type Snapshot = {
@@ -279,8 +281,14 @@ export type SpacesState = {
   pending: DeviceCode | null
   /** Why the last sign-in failed, or why the account was signed out. */
   error: string | null
-  spaces: { id: string; name: string; readOnly: boolean; projects: { name: string; root: string }[] }[]
+  spaces: SpaceHere[]
 }
+/**
+ * A space on this machine. `dir`: where its copy is; `missing`: that folder is gone (moved or deleted);
+ * `own`: the copy is in Turnery's own folder (removing it trashes the copy; elsewhere the folder is left as
+ * it is). `include`: what it carries besides Turnery's files (turnery-space.json's patterns).
+ */
+export type SpaceHere = { id: string; name: string; readOnly: boolean; dir: string; missing: boolean; own: boolean; include: string[]; projects: { name: string; root: string }[] }
 /** A repository the account can reach that Turnery Spaces is installed on. `readOnly`: the account can't push to it. */
 export type SpaceRepo = { id: string; private: boolean; readOnly: boolean; added: boolean }
 export type SpacesBridge = {
@@ -289,10 +297,18 @@ export type SpacesBridge = {
   signIn(): Promise<DeviceCode>
   signOut(): Promise<SpacesState>
   repos(): Promise<SpaceRepo[]>
-  /** Copy a repository here as a space. */
-  add(id: string): Promise<{ ok: boolean; text: string }>
-  /** Take a space off this machine (into the Trash). Projects with changes not synced yet are named and nothing happens, unless `force`. */
+  /**
+   * Copy a repository here as a space. `pick`: ask where (a folder that holds its copy already is taken as it
+   * is). A cancelled pick answers ok with no text.
+   */
+  add(id: string, pick?: boolean): Promise<{ ok: boolean; text: string }>
+  /**
+   * Take a space off this machine: a copy in Turnery's own folder goes to the Trash, one elsewhere stays where
+   * it is. Before trashing, projects with changes not synced yet are named and nothing happens, unless `force`.
+   */
   remove(id: string, force?: boolean): Promise<{ ok: boolean; text: string; unsynced?: string[] }>
+  /** Set what the space carries besides Turnery's files (file name patterns), for everyone in it. */
+  setInclude(id: string, include: string[]): Promise<{ ok: boolean; text: string }>
   /** Move the window's project into a space and sync it. */
   upload(id: string): Promise<{ ok: boolean; text: string }>
   /** Open a GitHub page: install the app on more repositories, make a new repository, or the app's authorization. */

@@ -1,14 +1,14 @@
 // Shared spaces (#175), the rules that need neither git nor the network: which files a space carries, what
 // a fetched project may hold before any of it is written, and the three-way merge by file.
 import { describe, expect, it } from "vitest"
-import { copyNameFor, isSpaceFile, merge3, nameProblem, sameJson, screen, type TreeFiles } from "@/desktop/core/space"
+import { copyNameFor, includePattern, isSpaceFile, merge3, nameProblem, sameJson, screen, spaceRulesOf, type TreeFiles } from "@/desktop/core/space"
 import { treeFileText } from "@/studio/format"
 
 const blob = (oid: string) => ({ oid, mode: "100644", type: "blob" })
 const files = (o: Record<string, string>): TreeFiles => new Map(Object.entries(o).map(([p, oid]) => [p, blob(oid)]))
 
 describe("which files a space carries", () => {
-  it("the history's files, never hidden ones, exports or another tool's", () => {
+  it("the history's files and Markdown, never hidden ones, exports or another tool's", () => {
     expect(isSpaceFile("box.turnery-asm.json")).toBe(true)
     expect(isSpaceFile("parts/lid.turnery.json")).toBe(true)
     expect(isSpaceFile("parts/board.step")).toBe(true)
@@ -18,8 +18,29 @@ describe("which files a space carries", () => {
     expect(isSpaceFile(".hidden/a.turnery.json")).toBe(false)
     expect(isSpaceFile("exports/box.stl")).toBe(false)
     expect(isSpaceFile("node_modules/x/a.turnery.json")).toBe(false)
-    expect(isSpaceFile("README.md")).toBe(false)
+    expect(isSpaceFile("README.md")).toBe(true)
+    expect(isSpaceFile("docs/notes.MD")).toBe(true)
+    expect(isSpaceFile("exports/notes.md")).toBe(false)
     expect(isSpaceFile("run.sh")).toBe(false)
+  })
+
+  it("what the space's rules add, by file name; never a hidden file or one in exports, whatever they say (#182)", () => {
+    const rules = spaceRulesOf(JSON.stringify({ name: "Acme", include: ["*.py", "Make?ile", " *.SH ", "../x", ".env", "*", "a/b.py", 3] }))
+    expect(rules.include).toEqual(["*.py", "Make?ile", "*.SH"])
+    expect(isSpaceFile("gen/make_wall.py", rules)).toBe(true)
+    expect(isSpaceFile("build.sh", rules)).toBe(true)
+    expect(isSpaceFile("Makefile", rules)).toBe(true)
+    expect(isSpaceFile("make_wall.pyc", rules)).toBe(false)
+    expect(isSpaceFile("run.bat", rules)).toBe(false)
+    expect(isSpaceFile(".env.py", rules)).toBe(false)
+    expect(isSpaceFile(".venv/lib/x.py", rules)).toBe(false)
+    expect(isSpaceFile("exports/gen.py", rules)).toBe(false)
+    expect(isSpaceFile("node_modules/x/gen.py", rules)).toBe(false)
+    // A pattern is a file name: no paths, no hidden names, not everything.
+    for (const bad of ["", " ", "*", "**", "?", "a/b", "a\\b", ".env"]) expect(includePattern(bad), bad).toBeNull()
+    expect(includePattern(" *.py ")).toBe("*.py")
+    // Nothing readable: no rules.
+    for (const text of [null, "", "{", "[]", JSON.stringify({ include: "*.py" })]) expect(spaceRulesOf(text).include).toEqual([])
   })
 
   it("names every system takes", () => {
@@ -38,7 +59,7 @@ describe("what a fetched project may hold", () => {
       ["parts/Lid.turnery.json", blob("5")],
       ["parts/lid.turnery.json", blob("6")],
       ["big.step", blob("7")],
-      ["README.md", blob("8")],
+      ["run.sh", blob("8")],
     ])
     const s = screen(tree, new Map([["big.step", 60 * 1024 * 1024]]))
     expect(s.problems.join("\n")).toMatch(/link\.turnery\.json: symbolic link/)
@@ -47,14 +68,17 @@ describe("what a fetched project may hold", () => {
     expect(s.problems.join("\n")).toMatch(/only in case/)
     expect(s.problems.join("\n")).toMatch(/big\.step: over 50 MB/)
     // Not Turnery's: left in the space as it is, never written here.
-    expect(s.skipped).toEqual(["README.md"])
-    expect(s.files.has("README.md")).toBe(false)
+    expect(s.skipped).toEqual(["run.sh"])
+    expect(s.files.has("run.sh")).toBe(false)
+    // Unless the space's rules take it.
+    expect(screen(tree, new Map(), spaceRulesOf('{"include":["*.sh"]}')).files.has("run.sh")).toBe(true)
   })
 
   it("passes a clean project", () => {
-    const s = screen(files({ "box.turnery-asm.json": "1", "parts/lid.turnery.json": "2", "notes.md": "3" }))
+    const s = screen(files({ "box.turnery-asm.json": "1", "parts/lid.turnery.json": "2", "notes.md": "3", "gen.py": "4" }))
     expect(s.problems).toEqual([])
-    expect([...s.files.keys()]).toEqual(["box.turnery-asm.json", "parts/lid.turnery.json"])
+    expect([...s.files.keys()]).toEqual(["box.turnery-asm.json", "parts/lid.turnery.json", "notes.md"])
+    expect(s.skipped).toEqual(["gen.py"])
   })
 })
 

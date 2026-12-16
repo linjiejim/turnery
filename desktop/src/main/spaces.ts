@@ -4,14 +4,33 @@
 // The token stays in this process. The engines borrow the network through connectSpaces and never see it,
 // and neither do the window, the MCP server or an agent. Refreshing a token replaces both it and the
 // refresh token, and the old ones stop working at once, so it happens here only, one refresh at a time.
-import { BrowserWindow, net, shell, type IpcMain, type IpcMainInvokeEvent } from "electron"
+import { BrowserWindow, dialog, net, shell, type IpcMain, type IpcMainInvokeEvent } from "electron"
 import { cpSync, existsSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import type { Engine } from "../../../app/src/desktop/core/engine"
 import type { DeviceCode, SpaceRepo, SpacesState } from "../../../app/src/desktop/core/protocol"
-import { nameProblem, SpaceOffline, type SpaceRef } from "../../../app/src/desktop/core/space"
+import { nameProblem, SpaceBusy, SpaceOffline, type SpaceRef } from "../../../app/src/desktop/core/space"
 import { HOME } from "../engine/home"
-import { cloneSpace, connectSpaces, httpVia, outsideOf, readSpaces, spaceDirFor, spaceProjects, spaces, unsyncedProjects, writeSpaces } from "../engine/space"
+import {
+  attachSpace,
+  cloneSpace,
+  connectSpaces,
+  httpVia,
+  isSpaceCopy,
+  outsideOf,
+  placeSpace,
+  readSpaces,
+  releaseSpace,
+  sameSpace,
+  setSpaceInclude,
+  spaceDirFor,
+  spaceInclude,
+  spaceProjects,
+  spaces,
+  SPACES_DIR,
+  unsyncedProjects,
+  writeSpaces,
+} from "../engine/space"
 import { secretBox } from "./assistant"
 import { tm } from "./lang"
 
@@ -213,8 +232,32 @@ async function state(): Promise<SpacesState> {
     pending: pending && { code: pending.code, url: pending.url, expiresAt: pending.expiresAt },
     error: lastError,
     // Roots as the engines name them (links resolved), so the window can tell a space's project among the recent ones.
-    spaces: await Promise.all(list.map(async (s) => ({ id: s.id, name: s.name, readOnly: s.readOnly, projects: (await spaceProjects(s)).map((name) => ({ name, root: realRoot(path.join(s.dir, name)) })) }))),
+    spaces: await Promise.all(
+      list.map(async (s) => ({
+        id: s.id,
+        name: s.name,
+        readOnly: s.readOnly,
+        dir: s.dir,
+        missing: !existsSync(s.dir),
+        own: ownCopy(s.dir),
+        include: await spaceInclude(s).catch(() => []),
+        projects: (await spaceProjects(s)).map((name) => ({ name, root: realRoot(path.join(s.dir, name)) })),
+      })),
+    ),
   }
+}
+
+/** A copy in Turnery's own folder for spaces (not one the person put somewhere). */
+const ownCopy = (dir: string) => {
+  const own = realRoot(SPACES_DIR)
+  const d = realRoot(dir)
+  return d.startsWith(`${own}${path.sep}`)
+}
+
+/** Fetch every space here (projects made by others come in on the way); what fails shows on the projects. */
+function refreshAll() {
+  if (!account) return
+  for (const s of readSpaces()) if (existsSync(s.dir)) void spaces.fetch(s).catch(() => {})
 }
 
 let notify: (s: SpacesState) => void = () => {}
@@ -232,7 +275,8 @@ async function repos(): Promise<SpaceRepo[]> {
   for (const inst of installations) {
     for (let page = 1; page <= 10; page++) {
       const r = await api<{ repositories: { full_name: string; private: boolean; permissions?: { push?: boolean } }[] }>(`/user/installations/${inst.id}/repositories?per_page=100&page=${page}`, t)
-      for (const x of r.repositories) out.push({ id: x.full_name, private: x.private, readOnly: !x.permissions?.push, added: here.some((s) => s.id === x.full_name) })
+      // A space whose folder is gone can be added again: pointed at where the folder went, or copied anew.
+      for (const x of r.repositories) out.push({ id: x.full_name, private: x.private, readOnly: !x.permissions?.push, added: here.some((s) => s.id === x.full_name && existsSync(s.dir)) })
       if (r.repositories.length < 100) break
     }
   }
@@ -245,17 +289,58 @@ async function repos(): Promise<SpaceRepo[]> {
     writeSpaces(next)
     changed()
   }
+  refreshAll()
   return out.sort((a, b) => a.id.localeCompare(b.id))
 }
 
-const failText = (e: unknown) => (e instanceof SpaceOffline ? tm(`连不上 GitHub：${e.message}`, `Couldn’t reach GitHub: ${e.message}`) : (e as Error).message)
+const failText = (e: unknown) =>
+  e instanceof SpaceBusy
+    ? tm(`另一个 Turnery${e.pid ? `（进程 ${e.pid}）` : ""}正在用这个文件夹里的空间副本，先关掉它。`, `Another Turnery${e.pid ? ` (process ${e.pid})` : ""} is using the space’s copy in this folder: quit it first.`)
+    : e instanceof SpaceOffline
+      ? tm(`连不上 GitHub：${e.message}`, `Couldn’t reach GitHub: ${e.message}`)
+      : (e as Error).message
+const shortPath = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, "~")
 
-async function add(id: string): Promise<{ ok: boolean; text: string }> {
+/**
+ * Copy a space here: into Turnery's folder for spaces, or (`pick`) where the person says. A folder that holds
+ * this space's copy already is taken as it is, after checking its history is the space's: nothing is copied
+ * again, and what was not synced yet stays.
+ */
+async function add(id: string, pick: boolean, win: BrowserWindow | null): Promise<{ ok: boolean; text: string }> {
   const repo = (await repos().catch(() => [])).find((r) => r.id === id)
   if (!repo) return { ok: false, text: tm("这个仓库没有装 Turnery Spaces，或者这个账号进不去。", "Turnery Spaces isn’t installed on this repository, or this account can’t reach it.") }
-  if (readSpaces().some((s) => s.id === id)) return { ok: true, text: tm("这个空间已经在了。", "This space is here already.") }
-  const space: SpaceRef = { id, name: id.split("/")[1] ?? id, dir: spaceDirFor(id), readOnly: repo.readOnly }
+  const here = readSpaces().find((s) => s.id === id)
+  if (here && existsSync(here.dir)) return { ok: true, text: tm(`这个空间已经在了：${shortPath(here.dir)}`, `This space is here already: ${shortPath(here.dir)}`) }
+  let dir = spaceDirFor(id)
+  if (pick) {
+    const options = { title: tm(`把空间 ${id} 放在哪`, `Where to put the space ${id}`), buttonLabel: tm("放在这里", "Put it here"), properties: ["openDirectory", "createDirectory"] as ("openDirectory" | "createDirectory")[] }
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    if (r.canceled || !r.filePaths[0]) return { ok: true, text: "" }
+    const place = placeSpace(id, r.filePaths[0])
+    if ("problem" in place) {
+      return {
+        ok: false,
+        text:
+          place.problem === "inside-space"
+            ? tm(`${shortPath(place.dir)} 和空间「${place.other ?? ""}」的文件夹套在一起了，换一个地方。`, `${shortPath(place.dir)} is in or around the folder of the space “${place.other ?? ""}”: pick another place.`)
+            : tm(`${shortPath(place.dir)} 已经有别的东西了，换一个地方。`, `${shortPath(place.dir)} holds something else already: pick another place.`),
+      }
+    }
+    dir = place.dir
+  }
+  const space: SpaceRef = { id, name: id.split("/")[1] ?? id, dir, readOnly: repo.readOnly }
+  const where = pick ? tm(`，放在 ${shortPath(dir)}`, ` in ${shortPath(dir)}`) : ""
   try {
+    if (isSpaceCopy(dir)) {
+      const same = await sameSpace(space)
+      if (same === "other") return { ok: false, text: tm(`${shortPath(dir)} 是另一个仓库的空间副本，换一个文件夹。`, `${shortPath(dir)} is the copy of another repository’s space: pick another folder.`) }
+      if (same === "same") {
+        const r = await attachSpace(space, space.name)
+        writeSpaces([...readSpaces().filter((s) => s.id !== id), { ...space, name: r.name }])
+        changed()
+        return { ok: true, text: tm(`接上了本机已有的空间副本 ${r.name}${where}，有 ${r.projects.length} 个项目。`, `Took the copy of ${r.name} already here${where}, with ${r.projects.length} project(s).`) }
+      }
+    }
     const r = await cloneSpace(space, space.name)
     writeSpaces([...readSpaces().filter((s) => s.id !== id), { ...space, name: r.name }])
     changed()
@@ -263,7 +348,7 @@ async function add(id: string): Promise<{ ok: boolean; text: string }> {
     return {
       ok: true,
       text: [
-        tm(`已添加空间 ${r.name}，有 ${r.projects.length} 个项目。`, `Added the space ${r.name}, with ${r.projects.length} project(s).`),
+        tm(`已添加空间 ${r.name}${where}，有 ${r.projects.length} 个项目。`, `Added the space ${r.name}${where}, with ${r.projects.length} project(s).`),
         refused.length ? tm(`这些项目的文件没通过检查，没有拿下来：${refused.join("、")}`, `These projects failed the checks and weren’t brought here: ${refused.join(", ")}`) : "",
       ]
         .filter(Boolean)
@@ -280,15 +365,38 @@ async function remove(id: string, force: boolean, openRoots: string[]): Promise<
   const dir = realRoot(space.dir)
   const inIt = (p: string) => realRoot(p) === dir || realRoot(p).startsWith(`${dir}${path.sep}`)
   if (openRoots.some(inIt)) return { ok: false, text: tm("这个空间里有项目正打开着，先关掉它。", "A project of this space is open: close it first.") }
-  if (!force) {
+  // A copy the person put somewhere is theirs: it stops syncing and stays where it is.
+  const trash = existsSync(space.dir) && ownCopy(space.dir)
+  if (trash && !force) {
     const unsynced = await unsyncedProjects(space)
     if (unsynced.length) return { ok: false, unsynced, text: tm(`这些项目还有没同步的改动：${unsynced.join("、")}`, `These projects have changes not synced yet: ${unsynced.join(", ")}`) }
   }
   writeSpaces(readSpaces().filter((s) => s.id !== id))
+  releaseSpace(space.dir)
   // Into the Trash, not gone: what was never synced can still be had back.
-  if (existsSync(space.dir)) await shell.trashItem(space.dir).catch(() => {})
+  if (trash) await shell.trashItem(space.dir).catch(() => {})
   changed()
-  return { ok: true, text: tm(`已移除空间 ${space.name}，本机的副本放进了废纸篓。`, `Removed the space ${space.name}; the copy here went to the Trash.`) }
+  if (!existsSync(space.dir) && !trash) return { ok: true, text: tm(`已移除空间 ${space.name}。`, `Removed the space ${space.name}.`) }
+  return {
+    ok: true,
+    text: trash
+      ? tm(`已移除空间 ${space.name}，本机的副本放进了废纸篓。`, `Removed the space ${space.name}; the copy here went to the Trash.`)
+      : tm(`已移除空间 ${space.name}，不再同步。文件夹留在 ${shortPath(space.dir)}。`, `Removed the space ${space.name}: it no longer syncs. The folder stays in ${shortPath(space.dir)}.`),
+  }
+}
+
+/** Set what a space carries besides Turnery's files, for everyone in it. */
+async function setInclude(id: string, include: string[]): Promise<{ ok: boolean; text: string }> {
+  const space = readSpaces().find((s) => s.id === id)
+  if (!space) return { ok: false, text: tm("没有这个空间。", "No such space.") }
+  if (space.readOnly) return { ok: false, text: tm("这个空间你只能读，改不了。", "You can only read this space: it can’t be changed.") }
+  try {
+    const now = await setSpaceInclude(space, include, tm(`Turnery 空间：另外同步 ${include.join("、") || "（无）"}`, `Turnery space: also sync ${include.join(", ") || "(nothing)"}`))
+    changed()
+    return { ok: true, text: now.length ? tm(`已保存。${space.name} 另外同步：${now.join("、")}。`, `Saved. ${space.name} also syncs ${now.join(", ")}.`) : tm(`已保存。${space.name} 只同步 Turnery 的文件。`, `Saved. ${space.name} syncs Turnery’s files only.`) }
+  } catch (e) {
+    return { ok: false, text: failText(e) }
+  }
 }
 
 /** Move a folder: a rename on one disk; across disks a copy, and the original to the Trash. */
@@ -355,10 +463,13 @@ export function wireSpaces(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) =
     identity: () => account && { login: account.login, name: account.name, email: account.email },
     url: (id) => `${WEB}/${id}.git`,
     refused: () => void refused(),
+    changed: () => changed(),
   })
   notify = (s) => {
     for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send("turnery:spaces-changed", s)
   }
+  // What others made in the spaces since last time comes in at the start.
+  refreshAll()
   ipcMain.handle("turnery:spaces", () => state())
   ipcMain.handle("turnery:spaces-sign-in", () => signIn())
   ipcMain.handle("turnery:spaces-sign-out", async () => {
@@ -366,8 +477,11 @@ export function wireSpaces(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) =
     return state()
   })
   ipcMain.handle("turnery:spaces-repos", () => repos())
-  ipcMain.handle("turnery:spaces-add", (_e, id: unknown) => (typeof id === "string" && /^[\w.-]+\/[\w.-]+$/.test(id) ? add(id) : { ok: false, text: "?" }))
+  ipcMain.handle("turnery:spaces-add", (e, id: unknown, pick: unknown) => (typeof id === "string" && /^[\w.-]+\/[\w.-]+$/.test(id) ? add(id, pick === true, BrowserWindow.fromWebContents(e.sender)) : { ok: false, text: "?" }))
   ipcMain.handle("turnery:spaces-remove", (_e, id: unknown, force: unknown) => (typeof id === "string" ? remove(id, force === true, openRoots()) : { ok: false, text: "?" }))
+  ipcMain.handle("turnery:spaces-include", (_e, id: unknown, include: unknown) =>
+    typeof id === "string" && Array.isArray(include) && include.every((x) => typeof x === "string") ? setInclude(id, include as string[]) : { ok: false, text: "?" },
+  )
   ipcMain.handle("turnery:spaces-upload", (e, id: unknown) => (typeof id === "string" ? upload(engineOf(e), id) : { ok: false, text: "?" }))
   ipcMain.handle("turnery:spaces-github", (_e, page: unknown) => {
     const url = GITHUB_PAGES[page as keyof typeof GITHUB_PAGES]
