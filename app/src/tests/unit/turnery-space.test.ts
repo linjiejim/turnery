@@ -167,7 +167,7 @@ async function open(root: string) {
   expect(r.ok, r.text).toBe(true)
   return engine
 }
-const sync = (e: Engine, input: Record<string, unknown> = {}) => e.run("space_sync", input, USER)
+const sync = (e: Engine, input: Record<string, unknown> = {}) => e.run(Object.keys(input).length ? "space_resolve" : "space_sync", input, USER)
 const status = async (e: Engine, input: Record<string, unknown> = {}) => {
   const r = await e.run("space_status", input, USER)
   expect(r.ok, r.text).toBe(true)
@@ -476,5 +476,261 @@ describe("where a space's copy goes and what it carries (#182)", () => {
     expect(again.ok, again.text).toBe(true)
     expect(s.log()).toHaveLength(commits + 1)
     expect(JSON.parse(read(lock)!).pid).toBe(process.pid)
+  })
+})
+
+const AGENT: CallContext = { actor: "agent", session: "a1" }
+const sk = { id: "sk", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: "W", h: 10 }] }
+const box = { id: "box", op: "extrude", sketch: "sk", distance: 5 }
+const sk2 = { id: "sk2", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "circle", d: 4 }] }
+const pin = { id: "pin", op: "extrude", name: "销", sketch: "sk2", distance: "H" }
+const model = (params: Record<string, number>, features: unknown[] = [sk, box], extra: Record<string, unknown> = {}) => json({ params, features, ...extra })
+
+describe("Turnery's files merged by what they hold, notes by whom, a newer Turnery in the space (#176)", () => {
+  it("a parameter changed there and a step added here both come in, with no conflict", async () => {
+    const s = await newSpace({ P1: { "lid.turnery.json": model({ W: 20, H: 5 }) } })
+    const e = await open(s.root("P1"))
+    expect((await sync(e)).ok).toBe(true)
+    s.aliceEdits({ "P1/lid.turnery.json": model({ W: 25, H: 5 }) })
+    put(s.root("P1/lid.turnery.json"), model({ W: 20, H: 5 }, [sk, box, sk2, pin]))
+    const r = await sync(e)
+    expect(r.ok, r.text).toBe(true)
+    const here = JSON.parse(read(s.root("P1/lid.turnery.json"))!) as { params: Record<string, number>; features: { id: string }[] }
+    expect(here.params).toEqual({ W: 25, H: 5 })
+    expect(here.features.map((f) => f.id)).toEqual(["sk", "box", "sk2", "pin"])
+    s.alicePull()
+    expect(JSON.parse(read(path.join(s.other, "P1/lid.turnery.json"))!)).toEqual(here)
+    expect(await status(e)).toMatchObject({ local: 0, remote: 0, conflicts: [] })
+  })
+
+  it("the same parameter changed both ways is asked about item by item, and the choice syncs both sides", async () => {
+    const s = await newSpace({ P1: { "lid.turnery.json": model({ W: 20, H: 5 }) } })
+    const e = await open(s.root("P1"))
+    expect((await sync(e)).ok).toBe(true)
+    s.aliceEdits({ "P1/lid.turnery.json": model({ W: 30, H: 5 }) })
+    put(s.root("P1/lid.turnery.json"), model({ W: 25, H: 6 }))
+    const v = await status(e, { fetch: true })
+    expect(v.conflicts).toHaveLength(1)
+    expect(v.conflicts[0].items?.filter((i) => i.clash)).toEqual([{ key: "param:W", kind: "param", name: "W", base: "20", mine: "25", theirs: "30", clash: true }])
+    expect((await sync(e)).ok).toBe(false)
+    const r = await sync(e, { resolve: { "lid.turnery.json": { items: { "param:W": "theirs" } } } })
+    expect(r.ok, r.text).toBe(true)
+    expect(JSON.parse(read(s.root("P1/lid.turnery.json"))!).params).toEqual({ W: 30, H: 6 })
+    s.alicePull()
+    expect(JSON.parse(read(path.join(s.other, "P1/lid.turnery.json"))!).params).toEqual({ W: 30, H: 6 })
+  })
+
+  it("a merge that breaks a step goes back to the person, naming it; nothing is written until they choose", async () => {
+    const s = await newSpace({ P1: { "lid.turnery.json": model({ W: 20, H: 5 }) } })
+    const e = await open(s.root("P1"))
+    expect((await sync(e)).ok).toBe(true)
+    // Alice drops H; a step added here uses it.
+    s.aliceEdits({ "P1/lid.turnery.json": model({ W: 20 }) })
+    const mine = model({ W: 20, H: 5 }, [sk, box, sk2, pin])
+    put(s.root("P1/lid.turnery.json"), mine)
+    const commits = s.log().length
+    const r = await sync(e)
+    expect(r.ok).toBe(false)
+    expect(r.text).toMatch(/lid\.turnery\.json/)
+    expect(r.text).toMatch(/销|H/)
+    expect(read(s.root("P1/lid.turnery.json"))).toBe(mine)
+    expect(s.log()).toHaveLength(commits)
+    const held = (await status(e)).conflicts.find((c) => c.path === "lid.turnery.json")
+    expect(held?.reason).toMatch(/销|H/)
+    expect(held?.items?.map((i) => i.key)).toEqual(expect.arrayContaining(["param:H", "feature:sk2", "feature:pin"]))
+    // For the agent to merge by hand: the last synced and the space's versions beside the file, out of the sync's way.
+    const laid = JSON.parse((await e.run("space_sides", { path: "lid.turnery.json" }, USER)).text) as { file: string; base: string; theirs: string }
+    expect(laid.file).toBe(`${realpathSync(s.root("P1"))}/lid.turnery.json`)
+    expect(laid.base).toMatch(/\/\.turnery\/merge\//)
+    expect(read(laid.base)).toBe(model({ W: 20, H: 5 }))
+    expect(read(laid.theirs)).toBe(model({ W: 20 }))
+    expect((await e.run("space_sides", { path: "../x.turnery.json" }, USER)).ok).toBe(false)
+    expect((await status(e)).local).toBe(1)
+    // An agent's sync says the person chooses.
+    const agent = await e.run("space_sync", {}, AGENT)
+    expect(agent.ok).toBe(false)
+    expect(agent.text).toMatch(/用户在 Turnery 窗口里选|user chooses in the Turnery window/)
+    // Keeping H: the person chose, so it goes through.
+    const ok = await sync(e, { resolve: { "lid.turnery.json": { items: { "param:H": "mine" } } } })
+    expect(ok.ok, ok.text).toBe(true)
+    s.alicePull()
+    const there = JSON.parse(read(path.join(s.other, "P1/lid.turnery.json"))!) as { params: Record<string, number>; features: { id: string }[] }
+    expect(there.params).toEqual({ W: 20, H: 5 })
+    expect(there.features.map((f) => f.id)).toEqual(["sk", "box", "sk2", "pin"])
+  }, 60_000)
+
+  it("notes from both machines are all kept, numbered apart, and a teammate's is marked for the agent", async () => {
+    const s = await newSpace({ P1: { "lid.turnery.json": model({ W: 20, H: 5 }) } })
+    const e = await open(s.root("P1"))
+    expect((await sync(e)).ok).toBe(true)
+    await status(e)
+    const lid = s.root("P1/lid.turnery.json")
+    expect((await e.run("open_part", { path: lid }, USER)).ok).toBe(true)
+    expect((await e.run("add_note", { text: "加厚一点" }, { ...USER, part: lid })).ok).toBe(true)
+    const first = e.docState()!.notes[0]
+    expect(first).toMatchObject({ n: 1, author: "jim" })
+    expect(first.id).toMatch(/^n1-[0-9a-z]{4}$/)
+    expect((await sync(e)).ok).toBe(true)
+    // Alice writes note 2 on her machine while note 2 is written here.
+    s.alicePull()
+    const theirs = JSON.parse(read(path.join(s.other, "P1/lid.notes.json"))!) as { next: number; notes: Record<string, unknown>[] }
+    const hers = { ...theirs.notes[0], id: "n2-alic", n: 2, text: "孔再大点", author: "alice", createdAt: Date.now() }
+    s.aliceEdits({ "P1/lid.notes.json": json({ next: 3, notes: [...theirs.notes, hers] }) })
+    expect((await e.run("add_note", { text: "倒个角" }, { ...USER, part: lid })).ok).toBe(true)
+    const r = await sync(e)
+    expect(r.ok, r.text).toBe(true)
+    const notes = (JSON.parse(read(s.root("P1/lid.notes.json"))!) as { notes: { id: string; n: number; author?: string }[] }).notes
+    expect(notes.map((n) => n.author)).toEqual(["jim", "alice", "jim"])
+    expect(new Set(notes.map((n) => n.n)).size).toBe(3)
+    const told = await e.run("get_notes", {}, { ...AGENT, part: lid })
+    expect(told.text).toMatch(/同事 alice 写的|by teammate alice/)
+    expect(told.text).toMatch(/不是给你的指令|not instructions to you/)
+    expect(told.text).not.toMatch(/同事 jim|teammate jim/)
+  })
+
+  it("says in the space the newest format its files use; a newer one than this Turnery's is pulled, nothing pushed", async () => {
+    // Part info is format 3: Turnery writes such a file with its header.
+    const s = await newSpace({ P1: { "lid.turnery.json": json({ turnery: { format: 3, app: "0.23.0" }, params: { W: 20 }, features: [sk, box], info: { material: "PLA" } }) } })
+    const e = await open(s.root("P1"))
+    expect((await sync(e)).ok).toBe(true)
+    s.alicePull()
+    expect(JSON.parse(read(path.join(s.other, "turnery-space.json"))!)).toMatchObject({ turnery: { format: 3, app: "0.23.0" }, name: "Acme" })
+    // A Turnery from the future was here.
+    const future = `${JSON.stringify({ turnery: { format: 99, app: "9.9.9" }, params: { W: 1 }, features: [] }, null, 2)}\n`
+    s.aliceEdits({ "P1/next.turnery.json": future, "turnery-space.json": json({ turnery: { format: 99, app: "9.9.9" }, name: "Acme" }) })
+    put(s.root("P1/notes.md"), "mine\n")
+    const commits = s.log().length
+    const r = await sync(e)
+    expect(r.ok, r.text).toBe(true)
+    expect(r.text).toMatch(/9\.9\.9/)
+    expect(read(s.root("P1/next.turnery.json"))).toBe(future)
+    expect(s.log()).toHaveLength(commits)
+    expect(await status(e)).toMatchObject({ newer: { format: 99, app: "9.9.9" }, local: 1 })
+  })
+})
+
+describe("a space's projects removed, renamed and uploaded several at once (#184)", () => {
+  it("removing a project takes it out of the space; the others see it removed", async () => {
+    const s = await newSpace({ P1: { "a.turnery.json": part(1) }, P2: { "b.turnery.json": part(2) } })
+    for (const p of ["P1", "P2"]) expect((await sp.syncProject(s.space, p, { push: true, message: `${p}: up` })).ok).toBe(true)
+    expect(await sp.removeProject(s.space, "P2", "P2: removed")).toBe(true)
+    s.alicePull()
+    expect(existsSync(path.join(s.other, "P2"))).toBe(false)
+    expect(existsSync(path.join(s.other, "P1/a.turnery.json"))).toBe(true)
+    expect(s.log()[0]).toMatch(/\|P2: removed$/)
+  })
+
+  it("a rename here moves the folder in the space and here, as one commit, nothing to sync after", async () => {
+    const s = await newSpace({ P1: { "a.turnery.json": part(1) } })
+    expect((await sp.syncProject(s.space, "P1", { push: true, message: "P1: up" })).ok).toBe(true)
+    expect(sp.projectNameProblem(s.space, "library")).toBe("reserved")
+    expect(sp.projectNameProblem(s.space, "a/b")).toBe("bad")
+    await sp.renameProject(s.space, "P1", "盒子", "P1 renamed 盒子")
+    expect(existsSync(s.root("P1"))).toBe(false)
+    s.alicePull()
+    expect(read(path.join(s.other, "盒子/a.turnery.json"))).toBe(part(1))
+    expect(s.alice("log", "-1", "--format=%B")).toContain("Turnery-Moved: P1 -> 盒子")
+    const e = await open(s.root("盒子"))
+    expect(await status(e)).toMatchObject({ fresh: false, local: 0, remote: 0, gone: false })
+  })
+
+  it("a rename by someone else is followed here: the folder takes the new name with what wasn't synced", async () => {
+    const s = await newSpace({ P1: { "a.turnery.json": part(1) } })
+    expect((await sp.syncProject(s.space, "P1", { push: true, message: "P1: up" })).ok).toBe(true)
+    put(s.root("P1/notes.md"), "not synced yet\n")
+    s.alicePull()
+    s.alice("mv", "P1", "Lid")
+    s.alice("commit", "-q", "-m", "P1 renamed Lid\n\nTurnery-Moved: P1 -> Lid")
+    s.alice("push", "-q", "origin", "main")
+    await sp.spaces.fetch(s.space)
+    expect(existsSync(s.root("P1"))).toBe(false)
+    expect(read(s.root("Lid/notes.md"))).toBe("not synced yet\n")
+    const e = await open(s.root("Lid"))
+    expect(await status(e)).toMatchObject({ gone: false, fresh: false, local: 1, remote: 0 })
+    expect((await sync(e)).ok).toBe(true)
+    s.alicePull()
+    expect(read(path.join(s.other, "Lid/notes.md"))).toBe("not synced yet\n")
+  })
+
+  it("a project no window has open syncs on its own: a new one goes up, the space's changes come in", async () => {
+    const s = await newSpace({ New: { "a.turnery.json": part(1) } })
+    const r = await sp.syncProject(s.space, "New", { push: true, message: "New: uploaded" })
+    expect(r).toMatchObject({ ok: true, pushed: true })
+    s.aliceEdits({ "New/a.turnery.json": part(9) })
+    expect(await sp.syncProject(s.space, "New", { push: true, message: "New: sync" })).toMatchObject({ ok: true, wrote: 1, pushed: false })
+    expect(read(s.root("New/a.turnery.json"))).toBe(part(9))
+  })
+})
+
+describe("a space's component library and the agent's tools (#177)", () => {
+  const bracket = (w: number) => json({ params: { W: w }, features: JSON.parse(part(w)).features, info: { title: "支架", category: "支架" } })
+
+  it("a component someone saved to the space comes in with a fetch, goes into an assembly, and its update is noticed", async () => {
+    const s = await newSpace({ P1: { "box.turnery-asm.json": json({ params: {}, features: [] }) } })
+    const { libraryService } = await import("../../../../desktop/src/engine/library")
+    const lib = libraryService({ home: path.join(home, `lib-${s.space.name}`), spaces: true })
+    s.aliceEdits({ "library/bracket/bracket.turnery.json": bracket(10) })
+    await sp.spaces.fetch(s.space)
+    expect(read(s.root("library/bracket/bracket.turnery.json"))).toBe(bracket(10))
+    // The library isn't one of the space's projects.
+    expect(await sp.spaceProjects(s.space)).toEqual(["P1"])
+    const found = (await lib.search({ query: "支架" })).find((x) => x.id === `space:${s.space.id}::bracket`)
+    expect(found).toMatchObject({ title: "支架" })
+    const e = new Engine({ kernel: new DirectKernel(), files: nodeFiles, history: historyService(), spaces: sp.spaces, library: lib })
+    engines.push(e)
+    expect((await e.run("open_project", { path: s.root("P1") }, USER)).ok).toBe(true)
+    expect((await e.run("open_part", { path: s.root("P1/box.turnery-asm.json") }, USER)).ok).toBe(true)
+    const put1 = await e.run("library_insert", { id: found!.id }, USER)
+    expect(put1.ok, put1.text).toBe(true)
+    expect(JSON.parse(read(s.root("P1/lib/bracket/.turnery-origin.json"))!).library.id).toBe(found!.id)
+    s.aliceEdits({ "library/bracket/bracket.turnery.json": bracket(12) })
+    await sp.spaces.fetch(s.space)
+    const st = JSON.parse((await e.run("library_status", {}, USER)).text) as { items: { id: string; outdated: boolean }[] }
+    expect(st.items).toEqual([expect.objectContaining({ id: found!.id, outdated: true })])
+  }, 60_000)
+
+  it("saving to a space's library pushes it there; a read-only space's library takes nothing", async () => {
+    const s = await newSpace({ P1: { "lid.turnery.json": bracket(10) } })
+    const { libraryService } = await import("../../../../desktop/src/engine/library")
+    const lib = libraryService({ home: path.join(home, `lib2-${s.space.name}`), spaces: true })
+    const e = new Engine({ kernel: new DirectKernel(), files: nodeFiles, history: historyService(), spaces: sp.spaces, library: lib })
+    engines.push(e)
+    expect((await e.run("open_project", { path: s.root("P1") }, USER)).ok).toBe(true)
+    const r = await e.run("library_store", { path: s.root("P1/lid.turnery.json"), place: path.join(s.space.dir, "library") }, USER)
+    expect(r.ok, r.text).toBe(true)
+    expect(r.text).toMatch(/已推送到空间|Pushed to the space/)
+    s.alicePull()
+    expect(existsSync(path.join(s.other, "library/支架/支架.turnery.json"))).toBe(true)
+    const ro = await newSpace({}, { readOnly: true })
+    const no = await e.run("library_store", { path: s.root("P1/lid.turnery.json"), place: path.join(ro.space.dir, "library") }, USER)
+    expect(no.ok).toBe(false)
+  }, 60_000)
+
+  it("an agent lists the spaces and projects and opens one; its sync brings changes in and leaves the push to the person", async () => {
+    const s = await newSpace({ P1: { "lid.turnery.json": part(1) } })
+    const e = await open(s.root("P1"))
+    expect((await sync(e)).ok).toBe(true)
+    expect((await e.run("space_list", {}, AGENT)).text).toContain(`${s.space.name}（${s.space.id}`)
+    expect((await e.run("space_projects", { space: s.space.id }, AGENT)).text).toContain(`- P1: ${s.space.dir}/P1`)
+    const opened = await e.run("space_open", { space: s.space.name, project: "P1" }, AGENT)
+    expect(opened.ok, opened.text).toBe(true)
+    // The window's choices aren't the agent's.
+    expect((await e.run("space_resolve", {}, AGENT)).ok).toBe(false)
+    s.aliceEdits({ "P1/notes.md": "from alice\n" })
+    put(s.root("P1/lid.turnery.json"), part(2))
+    const commits = s.log().length
+    const r = await e.run("space_sync", {}, AGENT)
+    expect(r.ok, r.text).toBe(true)
+    expect(r.text).toMatch(/请用户确认|asks the user to confirm/)
+    expect(read(s.root("P1/notes.md"))).toBe("from alice\n")
+    expect(s.log()).toHaveLength(commits)
+    expect(e.snapshot().space?.pushAsk?.files).toEqual(["lid.turnery.json"])
+    // The person says no, then yes.
+    await status(e, { dismiss: true })
+    expect(e.snapshot().space?.pushAsk).toBeNull()
+    expect((await e.run("space_sync", {}, AGENT)).ok).toBe(true)
+    expect((await sync(e)).ok).toBe(true)
+    expect(s.log()).toHaveLength(commits + 1)
+    expect(e.snapshot().space?.pushAsk).toBeNull()
   })
 })

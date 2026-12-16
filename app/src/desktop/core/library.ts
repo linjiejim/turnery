@@ -48,8 +48,14 @@ export type LibraryEntry = {
 /** `truncated`: the component has more files or deeper folders than the library reads, so `files` is not all of it. */
 export type LibraryItem = { entry: LibraryEntry; files: LibraryFile[]; truncated?: boolean }
 
-/** A place components are kept: the local library, or a folder the person added. */
-export type LibraryPlace = { path: string; label: string; local: boolean }
+/**
+ * A place components are kept: the local library, a folder the person added, or a shared space's library
+ * (#177: `space`, its owner/repo; `readOnly`: components are taken from it, none saved).
+ */
+export type LibraryPlace = { path: string; label: string; local: boolean; space?: string; readOnly?: boolean }
+
+/** A save to a shared space's library goes out to the space at once: whether it did, and why not. */
+export type LibrarySaved = LibraryEntry & { pushed?: { space: string; ok: boolean; why?: string } }
 
 export type LibrarySave = {
   /** What to call it: the folder, and the entry file's name. A taken name gets a number. */
@@ -69,7 +75,7 @@ export interface LibraryPort {
   read(id: string): Promise<LibraryItem | null>
   /** The preview picture (PNG), when it has one. */
   preview(id: string): Promise<Uint8Array | null>
-  save(input: LibrarySave): Promise<LibraryEntry>
+  save(input: LibrarySave): Promise<LibrarySaved>
   places(): Promise<LibraryPlace[]>
   /** Add a folder to look in; false when it isn't a folder. */
   addFolder(path: string): Promise<boolean>

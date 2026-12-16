@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest"
 import { copyNameFor, includePattern, isSpaceFile, merge3, nameProblem, sameJson, screen, spaceRulesOf, type TreeFiles } from "@/desktop/core/space"
 import { treeFileText } from "@/studio/format"
+import { mergeable, mergeFile, type MergeItem } from "@/desktop/core/space-merge"
 
 const blob = (oid: string) => ({ oid, mode: "100644", type: "blob" })
 const files = (o: Record<string, string>): TreeFiles => new Map(Object.entries(o).map(([p, oid]) => [p, blob(oid)]))
@@ -155,5 +156,104 @@ describe("a JSON file laid out differently", () => {
     expect(sameJson("a.turnery.json", enc(model), enc({ ...model, params: { W: 21 } }))).toBe(false)
     expect(sameJson("notes.json", enc({ b: [1, 2] }), enc({ b: [2, 1] }))).toBe(false)
     expect(sameJson("a.turnery.json", new TextEncoder().encode("{"), new TextEncoder().encode("{"))).toBe(false)
+  })
+})
+
+describe("merging Turnery's files by what they hold (#176)", () => {
+  const text = (v: unknown) => `${JSON.stringify(v, null, 2)}\n`
+  const sk = { id: "sk", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "rect", w: "W", h: 10 }] }
+  const box = { id: "box", op: "extrude", sketch: "sk", distance: 5 }
+  const fillet = { id: "round", op: "fillet", name: "圆角", edges: { dir: "+Z" }, r: 1 }
+  const chamfer = { id: "bevel", op: "chamfer", edges: { dir: "-Z" }, d: 0.5 }
+  const base = { params: { W: 20, H: 5 }, features: [sk, box] }
+  const merged = (r: ReturnType<typeof mergeFile>) => {
+    expect(r.kind, JSON.stringify(r)).toBe("merged")
+    return JSON.parse((r as { text: string }).text) as { params: Record<string, unknown>; features: { id: string }[]; checks?: { id: string }[]; info?: Record<string, unknown> }
+  }
+
+  it("a parameter changed here and a step added there both come through, in Turnery's own layout", () => {
+    const r = mergeFile("a.turnery.json", text(base), text({ ...base, params: { W: 25, H: 5 } }), text({ ...base, features: [sk, box, fillet] }))
+    const out = merged(r)
+    expect(out.params).toEqual({ W: 25, H: 5 })
+    expect(out.features.map((f) => f.id)).toEqual(["sk", "box", "round"])
+    expect((r as { text: string }).text).toBe(treeFileText(JSON.parse((r as { text: string }).text)))
+    expect((r as { items: MergeItem[] }).items.map((i) => [i.key, i.clash])).toEqual([
+      ["param:W", false],
+      ["feature:round", false],
+    ])
+  })
+
+  it("the same parameter changed both ways waits for a choice, and the choice is taken item by item", () => {
+    const mine = text({ ...base, params: { W: 25, H: 5 }, features: [sk, box, chamfer] })
+    const theirs = text({ ...base, params: { W: 30, H: 5 }, features: [sk, box, fillet] })
+    const r = mergeFile("a.turnery.json", text(base), mine, theirs)
+    expect(r.kind).toBe("conflict")
+    const items = (r as { items: MergeItem[] }).items
+    expect(items.find((i) => i.key === "param:W")).toMatchObject({ kind: "param", name: "W", base: "20", mine: "25", theirs: "30", clash: true })
+    expect(items.filter((i) => i.clash).map((i) => i.key)).toEqual(["param:W"])
+    const out = merged(mergeFile("a.turnery.json", text(base), mine, theirs, { "param:W": "theirs" }))
+    expect(out.params.W).toBe(30)
+    // Both new steps are kept, this machine's first, the space's after what precedes it there.
+    expect(out.features.map((f) => f.id)).toEqual(["sk", "box", "bevel", "round"])
+  })
+
+  it("a parameter removed on one side while a step of the other uses it merges here: the rebuild is what catches it", () => {
+    const usesH = { id: "lip", op: "extrude", sketch: "sk", distance: "H" }
+    const out = merged(mergeFile("a.turnery.json", text(base), text({ ...base, params: { W: 20 } }), text({ ...base, features: [sk, box, usesH] })))
+    expect(out.params).toEqual({ W: 20 })
+    expect(out.features.map((f) => f.id)).toEqual(["sk", "box", "lip"])
+  })
+
+  it("the same step changed both ways clashes; the steps reordered both ways clash; one side's order is kept", () => {
+    const b = { params: {}, features: [sk, box, fillet, chamfer] }
+    const r = mergeFile("a.turnery.json", text(b), text({ ...b, features: [sk, box, { ...fillet, r: 2 }, chamfer] }), text({ ...b, features: [sk, box, { ...fillet, r: 3 }, chamfer] }))
+    expect(r.kind === "conflict" && r.items.find((i) => i.clash)).toMatchObject({ key: "feature:round", kind: "feature", name: "圆角 · round" })
+    const moved = merged(mergeFile("a.turnery.json", text(b), text({ ...b, features: [sk, box, chamfer, fillet] }), text({ ...b, params: { W: 1 } })))
+    expect(moved.features.map((f) => f.id)).toEqual(["sk", "box", "bevel", "round"])
+    const both = mergeFile("a.turnery.json", text(b), text({ ...b, features: [sk, box, chamfer, fillet] }), text({ ...b, features: [sk, chamfer, box, fillet] }))
+    expect(both.kind === "conflict" && both.items.find((i) => i.clash)?.key).toBe("order:features")
+    expect(merged(mergeFile("a.turnery.json", text(b), text({ ...b, features: [sk, box, chamfer, fillet] }), text({ ...b, features: [sk, chamfer, box, fillet] }), { "order:features": "theirs" })).features.map((f) => f.id)).toEqual(["sk", "bevel", "box", "round"])
+  })
+
+  it("requirements by id, the part info field by field, and both sides adding the same file", () => {
+    const size = { id: "size", kind: "size", said: "80 宽", expect: [80, 50, 30] }
+    const b = { ...base, info: { material: "PLA" } }
+    const out = merged(mergeFile("a.turnery.json", text(b), text({ ...b, info: { material: "PETG" } }), text({ ...b, info: { material: "PLA", supplier: "Acme" }, checks: [size] })))
+    expect(out.info).toEqual({ material: "PETG", supplier: "Acme" })
+    expect(out.checks?.map((c) => c.id)).toEqual(["size"])
+    // No file to start from: what both added the same is no clash, what they added differently is.
+    const added = mergeFile("p.params.json", null, text({ params: { W: 1, T: 2 } }), text({ params: { W: 1, T: 3 } }))
+    expect(added.kind === "conflict" && added.items.filter((i) => i.clash).map((i) => i.key)).toEqual(["param:T"])
+  })
+
+  it("a shared parameter file by name, written the way Turnery writes one", () => {
+    const r = mergeFile("box.params.json", text({ params: { W: 1, T: 2 } }), text({ params: { W: 5, T: 2 }, paramNotes: { W: "宽" } }), text({ params: { W: 1, T: 2, D: 9 } }))
+    expect(r.kind === "merged" && r.text).toBe(text({ params: { W: 5, T: 2, D: 9 }, paramNotes: { W: "宽" } }))
+  })
+
+  it("a file from a newer Turnery, or one it can't read, is chosen whole", () => {
+    const newer = { turnery: { format: 99, app: "9.0.0" }, ...base }
+    expect(mergeFile("a.turnery.json", text(base), text(base), text(newer))).toEqual({ kind: "newer", format: 99, app: "9.0.0" })
+    expect(mergeFile("a.turnery.json", text(base), "{", text(base)).kind).toBe("opaque")
+    expect(mergeFile("board.step", "a", "b", "c").kind).toBe("opaque")
+    expect(mergeable("parts/lid.turnery.json") && mergeable("lid.notes.json") && mergeable("x.params.json") && !mergeable("turnery-project.json")).toBe(true)
+  })
+
+  it("notes: everyone's are kept, the later change of one note wins, numbers two machines both gave out are made unique", () => {
+    const note = (id: string, n: number, extra: Record<string, unknown> = {}) => ({ id, n, kind: "part", text: id, what: "", where: "", facts: "", origins: [], point: [0, 0, 0], selector: null, sketch: null, status: "open", createdAt: n * 10, ...extra })
+    const b = { next: 3, notes: [note("n1", 1), note("n2", 2)] }
+    const mine = { next: 4, notes: [note("n1", 1, { status: "resolved", statusAt: 100, statusBy: "jim" }), note("n2", 2), note("n3-aaaa", 3, { author: "jim", createdAt: 50 })] }
+    const theirs = { next: 4, notes: [note("n1", 1, { status: "open", text: "改一下", editedAt: 200 }), note("n3-bbbb", 3, { author: "ann", createdAt: 60 })] }
+    const r = mergeFile("box.notes.json", text(b), text(mine), text(theirs))
+    expect(r.kind).toBe("merged")
+    const out = JSON.parse((r as { text: string }).text) as { next: number; notes: { id: string; n: number; text: string; status: string }[] }
+    // n1: both changed it, theirs later. n2: removed there, untouched here: removed.
+    expect(out.notes.map((n) => [n.id, n.n])).toEqual([
+      ["n1", 1],
+      ["n3-aaaa", 3],
+      ["n3-bbbb", 4],
+    ])
+    expect(out.notes[0]).toMatchObject({ text: "改一下", status: "open" })
+    expect(out.next).toBe(5)
   })
 })

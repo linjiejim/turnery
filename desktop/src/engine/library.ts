@@ -1,7 +1,9 @@
-// The component library on this machine: the local library at `<TURNERY_HOME>/library/` and any folders
-// the person added (`<TURNERY_HOME>/library.json`, { "folders": [...] }). A component is a folder with its
-// entry file in it (named like the folder, else the only model file) or a model file in the library's
-// top folder; what describes it is the `info` of its entry file, there is no list kept beside it.
+// The component library on this machine: the local library at `<TURNERY_HOME>/library/`, any folders the
+// person added (`<TURNERY_HOME>/library.json`, { "folders": [...] }) and the `library/` folder of each shared
+// space here (#177). A component is a folder with its entry file in it (named like the folder, else the only
+// model file) or a model file in the library's top folder; what describes it is the `info` of its entry file,
+// there is no list kept beside it.
+import { existsSync } from "node:fs"
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
 import {
@@ -18,14 +20,19 @@ import {
   type LibraryPlace,
   type LibraryPort,
   type LibrarySave,
+  type LibrarySaved,
 } from "../../../app/src/desktop/core/library"
+import { SPACE_LIBRARY } from "../../../app/src/desktop/core/space"
 import { baseName, stripEnding } from "../../../app/src/desktop/core/project"
 import { asmExtOf, ASM_EXT } from "../../../app/src/desktop/core/sources"
 import { partExtOf, PART_EXT } from "../../../app/src/desktop/core/protocol"
 import { HOME } from "./home"
+import { readSpaces, syncProject } from "./space"
 
 const LOCAL = "local:"
 const FOLDER = "dir:"
+/** A shared space's library: by the space's owner/repo, the same on every machine that has the space. */
+const SPACE = "space:"
 const SEP = "::"
 
 type Found = { dir: string | null; /** Absolute path of the folder, or of the file for a single-file component. */ at: string; name: string; main: string; place: LibraryPlace; rel: string }
@@ -64,6 +71,8 @@ async function walk(dir: string): Promise<{ files: { path: string; abs: string; 
 export type LibraryOptions = {
   /** Where the local library and library.json are; the app's home folder unless a test gives its own. */
   home?: string
+  /** Shared spaces' libraries are places too (the app's own library; a test's has none). */
+  spaces?: boolean
 }
 
 export function libraryService(opts: LibraryOptions = {}): LibraryPort {
@@ -84,10 +93,12 @@ export function libraryService(opts: LibraryOptions = {}): LibraryPort {
 
   async function places(): Promise<LibraryPlace[]> {
     const extra = (await folders()).map((p) => ({ path: p, label: baseName(p), local: false }))
-    return [{ path: localDir, label: baseName(localDir), local: true }, ...extra]
+    // A space whose folder is gone (moved, say) has no library here until it is added again.
+    const shared = opts.spaces ? readSpaces().filter((s) => existsSync(s.dir)).map((s) => ({ path: path.join(s.dir, SPACE_LIBRARY), label: s.name, local: false, space: s.id, ...(s.readOnly ? { readOnly: true } : {}) })) : []
+    return [{ path: localDir, label: baseName(localDir), local: true }, ...extra, ...shared]
   }
 
-  const idOf = (place: LibraryPlace, rel: string) => (place.local ? `${LOCAL}${rel}` : `${FOLDER}${place.path}${SEP}${rel}`)
+  const idOf = (place: LibraryPlace, rel: string) => (place.local ? `${LOCAL}${rel}` : place.space ? `${SPACE}${place.space}${SEP}${rel}` : `${FOLDER}${place.path}${SEP}${rel}`)
 
   /** The components in one library's top folder. */
   async function list(place: LibraryPlace): Promise<Found[]> {
@@ -144,12 +155,13 @@ export function libraryService(opts: LibraryOptions = {}): LibraryPort {
     if (id.startsWith(LOCAL)) {
       place = (await places())[0]
       rel = id.slice(LOCAL.length)
-    } else if (id.startsWith(FOLDER)) {
-      const body = id.slice(FOLDER.length)
+    } else if (id.startsWith(FOLDER) || id.startsWith(SPACE)) {
+      const space = id.startsWith(SPACE)
+      const body = id.slice(space ? SPACE.length : FOLDER.length)
       const cut = body.lastIndexOf(SEP)
       if (cut < 0) return null
       const root = body.slice(0, cut)
-      place = (await places()).find((p) => p.path === root)
+      place = (await places()).find((p) => (space ? p.space === root : !p.space && p.path === root))
       rel = body.slice(cut + SEP.length)
     } else return null
     if (!place || !rel || rel.includes("/") || rel.includes("\\") || rel.startsWith(".")) return null
@@ -196,9 +208,10 @@ export function libraryService(opts: LibraryOptions = {}): LibraryPort {
       }
     },
 
-    async save(input: LibrarySave) {
+    async save(input: LibrarySave): Promise<LibrarySaved> {
       const all = await places()
       const place = (input.place && all.find((p) => p.path === input.place)) || all[0]
+      if (place.readOnly) throw new Error("read-only")
       await mkdir(place.path, { recursive: true })
       const taken = (await readdir(place.path)).map((n) => stripEnding(n))
       const dirName = freeName(copyName(input.name), taken)
@@ -221,7 +234,16 @@ export function libraryService(opts: LibraryOptions = {}): LibraryPort {
         throw e
       }
       const withPreview = input.preview ? [...files, { path: PREVIEW_FILE, data: input.preview }] : files
-      return describe(dirName, main, withPreview, { id: idOf(place, dirName), library: place.path })
+      const entry = await describe(dirName, main, withPreview, { id: idOf(place, dirName), library: place.path })
+      // A space's library goes out to the space at once: the person chose to share it.
+      const space = place.space ? readSpaces().find((s) => s.id === place.space) : undefined
+      if (!space) return entry
+      try {
+        const r = await syncProject(space, SPACE_LIBRARY, { push: true, message: `${SPACE_LIBRARY}: ${entry.title}` })
+        return { ...entry, pushed: { space: space.name, ok: r.ok, ...(r.ok ? {} : { why: r.why }) } }
+      } catch (e) {
+        return { ...entry, pushed: { space: space.name, ok: false, why: (e as Error).message } }
+      }
     },
 
     async addFolder(folder) {
@@ -238,4 +260,4 @@ export function libraryService(opts: LibraryOptions = {}): LibraryPort {
   }
 }
 
-export const library: LibraryPort = libraryService()
+export const library: LibraryPort = libraryService({ spaces: true })

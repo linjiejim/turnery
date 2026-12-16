@@ -142,8 +142,9 @@ describe("turnery: paths and catalog", () => {
     // export's open / app options about 200, and template, open_package and a package's title about 750;
     // history and restore_version about 300; the library's three tools, library_search, library_insert
     // and library_save, about 600: their parameters are bare names and the explanations are in the tool
-    // descriptions, which this doesn't count.)
-    expect(total).toBeLessThan(70_700)
+    // descriptions, which this doesn't count; the shared spaces' space_list, space_projects, space_open and
+    // space_sync about 300, the window's choices for a sync left to a tool of its own.)
+    expect(total).toBeLessThan(71_100)
     const byName = (n: string) => JSON.stringify(inputJsonSchema(agentCommands().find((c) => c.name === n)!)).length
     expect(byName("set_tree")).toBeLessThan(4_000)
     expect(byName("check")).toBeLessThan(11_000)

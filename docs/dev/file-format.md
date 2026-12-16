@@ -44,6 +44,11 @@ export const SINCE: Record<string, { rev: number; app: string }> = {
 - **零件信息 `info`**：零件、装配和装配里的 component 都可以带，字段有 `title`、`partNumber`、`material`、`supplier`、`category`、`tags`、`description`，都是可选的。登记在格式第 3 版（0.23.0）。它给人、零件清单和元件库看，不影响形状：所有几何缓存的键都不含它，改它不触发重建。零件清单（`export` 的 `bom`）在有任何一项时多出料号、材料、供应商三列，component 上写的盖过零件文件里的。`set_tree` 没写 `info` 时保留原来的，要改用 `set_info`。
 - **目录约定**（推荐，不强制）：大项目按功能模块分文件夹，每个模块放自己的子装配和零件；`lib/` 放元件库拷来的件，`refs/` 放外购 STEP，`exports/` 放导出，`archive/` 放归档。
 
+## 备注文件和共享空间的说明文件
+
+- **备注**（零件旁的 `<名字>.notes.json`，装配旁的 `<名字>.asm.notes.json`）：`{ "next", "notes": [...] }`，代码在 [`app/src/desktop/core/notes.ts`](../../app/src/desktop/core/notes.ts)。每条有 `id`、`n`（图钉上的编号）、`text`、`status` 等。共享空间里的项目（#176）多记几个字段：`author`（写的人的 GitHub 名）、`editedAt`、`statusAt`、`statusBy`；`id` 写成 `n3-k2x9`，后面几个字母让两台机器同时写的备注不撞号，框选图存成 `<id>.png`。这几个字段是 0.27.0 加的，不带文件头：旧版 Turnery 读得了新备注，不认识的字段照原样留着；新版读旧备注照常。
+- **`turnery-space.json`**（共享空间仓库的根）：`name` 是空间的名字，`include` 是另外同步的文件名规则（[`studio.md`](studio.md)「共享空间」）。空间里的文件用了更新的格式时，推送的那个提交在这里写上和模型文件一样的文件头 `"turnery": { "format", "app" }`，只升不降；比这个 Turnery 认得的新，就只拉不推，提示更新。
+
 ## `.turnery` 分享包
 
 代码在 [`app/src/desktop/core/package.ts`](../../app/src/desktop/core/package.ts)。分享包是一个 zip：

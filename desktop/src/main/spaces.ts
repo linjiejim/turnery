@@ -5,11 +5,13 @@
 // and neither do the window, the MCP server or an agent. Refreshing a token replaces both it and the
 // refresh token, and the old ones stop working at once, so it happens here only, one refresh at a time.
 import { BrowserWindow, dialog, net, shell, type IpcMain, type IpcMainInvokeEvent } from "electron"
-import { cpSync, existsSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import path from "node:path"
-import type { Engine } from "../../../app/src/desktop/core/engine"
-import type { DeviceCode, SpaceRepo, SpacesState } from "../../../app/src/desktop/core/protocol"
-import { nameProblem, SpaceBusy, SpaceOffline, type SpaceRef } from "../../../app/src/desktop/core/space"
+import { SYNC_WHY, type Engine } from "../../../app/src/desktop/core/engine"
+import { scanProject } from "../../../app/src/desktop/core/project"
+import type { DeviceCode, SpaceRepo, SpacesState, UploadCandidate } from "../../../app/src/desktop/core/protocol"
+import { nameProblem, SPACE_LIBRARY, SpaceBusy, SpaceOffline, type SpaceRef } from "../../../app/src/desktop/core/space"
+import { nodeFiles } from "../engine/files"
 import { HOME } from "../engine/home"
 import {
   attachSpace,
@@ -19,8 +21,11 @@ import {
   isSpaceCopy,
   outsideOf,
   placeSpace,
+  projectNameProblem,
   readSpaces,
   releaseSpace,
+  removeProject,
+  renameProject,
   sameSpace,
   setSpaceInclude,
   spaceDirFor,
@@ -28,6 +33,8 @@ import {
   spaceProjects,
   spaces,
   SPACES_DIR,
+  syncProject,
+  tipProjects,
   unsyncedProjects,
   writeSpaces,
 } from "../engine/space"
@@ -50,6 +57,8 @@ type Tokens = { access: string; accessExpires: number | null; refresh: string | 
 let account: Account | null = null
 let tokens: Tokens | null = null
 let pending: (DeviceCode & { stop: () => void }) | null = null
+/** Tries in a row that couldn't reach GitHub while waiting for the code: from the second on, the window says so. */
+const OFFLINE_AFTER = 2
 let lastError: string | null = null
 let refreshing: Promise<string | null> | null = null
 
@@ -179,7 +188,8 @@ async function signIn(): Promise<DeviceCode> {
   let interval = Math.max(1, Number(d.interval) || 5) * 1000
   const expiresAt = Date.now() + (Number(d.expires_in) || 900) * 1000
   let stopped = false
-  const me = { code: String(d.user_code), url: String(d.verification_uri || `${WEB}/login/device`), expiresAt, stop: () => void (stopped = true) }
+  let misses = 0
+  const me: DeviceCode & { stop: () => void } = { code: String(d.user_code), url: String(d.verification_uri || `${WEB}/login/device`), expiresAt, stop: () => void (stopped = true) }
   pending = me
   const finish = (error: string | null) => {
     if (pending === me) pending = null
@@ -194,7 +204,17 @@ async function signIn(): Promise<DeviceCode> {
       try {
         r = await oauth("/login/oauth/access_token", { client_id: CLIENT_ID, device_code: String(d.device_code), grant_type: "urn:ietf:params:oauth:grant-type:device_code" })
       } catch {
+        // The network: it keeps trying until the code expires, and the window says it can't get through.
+        if (++misses >= OFFLINE_AFTER && !me.offline && pending === me) {
+          me.offline = true
+          changed()
+        }
         continue
+      }
+      misses = 0
+      if (me.offline) {
+        me.offline = false
+        changed()
       }
       if (r.error === "authorization_pending") continue
       if (r.error === "slow_down") {
@@ -229,7 +249,7 @@ async function state(): Promise<SpacesState> {
   return {
     account: account && { login: account.login, name: account.name },
     remembered: secretBox() !== null,
-    pending: pending && { code: pending.code, url: pending.url, expiresAt: pending.expiresAt },
+    pending: pending && { code: pending.code, url: pending.url, expiresAt: pending.expiresAt, ...(pending.offline ? { offline: true } : {}) },
     error: lastError,
     // Roots as the engines name them (links resolved), so the window can tell a space's project among the recent ones.
     spaces: await Promise.all(
@@ -445,6 +465,184 @@ async function upload(engine: Engine, id: string): Promise<{ ok: boolean; text: 
   }
 }
 
+/** A project of a space, as the window names it: its space and folder, or why not. */
+function projectOf(id: string, project: string): { space: SpaceRef; root: string } | { text: string } {
+  const space = readSpaces().find((s) => s.id === id)
+  if (!space) return { text: tm("没有这个空间。", "No such space.") }
+  if (space.readOnly) return { text: tm("这个空间你只能读，改不了。", "You can only read this space: it can’t be changed.") }
+  const root = path.join(space.dir, project)
+  if (!project || project === SPACE_LIBRARY || nameProblem(project) || project.startsWith(".") || !existsSync(root)) return { text: tm("空间里没有这个项目。", "The space has no such project.") }
+  return { space, root }
+}
+
+/** The project is open: in this window it is closed first (`reopen` puts it back); in another, nothing happens. */
+async function letGo(engine: Engine, root: string, openRoots: string[]): Promise<{ ok: true; wasOpen: boolean } | { ok: false; text: string }> {
+  const r = realRoot(root)
+  const here = engine.projectRoot !== null && realRoot(engine.projectRoot) === r
+  if (!here && openRoots.some((o) => realRoot(o) === r)) return { ok: false, text: tm("这个项目在另一个窗口里打开着，先关掉它。", "This project is open in another window: close it first.") }
+  if (here) {
+    await engine.flushHistory()
+    await engine.run("close_project", {}, { actor: "user" })
+  }
+  return { ok: true, wasOpen: here }
+}
+
+/** Take a project out of the space (#184): the space drops it in one commit, the folder here goes to the Trash. */
+async function removeFromSpace(engine: Engine, id: string, project: string, openRoots: string[]): Promise<{ ok: boolean; text: string }> {
+  const at = projectOf(id, project)
+  if ("text" in at) return { ok: false, text: at.text }
+  const free = await letGo(engine, at.root, openRoots)
+  if (!free.ok) return free
+  try {
+    await removeProject(at.space, project, tm(`${project}：从空间里删除`, `${project}: removed from the space`))
+  } catch (e) {
+    if (free.wasOpen) await engine.run("open_project", { path: at.root }, { actor: "user" })
+    return { ok: false, text: failText(e) }
+  }
+  // Into the Trash, not gone: what was never synced can still be had back.
+  await shell.trashItem(at.root).catch(() => {})
+  changed()
+  return { ok: true, text: tm(`已从空间「${at.space.name}」删除项目 ${project}，本机的文件夹放进了废纸篓。`, `Removed ${project} from the space “${at.space.name}”; the folder here went to the Trash.`) }
+}
+
+/** Rename a project of the space (#184): in the space and here; the others' copies follow when they fetch. */
+async function renameInSpace(engine: Engine, id: string, project: string, to: string, openRoots: string[]): Promise<{ ok: boolean; text: string }> {
+  const at = projectOf(id, project)
+  if ("text" in at) return { ok: false, text: at.text }
+  const name = to.trim()
+  if (name === project) return { ok: true, text: "" }
+  const why = projectNameProblem(at.space, name)
+  const taken = why === "taken" || (await tipProjects(at.space)).some((p) => p.toLowerCase() === name.toLowerCase() && p !== project)
+  if (why === "bad") return { ok: false, text: tm(`「${name}」在别的系统上做不了文件夹名，换一个。`, `“${name}” can’t be a folder name on every system: pick another.`) }
+  if (why === "reserved") return { ok: false, text: tm(`「${name}」留给空间的元件库，换一个名字。`, `“${name}” is kept for the space’s component library: pick another name.`) }
+  if (taken) return { ok: false, text: tm(`空间里已经有「${name}」了，换一个名字。`, `The space has a “${name}” already: pick another name.`) }
+  const free = await letGo(engine, at.root, openRoots)
+  if (!free.ok) return free
+  const dest = path.join(at.space.dir, name)
+  try {
+    await renameProject(at.space, project, name, tm(`${project} 改名为 ${name}`, `${project} renamed ${name}`))
+  } catch (e) {
+    if (free.wasOpen) await engine.run("open_project", { path: at.root }, { actor: "user" })
+    return { ok: false, text: e instanceof SpaceOffline ? failText(e) : tm(`没能改名：${(e as Error).message}`, `Couldn’t rename it: ${(e as Error).message}`) }
+  }
+  if (free.wasOpen) await engine.run("open_project", { path: dest }, { actor: "user" })
+  changed()
+  return { ok: true, text: tm(`已改名为 ${name}。`, `Renamed ${name}.`) }
+}
+
+/** A folder holds a project itself: a project file, or models at its top. */
+const isProjectFolder = (dir: string) => {
+  try {
+    return readdirSync(dir).some((n) => n === "turnery-project.json" || /\.(turnery|arbor)(-asm)?\.json$/i.test(n))
+  } catch {
+    return false
+  }
+}
+
+/** Why a folder can't go into a space, looked at again just before it goes. */
+async function candidate(picked: string, openRoots: string[]): Promise<UploadCandidate | null> {
+  // As the engines name it (links resolved): the files it reads are found by their real paths too.
+  const dir = realRoot(picked)
+  const name = path.basename(dir)
+  const scan = await scanProject(nodeFiles, dir, new Map()).catch(() => null)
+  const models = scan?.entries.length ?? 0
+  if (!models) return null
+  const r = dir
+  const inSpace = readSpaces().some((s) => r === realRoot(s.dir) || r.startsWith(`${realRoot(s.dir)}${path.sep}`))
+  let problem: UploadCandidate["problem"] = null
+  let outside: string[] | undefined
+  if (nameProblem(name) || name.startsWith(".")) problem = "name"
+  else if (inSpace) problem = "in-space"
+  else if (openRoots.some((o) => realRoot(o) === r)) problem = "open"
+  else {
+    outside = await outsideOf(dir).catch(() => [])
+    if (outside.length) problem = "outside"
+    else outside = undefined
+  }
+  return { name, dir, models, problem, ...(outside ? { outside: outside.slice(0, 10) } : {}) }
+}
+
+/** Ask for a folder: the projects in it that could go into a space (or the folder itself, when it is one). */
+async function scanFolder(win: BrowserWindow | null, openRoots: string[]): Promise<{ folder: string; items: UploadCandidate[] } | null> {
+  const options = { title: tm("选一个放着项目的文件夹", "Pick a folder with projects in it"), buttonLabel: tm("选这个文件夹", "Choose"), properties: ["openDirectory"] as "openDirectory"[] }
+  const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+  if (r.canceled || !r.filePaths[0]) return null
+  const folder = r.filePaths[0]
+  let dirs: string[] = []
+  try {
+    dirs = isProjectFolder(folder)
+      ? [folder]
+      : readdirSync(folder, { withFileTypes: true })
+          .filter((e) => e.isDirectory() && !e.name.startsWith("."))
+          .map((e) => path.join(folder, e.name))
+          .sort((a, b) => a.localeCompare(b))
+          .slice(0, 300)
+  } catch {
+    /* unreadable: nothing found */
+  }
+  const items: UploadCandidate[] = []
+  for (const d of dirs) {
+    const c = await candidate(d, openRoots)
+    if (c) items.push(c)
+  }
+  return { folder, items }
+}
+
+/** Move these folders into a space (#184), one push each; a name the space has already gets a number. */
+async function uploadMany(id: string, dirs: string[], openRoots: string[]): Promise<{ ok: boolean; text: string }> {
+  const space = readSpaces().find((s) => s.id === id)
+  if (!space) return { ok: false, text: tm("没有这个空间。", "No such space.") }
+  if (space.readOnly) return { ok: false, text: tm("这个空间你只能读，传不了。", "You can only read this space: nothing can be uploaded to it.") }
+  const done: string[] = []
+  const failed: string[] = []
+  const there = new Set((await tipProjects(space).catch(() => [])).map((p) => p.toLowerCase()))
+  for (const dir of dirs) {
+    const c = await candidate(dir, openRoots)
+    if (!c || c.problem) {
+      failed.push(tm(`${path.basename(dir)}（${!c ? "没有模型" : PROBLEM_WORDS[c.problem!]()}）`, `${path.basename(dir)} (${!c ? "no models" : PROBLEM_WORDS[c.problem!]()})`))
+      continue
+    }
+    let name = c.name
+    for (let i = 2; projectNameProblem(space, name) || there.has(name.toLowerCase()); i++) name = `${c.name} ${i}`
+    try {
+      await moveFolder(c.dir, path.join(space.dir, name))
+    } catch (e) {
+      failed.push(`${c.name}（${(e as Error).message}）`)
+      continue
+    }
+    there.add(name.toLowerCase())
+    const r = await syncProject(space, name, { push: true, message: tm(`${name}：上传到空间`, `${name}: uploaded to the space`) }).catch((e: unknown) => ({ ok: false, why: failText(e) }))
+    if (r.ok) done.push(name)
+    // In the space's folder now: it goes out with its next sync.
+    else {
+      const why = r.why ? (SYNC_WHY[r.why]?.() ?? r.why) : ""
+      failed.push(tm(`${name}（搬进去了，还没推送：${why}）`, `${name} (moved in, not pushed yet: ${why})`))
+    }
+    changed()
+  }
+  const lines = [
+    done.length ? tm(`已上传到 ${space.name}：${done.join("、")}。`, `Uploaded to ${space.name}: ${done.join(", ")}.`) : "",
+    failed.length ? tm(`这些没传成：${failed.join("、")}`, `These didn’t go: ${failed.join(", ")}`) : "",
+  ].filter(Boolean)
+  return { ok: failed.length === 0, text: lines.join("\n") }
+}
+
+const PROBLEM_WORDS: Record<NonNullable<UploadCandidate["problem"]>, () => string> = {
+  name: () => tm("文件夹名在别的系统上用不了", "the folder name doesn’t work on every system"),
+  "in-space": () => tm("已经在共享空间里", "already in a shared space"),
+  open: () => tm("正打开着", "open in a window"),
+  outside: () => tm("用到了项目外的文件", "uses files outside the project"),
+}
+
+/** The folder of a space's project an agent names (space_open), to send the call to the window that has it. */
+export function spaceProjectPath(input: unknown): string | null {
+  const { space, project } = (input ?? {}) as { space?: unknown; project?: unknown }
+  if (typeof project !== "string" || !project) return null
+  const list = readSpaces()
+  const s = typeof space === "string" && space ? list.find((x) => x.id === space || x.name === space) : list.length === 1 ? list[0] : undefined
+  return s ? path.join(s.dir, project) : null
+}
+
 const GITHUB_PAGES = {
   install: `${WEB}/apps/${APP_SLUG}/installations/new`,
   new: `${WEB}/new`,
@@ -464,6 +662,7 @@ export function wireSpaces(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) =
     url: (id) => `${WEB}/${id}.git`,
     refused: () => void refused(),
     changed: () => changed(),
+    openRoots,
   })
   notify = (s) => {
     for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send("turnery:spaces-changed", s)
@@ -483,6 +682,14 @@ export function wireSpaces(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) =
     typeof id === "string" && Array.isArray(include) && include.every((x) => typeof x === "string") ? setInclude(id, include as string[]) : { ok: false, text: "?" },
   )
   ipcMain.handle("turnery:spaces-upload", (e, id: unknown) => (typeof id === "string" ? upload(engineOf(e), id) : { ok: false, text: "?" }))
+  ipcMain.handle("turnery:spaces-scan", (e) => scanFolder(BrowserWindow.fromWebContents(e.sender), openRoots()))
+  ipcMain.handle("turnery:spaces-upload-many", (_e, id: unknown, dirs: unknown) =>
+    typeof id === "string" && Array.isArray(dirs) && dirs.every((d) => typeof d === "string" && path.isAbsolute(d)) ? uploadMany(id, dirs as string[], openRoots()) : { ok: false, text: "?" },
+  )
+  ipcMain.handle("turnery:spaces-remove-project", (e, id: unknown, project: unknown) => (typeof id === "string" && typeof project === "string" ? removeFromSpace(engineOf(e), id, project, openRoots()) : { ok: false, text: "?" }))
+  ipcMain.handle("turnery:spaces-rename-project", (e, id: unknown, project: unknown, to: unknown) =>
+    typeof id === "string" && typeof project === "string" && typeof to === "string" ? renameInSpace(engineOf(e), id, project, to, openRoots()) : { ok: false, text: "?" },
+  )
   ipcMain.handle("turnery:spaces-github", (_e, page: unknown) => {
     const url = GITHUB_PAGES[page as keyof typeof GITHUB_PAGES]
     if (url) void shell.openExternal(url)

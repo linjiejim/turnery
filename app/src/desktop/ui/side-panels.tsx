@@ -10,7 +10,8 @@ import { Hint } from "@/components/hint"
 import { turnery } from "../bridge"
 import type { Actor, DocState, PartNote } from "../core/protocol"
 import { Textarea } from "@/components/ui/input"
-import { pinned } from "../core/notes"
+import { fromOthers, pinned } from "../core/notes"
+import { useSpaces } from "./spaces-state"
 import { ACTOR_LABEL, ago, noteAbout, useNow } from "./words"
 
 /** The person's notes on the part: what the agent reads with get_notes, and what it answered. */
@@ -22,6 +23,8 @@ export function NotesPanel({ doc, onLocate, onWrite }: { doc: DocState; onLocate
   const whole = doc.kind === "assembly" ? t("装配", "assembly") : t("零件", "part")
   /** The note whose words are being changed here. */
   const [editing, setEditing] = React.useState<string | null>(null)
+  // In a shared space a teammate's note says whose it is (#176).
+  const me = useSpaces()?.account?.login ?? null
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
@@ -90,6 +93,7 @@ export function NotesPanel({ doc, onLocate, onWrite }: { doc: DocState; onLocate
                     </div>
                     <p className="mt-0.5 text-caption text-muted-foreground">
                       {noteAbout(n, whole)} · {n.id}
+                      {fromOthers(n, me) && <span className="text-foreground">{t(` · ${n.author} 写的`, ` · by ${n.author}`)}</span>}
                     </p>
                     {n.reply && (
                       <p className="mt-2 rounded-md bg-muted px-2.5 py-1.5 text-small">

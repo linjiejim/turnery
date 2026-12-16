@@ -46,7 +46,7 @@ import { ASM_EXT, PARAMS_EXT, asmExtOf, besides, effectiveTree, gather, SourceSc
 import { baseName, canBeRoot, defaultExportPath, dirName, entryOf, inside, isAssemblyFile, isPartFile, partFileName, PROJECT_MANIFEST, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, visibleFolders, type Scan, type ScanCache } from "./project"
 import { agentTools } from "../../studio/tools"
 import { AGENT_GUIDE, COMMAND } from "./catalog"
-import { newNote, notesText, parseNotes, pickLines, pinned, type NotesFile } from "./notes"
+import { newNote, noteId, notesText, parseNotes, pickLines, pinned, type NotesFile } from "./notes"
 import { badFileName, badPartName, componentById, renameInAssembly, renameInNotes } from "./rename"
 import { pathMapper, retargetFile, retargetText, retargetTree, type Move, type Retargeting } from "./relocate"
 import {
@@ -81,7 +81,7 @@ import { HistoryKeeper, realTimers, type Timers } from "./history-keeper"
 import { decodeText, HISTORY_MAX_BYTES, HistoryBusy, isHistoryFile, isVersionPath, VERSIONS_DIR, type HistoryPort, type Version } from "./history-port"
 import { dependencies, paramsDiff, versionDiff } from "./version-tools"
 import { componentDiff, contentHash, copyName, freeName, gatherComponent, infoOfText, libFolderOf, matchesText, missingFiles, PREVIEW_FILE, readFolder, standardKinds, standardSpec, standardTypeOf, STANDARD, STANDARD_TYPE_NAMES, StandardChoice, type LibraryChanges, type LibraryItem, type LibraryList, type LibraryListItem, type LibraryPort, type LibraryStatus } from "./library"
-import { SpaceBusy, SpaceOffline, type ProjectSync, type Resolution, type SpacePort, type SpaceRef } from "./space"
+import { SpaceBusy, SpaceOffline, type AutoMerge, type ProjectSync, type Resolution, type SpacePort, type SpaceRef, type SyncConflict } from "./space"
 import { agentLang, ta } from "../../lib/agent-lang"
 
 type V3 = [number, number, number]
@@ -593,7 +593,8 @@ export class Engine {
       // Waits for the person outside the queue (and without "agent busy"): the window answers through kernel calls.
       if (name === "request_pick") return await this.requestPick(data, ctx)
       // The network can take a while: only the steps that write the project wait in the queue.
-      if (name === "space_status" || name === "space_sync") return await this.spaceCommand(name, data, ctx)
+      if (name === "space_status" || name === "space_sync" || name === "space_resolve" || name === "space_sides") return await this.spaceCommand(name, data, ctx)
+      if (name === "space_list" || name === "space_projects" || name === "space_open") return await this.spaceAgent(name, data, ctx)
       const key = ctx.actor === "user" && COALESCED.has(name) ? this.partKey(ctx.part ?? this.active ?? "", ctx.cwd) : null
       if (key) this.waiting.set(key, (this.waiting.get(key) ?? 0) + 1)
       try {
@@ -824,7 +825,7 @@ export class Engine {
         // The pictures of areas framed or drawn on (open ones), so the agent sees what was marked.
         const shown = list.filter((n) => n.region?.image && (all || n.status === "open")).slice(-MAX_NOTE_IMAGES)
         const images = (await Promise.all(shown.map((n) => this.dataUrl(n.region!.image!)))).filter((x): x is string => !!x)
-        const own = notesText(list, all, kindWord(doc.path))
+        const own = notesText(list, all, kindWord(doc.path), this.opts.spaces?.identity()?.login ?? null)
         const attached = images.length ? ta(`附了 ${images.length} 张框选或画笔标注时的画面（按备注顺序）。`, `Attached ${plural(images.length, "picture")} of the view when an area was framed or drawn on (in note order).`) : ""
         const context = await this.contextNotes(doc, all, who)
         const text = [own, context, this.notesElsewhereText(doc, who), attached].filter(Boolean).join("\n\n")
@@ -840,6 +841,7 @@ export class Engine {
           note.status = "resolved"
           note.resolvedAt = Date.now()
         }
+        this.noteStatusBy(doc, note, ctx.actor)
         if (typeof input.reply === "string" && input.reply.trim()) note.reply = input.reply.trim()
         const replied = note.reply && !input.reopen
         this.logNote(
@@ -861,8 +863,10 @@ export class Engine {
         return this.renamePart(doc, input as { id: string; name: string }, ctx)
       case "add_note": {
         const about = { parts: input.parts, feature: input.feature, name: input.name, point: input.point, part: input.part, region: input.region } as NoteAbout
-        const image = about.region?.image ? await this.saveNoteImage(doc, doc.notes.next, about.region.image) : undefined
-        const note = newNote(doc.notes, (input.pick as unknown as PickInfo | undefined) ?? null, String(input.text ?? ""), about, image)
+        const author = this.spaceLogin(doc.path)
+        const id = author ? noteId(doc.notes.next) : `n${doc.notes.next}`
+        const image = about.region?.image ? await this.saveNoteImage(doc, id, about.region.image) : undefined
+        const note = newNote(doc.notes, (input.pick as unknown as PickInfo | undefined) ?? null, String(input.text ?? ""), about, image, { id, author })
         doc.notes = { next: note.n + 1, notes: [...doc.notes.notes, note] }
         this.logNote(doc, ctx.actor, ta(`记下备注 ${note.id}「${clip(note.text) || "只点了位置"}」`, `added note ${note.id} “${clip(note.text) || "only a point"}”`), "added")
         await this.saveNotes(doc)
@@ -878,11 +882,13 @@ export class Engine {
         } else {
           if (typeof input.text === "string" && input.text.trim() !== note.text) {
             note.text = input.text.trim()
+            note.editedAt = Date.now()
             this.logNote(doc, ctx.actor, ta(`改了备注 ${note.id}：「${clip(note.text) || "（没写字）"}」`, `edited note ${note.id}: “${clip(note.text) || "(no text)"}”`))
           }
           if (input.status && input.status !== note.status) {
             note.status = input.status as "open" | "resolved"
             note.resolvedAt = note.status === "resolved" ? Date.now() : undefined
+            this.noteStatusBy(doc, note, ctx.actor)
             this.logNote(doc, ctx.actor, ta(`把备注 ${note.id} 标为${note.status === "resolved" ? "已处理" : "未处理"}`, `marked note ${note.id} as ${note.status === "resolved" ? "resolved" : "open"}`))
           }
         }
@@ -2203,11 +2209,26 @@ export class Engine {
     await this.opts.files.write(notesPath(doc.path), `${JSON.stringify(doc.notes, null, 2)}\n`)
   }
 
-  /** A framed or drawn area's picture (a PNG data URL), saved beside the notes as n<number>.png. */
-  private async saveNoteImage(doc: Doc, n: number, url: string) {
+  /**
+   * Who wrote a note on this file, as a shared space names them: the person signed in, when the file is in the
+   * open project and that project is in a space (elsewhere a note names nobody).
+   */
+  private spaceLogin(path: string): string | undefined {
+    if (!this.spaceView || !this.spaceRoot || !inside(this.spaceRoot, path)) return undefined
+    return this.opts.spaces?.identity()?.login
+  }
+
+  /** A note was handled or opened again: when, and by whom (a GitHub name in a space, else who did it). */
+  private noteStatusBy(doc: Doc, note: PartNote, actor: Actor) {
+    note.statusAt = Date.now()
+    note.statusBy = actor === "user" || actor === "file" ? (this.spaceLogin(doc.path) ?? actor) : actor
+  }
+
+  /** A framed or drawn area's picture (a PNG data URL), saved beside the notes as <note id>.png (no two machines pick the same). */
+  private async saveNoteImage(doc: Doc, id: string, url: string) {
     const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(url)
     if (!m) return undefined
-    const name = `n${n}.png`
+    const name = `${id}.png`
     await this.opts.files.write(`${notesDir(doc.path)}/${name}`, fromBase64(m[1]))
     return name
   }
@@ -4340,10 +4361,19 @@ export class Engine {
       return fail((e as Error).message)
     }
     const preview = await this.pictureOf(abs)
-    const entry = await port.save({ name: title, main: made.main, files: made.files, preview, place })
+    let entry: Awaited<ReturnType<LibraryPort["save"]>>
+    try {
+      entry = await port.save({ name: title, main: made.main, files: made.files, preview, place })
+    } catch (e) {
+      if ((e as Error).message === "read-only") return fail(ta("这个共享空间你只能读：元件可以取用，存不进去。", "You can only read this shared space: its components can be used, none saved."))
+      throw e
+    }
+    const p = entry.pushed
+    const why = p?.why ? (SYNC_WHY[p.why]?.() ?? p.why) : ""
+    const shared = !p ? "" : p.ok ? ta(`已推送到空间「${p.space}」。`, `Pushed to the space “${p.space}”.`) : ta(`存好了，但还没推到空间「${p.space}」（${why}）：下次存元件时一起推。`, `Saved, but not pushed to the space “${p.space}” yet (${why}): it goes with the next component saved there.`)
     return {
       ok: true,
-      text: ta(`已存进元件库：「${entry.title}」（id ${entry.id}，${made.files.length} 个文件${preview ? "，带预览图" : "，没有预览图"}）。`, `Saved to the library: “${entry.title}” (id ${entry.id}, ${plural(made.files.length, "file")}${preview ? ", with a preview picture" : ", no preview picture"}).`),
+      text: ta(`已存进元件库：「${entry.title}」（id ${entry.id}，${made.files.length} 个文件${preview ? "，带预览图" : "，没有预览图"}）。`, `Saved to the library: “${entry.title}” (id ${entry.id}, ${plural(made.files.length, "file")}${preview ? ", with a preview picture" : ", no preview picture"}).`) + (shared ? ` ${shared}` : ""),
     }
   }
 
@@ -4472,6 +4502,10 @@ export class Engine {
   /** A look at the status that started before a newer one is dropped. */
   private spaceSeq = 0
   private spaceTimer: unknown = null
+  /** Files that merged by what they hold but didn't hold up when rebuilt (#176): conflicts until the person chooses. */
+  private heldMerges: { root: string; conflicts: SyncConflict[] } | null = null
+  /** An agent synced and asked for this machine's changes to go out: waits for the person (#177). */
+  private pushAsk: { root: string; files: string[]; at: number } | null = null
 
   /** The project changed (opened, switched, closed): where the new one stands in its space. */
   private async followSpace() {
@@ -4502,7 +4536,10 @@ export class Engine {
     const seq = ++this.spaceSeq
     const s = await port.status(root).catch(() => null)
     if (seq !== this.spaceSeq || root !== this.spaceRoot || this.disposed) return s
-    this.spaceView = s ? spaceViewOf(s, Boolean(port.identity())) : null
+    const held = this.heldMerges?.root === root ? this.heldMerges.conflicts : []
+    const ask = this.pushAsk?.root === root && s && s.local.length ? this.pushAsk : null
+    if (!ask) this.pushAsk = null
+    this.spaceView = s ? spaceViewOf(s, Boolean(port.identity()), held, ask) : null
     this.emitSnapshot()
     return s
   }
@@ -4514,8 +4551,12 @@ export class Engine {
     const root = this.spaceRoot
     const at = root ? await port.spaceOf(root) : null
     if (!root || !at) return fail(ta("这个项目不在共享空间里。", "This project isn’t in a shared space."))
-    if (name === "space_sync") return this.spaceSync(root, at.space, input as { resolve?: Record<string, Resolution>; reupload?: boolean }, ctx)
-    const { fetch, auto } = input as { fetch?: boolean; auto?: boolean }
+    if (name === "space_sides") return this.spaceSides(root, String(input.path))
+    // An agent brings the space's changes in; what goes out waits for the person in the window (#177 D1).
+    if (name === "space_sync" && ctx.actor !== "user") return this.agentSync(root, at.space, ctx)
+    if (name === "space_sync" || name === "space_resolve") return this.spaceSync(root, at.space, input as { resolve?: Record<string, Resolution>; reupload?: boolean }, ctx)
+    const { fetch, auto, dismiss } = input as { fetch?: boolean; auto?: boolean; dismiss?: boolean }
+    if (dismiss) this.pushAsk = null
     if (fetch && !this.syncing) {
       await port.fetch(at.space).catch((e) => {
         if (!(e instanceof SpaceOffline)) throw e
@@ -4525,6 +4566,89 @@ export class Engine {
     // Nothing changed here and nobody is at work on it: the space's changes come in by themselves. Never pushed without the person.
     if (auto && s && this.quietForSpace(s)) await this.spaceSync(root, at.space, {}, ctx, { pullOnly: true })
     return { ok: true, text: JSON.stringify({ space: this.snapshot().space ?? null }) }
+  }
+
+  /**
+   * A file both sides changed, laid out for an agent to merge by hand (#176): the base and the space's version
+   * beside each other under .turnery/merge/ (hidden, so never synced or kept as a version); the file itself is this machine's.
+   */
+  private async spaceSides(root: string, rel: string): Promise<CommandResult> {
+    const clean = rel.replace(/\\/g, "/")
+    if (!clean || clean.startsWith("/") || clean.split("/").some((s) => s === ".." || s === "" || s.startsWith("."))) return fail(ta("不是项目里的文件。", "Not a file of the project."))
+    const { base, theirs } = await this.opts.spaces!.sides(root, clean)
+    const dir = `${root.replace(/[\\/]+$/, "")}/.turnery/merge/${clean.replace(/\//g, "__")}`
+    const name = baseName(clean)
+    const out: Record<string, string | null> = { file: `${root.replace(/[\\/]+$/, "")}/${clean}`, base: null, theirs: null }
+    if (base) await this.opts.files.write((out.base = `${dir}/base-${name}`), base)
+    if (theirs) await this.opts.files.write((out.theirs = `${dir}/theirs-${name}`), theirs)
+    return { ok: true, text: JSON.stringify(out) }
+  }
+
+  /** What an agent asks about the spaces: which there are, a space's projects, opening one (#177). */
+  private async spaceAgent(name: string, input: Record<string, unknown>, ctx: CallContext): Promise<CommandResult> {
+    const port = this.opts.spaces
+    if (!port) return fail(ta("只有 Turnery 桌面版有共享空间。", "Only the Turnery desktop app has shared spaces."))
+    const all = await port.list()
+    if (name === "space_list") {
+      if (!all.length) return { ok: true, text: ta("这台机器上还没有共享空间：用户在 Turnery 窗口的「共享空间」里添加。", "There are no shared spaces on this machine yet: the user adds them in the Turnery window’s Shared spaces.") }
+      await this.followSpace()
+      const here = this.spaceView
+      const lines = all.map(({ space, projects }) =>
+        ta(`- ${space.name}（${space.id}${space.readOnly ? "，只读" : ""}）：${projects.length} 个项目`, `- ${space.name} (${space.id}${space.readOnly ? ", read-only" : ""}): ${plural(projects.length, "project")}`),
+      )
+      if (!port.identity()) lines.push(ta("没有登录 GitHub：同步不了，请用户在窗口里登录。", "Not signed in to GitHub: nothing syncs until the user signs in in the window."))
+      if (here)
+        lines.push(
+          ta(
+            `当前项目 ${here.project} 在 ${here.name} 里：本机改了 ${here.local} 个文件，空间有 ${here.remote} 个新改动${here.conflicts.length ? `，${here.conflicts.length} 个冲突` : ""}。`,
+            `The current project ${here.project} is in ${here.name}: ${plural(here.local, "file")} changed here, ${here.remote} new in the space${here.conflicts.length ? `, ${plural(here.conflicts.length, "conflict")}` : ""}.`,
+          ),
+        )
+      return { ok: true, text: lines.join("\n") }
+    }
+    const wanted = typeof input.space === "string" ? input.space.trim() : ""
+    const hit = wanted ? all.find(({ space }) => space.id === wanted || space.name === wanted) : all.length === 1 ? all[0] : undefined
+    if (!hit) return fail(wanted ? ta(`没有空间「${wanted}」：用 space_list 看有哪些。`, `No space “${wanted}”: see space_list.`) : ta("有几个空间：写上 space。", "There are several spaces: name one in space."))
+    const dir = hit.space.dir.replace(/[\\/]+$/, "")
+    if (name === "space_projects") {
+      if (!hit.projects.length) return { ok: true, text: ta(`${hit.space.name} 里还没有项目。`, `${hit.space.name} has no projects yet.`) }
+      return { ok: true, text: [ta(`${hit.space.name} 的项目：`, `The projects of ${hit.space.name}:`), ...hit.projects.map((p) => `- ${p}: ${dir}/${p}`)].join("\n") }
+    }
+    const project = String(input.project ?? "")
+    if (!hit.projects.includes(project)) return fail(ta(`${hit.space.name} 里没有项目「${project}」：用 space_projects 看有哪些。`, `${hit.space.name} has no project “${project}”: see space_projects.`))
+    return this.run("open_project", { path: `${dir}/${project}` }, ctx)
+  }
+
+  /**
+   * An agent's sync: fetch and bring the space's changes in, never push. When this machine has changes to
+   * push, the window asks the person (they push with 同步, or dismiss it); the agent is told so.
+   */
+  private async agentSync(root: string, space: SpaceRef, ctx: CallContext): Promise<CommandResult> {
+    const pulled = await this.spaceSync(root, space, {}, ctx, { pullOnly: true })
+    const s = await this.refreshSpace()
+    if (!s) return pulled
+    const conflicts = this.spaceView?.conflicts.length ?? 0
+    if (!pulled.ok && conflicts) {
+      return fail(
+        ta(
+          `有 ${conflicts} 个文件两边都改了，要用户在 Turnery 窗口里选用哪边，选完才同步得了：告诉用户，不用再调用。`,
+          `${plural(conflicts, "file")} changed on both sides: the user chooses in the Turnery window before anything syncs. Tell the user; no need to call again.`,
+        ),
+      )
+    }
+    if (!pulled.ok) return pulled
+    const lines = [pulled.text]
+    if (s.local.length && !space.readOnly && !s.newer) {
+      this.pushAsk = { root, files: s.local.slice(0, 50), at: Date.now() }
+      await this.refreshSpace()
+      lines.push(
+        ta(
+          `本机有 ${s.local.length} 个文件的改动还没推送：已在 Turnery 窗口里请用户确认，用户点「同步」才会推送，你不用再调用。`,
+          `${plural(s.local.length, "file")} changed here and not pushed: the Turnery window asks the user to confirm, and they go out only when the user clicks Sync. No need to call again.`,
+        ),
+      )
+    }
+    return { ok: true, text: lines.join("\n") }
   }
 
   /** The space has changes, this project has none of its own and nobody is changing it: safe to bring them in unasked. */
@@ -4543,6 +4667,9 @@ export class Engine {
     const port = this.opts.spaces!
     if (this.syncing) return fail(ta("正在同步，等这次完成。", "A sync is already running: wait for it to finish."))
     this.syncing = true
+    // A merge held back last time is worked out again (with what the person chose, if they did).
+    if (this.heldMerges?.root === root) this.heldMerges = null
+    if (!opts.pullOnly) this.pushAsk = null
     this.emitSnapshot()
     const got = { wrote: new Set<string>(), authors: new Set<string>(), copies: {} as Record<string, string> }
     let since: number | null | undefined
@@ -4556,6 +4683,7 @@ export class Engine {
         for (const a of step.authors) got.authors.add(a)
         Object.assign(got.copies, step.copies)
         if (since === undefined) since = step.syncedAt
+        if (step.newer) return syncedText(got, false, false, step.newer)
         if (opts.pullOnly || space.readOnly) return syncedText(got, false, space.readOnly)
         // Edits not yet saved as a version (the keeper waits for a quiet spell) are what this commit sends: saved now, the message can say what they were.
         if (this.keeper?.dirty) await this.exclusive(() => this.saveQuietly())
@@ -4592,7 +4720,7 @@ export class Engine {
     root: string,
     resolve: Record<string, Resolution>,
     ctx: CallContext,
-  ): Promise<{ stop: CommandResult } | { tip: string | null; wrote: string[]; authors: string[]; copies: Record<string, string>; syncedAt: number | null }> {
+  ): Promise<{ stop: CommandResult } | { tip: string | null; wrote: string[]; authors: string[]; copies: Record<string, string>; syncedAt: number | null; newer: { format: number; app?: string } | null }> {
     const port = this.opts.spaces!
     if (this.preview) await this.leavePreview()
     // What an editor saved a moment ago and the watcher hasn't brought in yet is part of "here".
@@ -4606,6 +4734,19 @@ export class Engine {
     }
     if (plan.conflicts.length) {
       return { stop: fail(ta(`有 ${plan.conflicts.length} 个文件两边都改了，选好每个用哪边再同步。`, `${plural(plan.conflicts.length, "file")} changed on both sides: choose which to keep for each, then sync again.`)) }
+    }
+    // What merged by what it holds is rebuilt first: a merge that breaks a step or a requirement goes to the person (#176 D2).
+    const held = await this.mergesHoldUp(root, plan.merged, new Map(plan.writes.map((w) => [w.path, w.bytes])))
+    if (held.length) {
+      this.heldMerges = { root, conflicts: held }
+      return {
+        stop: fail(
+          ta(
+            `两边的改动合在一起以后不成立，一个文件都没有写：${listed(held.map((c) => `${c.path}（${c.reason}）`))}。在窗口里选好用哪边再同步。`,
+            `The two sides’ changes don’t hold up together, so nothing was written: ${listed(held.map((c) => `${c.path} (${c.reason})`))}. Choose in the window, then sync again.`,
+          ),
+        ),
+      }
     }
     let wrote: string[] = []
     if (plan.writes.length) {
@@ -4640,7 +4781,61 @@ export class Engine {
       if (failed.length) return { stop: fail(ta(`有些文件没能合入：${failed.join("；")}。其余的已经合入，再同步一次。`, `Some files didn’t come in: ${failed.join("; ")}. The rest did; sync again.`)) }
     }
     if (plan.tip) await port.merged(root, plan.tip)
-    return { tip: plan.tip, wrote, authors: plan.authors, copies: plan.copies, syncedAt: plan.syncedAt }
+    return { tip: plan.tip, wrote, authors: plan.authors, copies: plan.copies, syncedAt: plan.syncedAt, newer: plan.newer }
+  }
+
+  /**
+   * Rebuild the models that merged by what they hold (not those the person chose item by item), and this
+   * machine's and the space's versions of each: the merge doesn't hold up when a step fails that built on
+   * either side, or a requirement that passed on either side fails. Those come back as conflicts, with why.
+   */
+  private async mergesHoldUp(root: string, merges: AutoMerge[], texts: Map<string, Uint8Array | null>): Promise<SyncConflict[]> {
+    const out: SyncConflict[] = []
+    for (const m of merges) {
+      const bytes = texts.get(m.path)
+      if (m.picked || !bytes || !(partExtOf(m.path) || asmExtOf(m.path))) continue
+      const abs = `${root.replace(/[\\/]+$/, "")}/${m.path}`
+      const merged = await this.trialBuild(abs, new TextDecoder().decode(bytes))
+      if (!merged.report) {
+        out.push({ path: m.path, kind: "both", items: m.items, reason: merged.error ?? "" })
+        continue
+      }
+      const sides = [await this.trialBuild(abs, m.mine), await this.trialBuild(abs, m.theirs)].map((x) => x.report).filter((r): r is BuildReport => Boolean(r))
+      const why = brokenBy(merged.report, sides)
+      if (why) out.push({ path: m.path, kind: "both", items: m.items, reason: why })
+    }
+    return out
+  }
+
+  /**
+   * Build a version of a model that isn't the file on disk (a merge being tried), with what it reads around
+   * it, in a kernel slot of its own: the part open in the window is built again when it is next shown.
+   */
+  private async trialBuild(path: string, text: string): Promise<{ report?: BuildReport; error?: string }> {
+    const parsed = parseTree(text)
+    if (!parsed.ok) return { error: parsed.error }
+    const files = this.opts.files
+    try {
+      const shared = parsed.tree.uses ? await loadShared(files, path, parsed.tree.uses) : null
+      const scan = new SourceScan()
+      const g = await gather(files, path, parsed.tree, [], false, scan)
+      await scan.hydrate()
+      const slot = `${path}\0merge`
+      if (this.opts.kernel.use) await this.opts.kernel.use(slot)
+      else {
+        this.built.clear()
+        this.assetsKeys.clear()
+      }
+      this.slot = slot
+      await this.opts.kernel.setAssets?.(g.assets)
+      await this.opts.kernel.setComponents?.(g.components)
+      await this.opts.kernel.setContext?.(null)
+      return { report: await this.opts.kernel.rebuild(effectiveTree(parsed.tree, shared), { background: true }) }
+    } catch (e) {
+      return { error: (e as Error)?.message ?? String(e) }
+    } finally {
+      this.built.delete(`${path}\0merge`)
+    }
   }
 
   /** What the commit says: the project, and the versions saved here since the last sync, each with who made it. */
@@ -4668,6 +4863,14 @@ export class Engine {
   }
 }
 
+/** Why a sync of a project no window has open stopped (desktop/src/engine/space.ts syncProject), in words. */
+export const SYNC_WHY: Record<string, () => string> = {
+  conflicts: () => ta("空间里有人同时改了同一个文件", "someone changed the same file in the space meanwhile"),
+  changed: () => ta("文件刚被改过", "a file changed meanwhile"),
+  busy: () => ta("空间里一直有人在推送", "others kept pushing to the space"),
+  gone: () => ta("空间里已经没有它了", "the space no longer has it"),
+}
+
 /** Writing settles this long before a look at what changed here (for the sync status). */
 const SPACE_SETTLE_MS = 2_000
 /** An agent that worked on the project this recently may be back: the space's changes wait for the person. */
@@ -4682,7 +4885,26 @@ const ACTOR_WORDS: Record<string, () => string> = {
   file: () => ta("其他程序", "another program"),
 }
 
-function spaceViewOf(s: ProjectSync, signedIn: boolean): SpaceView {
+/**
+ * Why a merged model doesn't hold up against what each side had (null: it does): a parameter that no
+ * longer works out, a step that built on a side and fails now, a requirement that passed on a side and fails now.
+ */
+function brokenBy(merged: BuildReport, sides: BuildReport[]): string | null {
+  if (merged.paramError && sides.every((r) => !r.paramError)) return ta(`参数算不出来：${merged.paramError}`, `The parameters don’t work out: ${merged.paramError}`)
+  for (const f of merged.features) {
+    if (f.state !== "error") continue
+    if (sides.some((r) => r.features.some((x) => x.id === f.id && x.state === "ok")) || sides.every((r) => !r.features.some((x) => x.id === f.id && x.state === "error"))) {
+      return ta(`步骤「${f.name}」出错：${f.message ?? ""}`, `the step “${f.name}” fails: ${f.message ?? ""}`)
+    }
+  }
+  for (const c of merged.checks ?? []) {
+    if (c.pass || c.invalid) continue
+    if (sides.some((r) => r.checks?.some((x) => x.id === c.id && x.pass))) return ta(`要求「${c.said}」不再通过（${c.actual}，要 ${c.expected}）`, `the requirement “${c.said}” no longer passes (${c.actual}, wanted ${c.expected})`)
+  }
+  return null
+}
+
+function spaceViewOf(s: ProjectSync, signedIn: boolean, held: SyncConflict[] = [], ask: { files: string[]; at: number } | null = null): SpaceView {
   return {
     id: s.space.id,
     name: s.space.name,
@@ -4691,7 +4913,7 @@ function spaceViewOf(s: ProjectSync, signedIn: boolean): SpaceView {
     signedIn,
     local: s.local.length,
     remote: s.remote.length,
-    conflicts: s.conflicts.slice(0, 200),
+    conflicts: [...s.conflicts, ...held.filter((h) => !s.conflicts.some((c) => c.path === h.path))].slice(0, 200),
     tooBig: s.tooBig.slice(0, 50),
     problems: s.problems.slice(0, 20),
     authors: s.authors.slice(0, 10),
@@ -4701,8 +4923,16 @@ function spaceViewOf(s: ProjectSync, signedIn: boolean): SpaceView {
     syncedAt: s.syncedAt,
     offline: s.offline,
     busy: s.busy,
+    newer: s.newer,
+    pushAsk: ask && { files: ask.files, at: ask.at },
     syncing: false,
   }
+}
+
+/** The space's files need a newer Turnery: nothing is pushed until this one is updated. */
+function newerText(n: { format: number; app?: string }) {
+  const app = n.app ?? ta("更新的版本", "a newer version")
+  return ta(`空间里有文件要 Turnery ${app} 才能读，本机的改动没有推送：更新 Turnery 后再同步。`, `Files in the space need Turnery ${app}: the changes here weren’t pushed. Update Turnery, then sync again.`)
 }
 
 /** Another Turnery has the space's copy: who, and what to do about it. */
@@ -4712,7 +4942,7 @@ function busyText(pid: number): string {
 }
 
 /** A sync went through: what came in, from whom, and whether this machine's changes went out. */
-function syncedText(got: { wrote: Set<string>; authors: Set<string>; copies: Record<string, string> }, pushed: boolean, readOnly: boolean): CommandResult {
+function syncedText(got: { wrote: Set<string>; authors: Set<string>; copies: Record<string, string> }, pushed: boolean, readOnly: boolean, newer?: { format: number; app?: string }): CommandResult {
   const who = listed([...got.authors])
   // A kept-both copy is this machine's own file under a new name: not one that came in.
   const mine = new Set(Object.values(got.copies))
@@ -4721,6 +4951,7 @@ function syncedText(got: { wrote: Set<string>; authors: Set<string>; copies: Rec
     n ? ta(`合入了${who ? ` ${who} 的` : ""} ${n} 个文件。`, `Brought in ${plural(n, "file")}${who ? ` from ${who}` : ""}.`) : "",
     pushed ? ta("本机的改动已推送到空间。", "The changes here are pushed to the space.") : "",
     readOnly ? ta("这个空间你只能读，本机的改动没有推送。", "You can only read this space: the changes here weren’t pushed.") : "",
+    newer ? newerText(newer) : "",
     ...Object.entries(got.copies).map(([p, c]) => ta(`${p} 两份都留了：你的那份是 ${c}。`, `${p} is kept both ways: yours is ${c}.`)),
   ].filter(Boolean)
   return { ok: true, text: lines.length ? ta(`已同步。${lines.join("")}`, `Synced. ${lines.join(" ")}`) : ta("已同步，两边一样。", "Synced: both sides are the same.") }

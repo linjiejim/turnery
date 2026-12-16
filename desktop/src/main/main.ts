@@ -23,7 +23,7 @@ import { serveEngine } from "../engine/rpc"
 import { agentSetup } from "./setup"
 import { wireAssistant } from "./assistant"
 import { wireAgents, type AgentRunner } from "./agents"
-import { wireSpaces } from "./spaces"
+import { spaceProjectPath, wireSpaces } from "./spaces"
 import { createUpdater } from "./updater"
 
 declare const __TURNERY_VERSION__: string
@@ -383,7 +383,8 @@ async function routeAgent(command: string, input: unknown, ctx: CallContext): Pr
   const named = (input as { path?: unknown } | null)?.path
   // A template or a package makes a new project: like open_project of another folder.
   if (command === "open_package" || (command === "template" && (input as { id?: unknown } | null)?.id)) return mine?.engine.empty ? mine : fresh()
-  const project = command === "open_project" && typeof named === "string" && named.trim() ? canonical(path.resolve(ctx.cwd ?? os.homedir(), named.trim())) : null
+  const inSpace = command === "space_open" ? spaceProjectPath(input) : null
+  const project = command === "open_project" && typeof named === "string" && named.trim() ? canonical(path.resolve(ctx.cwd ?? os.homedir(), named.trim())) : inSpace ? canonical(inSpace) : null
   const file = command === "open_part" && typeof named === "string" && named.trim() ? named : command !== "open_project" ? ctx.part : undefined
   if (project) {
     const owner = projectOwner(project)
