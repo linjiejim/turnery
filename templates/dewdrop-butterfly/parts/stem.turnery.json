@@ -1,0 +1,214 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../butterfly.params.json",
+  "params": {
+    "foot": 33
+  },
+  "paramNotes": {
+    "foot": "圆足半径，宽底承托细长支柱。"
+  },
+  "features": [
+    {
+      "id": "sk_pool",
+      "name": "涟漪与花茎截面",
+      "intent": "两圈水纹逐级抬高，内侧平缓收进细茎，球头下方留一段直颈让蝶翼倾斜。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "foot-0.6",
+              0
+            ],
+            [
+              "foot",
+              0.8
+            ],
+            {
+              "to": [
+                "foot",
+                4.5
+              ],
+              "r": 2.2
+            },
+            {
+              "to": [
+                28,
+                4.5
+              ],
+              "r": 1.2
+            },
+            {
+              "to": [
+                26,
+                3
+              ],
+              "r": 1.4
+            },
+            {
+              "to": [
+                23,
+                5.5
+              ],
+              "r": 1.6
+            },
+            {
+              "to": [
+                20,
+                5.5
+              ],
+              "r": 1
+            },
+            {
+              "to": [
+                18,
+                4.2
+              ],
+              "r": 1.4
+            },
+            {
+              "to": [
+                13,
+                7.6
+              ],
+              "r": 2
+            },
+            {
+              "to": [
+                9,
+                8.6
+              ],
+              "r": 2.5
+            },
+            {
+              "to": [
+                5,
+                18
+              ],
+              "r": 8
+            },
+            {
+              "to": [
+                3.5,
+                "pivot-18"
+              ],
+              "r": 6
+            },
+            {
+              "to": [
+                "ball",
+                "pivot-7"
+              ],
+              "r": 3
+            },
+            [
+              "ball",
+              "pivot"
+            ],
+            {
+              "to": [
+                "sqrt(ball^2-(ball-0.2)^2)",
+                "pivot+ball-0.2"
+              ],
+              "via": [
+                "ball*cos(35)",
+                "pivot+ball*sin(35)"
+              ]
+            },
+            [
+              0,
+              "pivot+ball-0.2"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pool",
+      "name": "水滴支点",
+      "intent": "半圆顶让锥窝绕球心自由偏转，底足整面贴桌。",
+      "op": "revolve",
+      "sketch": "sk_pool",
+      "axis": "Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "底足直径 66 mm，连球头高 92.2 mm",
+      "kind": "size",
+      "expect": [
+        66,
+        66,
+        92.2
+      ]
+    },
+    {
+      "id": "ball",
+      "said": "R2.4 球头轴心对准底足中心",
+      "kind": "position",
+      "at": {
+        "face": {
+          "kind": "sphere",
+          "radius": 2.4
+        }
+      },
+      "axis": "X",
+      "expect": 0
+    },
+    {
+      "id": "pole",
+      "said": "球头赤道在 90 mm 高处",
+      "kind": "position",
+      "at": {
+        "edge": {
+          "kind": "circle",
+          "extreme": "+Z",
+          "radius": "ball"
+        }
+      },
+      "axis": "Z",
+      "expect": 90
+    },
+    {
+      "id": "overhang",
+      "said": "圆足贴床，球头朝上，免支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴核对最小壁厚 0.8 mm",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按原姿态核对贴床面积和 160 × 160 × 160 mm 打印空间",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 3000,
+      "fits": [
+        160,
+        160,
+        160
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#245269",
+    "finish": "matte"
+  }
+}

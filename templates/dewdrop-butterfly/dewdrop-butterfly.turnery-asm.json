@@ -1,0 +1,262 @@
+{
+  "uses": "butterfly.params.json",
+  "params": {
+    "bank": 0,
+    "left": 1,
+    "right": 1,
+    "spread": 0,
+    "yaw": 24,
+    "rise": "32*min(1,2*spread)",
+    "take": "(drop+20)*max(0,2*spread-1)",
+    "lx": "-inner-pitch*min(1,max(0,3*left-1))",
+    "rx": "inner+pitch*min(1,max(0,3*right-1))",
+    "lz": "baseZ+web+brim+take+(drop+8)*min(1,3*left,3-3*left)",
+    "rz": "baseZ+web+brim+take+(drop+8)*min(1,3*right,3-3*right)"
+  },
+  "paramNotes": {
+    "bank": "侧摆角，试 −17° 到 17°，正值让右翼降低。这里只控制姿态，换档前先回零。",
+    "left": "左露珠的换档进度。0 在内，1 在外，中间先拔起、再平移、最后放下。换档时扶住蝶身。",
+    "right": "右露珠的换档进度。0 为内档，1 为外档。两侧同档时比较摆速，异档时观察偏向。",
+    "spread": "拆解进度。两颗都落座后，从 0 调到 1，先提起整蝶，再抽出两颗露珠。",
+    "yaw": "绕花茎转向，球头和圆足始终同轴。",
+    "rise": "从球头提起蝶翼的距离。",
+    "take": "整蝶提离后再沿孔轴抽出露珠。",
+    "lx": "左孔的横向位置，配重完全离孔后才移动。",
+    "rx": "右孔的横向位置，向外为正。",
+    "lz": "左帽顶相对球心的局部高度，换档时留出 8 mm 净空。",
+    "rz": "右帽顶相对球心的局部高度，与左边独立。"
+  },
+  "features": [
+    {
+      "id": "stem",
+      "name": "涟漪花茎",
+      "intent": "把圆足放在平桌上。顶部小球托住蝶翼，既能侧摆也能转向。",
+      "op": "component",
+      "file": "parts/stem.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wings",
+      "name": "凤尾蝶翼",
+      "intent": "锥窝朝下，透过胸孔对准球头。换档时先扶平，移开时连同两颗露珠一起提。",
+      "op": "component",
+      "file": "parts/wings.turnery.json",
+      "rotate": [
+        {
+          "axis": "Y",
+          "angle": "bank"
+        },
+        {
+          "axis": "Z",
+          "angle": "yaw"
+        }
+      ],
+      "at": [
+        "baseZ*sin(bank)*cos(yaw)+trim*sin(yaw)",
+        "baseZ*sin(bank)*sin(yaw)-trim*cos(yaw)",
+        "pivot+rise+baseZ*cos(bank)"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "l",
+      "name": "左露珠",
+      "intent": "将左配重圆头朝下放入翼孔，直到帽檐落座。",
+      "op": "component",
+      "file": "parts/drop.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        },
+        {
+          "axis": "Y",
+          "angle": "bank"
+        },
+        {
+          "axis": "Z",
+          "angle": "yaw"
+        }
+      ],
+      "at": [
+        "(lx*cos(bank)+lz*sin(bank))*cos(yaw)",
+        "(lx*cos(bank)+lz*sin(bank))*sin(yaw)",
+        "pivot+rise+lz*cos(bank)-lx*sin(bank)"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "r",
+      "name": "右露珠",
+      "intent": "与左边用同一零件，外档离支点更远，左右同档时重量对称。",
+      "op": "component",
+      "file": "parts/drop.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        },
+        {
+          "axis": "Y",
+          "angle": "bank"
+        },
+        {
+          "axis": "Z",
+          "angle": "yaw"
+        }
+      ],
+      "at": [
+        "(rx*cos(bank)+rz*sin(bank))*cos(yaw)",
+        "(rx*cos(bank)+rz*sin(bank))*sin(yaw)",
+        "pivot+rise+rz*cos(bank)-rx*sin(bank)"
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "stem_free",
+      "said": "支柱与三件活动件互不穿入",
+      "kind": "interference",
+      "ref": "涟漪花茎"
+    },
+    {
+      "id": "wings_free",
+      "said": "翼面与球头、露珠无干涉",
+      "kind": "interference",
+      "ref": "凤尾蝶翼"
+    },
+    {
+      "id": "l_free",
+      "said": "两颗露珠互不干涉",
+      "kind": "interference",
+      "ref": "左露珠"
+    },
+    {
+      "id": "seat",
+      "said": "装好时锥窝贴住球头",
+      "kind": "gap",
+      "a": {
+        "part": "涟漪花茎"
+      },
+      "b": {
+        "part": "凤尾蝶翼"
+      },
+      "max": 0
+    },
+    {
+      "id": "l_rest",
+      "said": "左帽檐落座时贴翼面",
+      "kind": "gap",
+      "a": {
+        "part": "左露珠"
+      },
+      "b": {
+        "part": "凤尾蝶翼"
+      },
+      "max": 0
+    },
+    {
+      "id": "l_swing",
+      "said": "左露珠摆过花茎时净空至少 2 mm",
+      "kind": "gap",
+      "a": {
+        "part": "左露珠"
+      },
+      "b": {
+        "part": "涟漪花茎"
+      },
+      "min": 2
+    },
+    {
+      "id": "l_play",
+      "said": "左导柱与所选孔壁的径向间隙为 0.25–0.40 mm",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "l",
+          "kind": "cylinder",
+          "radius": "bead/2",
+          "near": [
+            "(lx*cos(bank)+(baseZ+web/2)*sin(bank))*cos(yaw)",
+            "(lx*cos(bank)+(baseZ+web/2)*sin(bank))*sin(yaw)",
+            "pivot+rise+(baseZ+web/2)*cos(bank)-lx*sin(bank)"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "wings",
+          "kind": "cylinder",
+          "radius": "bead/2+fit",
+          "near": [
+            "(lx*cos(bank)+(baseZ+web/2)*sin(bank))*cos(yaw)",
+            "(lx*cos(bank)+(baseZ+web/2)*sin(bank))*sin(yaw)",
+            "pivot+rise+(baseZ+web/2)*cos(bank)-lx*sin(bank)"
+          ]
+        }
+      },
+      "min": 0.25,
+      "max": 0.4
+    },
+    {
+      "id": "r_rest",
+      "said": "右帽檐落座时贴翼面",
+      "kind": "gap",
+      "a": {
+        "part": "右露珠"
+      },
+      "b": {
+        "part": "凤尾蝶翼"
+      },
+      "max": 0
+    },
+    {
+      "id": "r_swing",
+      "said": "右露珠摆过花茎时净空至少 2 mm",
+      "kind": "gap",
+      "a": {
+        "part": "右露珠"
+      },
+      "b": {
+        "part": "涟漪花茎"
+      },
+      "min": 2
+    },
+    {
+      "id": "r_play",
+      "said": "右导柱与所选孔壁的径向间隙为 0.25–0.40 mm",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "r",
+          "kind": "cylinder",
+          "radius": "bead/2",
+          "near": [
+            "(rx*cos(bank)+(baseZ+web/2)*sin(bank))*cos(yaw)",
+            "(rx*cos(bank)+(baseZ+web/2)*sin(bank))*sin(yaw)",
+            "pivot+rise+(baseZ+web/2)*cos(bank)-rx*sin(bank)"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "wings",
+          "kind": "cylinder",
+          "radius": "bead/2+fit",
+          "near": [
+            "(rx*cos(bank)+(baseZ+web/2)*sin(bank))*cos(yaw)",
+            "(rx*cos(bank)+(baseZ+web/2)*sin(bank))*sin(yaw)",
+            "pivot+rise+(baseZ+web/2)*cos(bank)-rx*sin(bank)"
+          ]
+        }
+      },
+      "min": 0.25,
+      "max": 0.4
+    }
+  ]
+}
