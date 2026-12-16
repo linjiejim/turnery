@@ -4,9 +4,9 @@
   "paramNotes": {},
   "features": [
     {
-      "id": "arm_sk",
-      "name": "曲柄臂轮廓",
-      "intent": "曲柄从六角轴孔处向脚踏收窄。",
+      "id": "arm_1",
+      "name": "锻造曲柄臂",
+      "intent": "厚轴座向脚踏端收薄，侧边折线表现锻件。",
       "op": "sketch",
       "on": {
         "plane": "XY",
@@ -14,100 +14,282 @@
       },
       "shapes": [
         {
-          "type": "circle",
-          "d": 11,
-          "center": [
-            0,
-            0
+          "type": "polyline",
+          "points": [
+            [
+              -5,
+              -1.8
+            ],
+            [
+              -2.6,
+              -4.7
+            ],
+            [
+              3.05,
+              -4.1
+            ],
+            [
+              11,
+              -2.3
+            ],
+            [
+              22.5,
+              -2.9
+            ],
+            [
+              24,
+              -1.2
+            ],
+            [
+              24,
+              1.6
+            ],
+            [
+              22.5,
+              3
+            ],
+            [
+              11,
+              2.35
+            ],
+            [
+              3.05,
+              4.1
+            ],
+            [
+              -2.6,
+              4.7
+            ],
+            [
+              -5,
+              1.8
+            ]
           ]
-        },
+        }
+      ]
+    },
+    {
+      "id": "arm_2",
+      "name": "锻造曲柄臂",
+      "intent": "厚轴座向脚踏端收薄，侧边折线表现锻件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0.6
+      },
+      "shapes": [
         {
           "type": "polyline",
           "points": [
             [
-              0,
+              -5,
+              -1.8
+            ],
+            [
+              -2.6,
+              -4.7
+            ],
+            [
+              3.05,
+              -4.1
+            ],
+            [
+              11,
+              -2.3
+            ],
+            [
+              22.5,
+              -2.9
+            ],
+            [
+              24,
+              -1.2
+            ],
+            [
+              24,
+              1.6
+            ],
+            [
+              22.5,
+              3
+            ],
+            [
+              11,
+              2.35
+            ],
+            [
+              3.05,
+              4.1
+            ],
+            [
+              -2.6,
               4.7
             ],
             [
-              15.8,
-              2.6
-            ],
-            [
-              19,
-              2.6
-            ],
-            [
-              19,
-              -2.65
-            ],
-            [
-              13,
-              -2.4
-            ],
-            [
-              0,
-              -4.8
+              -5,
+              1.8
             ]
           ]
-        },
+        }
+      ]
+    },
+    {
+      "id": "arm_3",
+      "name": "锻造曲柄臂",
+      "intent": "厚轴座向脚踏端收薄，侧边折线表现锻件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.8
+      },
+      "shapes": [
         {
-          "type": "circle",
-          "d": 5.8,
-          "center": [
-            18,
-            0
+          "type": "polyline",
+          "points": [
+            [
+              -5,
+              -1.8
+            ],
+            [
+              -2.6,
+              -4.7
+            ],
+            [
+              3.05,
+              -4.1
+            ],
+            [
+              11,
+              -2.3
+            ],
+            [
+              22.5,
+              -2.9
+            ],
+            [
+              24,
+              -1.2
+            ],
+            [
+              24,
+              1.6
+            ],
+            [
+              22.5,
+              3
+            ],
+            [
+              11,
+              2.35
+            ],
+            [
+              3.05,
+              4.1
+            ],
+            [
+              -2.6,
+              4.7
+            ],
+            [
+              -5,
+              1.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arm_4",
+      "name": "锻造曲柄臂",
+      "intent": "厚轴座向脚踏端收薄，侧边折线表现锻件。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 4.6
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -5.3,
+              -1.8
+            ],
+            [
+              -2.9,
+              -4.7
+            ],
+            [
+              2.75,
+              -4.1
+            ],
+            [
+              10.7,
+              -2.3
+            ],
+            [
+              22.2,
+              -2.9
+            ],
+            [
+              23.7,
+              -1.2
+            ],
+            [
+              23.7,
+              1.6
+            ],
+            [
+              22.2,
+              3
+            ],
+            [
+              10.7,
+              2.35
+            ],
+            [
+              2.75,
+              4.1
+            ],
+            [
+              -2.9,
+              4.7
+            ],
+            [
+              -5.3,
+              1.8
+            ]
           ]
         }
       ]
     },
     {
       "id": "arm",
-      "name": "曲柄臂",
-      "intent": "曲柄从六角轴孔处向脚踏收窄。",
-      "op": "extrude",
-      "sketch": "arm_sk",
-      "distance": 3.6,
-      "mode": "add"
+      "name": "锻造曲柄臂",
+      "intent": "厚轴座向脚踏端收薄，侧边折线表现锻件。",
+      "op": "loft",
+      "sketches": [
+        "arm_1",
+        "arm_2",
+        "arm_3",
+        "arm_4"
+      ],
+      "ruled": true
     },
     {
-      "id": "hex_socket_sk",
-      "name": "曲柄六方盲孔轮廓",
-      "intent": "盲孔顶留出实心挡肩，螺钉和螺母压紧曲柄外端。",
+      "id": "square_profile",
+      "name": "曲柄方榫盲座",
+      "intent": "方榫传递转角，外端实体台阶承受螺钉头或螺母。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": -0.1
+        "offset": -0.14
       },
       "shapes": [
         {
-          "type": "polygon",
-          "sides": 6,
-          "d": "7+2*fit/cos(30)"
-        }
-      ]
-    },
-    {
-      "id": "hex_socket",
-      "name": "曲柄六方盲孔",
-      "intent": "盲孔顶留出实心挡肩，螺钉和螺母压紧曲柄外端。",
-      "op": "extrude",
-      "sketch": "hex_socket_sk",
-      "distance": 2.55,
-      "mode": "cut"
-    },
-    {
-      "id": "tie_hole_sk",
-      "name": "曲柄螺钉孔轮廓",
-      "intent": "圆孔只让螺杆穿过，螺钉头和螺母均压在挡肩上。",
-      "op": "sketch",
-      "on": {
-        "plane": "XY",
-        "offset": 2.3
-      },
-      "shapes": [
-        {
-          "type": "circle",
-          "d": 3.5,
+          "type": "rect",
+          "w": "5.2+2*fit",
+          "h": "5.2+2*fit",
           "center": [
             0,
             0
@@ -116,110 +298,104 @@
       ]
     },
     {
-      "id": "tie_hole",
-      "name": "曲柄螺钉孔",
-      "intent": "圆孔只让螺杆穿过，螺钉头和螺母均压在挡肩上。",
+      "id": "square",
+      "name": "曲柄方榫盲座",
+      "intent": "方榫传递转角，外端实体台阶承受螺钉头或螺母。",
       "op": "extrude",
-      "sketch": "tie_hole_sk",
-      "distance": 1.5,
+      "sketch": "square_profile",
+      "distance": 3.49,
       "mode": "cut"
     },
     {
-      "id": "step_sk",
-      "name": "脚踏轴台轮廓",
-      "intent": "脚踏轴台将脚踏面移到曲柄外侧。",
+      "id": "bolt_profile",
+      "name": "中轴夹紧孔",
+      "intent": "拆装用螺钉从外侧穿过。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": 3.55
+        "offset": -0.26
       },
       "shapes": [
         {
           "type": "circle",
-          "d": 5,
+          "d": 3.55,
           "center": [
-            18,
+            0,
             0
           ]
         }
       ]
     },
     {
-      "id": "step",
-      "name": "脚踏轴台",
-      "intent": "脚踏轴台将脚踏面移到曲柄外侧。",
+      "id": "bolt",
+      "name": "中轴夹紧孔",
+      "intent": "拆装用螺钉从外侧穿过。",
       "op": "extrude",
-      "sketch": "step_sk",
-      "distance": 3.3,
-      "mode": "add"
+      "sketch": "bolt_profile",
+      "distance": 5.1,
+      "mode": "cut"
     },
     {
-      "id": "pedal_sk",
-      "name": "开窗脚踏轮廓",
-      "intent": "脚踏中的窗口保留前后两条踏边。",
+      "id": "pedal_profile",
+      "name": "脚踏防转键座",
+      "intent": "脚踏沿轴向拔出，矩形键保持站立角度。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": 6.85
+        "offset": 2.0
       },
       "shapes": [
         {
           "type": "rect",
-          "w": 9,
-          "h": 5.7,
+          "w": "3.3+fit",
+          "h": "2.55+fit",
           "center": [
-            18,
+            20.8,
             0
-          ],
-          "r": 1.2
-        },
-        {
-          "type": "rect",
-          "w": 5.5,
-          "h": 2.7,
-          "center": [
-            18,
-            0
-          ],
-          "r": 0.6,
-          "cut": true
+          ]
         }
       ]
     },
     {
       "id": "pedal",
-      "name": "开窗脚踏",
-      "intent": "脚踏中的窗口保留前后两条踏边。",
+      "name": "脚踏防转键座",
+      "intent": "脚踏沿轴向拔出，矩形键保持站立角度。",
       "op": "extrude",
-      "sketch": "pedal_sk",
-      "distance": 4.4,
-      "mode": "add"
+      "sketch": "pedal_profile",
+      "distance": 2.85,
+      "mode": "cut"
     }
   ],
-  "appearance": {
-    "color": "#303c46",
-    "finish": "matte"
-  },
   "checks": [
     {
-      "id": "foot",
-      "said": "打印面的落床面积",
+      "id": "bed",
+      "said": "打印外形适合打印床",
       "kind": "bed",
-      "up": "+Z",
-      "min": 1
+      "up": "-Z",
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
+    },
+    {
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
+      "kind": "overhang",
+      "up": "-Z",
+      "max": 50,
+      "area": 20
     },
     {
       "id": "walls",
-      "said": "0.4 mm 喷嘴的最小壁厚",
+      "said": "0.4 毫米喷嘴的最小壁厚核对",
       "kind": "min_wall",
       "min": 0.8
-    },
-    {
-      "id": "undersides",
-      "said": "检查该朝向的悬垂面积",
-      "kind": "overhang",
-      "up": "+Z",
-      "area": 65
     }
-  ]
+  ],
+  "appearance": {
+    "color": "#b9c0bf",
+    "finish": "metal"
+  }
 }

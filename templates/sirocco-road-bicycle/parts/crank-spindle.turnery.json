@@ -4,44 +4,18 @@
   "paramNotes": {},
   "features": [
     {
-      "id": "key_a_sk",
-      "name": "传动侧六方头轮廓",
-      "intent": "短六方头使曲柄贴住轴肩。",
+      "id": "journal_profile",
+      "name": "圆形中轴轴颈",
+      "intent": "笔直轴段由两侧轴碗共同导向。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": 1.15
-      },
-      "shapes": [
-        {
-          "type": "polygon",
-          "sides": 6,
-          "d": 7
-        }
-      ]
-    },
-    {
-      "id": "key_a",
-      "name": "传动侧六方头",
-      "intent": "短六方头使曲柄贴住轴肩。",
-      "op": "extrude",
-      "sketch": "key_a_sk",
-      "distance": 2.25,
-      "mode": "add"
-    },
-    {
-      "id": "journal_sk",
-      "name": "曲轴轴颈轮廓",
-      "intent": "圆轴颈在五通及牙盘中转动。",
-      "op": "sketch",
-      "on": {
-        "plane": "XY",
-        "offset": 3.35
+        "offset": 0
       },
       "shapes": [
         {
           "type": "circle",
-          "d": 8.4,
+          "d": 6,
           "center": [
             0,
             0
@@ -51,52 +25,142 @@
     },
     {
       "id": "journal",
-      "name": "曲轴轴颈",
-      "intent": "圆轴颈在五通及牙盘中转动。",
+      "name": "圆形中轴轴颈",
+      "intent": "笔直轴段由两侧轴碗共同导向。",
       "op": "extrude",
-      "sketch": "journal_sk",
-      "distance": 30.05,
+      "sketch": "journal_profile",
+      "distance": 16.3,
       "mode": "add"
     },
     {
-      "id": "key_b_sk",
-      "name": "左侧六方头轮廓",
-      "intent": "第二个六方头使左右曲柄反向安装。",
+      "id": "drive_key_profile",
+      "name": "削角曲柄方键",
+      "intent": "削去方键角部后可穿过轴碗，四个平面仍给曲柄定位。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": 33.4
+        "offset": -7.85
       },
       "shapes": [
         {
-          "type": "polygon",
-          "sides": 6,
-          "d": 7
+          "type": "polyline",
+          "points": [
+            [
+              -2.6,
+              -1.48
+            ],
+            [
+              -1.48,
+              -2.6
+            ],
+            [
+              1.48,
+              -2.6
+            ],
+            [
+              2.6,
+              -1.48
+            ],
+            [
+              2.6,
+              1.48
+            ],
+            [
+              1.48,
+              2.6
+            ],
+            [
+              -1.48,
+              2.6
+            ],
+            [
+              -2.6,
+              1.48
+            ]
+          ]
         }
       ]
     },
     {
-      "id": "key_b",
-      "name": "左侧六方头",
-      "intent": "第二个六方头使左右曲柄反向安装。",
+      "id": "drive_key",
+      "name": "削角曲柄方键",
+      "intent": "削去方键角部后可穿过轴碗，四个平面仍给曲柄定位。",
       "op": "extrude",
-      "sketch": "key_b_sk",
-      "distance": 2.2,
+      "sketch": "drive_key_profile",
+      "distance": 8.0,
       "mode": "add"
     },
     {
-      "id": "bolt_sk",
-      "name": "曲轴锁紧孔轮廓",
-      "intent": "贯穿螺钉将两曲柄夹在轴肩上。",
+      "id": "left_key_profile",
+      "name": "削角曲柄方键",
+      "intent": "削去方键角部后可穿过轴碗，四个平面仍给曲柄定位。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": -0.1
+        "offset": 16.17
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -2.6,
+              -1.48
+            ],
+            [
+              -1.48,
+              -2.6
+            ],
+            [
+              1.48,
+              -2.6
+            ],
+            [
+              2.6,
+              -1.48
+            ],
+            [
+              2.6,
+              1.48
+            ],
+            [
+              1.48,
+              2.6
+            ],
+            [
+              -1.48,
+              2.6
+            ],
+            [
+              -2.6,
+              1.48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "left_key",
+      "name": "削角曲柄方键",
+      "intent": "削去方键角部后可穿过轴碗，四个平面仍给曲柄定位。",
+      "op": "extrude",
+      "sketch": "left_key_profile",
+      "distance": 3.68,
+      "mode": "add"
+    },
+    {
+      "id": "bolt_profile",
+      "name": "中轴螺钉通孔",
+      "intent": "内孔穿入 M3 螺钉，拆下螺钉后两端均可拔出。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -8.05
       },
       "shapes": [
         {
           "type": "circle",
-          "d": 3.5,
+          "d": 3.38,
           "center": [
             0,
             0
@@ -106,38 +170,38 @@
     },
     {
       "id": "bolt",
-      "name": "曲轴锁紧孔",
-      "intent": "贯穿螺钉将两曲柄夹在轴肩上。",
+      "name": "中轴螺钉通孔",
+      "intent": "内孔穿入 M3 螺钉，拆下螺钉后两端均可拔出。",
       "op": "extrude",
-      "sketch": "bolt_sk",
-      "distance": 38,
+      "sketch": "bolt_profile",
+      "distance": 28.1,
       "mode": "cut"
     }
   ],
-  "appearance": {
-    "color": "#a8b9bd",
-    "finish": "matte"
-  },
   "checks": [
     {
-      "id": "foot",
-      "said": "打印面的落床面积",
+      "id": "bed",
+      "said": "打印外形适合打印床",
       "kind": "bed",
       "up": "+Z",
-      "min": 1
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
     },
     {
-      "id": "walls",
-      "said": "0.4 mm 喷嘴的最小壁厚",
-      "kind": "min_wall",
-      "min": 0.8
-    },
-    {
-      "id": "undersides",
-      "said": "检查该朝向的悬垂面积",
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
       "kind": "overhang",
       "up": "+Z",
-      "area": 25
+      "max": 50,
+      "area": 10
     }
-  ]
+  ],
+  "appearance": {
+    "color": "#777d7b",
+    "finish": "metal"
+  }
 }

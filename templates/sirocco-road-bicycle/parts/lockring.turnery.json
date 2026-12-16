@@ -1,0 +1,118 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "ring_profile",
+      "name": "有扳手槽的锁环",
+      "intent": "放大的肩托住链条固定片，轴向由右叉端限定。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "2.79+fit",
+              0
+            ],
+            [
+              3.97,
+              0
+            ],
+            [
+              3.97,
+              1.29
+            ],
+            [
+              3.78,
+              1.92
+            ],
+            [
+              "2.79+fit",
+              1.92
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ring",
+      "name": "有扳手槽的锁环",
+      "intent": "放大的肩托住链条固定片，轴向由右叉端限定。",
+      "op": "revolve",
+      "axis": "Z",
+      "sketch": "ring_profile",
+      "mode": "add"
+    },
+    {
+      "id": "notches_profile",
+      "name": "对置扳手槽",
+      "intent": "浅缺口表现反牙锁环的扳手座，保留完整内壁。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 1.2,
+          "h": 2.0,
+          "center": [
+            0,
+            4.55
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 1.2,
+          "h": 2.0,
+          "center": [
+            0,
+            -4.55
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notches",
+      "name": "对置扳手槽",
+      "intent": "浅缺口表现反牙锁环的扳手座，保留完整内壁。",
+      "op": "extrude",
+      "sketch": "notches_profile",
+      "distance": 2.16,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "bed",
+      "said": "打印外形适合打印床",
+      "kind": "bed",
+      "up": "+Z",
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
+    },
+    {
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 60,
+      "area": 1
+    }
+  ],
+  "appearance": {
+    "color": "#b9c0bf",
+    "finish": "metal"
+  }
+}

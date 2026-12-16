@@ -1,72 +1,69 @@
-# Sirocco road bicycle
+# Sirocco classic track bicycle
 
 English · [简体中文](README.zh-CN.md)
 
-![Assembled Sirocco on its single-post plinth](preview.png)
+![The lugged Sirocco track bicycle on its keyed display plinth](preview.png)
 
-A 213 × 52.6 × 134.3 mm desktop display with a 129 mm wheelbase and 84 mm wheels. Lift it off the stand to handle it. Both wheels come out, the fork and bars steer together, and the two cranks turn on one spindle. The pedals are integral to the arms. The chain, chainring and rear derailleur form a stationary relief model. Physical fit and motion are untested. This is a non-rideable miniature.
+Sirocco is an original 205 mm desktop bicycle with a level top tube, a raked steel fork and rear-facing track ends. The 121 mm wheelbase, 74° head angle, 6.2 mm bottom-bracket drop and 84 mm tires put it near 1:8 scale. A 46-tooth ring and 16-tooth fixed sprocket share a chainline 9.85 mm from the frame center, widened for printable axle shoulders and chain plates. Blunt teeth and the two stepped chain joints make the drivetrain a static display. The stem can turn on the steerer after assembly.
 
-The deep rims, dropped seatstays and low hand position were observed on the official Madone overview. The frame sections, wheel lacing, joints and stand were drawn for this kit. [Visual reference — Trek Madone](https://www.trekbikes.com/us/en_US/madone/)
+## Print the kit
 
-## Print and gather the parts
+The plates are millimeter 3MFs with separately named objects. [Individual part 3MFs](print/individual-parts.zip) use the same orientations. Unpack the ZIP before opening a part in the slicer.
 
-The three 3MF files use millimeters and preserve each part as a separate object. Print one of each plate for **17 printed pieces**. To use separate filament colors, select objects by their part names in the slicer. The colors in the CAD illustrations identify the parts.
-
-| Plate | Quantity and part | Orientation |
+| Plate | Parts | Setup |
 | --- | --- | --- |
-| [01 · Wheels](print/01-wheels.3mf) | 2 wheels, 2 brake discs, 1 front cap, 2 distance sleeves, 1 chainset | Spokes and disc tracks flat. Cap flange down, sleeves upright, chain pins facing up. Supports off. |
-| [02 · Frameset](print/02-frameset.3mf) | 1 frameset, 1 fork, 1 cockpit | Frame on its drive side. Fork upright on the two flattened axle eyes. Cockpit upright on the flats beneath the drops. Enable supports. |
-| [03 · Finishing parts](print/03-finishing.3mf) | 1 plinth, 2 identical pedal cranks, 1 cassette, 1 crank spindle, 1 saddle with post | Plinth base down. Cranks socket down, cassette largest gear down, spindle on a hex end, saddle on the post key. Enable supports. |
+| [01 · Wheels](print/01-wheels.3mf) | Two rim, spoke and hub cores, three axle collars, a fixed sprocket and its lockring | PLA. Set the spoke faces down. The collar shoulder appears over a short bridge. |
+| [02 · Frameset](print/02-frameset.3mf) | Frame, fork, stem with drops, saddle with post | PLA. Frame on its side, fork upright, drops on the small flats, saddle on its post. Use removable supports. |
+| [03 · Finishing](print/03-finishing.3mf) | Plinth, two chain sections, chainring, spindle, two crank arms and pedals, two headset cups and two bracket cups | PLA with removable supports. Lay the plinth base down. The crank arms print socket side up. |
+| [04 · Tires](print/04-tires.3mf) | Two snap-over tire rings | Flexible TPU, around 95A. Slice this plate separately. |
+| [05 · Fit samples](print/05-fit-samples.3mf) | Steerer and stand pin/socket pairs | Use the same PLA and layer height as the frame. The sockets print on their sides and the pins upright. |
 
-The reference slice uses a 200 × 200 mm bed, a 0.4 mm nozzle, 0.20 mm layers, three perimeters, 15% infill and a 2 mm brim. For plates 02 and 03 use removable supports under the elevated spans, with two interface layers and a 0.20 mm contact gap. Clear the bores, caliper jaws, underside of the bars, pedal windows and saddle rails before assembly. Files under `parts/` are the editable originals. Their local +Z is the print direction except for the frameset, which uses +Y.
+The reference slice uses PrusaSlicer 2.9.7, a 200 × 200 mm bed, 0.4 mm nozzle, Arachne, 0.20 mm first layer, 0.16 mm subsequent layers, three perimeters, 18% infill and a 2 mm outer brim. The PLA profile uses 210/60 °C and 40/25 mm/s for internal/external perimeters. The TPU profile uses 230/45 °C and 25/20 mm/s. Plates 02 and 03 use build-plate-only supports at 50°, two interface layers and a 0.20 mm top contact gap. Choose temperatures for your filament and remove support from the journals, track ends, chain joints and socket before assembly.
 
-| Additional material | Quantity | Used for |
-| --- | ---: | --- |
-| 1.75 mm filament cut to 11.5 mm | 4 | Two drive pins per wheel |
-| M3 × 30, × 35 and × 40 mm button-head socket screws | 1 each | Front axle, rear axle and crank spindle respectively |
-| M3 hex nuts | 3 | Wheel axles and crank spindle |
-| M2 × 14 mm socket-head cap screw and M2 hex nut | 1 each | Transverse stem lock |
+The upper row shows the first layer. Orange marks support in the all-layer views below.
 
-![Three plate layouts from the reference slicer toolpaths](guide/plates.png)
+![Toolpaths from all five build plates](guide/plates.png)
 
-## Assembly
+| Hardware | Quantity |
+| --- | ---: |
+| M3 × 30, × 35 and × 40 button-head screws | One of each, for the front axle, spindle and rear axle |
+| M3 nuts | Three |
+| M3 thin washers, approximately Ø7 × 0.5 mm | Two for the rear track ends |
+| M2 × 12 socket-head screw and M2 nut | One of each for the stem crossbolt |
 
-![Exploded native assembly, with the saddle, fork, wheels and drive parts separated](guide/exploded.png)
+Start with plate 05. The stand key should seat on its shoulder with hand pressure and lift out without twisting. Confirm both fits before printing the frameset. At the defaults, the plinth key is 5.8 × 4.6 mm with 5.2 mm engagement, 0.25 mm clearance per side and 0.6 mm at the blind end. The steerer is Ø5.4 mm in a Ø5.9 mm bore. With the nozzle above, the 1.5 mm spoke web, 1.96 mm chain plate and 0.99 mm pin-head relief are modeled together with larger load-bearing roots. The pin heads are relief on the solid chain plates.
 
-1. **Seat the frame.** Lower the socket just ahead of the crank housing onto the plinth key, parallel to the head tube. Insert the saddle’s rectangular post into the seat collar. Its long dimension runs fore and aft.
-2. **Retain the fork.** Pass the round steerer up through the head tube. Lower the handlebar socket over the square tenon, line up the transverse holes and fit the M2 screw and nut. The crown and stem capture opposite ends of the head tube. Turn the bars by hand before fitting the front wheel.
+## Assemble
 
-![Stem, cross-screw and fork tenon separated](guide/headset.png)
+![Native assembly exploded into the frame, cockpit, drive, wheels and stand](guide/exploded.png)
 
-3. **Prepare both wheels.** Slide a distance sleeve through the central bore. Center two filament pins in the smaller holes. Fit a ventilated brake disc on the **raised hub face** of each wheel. Fit the smooth cap on the flat face of the front wheel and the three-tier cassette on the flat face of the rear wheel. The pins enter the blind holes on both sides. Hold the stack together until it is between the dropouts.
-4. **Fit the rear wheel and chain.** Guide the rear disc between the caliper jaws, with the cassette on the drive side. Offer the chain plate to the outside of the frame, with its small eye at the rear axle and its large eye at the bottom bracket. Pass the M3 × 35 screw from the drive side through the small eye, both dropouts and the distance sleeve. Fit the M3 nut on the disc side.
-5. **Fit the front wheel.** Guide its disc between the fork caliper jaws. Pass the M3 × 30 screw from the cap side through the dropouts and sleeve and fit the nut. At both wheels, the screw clamps the **20.2 mm sleeve**. The rotating stack is 19.6 mm wide, leaving 0.6 mm total end float. Spin each wheel and check that the rotor stays in the caliper slot.
+1. **Prepare the frame and cockpit.** Lower the frame onto the stand key until the shoulder sits flush. Insert the rectangular seatpost key along its tube. Place the lower headset cup on the fork, pass the steerer through the head tube, then fit the upper cup and the keyed stem. Install the M2 crossbolt and nut. The crown and stem capture the stack from opposite ends.
+2. **Build the wheel cores.** Ease each TPU tire over the smaller rim shoulder. Its inner bead sits over the shoulder and the other edge rests against the bigger shoulder. Press around the complete circle so the tire seats evenly. The flexible bead stretches about 1.3% in the nominal fit over the smaller shoulder. Put the short collar on the front left and the square cap on the front right. Raise the front stack between the fork eyes and insert the M3 × 30 screw from the right.
+3. **Fit the rear wheel and rear chain.** Seat the long collar in the left hub bore and the fixed sprocket’s square foot in the right hub pocket. Slip the rear half of the chain over the sprocket and add the notched lockring on the outboard shoulder. The lockring captures the chain tab. Guide the stack forward along the rear-facing track ends, pass the M3 × 40 screw through the horizontal slots and add one thin washer at each outer face plus the nut. Hold the wheel centered and tighten by hand. The threaded hardware clamps the track ends and sets the axial limits.
+4. **Fit the front drive.** Seat both bracket cups, pass the clipped square of the spindle through from the right and slide the chainring onto the long square at the right end. Place the front chain section from the right so its two lap ends cover the rear section’s ends. The stepped chain joints leave 0.18 mm axial and just over 0.2 mm end clearance. Place the two keyed arms half a turn apart, then install the M3 × 35 screw and nut. Press each pedal key into its arm from outside.
 
-![Rear wheel stack showing the cassette, pins, raised disc seat and sleeve](guide/hub.png)
+![Rear hub key, fixed sprocket, lockring, tire bead and axle hardware](guide/hub.png)
 
-6. **Fit the cranks.** Slide the spindle through the chain plate and bottom bracket. Seat one arm on each hex, with the pedals on the outside and the arms half a turn apart. Insert the M3 × 40 screw from the drive side and fit the M3 nut. Each arm has a blind hex seat and a smaller round through-hole. The screw head and nut bear on the solid ends of the arms. Turn one pedal through a full circle.
+![The external headset cups and keyed stem](guide/headset.png)
 
-![Crank spindle, opposite arms, through-bolt and chain plate](guide/crank.png)
+## Take apart and display
 
-## Disassembly
+Lift the bicycle straight up off the stand, supporting the main frame. Hold it upright or use a separate prop for display away from the stand. The tires share a flat ground plane and the two contact patches provide little resistance to tipping sideways.
 
-![A · Withdraw the axle. B · Lower the complete wheel past the caliper.](guide/removal.png)
+Pull both pedals out along their keys. Remove the spindle fastener and right crank, then lift the front chain section outward before sliding off the chainring. Undo the rear axle hardware and slide the rear wheel, sprocket, lockring and rear chain section straight aft. Hold the small pieces while withdrawing the axle, then remove the lockring and lift off the chain section and sprocket. For the front wheel, draw its through-bolt sideways and drop the complete wheel out between the fork ends. Support the fork before removing the M2 crossbolt, stem and upper cup. Lower the fork through the head tube. The saddle pulls out along the seat tube.
 
-Support the frame when releasing a wheel. Undo that axle nut, pull the screw out toward the drive side and lower the wheel clear of the caliper. Keep a finger over the caps to retain the four loose filament pins. The rear chain plate can pivot on the crank after its axle screw comes out.
+![The coupled chain plates and chainring from the drive side](guide/details.png)
 
-To remove the drivetrain, release the crank nut and screw, draw the arms off their hexes, then slide out the spindle. With the rear axle screw out, the chain plate lifts away. To remove the fork, hold the crown, remove the M2 stem lock, lift off the bars and lower the steerer through the frame. The saddle and the frame lift straight off their respective keys.
+The 148 × 56 mm base supports the frame at its shoulder and holds the tires 3.1 mm above the base top. The rectangular key limits sideways movement and twist. Use the plinth on a level surface and lift the bicycle from the frame for removal. The CAD contact and center-of-mass checks cover the nominal geometry. Printed fit, friction and stability under a bump or tilt require a physical test.
 
-## Edit and check
+![The vertical stand key and its seating shoulder](guide/key.png)
 
-- Open `sirocco.turnery-asm.json`. Set `spread` to 1 for the exploded layout and back to 0 for assembly. Try `steer` from −30° to +30° and `phase` through 360° on the assembled model.
-- In `fit.params.json`, change `pairs` from 8 to 10 for 20 spokes per wheel. Changing `postRise` from 25 to 19 mm shortens the exposed seatpost by 6 mm while preserving its 9 mm insertion. Re-export changed parts for printing.
-- The default `fit` is 0.25 mm per side. The wheel sleeve and crank spindle are running journals. The fork tenon and crank hexes transmit rotation. The four screws provide positive retention. CAD checks measure the wheel journal clearance and both crank thrust gaps. The static chain plate stays outside the rotating cassette.
+## Edit in Turnery
 
-| Joint at the default settings | Nominal dimensions | What retains it |
-| --- | --- | --- |
-| Wheel | Ø5.50 sleeve in Ø6.00 hub. The raised hub face places the inner pad outside the tire. | Closed dropout eyes, through-bolt and nut |
-| Steering | Ø6.40 steerer in Ø6.90 head bore. Axial gaps of 0.30 mm at the crown and 0.45 mm at the stem. | Fork crown below, square socket and transverse M2 screw above |
-| Crank | Ø8.40 spindle in Ø8.90 bore. The left shoulder has 0.45 mm clearance and the drive thrust face has 0.20 mm. | A 2.20 mm hex engages each 2.45 mm blind seat. A 1.15 mm solid roof under the head or nut captures each arm. |
-| Saddle and stand | The saddle key has 1.5 mm of bottom clearance. The stand key has 0.6 mm. | Keyed gravity seats for lift-off removal |
+Open `sirocco.turnery-asm.json`. `spread=1` pulls the parts apart for inspection and `spread=0` assembles the model. `steer` sets the front-end angle and `phase` sets the display angle of the keyed cranks and chainring. The rear sprocket and both chain plates stay in their display positions. The standalone front-end entry remains `front-end.turnery-asm.json`.
 
-![Drive side and disc side of the assembled bicycle](guide/details.png)
+Change `pairs` from 12 to 14 for 28 spokes, `postRise` from 11 to 8 mm to lower the saddle while preserving the post key, or `fit` from 0.25 to 0.20 mm to tighten the shared per-side allowance. Re-export changed parts before printing. Keep the `sirocco-road-bicycle` folder name when linking to the gallery or opening a template by ID.
+
+## References
+
+The steel frame, compact geometry, external headset and rear-facing ends draw on the current unbraked **Supercorsa Pista** frameset. Its manufacturer’s product photographs and geometry drawing show the frame and fork from several angles. The **2007 Steamroller** geometry provides a dated comparison for wheelbase and angles. Its published 70 mm bracket drop served as a street-bike comparison for Sirocco’s shallower track-inspired 49.6 mm scale equivalent. The **KEIRIN** guide shows the whole competition bicycle and component layout, and **Sugino Track Racing v4.0 (2020)** and its **2021 Fumikiri** instructions show the cog and left-hand lockring relationship. The model uses original unbranded geometry and simplified smooth, keyed print joints. [Cinelli frameset and geometry](https://usa.cinelli-milano.com/collections/made-in-italy/products/supercorsa-pista-frame-kit?variant=52589730005328) · [Surly 2007 archive](https://surlybikes.com/products/steamroller_2007) · [KEIRIN equipment guide](https://www.keirin.jp/pc/static/beginner/en/abcs/bikes/index.html) · [Sugino track catalog](https://www.suginoltd.co.jp/us/pdf/BicyclePartsLineup%5BTRACK_RACING_Ver.4.0%5DFeb.2020%28EN%29.pdf) · [Sugino lockring instructions](https://www.suginoltd.co.jp/products/track/PISTE-COG/FUMIKIRI-Lockring/pdf/MA20210525%28JP_EN%29.pdf)

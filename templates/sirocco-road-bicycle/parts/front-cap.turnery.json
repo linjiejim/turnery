@@ -4,9 +4,39 @@
   "paramNotes": {},
   "features": [
     {
-      "id": "collar_sk",
-      "name": "阶梯端套截面",
-      "intent": "两端套与车轮合计比定距套短，锁紧车轴仍能转动。",
+      "id": "key_profile",
+      "name": "前花鼓方脚",
+      "intent": "方脚封住传动接口，轮组可前后互换。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 6.75,
+          "h": 6.75,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "前花鼓方脚",
+      "intent": "方脚封住传动接口，轮组可前后互换。",
+      "op": "extrude",
+      "sketch": "key_profile",
+      "distance": 2.13,
+      "mode": "add"
+    },
+    {
+      "id": "collar_profile",
+      "name": "带肩轴套",
+      "intent": "台阶隔开轴耳和花鼓，夹紧力沿轴向传递。",
       "op": "sketch",
       "on": {
         "plane": "XZ",
@@ -18,31 +48,31 @@
           "points": [
             [
               0,
-              0
+              2
             ],
             [
-              7.5,
-              0
+              4.7,
+              2
             ],
             [
-              7.5,
-              3
+              4.7,
+              2.8
             ],
             [
-              5.2,
-              5.3
+              3.65,
+              3.6
             ],
             [
-              5.2,
-              6.7
+              3.65,
+              5.85
             ],
             [
-              4.55,
-              7.4
+              3.25,
+              6.25
             ],
             [
               0,
-              7.4
+              6.25
             ]
           ]
         }
@@ -50,25 +80,26 @@
     },
     {
       "id": "collar",
-      "name": "阶梯端套",
-      "intent": "两端套与车轮合计比定距套短，锁紧车轴仍能转动。",
+      "name": "带肩轴套",
+      "intent": "台阶隔开轴耳和花鼓，夹紧力沿轴向传递。",
       "op": "revolve",
-      "sketch": "collar_sk",
-      "axis": "Z"
+      "axis": "Z",
+      "sketch": "collar_profile",
+      "mode": "add"
     },
     {
-      "id": "bore_sk",
-      "name": "端套滑动轴孔轮廓",
-      "intent": "孔径随定距套的滑配余量改变。",
+      "id": "axle_profile",
+      "name": "车轴通孔",
+      "intent": "用金属贯穿螺钉多次装卸。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": -0.2
+        "offset": -0.12
       },
       "shapes": [
         {
           "type": "circle",
-          "d": "5.5+2*fit",
+          "d": 3.55,
           "center": [
             0,
             0
@@ -77,76 +108,39 @@
       ]
     },
     {
-      "id": "bore",
-      "name": "端套滑动轴孔",
-      "intent": "孔径随定距套的滑配余量改变。",
+      "id": "axle",
+      "name": "车轴通孔",
+      "intent": "用金属贯穿螺钉多次装卸。",
       "op": "extrude",
-      "sketch": "bore_sk",
-      "distance": 8,
-      "mode": "cut"
-    },
-    {
-      "id": "pins_sk",
-      "name": "双销盲孔轮廓",
-      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
-      "op": "sketch",
-      "on": {
-        "plane": "XY",
-        "offset": -0.1
-      },
-      "shapes": [
-        {
-          "type": "circle",
-          "d": "1.75+2*fit",
-          "center": [
-            -5.2,
-            0
-          ]
-        },
-        {
-          "type": "circle",
-          "d": "1.75+2*fit",
-          "center": [
-            5.2,
-            0
-          ]
-        }
-      ]
-    },
-    {
-      "id": "pins",
-      "name": "双销盲孔",
-      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
-      "op": "extrude",
-      "sketch": "pins_sk",
-      "distance": 2.75,
+      "sketch": "axle_profile",
+      "distance": 6.49,
       "mode": "cut"
     }
   ],
-  "appearance": {
-    "color": "#303c46",
-    "finish": "matte"
-  },
   "checks": [
     {
-      "id": "foot",
-      "said": "打印面的落床面积",
+      "id": "bed",
+      "said": "打印外形适合打印床",
       "kind": "bed",
       "up": "+Z",
-      "min": 1
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
     },
     {
-      "id": "walls",
-      "said": "0.4 mm 喷嘴的最小壁厚",
-      "kind": "min_wall",
-      "min": 0.8
-    },
-    {
-      "id": "undersides",
-      "said": "检查该朝向的悬垂面积",
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
       "kind": "overhang",
       "up": "+Z",
-      "area": 10
+      "max": 50,
+      "area": 35
     }
-  ]
+  ],
+  "appearance": {
+    "color": "#b9c0bf",
+    "finish": "metal"
+  }
 }

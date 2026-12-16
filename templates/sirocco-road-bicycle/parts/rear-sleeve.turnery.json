@@ -1,0 +1,130 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "collar_profile",
+      "name": "带肩轴套",
+      "intent": "台阶隔开轴耳和花鼓，夹紧力沿轴向传递。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              2.75,
+              0
+            ],
+            [
+              2.75,
+              1.9
+            ],
+            [
+              4.45,
+              1.9
+            ],
+            [
+              4.45,
+              2.5
+            ],
+            [
+              3.5,
+              3.4
+            ],
+            [
+              3.5,
+              12.72
+            ],
+            [
+              3.15,
+              13.1
+            ],
+            [
+              0,
+              13.1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "collar",
+      "name": "带肩轴套",
+      "intent": "台阶隔开轴耳和花鼓，夹紧力沿轴向传递。",
+      "op": "revolve",
+      "axis": "Z",
+      "sketch": "collar_profile",
+      "mode": "add"
+    },
+    {
+      "id": "axle_profile",
+      "name": "车轴通孔",
+      "intent": "用金属贯穿螺钉多次装卸。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.12
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.55,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "axle",
+      "name": "车轴通孔",
+      "intent": "用金属贯穿螺钉多次装卸。",
+      "op": "extrude",
+      "sketch": "axle_profile",
+      "distance": 13.34,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "bed",
+      "said": "打印外形适合打印床",
+      "kind": "bed",
+      "up": "+Z",
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
+    },
+    {
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 50,
+      "area": 55
+    },
+    {
+      "id": "walls",
+      "said": "0.4 毫米喷嘴的最小壁厚核对",
+      "kind": "min_wall",
+      "min": 0.8
+    }
+  ],
+  "appearance": {
+    "color": "#b9c0bf",
+    "finish": "metal"
+  }
+}

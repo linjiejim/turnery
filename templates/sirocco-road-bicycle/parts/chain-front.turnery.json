@@ -1,0 +1,1113 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "loop_profile",
+      "name": "连续滚子链外形",
+      "intent": "两段公切线连接前后节圆，上下接头打开后，静态链条可从后叉两侧取下。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -0.18662,
+              5.85703
+            ],
+            [
+              46.76816,
+              7.35312
+            ],
+            {
+              "via": [
+                60.64451,
+                -7.96602
+              ],
+              "to": [
+                43.28264,
+                -19.18183
+              ]
+            },
+            [
+              -1.6929,
+              -5.61014
+            ],
+            {
+              "via": [
+                -5.81009,
+                0.76319
+              ],
+              "to": [
+                -0.18662,
+                5.85703
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -0.13475,
+              4.59803
+            ],
+            [
+              46.8432,
+              5.97477
+            ],
+            {
+              "via": [
+                59.27626,
+                -7.78629
+              ],
+              "to": [
+                43.7111,
+                -17.86962
+              ]
+            },
+            [
+              -1.31765,
+              -4.40724
+            ],
+            {
+              "via": [
+                -4.56082,
+                0.59909
+              ],
+              "to": [
+                -0.13475,
+                4.59803
+              ]
+            }
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "loop",
+      "name": "连续滚子链外形",
+      "intent": "两段公切线连接前后节圆，上下接头打开后，静态链条可从后叉两侧取下。",
+      "op": "extrude",
+      "sketch": "loop_profile",
+      "distance": 1.96,
+      "mode": "add"
+    },
+    {
+      "id": "outer_plates_profile",
+      "name": "交替外链片",
+      "intent": "短椭圆链片与连续底层熔合，厚度足以表现高低节。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 1.86
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            1.4048,
+            5.26574
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            4.53577,
+            5.36216
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            7.66673,
+            5.45859
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            10.7977,
+            5.55501
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            13.92867,
+            5.65144
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            17.05964,
+            5.74786
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            20.1906,
+            5.84429
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            23.32157,
+            5.94071
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            26.45254,
+            6.03714
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            29.58351,
+            6.13356
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            32.71447,
+            6.22999
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            35.84544,
+            6.32641
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            38.97641,
+            6.42284
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            42.10738,
+            6.51926
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            45.23834,
+            6.61569
+          ],
+          "angle": 1.76399
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            48.39442,
+            6.61445
+          ],
+          "angle": 174.6749
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            51.49679,
+            5.93155
+          ],
+          "angle": 160.49672
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            54.33738,
+            4.50956
+          ],
+          "angle": 146.31853
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            56.74315,
+            2.43511
+          ],
+          "angle": 132.14035
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            58.56752,
+            -0.16541
+          ],
+          "angle": 117.96216
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            59.69936,
+            -3.13357
+          ],
+          "angle": 103.78398
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            60.0697,
+            -6.28855
+          ],
+          "angle": 89.6058
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            59.65598,
+            -9.43813
+          ],
+          "angle": 75.42761
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            58.48341,
+            -12.39044
+          ],
+          "angle": 61.24943
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            56.62343,
+            -14.96561
+          ],
+          "angle": 47.07124
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            54.18935,
+            -17.00675
+          ],
+          "angle": 32.89306
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            51.32945,
+            -18.38952
+          ],
+          "angle": 18.71488
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            48.21798,
+            -19.02968
+          ],
+          "angle": 4.53669
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            45.0445,
+            -18.88821
+          ],
+          "angle": -9.64149
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            41.99516,
+            -18.07433
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            38.99531,
+            -17.17258
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            35.99546,
+            -16.27084
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            32.99561,
+            -15.36909
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            29.99576,
+            -14.46735
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            26.9959,
+            -13.5656
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            23.99605,
+            -12.66386
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            20.9962,
+            -11.76212
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            17.99635,
+            -10.86037
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            14.9965,
+            -9.95863
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            11.99664,
+            -9.05688
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            8.99679,
+            -8.15514
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            5.99694,
+            -7.25339
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            2.99709,
+            -6.35165
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            -0.00276,
+            -5.4499
+          ],
+          "angle": 163.26942
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            -2.83393,
+            -4.38375
+          ],
+          "angle": -32.88113
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            -4.73792,
+            -2.19101
+          ],
+          "angle": -65.18221
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            -5.17554,
+            0.67984
+          ],
+          "angle": -97.4833
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            -4.01135,
+            3.34028
+          ],
+          "angle": -129.78438
+        },
+        {
+          "type": "slot",
+          "length": 2.82,
+          "width": 1.24,
+          "center": [
+            -1.60566,
+            4.96692
+          ],
+          "angle": -162.08547
+        }
+      ]
+    },
+    {
+      "id": "outer_plates",
+      "name": "交替外链片",
+      "intent": "短椭圆链片与连续底层熔合，厚度足以表现高低节。",
+      "op": "extrude",
+      "sketch": "outer_plates_profile",
+      "distance": 0.28,
+      "mode": "add"
+    },
+    {
+      "id": "pin_relief_profile",
+      "name": "链销浮凸",
+      "intent": "把链销头融进外链片，切片时保留可见的圆点。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.03
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            1.4048,
+            5.26574
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            4.53577,
+            5.36216
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            7.66673,
+            5.45859
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            10.7977,
+            5.55501
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            13.92867,
+            5.65144
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            17.05964,
+            5.74786
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            20.1906,
+            5.84429
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            23.32157,
+            5.94071
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            26.45254,
+            6.03714
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            29.58351,
+            6.13356
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            32.71447,
+            6.22999
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            35.84544,
+            6.32641
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            38.97641,
+            6.42284
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            42.10738,
+            6.51926
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            45.23834,
+            6.61569
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            48.39442,
+            6.61445
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            51.49679,
+            5.93155
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            54.33738,
+            4.50956
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            56.74315,
+            2.43511
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            58.56752,
+            -0.16541
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            59.69936,
+            -3.13357
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            60.0697,
+            -6.28855
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            59.65598,
+            -9.43813
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            58.48341,
+            -12.39044
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            56.62343,
+            -14.96561
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            54.18935,
+            -17.00675
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            51.32945,
+            -18.38952
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            48.21798,
+            -19.02968
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            45.0445,
+            -18.88821
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            41.99516,
+            -18.07433
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            38.99531,
+            -17.17258
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            35.99546,
+            -16.27084
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            32.99561,
+            -15.36909
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            29.99576,
+            -14.46735
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            26.9959,
+            -13.5656
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            23.99605,
+            -12.66386
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            20.9962,
+            -11.76212
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            17.99635,
+            -10.86037
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            14.9965,
+            -9.95863
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            11.99664,
+            -9.05688
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            8.99679,
+            -8.15514
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            5.99694,
+            -7.25339
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            2.99709,
+            -6.35165
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            -0.00276,
+            -5.4499
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            -2.83393,
+            -4.38375
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            -4.73792,
+            -2.19101
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            -5.17554,
+            0.67984
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            -4.01135,
+            3.34028
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 0.99,
+          "center": [
+            -1.60566,
+            4.96692
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin_relief",
+      "name": "链销浮凸",
+      "intent": "把链销头融进外链片，切片时保留可见的圆点。",
+      "op": "extrude",
+      "sketch": "pin_relief_profile",
+      "distance": 0.35,
+      "mode": "add"
+    },
+    {
+      "id": "lap_front_profile",
+      "name": "阶梯链片接头",
+      "intent": "两段链条沿轴向分开，避免封闭模型套死在后下叉上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.15
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 58,
+          "h": 52,
+          "center": [
+            -0.8,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lap_front",
+      "name": "阶梯链片接头",
+      "intent": "两段链条沿轴向分开，避免封闭模型套死在后下叉上。",
+      "op": "extrude",
+      "sketch": "lap_front_profile",
+      "distance": 1.22,
+      "mode": "cut"
+    },
+    {
+      "id": "end_front_profile",
+      "name": "阶梯链片接头",
+      "intent": "两段链条沿轴向分开，避免封闭模型套死在后下叉上。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.12
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 54,
+          "h": 52,
+          "center": [
+            -1.88,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "end_front",
+      "name": "阶梯链片接头",
+      "intent": "两段链条沿轴向分开，避免封闭模型套死在后下叉上。",
+      "op": "extrude",
+      "sketch": "end_front_profile",
+      "distance": 3.5,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "bed",
+      "said": "打印外形适合打印床",
+      "kind": "bed",
+      "up": "+Z",
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
+    },
+    {
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 50,
+      "area": 25
+    }
+  ],
+  "appearance": {
+    "color": "#685446",
+    "finish": "metal"
+  }
+}

@@ -4,78 +4,127 @@
   "paramNotes": {},
   "features": [
     {
-      "id": "tube_sk",
-      "name": "车轴定距套轮廓",
-      "intent": "锁紧力经定距套传到另一只轴耳，花鼓可以在其外圆上转动。",
+      "id": "collar_profile",
+      "name": "带肩轴套",
+      "intent": "台阶隔开轴耳和花鼓，夹紧力沿轴向传递。",
       "op": "sketch",
       "on": {
-        "plane": "XY",
+        "plane": "XZ",
         "offset": 0
       },
       "shapes": [
         {
-          "type": "circle",
-          "d": 5.5,
-          "center": [
-            0,
-            0
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              2.75,
+              0
+            ],
+            [
+              2.75,
+              1.9
+            ],
+            [
+              4.45,
+              1.9
+            ],
+            [
+              4.45,
+              2.5
+            ],
+            [
+              3.5,
+              3.4
+            ],
+            [
+              3.5,
+              8.47
+            ],
+            [
+              3.15,
+              8.85
+            ],
+            [
+              0,
+              8.85
+            ]
           ]
-        },
-        {
-          "type": "circle",
-          "d": 3.35,
-          "center": [
-            0,
-            0
-          ],
-          "cut": true
         }
       ]
     },
     {
-      "id": "tube",
-      "name": "车轴定距套",
-      "intent": "锁紧力经定距套传到另一只轴耳，花鼓可以在其外圆上转动。",
-      "op": "extrude",
-      "sketch": "tube_sk",
-      "distance": 20.2,
+      "id": "collar",
+      "name": "带肩轴套",
+      "intent": "台阶隔开轴耳和花鼓，夹紧力沿轴向传递。",
+      "op": "revolve",
+      "axis": "Z",
+      "sketch": "collar_profile",
       "mode": "add"
+    },
+    {
+      "id": "axle_profile",
+      "name": "车轴通孔",
+      "intent": "用金属贯穿螺钉多次装卸。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -0.12
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.55,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "axle",
+      "name": "车轴通孔",
+      "intent": "用金属贯穿螺钉多次装卸。",
+      "op": "extrude",
+      "sketch": "axle_profile",
+      "distance": 9.09,
+      "mode": "cut"
     }
   ],
-  "appearance": {
-    "color": "#a8b9bd",
-    "finish": "matte"
-  },
   "checks": [
     {
-      "id": "foot",
-      "said": "打印面的落床面积",
+      "id": "bed",
+      "said": "打印外形适合打印床",
       "kind": "bed",
       "up": "+Z",
-      "min": 1
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
+    },
+    {
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 50,
+      "area": 55
     },
     {
       "id": "walls",
-      "said": "0.4 mm 喷嘴的最小壁厚",
+      "said": "0.4 毫米喷嘴的最小壁厚核对",
       "kind": "min_wall",
       "min": 0.8
-    },
-    {
-      "id": "undersides",
-      "said": "检查该朝向的悬垂面积",
-      "kind": "overhang",
-      "up": "+Z",
-      "area": 1
-    },
-    {
-      "id": "length",
-      "kind": "size",
-      "said": "定距套外径 5.5 mm，长 20.2 mm",
-      "expect": [
-        5.5,
-        5.5,
-        20.2
-      ]
     }
-  ]
+  ],
+  "appearance": {
+    "color": "#b9c0bf",
+    "finish": "metal"
+  }
 }

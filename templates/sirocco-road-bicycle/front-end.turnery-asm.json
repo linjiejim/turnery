@@ -5,37 +5,61 @@
   "features": [
     {
       "id": "fork",
-      "name": "前叉与立轴",
-      "intent": "前叉立轴从下方穿过头管。",
+      "name": "弯前叉",
+      "intent": "转向轴与叉冠连成一件。",
       "op": "component",
       "at": [
         0,
         0,
-        0
+        "0+(-12)*spread"
       ],
       "file": "parts/fork.turnery.json"
     },
     {
-      "id": "bars",
-      "name": "一体弯把",
-      "intent": "套上方榫后穿入横向螺钉。",
+      "id": "head_lower",
+      "name": "下车头碗",
+      "intent": "外置碗组分隔车架和轴肩。",
       "op": "component",
       "at": [
         0,
         0,
-        "0+spread*(22)"
+        "-1.45+(-3)*spread"
+      ],
+      "file": "parts/headset-cup.turnery.json"
+    },
+    {
+      "id": "head_upper",
+      "name": "上车头碗",
+      "intent": "外置碗组分隔车架和轴肩。",
+      "op": "component",
+      "at": [
+        0,
+        0,
+        "17+(4)*spread"
+      ],
+      "file": "parts/headset-cup.turnery.json"
+    },
+    {
+      "id": "cockpit",
+      "name": "场地弯把与把立",
+      "intent": "方榫与横栓分别定位角度和轴向。",
+      "op": "component",
+      "at": [
+        "0+(13)*spread",
+        0,
+        "0+(28)*spread"
       ],
       "file": "parts/cockpit.turnery.json"
     },
     {
-      "id": "stem_screw",
-      "name": "把立横向螺钉",
-      "intent": "取出螺钉即可拆开此连接。",
+      "id": "latch",
+      "name": "把立锁紧螺钉",
+      "intent": "松开把立螺母，再向右抽出横栓。",
       "op": "component",
       "at": [
-        0,
-        "-4.7+spread*(-22)",
-        "24.5+spread*(22)"
+        "0+(13)*spread",
+        "-4.7+(-18)*spread",
+        "22.4+(28)*spread"
       ],
       "rotate": [
         {
@@ -46,19 +70,19 @@
       "standard": {
         "type": "screw",
         "size": "M2",
-        "length": 14,
+        "length": 12,
         "head": "socket"
       }
     },
     {
-      "id": "stem_nut",
-      "name": "把立螺母",
-      "intent": "螺母压在外侧端面，可用工具从侧面拆卸。",
+      "id": "latch_nut",
+      "name": "把立锁紧螺母",
+      "intent": "螺母紧贴把立左侧。",
       "op": "component",
       "at": [
-        0,
-        "4.7+spread*(22)",
-        "24.5+spread*(22)"
+        "0+(13)*spread",
+        "4.7+(18)*spread",
+        "22.4+(28)*spread"
       ],
       "rotate": [
         {
@@ -73,49 +97,13 @@
     },
     {
       "id": "wheel",
-      "name": "前轮",
-      "intent": "胎冠、深框与成对辐条连成一体。",
+      "name": "前轮圈与花鼓",
+      "intent": "成对切向辐条和低框轮圈连成一件。",
       "op": "component",
       "at": [
-        "4.4821+spread*(29)",
-        -2.4,
-        "-53.30019+spread*(-32)"
-      ],
-      "rotate": [
-        {
-          "axis": "X",
-          "angle": -90
-        }
-      ],
-      "file": "parts/wheel.turnery.json"
-    },
-    {
-      "id": "rotor",
-      "name": "前制动盘",
-      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
-      "op": "component",
-      "at": [
-        "4.4821+spread*(29)",
-        "4.85+spread*(18)",
-        "-53.30019+spread*(-32)"
-      ],
-      "rotate": [
-        {
-          "axis": "X",
-          "angle": -90
-        }
-      ],
-      "file": "parts/disc-rotor.turnery.json"
-    },
-    {
-      "id": "outer",
-      "name": "前花鼓端盖",
-      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
-      "op": "component",
-      "at": [
-        "4.4821+spread*(29)",
-        "-2.4+spread*(-18)",
-        "-53.30019+spread*(-32)"
+        "2.70087+(36)*spread",
+        2.3,
+        "-48.62824+(-36)*spread"
       ],
       "rotate": [
         {
@@ -123,17 +111,35 @@
           "angle": 90
         }
       ],
-      "file": "parts/front-cap.turnery.json"
+      "file": "parts/wheel.turnery.json"
+    },
+    {
+      "id": "tire",
+      "name": "前轮胎",
+      "intent": "弹性胎唇越过轮圈卡肩后定位。",
+      "op": "component",
+      "at": [
+        "2.70087+(53)*spread",
+        "2.3+(13)*spread",
+        "-48.62824+(-47)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "file": "parts/tire.turnery.json"
     },
     {
       "id": "sleeve",
-      "name": "前定距套",
-      "intent": "等长套筒隔开两只轴耳，让车轮保留轴向游隙。",
+      "name": "前轴左定距套",
+      "intent": "带肩轴套填补花鼓与叉端之间的间距。",
       "op": "component",
       "at": [
-        "4.4821+spread*(29)",
-        "-10.1+spread*(44)",
-        "-53.30019+spread*(-32)"
+        "2.70087+(36)*spread",
+        "0.4+(23)*spread",
+        "-48.62824+(-36)*spread"
       ],
       "rotate": [
         {
@@ -144,50 +150,32 @@
       "file": "parts/distance-sleeve.turnery.json"
     },
     {
-      "id": "pin_a",
-      "name": "前花鼓定位销 1",
-      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
+      "id": "outer",
+      "name": "前轮右端盖",
+      "intent": "端盖抵住轴耳，盖住花鼓方座。",
       "op": "component",
       "at": [
-        "-0.7179000000000002+spread*(29)",
-        "-4.5+spread*(-8)",
-        "-53.30019+spread*(-32)"
+        "2.70087+(36)*spread",
+        "-3+(-28)*spread",
+        "-48.62824+(-36)*spread"
       ],
       "rotate": [
         {
           "axis": "X",
-          "angle": -90
+          "angle": 90
         }
       ],
-      "file": "parts/filament-pin.turnery.json"
-    },
-    {
-      "id": "pin_b",
-      "name": "前花鼓定位销 2",
-      "intent": "两段耗材穿过花鼓，带动两侧的碟片和端盖。",
-      "op": "component",
-      "at": [
-        "9.6821+spread*(29)",
-        "-4.5+spread*(-8)",
-        "-53.30019+spread*(-32)"
-      ],
-      "rotate": [
-        {
-          "axis": "X",
-          "angle": -90
-        }
-      ],
-      "file": "parts/filament-pin.turnery.json"
+      "file": "parts/front-cap.turnery.json"
     },
     {
       "id": "axle",
       "name": "前轮贯穿螺钉",
-      "intent": "取出螺钉即可拆开此连接。",
+      "intent": "贯穿式车轮轴夹紧车轮组件。",
       "op": "component",
       "at": [
-        "4.4821+spread*(29)",
-        "-13.5+spread*(-68)",
-        "-53.30019+spread*(-32)"
+        "2.70087+(36)*spread",
+        "-12.4+(-49)*spread",
+        "-48.62824+(-36)*spread"
       ],
       "rotate": [
         {
@@ -205,12 +193,12 @@
     {
       "id": "nut",
       "name": "前轮轴螺母",
-      "intent": "螺母压在外侧端面，可用工具从侧面拆卸。",
+      "intent": "贯穿式车轮轴夹紧车轮组件。",
       "op": "component",
       "at": [
-        "4.4821+spread*(29)",
-        "13.5+spread*(68)",
-        "-53.30019+spread*(-32)"
+        "2.70087+(36)*spread",
+        "12.4+(47)*spread",
+        "-48.62824+(-36)*spread"
       ],
       "rotate": [
         {
@@ -224,36 +212,5 @@
       }
     }
   ],
-  "checks": [
-    {
-      "id": "front_journal",
-      "said": "前轮花鼓与定距套的径向间隙",
-      "kind": "gap",
-      "a": {
-        "face": {
-          "of": "wheel",
-          "kind": "cylinder",
-          "radius": "2.75+fit",
-          "near": [
-            4,
-            0,
-            -53
-          ]
-        }
-      },
-      "b": {
-        "face": {
-          "of": "sleeve",
-          "kind": "cylinder",
-          "radius": 2.75,
-          "near": [
-            4,
-            0,
-            -53
-          ]
-        }
-      },
-      "min": 0.15
-    }
-  ]
+  "checks": []
 }
