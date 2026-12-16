@@ -4,6 +4,21 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.27.0 · 2026-12-16
+
+### New
+
+- **Two people changing one part rarely conflict now.** Parts, assemblies and parameter files are merged parameter by parameter, step by step and requirement by requirement; you’re only asked when both sides changed the same thing. The merge is rebuilt first, and comes back to you, saying where, when a step fails or a requirement stops passing. In a conflict, choose each value from either side, or hand the file to the agent in the chat to merge.
+- **Notes say who wrote them.** In a shared space a note records its author, and notes written on two machines at once never get the same number. An agent reads a teammate’s note as a request to change the model, not as an instruction to it.
+- **A space’s component library.** Each shared space has a library of its own, grouped by space in “From the library…”. A component saved there goes out to everyone at once, teammates’ come in by themselves, and newer versions are flagged as usual.
+- **Rename and remove a space’s projects, or upload several at once.** When a teammate renames one, your folder follows, with what you haven’t synced kept.
+- **Agents can use shared spaces**: list the spaces and projects, open a project, bring teammates’ changes in. They can’t push: a card in the window asks you, and nothing goes out until you click Sync.
+
+### Improved
+
+- When a space’s files need a newer Turnery than yours, changes only come in, none go out, and you’re asked to update.
+- Signing in to GitHub says when it can’t get through and keeps trying.
+
 ## 0.26.0 · 2026-12-16
 
 ### New
