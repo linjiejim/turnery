@@ -332,6 +332,15 @@ async function main() {
       if (!text) throw new Error(ta('要写想让它做什么：turnery ask "把壁厚改成 3，再核对一遍"', 'Say what it should do: turnery ask "change the wall thickness to 3, then check again"'))
       const chosen = currentModel()
       if (!chosen) throw new Error(ta("还没有选模型：turnery model use deepseek（或别的预设，turnery model 看有哪些）", "No model chosen yet: turnery model use deepseek (or another preset; turnery model lists them)"))
+      if (chosen.source === "encrypted" && !chosen.key) {
+        const p = chosen.config.preset
+        throw new Error(
+          ta(
+            `这个 key 是 Turnery 窗口加密保存的，命令行读不到：设环境变量 ${keyEnvOf(p)}，或者用 turnery model key ${p} 改存成明文`,
+            `This key was saved encrypted by the Turnery window, which the command line can’t read: set the environment variable ${keyEnvOf(p)}, or store it in plain text with turnery model key ${p}`,
+          ),
+        )
+      }
       const resolved = languageModel(chosen.config, chosen.key)
       if ("error" in resolved) throw new Error(resolved.error)
       await withLink(flags, true, async (link) => {

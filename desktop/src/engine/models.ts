@@ -1,8 +1,9 @@
 // ~/.turnery/providers.json: which model the built-in assistant uses, and the keys.
 //
 // A key comes from, in order: the environment (TURNERY_API_KEY_<PRESET>), the encrypted copy in the
-// file (when the caller can decrypt: the app, once it is signed), the plain copy in the file (mode
-// 600). Keys never go into a project folder and never leave the process that makes the request.
+// file (when the caller can decrypt: the app, when signed by a team, see main/signature.ts), the plain
+// copy in the file (mode 600). Keys never go into a project folder and never leave the process that
+// makes the request.
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { keyEnvOf, presetOf, type ModelConfig } from "../../../app/src/desktop/core/providers"
@@ -41,6 +42,8 @@ function keySource(preset: string, e: Entry | undefined, box: SecretBox): KeySou
   if (process.env[keyEnvOf(preset)]) return "env"
   if (e?.keyEnc && box) return "encrypted"
   if (e?.key) return "plain"
+  // Stored all the same, encrypted by the app: only the app can read it back, `turnery ask` can't.
+  if (e?.keyEnc) return "encrypted"
   return "none"
 }
 
@@ -61,9 +64,9 @@ export function currentModel(box: SecretBox = null): { config: ModelConfig; key:
   const source = keySource(s.current, e, box)
   let key: string | null = null
   if (source === "env") key = process.env[keyEnvOf(s.current)]!
-  else if (source === "encrypted") {
+  else if (source === "encrypted" && box) {
     try {
-      key = box!.decrypt(e.keyEnc!)
+      key = box.decrypt(e.keyEnc!)
     } catch {
       key = e.key ?? null
     }

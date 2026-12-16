@@ -1,7 +1,7 @@
 // The built-in assistant, on the main-process side: a turn runs here (the key and the model request
 // never reach the window), its stream goes to the window chunk by chunk, and the model settings are
 // read and written here.
-import { safeStorage, net, type IpcMain, type IpcMainInvokeEvent, type WebContents } from "electron"
+import { app, safeStorage, net, type IpcMain, type IpcMainInvokeEvent, type WebContents } from "electron"
 import { assistantStream } from "../../../app/src/desktop/core/assistant"
 import type { Engine } from "../../../app/src/desktop/core/engine"
 import { languageModel, presetOf, PRESETS } from "../../../app/src/desktop/core/providers"
@@ -11,16 +11,16 @@ import { deleteChat, listChats, readChat, renameChat, saveChat } from "../engine
 import { currentModel, listModels, setKey, useModel, type SecretBox } from "../engine/models"
 import { tm } from "./lang"
 import type { AgentRunner } from "./agents"
+import { signedByTeam } from "./signature"
 
 /**
- * Keys are encrypted with the system's store only where that works without nagging: an app that is
- * not signed with a stable identity is asked for the keychain again after every update on macOS.
- * Until Turnery is signed, keys stay in ~/.turnery/providers.json as they are (file mode 600).
+ * Keys and the GitHub sign-in are encrypted with the system's store only where that works without
+ * nagging: on macOS that is a build signed by a developer team (see signature.ts). Elsewhere on macOS
+ * (ad hoc builds, running from source) model keys stay in ~/.turnery/providers.json as they are (file
+ * mode 600) and the GitHub sign-in lasts until Turnery quits.
  */
-declare const __TURNERY_SIGNED__: boolean | undefined
 export function secretBox(): SecretBox {
-  const signed = typeof __TURNERY_SIGNED__ !== "undefined" && __TURNERY_SIGNED__
-  if ((process.platform === "darwin" && !signed) || !safeStorage.isEncryptionAvailable()) return null
+  if ((process.platform === "darwin" && !signedByTeam(app.isPackaged)) || !safeStorage.isEncryptionAvailable()) return null
   return {
     encrypt: (text) => safeStorage.encryptString(text).toString("base64"),
     decrypt: (data) => safeStorage.decryptString(Buffer.from(data, "base64")),
