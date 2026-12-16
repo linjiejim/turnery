@@ -1,17 +1,19 @@
 import * as React from "react"
-import { ArrowDown, ArrowUp, Check, Cloud, CloudOff, Folder, LoaderCircle, Plus, TriangleAlert } from "lucide-react"
+import { ArrowDown, ArrowUp, Check, Cloud, CloudOff, Ellipsis, Folder, LoaderCircle, Plus, TriangleAlert } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { t } from "@/lib/i18n"
-import { Button } from "@/components/ui/button"
+import { Button, IconButton } from "@/components/ui/button"
 import { Callout } from "@/components/ui/callout"
 import { CopyButton } from "@/components/ui/copy-button"
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { RadioGroup } from "@/components/ui/radio-group"
 import { notify } from "@/components/ui/toast"
 import { useConfirm } from "@/components/ui/confirm-dialog"
 import { turnery } from "../bridge"
-import type { SpaceRepo, SpacesState, SpaceView } from "../core/protocol"
+import type { SpaceHere, SpaceRepo, SpacesState, SpaceView } from "../core/protocol"
 import type { SyncConflict } from "../core/space"
 import { OPEN_SPACES, openSpaces, type SpacesMode, useSpaces } from "./spaces-state"
 import { ago, useNow } from "./words"
@@ -23,6 +25,10 @@ import { ago, useNow } from "./words"
 const FETCH_EVERY_MS = 5 * 60_000
 const FOCUS_FETCH_MS = 60_000
 const plain = (text: string) => text.replace(/^✗ /, "")
+const shortPath = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, "~")
+/** Another Turnery has the space's copy: said where the person looks first. */
+const busyLine = (pid: number) =>
+  t(`另一个 Turnery${pid ? `（进程 ${pid}）` : ""}正在用这个空间的副本，关掉它以后才能在这里同步。`, `Another Turnery${pid ? ` (process ${pid})` : ""} is using this copy of the space: quit it to sync here.`)
 
 /** Sync the open project; a sync that went through says so in a toast. */
 async function sync(input: Record<string, unknown> = {}) {
@@ -62,6 +68,7 @@ function useSpaceFetch(space: SpaceView | null | undefined) {
 /** What the row says about the project: one word or two, and whether it wants attention. */
 function statusOf(s: SpaceView): { text: string; icon: React.ReactNode; tone: "quiet" | "busy" | "warn" } {
   if (s.syncing) return { text: t("正在同步…", "Syncing…"), icon: <LoaderCircle className="animate-spin" />, tone: "busy" }
+  if (s.busy !== null) return { text: t("被占用", "In use elsewhere"), icon: <TriangleAlert />, tone: "warn" }
   if (!s.signedIn) return { text: t("没有登录", "Not signed in"), icon: <CloudOff />, tone: "warn" }
   if (s.gone) return { text: t("空间里已删除", "Removed from the space"), icon: <TriangleAlert />, tone: "warn" }
   if (s.problems.length) return { text: t("空间的文件有问题", "The space’s files fail the checks"), icon: <TriangleAlert />, tone: "warn" }
@@ -153,6 +160,7 @@ function SpaceDetails({ space, now, onConflicts }: { space: SpaceView; now: numb
         <p className="font-medium">{space.name}</p>
         <p className="truncate text-caption text-faint-foreground">{`${space.id} / ${space.project}`}</p>
       </div>
+      {space.busy !== null && <Callout tone="warning">{busyLine(space.busy)}</Callout>}
       {space.readOnly && line(t("这个空间你只能读：能拉取，不能推送。", "You can only read this space: changes come in, none go out."))}
       {!space.signedIn && (
         <Callout tone="warning" action={<Button size="sm" onClick={() => openSpaces()}>{t("登录", "Sign in")}</Button>}>
@@ -197,9 +205,12 @@ function SpaceDetails({ space, now, onConflicts }: { space: SpaceView; now: numb
           <span className="break-all">{space.tooBig.slice(0, 5).join(t("、", ", "))}</span>
         </p>
       )}
-      <p className="text-caption text-faint-foreground">
-        {[space.syncedAt ? t(`上次同步 ${ago(space.syncedAt, now)}`, `Synced ${ago(space.syncedAt, now)}`) : t("还没同步过", "Never synced"), space.fetchedAt ? t(`抓取于 ${ago(space.fetchedAt, now)}`, `fetched ${ago(space.fetchedAt, now)}`) : ""].filter(Boolean).join(t("，", ", "))}
-      </p>
+      {/* In another Turnery's hands nothing of the copy was read: no times to tell. */}
+      {space.busy === null && (
+        <p className="text-caption text-faint-foreground">
+          {[space.syncedAt ? t(`上次同步 ${ago(space.syncedAt, now)}`, `Synced ${ago(space.syncedAt, now)}`) : t("还没同步过", "Never synced"), space.fetchedAt ? t(`抓取于 ${ago(space.fetchedAt, now)}`, `fetched ${ago(space.fetchedAt, now)}`) : ""].filter(Boolean).join(t("，", ", "))}
+        </p>
+      )}
     </>
   )
 }
@@ -326,9 +337,12 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
       setBusy(null)
     }
   }
-  const add = (id: string) =>
+  const [including, setIncluding] = React.useState<SpaceHere | null>(null)
+  const add = (id: string, pick = false) =>
     run(id, async () => {
-      const r = await b.add(id)
+      const r = await b.add(id, pick)
+      // A pick the person cancelled: nothing happened.
+      if (r.ok && !r.text) return
       if (r.ok) notify.success(r.text)
       else notify.error(r.text)
       loadRepos()
@@ -405,11 +419,30 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
                         <div className="flex items-center gap-2">
                           <span className="min-w-0 flex-1 truncate text-body font-medium">{s.name}</span>
                           {s.readOnly && <span className="text-caption text-faint-foreground">{t("只读", "Read-only")}</span>}
-                          <Button size="sm" variant="ghost" disabled={Boolean(busy)} loading={busy === s.id} onClick={() => void remove(s.id, s.name)}>
-                            {t("移除", "Remove")}
-                          </Button>
+                          {busy === s.id && <LoaderCircle className="size-3.5 animate-spin text-faint-foreground" />}
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <IconButton label={t(`「${s.name}」的操作`, `Actions for “${s.name}”`)} tooltip={false} size="icon-sm" disabled={Boolean(busy)}>
+                                <Ellipsis />
+                              </IconButton>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem disabled={s.missing} onSelect={() => void turnery.reveal(s.dir)}>
+                                {turnery.platform === "darwin" ? t("在访达中显示", "Show in Finder") : t("在文件夹中显示", "Show in folder")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem disabled={s.missing} onSelect={() => setIncluding(s)}>
+                                {t("同步的文件…", "Files it syncs…")}
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              {/* A copy the person put somewhere stays where it is; only Turnery's own goes to the Trash. */}
+                              <DropdownMenuItem tone="danger" onSelect={() => void remove(s.id, s.name)}>
+                                {s.own || s.missing ? t("移除", "Remove") : t("移除，文件夹留着", "Remove, keep the folder")}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
-                        <p className="truncate text-caption text-faint-foreground">{s.id}</p>
+                        <p className="truncate text-caption text-faint-foreground" title={s.dir}>{`${s.id} · ${shortPath(s.dir)}`}</p>
+                        {s.missing && <p className="text-caption text-warning">{t("找不到这个文件夹。挪走了的话，在下面用「添加到…」指向它的新位置。", "This folder is gone. If it moved, point to where it is now with “Add to…” below.")}</p>}
                         {s.projects.length > 0 && (
                           <ul className="mt-1.5 flex flex-col">
                             {s.projects.map((p) => (
@@ -452,6 +485,16 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
                               <Plus />
                               {t("添加", "Add")}
                             </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <IconButton label={t(`添加「${r.id}」的其他方式`, `Other ways to add “${r.id}”`)} tooltip={false} size="icon-sm" disabled={Boolean(busy)}>
+                                  <Ellipsis />
+                                </IconButton>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem onSelect={() => void add(r.id, true)}>{t("添加到…", "Add to…")}</DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </li>
                         ))}
                     </ul>
@@ -473,6 +516,62 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
           )}
         </DialogBody>
         {confirmEl}
+        {including && <IncludeDialog key={including.id} space={including} onClose={() => setIncluding(null)} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** What a space syncs besides Turnery's files: file name patterns, the same for everyone in the space. */
+function IncludeDialog({ space, onClose }: { space: SpaceHere; onClose: () => void }) {
+  const [text, setText] = React.useState(space.include.join(", "))
+  const [saving, setSaving] = React.useState(false)
+  const save = async () => {
+    if (saving || space.readOnly) return
+    setSaving(true)
+    try {
+      const r = await turnery.spaces!.setInclude(
+        space.id,
+        text.split(/[,，\s]+/).filter(Boolean),
+      )
+      if (r.ok) {
+        notify.success(r.text)
+        onClose()
+      } else notify.error(r.text)
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent size="sm">
+        <DialogHeader
+          title={t(`「${space.name}」同步哪些文件`, `What “${space.name}” syncs`)}
+          description={t("模型、参数、备注、导入的 STEP 和图片、.md 文档总会同步。这里再加别的，空间里每个人都一样。", "Models, parameters, notes, imported STEP files and images, and .md documents always sync. Add more here, for everyone in the space.")}
+        />
+        <DialogBody>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void save()
+            }}
+          >
+            <Input autoFocus disabled={space.readOnly} value={text} onChange={(e) => setText(e.target.value)} placeholder="*.py, *.sh" aria-label={t("另外同步的文件", "Also sync")} />
+          </form>
+          <p className="mt-2 text-caption text-faint-foreground">
+            {space.readOnly
+              ? t("这个空间你只能读，改不了。", "You can only read this space: this can’t be changed.")
+              : t("按文件名，* 代表任意字符，用逗号隔开。点开头的文件、exports 和 node_modules 不同步。", "By file name, * for any characters, separated by commas. Hidden files, exports and node_modules never sync.")}
+          </p>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            {t("取消", "Cancel")}
+          </Button>
+          <Button variant="primary" disabled={space.readOnly} loading={saving} onClick={() => void save()}>
+            {t("保存", "Save")}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

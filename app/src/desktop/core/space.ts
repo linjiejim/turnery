@@ -1,5 +1,6 @@
 // Shared spaces (#175): a GitHub repository holds a team's projects, one top-level folder each. This machine
-// keeps a copy of it under ~/.turnery/spaces/<owner>-<repo>/ and syncs one project at a time: a project's
+// keeps a copy of it (under ~/.turnery/spaces/<owner>-<repo>/, or where the person put it: #182) and syncs
+// one project at a time: a project's
 // sync merges only its own folder and pushes one commit on top of the space's newest, so what an agent is
 // doing in another project never goes out with it.
 //
@@ -36,13 +37,63 @@ export type SyncConflict = { path: string; kind: "both" | "gone-there" | "gone-h
 /** What the person chose for a conflict: keep this machine's file, take the space's, or keep both (theirs under the name, mine beside it). */
 export type Resolution = "mine" | "theirs" | "both"
 
-/** Whether a file of a project is one the space carries: the files the version history keeps, hidden ones left out. */
-export function isSpaceFile(rel: string): boolean {
+/**
+ * What a space carries besides Turnery's own files, as its turnery-space.json says (`include`): file name
+ * patterns, `*` and `?` the wildcards, e.g. `*.py`. The same for everyone in the space (#182).
+ */
+export type SpaceRules = { include: string[] }
+export const NO_RULES: SpaceRules = { include: [] }
+const INCLUDE_MAX = 50
+
+/** A pattern as a space keeps it (trimmed), or null: not a file name pattern (a path, a hidden name, everything, empty or too long). */
+export function includePattern(raw: string): string | null {
+  const p = raw.trim()
+  if (!p || p.length > 100 || /[/\\]/.test(p) || p.startsWith(".") || /^[*?]+$/.test(p) || [...p].some((c) => c.charCodeAt(0) < 32)) return null
+  return p
+}
+
+/** The rules in a turnery-space.json's text; what can't be read is no rule. */
+export function spaceRulesOf(text: string | null | undefined): SpaceRules {
+  if (!text) return NO_RULES
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return NO_RULES
+  }
+  const list = (raw as { include?: unknown } | null)?.include
+  if (!Array.isArray(list)) return NO_RULES
+  const include = [...new Set(list.filter((x): x is string => typeof x === "string").map(includePattern).filter((x): x is string => x !== null))].slice(0, INCLUDE_MAX)
+  return include.length ? { include } : NO_RULES
+}
+
+const patterns = new Map<string, RegExp>()
+/** Whether a file name matches one of the space's patterns (case aside, as most disks people use are). */
+function included(name: string, rules: SpaceRules): boolean {
+  for (const p of rules.include) {
+    let re = patterns.get(p)
+    if (!re) {
+      re = new RegExp(`^${p.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")}$`, "i")
+      patterns.set(p, re)
+    }
+    if (re.test(name)) return true
+  }
+  return false
+}
+
+/** Notes and read-mes that go with the models: every space carries them. */
+const DOC_FILE = /\.md$/i
+
+/**
+ * Whether a file of a project is one the space carries: the files the version history keeps, Markdown, and
+ * what the space's rules add. Never a hidden file, nor one in a hidden folder, `exports/` or `node_modules/`, whatever the rules say.
+ */
+export function isSpaceFile(rel: string, rules: SpaceRules = NO_RULES): boolean {
   const segs = rel.split("/")
   const name = segs[segs.length - 1]
   if (segs.slice(0, -1).some((s) => s.startsWith(".") || s === "exports" || s === "node_modules")) return false
   if (name.startsWith(".") && name !== ".turnery-origin.json") return false
-  return isHistoryFile(name)
+  return isHistoryFile(name) || DOC_FILE.test(name) || included(name, rules)
 }
 
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i
@@ -64,10 +115,10 @@ export type Screened = { files: TreeFiles; skipped: string[]; problems: string[]
 /**
  * Look at what the space holds for a project before writing any of it. A link, a submodule, a name that is
  * no file name, two names one disk can't tell apart, or a file too big refuse it all. Files the space
- * carries but Turnery doesn't (a README, a hidden file) are left out: never written, kept in the space as they are.
- * `sizes`: the size of each file the space carries, when known.
+ * carries but Turnery doesn't (a hidden file, a script the space's rules leave out) are left out: never written,
+ * kept in the space as they are. `sizes`: the size of each file the space carries, when known.
  */
-export function screen(tree: TreeFiles, sizes?: Map<string, number>): Screened {
+export function screen(tree: TreeFiles, sizes?: Map<string, number>, rules: SpaceRules = NO_RULES): Screened {
   const files: TreeFiles = new Map()
   const skipped: string[] = []
   const problems: string[] = []
@@ -85,7 +136,7 @@ export function screen(tree: TreeFiles, sizes?: Map<string, number>): Screened {
     if (seen !== undefined && seen !== p) problems.push(`${p}: differs from ${seen} only in case`)
     lower.set(key, p)
     if (e.mode === "120000" || e.type !== "blob") continue
-    if (!isSpaceFile(p)) {
+    if (!isSpaceFile(p, rules)) {
       skipped.push(p)
       continue
     }
@@ -222,6 +273,8 @@ export type ProjectSync = {
   offline: string | null
   /** When the project last synced (ms). */
   syncedAt: number | null
+  /** Another Turnery has the space's copy (its process id; 0 when it can't be told): nothing was read, nothing syncs. */
+  busy: number | null
 }
 
 /**
@@ -255,6 +308,16 @@ export class SpaceOffline extends Error {
   constructor(message: string) {
     super(message)
     this.name = "SpaceOffline"
+  }
+}
+
+/** Another Turnery (another process, `pid`) is using this copy of the space: nothing is done to it meanwhile. */
+export class SpaceBusy extends SpaceOffline {
+  readonly pid: number
+  constructor(pid: number) {
+    super(`another Turnery (process ${pid}) is using this copy of the space`)
+    this.name = "SpaceBusy"
+    this.pid = pid
   }
 }
 

@@ -81,7 +81,7 @@ import { HistoryKeeper, realTimers, type Timers } from "./history-keeper"
 import { decodeText, HISTORY_MAX_BYTES, HistoryBusy, isHistoryFile, isVersionPath, VERSIONS_DIR, type HistoryPort, type Version } from "./history-port"
 import { dependencies, paramsDiff, versionDiff } from "./version-tools"
 import { componentDiff, contentHash, copyName, freeName, gatherComponent, infoOfText, libFolderOf, matchesText, missingFiles, PREVIEW_FILE, readFolder, standardKinds, standardSpec, standardTypeOf, STANDARD, STANDARD_TYPE_NAMES, StandardChoice, type LibraryChanges, type LibraryItem, type LibraryList, type LibraryListItem, type LibraryPort, type LibraryStatus } from "./library"
-import { SpaceOffline, type ProjectSync, type Resolution, type SpacePort, type SpaceRef } from "./space"
+import { SpaceBusy, SpaceOffline, type ProjectSync, type Resolution, type SpacePort, type SpaceRef } from "./space"
 import { agentLang, ta } from "../../lib/agent-lang"
 
 type V3 = [number, number, number]
@@ -4574,6 +4574,7 @@ export class Engine {
         ),
       )
     } catch (e) {
+      if (e instanceof SpaceBusy) return fail(busyText(e.pid))
       if (e instanceof SpaceOffline) return fail(ta(`连不上空间（${e.message}）。本机的改动还在，联网后再同步。`, `Couldn’t reach the space (${e.message}). The changes here are kept: sync again once online.`))
       throw e
     } finally {
@@ -4699,8 +4700,15 @@ function spaceViewOf(s: ProjectSync, signedIn: boolean): SpaceView {
     fetchedAt: s.fetchedAt,
     syncedAt: s.syncedAt,
     offline: s.offline,
+    busy: s.busy,
     syncing: false,
   }
+}
+
+/** Another Turnery has the space's copy: who, and what to do about it. */
+function busyText(pid: number): string {
+  const who = pid ? ta(`（进程 ${pid}）`, ` (process ${pid})`) : ""
+  return ta(`另一个 Turnery${who}正在用这个空间的副本，这次没有同步。先关掉那个 Turnery 再同步。`, `Another Turnery${who} is using this copy of the space, so nothing synced. Quit that one, then sync again.`)
 }
 
 /** A sync went through: what came in, from whom, and whether this machine's changes went out. */
