@@ -19,10 +19,7 @@ export type Idea = {
 export function IdeaCard({ idea, children }: { idea: Idea; children?: React.ReactNode }) {
   return (
     <section aria-label={t("思路卡", "Idea card")} className="space-y-6">
-      <div>
-        <h2 className="text-title font-semibold">{t("思路卡", "Idea card")}</h2>
-        <p className="mt-1 text-body text-muted-foreground">{t("不用会亲手建：看懂顺序，说得清要求，判得出对错。", "You don't need to build it by hand: follow the order, say what you need, tell right from wrong.")}</p>
-      </div>
+      <h2 className="text-title font-semibold">{t("思路卡", "Idea card")}</h2>
       <div>
         <h3 className="flex items-center gap-2 text-heading font-semibold [&_svg]:size-4 [&_svg]:text-primary">
           <ListOrdered />

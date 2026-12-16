@@ -19,6 +19,7 @@ import { KIND_LABEL } from "@/components/learn/kinds"
 import { learnPath } from "@/lib/learn-paths"
 import { lessonMeta } from "@/content/lessons"
 import { isEn, t } from "@/lib/i18n"
+import { REPO_URL } from "@/lib/site"
 
 /**
  * 图文卡 reader: a curriculum entry that needs no 3D. A few short sections,
@@ -45,7 +46,7 @@ export function CardPage() {
   if (!meta)
     return (
       <div className="grid min-h-[60dvh] place-items-center">
-        <StateView kind="empty" title={t("没有这张图文卡", "No such card")} action={<Link to={learnPath.home}>{t("回到学习首页", "Back to Learn")}</Link>} />
+        <StateView kind="empty" title={t("没有这张图文卡", "No such card")} action={<Link to={learnPath.home}>{t("回到学习", "Back to Learn")}</Link>} />
       </div>
     )
   if (failed === meta.code)
@@ -146,7 +147,7 @@ function CardReader({ def }: { def: CardDef }) {
 
       {hasTerms && (
         <section className="mt-8">
-          <div className="mb-2 text-small text-faint-foreground">{t("本卡用到（点开看各软件的叫法）", "Used in this card (open one to see what each package calls it)")}</div>
+          <div className="mb-2 text-small text-faint-foreground">{t("本卡用到", "Used in this card")}</div>
           <div className="flex flex-wrap gap-1.5">
             {def.terms.ops?.map((id) => <OpTerm key={id} id={id} />)}
             {def.terms.concepts?.map((id) => <ConceptTerm key={id} id={id} />)}
@@ -183,12 +184,14 @@ function CardReader({ def }: { def: CardDef }) {
             </li>
           ))}
         </ol>
-        <p className="mt-3 text-small text-faint-foreground">
-          {t(
-            "命令名取自各软件的官方中文帮助，不同版本的叫法可能略有出入。发现错误欢迎在 GitHub 提 Issue。",
-            "Command names come from each package's official Chinese help and can differ a little between versions. Found a mistake? Open an issue on GitHub.",
-          )}
-        </p>
+        {REPO_URL && (
+          <p className="mt-3 text-small text-faint-foreground">
+            {t("叫法有误？", "Wrong name? ")}
+            <a href={`${REPO_URL}/issues/new`} target="_blank" rel="noreferrer" className="underline decoration-border underline-offset-4 hover:text-foreground">
+              {t("在 GitHub 提 Issue", "Open an issue on GitHub")}
+            </a>
+          </p>
+        )}
       </section>
 
       <footer className="mt-10 border-t pt-6">
@@ -204,7 +207,6 @@ function CardReader({ def }: { def: CardDef }) {
           >
             {next ? t("读完了，下一节", "Done, next") : t("读完了", "Done reading")}
           </Button>
-          {done && <span className="text-small text-success">{t("这张卡已经学完", "You've finished this card")}</span>}
         </div>
         {(prev || next) && (
           <div className="mt-6 grid grid-cols-2 gap-3 max-sm:grid-cols-1">

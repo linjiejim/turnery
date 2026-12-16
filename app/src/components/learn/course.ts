@@ -14,7 +14,7 @@ const SITE = {
   name: "Turnery",
   origin: SITE_URL,
   title: "Turnery · 工业建模互动课",
-  description: "中文、讲概念、不绑定软件的 3D 工业建模互动课。",
+  description: "讲概念、不绑定软件的 3D 工业建模互动课。",
   en: { title: "Turnery", description: "A hands-on course in mechanical CAD." },
   image: "/og.png",
   storageKey: "turnery",

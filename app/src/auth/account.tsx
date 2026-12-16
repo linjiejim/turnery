@@ -73,10 +73,7 @@ export function AccountDialog() {
             </Button>
           </div>
           <p className="text-small text-muted-foreground">
-            {t(
-              "同步的是学完了哪些课、卡、拆解和工作台练习。小测记录和到期复习只留在这台设备上。",
-              "What syncs is which lessons, cards, teardowns and workbench practices you've finished. Quiz results and reviews due stay on this device.",
-            )}
+            {t("同步你学完了哪些内容。", "Syncs what you've finished.")}
           </p>
           <div className="flex items-center justify-between gap-3 rounded-lg border px-3.5 py-3">
             <p className="min-w-0 text-caption text-muted-foreground">{t("修改密码请到账号中心。", "Change your password in the account center.")}</p>

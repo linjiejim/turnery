@@ -6,9 +6,10 @@ import { cn } from "@/lib/utils"
 import { Page, PageHeader, Section } from "@/components/ui/page"
 import { KIND_ICON, KIND_LABEL } from "@/components/learn/kinds"
 import { StartingPoints, StartRoute } from "@/components/learn-path"
-import { chapterDone, codeHref, ELECTIVES, itemDone, ITEMS, MAIN_LINE, projectTitle, stageItems, TOC_COUNTS, type TocStage } from "@/content/toc"
+import { chapterDone, codeHref, ELECTIVES, itemDone, ITEMS, MAIN_LINE, projectTitle, stageItems, type TocStage } from "@/content/toc"
 import { projectSteps } from "@/content/practice"
 import { useProgress } from "@/lib/progress"
+import { startRouteMinutes } from "@/lib/learn-items"
 import { t } from "@/lib/i18n"
 
 /**
@@ -35,26 +36,17 @@ export function LearnPage() {
     <Page width="wide">
       <PageHeader
         title={t("学习", "Learn")}
-        info={t(
-          "课程大纲依据各厂商官方课程、认证考纲和 DFM 设计指南整理。要动手才学得会的做成 3D 互动课，读懂就够的做成图文卡，真实零件做成拆解。没有考试。",
-          "The syllabus follows the vendors' official courses, certification exams and DFM design guides. What you have to try with your hands is a 3D lesson, what you only need to understand is a card, real parts are teardowns. There are no tests.",
-        )}
+        info={t("大纲参考各软件厂商的官方课程和认证考纲。", "The syllabus follows the vendors' official courses and certification exams.")}
+        actions={finished > 0 && <span className="text-small tabular text-muted-foreground">{t(`已学 ${finished} / ${ITEMS.length}`, `${finished} of ${ITEMS.length} done`)}</span>}
       />
-      <p className="-mt-2 max-w-[44em] text-reading text-muted-foreground">
-        {t(
-          `一条主线分四个阶段，从读图到做得出来；另有两个选修方向：曲面造型和产品设计。一共 ${TOC_COUNTS.lessons} 节 3D 互动课、${TOC_COUNTS.cards} 张图文卡和 ${TOC_COUNTS.teardowns} 个真实零件的拆解。`,
-          `One main line in four stages, from reading a drawing to a part that can be made, and two electives: surfaces and styling, and product design. ${TOC_COUNTS.lessons} hands-on 3D lessons, ${TOC_COUNTS.cards} cards and ${TOC_COUNTS.teardowns} teardowns of real parts.`,
-        )}
-        {finished > 0 && <span className="ml-1 font-medium text-foreground">{t(`你已学完 ${finished} / ${ITEMS.length}。`, `You've finished ${finished} of ${ITEMS.length}.`)}</span>}
-      </p>
 
-      <section className="mt-10 rounded-xl border bg-sunken px-6 pt-6 pb-4 max-sm:px-4">
-        <h2 className="text-title font-semibold">{t("从这里开始", "Start here")}</h2>
-        <p className="mt-1 text-body text-muted-foreground">{t("五节课，一个小时左右。后面所有的课都建立在它们上面。", "Five lessons, about an hour. Everything after builds on them.")}</p>
+      <section className="rounded-xl border bg-sunken px-6 pt-6 pb-4 max-sm:px-4">
+        <h2 className="text-title font-semibold">{t("从这五节开始", "Start with these five")}</h2>
+        <p className="mt-1 text-body text-muted-foreground">{t(`约 ${startRouteMinutes()} 分钟`, `About ${startRouteMinutes()} min`)}</p>
         <StartRoute className="mt-6" />
       </section>
 
-      <Section title={t("按你的背景挑起点", "Or start from your background")} className="mt-12">
+      <Section title={t("按你的背景挑起点", "Pick a starting point")} className="mt-12">
         <StartingPoints />
       </Section>
 
@@ -127,7 +119,7 @@ function StageBlock({ stage, done }: { stage: TocStage; done: string[] }) {
               </span>
               <span className="mt-1 flex flex-wrap gap-x-3 text-small text-muted-foreground">
                 {empty
-                  ? t(`在写 · ${c.planned.length} 个话题`, `Being written · ${c.planned.length} topics`)
+                  ? t(`规划中 · ${c.planned.length} 个话题`, `Planned · ${c.planned.length} topics`)
                   : kinds.map(([k, n]) => {
                       const Icon = KIND_ICON[k]
                       return (
@@ -137,7 +129,7 @@ function StageBlock({ stage, done }: { stage: TocStage; done: string[] }) {
                         </span>
                       )
                     })}
-                {!empty && c.planned.length > 0 && <span className="text-faint-foreground">{t(`另有 ${c.planned.length} 个在写`, `${c.planned.length} more coming`)}</span>}
+                {!empty && c.planned.length > 0 && <span className="text-faint-foreground">{t(`另有 ${c.planned.length} 个规划中`, `${c.planned.length} more planned`)}</span>}
               </span>
             </Link>
           )
@@ -157,7 +149,7 @@ function StageBlock({ stage, done }: { stage: TocStage; done: string[] }) {
                 ) : (
                   <span className="text-faint-foreground">
                     {projectTitle(p.title)}
-                    {t("（在写）", " (coming)")}
+                    {t("（规划中）", " (planned)")}
                   </span>
                 )}
               </li>

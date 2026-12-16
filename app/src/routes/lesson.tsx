@@ -44,7 +44,7 @@ export function LessonPage() {
   if (!meta)
     return (
       <WideState>
-        <StateView kind="empty" title={t("没有这节课", "No such lesson")} action={<Link to={learnPath.home}>{t("回到学习首页", "Back to Learn")}</Link>} />
+        <StateView kind="empty" title={t("没有这节课", "No such lesson")} action={<Link to={learnPath.home}>{t("回到学习", "Back to Learn")}</Link>} />
       </WideState>
     )
   if (error)

@@ -18,8 +18,8 @@ import { t } from "@/lib/i18n"
 const PAGES = [
   { to: "/", label: t("首页", "Home"), icon: Home, keywords: ["home", "turnery"] },
   { to: learnPath.home, label: t("学习", "Learn"), icon: BookOpen, keywords: ["learn", "start", "从这里开始", "学习路径"] },
-  { to: learnPath.teardowns, label: t("案例拆解", "Teardowns"), icon: Layers, keywords: ["teardown", "拆解"] },
-  { to: learnPath.atlas, label: t("工具图鉴", "Command atlas"), icon: Shapes, keywords: ["atlas", "command", "命令"] },
+  { to: learnPath.teardowns, label: t("拆解", "Teardowns"), icon: Layers, keywords: ["teardown", "案例"] },
+  { to: learnPath.atlas, label: t("命令图鉴", "Command atlas"), icon: Shapes, keywords: ["atlas", "command", "工具"] },
   { to: learnPath.glossary, label: t("术语表", "Glossary"), icon: BookA, keywords: ["glossary", "term", "名词"] },
   { to: "/studio", label: t("工作台", "Workbench"), icon: PencilRuler, keywords: ["studio", "workbench", "建模"] },
   { to: "/templates", label: t("模板", "Templates"), icon: LayoutTemplate, keywords: ["template", "templates", "package", "turnery", "模板", "分享包"] },

@@ -100,7 +100,7 @@ export function LearnNav() {
                 <li key={c.id}>
                   <Link to={c.to} aria-current={place.path === c.to ? "page" : undefined} title={c.title} className={row(place.path === c.to, empty)}>
                     <span className="min-w-0 flex-1 truncate">{c.title}</span>
-                    {empty ? <span className="shrink-0 text-caption text-faint-foreground">{t("在写", "Soon")}</span> : <Count n={chapterDone(c, done)} of={c.items.length} />}
+                    {empty ? <span className="shrink-0 text-caption text-faint-foreground">{t("规划中", "Planned")}</span> : <Count n={chapterDone(c, done)} of={c.items.length} />}
                   </Link>
                   {here && c.items.length > 0 && (
                     <ul className="my-0.5 ml-3 flex flex-col gap-px border-l pl-1.5">

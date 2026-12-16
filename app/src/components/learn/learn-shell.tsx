@@ -54,11 +54,11 @@ export function LearnShell() {
   // The language is fixed for the page's life (lib/i18n.ts), so t() is enough; the kit's locale argument isn't needed.
   const pages = React.useCallback(
     (): NavPage[] => [
-      // 开始第一课 / 继续学习 to the next item not done; with everything done it would be 从这里开始 again.
+      // 开始第一课 / 继续学习 to the next item not done; with everything done it would be 学习 again.
       ...(next.to === learnPath.home ? [] : [{ path: next.to, label: next.label, icon: Play }]),
-      { path: learnPath.home, exact: true, label: t("从这里开始", "Start here"), icon: BookOpen },
-      { path: learnPath.teardowns, exact: true, label: t("案例拆解", "Teardowns"), icon: Layers },
-      { path: learnPath.atlas, label: t("工具图鉴", "Command atlas"), icon: Shapes },
+      { path: learnPath.home, exact: true, label: t("学习", "Learn"), icon: BookOpen },
+      { path: learnPath.teardowns, exact: true, label: t("拆解", "Teardowns"), icon: Layers },
+      { path: learnPath.atlas, label: t("命令图鉴", "Command atlas"), icon: Shapes },
       { path: learnPath.glossary, label: t("术语表", "Glossary"), icon: BookA },
       { path: "/studio", label: t("工作台", "Workbench"), icon: PencilRuler },
       { path: "/templates", label: t("模板", "Templates"), icon: LayoutTemplate },

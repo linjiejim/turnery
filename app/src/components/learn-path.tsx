@@ -46,7 +46,8 @@ export function StartRoute({ className }: { className?: string }) {
               <span className="mt-3 flex flex-col max-lg:mt-0">
                 <span className="text-body font-medium group-hover:underline group-hover:underline-offset-4">{label(l.id) ?? shortTitle(l.title)}</span>
                 <span className="text-small text-muted-foreground">
-                  {isNext ? (done.length ? t("下一节", "Up next") : t("从这里开始", "Start here")) : t(`${l.minutes} 分钟`, `${l.minutes} min`)}
+                  {/* The ring marks where to start; once something is done, the next one also says so. */}
+                  {isNext && done.length ? t("下一节", "Up next") : t(`${l.minutes} 分钟`, `${l.minutes} min`)}
                 </span>
               </span>
             </Link>

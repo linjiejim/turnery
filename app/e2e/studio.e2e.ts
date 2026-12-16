@@ -23,7 +23,7 @@ test.describe("工作台", () => {
     const tree = page.getByRole("navigation", { name: "特征树" })
 
     // The empty part starts from a sketch: a rectangle on the top plane, built as soon as the form opens.
-    await page.getByRole("button", { name: "从草图开始" }).click()
+    await page.getByRole("button", { name: "新建草图" }).click()
     const sketch = page.getByRole("dialog", { name: "新建草图" })
     await sketch.getByRole("textbox", { name: "宽（x）" }).fill("60")
     await sketch.getByRole("textbox", { name: "高（y）" }).fill("40")

@@ -51,7 +51,7 @@ describe("设计意图：三种标法", () => {
     expect(measure(plate("sym", 45)).breakout).toBe(true)
   })
 
-  it("排在 1.1 章，在 1.1.4 后面，不再列为在写", () => {
+  it("排在 1.1 章，在 1.1.4 后面，不再列为规划中", () => {
     const ch = CHAPTERS.find((c) => c.id === "1.1")!
     const codes = ch.items.map((i) => i.code)
     expect(codes).toContain("1.1.5")

@@ -20,10 +20,7 @@ export function TemplatesPage() {
     <Page width="wide">
       <PageHeader
         title={t("模板", "Templates")}
-        info={t(
-          "现成的参数化模型，每个都带着要求的尺寸和打印核对。在工作台里打开就能改参数，下载 .turnery 分享包在桌面版里打开，或者让 agent 从它开始改。",
-          "Ready-made parametric models, each with its required dimensions and printing checks. Open one in the Workbench and change its parameters, download its .turnery package for the desktop app, or have your agent start from it.",
-        )}
+        info={t("现成的参数化模型，带尺寸和打印检查。", "Ready-made parametric models, with their dimensions and print checks.")}
       />
       {list.error ? (
         <StateView kind="error" description={t("模板列表没加载出来。", "The template list didn't load.")} onRetry={list.retry} />
@@ -88,10 +85,7 @@ export function TemplatesPage() {
       <section className="mt-8 max-w-[44rem]">
         <h2 className="text-heading font-semibold">{t("投一个模板", "Contribute a template")}</h2>
         <p className="mt-2 text-body text-muted-foreground">
-          {t(
-            "做了一个别人也用得上的模型？模板是仓库 templates/ 下的一个文件夹：模型文件、一张预览图和一份 template.json。提一个 pull request，或者把 .turnery 文件附在 issue 里。",
-            "Made a model others could use? A template is a folder under templates/ in the repository: the model's files, a preview picture and a template.json. Open a pull request, or attach the .turnery file to an issue.",
-          )}{" "}
+          {t("做了别人也用得上的模型？把 .turnery 文件附在 GitHub issue 里，或提一个 pull request。", "Made a model others could use? Attach its .turnery file to a GitHub issue, or open a pull request.")}{" "}
           {guide && (
             <a href={guide} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline-offset-4 hover:underline">
               {t("怎么做模板", "How to make one")}
