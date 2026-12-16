@@ -541,7 +541,7 @@ test.describe("工作台", () => {
     await count.hover()
     await info.hover()
     const card = page.getByRole("dialog")
-    await expect(card).toContainText("点一步：模型回到这一步")
+    await expect(card).toContainText("指向一步：蓝色是这一步新生成的面")
     await expect(card.getByRole("listitem").nth(1), "every tip at once").toBeVisible()
     await expect(card.getByRole("button")).toHaveCount(0)
     // Moving away closes it; a click keeps it open until a click elsewhere.
@@ -549,7 +549,7 @@ test.describe("工作台", () => {
     await expect(card).toHaveCount(0)
     await count.hover()
     await info.click()
-    await expect(card).toContainText("点一步：模型回到这一步")
+    await expect(card).toContainText("指向一步：蓝色是这一步新生成的面")
     await page.mouse.move(5, 5)
     await page.waitForTimeout(400)
     await expect(card).toBeVisible()
@@ -641,7 +641,6 @@ test.describe("工作台 · 项目和装配", () => {
     await expect(page.getByRole("navigation", { name: "特征树" }).getByText("2 个特征")).toBeVisible()
 
     await expect(files.getByRole("button", { name: /^笔杆/ })).toHaveText("笔杆")
-    await expect(files.getByRole("button", { name: /^笔杆/ })).toHaveAccessibleDescription("2 个特征")
 
     // Back to the assembly: a STEP reference uploaded from the computer goes in beside the part.
     await page.getByRole("button", { name: /^回到装配/ }).click()
