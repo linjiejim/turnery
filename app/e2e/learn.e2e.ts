@@ -25,16 +25,16 @@ test.describe("学习栏目", () => {
     const top = await links.evaluateAll((as) => as.slice(0, 8).map((a) => [a.textContent?.trim(), a.getAttribute("href")]))
     expect(top).toEqual([
       ["开始第一课", "/learn/lesson/coordinates"],
-      ["从这里开始", "/learn"],
-      ["案例拆解", "/learn/teardown"],
-      ["工具图鉴", "/learn/atlas"],
+      ["学习", "/learn"],
+      ["拆解", "/learn/teardown"],
+      ["命令图鉴", "/learn/atlas"],
       ["术语表", "/learn/glossary"],
       ["工作台", "/studio"],
       ["模板", "/templates"],
       ["桌面版", "/desktop"],
     ])
-    // A chapter page is in the contents, not under 从这里开始.
-    await expect(side.getByRole("link", { name: "从这里开始" })).not.toHaveAttribute("aria-current", "page")
+    // A chapter page is in the contents, not under 学习.
+    await expect(side.getByRole("link", { name: "学习", exact: true })).not.toHaveAttribute("aria-current", "page")
     await expect(contents(page).locator('a[href="/learn/1.2"]')).toHaveAttribute("aria-current", "page")
     await side.getByRole("link", { name: "桌面版" }).click()
     await expect(page.getByRole("heading", { name: "Turnery 桌面版" })).toBeVisible()
@@ -56,10 +56,10 @@ test.describe("学习栏目", () => {
     await expect(page.getByRole("main").getByRole("link", { name: "继续学习" })).toHaveAttribute("href", to!)
   })
 
-  test("/learn：从这里开始、四类人群、主线四阶段和两个选修方向；目录列出每个阶段和章", async ({ page }) => {
+  test("/learn：从这五节开始、四类人群、主线四阶段和两个选修方向；目录列出每个阶段和章", async ({ page }) => {
     await page.goto("/learn")
     await expect(page.getByRole("heading", { name: "学习", exact: true })).toBeVisible()
-    await expect(page.getByRole("heading", { name: "从这里开始" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "从这五节开始" })).toBeVisible()
     await expect(page.getByRole("heading", { name: "按你的背景挑起点" })).toBeVisible()
     const main = page.getByRole("main")
     for (const title of STAGE_TITLES) await expect(main.getByRole("heading", { name: title, exact: true })).toBeVisible()
@@ -91,7 +91,7 @@ test.describe("学习栏目", () => {
       await page.goto(to)
       await expect(page.getByRole("navigation", { name: "所在位置" })).toBeVisible()
       const items = await page.getByRole("main").locator("ol a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!))
-      if (!items.length) await expect(page.getByText("这一章还在写")).toBeVisible()
+      if (!items.length) await expect(page.getByText("这一章还在规划中")).toBeVisible()
       for (const href of items) await expect(contents(page).locator(`a[href="${href}"]`), `contents list ${href} on ${to}`).toBeAttached()
       listed.push(...items)
     }
@@ -104,7 +104,7 @@ test.describe("学习栏目", () => {
     await expect(contents(page).locator('a[href="/learn/lesson/datum-planes"]').getByLabel("已完成")).toHaveCount(0)
   })
 
-  test("还在写的话题在章节页里收起；图鉴的规划中话题链到这里并展开", async ({ page }) => {
+  test("规划中的话题在章节页里收起；图鉴的规划中话题链到这里并展开", async ({ page }) => {
     await page.goto("/learn/1.2#1.2.3")
     const topic = page.locator('[id="1.2.3"]')
     await expect(topic).toBeVisible()
@@ -115,7 +115,7 @@ test.describe("学习栏目", () => {
     await expect(page.locator('[id="4.2.2"]')).toBeVisible()
   })
 
-  test("互动课留在学习栏目里：侧栏在旁边、可收起且记住；「返回」回到所在章", async ({ page }) => {
+  test("互动课留在学习栏目里：侧栏在旁边、可收起且记住；「回到」所在章", async ({ page }) => {
     await page.goto("/learn/lesson/revolve")
     // 1440 wide: the sidebar starts open beside the lesson, the lesson marked; one button folds it, at its top.
     await expect(contents(page).locator('a[href="/learn/lesson/revolve"]')).toHaveAttribute("aria-current", "page")
@@ -132,7 +132,7 @@ test.describe("学习栏目", () => {
     await contents(page).locator('a[href="/learn/lesson/revolve"]').click()
     await expect(page).toHaveURL(/\/learn\/lesson\/revolve$/)
     await expect(contents(page)).toBeVisible()
-    await page.getByRole("button", { name: "返回「基础特征」" }).click()
+    await page.getByRole("button", { name: "回到「基础特征」" }).click()
     await expect(page).toHaveURL(/\/learn\/1\.2$/)
   })
 

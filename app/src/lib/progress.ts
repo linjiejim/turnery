@@ -155,6 +155,6 @@ export function useContinue(): { to: string; label: string } {
   const p = useProgress()
   const started = p.done.length > 0
   const next = PATH.find((step) => !step.codes.every((c) => p.done.includes(c)))
-  if (!next) return { to: "/learn", label: t("回顾", "Look back") }
+  if (!next) return { to: "/learn", label: t("回顾", "Review") }
   return { to: next.to, label: started ? t("继续学习", "Continue") : t("开始第一课", "Start the first lesson") }
 }

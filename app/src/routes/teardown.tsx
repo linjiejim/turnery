@@ -54,11 +54,8 @@ export function TeardownIndex() {
   return (
     <Page width="wide">
       <PageHeader
-        title={t("案例拆解", "Teardowns")}
-        info={t(
-          "真实物件按特征树一步步重建：几何由 build123d 和 OpenCascade 内核离线算出，每个面都标明是哪一步生成或修改的。",
-          "Real objects rebuilt one feature at a time. The geometry is computed ahead of time with build123d and the OpenCascade kernel, and every face is marked with the step that created or changed it.",
-        )}
+        title={t("拆解", "Teardowns")}
+        info={t("真实零件按特征树一步步重建，每个面都标着是哪一步做出来的。", "Real parts rebuilt feature by feature, with every face marked by the step that made it.")}
       />
       {index.error ? (
         <StateView kind="error" description={t("模型清单没加载出来。", "The model list didn't load.")} onRetry={index.retry} />
@@ -133,7 +130,7 @@ export function TeardownPage() {
   if (manifest.error || !manifest.data)
     return (
       <WideState>
-        <StateView kind="empty" title={t("没有这个案例", "No such teardown")} action={<Link to={learnPath.teardowns}>{t("回到案例列表", "Back to teardowns")}</Link>} />
+        <StateView kind="empty" title={t("没有这个拆解", "No such teardown")} action={<Link to={learnPath.teardowns}>{t("回到拆解列表", "Back to teardowns")}</Link>} />
       </WideState>
     )
   const m = manifest.data as Manifest
@@ -168,7 +165,7 @@ function Shell({
         <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
           <SidebarToggle />
           <IconButton
-            label={chapter ? t(`返回「${chapter.title}」`, `Back to ${chapter.title}`) : t("返回案例列表", "Back to teardowns")}
+            label={chapter ? t(`回到「${chapter.title}」`, `Back to ${chapter.title}`) : t("回到拆解列表", "Back to teardowns")}
             onClick={() => navigate(chapter?.to ?? learnPath.teardowns)}
           >
             <ArrowLeft />
@@ -337,12 +334,12 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
   return (
     <Shell
       title={m.title}
-      meta={t(`案例拆解 · 单零件 · ${m.features.length} 个特征`, `Teardown · part · ${m.features.length} features`)}
+      meta={t(`拆解 · 单零件 · ${m.features.length} 个特征`, `Teardown · part · ${m.features.length} features`)}
       actions={
         <>
           <ToggleLabel
             label={t("后续特征", "Later features")}
-            hint={t("半透明显示还没建的部分", "What’s still to come, see-through")}
+            hint={t("半透明显示还没建的部分", "Show later steps faded")}
             checked={showFuture}
             onChange={(v) => {
               setShowFuture(v)
@@ -427,7 +424,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
             {pb.atEnd && idea ? (
               <IdeaCard idea={idea}>
                 <div className="border-t pt-4">
-                  <div className="text-small font-medium text-muted-foreground">{t("这个案例教什么", "What this teardown teaches")}</div>
+                  <div className="text-small font-medium text-muted-foreground">{t("这个拆解教什么", "What this teardown teaches")}</div>
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-body">
                     {(m.teaches ?? []).map((point) => (
                       <li key={point}>{point}</li>
@@ -458,7 +455,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
                     <div className="flex items-center gap-1.5 text-small font-medium text-muted-foreground [&_svg]:size-3.5">
                       <SlidersHorizontal />
                       {t("调一调", "Try the numbers")}
-                      <span className="ml-auto font-normal text-faint-foreground">{t("虚线的组合会失败", "Dashed ones fail")}</span>
+                      <span className="ml-auto font-normal text-faint-foreground">{t("虚线的组合会失败", "Dashed values fail")}</span>
                     </div>
                     <div className="mt-2 space-y-3">
                       {stepParams.map((p) => (
@@ -507,7 +504,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
                   <OpTerm id={f.op} />
                 </div>
                 <div className="mt-6 border-t pt-4">
-                  <div className="text-small font-medium text-muted-foreground">{t("这个案例教什么", "What this teardown teaches")}</div>
+                  <div className="text-small font-medium text-muted-foreground">{t("这个拆解教什么", "What this teardown teaches")}</div>
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-body">
                     {(m.teaches ?? []).map((point) => (
                       <li key={point}>{point}</li>
@@ -519,20 +516,14 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
           </TabsContent>
           <TabsContent value="code" className="space-y-3 p-4">
             <p className="text-small text-muted-foreground">
-              {t(
-                "这一步在 build123d 里的写法。整个模型就是这样一段 Python：网站上的几何，正是由它离线算出来的。",
-                "This step as build123d code. The whole model is one Python script like this, and the geometry on this site was computed from it ahead of time.",
-              )}
+              {t("这一步的 build123d 代码。", "This step in build123d.")}
             </p>
             {f.code ? <CodeBlock code={f.code} /> : <p className="text-small text-faint-foreground">{t("这一步没有单独的代码。", "This step has no code of its own.")}</p>}
             <SourceLink path={m.source} label={t("完整源码", "Full source")} />
           </TabsContent>
           <TabsContent value="params" className="p-4">
             <p className="text-small text-muted-foreground">
-              {t(
-                "这些组合都在内核里实际算过。失败的组合不隐藏：它们说明了特征之间的约束。",
-                "The kernel has actually computed every combination here. The ones that fail stay visible: they show how the features constrain each other.",
-              )}
+              {t("虚线的组合会失败。", "Dashed values fail.")}
             </p>
             {starterFor(m.id) && (
               <Link
@@ -638,7 +629,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
                 }}
               >
                 <Play />
-                {t("从头播放：一步步建出来", "Play from the start: build it step by step")}
+                {t("从头播放", "Play from the start")}
               </Button>
             </div>
           )}
@@ -850,7 +841,7 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
   return (
     <Shell
       title={m.title}
-      meta={t(`案例拆解 · 装配 · ${m.parts.length} 种 ${total} 个零件`, `Teardown · assembly · ${total} parts, ${m.parts.length} distinct`)}
+      meta={t(`拆解 · 装配 · ${m.parts.length} 种 ${total} 个零件`, `Teardown · assembly · ${total} parts, ${m.parts.length} distinct`)}
       actions={
         <ToggleLabel
           label={t("剖切", "Section")}
@@ -941,7 +932,6 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
             <div className="flex items-center gap-1.5 text-small font-medium text-muted-foreground [&_svg]:size-3.5">
               <SlidersHorizontal />
               {t("调一调", "Try the numbers")}
-              <span className="ml-auto font-normal text-faint-foreground">{t("动一下就暂停", "Touching pauses")}</span>
             </div>
             <label className="flex items-center gap-3 text-small font-medium">
               {t("爆炸", "Explode")}
@@ -997,7 +987,7 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
               </label>
             ))}
             <p className="text-caption text-faint-foreground">
-              {t("零件沿真实的拆卸方向分开；打开右上角的剖切，看零件之间怎么配合、怎么固定。", "Parts move apart the way they really come off; turn on the section (top right) to see how they fit and what holds them.")}
+              {t("零件沿真实的拆卸方向分开。", "Parts move apart the way they really come off.")}
             </p>
           </section>
         </div>
@@ -1032,7 +1022,7 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
                 }}
               >
                 <Play />
-                {t("从头播放：一个个装上去", "Play from the start: put it together part by part")}
+                {t("从头播放", "Play from the start")}
               </Button>
             </div>
           )}

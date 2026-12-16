@@ -35,25 +35,25 @@ export function setEnglishTitles(tables: { LESSONS_EN: typeof LESSONS_EN; CURRIC
 }
 
 export const SITE_NAME = "Turnery"
-const TAGLINE: Record<Locale, string> = { zh: "工业建模互动课", en: "Parametric CAD your agent builds, and a course on how it's made" }
+const TAGLINE: Record<Locale, string> = { zh: "工业建模互动课", en: "A hands-on course in mechanical CAD" }
 export const SITE_TAGLINE = TAGLINE[locale]
 
 /** Pages with a fixed path, in sitemap order. */
 const STATIC_ZH: Record<string, PageMeta> = {
   "/": {
     title: null,
-    description: "中文、讲概念、不绑定软件的 3D 工业建模互动课。每个概念配一个能亲手操作的 3D 场景，真实零件按特征树一步步重建。",
+    description: "讲概念、不绑定软件的 3D 工业建模互动课。每个概念配一个能亲手操作的 3D 场景，真实零件按特征树一步步重建。学会了，桌面版让你的 agent 来建。",
   },
   "/learn": {
     title: "学习",
     description: "一条主线：空间与读图、参数化零件、装配与图纸、为制造而设计；两个选修方向：曲面造型、产品设计。3D 互动课、图文卡和真实零件拆解，没有考试。",
   },
   "/learn/teardown": {
-    title: "案例拆解",
-    description: "真实零件按特征树一步步重建：几何由 build123d 和 OpenCascade 内核算出，每个面都标明是哪一步生成或修改的。",
+    title: "拆解",
+    description: "真实零件按特征树一步步重建，每个面都标着是哪一步做出来的。",
   },
   "/learn/atlas": {
-    title: "工具图鉴",
+    title: "命令图鉴",
     description: "每个建模命令一张卡：它做什么、要什么输入、常见的坑，以及在 SOLIDWORKS、Fusion、Onshape 等软件里分别叫什么。",
   },
   "/learn/glossary": {
@@ -77,7 +77,7 @@ const STATIC_ZH: Record<string, PageMeta> = {
 const STATIC_EN: Record<string, PageMeta> = {
   "/": {
     title: null,
-    description: "Parametric CAD that your coding agent builds and you can read, check and change, plus a hands-on course on how parts are modeled: interactive 3D lessons and real parts rebuilt feature by feature.",
+    description: "A hands-on course in mechanical CAD, not tied to any one package: a 3D scene you work with for every concept, and real parts rebuilt feature by feature. Once you know how, the desktop app lets your agent build.",
   },
   "/learn": {
     title: "Learn",
@@ -85,7 +85,7 @@ const STATIC_EN: Record<string, PageMeta> = {
   },
   "/learn/teardown": {
     title: "Teardowns",
-    description: "Real parts rebuilt feature by feature. The geometry comes from build123d and the OpenCascade kernel; every face says which step made or changed it.",
+    description: "Real parts rebuilt feature by feature, with every face marked by the step that made it.",
   },
   "/learn/atlas": {
     title: "Command atlas",
@@ -149,7 +149,7 @@ export function teardownPageMeta(m: Pick<ModelIndexEntry, "kind" | "title" | "su
     }
   const what = m.kind === "assembly" ? "装配拆解" : "按特征树重建"
   return {
-    title: `${m.title} · 案例拆解`,
+    title: `${m.title} · 拆解`,
     description: `${m.title}${what}：${m.subtitle}。${m.teaches.length ? `要点：${m.teaches.slice(0, 3).join("、")}。` : ""}`,
   }
 }

@@ -12,7 +12,7 @@ export function NotFoundPage() {
       description={t("链接可能写错了，或者这个页面已经下线。", "The link may be mistyped, or the page has been taken down.")}
       action={
         <Button asChild size="sm" variant="secondary">
-          <Link to="/">{t("回到首页", "Go to the home page")}</Link>
+          <Link to="/">{t("回到首页", "Back to home")}</Link>
         </Button>
       }
       className="min-h-[60dvh]"

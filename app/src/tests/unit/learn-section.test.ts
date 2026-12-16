@@ -59,7 +59,7 @@ describe("目录", () => {
     expect(CHAPTERS.find((c) => c.id === "1.2")!.items.map((i) => i.id)).not.toContain("sketch-to-solid")
   })
 
-  it("没有课的编号列为在写，不会同时出现在课里", () => {
+  it("没有课的编号列为规划中，不会同时出现在课里", () => {
     for (const c of CHAPTERS) {
       for (const p of c.planned) expect(c.items.some((i) => i.code === p.code), `${p.code}`).toBe(false)
       const listed = new Set([...c.items.map((i) => i.code), ...c.planned.map((p) => p.code)])

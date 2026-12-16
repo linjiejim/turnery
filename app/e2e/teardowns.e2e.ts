@@ -15,7 +15,7 @@ import type { Page } from "@playwright/test"
  */
 const SMOKE = new Set(["part", "assembly"].map((kind) => MODELS.find((m) => m.manifest.kind === kind)?.id))
 
-test.describe("案例拆解", () => {
+test.describe("拆解", () => {
   for (const model of MODELS) {
     const url = `/learn/teardown/${model.id}`
     test(`${url} ${model.title}`, { tag: SMOKE.has(model.id) ? [] : ["@full"] }, async ({ page }) => {
@@ -89,7 +89,7 @@ async function part(page: Page, url: string, m: PartManifest) {
 
 async function assembly(page: Page, url: string, m: AssemblyManifest) {
   const canvas = page.locator("canvas").first()
-  await expect(page.getByRole("button", { name: "从头播放：一个个装上去" })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole("button", { name: "从头播放" })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText("正在加载装配")).toBeHidden()
   await expectRendered(canvas, `${url} loaded`)
 
@@ -115,7 +115,7 @@ async function assembly(page: Page, url: string, m: AssemblyManifest) {
   // Played in assembly order: one part per step, under each segment the part's name; the idea card ends it.
   const bar = page.getByRole("group", { name: "播放" })
   const first = [...m.parts].sort((a, b) => a.order - b.order)[0]
-  await page.getByRole("button", { name: "从头播放：一个个装上去" }).click()
+  await page.getByRole("button", { name: "从头播放" }).click()
   await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
   await expect(page.getByText(`第 1 步，共 ${m.parts.length} 步`)).toBeVisible()
   await expect(page.getByRole("heading", { name: first.name })).toBeVisible()

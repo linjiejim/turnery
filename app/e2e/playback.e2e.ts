@@ -22,7 +22,7 @@ test.describe("播放式：互动课", () => {
     await bar.getByRole("button", { name: /^播放速度/ }).click()
     await bar.getByRole("button", { name: /^播放速度/ }).click()
     await expect(bar.getByRole("button", { name: /^播放速度 2 倍/ })).toBeVisible()
-    await page.getByRole("button", { name: "播放：一步步建出来" }).click()
+    await page.getByRole("button", { name: "从头播放" }).click()
     await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
     await expect(page.getByText("第 2 步 / 共 8 步", { exact: true })).toBeVisible({ timeout: 15_000 })
     // Turning the view goes on playing: the camera is the learner's until they hand it back.
@@ -31,20 +31,21 @@ test.describe("播放式：互动课", () => {
     await page.mouse.down()
     await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.45, { steps: 8 })
     await page.mouse.up()
-    await expect(page.getByText("视角由你控制")).toBeVisible()
+    const back = page.getByRole("button", { name: "回到推荐视角" })
+    await expect(back).toBeVisible()
     await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
-    await page.getByRole("button", { name: "回到推荐视角" }).click()
-    await expect(page.getByText("视角由你控制")).toBeHidden()
+    await back.click()
+    await expect(back).toBeHidden()
     await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
     // Reaching into a step (its numbers) pauses there, and says how to go on.
     await bar.getByRole("button", { name: "第 7 步：拉伸的选项" }).click()
     await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
     await page.getByRole("region", { name: "调一调" }).getByRole("radio", { name: "单向" }).click()
     await expect(bar.getByRole("button", { name: "播放", exact: true })).toBeVisible()
-    await expect(page.getByText("已暂停，你在试这一步")).toBeVisible()
+    await expect(page.getByText("已暂停", { exact: true })).toBeVisible()
     await page.getByRole("button", { name: /^继续播放/ }).click()
     await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
-    await expect(page.getByText("已暂停，你在试这一步")).toBeHidden()
+    await expect(page.getByText("已暂停", { exact: true })).toBeHidden()
   })
 
   test("播放条每段有短标签；字幕在播放条上方，播放时一句一句走，暂停时是整段", async ({ page }) => {
@@ -54,7 +55,7 @@ test.describe("播放式：互动课", () => {
     await expect(bar.getByRole("button", { name: "关掉配音" })).toBeVisible()
     const caption = page.locator("[data-caption]")
     const whole = "建模从「画在哪儿」开始。每个零件自带原点和三个基准面；这里 Z 朝上，水平的那块是上视基准面 XY，草图就画在它上面。"
-    await page.getByRole("button", { name: "播放：一步步建出来" }).click()
+    await page.getByRole("button", { name: "从头播放" }).click()
     // Playing: one line of the step's words at a time.
     await expect
       .poll(async () => {
@@ -77,7 +78,7 @@ test.describe("播放式：互动课", () => {
     const bar = page.getByRole("group", { name: "播放" })
     await expect(bar.getByRole("button", { name: "关掉配音" })).toBeVisible({ timeout: 30_000 })
     const clip = page.waitForRequest(/\/voice\/lesson\/sketch-to-solid\/01-[0-9a-f]+\.zh\.mp3$/)
-    await page.getByRole("button", { name: "播放：一步步建出来" }).click()
+    await page.getByRole("button", { name: "从头播放" }).click()
     await clip
     await bar.getByRole("button", { name: "关掉配音" }).click()
     await expect(bar.getByRole("button", { name: "打开配音" })).toHaveAttribute("aria-pressed", "true")
@@ -90,7 +91,7 @@ test.describe("播放式：互动课", () => {
     const bar = page.getByRole("group", { name: "Playback" })
     await expect(bar.getByRole("button", { name: "Mute" })).toBeVisible({ timeout: 30_000 })
     const clip = page.waitForRequest(/\/voice\/lesson\/sketch-to-solid\/01-[0-9a-f]+\.en\.mp3$/)
-    await page.getByRole("button", { name: "Play: build it step by step" }).click()
+    await page.getByRole("button", { name: "Play from the start" }).click()
     await clip
   })
 
@@ -130,14 +131,14 @@ test.describe("播放式：互动课", () => {
     const bar = page.getByRole("group", { name: "播放" })
     await expect(page.getByText("第 1 步 / 共 8 步", { exact: true })).toBeVisible({ timeout: 30_000 })
     await expect(bar.getByRole("button", { name: "播放", exact: true })).toHaveCount(0)
-    await expect(page.getByRole("button", { name: "播放：一步步建出来" })).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "从头播放" })).toHaveCount(0)
     await bar.getByRole("button", { name: "下一步", exact: true }).click()
     await expect(page.getByText("第 2 步 / 共 8 步", { exact: true })).toBeVisible()
   })
 
   test("英文版：播放条、解读和思路卡都是英文", async ({ page }) => {
     await page.goto(`/en${LESSON}`)
-    await expect(page.getByRole("button", { name: "Play: build it step by step" })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole("button", { name: "Play from the start" })).toBeVisible({ timeout: 30_000 })
     // English has its own narration, so the bar offers to mute it.
     await expect(page.getByRole("group", { name: "Playback" }).getByRole("button", { name: "Mute" })).toBeVisible()
     const aside = page.getByRole("complementary", { name: "This step" })
@@ -172,7 +173,7 @@ test.describe("播放式：拆解", () => {
     await expect(page.getByText("第 9 步，共 9 步")).toBeVisible({ timeout: 30_000 })
     // Under the segments, the operations in the order they're built.
     for (const op of ["旋转", "抽壳", "扫掠"]) await expect(bar.getByText(op, { exact: true })).toBeVisible()
-    await page.getByRole("button", { name: "从头播放：一步步建出来" }).click()
+    await page.getByRole("button", { name: "从头播放" }).click()
     await expect(page.getByText("第 1 步，共 9 步")).toBeVisible()
     await bar.getByRole("button", { name: "暂停" }).click()
 

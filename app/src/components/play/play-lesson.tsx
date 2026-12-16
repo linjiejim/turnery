@@ -202,7 +202,7 @@ export function PlayLesson({ def }: { def: AnyDef }) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col max-lg:flex-none">
         <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
           <SidebarToggle />
-          <IconButton label={chapter ? t(`返回「${chapter.title}」`, `Back to ${chapter.title}`) : t("返回学习", "Back to Learn")} onClick={() => navigate(chapter?.to ?? learnPath.home)}>
+          <IconButton label={chapter ? t(`回到「${chapter.title}」`, `Back to ${chapter.title}`) : t("回到学习", "Back to Learn")} onClick={() => navigate(chapter?.to ?? learnPath.home)}>
             <ArrowLeft />
           </IconButton>
           <span className="truncate text-body font-semibold">{def.title}</span>
@@ -235,7 +235,7 @@ export function PlayLesson({ def }: { def: AnyDef }) {
                   }}
                 >
                   <Play />
-                  {t("播放：一步步建出来", "Play: build it step by step")}
+                  {t("从头播放", "Play from the start")}
                 </Button>
               </div>
             )}
@@ -283,7 +283,7 @@ export function PlayLesson({ def }: { def: AnyDef }) {
                 {practices.map((p) => (
                   <Link key={p.id} to={`/studio?practice=${p.id}`} className="mt-3 flex items-center gap-1.5 text-small text-muted-foreground hover:text-foreground [&_svg]:size-3.5">
                     <Hammer />
-                    {t(`想自己动手：在工作台里做「${p.title}」`, `Want to build it yourself? “${p.title}” in the workbench`)}
+                    {t(`想自己动手：在工作台里做「${p.title}」`, `Want to build it yourself? “${p.title}” in the Workbench`)}
                   </Link>
                 ))}
               </div>
@@ -310,7 +310,6 @@ export function PlayLesson({ def }: { def: AnyDef }) {
                 <div className="flex items-center gap-1.5 text-small font-medium text-muted-foreground [&_svg]:size-3.5">
                   <SlidersHorizontal />
                   {t("调一调", "Try the numbers")}
-                  <span className="ml-auto font-normal text-faint-foreground">{t("动一下就暂停", "Touching pauses")}</span>
                 </div>
                 {s.params(ctx)}
               </section>

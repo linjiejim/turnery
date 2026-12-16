@@ -340,7 +340,7 @@ function Workbench({ host }: { host: WebHost }) {
   return (
     <div className="flex h-dvh flex-col bg-background">
       <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
-        <IconButton label={t("返回首页", "Back to home")} onClick={() => navigate("/")}>
+        <IconButton label={t("回到首页", "Back to home")} onClick={() => navigate("/")}>
           <ArrowLeft />
         </IconButton>
         {!sidebarOpen && (
@@ -454,13 +454,13 @@ function Workbench({ host }: { host: WebHost }) {
       {otherTab && (
         <div role="status" className="flex h-9 shrink-0 items-center gap-2 border-b bg-warning/10 px-3 text-small text-foreground">
           <CircleAlert className="size-4 shrink-0 text-warning" />
-          {t("另一个标签页也开着工作台：两边各存各的，同一个文件以后保存的为准。只在一个标签页里改。", "The workbench is open in another tab too: each keeps its own copy, and the later save of a file wins. Edit in one tab only.")}
+          {t("另一个标签页也开着工作台，只在一处改，否则会互相覆盖。", "The Workbench is open in another tab. Edit in one only, or saves overwrite each other.")}
         </div>
       )}
       {!persistent && (
         <div role="status" className="flex h-9 shrink-0 items-center gap-2 border-b bg-warning/10 px-3 text-small text-foreground">
           <CircleAlert className="size-4 shrink-0 text-warning" />
-          {t("这个浏览器不让网页保存文件（可能是无痕窗口）：关掉页面后项目就没了，记得导出。", "This browser won’t let the page keep files (a private window?): the projects go when the page closes. Export what you want to keep.")}
+          {t("这个窗口存不了文件（可能是无痕模式），关掉前记得导出。", "This window can't keep files (private mode?). Export before you close it.")}
         </div>
       )}
 
@@ -491,7 +491,7 @@ function Workbench({ host }: { host: WebHost }) {
               tools={<AddFileMenu onNew={newFile} onImport={() => fileInput.current?.click()} />}
               filesHint={[
                 t("项目就是一个文件夹，存在这个浏览器里：里面的装配和零件都列在这里。", "A project is a folder kept in this browser: its assemblies and parts are listed here."),
-                t("几个零件的东西：新建一个装配，在它的「结构」里用 ＋ 加零件。", "For something with several parts: create an assembly and add parts with ＋ in its 「Structure」."),
+                t("几个零件的东西：新建一个装配，在它的「结构」里用 ＋ 加零件。", "For something with several parts: create an assembly and add parts with ＋ in its “Structure”."),
                 t("点一个文件打开它；双击改名，⋯ 里能删除。", "Click a file to open it. Double-click to rename; ⋯ deletes it."),
                 t("拖到文件夹上就是移进去，引用它的装配会跟着改；⌘ 或 ⇧ 点击多选。⋯ 里能归档（收进 archive 文件夹）。", "Drag onto a folder to move it there; the assemblies that use it follow. ⌘ or ⇧ click selects several. ⋯ archives (moves into the archive folder)."),
               ]}
@@ -643,7 +643,7 @@ function Workbench({ host }: { host: WebHost }) {
           {emptyPart && practicing && (
             <div className="shrink-0 border-b px-4 py-3">
               <Button size="sm" variant="primary" onClick={() => timeline.current?.newStep("sketch")}>
-                {t("从草图开始", "Start with a sketch")}
+                {t("新建草图", "New sketch")}
               </Button>
             </div>
           )}
@@ -745,15 +745,9 @@ const PRACTICE_PART = "turnery:practice-part"
 function StartHere({ onSketch, onStarter }: { onSketch: () => void; onStarter: (tree: Tree) => void }) {
   return (
     <section aria-label={t("从这里开始", "Start here")} className="shrink-0 space-y-3 border-b px-4 py-4">
-      <div>
-        <h2 className="text-body font-semibold">{t("从一张草图开始", "Start from a sketch")}</h2>
-        <p className="mt-1 text-small text-muted-foreground">
-          {t(
-            "零件是一步步特征叠出来的：先画草图，再拉伸成实体，然后打孔、倒圆角。每一步都用时间线末尾的 ＋ 加；点一步可以改尺寸、编辑或调顺序。",
-            "A part is built up one feature at a time: sketch first, extrude it into a solid, then add holes and fillets. Add each step with ＋ at the end of the timeline; click a step to change its dimensions, edit it or move it.",
-          )}
-        </p>
-      </div>
+      <p className="text-small text-muted-foreground">
+        {t("先画草图，再拉伸成实体，然后打孔、倒圆角。每一步用时间线末尾的 ＋ 加。", "Sketch first, extrude it into a solid, then add holes and fillets. Add each step with ＋ at the end of the timeline.")}
+      </p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="primary" onClick={onSketch}>
           {t("新建草图", "New sketch")}

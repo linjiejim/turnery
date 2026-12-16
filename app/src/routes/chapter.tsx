@@ -16,7 +16,7 @@ import { t } from "@/lib/i18n"
 
 /**
  * One chapter (a curriculum module): what opens today in outline order, each with its kind, length
- * and whether it's done; then what is still being written, folded and faint, so the outline is whole
+ * and whether it's done; then what is still planned, folded and faint, so the outline is whole
  * without links that lead nowhere. Old links to an outline code (/learn#1.2.5) land here, at it.
  */
 export function ChapterPage() {
@@ -40,7 +40,7 @@ export function ChapterPage() {
           title={t("没有这一章", "No such chapter")}
           action={
             <Button asChild>
-              <Link to={learnPath.home}>{t("回到学习首页", "Back to Learn")}</Link>
+              <Link to={learnPath.home}>{t("回到学习", "Back to Learn")}</Link>
             </Button>
           }
         />
@@ -79,10 +79,7 @@ export function ChapterPage() {
         </ol>
       ) : (
         <div className="rounded-lg border bg-sunken px-5 py-6">
-          <div className="text-heading font-semibold">{t("这一章还在写", "This chapter is still being written")}</div>
-          <p className="mt-1 text-body text-muted-foreground">
-            {t("下面是它要讲的话题。先接着学下一章，写好了会出现在目录里。", "Here is what it will cover. Carry on with the next chapter; these will show up in the contents once written.")}
-          </p>
+          <div className="text-heading font-semibold">{t("这一章还在规划中", "This chapter is planned")}</div>
         </div>
       )}
 
@@ -133,7 +130,7 @@ function Planned({ chapter, open }: { chapter: TocChapter; open: boolean }) {
     <details className="group mt-4" open={open || undefined}>
       <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-small text-muted-foreground select-none hover:text-foreground">
         <ChevronRight className="size-3.5 transition-transform duration-(--duration-fast) group-open:rotate-90" />
-        {open ? t(`要讲的 ${n} 个话题`, n === 1 ? "1 topic to come" : `${n} topics to come`) : t(`还有 ${n} 个话题在写`, n === 1 ? "1 more topic being written" : `${n} more topics being written`)}
+        {open ? t(`要讲的 ${n} 个话题`, n === 1 ? "1 topic to come" : `${n} topics to come`) : t(`还有 ${n} 个话题规划中`, n === 1 ? "1 more topic planned" : `${n} more topics planned`)}
       </summary>
       <ul className="mt-2 flex flex-col gap-2 pl-5">
         {chapter.planned.map((p) => (
@@ -153,7 +150,7 @@ export function StageProjects({ stage, done, className }: { stage: TocStage; don
   return (
     <section className={cn("mt-8", className)}>
       <h2 className="text-heading font-semibold">{t("综合项目", "Projects")}</h2>
-      <p className="mt-1 text-small text-muted-foreground">{t("把这一阶段的课串起来，在工作台里一步步做完一件东西，每一步由内核核对。", "Tie the stage together: build one thing step by step in the workbench, every step checked by the kernel.")}</p>
+      <p className="mt-1 text-small text-muted-foreground">{t("在工作台里一步步做完一件东西，每步自动检查。", "Build one thing step by step in the Workbench, every step checked.")}</p>
       <ul className="mt-3 flex flex-col gap-2">
         {stage.projects.map((p) => {
           const steps = projectSteps(p.id)
@@ -177,7 +174,7 @@ export function StageProjects({ stage, done, className }: { stage: TocStage; don
                 <span className="min-w-0 flex-1">
                   <span className="block text-body font-medium">{title}</span>
                   <span className="block text-small text-muted-foreground">
-                    {t(`工作台项目 · ${steps.length} 步`, `Workbench project · ${steps.length} steps`)}
+                    {t(`${steps.length} 步`, `${steps.length} steps`)}
                     {finished > 0 && finished < steps.length && t(` · 做到第 ${finished} 步`, ` · ${finished} done`)}
                     {p.id === "P3" && t(" · 学过「产品结构」（选修）更好", " · easier after Product structure (elective)")}
                   </span>

@@ -49,7 +49,7 @@ export function AtlasPage() {
   return (
     <Page width="wide">
       <PageHeader
-        title={t("工具图鉴", "Command atlas")}
+        title={t("命令图鉴", "Command atlas")}
         info={t(
           "每个建模命令一张卡：它做什么、要什么输入、常见的坑，以及在各个软件里叫什么。悬停卡片看它怎么生成形体。",
           "One entry per modeling command: what it does, what it needs, the usual pitfalls, and what each CAD package calls it. Hover an entry to watch it build the shape.",
@@ -182,10 +182,7 @@ export function OpDrawer({ op, onClose }: { op?: Op; onClose: () => void }) {
                   ))}
                 </dl>
                 <p className="mt-2 text-caption text-faint-foreground">
-                  {t(
-                    "中文名以各软件简体中文界面为准，正式上线前逐条核对官方帮助。",
-                    "Names follow each package's English interface. A name still in Chinese is one whose English name hasn't been checked yet.",
-                  )}
+                  {t("中文名取自各软件的简体中文界面。", "Names follow each package's English interface.")}
                 </p>
               </div>
               <Related op={o} />

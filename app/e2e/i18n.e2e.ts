@@ -38,7 +38,7 @@ test.describe("English pages", () => {
     // The kit shell's own entries stay inside /en too (a new tab opens the English page), and speak English.
     const side = page.getByRole("complementary").filter({ has: page.getByRole("navigation", { name: "Contents" }) })
     await expect(side.getByRole("link", { name: "Workbench" })).toHaveAttribute("href", "/en/studio")
-    await expect(side.getByRole("link", { name: "Start here" })).toHaveAttribute("href", "/en/learn")
+    await expect(side.getByRole("link", { name: "Learn", exact: true })).toHaveAttribute("href", "/en/learn")
     expect((await side.innerText()).replaceAll("中文", ""), "the sidebar has no Chinese but the switch to it").not.toMatch(CJK)
   })
 
@@ -66,8 +66,8 @@ test.describe("English pages", () => {
 
   test("/en/studio: the workbench in English, an example model and its replay", async ({ page }) => {
     await page.goto("/en/studio")
-    await expect(page.getByRole("heading", { name: "Start from a sketch" })).toBeVisible({ timeout: 90_000 })
-    // The feature form speaks English too.
+    // The empty part's way in, and the feature form, speak English too.
+    await expect(page.getByRole("button", { name: "New sketch" })).toBeVisible({ timeout: 90_000 })
     await page.getByRole("button", { name: "New sketch" }).click()
     const form = page.getByRole("dialog", { name: "New sketch" })
     await expect(form.getByRole("textbox", { name: "Width (x)" })).toHaveValue("40")

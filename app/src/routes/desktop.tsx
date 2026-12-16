@@ -13,10 +13,10 @@ const ADD_CLAUDE = "claude mcp add --scope user turnery -- /Applications/Turnery
 const ABILITIES = [
   {
     icon: <Terminal />,
-    title: t("agent 来建模", "Your agent models"),
+    title: t("agent 建模", "Your agent builds"),
     text: t(
-      "Claude Code、Codex 等通过 MCP 调用 43 个建模、观测和核对工具。你在窗口里看每一步，拖参数，在面上给它留备注。",
-      "Claude Code, Codex and other agents call 43 tools over MCP to model, look and check. You watch every step in the window, drag parameters, and leave notes on faces.",
+      "Claude Code、Codex 替你建模。你在窗口里看每一步、拖参数、在面上留备注。",
+      "Claude Code or Codex does the modeling. You watch every step in the window, drag parameters and leave notes on faces.",
     ),
   },
   {
@@ -46,8 +46,8 @@ export function DesktopPage() {
         <h1 className="text-title-lg font-semibold">{t("Turnery 桌面版", "Turnery desktop app")}</h1>
         <p className="max-w-[40rem] text-reading text-muted-foreground">
           {t(
-            "让你电脑上的 coding agent 来建参数化零件。和这里的工作台是同一个内核、同一种文件；网页适合学，桌面版适合做真东西。",
-            "Parametric parts, built by the coding agent on your computer. It has the same kernel and the same file format as the Workbench on this site: the site is for learning, the desktop app is for making real things.",
+            "让你电脑上的 coding agent 来建参数化零件。网页适合学，桌面版适合做真东西；文件和网页工作台通用。",
+            "Parametric parts, built by the coding agent on your computer. The site is for learning, the desktop app for making real things; files work in the browser Workbench too.",
           )}
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -77,10 +77,7 @@ export function DesktopPage() {
       <section className="mt-10">
         <h2 className="text-heading font-semibold">{t("第一次打开", "First launch")}</h2>
         <p className="mt-2 text-body text-muted-foreground">
-          {t(
-            "Turnery 没有 Apple 签名：第一次打开时，到「系统设置 → 隐私与安全性」点「仍要打开」。然后在 Turnery 右上角点「接入 Agent」，复制对应的命令到终端运行一次，例如 Claude Code：",
-            "Turnery is not signed with an Apple certificate yet, so macOS blocks it the first time: open System Settings → Privacy & Security and choose “Open Anyway”. Then click “Connect an agent” at the top right of Turnery and run the command for your agent once in a terminal. For Claude Code:",
-          )}
+          {t("在右上角点「接入 Agent」，把命令在终端运行一次，例如 Claude Code：", "Click “Connect an agent” at the top right and run the command once in a terminal. For Claude Code:")}
         </p>
         <CodeBlock code={ADD_CLAUDE} className="mt-3" />
         <p className="mt-3 text-body text-muted-foreground">

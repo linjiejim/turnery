@@ -13,7 +13,8 @@ import { useModelIndex } from "@/lib/use-async"
 import type { ModelIndexEntry } from "@/three/model-index"
 import { byLocale, isEn, t } from "@/lib/i18n"
 import { learnPath } from "@/lib/learn-paths"
-import { ELECTIVES, MAIN_LINE, stageItems, TOC_COUNTS } from "@/content/toc"
+import { startRouteMinutes } from "@/lib/learn-items"
+import { ELECTIVES, MAIN_LINE, stageItems } from "@/content/toc"
 
 // The 3D (the mug, the thumbnails) comes with three.js in a chunk of its own: the text shows first.
 const HeroBuild = React.lazy(() => import("./home-3d").then((m) => ({ default: m.HeroBuild })))
@@ -76,7 +77,7 @@ function Home() {
             </div>
             <dl className="mt-10 grid max-w-lg grid-cols-4 gap-4">
               <Stat value={LESSONS.length} label={t("节互动课", "interactive lessons")} />
-              <Stat value={models.length} label={t("个拆解案例", "teardowns")} />
+              <Stat value={models.length} label={t("个拆解", "teardowns")} />
               <Stat value={OPS.length} label={t("个建模命令", "modeling commands")} />
               <Stat value={CARDS.length} label={t("张图文卡", "illustrated cards")} />
             </dl>
@@ -110,26 +111,20 @@ function Home() {
                 "马克杯、齿轮、带铰链的盒子按特征树一步步重建，每个面都标着是哪一步做出来的。",
                 "A mug, a gear, a hinged box, rebuilt feature by feature, with every face marked by the step that made it.",
               )}
-              links={[{ to: "/learn/teardown", label: t("看案例拆解", "Browse the teardowns") }]}
+              links={[{ to: "/learn/teardown", label: t("看拆解", "Browse the teardowns") }]}
             />
             <Step
               n={3}
               icon={<PencilRuler />}
               title={t("自己做一个", "Make one yourself")}
-              text={t(
-                "在工作台里亲手一步步建，练课后的练习；要让自己的 Claude Code、Codex 建真东西，用桌面版。",
-                "Build it yourself step by step in the Workbench, and do the lessons’ practices there; to have your own Claude Code or Codex build real things, use the desktop app.",
-              )}
-              links={[
-                { to: "/studio", label: t("打开工作台", "Open the Workbench") },
-                { to: "/desktop", label: t("桌面版", "Desktop app") },
-              ]}
+              text={t("在工作台里亲手一步步建，做课后练习。", "Build it yourself step by step in the Workbench, and do the lessons’ practices.")}
+              links={[{ to: "/studio", label: t("打开工作台", "Open the Workbench") }]}
             />
           </ol>
           <p className="mt-6 text-small text-muted-foreground">
             {t("查资料：", "Look things up: ")}
             <Link to="/learn/atlas" className="font-medium text-foreground underline-offset-4 hover:underline">
-              {t("工具图鉴", "Command atlas")}
+              {t("命令图鉴", "Command atlas")}
             </Link>
             {t(`（${OPS.length} 个命令在 8 个软件里的叫法）· `, ` (${OPS.length} commands, named as in 8 CAD packages) · `)}
             <Link to="/learn/glossary" className="font-medium text-foreground underline-offset-4 hover:underline">
@@ -145,7 +140,7 @@ function Home() {
         <div className="flex items-end gap-4 max-sm:flex-col max-sm:items-start">
           <div className="flex-1">
             <h2 className="text-title-lg font-semibold">{t("从这五节开始", "Start with these five")}</h2>
-            <p className="mt-1 text-body text-muted-foreground">{t("一个小时左右，后面所有的课都建立在它们上面。", "About an hour. Everything after builds on them.")}</p>
+            <p className="mt-1 text-body text-muted-foreground">{t(`约 ${startRouteMinutes()} 分钟`, `About ${startRouteMinutes()} min`)}</p>
           </div>
           <MoreLink to={learnPath.home}>{t(`全部 ${LESSONS.length} 节课和 ${CARDS.length} 张图文卡`, `All ${LESSONS.length} lessons and ${CARDS.length} cards`)}</MoreLink>
         </div>
@@ -154,9 +149,9 @@ function Home() {
 
       <section className="mx-auto max-w-[1200px] px-6 pb-12 max-sm:px-4">
         <div className="flex items-center">
-          <h2 className="flex-1 text-title-lg font-semibold">{t("案例拆解", "Teardowns")}</h2>
+          <h2 className="flex-1 text-title-lg font-semibold">{t("拆解", "Teardowns")}</h2>
           <Link to="/learn/teardown" className="flex items-center gap-1 text-body text-muted-foreground hover:text-foreground">
-            {t(`全部 ${models.length} 个案例`, `All ${models.length} teardowns`)}
+            {t(`全部 ${models.length} 个拆解`, `All ${models.length} teardowns`)}
             <ArrowRight className="size-4" />
           </Link>
         </div>
@@ -181,8 +176,8 @@ function Home() {
             <h2 className="text-title-lg font-semibold">{t("学会了，就让你的 agent 来建", "Once you know how, let your agent build it")}</h2>
             <p className="mt-2 max-w-[44em] text-body text-muted-foreground">
               {t(
-                "Turnery 桌面版让 Claude Code、Codex 等 coding agent 建参数化零件和装配：每一步你都看得到，参数能拖，尺寸和间隙每次重建都自动核对。和这里是同一个内核、同一种文件。",
-                "The Turnery desktop app lets Claude Code, Codex and other coding agents build parametric parts and assemblies: you watch every step, drag the parameters, and every rebuild checks the dimensions and clearances. Same kernel and same files as here.",
+                "Turnery 桌面版让 Claude Code、Codex 等 coding agent 建参数化零件和装配：每一步你都看得到，参数能拖，尺寸和间隙每次重建都自动核对。",
+                "The Turnery desktop app lets Claude Code, Codex and other coding agents build parametric parts and assemblies: you watch every step, drag the parameters, and every rebuild checks the dimensions and clearances.",
               )}
             </p>
           </div>
@@ -206,30 +201,22 @@ function Home() {
 
 /** Three pictures of the course: a 3D lesson, a teardown, a card (public/shots/, light and dark, per language). */
 const SHOTS = [
-  { file: "lesson", icon: Box, caption: t("3D 互动课：拖一拖、加个约束，先猜再看", "3D lessons: drag, constrain, guess, then see") },
-  { file: "teardown", icon: Layers, caption: t("拆解：真实零件按特征树一步步重建", "Teardowns: real parts rebuilt feature by feature") },
-  { file: "card", icon: FileText, caption: t("图文卡：读懂就够的，附上来源", "Cards: what you only need to read, with sources") },
+  { file: "lesson", icon: Box, caption: t("3D 互动课", "3D lessons") },
+  { file: "teardown", icon: Layers, caption: t("拆解", "Teardowns") },
+  { file: "card", icon: FileText, caption: t("图文卡", "Cards") },
 ]
 
 /**
- * What you can learn here: the main line's four stages in order, the two electives beside them, how
- * much there is, three pictures, and the way in. The section (/learn) has the rest.
+ * What you can learn here: the main line's four stages in order, the two electives beside them, three
+ * pictures, and the way in. The counts stay in the hero's figures above. The section (/learn) has the rest.
  */
 function WhatYouLearn() {
   const lang = isEn ? "en" : "zh"
   return (
     <section className="border-b">
       <div className="mx-auto max-w-[1200px] px-6 py-12 max-sm:px-4">
-        <div className="flex items-end gap-4 max-md:flex-col max-md:items-start">
-          <div className="flex-1">
-            <h2 className="text-title-lg font-semibold">{t("能学什么", "What you can learn")}</h2>
-            <p className="mt-1 max-w-[44em] text-body text-muted-foreground">
-              {t(
-                `一条主线分四个阶段，从读懂图纸到零件做得出来；学完前两个阶段，可以选修曲面造型或产品设计。${TOC_COUNTS.lessons} 节 3D 互动课、${TOC_COUNTS.cards} 张图文卡、${TOC_COUNTS.teardowns} 个真实零件的拆解。`,
-                `One main line in four stages, from reading a drawing to a part that can be made; after the first two, take surfaces and styling or product design as electives. ${TOC_COUNTS.lessons} 3D lessons, ${TOC_COUNTS.cards} cards and ${TOC_COUNTS.teardowns} teardowns of real parts.`,
-              )}
-            </p>
-          </div>
+        <div className="flex items-center gap-4 max-md:flex-col max-md:items-start">
+          <h2 className="flex-1 text-title-lg font-semibold">{t("能学什么", "What you can learn")}</h2>
           <Button asChild variant="primary">
             <Link to={learnPath.home}>
               {t("开始学习", "Start learning")}

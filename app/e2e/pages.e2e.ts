@@ -34,9 +34,9 @@ test.describe("页面", () => {
     await expect(page).toHaveURL(/\/learn$/)
   })
 
-  test("/learn/atlas 工具图鉴", async ({ page }) => {
+  test("/learn/atlas 命令图鉴", async ({ page }) => {
     await page.goto("/learn/atlas")
-    await expect(page.getByRole("heading", { name: "工具图鉴" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "命令图鉴" })).toBeVisible()
     const card = page.getByRole("main").getByRole("button").filter({ has: page.locator("canvas") }).first()
     await expectRendered(card.locator("canvas"), "/atlas card")
     await card.click()
