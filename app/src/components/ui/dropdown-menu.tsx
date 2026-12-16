@@ -76,7 +76,7 @@ export const menuClass = {
     "data-[side=right]:-translate-x-(--overlap) data-[side=left]:translate-x-(--overlap)",
   ),
   item: cn(
-    "relative flex min-h-(--control-md) cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-body outline-none",
+    "relative flex min-h-(--control-md) cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-body outline-hidden",
     "data-highlighted:bg-accent data-disabled:pointer-events-none data-disabled:text-faint-foreground",
     "[&_svg]:size-4 [&_svg]:text-muted-foreground",
   ),

@@ -68,7 +68,7 @@ import { answerBlocks, attachedId, attachedImages, conversationImages, durationW
 import { draggingFiles, IMAGE_TYPES, MAX_IMAGES, pictureFiles, readPicture, refusedWords, type Attached } from "../attach"
 import { useAssistant, type Assistant, type Queued } from "../use-assistant"
 import { ModelSettingsDialog } from "./model-settings"
-import { ago, asksFirst, commandLabel, useNow } from "./words"
+import { ago, commandLabel, useNow } from "./words"
 
 /** The open notes on the file in the window, for the strip over the input (see NotesToSend). */
 export type OpenNotes = { list: PartNote[]; file: string; onShow: () => void }
@@ -98,6 +98,8 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
   /** The outside agent answering instead of the built-in assistant (null: the built-in one). */
   const agent = agents && agents.use !== "builtin" ? (agents.agents.find((a) => a.id === agents.use) ?? null) : null
   const usable = agent ? !agent.problem : Boolean(current && (current.keyless || current.hasKey) && (current.model || current.defaultModel))
+  /** Not usable, known for sure, and nothing said yet: the empty chat's button is the way to settings. */
+  const setupFirst = !usable && Boolean(settings) && (Boolean(agents) || use === "builtin") && chat.messages.length === 0
   /** Why pictures can't go with a message now (null: they can). */
   const noPictures = !usable
     ? agent
@@ -183,11 +185,10 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
             value={text}
             disabled={!usable}
             aria-label={agent ? t(`对 ${agent.name} 说`, `Message ${agent.name}`) : t("对助手说", "Message the assistant")}
+            // Not usable yet: the button in the empty chat says what's missing, so the field doesn't say it again.
             placeholder={
               !usable
-                ? agent
-                  ? t(`先把 ${agent.name} 装好、登录`, `Install and sign in to ${agent.name} first`)
-                  : t("先配置模型", "Set up a model first")
+                ? t("说要做什么", "Say what you want")
                 : chat.busy
                   ? agent
                     ? t("补充一句，它做的过程中会读到", "Add something; it reads it while it works")
@@ -245,12 +246,13 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
             }}
           />
         </div>
-        {/* One row whatever the width: the choices' labels are cut short before anything wraps. */}
-        <div className="mt-1.5 flex min-w-0 items-center gap-1">
+        {/* One row whatever the width: the choices' labels are cut short before anything wraps. Hidden while the
+            empty chat's own button leads to the same settings; once set up, it's how the model is changed. */}
+        {!setupFirst && <div className="mt-1.5 flex min-w-0 items-center gap-1">
           <button
             type="button"
             className={cn(
-              "flex min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+              "flex min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-caption text-muted-foreground hover:text-foreground",
               // Just the agent's name beside its choices: that stays whole, the choices give way.
               agent && !agent.problem && "shrink-0",
             )}
@@ -263,7 +265,7 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
             </span>
           </button>
           {agent && !agent.problem && <AgentOptions chat={chat} agent={agent} />}
-        </div>
+        </div>}
       </form>
       {dragging && (
         <div className="pointer-events-none absolute inset-2 z-(--z-bench-notice) flex items-center justify-center rounded-lg border-2 border-dashed border-ring bg-background/90 px-6 text-center text-body" role="status">
@@ -286,7 +288,7 @@ function AttachedRow({ images, onRemove }: { images: Attached[]; onRemove: (id: 
             type="button"
             aria-label={t(`去掉「${i.name}」`, `Remove “${i.name}”`)}
             title={t("去掉", "Remove")}
-            className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border bg-background text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border bg-background text-muted-foreground hover:text-foreground focus-inset"
             onClick={() => onRemove(i.id)}
           >
             <X className="size-3" />
@@ -332,7 +334,7 @@ function NotesToSend({ notes, usable, onSend }: { notes: OpenNotes; usable: bool
       <button
         type="button"
         title={t("看全部备注", "See all notes")}
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left text-small outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left text-small"
         onClick={notes.onShow}
       >
         <MessageSquareText className="size-3.5 shrink-0 text-muted-foreground" />
@@ -437,7 +439,7 @@ function ChatTitle({ chat }: { chat: Assistant }) {
     <button
       type="button"
       title={t("改名", "Rename")}
-      className="min-w-0 truncate rounded-md px-1 py-0.5 text-left text-small font-medium outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+      className="min-w-0 truncate rounded-md px-1 py-0.5 text-left text-small font-medium hover:bg-accent"
       onClick={() => {
         setDraft(chat.title)
         setEditing(true)
@@ -483,7 +485,8 @@ function HistoryButton({ chat }: { chat: Assistant }) {
                 <button
                   type="button"
                   disabled={chat.busy}
-                  className={cn("flex min-w-0 flex-1 flex-col px-3 py-1.5 text-left outline-none hover:bg-accent focus-visible:bg-accent disabled:opacity-50", c.id === chat.id && "bg-accent")}
+                  aria-current={c.id === chat.id || undefined}
+                  className={cn("flex min-w-0 flex-1 flex-col px-3 py-1.5 text-left focus-inset hover:bg-accent disabled:opacity-50", c.id === chat.id && "bg-selected hover:bg-selected")}
                   onClick={() => {
                     void chat.open(c.id)
                     setOpen(false)
@@ -536,21 +539,7 @@ function Conversation({ chat, agent, usable, onSettings }: { chat: Assistant; ag
         {chat.messages.length === 0 ? (
           <div className="pt-6 text-body text-muted-foreground">
             <p className="text-heading font-semibold text-foreground">{t("用说的来建和改", "Build and change by talking")}</p>
-            {agent ? (
-              <>
-                <p className="mt-2">{t(`说出要做什么，${agent.name} 在这个项目里一步步做，你在窗口里看到每一步。`, `Say what you want. ${agent.name} works in this project step by step, and you see every step in the window.`)}</p>
-                <p className="mt-1 text-small text-faint-foreground">
-                  {t(`用的是你自己的 ${agent.name} 和它自己的账号。`, `It’s your own ${agent.name} with its own account. `)}
-                  {asksFirst(agent)}
-                  {t("它做的时候也能接着说，它会读到。", " You can keep talking while it works; it reads what you add.")}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="mt-2">{t("说出要做什么，助手在这个零件上一步步做，做完核对你说的数字。", "Say what you want. The assistant works on this part step by step, then checks the numbers you gave.")}</p>
-                <p className="mt-1 text-small text-faint-foreground">{t("它只能用 Turnery 的建模命令，碰不到别的文件。", "It can only use Turnery’s modeling commands and can’t touch other files.")}</p>
-              </>
-            )}
+            <p className="mt-2">{t("说出要做什么，你会看到它一步步做。", "Say what you want, and watch it work step by step.")}</p>
             {!usable && (
               <Button className="mt-4" variant="primary" onClick={onSettings}>
                 {agent ? t(`看看 ${agent.name} 差什么`, `See what ${agent.name} needs`) : t("先配置模型", "Set up a model first")}
@@ -629,7 +618,7 @@ function Pictures({ owner, srcs }: { owner: string; srcs: string[] }) {
           key={i}
           type="button"
           aria-label={t(`看大图：附图 ${i + 1}`, `Enlarge picture ${i + 1}`)}
-          className="shrink-0 rounded border bg-card outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+          className="shrink-0 rounded border bg-card hover:border-ring focus-inset"
           onClick={() => view(attachedId(owner, i))}
         >
           <img src={src} alt={t(`附图 ${i + 1}`, `Picture ${i + 1}`)} className="h-20 max-w-40 rounded object-cover" />
@@ -667,7 +656,7 @@ function StepLine({ icon, title, detail, tone = "muted", open, onToggle, label }
       </div>
     )
   return (
-    <button type="button" aria-expanded={open} aria-label={label} onClick={onToggle} className={cn(line, "group outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring")}>
+    <button type="button" aria-expanded={open} aria-label={label} onClick={onToggle} className={cn(line, "group hover:bg-accent focus-inset")}>
       {body}
     </button>
   )
@@ -802,8 +791,8 @@ function NoticeRow({ notice, live }: { notice: AgentNotice; live: boolean }) {
       <ShieldQuestion className="mt-0.5 size-3.5 shrink-0 text-warning" />
       <p>
         {t(
-          "它在等你批准一步操作，但审批没有发到这里：你可能给它配了自己的审批工具（比如接在 PermissionRequest 钩子上的应用）。去那里批准或拒绝，或者点停止。",
-          "It’s waiting for you to approve a step, but the approval didn’t come here: you may have set up your own approval tool for it (an app on its PermissionRequest hook, for example). Approve or deny it there, or click Stop.",
+          "它在等你批准，请求发到了你自己的审批工具。去那里处理，或点「停止」。",
+          "It’s waiting for your approval, which went to your own approval tool. Handle it there, or click Stop.",
         )}
       </p>
     </div>
@@ -902,7 +891,7 @@ function ToolRow({ part }: { part: ToolPart }) {
               key={i}
               type="button"
               aria-label={t(`看大图：视图 ${i + 1}`, `Enlarge view ${i + 1}`)}
-              className="shrink-0 rounded border bg-card outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 rounded border bg-card hover:border-ring focus-inset"
               onClick={() => view(imageId(part, i))}
             >
               <img src={src} alt={t(`视图 ${i + 1}`, `View ${i + 1}`)} className="h-20 rounded" />

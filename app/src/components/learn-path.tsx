@@ -29,7 +29,7 @@ export function StartRoute({ className }: { className?: string }) {
             <Link
               to={learnPath.lesson(l.id)}
               title={l.gist}
-              className="group flex flex-col items-center rounded-lg px-2 pb-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:flex-row max-lg:gap-3 max-lg:px-0 max-lg:text-left"
+              className="group flex flex-col items-center rounded-lg px-2 pb-2 text-center max-lg:flex-row max-lg:gap-3 max-lg:px-0 max-lg:text-left"
             >
               <span
                 className={cn(

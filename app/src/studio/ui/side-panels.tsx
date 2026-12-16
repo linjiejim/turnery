@@ -2,12 +2,13 @@ import * as React from "react"
 import { Check, ChevronRight, CircleHelp, TriangleAlert, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { byLocale, t } from "@/lib/i18n"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { applyEdit } from "../apply"
 import { Input } from "@/components/ui/input"
 import { CodeBlock } from "@/components/code-block"
 import { toBuild123d } from "../codegen"
-import type { Tree } from "../dsl"
+import { displayName, type Tree } from "../dsl"
 import { drivenFeatures, paramDependents, paramUses, describeUse } from "../param-uses"
 import type { Hover } from "../scene"
 import type { Studio } from "../studio"
@@ -63,13 +64,18 @@ export function ParamsPanel({
         const uses = paramUses(tree, k)
         const deps = paramDependents(tree, k)
         const driven = drivenBy(tree, k)
+        const { note, shared } = sharedNote(tree, tree.paramNotes?.[k])
         return (
           <ParamRow
             key={k}
             name={k}
             value={v}
-            note={tree.paramNotes?.[k]}
-            uses={[...uses.map((u) => describeUse(tree, u)), ...deps.map((d) => t(`参数 ${d}`, `parameter ${d}`))]}
+            note={note}
+            shared={shared}
+            uses={[
+              ...uses.map((u) => ({ name: displayName(tree, u.feature), detail: describeUse(tree, u) })),
+              ...deps.map((d) => t(`参数 ${d}`, `parameter ${d}`)).map((name) => ({ name, detail: name })),
+            ]}
             computed={studio.report?.params[k]}
             onCommit={(x) => studio.setParam(k, x)}
             onPoint={(row) => onHover({ ids: driven, label: t(`受 ${k} 影响的特征`, `Features driven by ${k}`), param: k, row })}
@@ -165,14 +171,14 @@ function Checklist({
   const [open, setOpen] = React.useState<boolean | null>(null)
   const shown = open ?? passed < counted
   return (
-    <section aria-label={t("要求核对", "Checks")} className={cn("mb-2 rounded-md border px-2 py-1.5", rolledBack && "opacity-60")}>
+    <section aria-label={t("要求核对", "Checks")} className="mb-2 rounded-md border px-2 py-1.5">
       <button type="button" className="flex w-full items-center gap-2 text-left text-small" aria-expanded={shown} onClick={() => setOpen(!shown)}>
         <ChevronRight className={cn("size-3.5 shrink-0 transition-transform duration-(--duration-fast)", shown && "rotate-90")} />
         <span className="font-medium">{t("要求核对", "Checks")}</span>
         <span className={cn("tabular", passed === counted ? "text-success" : "text-muted-foreground")}>
           {passed}/{counted}
         </span>
-        {rolledBack && <span className="ml-auto text-caption text-faint-foreground">{t("回滚中，按最新一步核对", "Rolled back: checked against the latest step")}</span>}
+        {rolledBack && <span className="ml-auto text-caption text-muted-foreground">{t("按最新一步核对", "Checked at the latest step")}</span>}
       </button>
       {shown && (
         <ul className="mt-1 space-y-1">
@@ -202,7 +208,7 @@ function Checklist({
                         : st === "invalid"
                           ? r.tooComplex
                             ? ` ${r.actual}`
-                            : t(` 量不了：${r.actual}（要量的面还没做出来，或者核对项指错了地方）`, ` can’t measure: ${r.actual} (the face it measures isn’t there yet, or the check points at the wrong place)`)
+                            : t(` 量不了：${r.actual}`, ` can’t measure: ${r.actual}`)
                           : st === "drift"
                             ? t(` 已偏离：要求 ${r.expected}，现在 ${r.actual}（你改过参数）`, ` drifted: wants ${r.expected}, now ${r.actual} (you changed a parameter)`)
                             : t(` 要求 ${r.expected}，实际 ${r.actual}`, ` wants ${r.expected}, actual ${r.actual}`)}
@@ -238,10 +244,26 @@ function drivenBy(tree: Tree, name: string): string[] {
   return [...new Set([...names].flatMap((n) => drivenFeatures(tree, paramUses(tree, n))))]
 }
 
+/** How many steps 「用在」 names before 「等 N 处」; the whole list is in its title. */
+const USES_SHOWN = 3
+
+/**
+ * The desktop marks a parameter from the shared file by ending its note with where it comes from
+ * (「（共享：../x.params.json）」, or 「 (shared: …)」 in English): that becomes a badge, the file its title.
+ */
+function sharedNote(tree: Tree, note: string | undefined): { note?: string; shared?: string } {
+  const file = tree.uses
+  if (!file || !note) return { note }
+  for (const tail of [`（共享：${file}）`, `(shared: ${file})`])
+    if (note.endsWith(tail)) return { note: note.slice(0, -tail.length).trim() || undefined, shared: file }
+  return { note }
+}
+
 function ParamRow({
   name,
   value,
   note,
+  shared,
   uses,
   computed,
   onCommit,
@@ -250,7 +272,10 @@ function ParamRow({
   name: string
   value: number | string
   note?: string
-  uses: string[]
+  /** The shared parameter file it comes from. */
+  shared?: string
+  /** Each place it's used: the step (or parameter) and, in `detail`, which of its fields. */
+  uses: Place[]
   computed?: number
   onCommit: (v: number | string) => Promise<string | null>
   onPoint: (row: HTMLElement) => void
@@ -274,6 +299,11 @@ function ParamRow({
         <span className="flex items-baseline gap-2">
           <span className="font-mono text-small font-medium">{name}</span>
           {note && <span className="min-w-0 truncate text-small text-muted-foreground">{note}</span>}
+          {shared && (
+            <Badge tone="outline" className="self-center" title={shared}>
+              {t("共享", "Shared")}
+            </Badge>
+          )}
           {isExpr && computed !== undefined && <span className="ml-auto shrink-0 text-caption tabular text-faint-foreground">= {Math.round(computed * 100) / 100}</span>}
         </span>
         <Input
@@ -292,8 +322,30 @@ function ParamRow({
         />
       </label>
       {error && <span className="mt-1 block text-small text-destructive">{error}</span>}
-      <p className="mt-1 text-caption text-faint-foreground">{uses.length ? t(`用在：${uses.join("、")}`, `Used in: ${uses.join(", ")}`) : t("还没有特征用到它", "No feature uses it yet")}</p>
+      <UsedIn uses={uses} />
     </div>
+  )
+}
+
+type Place = { name: string; detail: string }
+
+/**
+ * 「用在：…」: each step once (a sketch's width and height are one place), the first few, then how
+ * many in all. Pointed at, the whole list with each step's fields.
+ */
+function UsedIn({ uses }: { uses: Place[] }) {
+  if (!uses.length) return <p className="mt-1 text-caption text-faint-foreground">{t("还没有特征用到它", "No feature uses it yet")}</p>
+  const sep = t("、", ", ")
+  const names = [...new Set(uses.map((u) => u.name))]
+  const details = [...new Set(uses.map((u) => u.detail))].join(sep)
+  // Four take no more room than three and 「等 4 处」: only five or more are cut.
+  const head = names.length > USES_SHOWN + 1 ? names.slice(0, USES_SHOWN) : names
+  return (
+    <p className="mt-1 text-caption text-faint-foreground" title={details !== head.join(sep) ? details : undefined}>
+      {head.length < names.length
+        ? t(`用在：${head.join("、")} 等 ${names.length} 处`, `Used in: ${head.join(", ")} and ${names.length - head.length} more`)
+        : t(`用在：${head.join("、")}`, `Used in: ${head.join(", ")}`)}
+    </p>
   )
 }
 

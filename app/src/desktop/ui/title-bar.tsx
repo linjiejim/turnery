@@ -28,7 +28,7 @@ export function TitleBar({
   snapshot: Snapshot | null
   doc: DocState | null
   onSetup: () => void
-  /** 「接入 Agent」 in the bar: until an agent has worked here (the menu and the status bar keep it after). */
+  /** 「接入 Agent」 in the bar: until an agent has worked here (the menu keeps it after), and not on the welcome page, which has its own. */
   setup: boolean
   /** The left panel: open (it holds the brand and the traffic lights), closed, or none at all (the start page). */
   sidebar: boolean | null
@@ -63,7 +63,7 @@ export function TitleBar({
         )}
         {context && (
           <>
-            <button type="button" title={t(`回到装配：${context.assembly}`, `Back to assembly: ${context.assembly}`)} className={cn("max-w-40 truncate rounded-sm text-body text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring", noDrag)} onClick={() => void turnery.call("open_part", { path: context.assembly })}>
+            <button type="button" title={t(`回到装配：${context.assembly}`, `Back to assembly: ${context.assembly}`)} className={cn("max-w-40 truncate rounded-sm text-body text-muted-foreground hover:text-foreground", noDrag)} onClick={() => void turnery.call("open_part", { path: context.assembly })}>
               {context.name}
             </button>
             <span className="text-faint-foreground">/</span>
@@ -121,11 +121,11 @@ export function TitleBar({
   )
 }
 
-/** What the agent is doing right now, or when it last did something. */
+/** What the agent is doing right now, or when it last did something; nothing when no agent has done anything. */
 export function AgentStatus({ snapshot, pick, className }: { snapshot: Snapshot | null; pick: PickRequest | null; className?: string }) {
   const now = useNow()
   const a = snapshot?.agent
-  const who = a?.who === "assistant" ? t("助手", "Assistant") : "Agent"
+  const who = a?.who === "assistant" ? t("助手", "Assistant") : t("agent", "Agent")
   if (pick) return <StatusDot tone="warning" className={className}>{t(`${who} 在等你点选`, `${who} is waiting for your pick`)}</StatusDot>
   if (a?.busy && a.tool)
     return (
@@ -139,7 +139,7 @@ export function AgentStatus({ snapshot, pick, className }: { snapshot: Snapshot 
         {t(`${who} ${ago(a.at, now)}${commandLabel(a.tool)}`, `${who}: ${commandLabel(a.tool)}, ${ago(a.at, now)}`)}
       </StatusDot>
     )
-  return <StatusDot className={cn("text-muted-foreground", className)}>{t("没有 agent 在动", "No agent at work")}</StatusDot>
+  return null
 }
 
 function useUpdateStatus() {

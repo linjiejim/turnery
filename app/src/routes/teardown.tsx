@@ -382,7 +382,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
                   onMouseEnter={() => i <= upto && scene.current?.setHover(x.id)}
                   onMouseLeave={() => scene.current?.setHover(null)}
                   className={cn(
-                    "flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-body transition-colors duration-(--duration-fast) hover:bg-accent disabled:cursor-not-allowed disabled:hover:bg-transparent",
+                    "flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-body transition-colors duration-(--duration-fast) focus-inset hover:bg-accent disabled:cursor-not-allowed disabled:hover:bg-transparent",
                     i === at && !failed && "bg-selected font-medium",
                     i > at && !failed && "text-faint-foreground",
                     failed && "text-destructive",
@@ -883,8 +883,9 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
               }}
               onClick={() => pick.current(p.id)}
               className={cn(
-                "flex h-9 w-full items-center gap-2 rounded-sm px-2 text-left text-body transition-colors duration-(--duration-fast) hover:bg-accent",
-                (hover === p.id || (i === at && !pb.atEnd)) && "bg-selected",
+                "flex h-9 w-full items-center gap-2 rounded-sm px-2 text-left text-body transition-colors duration-(--duration-fast) focus-inset hover:bg-accent",
+                hover === p.id && "bg-accent",
+                i === at && !pb.atEnd && "bg-selected",
               )}
             >
               <span className="w-4 text-right font-mono text-caption tabular text-faint-foreground">{p.order}</span>

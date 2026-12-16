@@ -30,7 +30,7 @@ export function NoteComposer({ text, about, onClose, onSave }: { text: string | 
   return (
     <Dialog open={text !== null} onOpenChange={(open) => !open && onClose()} dirty={value.trim() !== (text ?? "").trim()}>
       <DialogContent size="lg">
-        <DialogHeader title={t("给 agent 留一条备注", "Leave a note for the agent")} description={t(`${about}Agent 下一次调用时会知道，用 get_notes 读到全文。`, `${about} The agent learns of it on its next call and reads it in full with get_notes.`)} />
+        <DialogHeader title={t("给 agent 留一条备注", "Leave a note for the agent")} description={about} />
         <DialogBody>
           <Textarea
             className="field-sizing-fixed overflow-y-auto"

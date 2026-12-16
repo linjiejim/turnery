@@ -472,7 +472,7 @@ export function DrawerPager({
   // aria-disabled, not disabled: a button that disables itself under focus drops focus to <body>
   const endClass = "text-muted-foreground aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-faint-foreground"
   return (
-    <span className="flex shrink-0 items-center gap-0.5">
+    <span className="flex shrink-0 items-center gap-0.5 *:focus-inset">
       <span className="mr-1 text-caption text-faint-foreground tabular-nums">{t.itemPosition(index + 1, total)}</span>
       <IconButton
         label={t.previousItem}

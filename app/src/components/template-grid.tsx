@@ -137,7 +137,7 @@ export function TemplateGrid({
                 type="button"
                 disabled={Boolean(pending)}
                 onClick={() => onOpen(x)}
-                className="flex w-full scroll-mt-12 flex-col overflow-hidden rounded-lg border outline-none transition-colors duration-(--duration-fast) hover:border-input hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                className="flex w-full scroll-mt-12 flex-col overflow-hidden rounded-lg border transition-colors duration-(--duration-fast) hover:border-input hover:bg-accent/40 disabled:opacity-60"
               >
                 {body}
               </button>

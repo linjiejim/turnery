@@ -34,8 +34,8 @@ function readOpen(): StageId[] {
 
 const row = (active?: boolean, muted?: boolean) =>
   cn(
-    "flex h-(--nav-item-h) w-full min-w-0 items-center gap-2 rounded-md px-2 text-body text-muted-foreground outline-none",
-    "transition-colors duration-(--duration-fast) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0",
+    "flex h-(--nav-item-h) w-full min-w-0 items-center gap-2 rounded-md px-2 text-body text-muted-foreground",
+    "transition-colors duration-(--duration-fast) hover:bg-accent hover:text-foreground focus-inset [&_svg]:size-4 [&_svg]:shrink-0",
     active && "bg-pressed font-medium text-foreground hover:bg-pressed",
     muted && !active && "text-faint-foreground",
   )

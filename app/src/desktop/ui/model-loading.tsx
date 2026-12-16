@@ -8,7 +8,7 @@ import type { LoadState } from "../core/protocol"
 /** An edit that builds faster than this never shows the card: the model just changes. */
 const REBUILD_QUIET_MS = 400
 
-const STAGES = { prepare: t("准备零件", "Preparing parts"), build: t("组装模型", "Assembling the model"), mesh: t("生成视图", "Building the view"), checks: t("检查装配", "Checking the assembly") }
+const STAGES = { prepare: t("准备零件", "Preparing parts"), build: t("装配模型", "Assembling the model"), mesh: t("生成视图", "Building the view"), checks: t("核对装配", "Checking the assembly") }
 
 /**
  * A slim card at the top of the viewport while the worker is busy: the model stays in view and can be orbited.
@@ -33,7 +33,7 @@ export function ModelLoading({ load, visible, onCancel }: { load: LoadState; vis
   const title = load.rebuild
     ? t("正在重建", "Rebuilding")
     : visible && load.startedAt
-      ? t("正在恢复精确几何", "Restoring exact geometry")
+      ? t("正在加载完整模型", "Loading the full model")
       : !load.startedAt
         ? t("正在显示模型", "Showing the model")
         : p
@@ -43,7 +43,7 @@ export function ModelLoading({ load, visible, onCancel }: { load: LoadState; vis
   const determinate = p && p.total > 0
   const what = determinate ? (p.label ?? load.name) : load.name
   return (
-    <div role="status" aria-live="polite" aria-atomic="true" data-testid="model-loading" title={visible && !load.rebuild ? t("预览已显示，可旋转、选件和隔离；标注与测量等精确几何就绪后可用。", "Preview shown: you can orbit, select and isolate parts. Notes and measuring work once the exact geometry is ready.") : undefined} className="pointer-events-auto w-80 max-w-full rounded-lg border bg-background/95 px-3 py-2 shadow-popover">
+    <div role="status" aria-live="polite" aria-atomic="true" data-testid="model-loading" title={visible && !load.rebuild ? t("加载完才能备注和测量", "Notes and measuring work once it’s loaded") : undefined} className="pointer-events-auto w-80 max-w-full rounded-lg border bg-background/95 px-3 py-2 shadow-popover">
       {/* Title, then what it's on (cut short, never pushing the card wider), a rule, the time. */}
       <div className="flex min-w-0 items-center gap-2 text-body">
         <Spinner className="shrink-0" />

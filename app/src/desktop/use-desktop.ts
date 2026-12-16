@@ -341,7 +341,7 @@ export function useDesktopNotes(
         notify.error(r.text.replace(/^✗ /, ""))
         return false
       }
-      notify.success(t("已记下，agent 用 get_notes 会读到", "Saved. The agent will read it with get_notes"))
+      notify.success(t("已记下备注", "Note saved"))
       return true
     },
     [path],

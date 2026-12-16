@@ -25,7 +25,6 @@ import type { Annotations, FocusRegion } from "../use-annotations"
 import type { Studio } from "../studio"
 import type { Reselect } from "../use-reselect"
 import { wholeNames } from "../part-selection"
-import { displayName } from "../dsl"
 import { newSection, sectionPlane, type Section } from "../section"
 import type { SketchHost } from "../region"
 import type { PinNotes } from "../pin-notes"
@@ -122,8 +121,6 @@ const EXPLODE_OPEN = 0.5
 export type ViewCamera = { position: THREE.Vector3; target: THREE.Vector3; size: number }
 
 export type ViewportCopy = {
-  /** The hint over an unmarked model; null hides it. */
-  hint?: string | null
   /** The note card's button. */
   add?: string
   /** Number on the next pin (default: after the pending ones). */
@@ -767,7 +764,7 @@ export function StudioViewport({
 
   const words = useWords()
   // On the site nobody else changes the model: busy is a rebuild, said in the host's own words.
-  const busyText = copy?.busy ?? (words.helper ? t(`${words.helper}正在改模型，这一轮结束后再标注`, `The ${words.helper} is changing the model. Add notes once this turn ends.`) : words.busy)
+  const busyText = copy?.busy ?? (words.helper ? t(`${words.helper}正在改模型，这一轮结束后再写备注`, `The ${words.helper} is changing the model. Add notes once this turn ends.`) : words.busy)
   const latest = React.useRef({ studio, busy, busyText, display, open: annotations.open, cancel: annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching, picked })
   const pickRevision = React.useRef(0)
   React.useEffect(() => { pickRevision.current++ }, [annotation, measuring, display, view, busy])
@@ -859,7 +856,7 @@ export function StudioViewport({
         return
       }
       if (isBusy) return notify(whyBusy)
-      if (isMeasuring && (latest.current.view.explode > 0 || hasMoves(latest.current.view))) return notify(t("测量用的是装配位置：先把爆炸拖回 0、挪开的零件移回原位。分开时仍可选件和标注。", "Measuring uses assembled positions: drag explode back to 0 and move parts back first. While apart you can still select parts and add notes."))
+      if (isMeasuring && (latest.current.view.explode > 0 || hasMoves(latest.current.view))) return notify(t("先把零件合回原位再测量", "Put the parts back together to measure"))
       // The model's own mesh (not a see-through reference body, which can't be picked).
       const meshes = pickable(current.current)
       if (!d?.mesh || !meshes.length || s.kernel.phase !== "ready") return
@@ -879,7 +876,7 @@ export function StudioViewport({
       }
       if (!edge && !face) return cancel()
       if (latest.current.readOnly) return
-      if (s.rollback) return notify(t("先回到最新一步，再在模型上标注", "Go back to the latest step to add notes on the model"))
+      if (s.rollback) return notify(t("先回到最新一步，再在模型上写备注", "Go back to the latest step to add notes on the model"))
       let info = edge ? await s.pick("edge", edge.hash, edge.point) : null
       // A fillet's tangent line looks like an edge but has no corner: the face under the pointer is what's meant.
       if ((!info || info.smooth) && face) info = (await s.pick("face", face.hash, face.point)) ?? info
@@ -1159,7 +1156,7 @@ export function StudioViewport({
         <div className="absolute inset-0 grid place-items-center">
           <div className="flex items-center gap-2 rounded-md border bg-background px-4 py-3 text-body">
             <Spinner className="size-4" />
-            {t("正在加载建模内核（OpenCascade）…", "Loading the modeling kernel (OpenCascade)…")}
+            {t("正在准备建模…", "Getting ready to model…")}
             {/* The worker counts the wasm as it arrives, uncompressed; the build knows its whole size. */}
             {kernel.loadedMB > 0 && <span className="tabular text-muted-foreground">{Math.min(99, Math.round(((kernel.loadedMB * 1048576) / __KERNEL_WASM_BYTES__) * 100))}%</span>}
           </div>
@@ -1168,7 +1165,7 @@ export function StudioViewport({
       {kernel.phase === "error" && (
         <div className="absolute inset-0 grid place-items-center p-6">
           <div role="alert" className="max-w-sm rounded-md border border-destructive/40 bg-background p-4 text-body">
-            {t("建模内核没能启动：", "The modeling kernel didn’t start: ")}
+            {t("建模功能没能启动：", "Modeling didn’t start: ")}
             {kernel.message}
             <div className="mt-3">
               <Button size="sm" variant="secondary" onClick={() => location.reload()}>
@@ -1188,7 +1185,7 @@ export function StudioViewport({
           section={section}
           onSection={setSection}
           bbox={display.bbox}
-          dims={{ on: showDims, total: dimTotal, parts: Boolean(display.parts && display.parts.length > 1) }}
+          dims={{ on: showDims, total: dimTotal }}
           onDims={setShowDims}
           explode={display.parts && display.parts.length > 1 ? parts.explode : null}
           exploding={exploding}
@@ -1210,22 +1207,16 @@ export function StudioViewport({
           keysOpen={keysOpen}
           onKeysOpen={setKeysOpen}
           keys={[...VIEW_KEYS.filter((k) => (onAnnotation || !"VCRP".includes(k.keys)) && (sketch || !"RP".includes(k.keys)) && (onParts || !["H / ⇧H", "I", DRAG_ARROWS].includes(k.keys)) && (onSelectFeature || k.keys !== DRAG_ARROWS)), ...keys]}
-          tips={[
-            ...(readOnly || copy?.hint === null ? [] : [t(`${copy?.hint ?? "单击模型上的面或边，标注要改的地方"}。`, `${copy?.hint ?? "Click a face or edge on the model to mark what to change"}.`)]),
-            t("拖动转视角，滚轮缩放；拖右上角的方块也能转，点它的面、棱或角转到对应的视图。", "Drag to orbit, scroll to zoom. The cube at top right turns the view too: click a face, edge or corner of it for that view."),
-          ]}
+          // What a click does is the 「快捷键」 rows' job (C for notes); the tips say only how the view moves.
+          tips={[t("拖动转视角，滚轮缩放；拖右上角的方块也能转，点它的面、棱或角转到对应的视图。", "Drag to orbit, scroll to zoom. The cube at top right turns the view too: click a face, edge or corner of it for that view.")]}
         />
       )}
       {rs && (
         <div role="status" className="pointer-events-none absolute top-3 left-1/2 max-w-[calc(100%-12rem)] -translate-x-1/2 rounded-md border border-primary bg-background/95 px-2.5 py-1 text-center text-caption text-foreground">
-          {/* A step being made by hand isn't in the tree yet: the model it will start from. */}
-          {studio.tree.features[rs.index]?.id === rs.feature
-            ? t(`现在显示的是「${displayName(studio.tree, studio.tree.features[rs.index])}」之前的样子：`, `Showing the model before “${displayName(studio.tree, studio.tree.features[rs.index])}”: `)
-            : t("现在显示的是这一步开始时的样子：", "Showing the model this step starts from: ")}
           {rs.kind === "edge"
-            ? t("点要选的边，再点一次取消；点一个面等于选它的一圈边", "click edges to pick, click again to drop; clicking a face picks the edges around it")
-            : t("点要选的面，再点一次取消", "click faces to pick, click again to drop")}
-          {t("。Esc 退出", ". Esc to exit")}
+            ? t("点边选中，再点取消；点面选一圈边", "Click edges to pick, again to drop; click a face for the edges around it")
+            : t("点面选中，再点取消", "Click faces to pick, again to drop")}
+          {t(" · Esc 退出", " · Esc to exit")}
         </div>
       )}
       {editingDim && !busy && (
@@ -1462,7 +1453,7 @@ function AnnotationCard({
         align={narrow ? "center" : "start"}
         sideOffset={16}
         className="w-80 max-w-[calc(100vw-1rem)]"
-        aria-label={t(`标注 ${circled(n)}`, `Note ${circled(n)}`)}
+        aria-label={t(`备注 ${circled(n)}`, `Note ${circled(n)}`)}
         // Clicks on the model pick something else or drag the camera; they don't dismiss the card.
         onInteractOutside={(e) => {
           if (viewer.renderer.domElement.contains(e.target as Node)) e.preventDefault()
@@ -1486,7 +1477,7 @@ function AnnotationCard({
               add()
             }
           }}
-          aria-label={t("标注备注", "Note text")}
+          aria-label={t("备注内容", "Note text")}
         />
         <div className="mt-3 flex justify-end gap-2">
           <Button size="sm" variant="ghost" onClick={onCancel}>

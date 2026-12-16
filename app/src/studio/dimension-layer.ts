@@ -58,7 +58,7 @@ const chipClass = (accent: boolean, live: boolean) =>
   [
     "block rounded-xs border px-1.5 py-px font-mono text-caption tabular whitespace-nowrap transition-opacity duration-(--duration-fast)",
     accent ? "border-primary bg-primary text-primary-foreground" : "border-border bg-popover text-foreground",
-    live ? "interactive cursor-pointer hover:border-primary focus-visible:outline-2 focus-visible:outline-ring" : "",
+    live ? "interactive cursor-pointer hover:border-primary" : "",
   ].join(" ")
 
 export class DimensionLayer {

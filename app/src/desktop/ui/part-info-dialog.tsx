@@ -34,7 +34,7 @@ export function PartInfoDialog({ path, name, info, onClose }: { path: string; na
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent size="lg" className="sm:max-w-3xl">
-        <DialogHeader title={t(`「${name}」的零件信息`, `Part info of “${name}”`)} description={t("零件清单（BOM）会列出料号、材料和供应商；改它不会重建模型。", "The BOM lists the part number, material and supplier; changing them doesn’t rebuild the model.")} />
+        <DialogHeader title={t(`「${name}」的零件信息`, `Part info of “${name}”`)} description={t("零件清单（BOM）会列出料号、材料和供应商。", "The BOM lists the part number, material and supplier.")} />
         <DialogBody>
           <FieldGroup className="sm:grid sm:grid-cols-2">
             <Field label={t("名称", "Title")}>
@@ -49,7 +49,7 @@ export function PartInfoDialog({ path, name, info, onClose }: { path: string; na
             <Field label={t("供应商", "Supplier")}>
               <Input value={draft.supplier} onChange={(e) => set("supplier")(e.target.value)} />
             </Field>
-            <Field label={t("分类", "Category")} hint={t("元件库按它归类，例如 电机、支架", "The component library groups by it, e.g. motors, brackets")}>
+            <Field label={t("分类", "Category")} hint={t("元件库按它归类，例如 电机、支架", "The library groups by it, e.g. motors, brackets")}>
               <Input value={draft.category} onChange={(e) => set("category")(e.target.value)} />
             </Field>
             <Field label={t("标签", "Tags")} hint={t("用逗号分隔", "Separated by commas")}>

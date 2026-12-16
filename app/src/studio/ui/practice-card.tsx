@@ -53,7 +53,7 @@ export function PracticeCard({ practice: p, results, rolledBack, onExit, onSolut
           {t("看参考做法", "See a reference answer")}
         </Button>
       )}
-      {rolledBack && <p className="mt-2 text-caption text-faint-foreground">{t("回滚中：按最新一步判断", "Rolled back: checked against the latest step")}</p>}
+      {rolledBack && <p className="mt-2 text-caption text-faint-foreground">{t("按最新一步判断", "Based on the latest step")}</p>}
       {done && (
         <p className="mt-2 text-small text-success">
           {t("全部做到了。", "All met.")}

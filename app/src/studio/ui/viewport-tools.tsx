@@ -61,8 +61,8 @@ export function ViewTools({
   section: Section | null
   onSection: (s: Section | null) => void
   bbox: [V3, V3] | null
-  /** 「显示尺寸」: on or off, and how many of how many it shows. */
-  dims: { on: boolean; total: number; /** An assembly's parts (or a split part's) can be pointed at; otherwise its steps. */ parts: boolean }
+  /** 「显示尺寸」: on or off, and how many there are to show. */
+  dims: { on: boolean; total: number }
   onDims: (on: boolean) => void
   /** 0–1 when the body has parts, else null (no parts to pull apart). */
   explode: number | null
@@ -98,9 +98,9 @@ export function ViewTools({
     <>
       <div role="toolbar" aria-label={t("视图工具", "View tools")} aria-orientation="vertical" className="absolute top-3 left-3 z-[2] flex flex-col items-center gap-1 rounded-md border bg-background/90 p-0.5">
         {notes && button("select", t("查看与选择", "View and select"), "V", <MousePointer2 />)}
-        {notes && button("note", t("标注", "Note"), "C", <MessageSquarePlus />, t("标注：点面或边写备注", "Note: click a face or edge to leave a note"))}
-        {sketch && button("box", t("框选标注", "Box note"), "R", <BoxSelect />, t("框选标注：拖出一个框，给框里的写备注", "Box note: drag a box and leave a note on what’s inside"))}
-        {sketch && button("pen", t("画笔标注", "Pen note"), "P", <PenLine />, t("画笔标注：在模型上画出要说的地方", "Pen note: draw on the model to mark the spot"))}
+        {notes && button("note", t("备注", "Note"), "C", <MessageSquarePlus />, t("备注：点面或边", "Note: click a face or edge"))}
+        {sketch && button("box", t("框选备注", "Box note"), "R", <BoxSelect />, t("框选备注：拖出一个框", "Box note: drag out a box"))}
+        {sketch && button("pen", t("画笔备注", "Pen note"), "P", <PenLine />, t("画笔备注：在模型上画", "Pen note: draw on the model"))}
         {button("measure", t("测量", "Measure"), "M", <RulerDimensionLine />, t("测量：点一个面或边看尺寸，再点一个看两者之间", "Measure: click a face or edge for its size, then another for the distance between"))}
         {rule}
         <IconButton
@@ -117,11 +117,7 @@ export function ViewTools({
         </IconButton>
         <IconButton
           label={t("显示尺寸", "Show dimensions")}
-          tooltip={
-            dims.parts
-              ? t("显示尺寸：先标出整体的长宽高；指到零件上显示它的尺寸，选中的零件一直显示（D）", "Show dimensions: the overall length, width and height first; point at a part for its own, selected parts keep theirs (D)")
-              : t("显示尺寸：先标出整体的长宽高；指到某一步生成的面上显示这一步的尺寸，单击可以改（D）", "Show dimensions: the overall length, width and height first; point at a step’s faces for its dimensions, click one to edit (D)")
-          }
+          tooltip={t("显示尺寸（D）", "Show dimensions (D)")}
           tooltipSide="right"
           size="icon-sm"
           aria-pressed={dims.on}
@@ -136,7 +132,7 @@ export function ViewTools({
         {onExportView && <ExportButton onExport={onExportView} numbered={numbered} />}
         <IconButton
           label={t("爆炸", "Explode")}
-          tooltip={explode === null ? t("爆炸：拆件以后可以把零件分开看", "Explode: split the model first to pull its parts apart") : t("爆炸：把零件分开看（E）", "Explode: pull the parts apart (E)")}
+          tooltip={explode === null ? t("爆炸：拆件以后可以把各块分开看", "Explode: split the model first to pull its pieces apart") : t("爆炸：把零件分开看（E）", "Explode: pull the parts apart (E)")}
           tooltipSide="right"
           size="icon-sm"
           aria-pressed={exploding}
@@ -147,7 +143,7 @@ export function ViewTools({
           <Expand />
         </IconButton>
         <div className="relative">
-          <IconButton label={t("查看变更", "Show changes")} tooltip={t("查看变更：最近一次改动新增和改了哪些面", "Show changes: faces the last change added or modified")} tooltipSide="right" size="icon-sm" aria-pressed={changes} className={cn(changes && on)} onClick={() => onChanges(!changes)}>
+          <IconButton label={t("查看变更", "Show changes")} tooltip={t("查看变更：最近一次改动新增和修改了哪些面", "Show changes: faces the last change added or modified")} tooltipSide="right" size="icon-sm" aria-pressed={changes} className={cn(changes && on)} onClick={() => onChanges(!changes)}>
             <GitCompareArrows />
           </IconButton>
           {changes && (
@@ -231,10 +227,7 @@ function DisplayButton({ display, onDisplay }: { display: DisplayState; onDispla
       <PopoverTrigger asChild>
         <IconButton
           label={t("显示样式", "Display style")}
-          tooltip={t(
-            `显示：${LOOK_WORDS[look]}${uncoloured ? "（零件还没设颜色）" : ""} · ${PROJECTION_WORDS[projection]}（W 换样式，A 白模 / 彩色，O 换投影）`,
-            `Display: ${LOOK_WORDS[look]}${uncoloured ? " (no part colors set yet)" : ""} · ${PROJECTION_WORDS[projection]} (W style, A clay / color, O projection)`,
-          )}
+          tooltip={t(`显示：${LOOK_WORDS[look]} · ${PROJECTION_WORDS[projection]}`, `Display: ${LOOK_WORDS[look]} · ${PROJECTION_WORDS[projection]}`)}
           tooltipSide="right"
           size="icon-sm"
           aria-pressed={changed}
@@ -292,7 +285,7 @@ function ExportButton({ onExport, numbered }: { onExport: (o: ExportViewOptions)
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <IconButton label={t("导出视图", "Export view")} tooltip={t("导出视图：存成图片，或黑白线稿（专利附图、说明书）", "Export view: an image, or a black-and-white line drawing (patent figures, manuals)")} tooltipSide="right" size="icon-sm" aria-pressed={open}>
+        <IconButton label={t("导出视图", "Export view")} tooltipSide="right" size="icon-sm" aria-pressed={open}>
           <ImageDown />
         </IconButton>
       </PopoverTrigger>
@@ -311,14 +304,14 @@ function ExportButton({ onExport, numbered }: { onExport: (o: ExportViewOptions)
         {/* Both formats size the same grid cell so switching keeps the export button still. */}
         <div className="grid">
           <div className={cn("col-start-1 row-start-1 space-y-3", format !== "png" && "invisible")}>
-            <p className="text-muted-foreground">{t("按现在的样式、视角、爆炸和挪开的位置出图，裁到零件周围；选中高亮、网格和箭头不画。", "Drawn as you see it now (style, angle, explode, moved parts), cropped to the parts. Selection highlights, grid and arrows are left out.")}</p>
+            <p className="text-muted-foreground">{t("按现在看到的样子出图", "Drawn as you see it now")}</p>
             <div className="flex items-center gap-3">
               <span className="text-muted-foreground">{t("背景", "Background")}</span>
               <Segmented size="sm" aria-label={t("背景", "Background")} value={background} onValueChange={setBackground} options={[{ value: "white", label: t("白底", "White") }, { value: "transparent", label: t("透明", "Transparent") }]} />
             </div>
           </div>
           <div className={cn("col-start-1 row-start-1 space-y-3", format !== "svg" && "invisible")}>
-            <p className="text-muted-foreground">{t("黑白线稿：看得见的边和轮廓，挡住的线去掉，剖开的地方画剖面线。视角、爆炸、挪开和隐藏的零件照现在的样子。", "Black-and-white line drawing: visible edges and outlines, hidden lines removed, cut faces hatched. Angle, explode, moved and hidden parts stay as they are now.")}</p>
+            <p className="text-muted-foreground">{t("看得见的线才画，剖开处画剖面线", "Visible lines only; cut faces hatched")}</p>
             {numbered && (
               <div className="flex items-center gap-3">
                 <span className="text-muted-foreground">{t("标号", "Labels")}</span>

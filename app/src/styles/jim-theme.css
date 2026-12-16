@@ -455,6 +455,10 @@
   }
 
   :focus-visible { outline: var(--focus-width) solid var(--ring); outline-offset: var(--focus-offset); }
+  /* After a pointer press the ring stays out until a key is pressed (lib/focus-modality.ts): browsers
+     still light it for some focus a press gives (the first click in a window, focus moved by script
+     during the press). Transparent, not none, so forced-colors mode still draws it. */
+  :root[data-modality="pointer"] :focus-visible { outline-color: transparent; }
 
   h1, h2, h3, h4 { font-family: var(--font-display); }
 
@@ -473,6 +477,16 @@
   @media (pointer: coarse) {
     input, textarea, select { font-size: 16px !important; }
   }
+}
+
+/*
+ * The focus ring drawn inside the control instead of around it, for controls the ring can't fit
+ * around: in a container that clips (overflow, truncate), or in a row or column of controls closer
+ * than --focus-width + --focus-offset (a list's rows, a segmented track, a toolbar at gap-0.5).
+ * A whole group at once: `*:focus-inset` on the container.
+ */
+@utility focus-inset {
+  &:focus-visible { outline-offset: calc(var(--focus-width) * -1); }
 }
 
 @keyframes jim-slide-in-left {

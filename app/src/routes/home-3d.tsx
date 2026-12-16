@@ -82,7 +82,7 @@ export function HeroBuild() {
                   ? "flex h-6 items-center gap-1.5 text-small font-medium text-foreground transition-colors duration-(--duration-base) [&_svg]:size-3.5 [&_svg]:text-primary"
                   : i < step
                     ? "flex h-6 items-center gap-1.5 text-small text-muted-foreground transition-colors duration-(--duration-base) [&_svg]:size-3.5"
-                    : "flex h-6 items-center gap-1.5 text-small text-faint-foreground/60 transition-colors duration-(--duration-base) [&_svg]:size-3.5"
+                    : "flex h-6 items-center gap-1.5 text-small text-faint-foreground transition-colors duration-(--duration-base) [&_svg]:size-3.5"
               }
             >
               <OpIcon op={x.op} />

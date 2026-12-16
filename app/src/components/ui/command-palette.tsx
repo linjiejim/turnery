@@ -72,7 +72,7 @@ export function CommandPalette({
                 <Search className="size-4 text-faint-foreground" />
                 <Command.Input
                   placeholder={placeholder}
-                  className="h-12 w-full bg-transparent text-reading outline-none placeholder:text-faint-foreground"
+                  className="h-12 w-full bg-transparent text-reading outline-hidden placeholder:text-faint-foreground"
                 />
               </div>
               <Command.List className="min-h-0 flex-1 overflow-y-auto p-1.5 [scrollbar-gutter:stable]">
@@ -143,7 +143,7 @@ export function CommandItem({
         onSelect()
       }}
       className={cn(
-        "flex min-h-(--control-lg) cursor-default items-center gap-3 rounded-md px-2.5 text-body outline-none",
+        "flex min-h-(--control-lg) cursor-default items-center gap-3 rounded-md px-2.5 text-body outline-hidden",
         "data-[selected=true]:bg-accent data-[disabled=true]:text-faint-foreground",
         "[&_svg]:size-4 [&_svg]:text-muted-foreground",
       )}

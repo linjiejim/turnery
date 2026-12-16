@@ -14,6 +14,7 @@ import { DesktopApp } from "./app"
 import { WhatsNew } from "./ui/whats-new"
 import { applyLocale, locale, refreshDesktopLocale } from "@/lib/i18n"
 import { applyDesktopTheme } from "./preferences"
+import { trackFocusModality } from "@/lib/focus-modality"
 import "../index.css"
 
 applyLocale()
@@ -21,6 +22,7 @@ applyLocale()
 void window.turnery?.setLanguage?.(locale)
 
 window.addEventListener("languagechange", refreshDesktopLocale)
+trackFocusModality()
 applyDesktopTheme()
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyDesktopTheme())
 

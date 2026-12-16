@@ -14,6 +14,13 @@ import { PRINCIPAL, type DrawingPage, type SheetView, type ViewName } from "../k
 import { ARROW, FONT, layoutSheet, MARGIN, NOTE_LINE, TITLE, toPaper, type PlacedDim, type SheetLayout, type V2, type ViewLayout } from "../drawing-layout"
 import type { Studio } from "../studio"
 
+/* The sheet is paper: white, black lines and grey notes on either theme, as it prints and exports
+ * (docs/DESIGN.md「工程图」). Text sizes are millimetres on the sheet. */
+const PAPER = "white"
+const INK = "black"
+const NOTE_INK = "dimgray"
+const TEXT_MM = { note: 3, small: 2.2, title: 2.6 }
+
 const LABEL: Record<ViewName, string> = { front: t("主视图", "Front view"), top: t("俯视图", "Top view"), left: t("左视图", "Left view"), iso: t("轴测图", "Isometric") }
 
 const scaleText = (s: number) => (s >= 1 ? `${s}:1` : `1:${Math.round(1 / s)}`)
@@ -86,7 +93,7 @@ function layoutOf(page: PageData, iso: boolean, names: boolean): SheetLayout {
     names,
     iso,
     notes: page.note ? [page.note] : [],
-    omittedNote: (n) => t(`另有 ${n} 个尺寸这里放不下，没有标出；零件的 3D 视图里都有`, `${n} more dimension${n > 1 ? "s" : ""} didn’t fit and ${n > 1 ? "are" : "is"} left out; the part’s 3D view has them all`),
+    omittedNote: (n) => t(`另有 ${n} 个尺寸未标注`, `${n} more dimension${n > 1 ? "s" : ""} not shown`),
   })
 }
 
@@ -288,7 +295,6 @@ export function DrawingSheet({ studio, title }: { studio: Studio; title: string 
         {layout && (
           <span className="text-muted-foreground">
             {t(`${layout.sheet.name} 横版 · 比例 ${scaleText(layout.s)} · 第一角投影`, `${layout.sheet.name} landscape · Scale ${scaleText(layout.s)} · First-angle projection`)}
-            {layout.omitted > 0 && t(` · 省略 ${layout.omitted} 个尺寸`, ` · ${layout.omitted} dimension${layout.omitted > 1 ? "s" : ""} left out`)}
             {layout.isoLeftOut && t(" · 轴测图放不下", " · No room for the isometric view")}
           </span>
         )}
@@ -391,14 +397,14 @@ function SheetSvg({ layout, title, count, no, page, date, className, ref }: Shee
       className={className}
       fontFamily="'Noto Sans SC', 'PingFang SC', sans-serif"
     >
-      <rect width={sheet.w} height={sheet.h} fill="white" />
-      <rect x={5} y={5} width={sheet.w - 10} height={sheet.h - 10} fill="none" stroke="black" strokeWidth={0.7} />
+      <rect width={sheet.w} height={sheet.h} fill={PAPER} />
+      <rect x={5} y={5} width={sheet.w - 10} height={sheet.h - 10} fill="none" stroke={INK} strokeWidth={0.7} />
       {layout.views.map((v) => (
         <ViewLines key={v.view.name} v={v} />
       ))}
       {layout.views.flatMap((v) => v.dims.map((d, i) => <DimMark key={`${v.view.name}-${i}`} d={d} />))}
       {notes.map((n, i) => (
-        <text key={i} x={sheet.w - MARGIN - TITLE.w} y={sheet.h - MARGIN - TITLE.h - 2.5 - (notes.length - 1 - i) * NOTE_LINE} fontSize={3}>
+        <text key={i} x={sheet.w - MARGIN - TITLE.w} y={sheet.h - MARGIN - TITLE.h - 2.5 - (notes.length - 1 - i) * NOTE_LINE} fontSize={TEXT_MM.note}>
           {t("注：", "Note: ")}
           {n}
         </text>
@@ -424,11 +430,11 @@ function ViewLines({ v }: { v: ViewLayout }) {
   const label = P((view.bbox[0][0] + view.bbox[1][0]) / 2, view.bbox[0][1])
   return (
     <g>
-      {view.hidden.length > 0 && <path d={path(view.hidden)} fill="none" stroke="black" strokeWidth={0.25} strokeDasharray="2.5 1" />}
-      {view.centre.length > 0 && <path d={path(view.centre)} fill="none" stroke="black" strokeWidth={0.18} strokeDasharray="8 1.5 1 1.5" />}
-      <path d={path(view.visible)} fill="none" stroke="black" strokeWidth={0.5} strokeLinecap="round" />
+      {view.hidden.length > 0 && <path d={path(view.hidden)} fill="none" stroke={INK} strokeWidth={0.25} strokeDasharray="2.5 1" />}
+      {view.centre.length > 0 && <path d={path(view.centre)} fill="none" stroke={INK} strokeWidth={0.18} strokeDasharray="8 1.5 1 1.5" />}
+      <path d={path(view.visible)} fill="none" stroke={INK} strokeWidth={0.5} strokeLinecap="round" />
       {view.name === "iso" && (
-        <text x={label[0]} y={label[1] + 6} fontSize={3} textAnchor="middle" fill="dimgray">
+        <text x={label[0]} y={label[1] + 6} fontSize={TEXT_MM.note} textAnchor="middle" fill={NOTE_INK}>
           {LABEL[view.name]}
         </text>
       )}
@@ -455,8 +461,8 @@ function DimMark({ d }: { d: PlacedDim }) {
       {d.circle && <circle cx={f2(d.circle.c[0])} cy={f2(d.circle.c[1])} r={f2(d.circle.r)} {...stroke} strokeDasharray="8 1.5 1 1.5" />}
       {d.ext.length > 0 && <path d={segPath(d.ext)} {...stroke} />}
       <path d={segPath(d.lines)} {...stroke} />
-      {arrows && <path d={arrows} fill="black" />}
-      {d.dot && <circle cx={f2(d.dot[0])} cy={f2(d.dot[1])} r={0.4} fill="black" />}
+      {arrows && <path d={arrows} fill={INK} />}
+      {d.dot && <circle cx={f2(d.dot[0])} cy={f2(d.dot[1])} r={0.4} fill={INK} />}
       <text x={f2(at[0])} y={f2(at[1])} fontSize={FONT} textAnchor={anchor} transform={angle ? `rotate(${f2(angle)} ${f2(at[0])} ${f2(at[1])})` : undefined}>
         {d.text}
       </text>
@@ -468,8 +474,8 @@ function DimMark({ d }: { d: PlacedDim }) {
 function TitleBlock({ x, y, title, scale, date, no, count, page }: { x: number; y: number; title: string; scale: string; date: string; no: string; count?: number; page?: V2 }) {
   const cell = (cx: number, cy: number, cw: number, ch: number, label: string, value: string, big = false) => (
     <g>
-      <rect x={x + cx} y={y + cy} width={cw} height={ch} fill="none" stroke="black" strokeWidth={0.35} />
-      <text x={x + cx + 1.5} y={y + cy + 3.2} fontSize={2.2} fill="dimgray">
+      <rect x={x + cx} y={y + cy} width={cw} height={ch} fill="none" stroke={INK} strokeWidth={0.35} />
+      <text x={x + cx + 1.5} y={y + cy + 3.2} fontSize={TEXT_MM.small} fill={NOTE_INK}>
         {label}
       </text>
       <text x={x + cx + cw / 2} y={y + cy + ch / 2 + (big ? 3 : 2)} fontSize={big ? (title.length > 14 ? 3.6 : 5) : 3.2} textAnchor="middle">
@@ -479,7 +485,7 @@ function TitleBlock({ x, y, title, scale, date, no, count, page }: { x: number; 
   )
   return (
     <g>
-      <rect x={x} y={y} width={TITLE.w} height={TITLE.h} fill="white" stroke="black" strokeWidth={0.7} />
+      <rect x={x} y={y} width={TITLE.w} height={TITLE.h} fill={PAPER} stroke={INK} strokeWidth={0.7} />
       {cell(0, 0, 80, 18, t("名称", "Name"), title, true)}
       {cell(0, 18, 40, 10, t("日期", "Date"), date)}
       {cell(40, 18, 40, 10, t("设计", "Drawn by"), "")}
@@ -488,18 +494,18 @@ function TitleBlock({ x, y, title, scale, date, no, count, page }: { x: number; 
       {cell(80, 18, 30, 10, t("单位", "Unit"), "mm")}
       {cell(110, 0, 70, 18, t("图号", "Drawing no."), no)}
       {page && (
-        <text x={x + 178} y={y + 16.5} fontSize={2.2} textAnchor="end" fill="dimgray">
+        <text x={x + 178} y={y + 16.5} fontSize={TEXT_MM.small} textAnchor="end" fill={NOTE_INK}>
           {t(`第 ${page[0]} 页 共 ${page[1]} 页`, `Sheet ${page[0]} of ${page[1]}`)}
         </text>
       )}
-      <g transform={`translate(${x + 118} ${y + 19.5})`} stroke="black" strokeWidth={0.3} fill="none" aria-label={t("第一角投影", "First-angle projection")}>
+      <g transform={`translate(${x + 118} ${y + 19.5})`} stroke={INK} strokeWidth={0.3} fill="none" aria-label={t("第一角投影", "First-angle projection")}>
         {/* First angle: the cone's end view sits to the right of its side view. */}
         <path d="M0 1L10 0L10 7L0 6Z" />
         <path d="M-1 3.5H11" strokeDasharray="2 0.6 0.4 0.6" strokeWidth={0.18} />
         <circle cx={18} cy={3.5} r={3.5} />
         <circle cx={18} cy={3.5} r={2.5} />
       </g>
-      <text x={x + 157} y={y + 25} fontSize={2.6} textAnchor="middle">
+      <text x={x + 157} y={y + 25} fontSize={TEXT_MM.title} textAnchor="middle">
         {t("第一角投影", "First-angle projection")}
       </text>
     </g>

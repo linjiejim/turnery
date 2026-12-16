@@ -57,7 +57,7 @@ export function ParamSlider({
             onChange={(e) => setText(e.target.value)}
             onBlur={commit}
             onKeyDown={(e) => e.key === "Enter" && commit()}
-            className="h-6 w-14 rounded-xs border border-input bg-background px-1.5 text-right font-mono text-caption tabular outline-none focus:border-primary"
+            className="h-6 w-14 rounded-xs border border-input bg-background px-1.5 text-right font-mono text-caption tabular outline-hidden focus:border-ring focus:ring-3 focus:ring-(color:--focus-halo)"
           />
           {unit && <span className="w-5 text-caption text-faint-foreground">{unit}</span>}
         </div>

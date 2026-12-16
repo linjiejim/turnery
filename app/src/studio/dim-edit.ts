@@ -10,8 +10,8 @@ import type { Studio } from "./studio"
  */
 export async function applyDimEdit(studio: Studio, dim: Dim, text: string, promoteAs?: string): Promise<string | null> {
   const v = Number(text)
-  if (text.trim() === "" || !Number.isFinite(v)) return t("请输入一个数", "Enter a number")
-  if (dim.placed) return t("这个尺寸在零件自己的文件里，到那个文件里改", "This size lives in the part's own file: change it there.")
+  if (text.trim() === "" || !Number.isFinite(v)) return t("要填一个数", "Needs a number")
+  if (dim.placed) return t("这个尺寸在零件自己的文件里，到那个文件里改", "This dimension lives in the part’s own file: change it there.")
   const src = dim.source
   if (src.type === "param") return studio.setParam(src.name, v)
   if (src.type === "factor") return studio.setParam(src.name, Math.round((v / src.k) * 1e9) / 1e9)

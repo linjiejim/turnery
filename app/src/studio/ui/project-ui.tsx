@@ -104,7 +104,7 @@ export function ProjectMenu({ actions, name, compact = false, className }: { act
           type="button"
           aria-label={t(`项目：${name}`, `Project: ${name}`)}
           className={cn(
-            "flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent",
+            "flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-left hover:bg-accent data-[state=open]:bg-accent",
             compact ? "text-body text-muted-foreground" : "text-body font-medium text-foreground",
             className,
           )}
@@ -303,7 +303,7 @@ export function PickFileDialog({
                 <li key={f.path}>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body hover:bg-accent focus-inset"
                     onClick={() => onPick(f.path)}
                   >
                     {f.assembly ? <Boxes className="size-4 shrink-0 text-faint-foreground" /> : <Box className="size-4 shrink-0 text-faint-foreground" />}
