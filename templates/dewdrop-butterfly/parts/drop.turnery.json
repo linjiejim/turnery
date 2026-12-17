@@ -1,0 +1,207 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../butterfly.params.json",
+  "params": {
+    "r": "bead/2",
+    "neck": 2.1,
+    "capR": 11.5
+  },
+  "paramNotes": {
+    "r": "导柱半径也是配重能穿过翼孔的最大半径。",
+    "neck": "细腰半径，减轻靠近翅面的部分，把材料集中到下端。",
+    "capR": "宽帽半径，倾斜时帽沿仍托在孔边。"
+  },
+  "features": [
+    {
+      "id": "sk_pendant",
+      "name": "倒置露珠截面",
+      "intent": "帽面贴床，外缘留出首层倒角。中间收腰，末端渐宽到导柱直径，换孔时整颗都能穿过。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "capR-0.8",
+              0
+            ],
+            [
+              "capR",
+              1
+            ],
+            [
+              "capR",
+              "brim"
+            ],
+            [
+              "r",
+              "brim"
+            ],
+            [
+              "r",
+              "brim+web+0.8"
+            ],
+            {
+              "to": [
+                "neck",
+                "brim+web+5"
+              ],
+              "r": 1.4
+            },
+            {
+              "to": [
+                "neck",
+                "brim+drop-30"
+              ],
+              "r": 3
+            },
+            {
+              "to": [
+                "r",
+                "brim+drop-18"
+              ],
+              "r": 5
+            },
+            [
+              "r",
+              "brim+drop-r+0.4"
+            ],
+            {
+              "to": [
+                "sqrt(r^2-(r-0.4)^2)",
+                "brim+drop"
+              ],
+              "via": [
+                "r*cos(40)",
+                "brim+drop-r+0.4+r*sin(40)"
+              ]
+            },
+            [
+              0,
+              "brim+drop"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pendant",
+      "name": "悬垂配重",
+      "intent": "延长细腰就能下移配重，帽檐和定位段不变。两件用同样的填充率。",
+      "op": "revolve",
+      "sketch": "sk_pendant",
+      "axis": "Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "cap",
+      "said": "宽帽直径 23 mm",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "capR"
+      },
+      "count": 1,
+      "d": 23
+    },
+    {
+      "id": "hang",
+      "said": "帽面到末端共 61.6–65.6 mm，默认 63.6 mm",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "min": 61.6,
+      "max": 65.6
+    },
+    {
+      "id": "brim",
+      "said": "帽檐在贴床面上方 1.6 mm",
+      "kind": "position",
+      "at": {
+        "face": {
+          "normal": "+Z",
+          "near": [
+            0,
+            0,
+            "brim"
+          ]
+        }
+      },
+      "axis": "Z",
+      "expect": 1.6
+    },
+    {
+      "id": "pilot",
+      "said": "导柱和水滴最宽处均为直径 11 mm",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "r",
+        "expect": 2
+      },
+      "count": 1,
+      "d": 11
+    },
+    {
+      "id": "neck",
+      "said": "细腰直径 4.2 mm",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "neck"
+      },
+      "count": 1,
+      "d": 4.2
+    },
+    {
+      "id": "overhang",
+      "said": "宽帽贴床，圆头朝上，两件都免支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴核对最小壁厚 0.8 mm",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按原姿态核对贴床面积和 160 × 160 × 160 mm 打印空间",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 200,
+      "fits": [
+        160,
+        160,
+        160
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#f29736",
+    "finish": "matte"
+  }
+}
