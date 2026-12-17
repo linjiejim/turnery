@@ -1,0 +1,573 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../beat.params.json",
+  "params": {
+    "root": "span-orbit",
+    "half": "pin/2+play"
+  },
+  "paramNotes": {
+    "root": "拨销最深入槽内时，销心到槽轮轴心的距离。",
+    "half": "从径向中心线量到一侧槽壁。"
+  },
+  "features": [
+    {
+      "id": "sk_blank",
+      "name": "轮坯轮廓",
+      "intent": "轮坯外圆经过拨销理论进出点。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "2*orbit"
+        }
+      ]
+    },
+    {
+      "id": "blank",
+      "name": "轮坯",
+      "intent": "四瓣保持同厚，槽口上下都敞开。",
+      "op": "extrude",
+      "sketch": "sk_blank",
+      "distance": "rim"
+    },
+    {
+      "id": "sk_cups",
+      "name": "四处锁弧轮廓",
+      "intent": "用工作轴距定位四个凹弧圆心。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            "0+(span)*cos(0)",
+            "0+(span)*sin(0)"
+          ],
+          "d": "2*(lock+play)"
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(span)*cos(90)",
+            "0+(span)*sin(90)"
+          ],
+          "d": "2*(lock+play)"
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(span)*cos(180)",
+            "0+(span)*sin(180)"
+          ],
+          "d": "2*(lock+play)"
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(span)*cos(270)",
+            "0+(span)*sin(270)"
+          ],
+          "d": "2*(lock+play)"
+        }
+      ]
+    },
+    {
+      "id": "cups",
+      "name": "四处锁弧",
+      "intent": "停歇时每个凹弧都能容下拨盘的止动弧，保留单边余量。",
+      "op": "extrude",
+      "sketch": "sk_cups",
+      "distance": "rim",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_slots",
+      "name": "喇叭口径向槽轮廓",
+      "intent": "四条槽与锁弧错开 45°，圆底中心落在销心最深位置。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(root)*cos(45)-(half)*sin(45)",
+              "(root)*sin(45)+(half)*cos(45)"
+            ],
+            {
+              "to": [
+                "(root)*cos(45)-(-half)*sin(45)",
+                "(root)*sin(45)+(-half)*cos(45)"
+              ],
+              "via": [
+                "(root-half)*cos(45)-(0)*sin(45)",
+                "(root-half)*sin(45)+(0)*cos(45)"
+              ]
+            },
+            [
+              "(orbit-3)*cos(45)-(-half)*sin(45)",
+              "(orbit-3)*sin(45)+(-half)*cos(45)"
+            ],
+            [
+              "(orbit+2)*cos(45)-(-half-2.5)*sin(45)",
+              "(orbit+2)*sin(45)+(-half-2.5)*cos(45)"
+            ],
+            [
+              "(orbit+2)*cos(45)-(half+2.5)*sin(45)",
+              "(orbit+2)*sin(45)+(half+2.5)*cos(45)"
+            ],
+            [
+              "(orbit-3)*cos(45)-(half)*sin(45)",
+              "(orbit-3)*sin(45)+(half)*cos(45)"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(root)*cos(135)-(half)*sin(135)",
+              "(root)*sin(135)+(half)*cos(135)"
+            ],
+            {
+              "to": [
+                "(root)*cos(135)-(-half)*sin(135)",
+                "(root)*sin(135)+(-half)*cos(135)"
+              ],
+              "via": [
+                "(root-half)*cos(135)-(0)*sin(135)",
+                "(root-half)*sin(135)+(0)*cos(135)"
+              ]
+            },
+            [
+              "(orbit-3)*cos(135)-(-half)*sin(135)",
+              "(orbit-3)*sin(135)+(-half)*cos(135)"
+            ],
+            [
+              "(orbit+2)*cos(135)-(-half-2.5)*sin(135)",
+              "(orbit+2)*sin(135)+(-half-2.5)*cos(135)"
+            ],
+            [
+              "(orbit+2)*cos(135)-(half+2.5)*sin(135)",
+              "(orbit+2)*sin(135)+(half+2.5)*cos(135)"
+            ],
+            [
+              "(orbit-3)*cos(135)-(half)*sin(135)",
+              "(orbit-3)*sin(135)+(half)*cos(135)"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(root)*cos(225)-(half)*sin(225)",
+              "(root)*sin(225)+(half)*cos(225)"
+            ],
+            {
+              "to": [
+                "(root)*cos(225)-(-half)*sin(225)",
+                "(root)*sin(225)+(-half)*cos(225)"
+              ],
+              "via": [
+                "(root-half)*cos(225)-(0)*sin(225)",
+                "(root-half)*sin(225)+(0)*cos(225)"
+              ]
+            },
+            [
+              "(orbit-3)*cos(225)-(-half)*sin(225)",
+              "(orbit-3)*sin(225)+(-half)*cos(225)"
+            ],
+            [
+              "(orbit+2)*cos(225)-(-half-2.5)*sin(225)",
+              "(orbit+2)*sin(225)+(-half-2.5)*cos(225)"
+            ],
+            [
+              "(orbit+2)*cos(225)-(half+2.5)*sin(225)",
+              "(orbit+2)*sin(225)+(half+2.5)*cos(225)"
+            ],
+            [
+              "(orbit-3)*cos(225)-(half)*sin(225)",
+              "(orbit-3)*sin(225)+(half)*cos(225)"
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(root)*cos(315)-(half)*sin(315)",
+              "(root)*sin(315)+(half)*cos(315)"
+            ],
+            {
+              "to": [
+                "(root)*cos(315)-(-half)*sin(315)",
+                "(root)*sin(315)+(-half)*cos(315)"
+              ],
+              "via": [
+                "(root-half)*cos(315)-(0)*sin(315)",
+                "(root-half)*sin(315)+(0)*cos(315)"
+              ]
+            },
+            [
+              "(orbit-3)*cos(315)-(-half)*sin(315)",
+              "(orbit-3)*sin(315)+(-half)*cos(315)"
+            ],
+            [
+              "(orbit+2)*cos(315)-(-half-2.5)*sin(315)",
+              "(orbit+2)*sin(315)+(-half-2.5)*cos(315)"
+            ],
+            [
+              "(orbit+2)*cos(315)-(half+2.5)*sin(315)",
+              "(orbit+2)*sin(315)+(half+2.5)*cos(315)"
+            ],
+            [
+              "(orbit-3)*cos(315)-(half)*sin(315)",
+              "(orbit-3)*sin(315)+(half)*cos(315)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slots",
+      "name": "喇叭口径向槽",
+      "intent": "槽口最后 3 mm 向外放宽，帮助拨销接住下一瓣。",
+      "op": "extrude",
+      "sketch": "sk_slots",
+      "distance": "rim",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_pips",
+      "name": "点数窗轮廓",
+      "intent": "从右侧开始逆时针排列一到四点，停下时对着固定三角读数。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            22,
+            0
+          ],
+          "d": 4
+        },
+        {
+          "type": "circle",
+          "center": [
+            3.5,
+            19
+          ],
+          "d": 4
+        },
+        {
+          "type": "circle",
+          "center": [
+            -3.5,
+            25
+          ],
+          "d": 4
+        },
+        {
+          "type": "circle",
+          "center": [
+            -22,
+            0
+          ],
+          "d": 4
+        },
+        {
+          "type": "circle",
+          "center": [
+            -18,
+            -5
+          ],
+          "d": 4
+        },
+        {
+          "type": "circle",
+          "center": [
+            -26,
+            5
+          ],
+          "d": 4
+        },
+        {
+          "type": "circle",
+          "center": [
+            3.5,
+            -18.5
+          ],
+          "d": 4
+        },
+        {
+          "type": "circle",
+          "center": [
+            -3.5,
+            -18.5
+          ],
+          "d": 4
+        },
+        {
+          "type": "circle",
+          "center": [
+            3.5,
+            -25.5
+          ],
+          "d": 4
+        },
+        {
+          "type": "circle",
+          "center": [
+            -3.5,
+            -25.5
+          ],
+          "d": 4
+        }
+      ]
+    },
+    {
+      "id": "pips",
+      "name": "点数窗",
+      "intent": "点孔贯穿，换色打印也不依赖字面朝向。",
+      "op": "extrude",
+      "sketch": "sk_pips",
+      "distance": "rim",
+      "mode": "cut"
+    },
+    {
+      "id": "rimEdge",
+      "name": "瓣缘倒角",
+      "intent": "给槽口、点孔和轮缘留一道高光，直壁仍负责传动。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "d": 0.45
+    },
+    {
+      "id": "sk_hub",
+      "name": "加长轮毂轮廓",
+      "intent": "轮毂略宽于下方承台，避开四条槽底。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "rim"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 21
+        }
+      ]
+    },
+    {
+      "id": "hub",
+      "name": "加长轮毂",
+      "intent": "加长轴孔的导向面，减少晃动。",
+      "op": "extrude",
+      "sketch": "sk_hub",
+      "distance": 4
+    },
+    {
+      "id": "sk_bore",
+      "name": "中心通孔轮廓",
+      "intent": "孔径按轴径加两倍单边余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "shaft+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "中心通孔",
+      "intent": "从底面贯穿轮毂，沿轴直提即可拆下。",
+      "op": "extrude",
+      "sketch": "sk_bore",
+      "distance": "rim+4",
+      "mode": "cut"
+    },
+    {
+      "id": "foot",
+      "name": "底缘倒角",
+      "intent": "底面内外缘一起退让，减少首层外扩造成的卡滞。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "d": 0.35
+    },
+    {
+      "id": "rimTop",
+      "name": "毂口导角",
+      "intent": "修整轮毂上沿，让轴头更容易看清。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "d": 0.55
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "默认外形 74.155 × 74.155 × 11.2 mm",
+      "expect": [
+        74.155,
+        74.155,
+        11.2
+      ],
+      "tol": 0.2
+    },
+    {
+      "id": "rim",
+      "kind": "distance",
+      "said": "轮瓣厚 7.2 mm。",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          },
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "rim"
+          },
+          "near": [
+            0,
+            0,
+            "rim"
+          ]
+        }
+      },
+      "expect": 7.2
+    },
+    {
+      "id": "pips",
+      "kind": "holes",
+      "said": "一至四点共十个 ⌀4 通孔。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 2
+      },
+      "d": 4,
+      "count": 10
+    },
+    {
+      "id": "seats",
+      "kind": "holes",
+      "said": "四处凹弧半径默认 24.6 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "lock+play"
+      },
+      "count": 4
+    },
+    {
+      "id": "slotWidth",
+      "kind": "holes",
+      "said": "四槽直段默认宽 7.2 mm，拨销加粗到 7 mm 时为 8.2 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "half",
+        "of": "slots"
+      },
+      "count": 4
+    },
+    {
+      "id": "bore",
+      "kind": "holes",
+      "said": "中心孔默认 ⌀10.4，单边可调 0.1 至 0.3 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "shaft/2+fit"
+      },
+      "count": 1
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "平面朝下，凸起轮毂朝上，不用支撑。",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "用 0.4 mm 喷嘴，薄壁至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平底接触面积至少 1900 mm²，放得进 256 mm 见方的打印空间。",
+      "up": "+Z",
+      "min": 1900,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#189e99",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,218 @@
+{
+  "uses": "beat.params.json",
+  "params": {
+    "turn": 73,
+    "steps": 1,
+    "lift": 0,
+    "spare": "min(1,max(0,round(steps)-1))",
+    "period": "360/(1+spare)",
+    "cycles": "floor(turn/period)",
+    "sweep": "min(45,max(-45,turn-period*cycles-90))",
+    "indexAngle": "-90*cycles-45-atan(orbit*sin(sweep)/(span-orbit*cos(sweep)))"
+  },
+  "paramNotes": {
+    "turn": "输入角度。先回到 0°，逆时针转到 360°，在右侧三角处读点数。",
+    "steps": "只在 turn 为 0 时换盘。1 用单销，2 用双销，每次都走四分之一圈。",
+    "lift": "换盘演示。turn 归零后将 lift 改为 22 mm，两盘直提离轴，交换位置后降回 0。",
+    "spare": "双销盘上场时为 1，单销盘上场时为 0。",
+    "period": "相邻两次进槽相隔的输入角。",
+    "cycles": "已经跨过的整段周期数，反转时也计数。",
+    "sweep": "只在过中线前后各 45° 内传动，槽外保持端点。",
+    "indexAngle": "用槽轮中心指向销心的方向求转角。每过一销，轮顺时针走 90°。"
+  },
+  "features": [
+    {
+      "id": "base",
+      "name": "三轴台",
+      "intent": "① 平放台面，两道短线朝自己。先用试条与试块检查配合。",
+      "op": "component",
+      "file": "parts/base.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "single",
+      "name": "单销拨盘",
+      "intent": "② 先把 turn 归零。单销朝前，套上左轴。换盘时竖直提离，再横移。",
+      "op": "component",
+      "file": "parts/single.turnery.json",
+      "at": [
+        "spare*dockX",
+        "spare*dockY",
+        "seat+lift"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "(1-spare)*(turn-90)"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "wheel",
+      "name": "四槽点数轮",
+      "intent": "③ 一点朝右，轮毂朝上，沿右轴放到底。换盘时保留槽轮，扶住当前读数。",
+      "op": "component",
+      "file": "parts/wheel.turnery.json",
+      "at": [
+        "span",
+        0,
+        "level"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "indexAngle"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "double",
+      "name": "双销拨盘",
+      "intent": "④ 备用臂朝右放在后排两柱之间。轻捻工作盘，停在前标记时换盘。拆整机时反向操作。",
+      "op": "component",
+      "file": "parts/double.turnery.json",
+      "at": [
+        "(1-spare)*dockX",
+        "(1-spare)*dockY",
+        "seat+lift"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "spare*(turn-90)"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "strip",
+      "name": "三档试条",
+      "intent": "单独打印试条和试块，先试中间两点档。试条不装入传动机构。",
+      "op": "component",
+      "file": "parts/strip.turnery.json",
+      "at": [
+        22,
+        -90,
+        0
+      ],
+      "explode": "+Z",
+      "suppressed": true
+    },
+    {
+      "id": "key",
+      "name": "双柱试块",
+      "intent": "粗柱试轴孔，细柱试销槽。按试配结果修改 fit 和 play。",
+      "op": "component",
+      "file": "parts/key.turnery.json",
+      "at": [
+        70,
+        -90,
+        0
+      ],
+      "explode": "+Z",
+      "suppressed": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "装配落座后占地 156.57 × 163 mm，高 29 mm。",
+      "expect": [
+        156.569,
+        163,
+        29
+      ]
+    },
+    {
+      "id": "base",
+      "kind": "interference",
+      "said": "三轴台与其余各件无实体重叠。",
+      "ref": "三轴台"
+    },
+    {
+      "id": "single",
+      "kind": "interference",
+      "said": "单销拨盘与其余各件无实体重叠。",
+      "ref": "单销拨盘"
+    },
+    {
+      "id": "wheel",
+      "kind": "interference",
+      "said": "四槽点数轮与其余各件无实体重叠。",
+      "ref": "四槽点数轮"
+    },
+    {
+      "id": "double",
+      "kind": "interference",
+      "said": "双销拨盘与其余各件无实体重叠。",
+      "ref": "双销拨盘"
+    },
+    {
+      "id": "gap1",
+      "kind": "gap",
+      "said": "单销拨盘避开槽轮，销和锁弧各自留有活动余量。",
+      "a": {
+        "part": "单销拨盘"
+      },
+      "b": {
+        "part": "四槽点数轮"
+      },
+      "min": 0.38
+    },
+    {
+      "id": "gap3",
+      "kind": "gap",
+      "said": "双销拨盘避开槽轮，销和锁弧各自留有活动余量。",
+      "a": {
+        "part": "双销拨盘"
+      },
+      "b": {
+        "part": "四槽点数轮"
+      },
+      "min": 0.38
+    },
+    {
+      "id": "land1",
+      "kind": "gap",
+      "said": "单销拨盘底面落在承台上。",
+      "a": {
+        "part": "单销拨盘"
+      },
+      "b": {
+        "part": "三轴台"
+      },
+      "max": 0
+    },
+    {
+      "id": "land2",
+      "kind": "gap",
+      "said": "四槽点数轮底面落在承台上。",
+      "a": {
+        "part": "四槽点数轮"
+      },
+      "b": {
+        "part": "三轴台"
+      },
+      "max": 0
+    },
+    {
+      "id": "land3",
+      "kind": "gap",
+      "said": "双销拨盘底面落在承台上。",
+      "a": {
+        "part": "双销拨盘"
+      },
+      "b": {
+        "part": "三轴台"
+      },
+      "max": 0
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../beat.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "sk_foot",
+      "name": "试块底板轮廓",
+      "intent": "两端圆心对准同一档的轴孔和槽根。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "center": [
+            0,
+            -1
+          ],
+          "length": 32,
+          "width": 16,
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "foot",
+      "name": "试块底板",
+      "intent": "两柱相连，能同时试两种配合。",
+      "op": "extrude",
+      "sketch": "sk_foot",
+      "distance": 3
+    },
+    {
+      "id": "sk_probes",
+      "name": "轴销试柱轮廓",
+      "intent": "粗柱跟随底座立轴，细柱跟随拨销。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            7
+          ],
+          "d": "shaft"
+        },
+        {
+          "type": "circle",
+          "center": [
+            0,
+            -9
+          ],
+          "d": "pin"
+        }
+      ]
+    },
+    {
+      "id": "probes",
+      "name": "轴销试柱",
+      "intent": "柱长超过试条厚度，便于看清有没有落到底。",
+      "op": "extrude",
+      "sketch": "sk_probes",
+      "distance": 10
+    },
+    {
+      "id": "tips",
+      "name": "试柱导角",
+      "intent": "柱端斜面帮助对孔，直段用于试配。",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "+Z",
+        "expect": 2
+      },
+      "d": 0.45
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "默认外形 16 × 32 × 13 mm",
+      "expect": [
+        16,
+        32,
+        13
+      ]
+    },
+    {
+      "id": "shaft",
+      "kind": "holes",
+      "said": "粗试柱直径 10 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "shaft/2"
+      },
+      "d": 10,
+      "count": 1
+    },
+    {
+      "id": "pin",
+      "kind": "holes",
+      "said": "细试柱直径随拨销在 6 至 7 mm 间调整。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2"
+      },
+      "count": 1
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "试柱朝上，底板平贴平台，不用支撑。",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "用 0.4 mm 喷嘴，薄壁至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平底接触面积至少 400 mm²，放得进 256 mm 见方的打印空间。",
+      "up": "+Z",
+      "min": 400,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#e0593d",
+    "finish": "matte"
+  }
+}
