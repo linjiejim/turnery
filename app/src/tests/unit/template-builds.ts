@@ -71,6 +71,7 @@ export function wanted(env = process.env.TURNERY_TEMPLATES): string[] {
  * It only evens out the files: a number gone stale makes one file run longer, never a template go unbuilt.
  */
 const SLOW: Record<string, number> = {
+  "formula-24": 180,
   "tf18-turbofan": 122,
   "roadster-2": 83,
   "skadis-kit": 58,
@@ -87,6 +88,10 @@ const SLOW: Record<string, number> = {
   "renault-ft": 16,
   "mesa-trailster": 15,
 }
+
+// The F24 chassis, wings and wheel bearings leave many close curved surfaces for exact checks.
+// Its first build includes those checks with a cold kernel, as it does when a share package is opened.
+const BUILD_TIMEOUT: Record<string, number> = { "formula-24": 600_000 }
 
 /** A guess at a template's build time in seconds: as measured when it is slow, else a second per 15 KB of model. */
 function weight(id: string) {
@@ -143,6 +148,6 @@ export function buildShare(k: number) {
       } finally {
         engine.dispose()
       }
-    }, 180_000)
+    }, BUILD_TIMEOUT[id] ?? 180_000)
   })
 }
