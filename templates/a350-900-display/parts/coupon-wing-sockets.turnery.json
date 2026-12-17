@@ -1,0 +1,165 @@
+{
+  "uses": "../airbus.params.json",
+  "params": {},
+  "appearance": {
+    "color": "#d9dfe3",
+    "finish": "matte"
+  },
+  "features": [
+    {
+      "id": "fit_block_profile",
+      "op": "sketch",
+      "name": "连接座",
+      "intent": "把榫和插座的载荷传入厚根部与附近蒙皮。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 56,
+          "h": 16,
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "fit_block",
+      "op": "extrude",
+      "name": "连接座",
+      "intent": "把榫和插座的载荷传入厚根部与附近蒙皮。",
+      "sketch": "fit_block_profile",
+      "distance": 13.4,
+      "mode": "add"
+    },
+    {
+      "id": "fit_socket_1_profile",
+      "op": "sketch",
+      "name": "机身止口榫",
+      "intent": "不同的前后榫偏置限定位置，贴合端面承受弯矩。",
+      "on": {
+        "plane": "XY",
+        "offset": 13.45
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -18,
+            0
+          ],
+          "w": 13.4,
+          "h": 4.85,
+          "r": 0.4
+        }
+      ]
+    },
+    {
+      "id": "fit_socket_1",
+      "op": "extrude",
+      "name": "机身止口榫",
+      "intent": "不同的前后榫偏置限定位置，贴合端面承受弯矩。",
+      "sketch": "fit_socket_1_profile",
+      "distance": 13.55,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "fit_socket_2_profile",
+      "op": "sketch",
+      "name": "机身止口榫",
+      "intent": "不同的前后榫偏置限定位置，贴合端面承受弯矩。",
+      "on": {
+        "plane": "XY",
+        "offset": 13.45
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 13.5,
+          "h": 4.95,
+          "r": 0.4
+        }
+      ]
+    },
+    {
+      "id": "fit_socket_2",
+      "op": "extrude",
+      "name": "机身止口榫",
+      "intent": "不同的前后榫偏置限定位置，贴合端面承受弯矩。",
+      "sketch": "fit_socket_2_profile",
+      "distance": 13.55,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "fit_socket_3_profile",
+      "op": "sketch",
+      "name": "机身止口榫",
+      "intent": "不同的前后榫偏置限定位置，贴合端面承受弯矩。",
+      "on": {
+        "plane": "XY",
+        "offset": 13.45
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            18,
+            0
+          ],
+          "w": 13.6,
+          "h": 5.05,
+          "r": 0.4
+        }
+      ]
+    },
+    {
+      "id": "fit_socket_3",
+      "op": "extrude",
+      "name": "机身止口榫",
+      "intent": "不同的前后榫偏置限定位置，贴合端面承受弯矩。",
+      "sketch": "fit_socket_3_profile",
+      "distance": 13.55,
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100,
+      "fits": [
+        180,
+        180,
+        180
+      ],
+      "said": "按实际朝向核对 180 mm 打印空间。"
+    },
+    {
+      "id": "minimum_wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "按选定打印方向检查 0.8 mm 最小壁厚。"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 45,
+      "area": 600,
+      "said": "悬垂核对用来选择局部支撑，详见打印指南。"
+    }
+  ]
+}

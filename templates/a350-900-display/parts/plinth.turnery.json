@@ -1,0 +1,322 @@
+{
+  "uses": "../airbus.params.json",
+  "params": {},
+  "appearance": {
+    "color": "#263746",
+    "finish": "matte"
+  },
+  "features": [
+    {
+      "id": "plinth_outline_s1",
+      "op": "sketch",
+      "name": "低重心底板",
+      "intent": "扩大桌面支承范围，并把可选配重留在底面。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 153,
+          "h": 108,
+          "r": 13
+        }
+      ]
+    },
+    {
+      "id": "plinth_outline_s2",
+      "op": "sketch",
+      "name": "低重心底板",
+      "intent": "扩大桌面支承范围，并把可选配重留在底面。",
+      "on": {
+        "plane": "XY",
+        "offset": 1.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 155,
+          "h": 110,
+          "r": 14
+        }
+      ]
+    },
+    {
+      "id": "plinth_outline_s3",
+      "op": "sketch",
+      "name": "低重心底板",
+      "intent": "扩大桌面支承范围，并把可选配重留在底面。",
+      "on": {
+        "plane": "XY",
+        "offset": 11.8
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 155,
+          "h": 110,
+          "r": 14
+        }
+      ]
+    },
+    {
+      "id": "plinth_outline_s4",
+      "op": "sketch",
+      "name": "低重心底板",
+      "intent": "扩大桌面支承范围，并把可选配重留在底面。",
+      "on": {
+        "plane": "XY",
+        "offset": 14
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 151.2,
+          "h": 106.2,
+          "r": 12.1
+        }
+      ]
+    },
+    {
+      "id": "plinth_outline",
+      "op": "loft",
+      "name": "低重心底板",
+      "intent": "扩大桌面支承范围，并把可选配重留在底面。",
+      "sketches": [
+        "plinth_outline_s1",
+        "plinth_outline_s2",
+        "plinth_outline_s3",
+        "plinth_outline_s4"
+      ],
+      "mode": "add",
+      "ruled": true
+    },
+    {
+      "id": "pedestal_pocket_profile",
+      "op": "sketch",
+      "name": "定向机腹插座",
+      "intent": "偏角阻止倒装；支柱由厚连接座承载并从侧面止退。",
+      "on": {
+        "plane": "XY",
+        "offset": 14.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            6.0,
+            0
+          ],
+          "w": "23+2*fit",
+          "h": "18+2*fit",
+          "r": 2.1
+        }
+      ]
+    },
+    {
+      "id": "pedestal_pocket",
+      "op": "extrude",
+      "name": "定向机腹插座",
+      "intent": "偏角阻止倒装；支柱由厚连接座承载并从侧面止退。",
+      "sketch": "pedestal_pocket_profile",
+      "distance": 5.23,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "base_bolt_shank_profile",
+      "op": "sketch",
+      "name": "紧固孔",
+      "intent": "从腹面接近止退螺钉，连接可反复拆装。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            6,
+            0
+          ],
+          "d": 3.25
+        }
+      ]
+    },
+    {
+      "id": "base_bolt_shank",
+      "op": "extrude",
+      "name": "紧固孔",
+      "intent": "从腹面接近止退螺钉，连接可反复拆装。",
+      "sketch": "base_bolt_shank_profile",
+      "distance": 10.0,
+      "mode": "cut"
+    },
+    {
+      "id": "base_bolt_head_profile",
+      "op": "sketch",
+      "name": "紧固孔",
+      "intent": "从腹面接近止退螺钉，连接可反复拆装。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            6,
+            0
+          ],
+          "d": 6.7
+        }
+      ]
+    },
+    {
+      "id": "base_bolt_head",
+      "op": "extrude",
+      "name": "紧固孔",
+      "intent": "从腹面接近止退螺钉，连接可反复拆装。",
+      "sketch": "base_bolt_head_profile",
+      "distance": 3.7,
+      "mode": "cut"
+    },
+    {
+      "id": "ballast_pockets_profile",
+      "op": "sketch",
+      "name": "低重心底板",
+      "intent": "扩大桌面支承范围，并把可选配重留在底面。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -41,
+            -24
+          ],
+          "w": 39,
+          "h": 10.8,
+          "r": 3
+        },
+        {
+          "type": "rect",
+          "center": [
+            -41,
+            0
+          ],
+          "w": 39,
+          "h": 10.8,
+          "r": 3
+        },
+        {
+          "type": "rect",
+          "center": [
+            -41,
+            24
+          ],
+          "w": 39,
+          "h": 10.8,
+          "r": 3
+        },
+        {
+          "type": "rect",
+          "center": [
+            41,
+            -24
+          ],
+          "w": 39,
+          "h": 10.8,
+          "r": 3
+        },
+        {
+          "type": "rect",
+          "center": [
+            41,
+            0
+          ],
+          "w": 39,
+          "h": 10.8,
+          "r": 3
+        },
+        {
+          "type": "rect",
+          "center": [
+            41,
+            24
+          ],
+          "w": 39,
+          "h": 10.8,
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "ballast_pockets",
+      "op": "extrude",
+      "name": "低重心底板",
+      "intent": "扩大桌面支承范围，并把可选配重留在底面。",
+      "sketch": "ballast_pockets_profile",
+      "distance": 5.4,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "expect": [
+        155,
+        110,
+        14
+      ],
+      "tol": 0.12,
+      "said": "核对关键外廓。"
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 3000,
+      "fits": [
+        180,
+        180,
+        180
+      ],
+      "said": "按实际朝向核对 180 mm 打印空间。"
+    },
+    {
+      "id": "minimum_wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "按选定打印方向检查 0.8 mm 最小壁厚。"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 45,
+      "area": 5500,
+      "said": "悬垂核对用来选择局部支撑，详见打印指南。"
+    }
+  ]
+}

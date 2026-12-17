@@ -1,0 +1,315 @@
+{
+  "uses": "../airbus.params.json",
+  "params": {},
+  "appearance": {
+    "color": "#eef0f1",
+    "finish": "matte"
+  },
+  "features": [
+    {
+      "id": "cowl_profile",
+      "op": "sketch",
+      "name": "双盲口短舱外罩",
+      "intent": "进气唇、最大鼓形与收缩喷口共享同一轴线；两端以浅盲口留出阴影。",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              8.58
+            ],
+            {
+              "via": [
+                0.42,
+                9.3
+              ],
+              "to": [
+                1.35,
+                9.64
+              ]
+            },
+            {
+              "via": [
+                5.6,
+                9.85
+              ],
+              "to": [
+                12.1,
+                9.77
+              ]
+            },
+            {
+              "via": [
+                18.1,
+                9.5
+              ],
+              "to": [
+                24.1,
+                8.7
+              ]
+            },
+            {
+              "via": [
+                27.7,
+                8.18
+              ],
+              "to": [
+                30.35,
+                7.1
+              ]
+            },
+            [
+              30.55,
+              6.2
+            ],
+            {
+              "via": [
+                33.2,
+                5.68
+              ],
+              "to": [
+                36.2,
+                4.92
+              ]
+            },
+            [
+              36.2,
+              4.15
+            ],
+            [
+              34.55,
+              3.65
+            ],
+            [
+              34.55,
+              0
+            ],
+            [
+              1.95,
+              0
+            ],
+            [
+              1.95,
+              7.42
+            ],
+            {
+              "via": [
+                0.58,
+                7.68
+              ],
+              "to": [
+                0,
+                8.2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closed_cowl",
+      "op": "revolve",
+      "name": "双盲口短舱外罩",
+      "intent": "进气唇、最大鼓形与收缩喷口共享同一轴线；两端以浅盲口留出阴影。",
+      "axis": "X",
+      "sketch": "cowl_profile"
+    },
+    {
+      "id": "pylon_s1",
+      "op": "sketch",
+      "name": "翼下吊架与滑块",
+      "intent": "短舱沿机轴进入翼下槽，滑块肩传力，止挡螺钉封住释放路径。",
+      "on": {
+        "plane": "XY",
+        "offset": 3.65
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            23.1,
+            -0.7
+          ],
+          "w": 17,
+          "h": 5.8,
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "pylon_s2",
+      "op": "sketch",
+      "name": "翼下吊架与滑块",
+      "intent": "短舱沿机轴进入翼下槽，滑块肩传力，止挡螺钉封住释放路径。",
+      "on": {
+        "plane": "XY",
+        "offset": 4.75
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            25.7,
+            -0.7
+          ],
+          "w": 17.1,
+          "h": 5.15,
+          "r": 0.85
+        }
+      ]
+    },
+    {
+      "id": "pylon_s3",
+      "op": "sketch",
+      "name": "翼下吊架与滑块",
+      "intent": "短舱沿机轴进入翼下槽，滑块肩传力，止挡螺钉封住释放路径。",
+      "on": {
+        "plane": "XY",
+        "offset": 6.0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            32.5,
+            -0.7
+          ],
+          "w": 16.5,
+          "h": 4.3,
+          "r": 0.85
+        }
+      ]
+    },
+    {
+      "id": "pylon_s4",
+      "op": "sketch",
+      "name": "翼下吊架与滑块",
+      "intent": "短舱沿机轴进入翼下槽，滑块肩传力，止挡螺钉封住释放路径。",
+      "on": {
+        "plane": "XY",
+        "offset": 6.65
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            35.8,
+            -0.7
+          ],
+          "w": 11.8,
+          "h": 2.66,
+          "r": 0.4
+        }
+      ]
+    },
+    {
+      "id": "pylon",
+      "op": "loft",
+      "name": "翼下吊架与滑块",
+      "intent": "短舱沿机轴进入翼下槽，滑块肩传力，止挡螺钉封住释放路径。",
+      "sketches": [
+        "pylon_s1",
+        "pylon_s2",
+        "pylon_s3",
+        "pylon_s4"
+      ],
+      "mode": "add",
+      "ruled": false
+    },
+    {
+      "id": "pylon_neck_profile",
+      "op": "sketch",
+      "name": "翼下吊架与滑块",
+      "intent": "短舱沿机轴进入翼下槽，滑块肩传力，止挡螺钉封住释放路径。",
+      "on": {
+        "plane": "XY",
+        "offset": 6.3
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            39.4,
+            -0.7
+          ],
+          "w": 6.0,
+          "h": 2.66,
+          "r": 0.36
+        }
+      ]
+    },
+    {
+      "id": "pylon_neck",
+      "op": "extrude",
+      "name": "翼下吊架与滑块",
+      "intent": "短舱沿机轴进入翼下槽，滑块肩传力，止挡螺钉封住释放路径。",
+      "sketch": "pylon_neck_profile",
+      "distance": 4.05,
+      "mode": "add"
+    },
+    {
+      "id": "pylon_rail_profile",
+      "op": "sketch",
+      "name": "翼下吊架与滑块",
+      "intent": "短舱沿机轴进入翼下槽，滑块肩传力，止挡螺钉封住释放路径。",
+      "on": {
+        "plane": "XY",
+        "offset": 10.08
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            39.4,
+            -0.7
+          ],
+          "w": 6.0,
+          "h": 5.1,
+          "r": 0.42
+        }
+      ]
+    },
+    {
+      "id": "pylon_rail",
+      "op": "extrude",
+      "name": "翼下吊架与滑块",
+      "intent": "短舱沿机轴进入翼下槽，滑块肩传力，止挡螺钉封住释放路径。",
+      "sketch": "pylon_rail_profile",
+      "distance": 2.1,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "bed",
+      "kind": "bed",
+      "up": "+X",
+      "min": 1,
+      "fits": [
+        180,
+        180,
+        180
+      ],
+      "said": "按实际朝向核对 180 mm 打印空间。"
+    },
+    {
+      "id": "minimum_wall",
+      "kind": "min_wall",
+      "min": 0.8,
+      "said": "按选定打印方向检查 0.8 mm 最小壁厚。"
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "up": "+X",
+      "max": 45,
+      "area": 2000,
+      "said": "悬垂核对用来选择局部支撑，详见打印指南。"
+    }
+  ]
+}
