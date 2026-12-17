@@ -1,0 +1,1640 @@
+{
+  "uses": "../formula.params.json",
+  "params": {},
+  "appearance": {
+    "color": "#333344",
+    "finish": "matte"
+  },
+  "features": [
+    {
+      "id": "floor_pan_s1",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": -25
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -7.9,
+              4.1
+            ],
+            [
+              7.9,
+              4.1
+            ],
+            {
+              "via": [
+                8.47,
+                4.29
+              ],
+              "to": [
+                8.7,
+                4.8
+              ]
+            },
+            [
+              8.7,
+              6.15
+            ],
+            [
+              8.15,
+              6.5
+            ],
+            [
+              -8.15,
+              6.5
+            ],
+            [
+              -8.7,
+              6.15
+            ],
+            [
+              -8.7,
+              4.8
+            ],
+            {
+              "via": [
+                -8.47,
+                4.29
+              ],
+              "to": [
+                -7.9,
+                4.1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan_s2",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": -16
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -16.5,
+              4.1
+            ],
+            [
+              16.5,
+              4.1
+            ],
+            {
+              "via": [
+                17.07,
+                4.29
+              ],
+              "to": [
+                17.3,
+                4.8
+              ]
+            },
+            [
+              17.3,
+              6.3
+            ],
+            [
+              16.75,
+              6.65
+            ],
+            [
+              -16.75,
+              6.65
+            ],
+            [
+              -17.3,
+              6.3
+            ],
+            [
+              -17.3,
+              4.8
+            ],
+            {
+              "via": [
+                -17.07,
+                4.29
+              ],
+              "to": [
+                -16.5,
+                4.1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan_s3",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": -8
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -27.2,
+              4.1
+            ],
+            [
+              27.2,
+              4.1
+            ],
+            {
+              "via": [
+                27.77,
+                4.29
+              ],
+              "to": [
+                28,
+                4.8
+              ]
+            },
+            [
+              28,
+              6.4
+            ],
+            [
+              27.45,
+              6.75
+            ],
+            [
+              -27.45,
+              6.75
+            ],
+            [
+              -28,
+              6.4
+            ],
+            [
+              -28,
+              4.8
+            ],
+            {
+              "via": [
+                -27.77,
+                4.29
+              ],
+              "to": [
+                -27.2,
+                4.1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan_s4",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -31.4,
+              4.1
+            ],
+            [
+              31.4,
+              4.1
+            ],
+            {
+              "via": [
+                31.97,
+                4.29
+              ],
+              "to": [
+                32.2,
+                4.8
+              ]
+            },
+            [
+              32.2,
+              6.4
+            ],
+            [
+              31.65,
+              6.75
+            ],
+            [
+              -31.65,
+              6.75
+            ],
+            [
+              -32.2,
+              6.4
+            ],
+            [
+              -32.2,
+              4.8
+            ],
+            {
+              "via": [
+                -31.97,
+                4.29
+              ],
+              "to": [
+                -31.4,
+                4.1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan_s5",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": 15
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -35.1,
+              4.1
+            ],
+            [
+              35.1,
+              4.1
+            ],
+            {
+              "via": [
+                35.67,
+                4.29
+              ],
+              "to": [
+                35.9,
+                4.8
+              ]
+            },
+            [
+              35.9,
+              6.4
+            ],
+            [
+              35.35,
+              6.75
+            ],
+            [
+              -35.35,
+              6.75
+            ],
+            [
+              -35.9,
+              6.4
+            ],
+            [
+              -35.9,
+              4.8
+            ],
+            {
+              "via": [
+                -35.67,
+                4.29
+              ],
+              "to": [
+                -35.1,
+                4.1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan_s6",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": 35
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -35.7,
+              4.1
+            ],
+            [
+              35.7,
+              4.1
+            ],
+            {
+              "via": [
+                36.27,
+                4.29
+              ],
+              "to": [
+                36.5,
+                4.8
+              ]
+            },
+            [
+              36.5,
+              6.2
+            ],
+            [
+              35.95,
+              6.55
+            ],
+            [
+              -35.95,
+              6.55
+            ],
+            [
+              -36.5,
+              6.2
+            ],
+            [
+              -36.5,
+              4.8
+            ],
+            {
+              "via": [
+                -36.27,
+                4.29
+              ],
+              "to": [
+                -35.7,
+                4.1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan_s7",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": 52
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -33.9,
+              4.1
+            ],
+            [
+              33.9,
+              4.1
+            ],
+            {
+              "via": [
+                34.47,
+                4.29
+              ],
+              "to": [
+                34.7,
+                4.8
+              ]
+            },
+            [
+              34.7,
+              6.1
+            ],
+            [
+              34.15,
+              6.45
+            ],
+            [
+              -34.15,
+              6.45
+            ],
+            [
+              -34.7,
+              6.1
+            ],
+            [
+              -34.7,
+              4.8
+            ],
+            {
+              "via": [
+                -34.47,
+                4.29
+              ],
+              "to": [
+                -33.9,
+                4.1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan_s8",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": 65
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -29.2,
+              4.1
+            ],
+            [
+              29.2,
+              4.1
+            ],
+            {
+              "via": [
+                29.77,
+                4.29
+              ],
+              "to": [
+                30,
+                4.8
+              ]
+            },
+            [
+              30,
+              6.15
+            ],
+            [
+              29.45,
+              6.5
+            ],
+            [
+              -29.45,
+              6.5
+            ],
+            [
+              -30,
+              6.15
+            ],
+            [
+              -30,
+              4.8
+            ],
+            {
+              "via": [
+                -29.77,
+                4.29
+              ],
+              "to": [
+                -29.2,
+                4.1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan_s9",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": 76
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -25.9,
+              4.4
+            ],
+            [
+              25.9,
+              4.4
+            ],
+            {
+              "via": [
+                26.47,
+                4.59
+              ],
+              "to": [
+                26.7,
+                5.1
+              ]
+            },
+            [
+              26.7,
+              6.4
+            ],
+            [
+              26.15,
+              6.75
+            ],
+            [
+              -26.15,
+              6.75
+            ],
+            [
+              -26.7,
+              6.4
+            ],
+            [
+              -26.7,
+              5.1
+            ],
+            {
+              "via": [
+                -26.47,
+                4.59
+              ],
+              "to": [
+                -25.9,
+                4.4
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan_s10",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": 86
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -24.4,
+              4.8
+            ],
+            [
+              24.4,
+              4.8
+            ],
+            {
+              "via": [
+                24.97,
+                4.99
+              ],
+              "to": [
+                25.2,
+                5.5
+              ]
+            },
+            [
+              25.2,
+              6.8
+            ],
+            [
+              24.65,
+              7.15
+            ],
+            [
+              -24.65,
+              7.15
+            ],
+            [
+              -25.2,
+              6.8
+            ],
+            [
+              -25.2,
+              5.5
+            ],
+            {
+              "via": [
+                -24.97,
+                4.99
+              ],
+              "to": [
+                -24.4,
+                4.8
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan_s11",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": 100
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -24.8,
+              6.7
+            ],
+            [
+              24.8,
+              6.7
+            ],
+            {
+              "via": [
+                25.37,
+                6.89
+              ],
+              "to": [
+                25.6,
+                7.4
+              ]
+            },
+            [
+              25.6,
+              8.8
+            ],
+            [
+              25.05,
+              9.15
+            ],
+            [
+              -25.05,
+              9.15
+            ],
+            [
+              -25.6,
+              8.8
+            ],
+            [
+              -25.6,
+              7.4
+            ],
+            {
+              "via": [
+                -25.37,
+                6.89
+              ],
+              "to": [
+                -24.8,
+                6.7
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan_s12",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": 112
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -25.85,
+              9.15
+            ],
+            [
+              25.85,
+              9.15
+            ],
+            {
+              "via": [
+                26.42,
+                9.34
+              ],
+              "to": [
+                26.65,
+                9.85
+              ]
+            },
+            [
+              26.65,
+              11.2
+            ],
+            [
+              26.1,
+              11.55
+            ],
+            [
+              -26.1,
+              11.55
+            ],
+            [
+              -26.65,
+              11.2
+            ],
+            [
+              -26.65,
+              9.85
+            ],
+            {
+              "via": [
+                -26.42,
+                9.34
+              ],
+              "to": [
+                -25.85,
+                9.15
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan_s13",
+      "op": "sketch",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "on": {
+        "plane": "YZ",
+        "offset": 122
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -25.45,
+              11.2
+            ],
+            [
+              25.45,
+              11.2
+            ],
+            {
+              "via": [
+                26.02,
+                11.39
+              ],
+              "to": [
+                26.25,
+                11.9
+              ]
+            },
+            [
+              26.25,
+              13.3
+            ],
+            [
+              25.7,
+              13.65
+            ],
+            [
+              -25.7,
+              13.65
+            ],
+            [
+              -26.25,
+              13.3
+            ],
+            [
+              -26.25,
+              11.9
+            ],
+            {
+              "via": [
+                -26.02,
+                11.39
+              ],
+              "to": [
+                -25.45,
+                11.2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floor_pan",
+      "op": "loft",
+      "name": "底板与扩散坡",
+      "intent": "底板先展开后绕开后胎，尾缘的下表面抬升并扩宽。",
+      "sketches": [
+        "floor_pan_s1",
+        "floor_pan_s2",
+        "floor_pan_s3",
+        "floor_pan_s4",
+        "floor_pan_s5",
+        "floor_pan_s6",
+        "floor_pan_s7",
+        "floor_pan_s8",
+        "floor_pan_s9",
+        "floor_pan_s10",
+        "floor_pan_s11",
+        "floor_pan_s12",
+        "floor_pan_s13"
+      ],
+      "mode": "add",
+      "ruled": true
+    },
+    {
+      "id": "flat_skin_profile",
+      "op": "sketch",
+      "name": "连续贴床表面",
+      "intent": "大面先贴平台，尾部的抬升扩散坡保留。",
+      "on": {
+        "plane": "XY",
+        "offset": 4.0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -24,
+              -7.9
+            ],
+            [
+              -16,
+              -15.8
+            ],
+            [
+              -8,
+              -26.2
+            ],
+            [
+              0,
+              -30.5
+            ],
+            [
+              15,
+              -34.25
+            ],
+            [
+              35,
+              -35
+            ],
+            [
+              52,
+              -32.8
+            ],
+            [
+              65,
+              -28.35
+            ],
+            [
+              73,
+              -24.1
+            ],
+            [
+              73,
+              24.1
+            ],
+            [
+              65,
+              28.35
+            ],
+            [
+              52,
+              32.8
+            ],
+            [
+              35,
+              35
+            ],
+            [
+              15,
+              34.25
+            ],
+            [
+              0,
+              30.5
+            ],
+            [
+              -8,
+              26.2
+            ],
+            [
+              -16,
+              15.8
+            ],
+            [
+              -24,
+              7.9
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flat_skin",
+      "op": "extrude",
+      "name": "连续贴床表面",
+      "intent": "大面先贴平台，尾部的抬升扩散坡保留。",
+      "sketch": "flat_skin_profile",
+      "distance": 1.4,
+      "mode": "add"
+    },
+    {
+      "id": "diffuser_strake_0_s1",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 78
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -17,
+            5.05
+          ],
+          "w": 1.48,
+          "h": 1.8,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_0_s2",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 90
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -17.7,
+            5.95
+          ],
+          "w": 1.48,
+          "h": 3.3,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_0_s3",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 104
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -18.6,
+            6.9
+          ],
+          "w": 1.48,
+          "h": 5.2,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_0_s4",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 121
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -19,
+            8.2
+          ],
+          "w": 1.48,
+          "h": 7.1,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_0",
+      "op": "loft",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "sketches": [
+        "diffuser_strake_0_s1",
+        "diffuser_strake_0_s2",
+        "diffuser_strake_0_s3",
+        "diffuser_strake_0_s4"
+      ],
+      "mode": "add",
+      "ruled": true
+    },
+    {
+      "id": "diffuser_strake_1_s1",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 78
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -7,
+            5.05
+          ],
+          "w": 1.48,
+          "h": 1.8,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_1_s2",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 90
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -7.7,
+            5.95
+          ],
+          "w": 1.48,
+          "h": 3.3,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_1_s3",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 104
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -8.6,
+            6.9
+          ],
+          "w": 1.48,
+          "h": 5.2,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_1_s4",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 121
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -9,
+            8.2
+          ],
+          "w": 1.48,
+          "h": 7.1,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_1",
+      "op": "loft",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "sketches": [
+        "diffuser_strake_1_s1",
+        "diffuser_strake_1_s2",
+        "diffuser_strake_1_s3",
+        "diffuser_strake_1_s4"
+      ],
+      "mode": "add",
+      "ruled": true
+    },
+    {
+      "id": "diffuser_strake_2_s1",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 78
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            7,
+            5.05
+          ],
+          "w": 1.48,
+          "h": 1.8,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_2_s2",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 90
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            7.7,
+            5.95
+          ],
+          "w": 1.48,
+          "h": 3.3,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_2_s3",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 104
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            8.6,
+            6.9
+          ],
+          "w": 1.48,
+          "h": 5.2,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_2_s4",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 121
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            9,
+            8.2
+          ],
+          "w": 1.48,
+          "h": 7.1,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_2",
+      "op": "loft",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "sketches": [
+        "diffuser_strake_2_s1",
+        "diffuser_strake_2_s2",
+        "diffuser_strake_2_s3",
+        "diffuser_strake_2_s4"
+      ],
+      "mode": "add",
+      "ruled": true
+    },
+    {
+      "id": "diffuser_strake_3_s1",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 78
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            17,
+            5.05
+          ],
+          "w": 1.48,
+          "h": 1.8,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_3_s2",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 90
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            17.7,
+            5.95
+          ],
+          "w": 1.48,
+          "h": 3.3,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_3_s3",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 104
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            18.6,
+            6.9
+          ],
+          "w": 1.48,
+          "h": 5.2,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_3_s4",
+      "op": "sketch",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "on": {
+        "plane": "YZ",
+        "offset": 121
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            19,
+            8.2
+          ],
+          "w": 1.48,
+          "h": 7.1,
+          "r": 0.32
+        }
+      ]
+    },
+    {
+      "id": "diffuser_strake_3",
+      "op": "loft",
+      "name": "扩散器纵鳍",
+      "intent": "沿尾段喇叭口排布，让四条纵鳍显露在斜坡下。",
+      "sketches": [
+        "diffuser_strake_3_s1",
+        "diffuser_strake_3_s2",
+        "diffuser_strake_3_s3",
+        "diffuser_strake_3_s4"
+      ],
+      "mode": "add",
+      "ruled": true
+    },
+    {
+      "id": "fence_0_profile",
+      "op": "sketch",
+      "name": "底板边缘竖片",
+      "intent": "前段隆起，沿侧箱下沿逐渐降下。",
+      "on": {
+        "plane": "XZ",
+        "offset": 30.3
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2,
+              6.2
+            ],
+            [
+              8,
+              10.4
+            ],
+            [
+              23,
+              8.3
+            ],
+            [
+              40,
+              7.15
+            ],
+            [
+              45,
+              6.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fence_0",
+      "op": "extrude",
+      "name": "底板边缘竖片",
+      "intent": "前段隆起，沿侧箱下沿逐渐降下。",
+      "sketch": "fence_0_profile",
+      "distance": 1.35,
+      "mode": "add",
+      "direction": "reverse"
+    },
+    {
+      "id": "fence_1_profile",
+      "op": "sketch",
+      "name": "底板边缘竖片",
+      "intent": "前段隆起，沿侧箱下沿逐渐降下。",
+      "on": {
+        "plane": "XZ",
+        "offset": -30.3
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2,
+              6.2
+            ],
+            [
+              8,
+              10.4
+            ],
+            [
+              23,
+              8.3
+            ],
+            [
+              40,
+              7.15
+            ],
+            [
+              45,
+              6.2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fence_1",
+      "op": "extrude",
+      "name": "底板边缘竖片",
+      "intent": "前段隆起，沿侧箱下沿逐渐降下。",
+      "sketch": "fence_1_profile",
+      "distance": 1.35,
+      "mode": "add"
+    },
+    {
+      "id": "boss_relief_profile",
+      "op": "sketch",
+      "name": "安装面让位",
+      "intent": "保留同一基准面上的轴向支承并避开底盘连接座。",
+      "on": {
+        "plane": "XY",
+        "offset": 6.7
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            6,
+            0
+          ],
+          "d": 7.0
+        },
+        {
+          "type": "circle",
+          "center": [
+            71,
+            0
+          ],
+          "d": 7.0
+        }
+      ]
+    },
+    {
+      "id": "boss_relief",
+      "op": "extrude",
+      "name": "安装面让位",
+      "intent": "保留同一基准面上的轴向支承并避开底盘连接座。",
+      "sketch": "boss_relief_profile",
+      "distance": 1,
+      "mode": "cut"
+    },
+    {
+      "id": "floor_screw_profile",
+      "op": "sketch",
+      "name": "螺钉通孔",
+      "intent": "螺钉从可见一侧操作，拆松后接头能直线退出。",
+      "on": {
+        "plane": "XY",
+        "offset": 3.05
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            6,
+            0
+          ],
+          "d": 2.23
+        },
+        {
+          "type": "circle",
+          "center": [
+            71,
+            0
+          ],
+          "d": 2.23
+        }
+      ]
+    },
+    {
+      "id": "floor_screw",
+      "op": "extrude",
+      "name": "螺钉通孔",
+      "intent": "螺钉从可见一侧操作，拆松后接头能直线退出。",
+      "sketch": "floor_screw_profile",
+      "distance": 4.7,
+      "mode": "cut"
+    },
+    {
+      "id": "gearbox_relief_profile",
+      "op": "sketch",
+      "name": "变速箱与尾翼让位",
+      "intent": "中央留出尾壳与垂直拔取翼座的位置，同时保留两侧扩散通道。",
+      "on": {
+        "plane": "XY",
+        "offset": 6.66
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              80.7,
+              -5.35
+            ],
+            [
+              100,
+              -5.8
+            ],
+            [
+              123,
+              -6.3
+            ],
+            [
+              123,
+              6.3
+            ],
+            [
+              100,
+              5.8
+            ],
+            [
+              80.7,
+              5.35
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gearbox_relief",
+      "op": "extrude",
+      "name": "变速箱与尾翼让位",
+      "intent": "中央留出尾壳与垂直拔取翼座的位置，同时保留两侧扩散通道。",
+      "sketch": "gearbox_relief_profile",
+      "distance": 8.1,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "核对零件外廓。",
+      "expect": [
+        147,
+        73,
+        9.65
+      ],
+      "tol": 0.28
+    },
+    {
+      "id": "print_space",
+      "kind": "bed",
+      "said": "按打印板朝向核对接地和 180 mm 空间。",
+      "up": "+Z",
+      "min": 4300,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    },
+    {
+      "id": "print_wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚。",
+      "min": 0.8
+    },
+    {
+      "id": "print_overhang",
+      "kind": "overhang",
+      "said": "按实际朝向检查悬垂，支撑设置见打印指南。",
+      "up": "+Z",
+      "max": 45,
+      "area": 3900
+    }
+  ]
+}

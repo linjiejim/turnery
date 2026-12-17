@@ -1,0 +1,18 @@
+{
+  "params": {
+    "fit": 0.23,
+    "journal": 5.4,
+    "radial": 0.24,
+    "endplay": 0.8,
+    "frontWidth": 16,
+    "rearWidth": 20
+  },
+  "paramNotes": {
+    "fit": "前后车身、翼键和 Halo 榫周围的单侧余量，毫米。",
+    "journal": "轴套转动段的直径，轮圈中心孔随之变化。",
+    "radial": "每侧轴套游隙，先打印 0.16／0.24／0.32 mm 试片。",
+    "endplay": "轴肩长度超出轮组厚度的总量，默认内外各留 0.4 mm。",
+    "frontWidth": "前胎的整体宽度，轮圈与轴套跟随。",
+    "rearWidth": "后胎的整体宽度，轮圈与轴套跟随。"
+  }
+}

@@ -1,0 +1,696 @@
+{
+  "uses": "formula.params.json",
+  "params": {
+    "spin": 0,
+    "spread": 0
+  },
+  "paramNotes": {
+    "spin": "轮组转角，单位为度；可从 0 到 360 查看辐条转动。",
+    "spread": "由 0 到 1 展开装配，观察四轮和双翼的拔取方向。"
+  },
+  "features": [
+    {
+      "id": "rear",
+      "op": "component",
+      "name": "座舱与后底盘",
+      "intent": "以座舱段承接前单体壳、底板与尾翼。",
+      "file": "parts/cockpit-chassis.turnery.json"
+    },
+    {
+      "id": "nose",
+      "op": "component",
+      "name": "前单体壳与前叉臂",
+      "intent": "前段键沿车身纵向进入座舱前端。",
+      "file": "parts/nose-chassis.turnery.json",
+      "at": [
+        "-36*spread",
+        0,
+        0
+      ],
+      "explode": "-X"
+    },
+    {
+      "id": "floor",
+      "op": "component",
+      "name": "底板与扩散器",
+      "intent": "从下方贴合中线紧固座。",
+      "file": "parts/floor.turnery.json",
+      "at": [
+        0,
+        0,
+        "-20*spread"
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "fw",
+      "op": "component",
+      "name": "三层可拆前翼",
+      "intent": "前翼向车头方向抽出，轮组留在原位。",
+      "file": "parts/front-wing.turnery.json",
+      "at": [
+        "-65*spread",
+        0,
+        0
+      ],
+      "explode": "-X"
+    },
+    {
+      "id": "rw",
+      "op": "component",
+      "name": "双柱可拆尾翼",
+      "intent": "松开底部螺钉后垂直提起尾翼。",
+      "file": "parts/rear-wing.turnery.json",
+      "at": [
+        0,
+        0,
+        "40*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "steering",
+      "op": "component",
+      "name": "驾驶舱方向盘",
+      "intent": "方向盘先从上方插入舱体。",
+      "file": "parts/steering-wheel.turnery.json",
+      "at": [
+        0,
+        "-24*spread",
+        "13*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "halo",
+      "op": "component",
+      "name": "三脚 Halo",
+      "intent": "舱内件就位后把三个脚垂直插入定位座。",
+      "file": "parts/halo.turnery.json",
+      "at": [
+        0,
+        0,
+        "27*spread"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "front_left_tyre",
+      "op": "component",
+      "name": "左前轮光头胎",
+      "intent": "轮胎与轮圈一起滑出，并和轴套间留出止推空间。",
+      "file": "parts/front-tyre.turnery.json",
+      "at": [
+        "-90-36*spread",
+        "-1*(33.6+endplay/2+23*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "front_left_rim",
+      "op": "component",
+      "name": "左前轮轮圈",
+      "intent": "轮毂绕固定空心轴套旋转。",
+      "file": "parts/front-rim.turnery.json",
+      "at": [
+        "-90-36*spread",
+        "-1*(33.6+endplay/2+31*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "front_left_axle",
+      "op": "component",
+      "name": "左前轮轴套",
+      "intent": "内端顶住车身，外法兰限制轮组退出。",
+      "file": "parts/front-axle.turnery.json",
+      "at": [
+        "-90-36*spread",
+        "-1*(33.6+0+48*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "front_left_screw",
+      "op": "component",
+      "name": "左前轮轴螺钉",
+      "intent": "从外侧可卸下，螺钉夹紧轴套后轮毂仍能转动。",
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "head": "button",
+        "length": 25
+      },
+      "at": [
+        "-90-36*spread",
+        "-1*(33.6+frontWidth+endplay+1.6+61*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "front_right_tyre",
+      "op": "component",
+      "name": "右前轮光头胎",
+      "intent": "轮胎与轮圈一起滑出，并和轴套间留出止推空间。",
+      "file": "parts/front-tyre.turnery.json",
+      "at": [
+        "-90-36*spread",
+        "1*(33.6+endplay/2+23*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "front_right_rim",
+      "op": "component",
+      "name": "右前轮轮圈",
+      "intent": "轮毂绕固定空心轴套旋转。",
+      "file": "parts/front-rim.turnery.json",
+      "at": [
+        "-90-36*spread",
+        "1*(33.6+endplay/2+31*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "front_right_axle",
+      "op": "component",
+      "name": "右前轮轴套",
+      "intent": "内端顶住车身，外法兰限制轮组退出。",
+      "file": "parts/front-axle.turnery.json",
+      "at": [
+        "-90-36*spread",
+        "1*(33.6+0+48*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "front_right_screw",
+      "op": "component",
+      "name": "右前轮轴螺钉",
+      "intent": "从外侧可卸下，螺钉夹紧轴套后轮毂仍能转动。",
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "head": "button",
+        "length": 25
+      },
+      "at": [
+        "-90-36*spread",
+        "1*(33.6+frontWidth+endplay+1.6+61*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "rear_left_tyre",
+      "op": "component",
+      "name": "左后轮光头胎",
+      "intent": "轮胎与轮圈一起滑出，并和轴套间留出止推空间。",
+      "file": "parts/rear-tyre.turnery.json",
+      "at": [
+        90,
+        "-1*(29.8+endplay/2+23*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rear_left_rim",
+      "op": "component",
+      "name": "左后轮轮圈",
+      "intent": "轮毂绕固定空心轴套旋转。",
+      "file": "parts/rear-rim.turnery.json",
+      "at": [
+        90,
+        "-1*(29.8+endplay/2+31*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rear_left_axle",
+      "op": "component",
+      "name": "左后轮轴套",
+      "intent": "内端顶住车身，外法兰限制轮组退出。",
+      "file": "parts/rear-axle.turnery.json",
+      "at": [
+        90,
+        "-1*(29.8+0+48*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rear_left_screw",
+      "op": "component",
+      "name": "左后轮轴螺钉",
+      "intent": "从外侧可卸下，螺钉夹紧轴套后轮毂仍能转动。",
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "head": "button",
+        "length": 30
+      },
+      "at": [
+        90,
+        "-1*(29.8+rearWidth+endplay+1.6+61*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "rear_right_tyre",
+      "op": "component",
+      "name": "右后轮光头胎",
+      "intent": "轮胎与轮圈一起滑出，并和轴套间留出止推空间。",
+      "file": "parts/rear-tyre.turnery.json",
+      "at": [
+        90,
+        "1*(29.8+endplay/2+23*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "rear_right_rim",
+      "op": "component",
+      "name": "右后轮轮圈",
+      "intent": "轮毂绕固定空心轴套旋转。",
+      "file": "parts/rear-rim.turnery.json",
+      "at": [
+        90,
+        "1*(29.8+endplay/2+31*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "1*spin"
+        },
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "rear_right_axle",
+      "op": "component",
+      "name": "右后轮轴套",
+      "intent": "内端顶住车身，外法兰限制轮组退出。",
+      "file": "parts/rear-axle.turnery.json",
+      "at": [
+        90,
+        "1*(29.8+0+48*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "rear_right_screw",
+      "op": "component",
+      "name": "右后轮轴螺钉",
+      "intent": "从外侧可卸下，螺钉夹紧轴套后轮毂仍能转动。",
+      "standard": {
+        "type": "screw",
+        "size": "M3",
+        "head": "button",
+        "length": 30
+      },
+      "at": [
+        90,
+        "1*(29.8+rearWidth+endplay+1.6+61*spread)",
+        18
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": -90
+        }
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "fastener_chassis",
+      "op": "component",
+      "name": "前后车身固定螺钉",
+      "intent": "从底面操作，紧固后锁住接头的拆卸方向。",
+      "standard": {
+        "type": "screw",
+        "size": "M2",
+        "head": "pan",
+        "length": 8
+      },
+      "at": [
+        -28.4,
+        0,
+        "7.0+(0-9)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "fastener_floor_front",
+      "op": "component",
+      "name": "底板前固定螺钉",
+      "intent": "从底面操作，紧固后锁住接头的拆卸方向。",
+      "standard": {
+        "type": "screw",
+        "size": "M2",
+        "head": "pan",
+        "length": 8
+      },
+      "at": [
+        6,
+        0,
+        "4.1+(-20-9)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "fastener_floor_rear",
+      "op": "component",
+      "name": "底板后固定螺钉",
+      "intent": "从底面操作，紧固后锁住接头的拆卸方向。",
+      "standard": {
+        "type": "screw",
+        "size": "M2",
+        "head": "pan",
+        "length": 8
+      },
+      "at": [
+        71,
+        0,
+        "4.1+(-20-9)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "fastener_front_wing",
+      "op": "component",
+      "name": "前翼固定螺钉",
+      "intent": "从底面操作，紧固后锁住接头的拆卸方向。",
+      "standard": {
+        "type": "screw",
+        "size": "M2",
+        "head": "pan",
+        "length": 6
+      },
+      "at": [
+        "-111.1-36*spread",
+        0,
+        "8.45+(0-9)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "fastener_rear_wing",
+      "op": "component",
+      "name": "尾翼固定螺钉",
+      "intent": "从底面操作，紧固后锁住接头的拆卸方向。",
+      "standard": {
+        "type": "screw",
+        "size": "M2",
+        "head": "pan",
+        "length": 8
+      },
+      "at": [
+        114.2,
+        -2.74,
+        "11.3+(0-9)*spread"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "explode": "-Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "front_left_running",
+      "kind": "gap",
+      "said": "各轮的轮毂与固定轴套保持转动间隙。",
+      "a": {
+        "face": {
+          "of": "front_left_rim",
+          "kind": "cylinder",
+          "radius": "journal/2+radial",
+          "near": [
+            -90,
+            -41.6,
+            18
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "front_left_axle",
+          "kind": "cylinder",
+          "radius": "journal/2",
+          "near": [
+            -90,
+            -41.6,
+            18
+          ]
+        }
+      },
+      "min": 0.15
+    },
+    {
+      "id": "front_right_running",
+      "kind": "gap",
+      "said": "各轮的轮毂与固定轴套保持转动间隙。",
+      "a": {
+        "face": {
+          "of": "front_right_rim",
+          "kind": "cylinder",
+          "radius": "journal/2+radial",
+          "near": [
+            -90,
+            41.6,
+            18
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "front_right_axle",
+          "kind": "cylinder",
+          "radius": "journal/2",
+          "near": [
+            -90,
+            41.6,
+            18
+          ]
+        }
+      },
+      "min": 0.15
+    },
+    {
+      "id": "rear_left_running",
+      "kind": "gap",
+      "said": "各轮的轮毂与固定轴套保持转动间隙。",
+      "a": {
+        "face": {
+          "of": "rear_left_rim",
+          "kind": "cylinder",
+          "radius": "journal/2+radial",
+          "near": [
+            90,
+            -39.8,
+            18
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "rear_left_axle",
+          "kind": "cylinder",
+          "radius": "journal/2",
+          "near": [
+            90,
+            -39.8,
+            18
+          ]
+        }
+      },
+      "min": 0.15
+    },
+    {
+      "id": "rear_right_running",
+      "kind": "gap",
+      "said": "各轮的轮毂与固定轴套保持转动间隙。",
+      "a": {
+        "face": {
+          "of": "rear_right_rim",
+          "kind": "cylinder",
+          "radius": "journal/2+radial",
+          "near": [
+            90,
+            39.8,
+            18
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "rear_right_axle",
+          "kind": "cylinder",
+          "radius": "journal/2",
+          "near": [
+            90,
+            39.8,
+            18
+          ]
+        }
+      },
+      "min": 0.15
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "uses": "../formula.params.json",
+  "params": {},
+  "appearance": {
+    "color": "#24242c",
+    "finish": "matte"
+  },
+  "features": [
+    {
+      "id": "slick_profile",
+      "op": "sketch",
+      "name": "圆肩光头胎",
+      "intent": "沿圆周保留滚动面，两端圆肩顺滑过渡至轮圈。",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              12.15,
+              0
+            ],
+            [
+              15.5,
+              0
+            ],
+            {
+              "via": [
+                17.0,
+                0.6
+              ],
+              "to": [
+                17.88,
+                2.22
+              ]
+            },
+            {
+              "via": [
+                18,
+                3.12
+              ],
+              "to": [
+                18,
+                3.8
+              ]
+            },
+            [
+              18,
+              "rearWidth-3.8"
+            ],
+            {
+              "via": [
+                17.99,
+                "rearWidth-3.02"
+              ],
+              "to": [
+                17.88,
+                "rearWidth-2.22"
+              ]
+            },
+            {
+              "via": [
+                17,
+                "rearWidth-.6"
+              ],
+              "to": [
+                15.5,
+                "rearWidth"
+              ]
+            },
+            [
+              12.15,
+              "rearWidth"
+            ],
+            [
+              12.15,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slick",
+      "op": "revolve",
+      "name": "圆肩光头胎",
+      "intent": "沿圆周保留滚动面，两端圆肩顺滑过渡至轮圈。",
+      "axis": "Z",
+      "sketch": "slick_profile"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "核对零件外廓。",
+      "expect": [
+        36,
+        36,
+        20
+      ],
+      "tol": 0.65
+    },
+    {
+      "id": "print_space",
+      "kind": "bed",
+      "said": "按打印板朝向核对接地和 180 mm 空间。",
+      "up": "+Z",
+      "min": 1,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    },
+    {
+      "id": "print_wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚。",
+      "min": 0.8
+    },
+    {
+      "id": "print_overhang",
+      "kind": "overhang",
+      "said": "按实际朝向检查悬垂，支撑设置见打印指南。",
+      "up": "+Z",
+      "max": 45,
+      "area": 530
+    }
+  ]
+}

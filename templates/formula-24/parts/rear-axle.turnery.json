@@ -1,0 +1,110 @@
+{
+  "uses": "../formula.params.json",
+  "params": {},
+  "appearance": {
+    "color": "#d9d7d8",
+    "finish": "matte"
+  },
+  "features": [
+    {
+      "id": "shoulder_profile",
+      "op": "sketch",
+      "name": "带止推肩轴套",
+      "intent": "外法兰扣住车轮，内端抵在立座上，中心孔让螺钉只夹紧固定轴套。",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.66,
+              0
+            ],
+            [
+              "journal/2-.35",
+              0
+            ],
+            [
+              "journal/2",
+              0.36
+            ],
+            [
+              "journal/2",
+              "rearWidth+endplay"
+            ],
+            [
+              4.2,
+              "rearWidth+endplay"
+            ],
+            [
+              4.2,
+              "rearWidth+endplay+1.26"
+            ],
+            [
+              3.89,
+              "rearWidth+endplay+1.6"
+            ],
+            [
+              1.66,
+              "rearWidth+endplay+1.6"
+            ],
+            [
+              1.66,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shoulder",
+      "op": "revolve",
+      "name": "带止推肩轴套",
+      "intent": "外法兰扣住车轮，内端抵在立座上，中心孔让螺钉只夹紧固定轴套。",
+      "axis": "Z",
+      "sketch": "shoulder_profile"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "核对零件外廓。",
+      "expect": [
+        8.4,
+        8.4,
+        22.400000000000002
+      ],
+      "tol": 0.85
+    },
+    {
+      "id": "print_space",
+      "kind": "bed",
+      "said": "按打印板朝向核对接地和 180 mm 空间。",
+      "up": "-Z",
+      "min": 1,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    },
+    {
+      "id": "print_wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚。",
+      "min": 0.8
+    },
+    {
+      "id": "print_overhang",
+      "kind": "overhang",
+      "said": "按实际朝向检查悬垂，支撑设置见打印指南。",
+      "up": "-Z",
+      "max": 45,
+      "area": 44
+    }
+  ]
+}

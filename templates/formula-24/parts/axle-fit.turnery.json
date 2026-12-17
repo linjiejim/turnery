@@ -1,0 +1,206 @@
+{
+  "uses": "../formula.params.json",
+  "params": {},
+  "appearance": {
+    "color": "#333344",
+    "finish": "matte"
+  },
+  "features": [
+    {
+      "id": "rail_profile",
+      "op": "sketch",
+      "name": "三孔轴套试片",
+      "intent": "台阶标记依次对应每侧 0.16、0.24、0.32 mm，孔向与轮毂相同。",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            0
+          ],
+          "w": 38,
+          "h": 11,
+          "r": 1.5
+        }
+      ]
+    },
+    {
+      "id": "rail",
+      "op": "extrude",
+      "name": "三孔轴套试片",
+      "intent": "台阶标记依次对应每侧 0.16、0.24、0.32 mm，孔向与轮毂相同。",
+      "sketch": "rail_profile",
+      "distance": 4.8,
+      "mode": "add"
+    },
+    {
+      "id": "bores_profile",
+      "op": "sketch",
+      "name": "三个试配孔",
+      "intent": "用正式前轴套试转和推拉，选能顺滑转动的最小间隙。",
+      "on": {
+        "plane": "XY",
+        "offset": -0.1
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -12,
+            0.75
+          ],
+          "d": "journal+0.32"
+        },
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0.75
+          ],
+          "d": "journal+0.48"
+        },
+        {
+          "type": "circle",
+          "center": [
+            12,
+            0.75
+          ],
+          "d": "journal+0.64"
+        }
+      ]
+    },
+    {
+      "id": "bores",
+      "op": "extrude",
+      "name": "三个试配孔",
+      "intent": "用正式前轴套试转和推拉，选能顺滑转动的最小间隙。",
+      "sketch": "bores_profile",
+      "distance": 5.1,
+      "mode": "cut"
+    },
+    {
+      "id": "marks_profile",
+      "op": "sketch",
+      "name": "余量计数标",
+      "intent": "直接读出孔序，无需涂字或外部标签。",
+      "on": {
+        "plane": "XY",
+        "offset": 4.45
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -12.0,
+            -3.65
+          ],
+          "w": 0.84,
+          "h": 1.9,
+          "r": 0.23
+        },
+        {
+          "type": "rect",
+          "center": [
+            -0.71,
+            -3.65
+          ],
+          "w": 0.84,
+          "h": 1.9,
+          "r": 0.23
+        },
+        {
+          "type": "rect",
+          "center": [
+            0.71,
+            -3.65
+          ],
+          "w": 0.84,
+          "h": 1.9,
+          "r": 0.23
+        },
+        {
+          "type": "rect",
+          "center": [
+            10.58,
+            -3.65
+          ],
+          "w": 0.84,
+          "h": 1.9,
+          "r": 0.23
+        },
+        {
+          "type": "rect",
+          "center": [
+            12.0,
+            -3.65
+          ],
+          "w": 0.84,
+          "h": 1.9,
+          "r": 0.23
+        },
+        {
+          "type": "rect",
+          "center": [
+            13.42,
+            -3.65
+          ],
+          "w": 0.84,
+          "h": 1.9,
+          "r": 0.23
+        }
+      ]
+    },
+    {
+      "id": "marks",
+      "op": "extrude",
+      "name": "余量计数标",
+      "intent": "直接读出孔序，无需涂字或外部标签。",
+      "sketch": "marks_profile",
+      "distance": 0.72,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "核对零件外廓。",
+      "expect": [
+        38,
+        11,
+        5.17
+      ],
+      "tol": 0.28
+    },
+    {
+      "id": "print_space",
+      "kind": "bed",
+      "said": "按打印板朝向核对接地和 180 mm 空间。",
+      "up": "+Z",
+      "min": 1,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    },
+    {
+      "id": "print_wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚。",
+      "min": 0.8
+    },
+    {
+      "id": "print_overhang",
+      "kind": "overhang",
+      "said": "按实际朝向检查悬垂，支撑设置见打印指南。",
+      "up": "+Z",
+      "max": 45,
+      "area": 8
+    }
+  ]
+}

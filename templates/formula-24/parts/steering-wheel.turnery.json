@@ -1,0 +1,133 @@
+{
+  "uses": "../formula.params.json",
+  "params": {},
+  "appearance": {
+    "color": "#333344",
+    "finish": "matte"
+  },
+  "features": [
+    {
+      "id": "stem_profile",
+      "op": "sketch",
+      "name": "定向连接榫",
+      "intent": "宽肩分担弯矩，键的平面确定装配方向。",
+      "on": {
+        "plane": "XY",
+        "offset": 17.55
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            -10.5,
+            0
+          ],
+          "w": 2.4,
+          "h": 2.7,
+          "r": 0.34
+        }
+      ]
+    },
+    {
+      "id": "stem",
+      "op": "extrude",
+      "name": "定向连接榫",
+      "intent": "宽肩分担弯矩，键的平面确定装配方向。",
+      "sketch": "stem_profile",
+      "distance": 6.55,
+      "mode": "add"
+    },
+    {
+      "id": "wheel_profile",
+      "op": "sketch",
+      "name": "方向盘外框",
+      "intent": "圆握把之间留出两道开口，由中间的实心辐承托显示台。",
+      "on": {
+        "plane": "YZ",
+        "offset": -11.95
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            0,
+            24.8
+          ],
+          "w": 10,
+          "h": 4.95,
+          "r": 1.15
+        },
+        {
+          "type": "rect",
+          "center": [
+            -2.38,
+            25.35
+          ],
+          "w": 1.88,
+          "h": 1.28,
+          "r": 0.52,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "center": [
+            2.38,
+            25.35
+          ],
+          "w": 1.88,
+          "h": 1.28,
+          "r": 0.52,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "wheel",
+      "op": "extrude",
+      "name": "方向盘外框",
+      "intent": "圆握把之间留出两道开口，由中间的实心辐承托显示台。",
+      "sketch": "wheel_profile",
+      "distance": 2.4,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "envelope",
+      "kind": "size",
+      "said": "核对零件外廓。",
+      "expect": [
+        2.65,
+        10,
+        9.73
+      ],
+      "tol": 0.45
+    },
+    {
+      "id": "print_space",
+      "kind": "bed",
+      "said": "按打印板朝向核对接地和 180 mm 空间。",
+      "up": "+X",
+      "min": 1,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    },
+    {
+      "id": "print_wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚。",
+      "min": 0.8
+    },
+    {
+      "id": "print_overhang",
+      "kind": "overhang",
+      "said": "按实际朝向检查悬垂，支撑设置见打印指南。",
+      "up": "+X",
+      "max": 45,
+      "area": 32
+    }
+  ]
+}
