@@ -1,13 +1,13 @@
 // What the window asks about the model: what was clicked (a description and a selector that picks exactly
 // it), selectors for a set of clicked faces or edges, what a selector picks now, and measurements.
-import { makeCompound, measureArea, type AnyShape } from "replicad"
+import { makeCompound, makeVertex, measureArea, type AnyShape } from "replicad"
 import type { PickInfo } from "../annotations"
 import { displayName, type EdgeSelector, type FaceSelector, type Tree } from "../dsl"
 import type { Scope } from "../expr"
 import { agentLang, byAgentLang, ta } from "../../lib/agent-lang"
 import { sizeOf, stats } from "./body"
 import { InputError } from "./errors"
-import { betweenName, measure, type MeasureResult, type MeasureSpec, type MeasureTarget } from "./measure"
+import { betweenName, measure, shortest, type MeasureResult, type MeasureSpec, type MeasureTarget } from "./measure"
 import { relation, TooComplex } from "./pieces"
 import { slopeSketch } from "./plane"
 import { TOUCH } from "./proximity"
@@ -192,12 +192,17 @@ export function locate(step: Step | null, kind: "face" | "edge", selector: unkno
 export function measureOn(step: Step | null, targets: MeasureSpec[], tree: Tree, context: Ref[]): MeasureResult | null {
   if (!step?.body || !targets.length) return null
   const two = targets.slice(0, 2)
-  if (two.every((t) => t.kind === "face" || t.kind === "edge"))
+  if (two.every((t) => t.kind === "face" || t.kind === "edge" || t.kind === "point"))
     return measure(step.body, step.origins, two as MeasureTarget[]) ?? withRefs(step, context, (all) => measure(all, step.origins, two as MeasureTarget[]))
   const owned: AnyShape[] = []
   try {
     const items = two.map((t) => targetShape(step, t, owned, tree, context))
     if (items.length < 2) return { items: [items[0].item], between: [], segment: null }
+    // A point and a feature or part: how far the point is from it (no overlap to look for).
+    if (two.some((t) => t.kind === "point")) {
+      const near = shortest(items[0].shape, items[1].shape)
+      return { items: items.map((x) => x.item), between: near ? [{ name: betweenName("shortest"), value: `${fmt(near.d)} mm` }] : [], segment: near?.segment ?? null }
+    }
     let r: ReturnType<typeof relation>
     try {
       r = relation(items[0].shape, items[1].shape, items[0].solid && items[1].solid)
@@ -240,6 +245,11 @@ function targetShape(step: Step, t: MeasureSpec, owned: AnyShape[], tree: Tree, 
         `No part or reference body named “${t.name}”${names.length ? `: there are ${names.join(", ")}` : " (nothing is split yet: the whole model is one solid)"}`,
       ),
     )
+  }
+  if (t.kind === "point") {
+    const shape = makeVertex(t.at) as AnyShape
+    owned.push(shape)
+    return { shape, solid: false, item: measure(body, step.origins, [t])?.items[0] ?? { kind: "point", hash: -1, what: ta("点", "Point"), facts: [] } }
   }
   // A face or an edge is found by its hash, on the model or on a reference body.
   if (t.kind === "face" || t.kind === "edge")

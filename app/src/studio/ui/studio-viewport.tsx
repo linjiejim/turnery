@@ -18,7 +18,8 @@ import { MoveGizmo } from "@/three/move-gizmo"
 import { ease } from "@/three/tween"
 import { circled, type PickInfo } from "../annotations"
 import type { DisplayData } from "../kernel/build"
-import type { MeasureResult, MeasureTarget } from "../kernel/measure"
+import type { MeasureResult, MeasureTarget, ShapeTarget } from "../kernel/measure"
+import { nearestSnap, partOf, sameSnap, sameTarget, snapPoints, snapTarget, type Snap } from "../measure-snap"
 import type { Pin } from "../look"
 import { applyStyle, applyView, edgeHighlight, regionStrokes, facesBox, groupAt, faceTarget, hasLooks, hasMoves, partOffset, partsBox, partVisible, modelObject, promotePreview, NO_PARTS_VIEW, repaint, withoutMoves, type Hover, type Paint, type PartsView } from "../scene"
 import type { Annotations, FocusRegion } from "../use-annotations"
@@ -227,6 +228,8 @@ export function StudioViewport({
   /** What the pointer is over, measured against the one item picked: shown faint until it is clicked. `of`: the item it was measured from. */
   const [previewed, setPreviewed] = React.useState<{ of: string; result: MeasureResult | null } | null>(null)
   const previewReset = React.useRef<() => void>(() => {})
+  /** The point the pointer snaps to while measuring: a vertex, an edge's midpoint or a circle's centre. */
+  const [snapped, setSnapped] = React.useState<Snap | null>(null)
   const [section, setSection] = React.useState<Section | null>(null)
   const [looks, setLooks] = useLooksSwitch()
   const [prefs, setPrefs] = useViewPrefs()
@@ -252,6 +255,18 @@ export function StudioViewport({
   const pickKey = JSON.stringify(picked)
   const result = measured?.key === pickKey ? measured.result : null
   const previewResult = measuring && picked.length === 1 && previewed?.of === JSON.stringify(picked[0]) ? previewed.result : null
+  // What measuring can snap to on this model: worked out once it starts, again for each new model.
+  const snaps = React.useMemo(() => (measuring && display ? snapPoints(display) : []), [measuring, display])
+  // How big the whole is: the part the first item is on, else the whole model (also before anything is picked).
+  const report = studio.report
+  const wholeSize = React.useMemo(() => {
+    if (!measuring || !report?.body || !display) return null
+    const i = picked[0] ? partOf(display, picked[0]) : undefined
+    const name = i === undefined ? undefined : display.parts?.[i]?.name
+    const part = name ? report.parts?.find((p) => p.name === name) : undefined
+    const size = (part?.size ?? report.body.size).map(mm).join(" × ")
+    return part ? t(`零件「${name}」外形 ${size} mm`, `Part “${name}”: ${size} mm overall`) : t(`整体外形 ${size} mm（X × Y × Z）`, `Overall ${size} mm (X × Y × Z)`)
+  }, [measuring, report, display, picked])
   // A new model has new hashes: what was asked about the old one goes.
   React.useEffect(() => previewReset.current(), [display])
   React.useEffect(() => {
@@ -265,6 +280,7 @@ export function StudioViewport({
   const stopMeasuring = React.useCallback(() => {
     setMeasuring(false)
     setPicked([])
+    setSnapped(null)
   }, [])
 
   const onReady = React.useCallback((v: Viewer) => {
@@ -282,6 +298,7 @@ export function StudioViewport({
       if (t !== "measure") {
         setMeasuring(false)
         setPicked([])
+        setSnapped(null)
       }
       if (t !== "box" && t !== "pen") setSketching(null)
       if (t === "select" || t === "measure" || t === "box" || t === "pen") {
@@ -297,7 +314,7 @@ export function StudioViewport({
   )
   const paint = React.useMemo<Paint>(() => {
     if (rs) return { status: false, faces: rs.kind === "face" ? rs.hashes : [] }
-    if (measuring && picked.length) return { status: false, faces: picked.filter((t) => t.kind === "face").map((t) => t.hash) }
+    if (measuring && picked.length) return { status: false, faces: picked.flatMap((t) => (t.kind === "face" ? [t.hash] : [])) }
     if (focus) return { status: false, faces: focus.kind === "face" ? focus.hashes : [] }
     return { status: showChanges, selected: selectedParts, hovered: hover?.faces ?? display?.groups.filter((g) => hover?.ids.includes(g.origin)).map((g) => g.hash) }
   }, [focus, hover, measuring, picked, rs, selectedParts, showChanges, display])
@@ -315,7 +332,7 @@ export function StudioViewport({
         : hover?.edges?.length
           ? hover.edges
           : measuring
-            ? picked.filter((t) => t.kind === "edge").map((t) => t.hash)
+            ? picked.flatMap((t) => (t.kind === "edge" ? [t.hash] : []))
             : focus?.kind === "edge"
               ? focus.hashes
               : focus
@@ -585,22 +602,54 @@ export function StudioViewport({
     }
   }, [viewer, display, edgeHashes, view])
 
-  // The shortest segment between two measured items, with its length on it.
-  // With one item picked, the pointer's item is measured against it: that is what shows, faint, until a click makes it the second.
+  // What a measurement draws on the model: the segment the distance between two items is measured along, with
+  // its length on it; one face's extent as dimension lines; a dot on each picked point; a ring on the point the
+  // pointer snaps to, and what it is. With one item picked, the pointer's item is measured against it: that is
+  // what shows, faint, until a click makes it the second.
   const preview = Boolean(previewResult)
-  const segment = (previewResult ?? result)?.segment
-  // Named in the kernel's language (BETWEEN in kernel/measure.ts).
-  const distance = (previewResult ?? result)?.between.find((b) => b.name === "最短距离" || b.name === "Shortest distance")?.value
+  const shown = previewResult ?? result
+  const measureLines = React.useMemo(() => {
+    /** `ends`: a dot at each end. `from`: the points on the model it is drawn out from (extension lines). */
+    const out: { a: V3; b: V3; value: string; ends: boolean; from?: [V3, V3] }[] = []
+    const seg = shown?.segment
+    if (seg) out.push({ a: seg[0], b: seg[1], value: `${mm(new THREE.Vector3(...seg[0]).distanceTo(new THREE.Vector3(...seg[1])))} mm`, ends: true })
+    const ext = shown?.extent ?? []
+    const [u, v] = ext
+    if (u && v && new THREE.Vector3(...u.a).distanceTo(new THREE.Vector3(...v.a)) < 1e-6) {
+      // A face's two sides from one corner: each drawn a little off the face, the way a drawing dimensions
+      // it, so it doesn't vanish into the face's own edge.
+      const corner = new THREE.Vector3(...u.a)
+      const [bu, bv] = [new THREE.Vector3(...u.b), new THREE.Vector3(...v.b)]
+      const [du, dv] = [bu.clone().sub(corner), bv.clone().sub(corner)]
+      const gap = Math.max(2, 0.15 * Math.min(du.length(), dv.length()))
+      const off = (d: THREE.Vector3) => d.clone().normalize().multiplyScalar(-gap)
+      const shift = (p: THREE.Vector3, d: THREE.Vector3) => p.clone().add(d).toArray() as V3
+      out.push({ a: shift(corner, off(dv)), b: shift(bu, off(dv)), value: u.value, ends: false, from: [u.a, u.b] })
+      out.push({ a: shift(corner, off(du)), b: shift(bv, off(du)), value: v.value, ends: false, from: [v.a, v.b] })
+    } else for (const x of ext) out.push({ ...x, ends: false })
+    return out
+  }, [shown])
+  const pickedPoints = React.useMemo(() => (measuring ? picked.flatMap((t) => (t.kind === "point" ? [t.at] : [])) : []), [measuring, picked])
   React.useEffect(() => {
-    if (!viewer || !segment) return
+    if (!viewer || (!measureLines.length && !pickedPoints.length && !snapped)) return
     const group = new THREE.Group()
-    const [a, b] = segment.map((p) => new THREE.Vector3(...p))
-    if (a.distanceTo(b) > 1e-6) {
+    const faint = preview ? " opacity-50" : ""
+    const put = (el: HTMLElement, at: THREE.Vector3) => {
+      const o = new CSS2DObject(el)
+      o.position.copy(at)
+      group.add(o)
+    }
+    const dot = (at: THREE.Vector3, extra = "") => {
+      const el = document.createElement("div")
+      el.className = `pointer-events-none size-2 rounded-full bg-primary ring-2 ring-background${extra}`
+      put(el, at)
+    }
+    const stroke = (points: number[], width: number) => {
       const geo = new LineSegmentsGeometry()
-      geo.setPositions([...segment[0], ...segment[1]])
+      geo.setPositions(points)
       const mat = viewer.kit.dimension.clone()
       mat.color.copy(viewer.kit.edgeHighlight.color)
-      mat.linewidth = 2
+      mat.linewidth = width
       mat.depthTest = false
       if (preview) {
         mat.transparent = true
@@ -611,23 +660,35 @@ export function StudioViewport({
       line.renderOrder = 6
       group.add(line)
     }
-    for (const p of [a, b]) {
-      const dot = document.createElement("div")
-      dot.className = `size-2 rounded-full bg-primary ring-2 ring-background${preview ? " opacity-50" : ""}`
-      const o = new CSS2DObject(dot)
-      o.position.copy(p)
-      group.add(o)
-    }
-    if (distance && a.distanceTo(b) > 1e-6) {
+    for (const { a: pa, b: pb, value, ends, from } of measureLines) {
+      const [a, b] = [new THREE.Vector3(...pa), new THREE.Vector3(...pb)]
+      if (a.distanceTo(b) <= 1e-6) {
+        if (ends) dot(a, faint)
+        continue
+      }
+      stroke([...pa, ...pb], 2)
+      if (from) stroke([...from[0], ...pa, ...from[1], ...pb], 1)
+      if (ends) for (const p of [a, b]) dot(p, faint)
       // The renderer positions the outer box; the tag itself sits a little above the line.
       const box = document.createElement("div")
       const tag = document.createElement("div")
-      tag.className = `-translate-y-4 rounded-sm bg-primary px-1.5 py-0.5 font-mono text-caption whitespace-nowrap text-primary-foreground tabular${preview ? " opacity-60" : ""}`
-      tag.textContent = distance
+      tag.className = `pointer-events-none -translate-y-4 rounded-sm bg-primary px-1.5 py-0.5 font-mono text-caption whitespace-nowrap text-primary-foreground tabular${preview ? " opacity-60" : ""}`
+      tag.textContent = value
       box.append(tag)
-      const o = new CSS2DObject(box)
-      o.position.copy(a).add(b).multiplyScalar(0.5)
-      group.add(o)
+      put(box, a.clone().add(b).multiplyScalar(0.5))
+    }
+    for (const p of pickedPoints) dot(new THREE.Vector3(...p))
+    if (snapped) {
+      // A ring round the point, and what it is beside it.
+      const box = document.createElement("div")
+      box.className = "pointer-events-none relative size-0"
+      const ring = document.createElement("div")
+      ring.className = "absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-primary bg-background/40"
+      const label = document.createElement("div")
+      label.className = "absolute top-2 left-2.5 rounded-sm bg-background/90 px-1 text-caption whitespace-nowrap text-foreground shadow-popover"
+      label.textContent = SNAP_WORDS[snapped.to]()
+      box.append(ring, label)
+      put(box, new THREE.Vector3(...snapped.point))
     }
     viewer.scene.add(group)
     viewer.invalidate()
@@ -637,7 +698,7 @@ export function StudioViewport({
       disposeObject(group)
       viewer.invalidate()
     }
-  }, [viewer, segment, distance, preview])
+  }, [viewer, measureLines, pickedPoints, snapped, preview])
 
   // Section: clip the model, paint the cut flat.
   const plane = React.useMemo(() => (section ? sectionPlane(section) : null), [section])
@@ -765,12 +826,12 @@ export function StudioViewport({
   const words = useWords()
   // On the site nobody else changes the model: busy is a rebuild, said in the host's own words.
   const busyText = copy?.busy ?? (words.helper ? t(`${words.helper}正在改模型，这一轮结束后再写备注`, `The ${words.helper} is changing the model. Add notes once this turn ends.`) : words.busy)
-  const latest = React.useRef({ studio, busy, busyText, display, open: annotations.open, cancel: annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching, picked })
+  const latest = React.useRef({ studio, busy, busyText, display, open: annotations.open, cancel: annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching, picked, snaps })
   const pickRevision = React.useRef(0)
   React.useEffect(() => { pickRevision.current++ }, [annotation, measuring, display, view, busy])
   React.useEffect(() => {
-    latest.current = { studio, busy, busyText, display, open: annotations.open, cancel: annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching, picked }
-  }, [studio, busy, busyText, display, annotations.open, annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching, picked])
+    latest.current = { studio, busy, busyText, display, open: annotations.open, cancel: annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching, picked, snaps }
+  }, [studio, busy, busyText, display, annotations.open, annotations.cancel, measuring, plane, reselect, readOnly, annotation, onPointFeature, onSelectFeature, view, onOpenPart, sketching, picked, snaps])
 
   React.useEffect(() => {
     if (!viewer) return
@@ -787,36 +848,65 @@ export function StudioViewport({
     }
     // Measuring with one item picked: what the pointer is over is measured against it as it moves, the way a
     // click would pick it (`target` below is the click's own rule). One request at a time; the newest
-    // replaces the one waiting; the same face or edge under the pointer isn't asked twice.
-    const preview = { running: false, key: "", next: null as { key: string; edge: Target | null; face: Target | null } | null, results: new Map<string, MeasureResult | null>() }
+    // replaces the one waiting; the same face, edge or point under the pointer isn't asked twice.
+    const preview = { running: false, key: "", next: null as { key: string; target: MeasureTarget } | null, results: new Map<string, MeasureResult | null>() }
     const clearPreview = () => {
       preview.key = ""
       preview.next = null
       setPreviewed(null)
     }
-    const previewMeasure = async (e: PointerEvent) => {
+    /** The point under the pointer that measuring snaps to, if any: one the model doesn't hide, nor the section cut away. */
+    const snapAt = (e: PointerEvent): Snap | null => {
+      const l = latest.current
+      if (!l.measuring || !l.snaps.length || !l.display?.mesh || l.view.explode > 0 || hasMoves(l.view)) return null
+      const meshes = pickable(current.current)
+      const cut = l.plane
+      return nearestSnap(
+        viewer,
+        l.snaps,
+        l.display,
+        e,
+        l.view,
+        (p) => !cut || cut.distanceToPoint(p) >= -1e-6,
+        (p, x, y) => {
+          const hit = pickVisible(viewer, { clientX: x, clientY: y }, meshes, cut)
+          const depth = viewer.depthOf(p)
+          return !!hit && hit.distance < depth - Math.max(0.05, depth * 0.002)
+        },
+      )
+    }
+    const previewMeasure = async (e: PointerEvent, snap: Snap | null) => {
       const l = latest.current
       const first = l.picked[0]
       const moved = l.view.explode > 0 || hasMoves(l.view)
       if (!first || l.picked.length !== 1 || l.busy || moved || l.studio.rollback) return clearPreview()
       const meshes = pickable(current.current)
       if (!l.display?.mesh || !meshes.length || l.studio.kernel.phase !== "ready") return
-      const { edge, face } = pickTargets(viewer, l.display, meshes, e, l.plane, l.view)
-      const key = `${edge?.hash ?? "-"}:${face?.hash ?? "-"}`
+      let key: string
+      let target: MeasureTarget | null
+      if (snap) {
+        key = `p:${snap.edge}:${snap.to}:${snap.point.join(",")}`
+        target = snapTarget(snap)
+      } else {
+        const { edge, face } = pickTargets(viewer, l.display, meshes, e, l.plane, l.view)
+        key = `${edge?.hash ?? "-"}:${face?.hash ?? "-"}`
+        target = edge || face ? askedTarget(edge, face) : null
+      }
       if (key === preview.key) return
       preview.key = key
       // What was shown belonged to the last thing under the pointer: it goes now, not when the kernel answers.
       setPreviewed(null)
-      if (!edge && !face) {
+      // Nothing there, or the item itself: nothing to show.
+      if (!target || sameTarget(target, first)) {
         preview.next = null
         return
       }
-      preview.next = { key, edge, face }
+      preview.next = { key, target }
       if (preview.running) return
       preview.running = true
       try {
         while (preview.next) {
-          const { key: at, edge: eg, face: fc } = preview.next
+          const { key: at, target: asked } = preview.next
           preview.next = null
           const now = latest.current
           const base = now.picked[0]
@@ -826,12 +916,12 @@ export function StudioViewport({
           const memo = `${JSON.stringify(base)}|${at}`
           let res = preview.results.get(memo)
           if (res === undefined) {
-            res = await now.studio.measure([base, askedTarget(eg, fc)])
+            res = await now.studio.measure([base, asked])
             preview.results.set(memo, res)
           }
-          // The item itself: nothing to show.
+          // An edge that turned out to mean the face already picked: nothing to show.
           const second = res?.items[1]
-          const same = second && second.kind === base.kind && second.hash === base.hash
+          const same = base.kind !== "point" && second && second.kind === base.kind && second.hash === base.hash
           // A newer one is waiting: this answer is already out of date.
           if (!preview.next && preview.key === at) setPreviewed(same ? null : { of: JSON.stringify(base), result: res })
         }
@@ -864,6 +954,9 @@ export function StudioViewport({
       if (rsel?.state) return void rsel.toggle({ edge: edge?.hash ?? null, face: face?.hash ?? null })
       if (isMeasuring) {
         if (s.rollback) return notify(t("先回到最新一步，再测量", "Go back to the latest step to measure"))
+        // Near a vertex, a long edge's midpoint or a circle's centre: that point.
+        const snap = snapAt(e)
+        if (snap) return setPicked((p) => toggled(p, snapTarget(snap)))
         if (!edge && !face) return setPicked([])
         // Same rule as annotating: a fillet's tangent line means the face under the pointer.
         const asked = askedTarget(edge, face)
@@ -871,7 +964,7 @@ export function StudioViewport({
         const kept = asked.orFace ? (await s.measure([asked]))?.items[0] : null
         if (revision !== pickRevision.current) return
         const target: MeasureTarget = asked.orFace && kept?.kind !== "edge" ? { kind: "face", ...face! } : { kind: asked.kind, hash: asked.hash, point: asked.point }
-        setPicked((p) => (p.some((x) => x.kind === target.kind && x.hash === target.hash) ? p.filter((x) => x.hash !== target.hash) : p.length >= 2 ? [target] : [...p, target]))
+        setPicked((p) => toggled(p, target))
         return
       }
       if (!edge && !face) return cancel()
@@ -891,7 +984,11 @@ export function StudioViewport({
       cancelAnimationFrame(hoverFrame.current)
       hoverFrame.current = requestAnimationFrame(() => {
         if (e.buttons || latest.current.annotation) return
-        if (latest.current.measuring) return void previewMeasure(e)
+        if (latest.current.measuring) {
+          const snap = snapAt(e)
+          setSnapped((was) => (sameSnap(was, snap) ? was : snap))
+          return void previewMeasure(e, snap)
+        }
         // Not showing dimensions: nothing the pointer rested on before is kept for later.
         if (!dimsOn.current) setPointer((p) => (p ? null : p))
         if (!latest.current.onPointFeature && !dimsOn.current) return
@@ -907,6 +1004,7 @@ export function StudioViewport({
       cancelAnimationFrame(hoverFrame.current)
       latest.current.onPointFeature?.(null)
       setPointer(null)
+      setSnapped(null)
       clearPreview()
     }
     // A double-click on a part (selecting, not noting or measuring) opens its own file.
@@ -918,6 +1016,9 @@ export function StudioViewport({
       const part = hit ? groupAt(hit)?.part : undefined
       if (part !== undefined) l.onOpenPart(part)
     }
+    // The view moved under a still pointer: the point it snapped to is no longer under it.
+    const onView = () => setSnapped(null)
+    viewer.controls.addEventListener("change", onView)
     canvas.addEventListener("dblclick", onDouble)
     canvas.addEventListener("pointermove", onMove)
     canvas.addEventListener("pointerleave", onLeave)
@@ -927,6 +1028,7 @@ export function StudioViewport({
       revisions.current++
       previewReset.current = () => {}
       cancelAnimationFrame(hoverFrame.current)
+      viewer.controls.removeEventListener("change", onView)
       canvas.removeEventListener("dblclick", onDouble)
       canvas.removeEventListener("pointermove", onMove)
       canvas.removeEventListener("pointerleave", onLeave)
@@ -1175,7 +1277,7 @@ export function StudioViewport({
           </div>
         </div>
       )}
-      {measuring && <MeasurePanel result={previewResult ?? result} preview={preview} count={picked.length} onClose={stopMeasuring} />}
+      {measuring && <MeasurePanel result={previewResult ?? result} preview={preview} count={picked.length} whole={wholeSize} onClose={stopMeasuring} />}
       {display?.mesh && kernel.phase === "ready" && !rs && (
         <ViewTools
           tool={tool}
@@ -1332,8 +1434,15 @@ function useRested<T extends object>(pointer: T | null, on: boolean, hold: boole
 
 type Target = { hash: number; point: V3 }
 
+/** A click on a measured item takes it back; a third starts over. */
+const toggled = (p: MeasureTarget[], t: MeasureTarget) => (p.some((x) => sameTarget(x, t)) ? p.filter((x) => !sameTarget(x, t)) : p.length >= 2 ? [t] : [...p, t])
+/** What the ring on a snap point says it is. */
+const SNAP_WORDS = { end: () => t("顶点", "Vertex"), mid: () => t("中点", "Midpoint"), centre: () => t("圆心", "Center") } as const
+/** A length as measuring shows it: to 0.01 mm. */
+const mm = (x: number) => String(Math.round(x * 100) / 100)
+
 /** What measuring takes for the edge and the face under the pointer: the edge, with the face to mean in its place where the edge is only a fillet's tangent line. */
-function askedTarget(edge: Target | null, face: Target | null): MeasureTarget {
+function askedTarget(edge: Target | null, face: Target | null): ShapeTarget {
   if (!edge) return { kind: "face", ...face! }
   return { kind: "edge", ...edge, ...(face && { orFace: face }) }
 }
