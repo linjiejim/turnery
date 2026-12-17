@@ -1,0 +1,175 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "carcass_profile",
+      "name": "细胎冠和卡合胎唇",
+      "intent": "可弯曲胎唇跨过轮圈上缘，底肩靠在下缘。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              39.39,
+              1.06
+            ],
+            [
+              40.35,
+              1.06
+            ],
+            [
+              41.35,
+              1.47
+            ],
+            [
+              42,
+              2.16
+            ],
+            [
+              42,
+              3.46
+            ],
+            [
+              41.4,
+              4.42
+            ],
+            [
+              40.55,
+              5.54
+            ],
+            [
+              38.99,
+              5.54
+            ],
+            [
+              38.99,
+              5.2
+            ],
+            [
+              39.7,
+              5.03
+            ],
+            [
+              39.64,
+              4.33
+            ],
+            [
+              39.62,
+              3.09
+            ],
+            [
+              39.39,
+              2.79
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carcass",
+      "name": "细胎冠和卡合胎唇",
+      "intent": "可弯曲胎唇跨过轮圈上缘，底肩靠在下缘。",
+      "op": "revolve",
+      "axis": "Z",
+      "sketch": "carcass_profile",
+      "mode": "add"
+    },
+    {
+      "id": "tread_profile",
+      "name": "浅斜肩胎纹",
+      "intent": "胎纹留在外肩，细槽止于胎唇外侧以保留弹性截面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3.62
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              41.0,
+              -0.87
+            ],
+            [
+              43,
+              -0.15
+            ],
+            [
+              43,
+              0.86
+            ],
+            [
+              40.85,
+              0.12
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tread",
+      "name": "浅斜肩胎纹",
+      "intent": "胎纹留在外肩，细槽止于胎唇外侧以保留弹性截面。",
+      "op": "extrude",
+      "sketch": "tread_profile",
+      "distance": 1.4,
+      "mode": "cut"
+    },
+    {
+      "id": "tread_repeat",
+      "name": "胎肩纹阵列",
+      "intent": "均匀重复的浅槽在切片中保留连续的光面胎冠。",
+      "op": "circular_pattern",
+      "features": [
+        "tread"
+      ],
+      "axis": "Z",
+      "count": 22
+    }
+  ],
+  "checks": [
+    {
+      "id": "bed",
+      "said": "打印外形适合打印床",
+      "kind": "bed",
+      "up": "+Z",
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
+    },
+    {
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 50,
+      "area": 565
+    },
+    {
+      "id": "outside",
+      "said": "细胎外径 84 毫米",
+      "kind": "size",
+      "expect": [
+        84,
+        84,
+        4.48
+      ],
+      "tol": 0.12
+    }
+  ],
+  "appearance": {
+    "color": "#25272b",
+    "finish": "matte"
+  }
+}

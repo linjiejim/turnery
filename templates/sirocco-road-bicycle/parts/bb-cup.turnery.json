@@ -1,0 +1,93 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "bearing_profile",
+      "name": "外置中轴碗",
+      "intent": "贴住五通外端，形成清楚的车架与轴承界线。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "3+fit",
+              0
+            ],
+            [
+              5.67,
+              0
+            ],
+            [
+              5.67,
+              0.46
+            ],
+            [
+              5.37,
+              0.72
+            ],
+            [
+              5.37,
+              1.3
+            ],
+            [
+              4.92,
+              1.5
+            ],
+            [
+              "3+fit",
+              1.5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bearing",
+      "name": "外置中轴碗",
+      "intent": "贴住五通外端，形成清楚的车架与轴承界线。",
+      "op": "revolve",
+      "axis": "Z",
+      "sketch": "bearing_profile",
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "bed",
+      "said": "打印外形适合打印床",
+      "kind": "bed",
+      "up": "+Z",
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
+    },
+    {
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 55,
+      "area": 1
+    },
+    {
+      "id": "walls",
+      "said": "0.4 毫米喷嘴的最小壁厚核对",
+      "kind": "min_wall",
+      "min": 0.8
+    }
+  ],
+  "appearance": {
+    "color": "#a99878",
+    "finish": "metal"
+  }
+}

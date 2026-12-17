@@ -1,0 +1,116 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "body_profile",
+      "name": "双边脚踏框",
+      "intent": "外框和中间承轴横梁连接，清理后可看穿两侧开孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 9.5,
+          "h": 6.3,
+          "center": [
+            0,
+            0
+          ],
+          "r": 1.12
+        },
+        {
+          "type": "rect",
+          "w": 2.8,
+          "h": 3.6,
+          "center": [
+            -2.1,
+            0
+          ],
+          "r": 0.5,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "w": 2.8,
+          "h": 3.6,
+          "center": [
+            2.1,
+            0
+          ],
+          "r": 0.5,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "双边脚踏框",
+      "intent": "外框和中间承轴横梁连接，清理后可看穿两侧开孔。",
+      "op": "extrude",
+      "sketch": "body_profile",
+      "distance": 2.8,
+      "mode": "add"
+    },
+    {
+      "id": "key_profile",
+      "name": "脚踏矩形插键",
+      "intent": "插键沿踏轴方向插入曲柄，末端保留拆装余程。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": -2.1
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 3.3,
+          "h": 2.55,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "脚踏矩形插键",
+      "intent": "插键沿踏轴方向插入曲柄，末端保留拆装余程。",
+      "op": "extrude",
+      "sketch": "key_profile",
+      "distance": 2.28,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "bed",
+      "said": "打印外形适合打印床",
+      "kind": "bed",
+      "up": "+Z",
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
+    },
+    {
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 50,
+      "area": 50
+    }
+  ],
+  "appearance": {
+    "color": "#777d7b",
+    "finish": "metal"
+  }
+}

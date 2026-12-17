@@ -10,13 +10,13 @@
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": -9
+        "offset": -6.0
       },
       "shapes": [
         {
           "type": "rect",
-          "w": 4.6,
-          "h": 3.8,
+          "w": 3.9,
+          "h": 3.4,
           "center": [
             0,
             0
@@ -30,7 +30,7 @@
       "intent": "方榫进入立管，杆肩靠在立管端面上。",
       "op": "extrude",
       "sketch": "post_key_sk",
-      "distance": 9.2,
+      "distance": 6.2,
       "mode": "add"
     },
     {
@@ -430,29 +430,35 @@
     }
   ],
   "appearance": {
-    "color": "#303c46",
+    "color": "#4e332a",
     "finish": "matte"
   },
   "checks": [
     {
-      "id": "foot",
-      "said": "打印面的落床面积",
+      "id": "bed",
+      "said": "打印外形适合打印床",
       "kind": "bed",
       "up": "+Z",
-      "min": 1
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
+    },
+    {
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 50,
+      "area": 465
     },
     {
       "id": "walls",
-      "said": "0.4 mm 喷嘴的最小壁厚",
+      "said": "0.4 毫米喷嘴的最小壁厚核对",
       "kind": "min_wall",
       "min": 0.8
-    },
-    {
-      "id": "undersides",
-      "said": "检查该朝向的悬垂面积",
-      "kind": "overhang",
-      "up": "+Z",
-      "area": 400
     }
   ]
 }

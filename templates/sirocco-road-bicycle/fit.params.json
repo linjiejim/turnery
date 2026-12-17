@@ -1,14 +1,14 @@
 {
   "params": {
     "fit": 0.25,
-    "pairs": 8,
-    "postRise": 25,
+    "pairs": 12,
+    "postRise": 11,
     "spread": 0
   },
   "paramNotes": {
-    "fit": "滑动配合的单侧余量（mm）",
-    "pairs": "每个车轮的辐条对数",
-    "postRise": "座杆露出立管的长度（mm）",
+    "fit": "打印配合的单侧余量（毫米）",
+    "pairs": "每轮切向辐条的对数",
+    "postRise": "鞍座杆露出长度（毫米）",
     "spread": "分解间距：0 组装，1 展开"
   }
 }

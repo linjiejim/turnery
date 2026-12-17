@@ -1,0 +1,93 @@
+{
+  "uses": "../fit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "cup_profile",
+      "name": "外置车头碗",
+      "intent": "台阶和斜肩表现杯体，两只杯用舵管穿过。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "2.7+fit",
+              0
+            ],
+            [
+              4.55,
+              0
+            ],
+            [
+              4.55,
+              0.42
+            ],
+            [
+              4.95,
+              0.58
+            ],
+            [
+              4.95,
+              0.96
+            ],
+            [
+              4.5,
+              1.45
+            ],
+            [
+              "2.7+fit",
+              1.45
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cup",
+      "name": "外置车头碗",
+      "intent": "台阶和斜肩表现杯体，两只杯用舵管穿过。",
+      "op": "revolve",
+      "axis": "Z",
+      "sketch": "cup_profile",
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "bed",
+      "said": "打印外形适合打印床",
+      "kind": "bed",
+      "up": "+Z",
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
+    },
+    {
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 55,
+      "area": 25
+    },
+    {
+      "id": "walls",
+      "said": "0.4 毫米喷嘴的最小壁厚核对",
+      "kind": "min_wall",
+      "min": 0.8
+    }
+  ],
+  "appearance": {
+    "color": "#a99878",
+    "finish": "metal"
+  }
+}

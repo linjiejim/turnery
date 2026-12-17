@@ -10,7 +10,7 @@
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": 19.45
+        "offset": 18.7
       },
       "shapes": [
         {
@@ -31,7 +31,7 @@
       "intent": "下端平面位于头管上方，方孔与叉榫配合。",
       "op": "extrude",
       "sketch": "sleeve_sk",
-      "distance": 9.6,
+      "distance": 8.0,
       "mode": "add"
     },
     {
@@ -292,7 +292,7 @@
     {
       "id": "top_r_s0",
       "name": "右把横1号截面",
-      "intent": "把横向手变头逐渐前伸，外端接入下弯。",
+      "intent": "弯把横段逐渐前伸并接入下弯。",
       "op": "sketch",
       "on": {
         "plane": "XZ",
@@ -373,7 +373,7 @@
     {
       "id": "top_r_s1",
       "name": "右把横2号截面",
-      "intent": "把横向手变头逐渐前伸，外端接入下弯。",
+      "intent": "弯把横段逐渐前伸并接入下弯。",
       "op": "sketch",
       "on": {
         "plane": "XZ",
@@ -454,7 +454,7 @@
     {
       "id": "top_r_s2",
       "name": "右把横3号截面",
-      "intent": "把横向手变头逐渐前伸，外端接入下弯。",
+      "intent": "弯把横段逐渐前伸并接入下弯。",
       "op": "sketch",
       "on": {
         "plane": "XZ",
@@ -535,7 +535,7 @@
     {
       "id": "top_r_s3",
       "name": "右把横4号截面",
-      "intent": "把横向手变头逐渐前伸，外端接入下弯。",
+      "intent": "弯把横段逐渐前伸并接入下弯。",
       "op": "sketch",
       "on": {
         "plane": "XZ",
@@ -616,7 +616,7 @@
     {
       "id": "top_r",
       "name": "右把横",
-      "intent": "把横向手变头逐渐前伸，外端接入下弯。",
+      "intent": "弯把横段逐渐前伸并接入下弯。",
       "op": "loft",
       "sketches": [
         "top_r_s0",
@@ -628,8 +628,8 @@
     },
     {
       "id": "hook_r",
-      "name": "右下弯",
-      "intent": "连续圆截面沿弯曲路径回转，末端朝向骑手。",
+      "name": "场地下弯",
+      "intent": "无手变的下弯把以整根加粗曲线保持强度。",
       "op": "sweep",
       "path": {
         "on": {
@@ -677,105 +677,9 @@
       }
     },
     {
-      "id": "hood_r_sk",
-      "name": "右手变头轮廓",
-      "intent": "朝前上方的握把包在下弯的起点。",
-      "op": "sketch",
-      "on": {
-        "plane": "XZ",
-        "offset": -20.6
-      },
-      "shapes": [
-        {
-          "type": "polyline",
-          "points": [
-            [
-              20,
-              25
-            ],
-            [
-              21,
-              27.7
-            ],
-            [
-              24.8,
-              30.8
-            ],
-            [
-              27.1,
-              30.6
-            ],
-            [
-              28.5,
-              27.4
-            ],
-            [
-              27.2,
-              23.6
-            ],
-            [
-              25,
-              22.6
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "id": "hood_r",
-      "name": "右手变头",
-      "intent": "朝前上方的握把包在下弯的起点。",
-      "op": "extrude",
-      "sketch": "hood_r_sk",
-      "distance": 4.6,
-      "mode": "add"
-    },
-    {
-      "id": "lever_r",
-      "name": "右刹把",
-      "intent": "刹把向内收弯，与下把之间留出透空。",
-      "op": "sweep",
-      "path": {
-        "on": {
-          "plane": "XZ",
-          "offset": -22.9
-        },
-        "points": [
-          [
-            27.2,
-            27.1
-          ],
-          {
-            "spline": [
-              [
-                29.8,
-                24.9
-              ],
-              [
-                30.5,
-                21.6
-              ],
-              [
-                30.1,
-                18.8
-              ],
-              [
-                28.5,
-                16.4
-              ]
-            ]
-          }
-        ]
-      },
-      "profile": {
-        "type": "circle",
-        "d": 1.8
-      }
-    },
-    {
       "id": "top_l_s0",
       "name": "左把横1号截面",
-      "intent": "把横向手变头逐渐前伸，外端接入下弯。",
+      "intent": "弯把横段逐渐前伸并接入下弯。",
       "op": "sketch",
       "on": {
         "plane": "XZ",
@@ -856,7 +760,7 @@
     {
       "id": "top_l_s1",
       "name": "左把横2号截面",
-      "intent": "把横向手变头逐渐前伸，外端接入下弯。",
+      "intent": "弯把横段逐渐前伸并接入下弯。",
       "op": "sketch",
       "on": {
         "plane": "XZ",
@@ -937,7 +841,7 @@
     {
       "id": "top_l_s2",
       "name": "左把横3号截面",
-      "intent": "把横向手变头逐渐前伸，外端接入下弯。",
+      "intent": "弯把横段逐渐前伸并接入下弯。",
       "op": "sketch",
       "on": {
         "plane": "XZ",
@@ -1018,7 +922,7 @@
     {
       "id": "top_l_s3",
       "name": "左把横4号截面",
-      "intent": "把横向手变头逐渐前伸，外端接入下弯。",
+      "intent": "弯把横段逐渐前伸并接入下弯。",
       "op": "sketch",
       "on": {
         "plane": "XZ",
@@ -1099,7 +1003,7 @@
     {
       "id": "top_l",
       "name": "左把横",
-      "intent": "把横向手变头逐渐前伸，外端接入下弯。",
+      "intent": "弯把横段逐渐前伸并接入下弯。",
       "op": "loft",
       "sketches": [
         "top_l_s0",
@@ -1111,8 +1015,8 @@
     },
     {
       "id": "hook_l",
-      "name": "左下弯",
-      "intent": "连续圆截面沿弯曲路径回转，末端朝向骑手。",
+      "name": "场地下弯",
+      "intent": "无手变的下弯把以整根加粗曲线保持强度。",
       "op": "sweep",
       "path": {
         "on": {
@@ -1160,115 +1064,19 @@
       }
     },
     {
-      "id": "hood_l_sk",
-      "name": "左手变头轮廓",
-      "intent": "朝前上方的握把包在下弯的起点。",
-      "op": "sketch",
-      "on": {
-        "plane": "XZ",
-        "offset": 25.2
-      },
-      "shapes": [
-        {
-          "type": "polyline",
-          "points": [
-            [
-              20,
-              25
-            ],
-            [
-              21,
-              27.7
-            ],
-            [
-              24.8,
-              30.8
-            ],
-            [
-              27.1,
-              30.6
-            ],
-            [
-              28.5,
-              27.4
-            ],
-            [
-              27.2,
-              23.6
-            ],
-            [
-              25,
-              22.6
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "id": "hood_l",
-      "name": "左手变头",
-      "intent": "朝前上方的握把包在下弯的起点。",
-      "op": "extrude",
-      "sketch": "hood_l_sk",
-      "distance": 4.6,
-      "mode": "add"
-    },
-    {
-      "id": "lever_l",
-      "name": "左刹把",
-      "intent": "刹把向内收弯，与下把之间留出透空。",
-      "op": "sweep",
-      "path": {
-        "on": {
-          "plane": "XZ",
-          "offset": 22.9
-        },
-        "points": [
-          [
-            27.2,
-            27.1
-          ],
-          {
-            "spline": [
-              [
-                29.8,
-                24.9
-              ],
-              [
-                30.5,
-                21.6
-              ],
-              [
-                30.1,
-                18.8
-              ],
-              [
-                28.5,
-                16.4
-              ]
-            ]
-          }
-        ]
-      },
-      "profile": {
-        "type": "circle",
-        "d": 1.8
-      }
-    },
-    {
       "id": "socket_sk",
       "name": "方榫套孔轮廓",
       "intent": "榫头与套孔每侧均留滑配余量。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": 19.2
+        "offset": 18.55
       },
       "shapes": [
         {
           "type": "rect",
-          "w": "4.4+2*fit",
-          "h": "4.4+2*fit",
+          "w": "3.9+2*fit",
+          "h": "3.9+2*fit",
           "center": [
             0,
             0
@@ -1282,7 +1090,7 @@
       "intent": "榫头与套孔每侧均留滑配余量。",
       "op": "extrude",
       "sketch": "socket_sk",
-      "distance": 10.5,
+      "distance": 7.28,
       "mode": "cut"
     },
     {
@@ -1300,7 +1108,7 @@
           "d": 2.4,
           "center": [
             0,
-            24.5
+            22.4
           ]
         }
       ]
@@ -1315,60 +1123,67 @@
       "mode": "cut"
     },
     {
-      "id": "grip_flats_sk",
-      "name": "下把底面轮廓",
-      "intent": "两侧握把底部的小平面使弯把朝上打印时定位稳定。",
+      "id": "drop_flats_profile",
+      "name": "下弯贴床小平面",
+      "intent": "在两个下弯底部切出落床平面，便于留出裙边。",
       "op": "sketch",
       "on": {
         "plane": "XY",
-        "offset": 8
+        "offset": 11.8
       },
       "shapes": [
         {
           "type": "rect",
-          "w": 36,
+          "w": 68,
           "h": 60,
           "center": [
-            20,
+            8,
             0
           ]
         }
       ]
     },
     {
-      "id": "grip_flats",
-      "name": "下把底面",
-      "intent": "两侧握把底部的小平面使弯把朝上打印时定位稳定。",
+      "id": "drop_flats",
+      "name": "下弯贴床小平面",
+      "intent": "在两个下弯底部切出落床平面，便于留出裙边。",
       "op": "extrude",
-      "sketch": "grip_flats_sk",
-      "distance": 4.15,
-      "mode": "cut"
+      "sketch": "drop_flats_profile",
+      "distance": 1.2,
+      "mode": "cut",
+      "direction": "reverse"
     }
   ],
   "appearance": {
-    "color": "#303c46",
+    "color": "#3c3630",
     "finish": "matte"
   },
   "checks": [
     {
-      "id": "foot",
-      "said": "打印面的落床面积",
+      "id": "bed",
+      "said": "打印外形适合打印床",
       "kind": "bed",
       "up": "+Z",
-      "min": 1
+      "fits": [
+        200,
+        200,
+        200
+      ],
+      "min": 0.5
+    },
+    {
+      "id": "overhang",
+      "said": "按摆放朝向核对悬垂",
+      "kind": "overhang",
+      "up": "+Z",
+      "max": 50,
+      "area": 470
     },
     {
       "id": "walls",
-      "said": "0.4 mm 喷嘴的最小壁厚",
+      "said": "0.4 毫米喷嘴的最小壁厚核对",
       "kind": "min_wall",
       "min": 0.8
-    },
-    {
-      "id": "undersides",
-      "said": "检查该朝向的悬垂面积",
-      "kind": "overhang",
-      "up": "+Z",
-      "area": 550
     }
   ]
 }
