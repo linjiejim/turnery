@@ -4,6 +4,13 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.27.2 · 2026-12-17
+
+### Fixed
+
+- **Codex answers right away in the chat window.** Opened from the Finder, Turnery started Codex without the proxy your terminal uses, so on a network that needs one, every new conversation waited about two minutes for its first word, and the answer began with “Warning: Falling back from WebSockets…”. Codex now gets the proxy from your login shell, or else the system proxy along with the addresses that bypass it; the same first message is answered in about 5 seconds.
+- Warnings and other notes from the agent (a compacted conversation, a changed model) show as a small line in the answer instead of as part of what it says.
+
 ## 0.27.1 · 2026-12-17
 
 ### New
