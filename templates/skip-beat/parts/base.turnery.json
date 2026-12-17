@@ -1,0 +1,809 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../beat.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "sk_shell",
+      "name": "双圆台与后架轮廓",
+      "intent": "前排两轴各留 50 mm 扫掠半径，后架收腰，手指可从两侧托底。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              -50
+            ],
+            [
+              "span",
+              -50
+            ],
+            {
+              "to": [
+                "span",
+                50
+              ],
+              "via": [
+                "span+50",
+                0
+              ]
+            },
+            {
+              "to": [
+                "span",
+                66
+              ],
+              "via": [
+                "span-8",
+                58
+              ]
+            },
+            [
+              "dockX+40",
+              66
+            ],
+            {
+              "to": [
+                "dockX+40",
+                102
+              ],
+              "via": [
+                "dockX+58",
+                84
+              ]
+            },
+            [
+              "dockX+23",
+              102
+            ],
+            {
+              "to": [
+                "dockX-23",
+                102
+              ],
+              "via": [
+                "dockX",
+                113
+              ]
+            },
+            [
+              "dockX-40",
+              102
+            ],
+            {
+              "to": [
+                "dockX-40",
+                66
+              ],
+              "via": [
+                "dockX-58",
+                84
+              ]
+            },
+            [
+              0,
+              66
+            ],
+            {
+              "to": [
+                0,
+                50
+              ],
+              "via": [
+                8,
+                58
+              ]
+            },
+            {
+              "to": [
+                0,
+                -50
+              ],
+              "via": [
+                -50,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shell",
+      "name": "双圆台与后架",
+      "intent": "平底连成一件，工作轴和备用轴无需另找正。",
+      "op": "extrude",
+      "sketch": "sk_shell",
+      "distance": "deck"
+    },
+    {
+      "id": "sk_vents",
+      "name": "观察窗轮廓",
+      "intent": "沿两轴扫掠区开弧窗，撑住轴根的径向筋保留。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "0+(31)*cos(100)",
+              "0+(31)*sin(100)"
+            ],
+            {
+              "to": [
+                "0+(31)*cos(164)",
+                "0+(31)*sin(164)"
+              ],
+              "via": [
+                "0+(31)*cos(132.0)",
+                "0+(31)*sin(132.0)"
+              ]
+            },
+            {
+              "to": [
+                "0+(39)*cos(164)",
+                "0+(39)*sin(164)"
+              ],
+              "via": [
+                "0+(35.0)*cos(164)-(4.0)*sin(164)",
+                "0+(35.0)*sin(164)+(4.0)*cos(164)"
+              ]
+            },
+            {
+              "to": [
+                "0+(39)*cos(100)",
+                "0+(39)*sin(100)"
+              ],
+              "via": [
+                "0+(39)*cos(132.0)",
+                "0+(39)*sin(132.0)"
+              ]
+            },
+            {
+              "to": [
+                "0+(31)*cos(100)",
+                "0+(31)*sin(100)"
+              ],
+              "via": [
+                "0+(35.0)*cos(100)-(-4.0)*sin(100)",
+                "0+(35.0)*sin(100)+(-4.0)*cos(100)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "0+(31)*cos(196)",
+              "0+(31)*sin(196)"
+            ],
+            {
+              "to": [
+                "0+(31)*cos(242)",
+                "0+(31)*sin(242)"
+              ],
+              "via": [
+                "0+(31)*cos(219.0)",
+                "0+(31)*sin(219.0)"
+              ]
+            },
+            {
+              "to": [
+                "0+(39)*cos(242)",
+                "0+(39)*sin(242)"
+              ],
+              "via": [
+                "0+(35.0)*cos(242)-(4.0)*sin(242)",
+                "0+(35.0)*sin(242)+(4.0)*cos(242)"
+              ]
+            },
+            {
+              "to": [
+                "0+(39)*cos(196)",
+                "0+(39)*sin(196)"
+              ],
+              "via": [
+                "0+(39)*cos(219.0)",
+                "0+(39)*sin(219.0)"
+              ]
+            },
+            {
+              "to": [
+                "0+(31)*cos(196)",
+                "0+(31)*sin(196)"
+              ],
+              "via": [
+                "0+(35.0)*cos(196)-(-4.0)*sin(196)",
+                "0+(35.0)*sin(196)+(-4.0)*cos(196)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "span+(35)*cos(-74)",
+              "0+(35)*sin(-74)"
+            ],
+            {
+              "to": [
+                "span+(35)*cos(-18)",
+                "0+(35)*sin(-18)"
+              ],
+              "via": [
+                "span+(35)*cos(-46.0)",
+                "0+(35)*sin(-46.0)"
+              ]
+            },
+            {
+              "to": [
+                "span+(42)*cos(-18)",
+                "0+(42)*sin(-18)"
+              ],
+              "via": [
+                "span+(38.5)*cos(-18)-(3.5)*sin(-18)",
+                "0+(38.5)*sin(-18)+(3.5)*cos(-18)"
+              ]
+            },
+            {
+              "to": [
+                "span+(42)*cos(-74)",
+                "0+(42)*sin(-74)"
+              ],
+              "via": [
+                "span+(42)*cos(-46.0)",
+                "0+(42)*sin(-46.0)"
+              ]
+            },
+            {
+              "to": [
+                "span+(35)*cos(-74)",
+                "0+(35)*sin(-74)"
+              ],
+              "via": [
+                "span+(38.5)*cos(-74)-(-3.5)*sin(-74)",
+                "0+(38.5)*sin(-74)+(-3.5)*cos(-74)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "span+(35)*cos(18)",
+              "0+(35)*sin(18)"
+            ],
+            {
+              "to": [
+                "span+(35)*cos(74)",
+                "0+(35)*sin(74)"
+              ],
+              "via": [
+                "span+(35)*cos(46.0)",
+                "0+(35)*sin(46.0)"
+              ]
+            },
+            {
+              "to": [
+                "span+(42)*cos(74)",
+                "0+(42)*sin(74)"
+              ],
+              "via": [
+                "span+(38.5)*cos(74)-(3.5)*sin(74)",
+                "0+(38.5)*sin(74)+(3.5)*cos(74)"
+              ]
+            },
+            {
+              "to": [
+                "span+(42)*cos(18)",
+                "0+(42)*sin(18)"
+              ],
+              "via": [
+                "span+(42)*cos(46.0)",
+                "0+(42)*sin(46.0)"
+              ]
+            },
+            {
+              "to": [
+                "span+(35)*cos(18)",
+                "0+(35)*sin(18)"
+              ],
+              "via": [
+                "span+(38.5)*cos(18)-(-3.5)*sin(18)",
+                "0+(38.5)*sin(18)+(-3.5)*cos(18)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "slot",
+          "center": [
+            "span/2",
+            58
+          ],
+          "length": 28,
+          "width": 8,
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "center": [
+            "dockX-37",
+            "dockY"
+          ],
+          "length": 24,
+          "width": 7,
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "center": [
+            "dockX+37",
+            "dockY"
+          ],
+          "length": 24,
+          "width": 7,
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "vents",
+      "name": "观察窗",
+      "intent": "从下方能看见拨臂越过槽轮，后架开长孔减料。",
+      "op": "extrude",
+      "sketch": "sk_vents",
+      "distance": "deck",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_marks",
+      "name": "换盘和读数标记轮廓",
+      "intent": "前端两道刻线夹住换盘位置，右侧三角尖指向读数的那瓣。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "span+41",
+              -1
+            ],
+            [
+              "span+47",
+              -5
+            ],
+            [
+              "span+47",
+              5
+            ],
+            [
+              "span+41",
+              1
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -1,
+              -41
+            ],
+            [
+              -5,
+              -47
+            ],
+            [
+              5,
+              -47
+            ],
+            [
+              1,
+              -41
+            ]
+          ]
+        },
+        {
+          "type": "slot",
+          "center": [
+            -10,
+            -42
+          ],
+          "length": 7,
+          "width": 2.4,
+          "angle": 90
+        },
+        {
+          "type": "slot",
+          "center": [
+            10,
+            -42
+          ],
+          "length": 7,
+          "width": 2.4,
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "marks",
+      "name": "换盘和读数标记",
+      "intent": "穿透底板，让桌面颜色显出标记。",
+      "op": "extrude",
+      "sketch": "sk_marks",
+      "distance": "deck",
+      "mode": "cut"
+    },
+    {
+      "id": "edge",
+      "name": "台面倒角",
+      "intent": "窗口和台面外圈去锐边，轴座保留平面。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "d": 0.6
+    },
+    {
+      "id": "sk_pads",
+      "name": "拨盘承台轮廓",
+      "intent": "两个相同的圆台承托拨盘中心。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 23
+        },
+        {
+          "type": "circle",
+          "center": [
+            "dockX",
+            "dockY"
+          ],
+          "d": 23
+        }
+      ]
+    },
+    {
+      "id": "pads",
+      "name": "拨盘承台",
+      "intent": "垫起拨臂，避开底板上的刻线。",
+      "op": "extrude",
+      "sketch": "sk_pads",
+      "distance": "seat-deck"
+    },
+    {
+      "id": "sk_riser",
+      "name": "槽轮承台轮廓",
+      "intent": "承台半径 8 mm，给伸到最深处的拨臂留出约 1.57 mm。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            "span",
+            0
+          ],
+          "d": 16
+        }
+      ]
+    },
+    {
+      "id": "riser",
+      "name": "槽轮承台",
+      "intent": "垫到拨臂上方，只让销与止动弧接触轮缘。",
+      "op": "extrude",
+      "sketch": "sk_riser",
+      "distance": "level-deck"
+    },
+    {
+      "id": "sk_journals",
+      "name": "两根拨盘轴轮廓",
+      "intent": "前后立轴分别与下方承台同心。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "seat"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "shaft"
+        },
+        {
+          "type": "circle",
+          "center": [
+            "dockX",
+            "dockY"
+          ],
+          "d": "shaft"
+        }
+      ]
+    },
+    {
+      "id": "journals",
+      "name": "两根拨盘轴",
+      "intent": "轴伸入握柄，限制高处施力时拨盘的倾斜。",
+      "op": "extrude",
+      "sketch": "sk_journals",
+      "distance": 17
+    },
+    {
+      "id": "sk_axle",
+      "name": "槽轮轴轮廓",
+      "intent": "从高台中心定位槽轮，让四个停位共用一个轴心。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "level"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            "span",
+            0
+          ],
+          "d": "shaft"
+        }
+      ]
+    },
+    {
+      "id": "axle",
+      "name": "槽轮轴",
+      "intent": "轴头略高于轮毂，方便检查是否落座。",
+      "op": "extrude",
+      "sketch": "sk_axle",
+      "distance": "seat+17-level"
+    },
+    {
+      "id": "sk_fork",
+      "name": "停放叉轮廓",
+      "intent": "挡柱相隔 22 mm，给 14 mm 宽的备用拨臂留侧隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            "dockX+orbit",
+            "dockY+11"
+          ],
+          "d": 6.4
+        },
+        {
+          "type": "circle",
+          "center": [
+            "dockX+orbit",
+            "dockY-11"
+          ],
+          "d": 6.4
+        }
+      ]
+    },
+    {
+      "id": "fork",
+      "name": "停放叉",
+      "intent": "备用拨臂朝右落进两柱之间，防止它回转到工作区。",
+      "op": "extrude",
+      "sketch": "sk_fork",
+      "distance": 6
+    },
+    {
+      "id": "tips",
+      "name": "立轴导角",
+      "intent": "给三个轴头留导入斜面，便于盲对孔。",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "radius": "shaft/2",
+        "extreme": "+Z",
+        "expect": 3
+      },
+      "d": 0.6
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "默认外形 156.569 × 163 × 22 mm",
+      "expect": [
+        156.569,
+        163,
+        22
+      ]
+    },
+    {
+      "id": "deck",
+      "kind": "distance",
+      "said": "底板厚 4 mm。",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          },
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "deck"
+          },
+          "near": [
+            0,
+            0,
+            "deck"
+          ]
+        }
+      },
+      "expect": 4
+    },
+    {
+      "id": "rise",
+      "kind": "distance",
+      "said": "工作台阶高差 4.8 mm。",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "seat"
+          },
+          "near": [
+            0,
+            0,
+            "seat"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "level"
+          },
+          "near": [
+            0,
+            0,
+            "level"
+          ]
+        }
+      },
+      "expect": 4.8
+    },
+    {
+      "id": "shoulder",
+      "kind": "holes",
+      "said": "槽轮承台直径 16 mm，避开拨臂扫掠区。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 8,
+        "of": "riser"
+      },
+      "d": 16,
+      "count": 1
+    },
+    {
+      "id": "posts",
+      "kind": "holes",
+      "said": "三根轴均为 ⌀10。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "shaft/2"
+      },
+      "d": 10,
+      "count": 3
+    },
+    {
+      "id": "pitch",
+      "kind": "distance",
+      "said": "两工作轴相距 40√2 mm。",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "shaft/2",
+          "near": [
+            5,
+            0,
+            12
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "shaft/2",
+          "near": [
+            "span+5",
+            0,
+            12
+          ]
+        }
+      },
+      "expect": 56.569
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "底板朝下，轴朝上，不用支撑。",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "用 0.4 mm 喷嘴，薄壁至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平底接触面积至少 11000 mm²，放得进 256 mm 见方的打印空间。",
+      "up": "+Z",
+      "min": 11000,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#253b55",
+    "finish": "matte"
+  }
+}

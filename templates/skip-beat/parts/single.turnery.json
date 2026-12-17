@@ -1,0 +1,541 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../beat.params.json",
+  "params": {
+    "crown": "arm+rim+0.8",
+    "notch": 27.5
+  },
+  "paramNotes": {
+    "crown": "锁弧顶面与槽轮顶面齐平。",
+    "notch": "在每根销的轴线上挖去一段锁弧，给经过的轮瓣让路。"
+  },
+  "features": [
+    {
+      "id": "sk_web",
+      "name": "拨臂轮廓",
+      "intent": "臂端半圆与拨销同心，销根周围留出整圈材料。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "2*lock"
+        },
+        {
+          "type": "slot",
+          "center": [
+            "orbit/2",
+            0
+          ],
+          "length": "orbit+14",
+          "width": 14,
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "name": "拨臂",
+      "intent": "薄臂伸到槽轮下方，停在前标记时能从旁边提走。",
+      "op": "extrude",
+      "sketch": "sk_web",
+      "distance": "arm"
+    },
+    {
+      "id": "sk_sector",
+      "name": "止动弧轮廓",
+      "intent": "按每根销的位置切出一处月牙形缺口。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "arm"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "2*lock"
+        },
+        {
+          "type": "circle",
+          "center": [
+            "orbit",
+            0
+          ],
+          "d": "2*notch",
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "sector",
+      "name": "止动弧",
+      "intent": "销离槽后用外圆挡住轮瓣，进槽时缺口给轮瓣让位。",
+      "op": "extrude",
+      "sketch": "sk_sector",
+      "distance": "rim+0.8"
+    },
+    {
+      "id": "sk_pins",
+      "name": "拨销轮廓",
+      "intent": "每个销心距轴心均为一个回转半径。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "arm"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            "orbit",
+            0
+          ],
+          "d": "pin"
+        }
+      ]
+    },
+    {
+      "id": "pins",
+      "name": "拨销",
+      "intent": "销头露出轮面 1 mm，便于观察进槽深度。",
+      "op": "extrude",
+      "sketch": "sk_pins",
+      "distance": "rim+1.8"
+    },
+    {
+      "id": "lead",
+      "name": "销顶倒角",
+      "intent": "去掉销顶锐边，保留与槽壁接触的直段。",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "+Z",
+        "radius": "pin/2",
+        "expect": 1
+      },
+      "d": 0.45
+    },
+    {
+      "id": "sk_knob",
+      "name": "指捻柄轮廓",
+      "intent": "十二道指槽绕轴等分，给指腹着力。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "crown"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 22
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(11.5)*cos(0)",
+            "0+(11.5)*sin(0)"
+          ],
+          "d": 3.6,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(11.5)*cos(30)",
+            "0+(11.5)*sin(30)"
+          ],
+          "d": 3.6,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(11.5)*cos(60)",
+            "0+(11.5)*sin(60)"
+          ],
+          "d": 3.6,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(11.5)*cos(90)",
+            "0+(11.5)*sin(90)"
+          ],
+          "d": 3.6,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(11.5)*cos(120)",
+            "0+(11.5)*sin(120)"
+          ],
+          "d": 3.6,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(11.5)*cos(150)",
+            "0+(11.5)*sin(150)"
+          ],
+          "d": 3.6,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(11.5)*cos(180)",
+            "0+(11.5)*sin(180)"
+          ],
+          "d": 3.6,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(11.5)*cos(210)",
+            "0+(11.5)*sin(210)"
+          ],
+          "d": 3.6,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(11.5)*cos(240)",
+            "0+(11.5)*sin(240)"
+          ],
+          "d": 3.6,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(11.5)*cos(270)",
+            "0+(11.5)*sin(270)"
+          ],
+          "d": 3.6,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(11.5)*cos(300)",
+            "0+(11.5)*sin(300)"
+          ],
+          "d": 3.6,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "center": [
+            "0+(11.5)*cos(330)",
+            "0+(11.5)*sin(330)"
+          ],
+          "d": 3.6,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "knob",
+      "name": "指捻柄",
+      "intent": "握柄高出销头，手指能在槽轮上方转动。",
+      "op": "extrude",
+      "sketch": "sk_knob",
+      "distance": "grip"
+    },
+    {
+      "id": "sk_ports",
+      "name": "拨臂观察孔轮廓",
+      "intent": "在锁弧和销根之间开短圆孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "center": [
+            "(orbit-10)",
+            0
+          ],
+          "length": 8,
+          "width": 5,
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "ports",
+      "name": "拨臂观察孔",
+      "intent": "从孔里可看出拨臂何时扫过底板上的弧窗。",
+      "op": "extrude",
+      "sketch": "sk_ports",
+      "distance": "arm",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_bore",
+      "name": "中心通孔轮廓",
+      "intent": "孔径按轴径加两倍单边余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "shaft+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "中心通孔",
+      "intent": "从底面贯穿轮毂，沿轴直提即可拆下。",
+      "op": "extrude",
+      "sketch": "sk_bore",
+      "distance": "crown+grip",
+      "mode": "cut"
+    },
+    {
+      "id": "foot",
+      "name": "底缘倒角",
+      "intent": "底面内外缘一起退让，减少首层外扩造成的卡滞。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "d": 0.35
+    },
+    {
+      "id": "lip",
+      "name": "握柄倒角",
+      "intent": "轻削指槽顶沿，减少指尖硌感。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "d": 0.5
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "默认外形 71 × 48 × 24 mm",
+      "expect": [
+        71,
+        48,
+        24
+      ]
+    },
+    {
+      "id": "arm",
+      "kind": "distance",
+      "said": "拨臂厚 4 mm。",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          },
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "arm"
+          },
+          "near": [
+            0,
+            0,
+            "arm"
+          ]
+        }
+      },
+      "expect": 4
+    },
+    {
+      "id": "sector",
+      "kind": "distance",
+      "said": "止动面高 8 mm。",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "arm"
+          },
+          "near": [
+            0,
+            0,
+            "arm"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "crown"
+          },
+          "near": [
+            0,
+            0,
+            "crown"
+          ]
+        }
+      },
+      "expect": 8
+    },
+    {
+      "id": "above",
+      "kind": "distance",
+      "said": "销顶高出锁弧 1 mm。",
+      "a": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "crown"
+          },
+          "near": [
+            0,
+            0,
+            "crown"
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "at": {
+            "axis": "Z",
+            "value": "crown+1"
+          },
+          "near": [
+            0,
+            0,
+            "crown+1"
+          ]
+        }
+      },
+      "expect": 1
+    },
+    {
+      "id": "pins",
+      "kind": "holes",
+      "said": "1 根拨销，直径可在 6 至 7 mm 之间调整。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2",
+        "of": "pins"
+      },
+      "count": 1
+    },
+    {
+      "id": "orbit",
+      "kind": "distance",
+      "said": "拨销回转半径 40 mm。",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "shaft/2+fit"
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "of": "pins",
+          "near": [
+            "orbit",
+            0,
+            "arm+1"
+          ]
+        }
+      },
+      "expect": 40
+    },
+    {
+      "id": "bore",
+      "kind": "holes",
+      "said": "中心孔默认 ⌀10.4，单边可调 0.1 至 0.3 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "shaft/2+fit"
+      },
+      "count": 1
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "拨臂平放，销与握柄朝上，不用支撑。",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "用 0.4 mm 喷嘴，薄壁至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平底接触面积至少 1600 mm²，放得进 256 mm 见方的打印空间。",
+      "up": "+Z",
+      "min": 1600,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#f2a22e",
+    "finish": "matte"
+  }
+}

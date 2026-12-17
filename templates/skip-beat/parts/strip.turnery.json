@@ -1,0 +1,297 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../beat.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "sk_blank",
+      "name": "试配条轮廓",
+      "intent": "三列节距 20 mm，与双柱试块配套。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 62,
+          "h": 38,
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "blank",
+      "name": "试配条",
+      "intent": "与槽轮同厚同向打印，比较槽壁的实际手感。",
+      "op": "extrude",
+      "sketch": "sk_blank",
+      "distance": "rim"
+    },
+    {
+      "id": "sk_samples",
+      "name": "三档轴孔和销槽轮廓",
+      "intent": "从左到右，轴孔单边为 0.1、0.2、0.3 mm，销槽单边为 0.4、0.6、0.8 mm。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -20,
+            7
+          ],
+          "d": "shaft+0.2"
+        },
+        {
+          "type": "circle",
+          "center": [
+            0,
+            7
+          ],
+          "d": "shaft+0.4"
+        },
+        {
+          "type": "circle",
+          "center": [
+            20,
+            7
+          ],
+          "d": "shaft+0.6"
+        },
+        {
+          "type": "slot",
+          "center": [
+            -20,
+            -16
+          ],
+          "length": "14+pin+0.8",
+          "width": "pin+0.8",
+          "angle": 90
+        },
+        {
+          "type": "slot",
+          "center": [
+            0,
+            -16
+          ],
+          "length": "14+pin+1.2",
+          "width": "pin+1.2",
+          "angle": 90
+        },
+        {
+          "type": "slot",
+          "center": [
+            20,
+            -16
+          ],
+          "length": "14+pin+1.6",
+          "width": "pin+1.6",
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "samples",
+      "name": "三档轴孔和销槽",
+      "intent": "先试中间的两点档。先单试转动和滑动，再把两柱同时落入一列。",
+      "op": "extrude",
+      "sketch": "sk_samples",
+      "distance": "rim",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_dots",
+      "name": "档位点孔轮廓",
+      "intent": "一、二、三点标记由紧到松。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            -20,
+            15.5
+          ],
+          "d": 2.4
+        },
+        {
+          "type": "circle",
+          "center": [
+            -2,
+            15.5
+          ],
+          "d": 2.4
+        },
+        {
+          "type": "circle",
+          "center": [
+            2,
+            15.5
+          ],
+          "d": 2.4
+        },
+        {
+          "type": "circle",
+          "center": [
+            16,
+            15.5
+          ],
+          "d": 2.4
+        },
+        {
+          "type": "circle",
+          "center": [
+            20,
+            15.5
+          ],
+          "d": 2.4
+        },
+        {
+          "type": "circle",
+          "center": [
+            24,
+            15.5
+          ],
+          "d": 2.4
+        }
+      ]
+    },
+    {
+      "id": "dots",
+      "name": "档位点孔",
+      "intent": "用穿孔标出档位，翻过来还能辨认。",
+      "op": "extrude",
+      "sketch": "sk_dots",
+      "distance": "rim",
+      "mode": "cut"
+    },
+    {
+      "id": "foot",
+      "name": "底缘倒角",
+      "intent": "底面内外缘一起退让，减少首层外扩造成的卡滞。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "d": 0.35
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "默认外形 62 × 38 × 7.2 mm",
+      "expect": [
+        62,
+        38,
+        7.2
+      ]
+    },
+    {
+      "id": "fit1",
+      "kind": "holes",
+      "said": "1 点档轴孔单边 0.1 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 5.1
+      },
+      "d": 10.2,
+      "count": 1
+    },
+    {
+      "id": "play1",
+      "kind": "holes",
+      "said": "1 点档销槽单边 0.4 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2+0.4"
+      },
+      "count": 1
+    },
+    {
+      "id": "fit2",
+      "kind": "holes",
+      "said": "2 点档轴孔单边 0.2 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 5.199999999999999
+      },
+      "d": 10.4,
+      "count": 1
+    },
+    {
+      "id": "play2",
+      "kind": "holes",
+      "said": "2 点档销槽单边 0.6 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2+0.6"
+      },
+      "count": 1
+    },
+    {
+      "id": "fit3",
+      "kind": "holes",
+      "said": "3 点档轴孔单边 0.3 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 5.3
+      },
+      "d": 10.6,
+      "count": 1
+    },
+    {
+      "id": "play3",
+      "kind": "holes",
+      "said": "3 点档销槽单边 0.8 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2+0.8"
+      },
+      "count": 1
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "试条平放，倒角朝下，不用支撑。",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "用 0.4 mm 喷嘴，薄壁至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平底接触面积至少 1400 mm²，放得进 256 mm 见方的打印空间。",
+      "up": "+Z",
+      "min": 1400,
+      "fits": [
+        256,
+        256,
+        256
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#e6bd76",
+    "finish": "matte"
+  }
+}
