@@ -101,7 +101,7 @@ export function ViewTools({
         {notes && button("note", t("备注", "Note"), "C", <MessageSquarePlus />, t("备注：点面或边", "Note: click a face or edge"))}
         {sketch && button("box", t("框选备注", "Box note"), "R", <BoxSelect />, t("框选备注：拖出一个框", "Box note: drag out a box"))}
         {sketch && button("pen", t("画笔备注", "Pen note"), "P", <PenLine />, t("画笔备注：在模型上画", "Pen note: draw on the model"))}
-        {button("measure", t("测量", "Measure"), "M", <RulerDimensionLine />, t("测量：点一个面或边看尺寸，再点一个看两者之间", "Measure: click a face or edge for its size, then another for the distance between"))}
+        {button("measure", t("测量", "Measure"), "M", <RulerDimensionLine />, t("测量：点面、边，或靠近顶点、中点、圆心吸附；再点一个量两者之间", "Measure: click a face or edge, or snap to a vertex, midpoint or center; click another to measure between"))}
         {rule}
         <IconButton
           label={t("剖视", "Section")}
@@ -386,13 +386,14 @@ function SectionPanel({ section, onChange, bbox }: { section: Section; onChange:
 }
 
 /** What the clicked items measure, where the annotation hint usually is. */
-/** `preview`: the result is for what the pointer is over, not yet picked: drawn faint. */
-export function MeasurePanel({ result, preview = false, count, onClose }: { result: MeasureResult | null; preview?: boolean; count: number; onClose: () => void }) {
+/** `preview`: the result is for what the pointer is over, not yet picked: drawn faint. `whole`: how big the part (or model) is, shown while there is no second item. */
+export function MeasurePanel({ result, preview = false, count, whole, onClose }: { result: MeasureResult | null; preview?: boolean; count: number; whole?: string | null; onClose: () => void }) {
+  const kindWord = { face: t("面", "Face"), edge: t("边", "Edge"), feature: t("特征", "Feature"), part: t("零件", "Part") }
   return (
     <div role="region" aria-label={t("测量结果", "Measurement")} data-preview={preview || undefined} className={cn("absolute top-3 left-1/2 w-72 max-w-[calc(100%-12rem)] -translate-x-1/2 rounded-md border bg-background/95 p-2.5 text-small shadow-popover", preview && "[&>div:not(:first-child)]:opacity-60")}>
       <div className="flex items-center gap-2">
         <span className="font-medium">{t("测量", "Measure")}</span>
-        <span className="text-caption text-faint-foreground">{count === 0 ? t("单击面或边", "Click a face or edge") : count === 1 ? t("再点一个，量两者之间", "Click another to measure between") : t("再点会重新开始", "Click again to start over")}</span>
+        <span className="text-caption text-faint-foreground">{count === 0 ? t("单击面、边或点", "Click a face, edge or point") : count === 1 ? t("再点一个，量两者之间", "Click another to measure between") : t("再点会重新开始", "Click again to start over")}</span>
         <IconButton label={t("退出测量", "Exit measure")} size="icon-sm" className="ml-auto" onClick={onClose}>
           <X />
         </IconButton>
@@ -402,7 +403,8 @@ export function MeasurePanel({ result, preview = false, count, onClose }: { resu
           {result.items.map((it, i) => (
             <div key={i} className={cn(preview && i === 1 && "italic")}>
               <span className="text-muted-foreground">
-                {"①②"[i]} {it.kind === "face" ? t("面", "Face") : t("边", "Edge")} · {it.what}{t("：", ": ")}
+                {"①②"[i]} {it.kind === "point" ? it.what : `${kindWord[it.kind]} · ${it.what}`}
+                {t("：", ": ")}
               </span>
               {it.facts.join(" · ")}
             </div>
@@ -419,6 +421,7 @@ export function MeasurePanel({ result, preview = false, count, onClose }: { resu
           )}
         </div>
       )}
+      {whole && (result?.items.length ?? 0) < 2 && <div className="mt-1.5 border-t pt-1.5 text-caption text-muted-foreground">{whole}</div>}
     </div>
   )
 }

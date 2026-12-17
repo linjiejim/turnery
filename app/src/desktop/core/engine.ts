@@ -109,7 +109,7 @@ type ExportInput = {
   title?: string
 }
 /** One face or one edge, by selector (measure). */
-type Target = { face?: Record<string, unknown>; edge?: Record<string, unknown>; feature?: string; part?: string }
+type Target = { face?: Record<string, unknown>; edge?: Record<string, unknown>; feature?: string; part?: string; point?: [number, number, number] }
 
 export interface KernelHost {
   readonly phase: KernelPhase
@@ -2923,9 +2923,10 @@ export class Engine {
   private async one(t: Target): Promise<MeasureSpec> {
     if (t.feature) return { kind: "feature", id: t.feature }
     if (t.part) return { kind: "part", name: t.part }
+    if (t.point) return { kind: "point", at: t.point }
     const kind = t.face ? "face" : "edge"
     const selector = t.face ?? t.edge
-    if (!selector) throw new InputError(ta("要写 face、edge、feature 或 part 之一", "Write one of face, edge, feature or part"))
+    if (!selector) throw new InputError(ta("要写 face、edge、feature、part 或 point 之一", "Write one of face, edge, feature, part or point"))
     const hashes = await this.opts.kernel.locate(kind, selector)
     if (!hashes?.length) throw new InputError(ta(`选择器什么都没选中：${JSON.stringify(selector)}`, `The selector selects nothing: ${JSON.stringify(selector)}`))
     if (hashes.length > 1)
@@ -5090,7 +5091,7 @@ function lookLegend(d: DisplayData, hide: string[]) {
 }
 
 export function measureText(res: MeasureResult) {
-  const KIND = { face: ta("面", "face"), edge: ta("边", "edge"), feature: ta("特征", "feature"), part: ta("零件", "part") } as const
+  const KIND = { face: ta("面", "face"), edge: ta("边", "edge"), point: ta("点", "point"), feature: ta("特征", "feature"), part: ta("零件", "part") } as const
   const items = res.items.map((i, k) => `${res.items.length > 1 ? (k ? "B" : "A") + ta("：", ": ") : ""}${KIND[i.kind]} · ${i.what} · ${i.facts.join(ta("，", ", "))}`)
   const between = res.between.map((b) => `${b.name}${ta("：", ": ")}${b.value}`)
   return [...items, ...between].join("\n")

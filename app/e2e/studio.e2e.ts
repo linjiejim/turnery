@@ -159,6 +159,22 @@ test.describe("工作台", () => {
       if (await panel.getByText(/^① /).waitFor({ timeout: 3000 }).then(() => true, () => false)) break
     }
     await expect(panel.getByText(/^① /), "the measure panel describes the click").toBeVisible()
+    // Snapping: near a circle's centre the pointer snaps to it (the bore's, in the middle of the flange), and a
+    // click there measures that point.
+    await page.keyboard.press("Escape")
+    await page.getByRole("button", { name: "测量" }).click()
+    const ring = page.getByText("圆心", { exact: true })
+    const spots = Array.from({ length: 13 * 10 }, (_, i) => [0.38 + (i % 10) * 0.025, 0.3 + Math.floor(i / 10) * 0.025])
+    let snapped = false
+    for (const [fx, fy] of spots) {
+      await page.mouse.move(box.x + box.width * fx, box.y + box.height * fy)
+      if ((snapped = await ring.waitFor({ timeout: 80 }).then(() => true, () => false))) break
+    }
+    expect(snapped, "the pointer snaps to the bore's centre").toBe(true)
+    const at = (await ring.boundingBox())!
+    // The ring's label sits 10 px right of the point and 8 px below it.
+    await page.mouse.click(at.x - 10, at.y - 8)
+    await expect(panel.getByText(/^① 圆心/), "a click on the snap point measures it").toBeVisible()
     await page.keyboard.press("Escape")
     await expect(panel).toHaveCount(0)
 

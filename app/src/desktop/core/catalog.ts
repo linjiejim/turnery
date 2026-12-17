@@ -28,11 +28,12 @@ function build(): CommandSpec[] {
       edge: EdgeSelector.optional(),
       feature: z.string().optional().describe(ta("这个特征生成和修改的、现在仍存在的所有面（特征 id）", "Every face this feature created or modified that still exists (a feature id)")),
       part: z.string().optional().describe(ta("一个零件、参考体，或在装配里改零件时上下文里的零件（名字）", "A part, a reference body, or, when editing a part in an assembly, a part of the context (by name)")),
+      point: z.tuple([z.number(), z.number(), z.number()]).optional(),
     })
     .describe(
       ta(
-        "量哪里：一个面（face）或一条边（edge，选择器要正好选中一个），一个特征的面（feature），或一个零件（part）",
-        "What to measure: a face (face) or an edge (edge; the selector must select exactly one), a feature's faces (feature), or a part (part)",
+        "量哪里：一个面（face）或一条边（edge，选择器要正好选中一个），一个特征的面（feature），一个零件（part）或一个点（point）",
+        "What to measure: a face (face) or an edge (edge; the selector must select exactly one), a feature's faces (feature), a part (part) or a point (point)",
       ),
     )
   const V3 = z.tuple([z.number(), z.number(), z.number()])
@@ -310,8 +311,8 @@ function build(): CommandSpec[] {
       name: "measure",
       audience: "both",
       description: ta(
-        "测量：一个面或边的尺寸（直径、面积、长度）和坐标（平面的中心、圆心、轴线、直线的端点），两个之间的最短距离、夹角、平行面间距、圆心距、轴线间距。也能量两个特征（feature）或两个零件（part）之间的最短距离，0 = 接触，零件相交时给出重叠体积。由内核算，不要自己推算。",
-        "Measure: a face's or edge's size (diameter, area, length) and coordinates (a plane's center, a circle's center, an axis, a line's end points); between two of them, the shortest distance, the angle, the distance between parallel faces, the center distance, the distance between axes. It also measures the shortest distance between two features (feature) or two parts (part): 0 = touching; when parts intersect it gives the overlap volume. The kernel computes it: don't work it out yourself.",
+        "测量：一个面或边的尺寸（平面的外廓长宽、圆柱面沿轴线的长度、直径、面积、长度）和坐标（平面的中心、圆心、轴线、直线的端点），两个之间的最短距离、夹角、平行面间距、圆心距、轴线间距，以及沿 X / Y / Z 各差多少。也能量一个点（point: [x, y, z]，模型坐标）到面、边或另一个点的距离，两个特征（feature）或两个零件（part）之间的最短距离，0 = 接触，零件相交时给出重叠体积。由内核算，不要自己推算。",
+        "Measure: a face's or edge's size (a plane's extent as length × width, a cylinder's length along its axis, diameter, area, length) and coordinates (a plane's center, a circle's center, an axis, a line's end points); between two of them, the shortest distance, the angle, the distance between parallel faces, the center distance, the distance between axes, and how far apart they are along X / Y / Z. It also measures from a point (point: [x, y, z], model coordinates) to a face, an edge or another point, and the shortest distance between two features (feature) or two parts (part): 0 = touching; when parts intersect it gives the overlap volume. The kernel computes it: don't work it out yourself.",
       ),
       input: z.object({ a: Target, b: Target.optional() }),
     },
