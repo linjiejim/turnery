@@ -1,0 +1,148 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../trammel.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "sk_sled",
+      "name": "长滑块轮廓",
+      "intent": "26 mm 长的滑块能跨过另一条导槽，圆角减少换向时的刮碰。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 26,
+          "h": "rail",
+          "r": 1.6
+        }
+      ]
+    },
+    {
+      "id": "sled",
+      "name": "滑块肩台",
+      "intent": "肩台高出槽口，规臂只在两块肩台上转动。",
+      "op": "extrude",
+      "sketch": "sk_sled",
+      "distance": "depth+lift"
+    },
+    {
+      "id": "foot",
+      "name": "底边退让",
+      "intent": "让首层外扩留在滑块轮廓内，避免蹭槽壁。",
+      "op": "chamfer",
+      "edges": {
+        "extreme": "-Z"
+      },
+      "d": 0.4
+    },
+    {
+      "id": "sk_pin",
+      "name": "竖销截面",
+      "intent": "销位于肩台中心，两块滑块互换后轴距不变。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "depth+lift"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "stud",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "name": "一体竖销",
+      "intent": "销端露出规臂 1.2 mm，装好后能看到两销是否穿出。",
+      "op": "extrude",
+      "sketch": "sk_pin",
+      "distance": "web+1.2"
+    },
+    {
+      "id": "lead",
+      "name": "销端导入",
+      "intent": "压下规臂时让两孔同时找正，保留贯穿规臂的直段。",
+      "op": "chamfer",
+      "edges": {
+        "extreme": "+Z"
+      },
+      "d": 0.6
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "滑块全长 26 mm，宽 10 mm，含销高 13.2 mm",
+      "kind": "size",
+      "expect": [
+        26,
+        10,
+        13.2
+      ]
+    },
+    {
+      "id": "shoulder",
+      "said": "规臂支承面高 6 mm",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "sled",
+          "normal": "+Z"
+        }
+      },
+      "axis": "Z",
+      "expect": 6
+    },
+    {
+      "id": "pin",
+      "said": "滑块圆柱销直径 6 mm",
+      "kind": "holes",
+      "faces": {
+        "of": "pin",
+        "kind": "cylinder"
+      },
+      "count": 1,
+      "d": 6
+    },
+    {
+      "id": "overhang",
+      "said": "平底朝下，竖销朝上，免支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按零件原姿态核对贴床面积和 160 × 160 × 160 mm 打印空间",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 200,
+      "fits": [
+        160,
+        160,
+        160
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#67d5bd",
+    "finish": "matte"
+  }
+}

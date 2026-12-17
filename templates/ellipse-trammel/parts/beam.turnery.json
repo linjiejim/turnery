@@ -1,0 +1,374 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../trammel.params.json",
+  "params": {
+    "endX": "reach+pitch",
+    "pinBore": "stud+2*fit",
+    "socket": "barrel+2*fit"
+  },
+  "paramNotes": {
+    "endX": "尾销到外档的中心距，即外圈长半轴。",
+    "pinBore": "两只销孔直径，留出相同的转动间隙。",
+    "socket": "两个套座的直径，笔套可直拔换档。"
+  },
+  "features": [
+    {
+      "id": "sk_beam",
+      "name": "规臂外形",
+      "intent": "两端各留 10 mm 圆头包住尾销和外档，改长轴时只延长中段。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "endX+20",
+          "width": 20,
+          "center": [
+            "endX/2",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beam",
+      "name": "双档规臂",
+      "intent": "一根刚性规臂同时约束两只滑块，顶面承托笔套凸缘。",
+      "op": "extrude",
+      "sketch": "sk_beam",
+      "distance": "web"
+    },
+    {
+      "id": "sk_lights",
+      "name": "两段透空",
+      "intent": "短窗落在两销之间，长窗止于内档之前，保留套座周围的整圈材料。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "span-16",
+          "width": 6,
+          "center": [
+            "span/2",
+            0
+          ]
+        },
+        {
+          "type": "slot",
+          "length": "reach-span-21",
+          "width": 9,
+          "center": [
+            "(reach+span-3)/2",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lights",
+      "name": "贯通观察窗",
+      "intent": "透过中缝可以看到滑块过中心，笔端也更轻。",
+      "op": "extrude",
+      "sketch": "sk_lights",
+      "distance": "web",
+      "mode": "cut"
+    },
+    {
+      "id": "edge",
+      "name": "规臂倒角",
+      "intent": "修整手指触到的外沿和观察窗，底面仍平贴滑块。",
+      "op": "chamfer",
+      "edges": {
+        "extreme": "+Z"
+      },
+      "d": 0.8
+    },
+    {
+      "id": "sk_pivots",
+      "name": "尾销与前销",
+      "intent": "尾销在原点，前销沿长轴方向偏移一段轴距。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "pinBore",
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "pinBore",
+          "center": [
+            "span",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pivots",
+      "name": "双轴孔",
+      "intent": "通孔从上方同时套入两销，向上提就能分离。",
+      "op": "extrude",
+      "sketch": "sk_pivots",
+      "distance": "web",
+      "mode": "cut"
+    },
+    {
+      "id": "sk_sockets",
+      "name": "长半轴定位",
+      "intent": "从尾销量取两个长半轴，孔距决定内外两圈的轴长差。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "socket",
+          "center": [
+            "reach",
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "socket",
+          "center": [
+            "endX",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sockets",
+      "name": "内外套座",
+      "intent": "两个直通孔共用一只笔套，套筒能向下伸到纸面附近。",
+      "op": "extrude",
+      "sketch": "sk_sockets",
+      "distance": "web",
+      "mode": "cut"
+    },
+    {
+      "id": "entry",
+      "name": "套座导角",
+      "intent": "在孔口给笔套导向，保留平面支承凸缘。",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "+Z",
+        "radius": "socket/2"
+      },
+      "d": 0.4
+    },
+    {
+      "id": "sk_dots",
+      "name": "档位点阵",
+      "intent": "内档旁一点，外档旁两点，拔掉笔套也认得出档位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "web"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 2.2,
+          "center": [
+            "reach-9.4",
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.2,
+          "center": [
+            "endX-10",
+            -3.5
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.2,
+          "center": [
+            "endX-10",
+            3.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dots",
+      "name": "档位凹点",
+      "intent": "标记低于支承面，笔套换档后仍能坐平。",
+      "op": "extrude",
+      "sketch": "sk_dots",
+      "distance": 1,
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "默认规臂 138 × 20 × 6 mm",
+      "kind": "size",
+      "expect": [
+        138,
+        20,
+        6
+      ]
+    },
+    {
+      "id": "pivots",
+      "said": "两孔默认直径 6.5 mm，销每边留 0.25 mm",
+      "kind": "holes",
+      "faces": {
+        "of": "pivots",
+        "kind": "cylinder"
+      },
+      "count": 2,
+      "d": 6.5
+    },
+    {
+      "id": "sockets",
+      "said": "两套座默认直径 12.5 mm，径向间隙 0.25 mm",
+      "kind": "holes",
+      "faces": {
+        "of": "sockets",
+        "kind": "cylinder"
+      },
+      "count": 2,
+      "d": 12.5
+    },
+    {
+      "id": "tail",
+      "said": "尾销中心为规臂零点",
+      "kind": "position",
+      "at": {
+        "edge": {
+          "kind": "circle",
+          "radius": "pinBore/2",
+          "near": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "axis": "X",
+      "expect": 0
+    },
+    {
+      "id": "inner",
+      "said": "内档长半轴默认 98 mm",
+      "kind": "position",
+      "at": {
+        "edge": {
+          "kind": "circle",
+          "radius": "socket/2",
+          "near": [
+            "reach",
+            0,
+            0
+          ]
+        }
+      },
+      "axis": "X",
+      "expect": 98
+    },
+    {
+      "id": "outer",
+      "said": "外档长半轴默认 118 mm",
+      "kind": "position",
+      "at": {
+        "edge": {
+          "kind": "circle",
+          "radius": "socket/2",
+          "near": [
+            "endX",
+            0,
+            0
+          ]
+        }
+      },
+      "axis": "X",
+      "expect": 118
+    },
+    {
+      "id": "spacing",
+      "said": "两销孔之间保留 23.4–27.6 mm 的净距，对应可用销距和孔隙范围",
+      "kind": "gap",
+      "a": {
+        "face": {
+          "of": "pivots",
+          "kind": "cylinder",
+          "near": [
+            0,
+            0,
+            3
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "pivots",
+          "kind": "cylinder",
+          "near": [
+            "span",
+            0,
+            3
+          ]
+        }
+      },
+      "min": 23.4,
+      "max": 27.6
+    },
+    {
+      "id": "overhang",
+      "said": "平面贴床，带档位凹点的一面朝上，免支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按零件原姿态核对贴床面积和 160 × 160 × 160 mm 打印空间",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1000,
+      "fits": [
+        160,
+        160,
+        160
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#f2ae40",
+    "finish": "matte"
+  }
+}

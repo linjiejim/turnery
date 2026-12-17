@@ -1,0 +1,369 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../trammel.params.json",
+  "params": {
+    "track": "rail+2*fit",
+    "top": "floorH+depth"
+  },
+  "paramNotes": {
+    "track": "两条正交导槽的净宽。",
+    "top": "导槽两旁的盘面高度。"
+  },
+  "features": [
+    {
+      "id": "sk_plate",
+      "name": "圆盘与对心孔",
+      "intent": "先用中心小孔对准纸上十字，再放滑块。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 108,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            0,
+            0
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "plate",
+      "name": "圆盘毛坯",
+      "intent": "保留连续外圈，便于在背面贴可移胶带固定到底纸。",
+      "op": "extrude",
+      "sketch": "sk_plate",
+      "distance": "top"
+    },
+    {
+      "id": "rim",
+      "name": "外圈斜边",
+      "intent": "给握持的上缘去掉硬角，下缘留平贴纸。",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "+Z",
+        "radius": 54
+      },
+      "d": 0.8
+    },
+    {
+      "id": "sk_petal",
+      "name": "花瓣窗轮廓",
+      "intent": "用圆弧收住窗的三个角，窗边离中心线 11 mm，沿导槽留下两条直肋。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              17,
+              11
+            ],
+            [
+              39,
+              11
+            ],
+            {
+              "to": [
+                43,
+                17
+              ],
+              "via": [
+                42.6,
+                12.8
+              ]
+            },
+            {
+              "to": [
+                17,
+                43
+              ],
+              "via": [
+                33,
+                33
+              ]
+            },
+            {
+              "to": [
+                11,
+                39
+              ],
+              "via": [
+                12.8,
+                42.6
+              ]
+            },
+            [
+              11,
+              17
+            ],
+            {
+              "to": [
+                17,
+                11
+              ],
+              "via": [
+                12.75736,
+                12.75736
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "petal",
+      "name": "透纸窗",
+      "intent": "挖穿到纸面，能看见底纸是否相对底座移动。",
+      "op": "extrude",
+      "sketch": "sk_petal",
+      "distance": "top",
+      "mode": "cut"
+    },
+    {
+      "id": "petals",
+      "name": "四瓣轮辐",
+      "intent": "每隔 90° 复制开窗，让两条滑道两边都留有承托。",
+      "op": "circular_pattern",
+      "features": [
+        "petal"
+      ],
+      "axis": "Z",
+      "count": 4
+    },
+    {
+      "id": "sk_ways",
+      "name": "十字槽口",
+      "intent": "两槽等宽且共面，交叉处没有台阶；槽端留给滑块掉头。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "top"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 98,
+          "h": "track",
+          "r": 1.6
+        },
+        {
+          "type": "rect",
+          "w": "track",
+          "h": 98,
+          "r": 1.6
+        }
+      ]
+    },
+    {
+      "id": "ways",
+      "name": "共面滑道",
+      "intent": "从上向下只铣到槽底，滑块过中心时仍有整片底板托住两端。",
+      "op": "extrude",
+      "sketch": "sk_ways",
+      "distance": "depth",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "sk_indices",
+      "name": "四向准线",
+      "intent": "两对准线指向纸上十字的两轴，隔着外圈也能对正。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "top"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 2.2,
+          "width": 1.4,
+          "center": [
+            51.1,
+            0
+          ]
+        },
+        {
+          "type": "slot",
+          "length": 2.2,
+          "width": 1.4,
+          "center": [
+            -51.1,
+            0
+          ]
+        },
+        {
+          "type": "slot",
+          "length": 2.2,
+          "width": 1.4,
+          "center": [
+            0,
+            51.1
+          ],
+          "angle": 90
+        },
+        {
+          "type": "slot",
+          "length": 2.2,
+          "width": 1.4,
+          "center": [
+            0,
+            -51.1
+          ],
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "indices",
+      "name": "轴线刻痕",
+      "intent": "浅刻在外圈上，不切穿导槽端壁。",
+      "op": "extrude",
+      "sketch": "sk_indices",
+      "distance": 0.8,
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "底盘外径 108 mm，高 8 mm",
+      "kind": "size",
+      "expect": [
+        108,
+        108,
+        8
+      ]
+    },
+    {
+      "id": "floor",
+      "said": "槽底离纸面 3 mm",
+      "kind": "position",
+      "at": {
+        "face": {
+          "of": "ways",
+          "normal": "+Z"
+        }
+      },
+      "axis": "Z",
+      "expect": 3
+    },
+    {
+      "id": "width",
+      "said": "默认槽宽 10.5 mm，滑块每边留 0.25 mm",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "ways",
+          "normal": "+Y",
+          "near": [
+            25,
+            -5,
+            6
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "ways",
+          "normal": "-Y",
+          "near": [
+            25,
+            5,
+            6
+          ]
+        }
+      },
+      "expect": 10.5
+    },
+    {
+      "id": "length",
+      "said": "导槽两端内壁相距 98 mm",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "ways",
+          "normal": "+X",
+          "near": [
+            -50,
+            0,
+            6
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "of": "ways",
+          "normal": "-X",
+          "near": [
+            50,
+            0,
+            6
+          ]
+        }
+      },
+      "expect": 98
+    },
+    {
+      "id": "sight",
+      "said": "对心孔直径 4 mm",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 2
+      },
+      "count": 1,
+      "d": 4
+    },
+    {
+      "id": "overhang",
+      "said": "平底贴床，十字槽朝上，免支撑",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "min_wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "按零件原姿态核对贴床面积和 160 × 160 × 160 mm 打印空间",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 3000,
+      "fits": [
+        160,
+        160,
+        160
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#176374",
+    "finish": "matte"
+  }
+}
