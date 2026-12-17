@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import os from "node:os"
 import path from "node:path"
 import { Readable, Writable } from "node:stream"
-import { webContents, type IpcMain, type IpcMainInvokeEvent, type WebContents } from "electron"
+import { session, webContents, type IpcMain, type IpcMainInvokeEvent, type WebContents } from "electron"
 import { AGENTS, AgentClient, earlierOf, imageOfDataUrl, imagesOf, textOf, versionAtLeast, type AgentClientOptions, type AgentId, type AgentOption, type AgentProcess, type ChatMessage as UIMessage } from "../../../app/src/desktop/core/agents"
 import type { AgentMeta } from "../../../app/src/desktop/core/acp-stream"
 import type { Engine } from "../../../app/src/desktop/core/engine"
@@ -15,6 +15,8 @@ import type { AgentInfo, AgentsState } from "../../../app/src/desktop/core/proto
 import { HOME, PROJECTS_DIR } from "../engine/home"
 import { tm } from "./lang"
 import { codexModels } from "./codex-models"
+import { readShell, shellScript } from "./login-shell"
+import { PROXY_VARS, bypassOf, proxyEnv, type SystemProxy } from "./proxy"
 
 declare const __TURNERY_VERSION__: string
 
@@ -69,25 +71,33 @@ function keepOffered(id: AgentId, offered: Offered, log: (m: string) => void) {
 // ----------------------------------------------------------- finding the agent
 
 /**
- * The login shell's PATH and where it finds the agent. An app opened from the Finder doesn't have
- * the PATH a terminal has (nvm, Homebrew), and an npm-installed `codex` needs `node` on it.
+ * The login shell's PATH, proxy variables and where it finds the agent (login-shell.ts): what a
+ * terminal has and an app opened from the Finder doesn't. Read once; "Check again" reads it anew.
  */
-let shell: Promise<{ PATH: string; found: Record<string, string | null> }> | null = null
+let shell: Promise<{ PATH: string; found: Record<string, string | null>; env: Record<string, string> }> | null = null
 
 function loginShell(bins: string[]) {
   shell ??= new Promise((resolve) => {
     const fallback = [process.env.PATH, "/opt/homebrew/bin", "/usr/local/bin", path.join(os.homedir(), ".local/bin"), path.join(os.homedir(), ".opencode/bin"), "/usr/bin", "/bin"].filter(Boolean).join(":")
     const sh = process.env.SHELL && existsSync(process.env.SHELL) ? process.env.SHELL : "/bin/zsh"
-    const script = `printf '\\n__TURNERY__%s' "$PATH"; ${bins.map((b) => `printf '\\n__TURNERY_BIN__${b}=%s' "$(command -v ${b} 2>/dev/null)"`).join("; ")}; printf '\\n'`
-    execFile(sh, ["-ilc", script], { timeout: 10_000, env: { ...process.env, TERM: "dumb" } }, (err, stdout) => {
-      const PATH = /__TURNERY__(.*)/.exec(stdout ?? "")?.[1]?.trim() || fallback
-      const found: Record<string, string | null> = {}
-      for (const b of bins) found[b] = new RegExp(`__TURNERY_BIN__${b}=(.*)`).exec(stdout ?? "")?.[1]?.trim() || null
-      if (err && !stdout) found.__error = String(err.message)
-      resolve({ PATH, found })
+    execFile(sh, ["-ilc", shellScript(bins, PROXY_VARS)], { timeout: 10_000, env: { ...process.env, TERM: "dumb" } }, (_err, stdout) => {
+      const got = readShell(stdout ?? "", bins, PROXY_VARS)
+      resolve({ ...got, PATH: got.PATH ?? fallback })
     })
   })
   return shell
+}
+
+/** Where each agent's service is, to ask the system proxy about. */
+const SERVICE: Record<AgentId, string> = { codex: "https://chatgpt.com/", opencode: "https://opencode.ai/" }
+
+/** The system proxy for the agent's service as Chromium resolves it, and the addresses that bypass it (macOS lists them in `scutil --proxy`). */
+async function systemProxy(url: string): Promise<SystemProxy> {
+  const within = <T>(p: Promise<T>, otherwise: T) => Promise.race([p.catch(() => otherwise), new Promise<T>((r) => setTimeout(() => r(otherwise), 3000).unref())])
+  const scutil = process.platform === "darwin" ? new Promise<string>((resolve) => execFile("/usr/sbin/scutil", ["--proxy"], { timeout: 3000 }, (_err, out) => resolve(out ?? ""))) : Promise.resolve("")
+  const resolved = Promise.resolve().then(() => session.defaultSession.resolveProxy(url))
+  const [proxy, settings] = await Promise.all([within<string | null>(resolved, null), within(scutil, "")])
+  return { proxy, bypass: bypassOf(settings) }
 }
 
 function versionOf(bin: string, PATH: string): Promise<string | null> {
@@ -96,17 +106,27 @@ function versionOf(bin: string, PATH: string): Promise<string | null> {
   })
 }
 
-type Located = { path: string | null; version: string | null; PATH: string }
+/** `PATH`: the login shell's, the agent's own folder first; `shellEnv`: the login shell's proxy variables. */
+type Located = { path: string | null; version: string | null; PATH: string; shellEnv: Record<string, string> }
 
 async function locate(id: AgentId): Promise<Located> {
   const spec = AGENTS[id]
-  const { PATH, found } = await loginShell(Object.values(AGENTS).map((a) => a.bin))
+  const { PATH, found, env: shellEnv } = await loginShell(Object.values(AGENTS).map((a) => a.bin))
   const chosen = read().agents?.[id]?.path
   const bin = chosen && existsSync(chosen) ? chosen : found[spec.bin]
-  if (!bin) return { path: null, version: null, PATH }
+  if (!bin) return { path: null, version: null, PATH, shellEnv }
   // The agent's own folder first: its launcher may need the node it was installed with.
   const withDir = [path.dirname(bin), PATH].join(":")
-  return { path: bin, version: await versionOf(bin, withDir), PATH: withDir }
+  return { path: bin, version: await versionOf(bin, withDir), PATH: withDir, shellEnv }
+}
+
+/**
+ * What the agent's environment gets on top of Turnery's own: PATH, and the proxy as a terminal would
+ * give it (proxy.ts). Worked out at every start: the system proxy may have changed since.
+ */
+async function agentEnv(id: AgentId, where: Located) {
+  const proxy = await proxyEnv(process.env, where.shellEnv, () => systemProxy(SERVICE[id]))
+  return { env: { ...proxy.env, PATH: where.PATH }, from: proxy.from }
 }
 
 // ------------------------------------------------------------------- adapters
@@ -125,7 +145,9 @@ function clientOf(id: AgentId, dist: string, log: (m: string) => void) {
       if (!where.path) throw new Error(tm(`找不到 ${spec.name}：先安装（${spec.install}）`, `Can’t find ${spec.name}: install it first (${spec.install})`))
       const env: Record<string, string> = {}
       for (const [k, v] of Object.entries(process.env)) if (typeof v === "string") env[k] = v
-      env.PATH = where.PATH
+      const extra = await agentEnv(id, where)
+      Object.assign(env, extra.env)
+      if (extra.from === "shell" || extra.from === "system") log(`${spec.name} gets the proxy from the ${extra.from === "shell" ? "login shell" : "system settings"}`)
       let child: ChildProcessWithoutNullStreams
       if ("adapter" in spec.launch) {
         Object.assign(env, {
@@ -222,7 +244,7 @@ async function info(id: AgentId, dist: string, log: (m: string) => void, recheck
     const bin = where.path
     if (id === "codex" && s.signedIn && clients.get(id) === client) {
       // Keep the cached choices usable while the query runs. Recheck starts a fresh client.
-      const refresh = client.refreshModels(() => codexModels(bin, where.PATH, __TURNERY_VERSION__)).then((changed) => {
+      const refresh = client.refreshModels(async () => codexModels(bin, (await agentEnv(id, where)).env, __TURNERY_VERSION__)).then((changed) => {
         if (changed) for (const wc of webContents.getAllWebContents()) if (!wc.isDestroyed()) wc.send("turnery:agent-options-changed")
       }).catch(() => log("Couldn't refresh Codex models, keeping the last choices"))
       if (recheck) await refresh

@@ -35,10 +35,11 @@ export async function readModelList(lines: AsyncIterable<string>, send: (method:
 
 /**
  * ACP supplies options only with a session. Ask the same local app-server for its visible
- * models without creating a thread, loading a project or sending a prompt.
+ * models without creating a thread, loading a project or sending a prompt. `env`: PATH and proxy,
+ * as the agent itself gets them.
  */
-export async function codexModels(bin: string, PATH: string, version: string) {
-  const child = spawn(bin, ["app-server"], { env: { ...process.env, PATH }, stdio: ["pipe", "pipe", "ignore"] })
+export async function codexModels(bin: string, env: Record<string, string>, version: string) {
+  const child = spawn(bin, ["app-server"], { env: { ...process.env, ...env }, stdio: ["pipe", "pipe", "ignore"] })
   const lines = createInterface({ input: child.stdout })
   child.once("error", () => lines.close())
   child.stdin.on("error", () => lines.close())

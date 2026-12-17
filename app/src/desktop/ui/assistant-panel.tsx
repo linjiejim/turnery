@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   Clock,
   ChevronRight,
+  CircleAlert,
   Crosshair,
   Download,
   Eye,
@@ -42,6 +43,7 @@ import {
   SquareTerminal,
   ToggleLeft,
   Trash2,
+  TriangleAlert,
   Undo2,
   Wrench,
   X,
@@ -781,11 +783,24 @@ function PermissionRow({ id, card, live }: { id: string; card: PermissionCard; l
 }
 
 /**
- * The agent waits for an approval that never came here: the person's own agent setup took it (an
- * approval app hooked into Codex). Gone once the wait is over.
+ * The agent's own notice is a quiet line in its own words: faint for information (a compacted
+ * context), marked for a warning or an error, which may be all the answer has (a hook stopped the
+ * turn). The approval notice says the agent waits for an approval that never came here: the
+ * person's own agent setup took it (an approval app hooked into Codex). Gone once the wait is over.
  */
 function NoticeRow({ notice, live }: { notice: AgentNotice; live: boolean }) {
-  if (notice.kind !== "approval-elsewhere" || !notice.active || !live) return null
+  if (notice.kind === "agent") {
+    const error = notice.severity === "error"
+    const marked = error || notice.severity === "warning"
+    const Icon = error ? CircleAlert : TriangleAlert
+    return (
+      <div role="note" className={cn("flex items-start gap-1.5 text-caption", marked ? "text-muted-foreground" : "text-faint-foreground")}>
+        {marked && <Icon className={cn("mt-0.5 size-3 shrink-0", error ? "text-destructive" : "text-warning")} />}
+        <p className="min-w-0 whitespace-pre-line">{notice.description ? `${notice.title}\n${notice.description}` : notice.title}</p>
+      </div>
+    )
+  }
+  if (!notice.active || !live) return null
   return (
     <div role="status" className="flex items-start gap-2 rounded-md border border-warning px-2.5 py-2 text-small">
       <ShieldQuestion className="mt-0.5 size-3.5 shrink-0 text-warning" />

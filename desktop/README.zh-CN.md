@@ -159,6 +159,8 @@ Claude Code 也可以装插件，除了 MCP 服务还带一个 `build-part` skil
 
 对话窗口可以交给用户自己装、自己登录的 agent。Turnery 启动它的 ACP 适配器（或 agent 自带的 ACP 模式），把 Turnery 的 MCP 服务交给它；从不替人登录，也不读、不存、不转发 agent 的凭证，凭证由 agent 自己管，和在终端里一样。
 
+agent 拿到的网络设置也和在终端里一样。从 Finder 打开的应用没有终端里的代理变量，所以 Turnery 像读 `PATH` 一样，从用户的登录 shell 读 `https_proxy` 这类变量；那里没有，就用系统代理，连同系统里「不经过代理的地址」，每次启动 agent 时现读。没有代理变量时，Codex 的请求仍走系统代理，但连服务的 WebSocket 会直连，在连不上的网络里，每开一个新对话都要等约两分钟，Codex 才退回到 HTTPS。agent 报告的、不属于回答的内容（警告、上下文已压缩）以 ACP notice 发来，在回答里显示成一行灰字，警告和错误前面加个标记。
+
 | Agent | 官方怎么说 | Turnery 怎么做 |
 | --- | --- | --- |
 | Codex | 本机或开源应用可以用 Codex app-server 的登录，商业或托管服务不行（[Codex App Server](https://learn.chatgpt.com/docs/app-server)）。 | 用用户自己的 `codex`（`codex login` 登录），经 `@agentclientprotocol/codex-acp`（Apache-2.0）连接。Turnery 免费、开源、在用户本机运行。以后要是收费或托管，必须改用 Sign in with ChatGPT。 |

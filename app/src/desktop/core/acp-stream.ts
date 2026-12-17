@@ -18,8 +18,9 @@ export type AgentMeta = { id: string; session: string }
  * A line in the conversation that isn't the agent's words (a `data-notice` part, updated in place).
  * `approval-elsewhere`: the agent waits for an approval that never reached Turnery: the person's own
  * agent setup took it (Codex's PermissionRequest hook, for example an approval app).
+ * `agent`: a notice the agent sent (ACP `notice`): a warning, a compacted context, a changed model.
  */
-export type AgentNotice = { kind: "approval-elsewhere"; active: boolean }
+export type AgentNotice = { kind: "approval-elsewhere"; active: boolean } | { kind: "agent"; severity: string; title: string; description?: string }
 
 /** How long the agent may wait for an approval before the chat says it went somewhere else. */
 export const APPROVAL_ELSEWHERE_MS = 4000
@@ -237,6 +238,14 @@ export class AgentTurn {
           this.toolStart(u)
         } else this.toolInput(u)
         return this.toolEnd(u)
+      case "notice": {
+        const title = u.title?.trim()
+        if (!title) return
+        this.close()
+        const description = u.description?.trim()
+        const data: AgentNotice = { kind: "agent", severity: u.severity, title, ...(description ? { description } : {}) }
+        return void this.emit({ type: "data-notice", id: `notice-${++this.seq}`, data })
+      }
       case "session_info_update": {
         const status = (u._meta as { codex?: { threadStatus?: { type?: string; activeFlags?: unknown } } } | null | undefined)?.codex?.threadStatus
         if (!status) return

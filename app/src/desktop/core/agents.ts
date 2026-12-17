@@ -357,7 +357,9 @@ export class AgentClient {
     try {
       conn.init = await connection.agent.request(methods.agent.initialize, {
         protocolVersion: PROTOCOL_VERSION,
-        clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+        // `notices`: what the agent reports that isn't its answer (a warning, a compacted context)
+        // comes as a notice, shown apart from its words, instead of as text in the answer.
+        clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false, session: { notices: {} } },
         clientInfo: { name: "turnery", title: "Turnery", version: this.opts.version },
       })
     } catch (e) {

@@ -159,6 +159,8 @@ With Codex, the model menu shows the last saved choices while Turnery refreshes 
 
 The chat window can hand a conversation to an agent the person installed and signed in to themselves. Turnery starts that agent's ACP adapter (or the agent's own ACP mode) and gives it Turnery's MCP server. It never signs anyone in, and never reads, stores or forwards an agent's credentials: the agent keeps them itself, as it does in a terminal.
 
+The agent gets the network settings a terminal would give it. An app opened from the Finder has none of the terminal's proxy variables, so Turnery reads them (`https_proxy` and the like) from the person's login shell, as it does `PATH`; with none there, it passes on the system proxy, with the system's list of addresses that bypass it, each time the agent starts. Without a proxy variable, Codex still sends its requests through the system proxy but opens its WebSocket to the service directly, and where that is blocked every new conversation waits about two minutes before Codex falls back to HTTPS. What the agent reports that isn't its answer (a warning, a compacted context) comes as an ACP notice and shows as a gray line in the answer, marked when it is a warning or an error.
+
 | Agent | What its maker allows | What Turnery does |
 | --- | --- | --- |
 | Codex | Local or open-source apps may use Codex app-server sign-in; commercial or hosted services may not ([Codex App Server](https://learn.chatgpt.com/docs/app-server)). | Runs the person's own `codex` (signed in with `codex login`) through `@agentclientprotocol/codex-acp` (Apache-2.0). Turnery is free, open source and runs on the person's computer. If Turnery were ever sold or hosted, it would have to switch to Sign in with ChatGPT. |

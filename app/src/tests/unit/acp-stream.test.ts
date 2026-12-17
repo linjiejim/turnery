@@ -202,17 +202,40 @@ describe("an agent waiting for an approval that went elsewhere", () => {
   })
 })
 
+describe("an agent's notices", () => {
+  const notice = (title: string, description?: string): SessionUpdate => ({ sessionUpdate: "notice", severity: "warning", title, ...(description ? { description } : {}) })
+
+  it("stand apart from its words, where they came", async () => {
+    const chunks = run((t) => {
+      t.update(say("先看看。"))
+      t.update(notice(" Falling back from WebSockets to HTTPS transport. request timed out "))
+      t.update(say("好了。"))
+      t.update(notice("Context compacted", "Older turns were summarized."))
+      t.update(notice("  "))
+      t.finish({ agent: { id: "codex", session: "s1" } })
+    })
+    const m = await message(chunks)
+    expect(m.parts.map((p) => p.type)).toEqual(["text", "data-notice", "text", "data-notice"])
+    expect(m.parts[1]).toMatchObject({ data: { kind: "agent", severity: "warning", title: "Falling back from WebSockets to HTTPS transport. request timed out" } })
+    expect((m.parts[1] as { data: object }).data).not.toHaveProperty("description")
+    expect(m.parts[3]).toMatchObject({ data: { kind: "agent", title: "Context compacted", description: "Older turns were summarized." } })
+  })
+})
+
 type Peer = { notify: (m: string, p: unknown) => Promise<void>; request: (m: string, p: unknown) => Promise<unknown> }
 
 /** An ACP agent in the test process: by default a prompt asks for a permission and says what it got. */
-function fakeAgent(prompt?: (text: string, peer: Peer, seen: { cancels: number; cancelled: Promise<void> }) => Promise<{ stopReason: "end_turn" | "cancelled" }>, sessionOptions?: SessionConfigOption[]) {
+function fakeAgent(prompt?: (text: string, peer: Peer, seen: { cancels: number; cancelled: Promise<void>; init?: unknown }) => Promise<{ stopReason: "end_turn" | "cancelled" }>, sessionOptions?: SessionConfigOption[]) {
   const c2a = new TransformStream<Uint8Array, Uint8Array>()
   const a2c = new TransformStream<Uint8Array, Uint8Array>()
   let onCancel = () => {}
-  const seen: { prompts: string[]; outcomes: unknown[]; cancels: number; cancelled: Promise<void>; set: { configId: string; value: string }[] } = { prompts: [], outcomes: [], cancels: 0, cancelled: new Promise((r) => (onCancel = r)), set: [] }
+  const seen: { prompts: string[]; outcomes: unknown[]; cancels: number; cancelled: Promise<void>; set: { configId: string; value: string }[]; init?: unknown } = { prompts: [], outcomes: [], cancels: 0, cancelled: new Promise((r) => (onCancel = r)), set: [] }
   let options: SessionConfigOption[] = sessionOptions ?? [{ id: "mode", name: "Mode", type: "select" as const, currentValue: "read-only", options: [{ value: "read-only", name: "Read-only" }, { value: "agent-full-access", name: "Full access" }] }]
   const app = agent({ name: "fake" })
-    .onRequest(methods.agent.initialize, () => ({ protocolVersion: 1, agentInfo: { name: "fake", version: "9.9.9" }, agentCapabilities: { sessionCapabilities: { systemPrompt: {} } } }))
+    .onRequest(methods.agent.initialize, ({ params }) => {
+      seen.init = params
+      return { protocolVersion: 1, agentInfo: { name: "fake", version: "9.9.9" }, agentCapabilities: { sessionCapabilities: { systemPrompt: {} } } }
+    })
     .onRequest(methods.agent.session.new, () => ({ sessionId: "s1", configOptions: options }))
     .onRequest(methods.agent.session.setConfigOption, ({ params }) => {
       const value = String((params as { value: unknown }).value)
@@ -280,6 +303,26 @@ describe("AgentClient with an ACP agent", () => {
     expect(m.metadata).toMatchObject({ agent: { id: "codex", session: "s1" } })
     // Full access is never offered.
     expect(client.options("c-1", {})[0].choices.map((c) => c.value)).toEqual(["read-only"])
+    client.dispose()
+  })
+
+  it("asks for notices, so a warning comes apart from the answer instead of as its first words", async () => {
+    // As codex-acp does: a notice when the client takes them, else "Warning: …" as answer text.
+    const { proc } = fakeAgent(async (_text, peer, seen) => {
+      const takes = (seen.init as { clientCapabilities?: { session?: { notices?: unknown } } }).clientCapabilities?.session?.notices
+      const warning = "Falling back from WebSockets to HTTPS transport. request timed out"
+      const update = takes ? { sessionUpdate: "notice", severity: "warning", title: warning } : { sessionUpdate: "agent_message_chunk", messageId: "m1", content: { type: "text", text: `Warning: ${warning}\n\n` } }
+      await peer.notify(methods.client.session.update, { sessionId: "s1", update })
+      await peer.notify(methods.client.session.update, { sessionId: "s1", update: { sessionUpdate: "agent_message_chunk", messageId: "m1", content: { type: "text", text: "ok" } } })
+      return { stopReason: "end_turn" }
+    })
+    const client = new AgentClient(AGENTS.codex, async () => proc, { version: "0" })
+    const t = turnOf(client)
+    await t.done
+    const m = await message(t.chunks)
+    expect(m.parts.map((p) => p.type)).toEqual(["data-notice", "text"])
+    expect(m.parts[0]).toMatchObject({ data: { kind: "agent", severity: "warning" } })
+    expect(m.parts[1]).toMatchObject({ type: "text", text: "ok" })
     client.dispose()
   })
 
