@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="186mm" height="176mm" viewBox="0 0 186 176" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width=".25">
+  <title>风琴等分尺下臂定位纸样 · Lower link placement guide</title>
+  <defs>
+    <g id="long" stroke="#155970">
+      <path d="M -25 -6 H -5.2915 A 8 8 0 0 1 5.2915 -6 H 25 A 6 6 0 0 1 25 6 H 5.2915 A 8 8 0 0 1 -5.2915 6 H -25 A 6 6 0 0 1 -25 -6 Z" fill="#eff6f6"/>
+      <circle cx="-25" cy="0" r="3" stroke-dasharray=".8 .7"/>
+      <rect x="-19" y="-2.2" width="11" height="4.4" rx="2.2" fill="#fff"/>
+      <path d="M -16 0 h 5" stroke-width=".45"/>
+      <circle cx="25" cy="0" r="3" stroke-dasharray=".8 .7"/>
+      <rect x="8" y="-2.2" width="11" height="4.4" rx="2.2" fill="#fff"/>
+      <path d="M 11 0 h 5" stroke-width=".45"/>
+      <circle cx="0" cy="0" r="5" stroke-dasharray=".8 .7"/>
+      <circle cx="0" cy="0" r=".48" fill="#d7471f" stroke="none"/>
+    </g>
+    <g id="end" stroke="#155970">
+      <path d="M 5.2915 -6 H 25 A 6 6 0 0 1 25 6 H 5.2915 A 8 8 0 1 1 5.2915 -6 Z" fill="#eff6f6"/>
+      <circle cx="25" cy="0" r="3" stroke-dasharray=".8 .7"/>
+      <rect x="8" y="-2.2" width="11" height="4.4" rx="2.2" fill="#fff"/>
+      <path d="M 11 0 h 5" stroke-width=".45"/>
+      <circle cx="0" cy="0" r="5" stroke-dasharray=".8 .7"/>
+      <circle cx="0" cy="0" r=".48" fill="#d7471f" stroke="none"/>
+    </g>
+  </defs>
+  <text x="93" y="5" fill="#16394d" font-family="sans-serif" font-size="4" text-anchor="middle">1:1   ·   100%   ·   mm</text>
+  <text x="93" y="12" fill="#16394d" font-family="sans-serif" font-size="4" text-anchor="middle">4 × 30 = 120</text>
+  <use href="#end" transform="translate(33 41) rotate(-53.130102)"/>
+  <path d="M 33 51 v 19" stroke="#5e7880"/>
+  <use href="#long" transform="translate(63 41) rotate(-53.130102)"/>
+  <path d="M 63 51 v 19" stroke="#5e7880"/>
+  <use href="#long" transform="translate(93 41) rotate(-53.130102)"/>
+  <path d="M 93 51 v 19" stroke="#5e7880"/>
+  <use href="#long" transform="translate(123 41) rotate(-53.130102)"/>
+  <path d="M 123 51 v 19" stroke="#5e7880"/>
+  <use href="#end" transform="translate(153 41) rotate(-233.130102)"/>
+  <path d="M 153 51 v 19" stroke="#5e7880"/>
+  <path d="M 33 68 h 120" stroke="#5e7880"/>
+  <text x="48.0" y="73" fill="#16394d" font-family="sans-serif" font-size="4" text-anchor="middle">30</text>
+  <text x="78.0" y="73" fill="#16394d" font-family="sans-serif" font-size="4" text-anchor="middle">30</text>
+  <text x="108.0" y="73" fill="#16394d" font-family="sans-serif" font-size="4" text-anchor="middle">30</text>
+  <text x="138.0" y="73" fill="#16394d" font-family="sans-serif" font-size="4" text-anchor="middle">30</text>
+  <text x="93" y="90" fill="#16394d" font-family="sans-serif" font-size="4" text-anchor="middle">4 × 40 = 160</text>
+  <use href="#end" transform="translate(13 119) rotate(-36.869898)"/>
+  <path d="M 13 129 v 19" stroke="#5e7880"/>
+  <use href="#long" transform="translate(53 119) rotate(-36.869898)"/>
+  <path d="M 53 129 v 19" stroke="#5e7880"/>
+  <use href="#long" transform="translate(93 119) rotate(-36.869898)"/>
+  <path d="M 93 129 v 19" stroke="#5e7880"/>
+  <use href="#long" transform="translate(133 119) rotate(-36.869898)"/>
+  <path d="M 133 129 v 19" stroke="#5e7880"/>
+  <use href="#end" transform="translate(173 119) rotate(-216.869898)"/>
+  <path d="M 173 129 v 19" stroke="#5e7880"/>
+  <path d="M 13 146 h 160" stroke="#5e7880"/>
+  <text x="33.0" y="151" fill="#16394d" font-family="sans-serif" font-size="4" text-anchor="middle">40</text>
+  <text x="73.0" y="151" fill="#16394d" font-family="sans-serif" font-size="4" text-anchor="middle">40</text>
+  <text x="113.0" y="151" fill="#16394d" font-family="sans-serif" font-size="4" text-anchor="middle">40</text>
+  <text x="153.0" y="151" fill="#16394d" font-family="sans-serif" font-size="4" text-anchor="middle">40</text>
+  <path d="M 68 162 v 5 M 118 162 v 5 M 68 164.5 h 50" stroke="#5e7880"/>
+  <text x="93" y="172" fill="#16394d" font-family="sans-serif" font-size="4" text-anchor="middle">50</text>
+</svg>

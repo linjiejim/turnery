@@ -1,0 +1,235 @@
+{
+  "uses": "../pleat.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "spine_sk",
+      "name": "圆肩臂轮廓",
+      "intent": "端头围住小轴，笔孔处加宽承托中空轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "arm+12",
+          "width": 12,
+          "center": [
+            "arm/2",
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 16
+        }
+      ]
+    },
+    {
+      "id": "spine",
+      "name": "圆肩臂",
+      "intent": "端头围住小轴，笔孔处加宽承托中空轴。",
+      "op": "extrude",
+      "sketch": "spine_sk",
+      "distance": "plate",
+      "mode": "add"
+    },
+    {
+      "id": "bevel",
+      "name": "外沿倒角",
+      "intent": "只收窄顶面外沿，底面保留平整的滑动面。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "d": 0.55
+    },
+    {
+      "id": "eyes_sk",
+      "name": "对线窗轮廓",
+      "intent": "透过长窗看纸上的线，两端留肉护住孔边。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "arm-14",
+          "width": 4.4,
+          "center": [
+            "arm/2+1",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eyes",
+      "name": "对线窗",
+      "intent": "透过长窗看纸上的线，两端留肉护住孔边。",
+      "op": "extrude",
+      "sketch": "eyes_sk",
+      "distance": "plate",
+      "mode": "cut"
+    },
+    {
+      "id": "socket_sk",
+      "name": "交叉轴孔轮廓",
+      "intent": "大孔套住笔孔轴，留出单边转动余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "hub+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "socket",
+      "name": "交叉轴孔",
+      "intent": "大孔套住笔孔轴，留出单边转动余量。",
+      "op": "extrude",
+      "sketch": "socket_sk",
+      "distance": "plate",
+      "mode": "cut"
+    },
+    {
+      "id": "journals_sk",
+      "name": "端轴孔轮廓",
+      "intent": "小孔套在相邻下臂的端轴上，配合与横键一致。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            "arm",
+            0
+          ],
+          "d": "pin+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "journals",
+      "name": "端轴孔",
+      "intent": "小孔套在相邻下臂的端轴上，配合与横键一致。",
+      "op": "extrude",
+      "sketch": "journals_sk",
+      "distance": "plate",
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "零件外廓 39 × 16 × 2.8 mm。",
+      "expect": [
+        39,
+        16,
+        2.8
+      ]
+    },
+    {
+      "id": "sockets",
+      "kind": "holes",
+      "said": "大孔比中空轴大两倍 fit。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "hub/2+fit"
+      },
+      "count": 1
+    },
+    {
+      "id": "pins",
+      "kind": "holes",
+      "said": "每个端孔比实心轴大两倍 fit。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2+fit"
+      },
+      "count": 1
+    },
+    {
+      "id": "reach",
+      "kind": "distance",
+      "said": "大小转孔中心相距 25 mm。",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "hub/2+fit",
+          "near": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "pin/2+fit",
+          "near": [
+            "arm",
+            0,
+            1
+          ]
+        }
+      },
+      "expect": 25
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "上臂倒角朝上，平面贴床。",
+      "up": "+Z",
+      "max": 45
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "用 0.4 mm 喷嘴，壁厚至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面贴床，接触面积至少 180 mm²，放入 180 mm 立方打印空间。",
+      "up": "+Z",
+      "min": 180,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#67cfb0",
+    "finish": "matte"
+  }
+}

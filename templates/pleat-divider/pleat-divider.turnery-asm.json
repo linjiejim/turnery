@@ -1,0 +1,444 @@
+{
+  "uses": "pleat.params.json",
+  "params": {
+    "lift": 0,
+    "free": 40,
+    "spread": 0,
+    "rise": "max(0,spread-4)",
+    "step": "pitch+(min(40,max(30,free))-pitch)*min(1,max(0,(lift-4)/8))",
+    "width": "sqrt(4*arm^2-step^2)",
+    "tilt": "atan(width/step)"
+  },
+  "paramNotes": {
+    "lift": "前 4 mm 只提键，继续提到 12 mm 时尺子张合到 free 指定的笔距。",
+    "free": "提键后试收放，取 30–40 mm。键未离轴时沿用 pitch。",
+    "spread": "分层查看。0–24 mm，横键先离轴，再提起五根上臂。",
+    "rise": "横键先提 4 mm 后，上层才能离座。",
+    "step": "当前笔距。横键完全脱开后才允许收放。",
+    "width": "所处姿态的两排端轴中心距。",
+    "tilt": "交叉臂与笔孔连线的夹角，上下层取相反方向。"
+  },
+  "features": [
+    {
+      "id": "lower1",
+      "name": "下短臂 1",
+      "intent": "① 纸上从左至右摆五根下臂，短臂在两头，实心轴朝内，笔孔排成一线。",
+      "op": "component",
+      "file": "parts/lower-end.turnery.json",
+      "at": [
+        "-2*step",
+        0,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "tilt"
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "lower2",
+      "name": "下长臂 2",
+      "intent": "② 三根长下臂互相平行，左端靠前，右端靠后。",
+      "op": "component",
+      "file": "parts/lower.turnery.json",
+      "at": [
+        "-step",
+        0,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "tilt"
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "lower3",
+      "name": "下长臂 3",
+      "intent": "② 三根长下臂互相平行，左端靠前，右端靠后。",
+      "op": "component",
+      "file": "parts/lower.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "tilt"
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "lower4",
+      "name": "下长臂 4",
+      "intent": "② 三根长下臂互相平行，左端靠前，右端靠后。",
+      "op": "component",
+      "file": "parts/lower.turnery.json",
+      "at": [
+        "step",
+        0,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "tilt"
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "lower5",
+      "name": "下短臂 5",
+      "intent": "① 纸上从左至右摆五根下臂，短臂在两头，实心轴朝内，笔孔排成一线。",
+      "op": "component",
+      "file": "parts/lower-end.turnery.json",
+      "at": [
+        "2*step",
+        0,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180+tilt"
+        }
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "upper1",
+      "name": "上短臂 1",
+      "intent": "④ 两根短上臂收住两头，大孔套笔孔轴，小孔套内侧端轴。",
+      "op": "component",
+      "file": "parts/upper-end.turnery.json",
+      "at": [
+        "-2*step",
+        0,
+        "plate+rise"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-tilt"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "upper2",
+      "name": "上长臂 2",
+      "intent": "③ 长上臂反向斜放，大孔套中空轴，两端套相邻下臂的实心轴。",
+      "op": "component",
+      "file": "parts/upper.turnery.json",
+      "at": [
+        "-step",
+        0,
+        "plate+rise"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-tilt"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "upper3",
+      "name": "上长臂 3",
+      "intent": "③ 长上臂反向斜放，大孔套中空轴，两端套相邻下臂的实心轴。",
+      "op": "component",
+      "file": "parts/upper.turnery.json",
+      "at": [
+        0,
+        0,
+        "plate+rise"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-tilt"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "upper4",
+      "name": "上长臂 4",
+      "intent": "③ 长上臂反向斜放，大孔套中空轴，两端套相邻下臂的实心轴。",
+      "op": "component",
+      "file": "parts/upper.turnery.json",
+      "at": [
+        "step",
+        0,
+        "plate+rise"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-tilt"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "upper5",
+      "name": "上短臂 5",
+      "intent": "④ 两根短上臂收住两头，大孔套笔孔轴，小孔套内侧端轴。",
+      "op": "component",
+      "file": "parts/upper-end.turnery.json",
+      "at": [
+        "2*step",
+        0,
+        "plate+rise"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "180-tilt"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "key",
+      "name": "梭形横键",
+      "intent": "⑤ 把横键套在左数第二格的前后轴上，轻拉两端再落笔。换距先提键，拆尺再提上臂。",
+      "op": "component",
+      "file": "parts/key.turnery.json",
+      "at": [
+        "-pitch/2",
+        0,
+        "2*plate+lift+spread"
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 90
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "coupon",
+      "name": "三档试片",
+      "intent": "首打试片和一根短下臂。先试两点档，再按松紧选相邻档。试片不留在尺上。",
+      "op": "component",
+      "file": "parts/coupon.turnery.json",
+      "at": [
+        0,
+        66,
+        0
+      ],
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": 0
+        }
+      ],
+      "suppressed": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_lower1",
+      "kind": "interference",
+      "said": "下短臂 1 与其余零件无实体重叠。",
+      "ref": "下短臂 1"
+    },
+    {
+      "id": "clear_lower2",
+      "kind": "interference",
+      "said": "下长臂 2 与其余零件无实体重叠。",
+      "ref": "下长臂 2"
+    },
+    {
+      "id": "clear_lower3",
+      "kind": "interference",
+      "said": "下长臂 3 与其余零件无实体重叠。",
+      "ref": "下长臂 3"
+    },
+    {
+      "id": "clear_lower4",
+      "kind": "interference",
+      "said": "下长臂 4 与其余零件无实体重叠。",
+      "ref": "下长臂 4"
+    },
+    {
+      "id": "clear_lower5",
+      "kind": "interference",
+      "said": "下短臂 5 与其余零件无实体重叠。",
+      "ref": "下短臂 5"
+    },
+    {
+      "id": "clear_upper1",
+      "kind": "interference",
+      "said": "上短臂 1 与其余零件无实体重叠。",
+      "ref": "上短臂 1"
+    },
+    {
+      "id": "clear_upper2",
+      "kind": "interference",
+      "said": "上长臂 2 与其余零件无实体重叠。",
+      "ref": "上长臂 2"
+    },
+    {
+      "id": "clear_upper3",
+      "kind": "interference",
+      "said": "上长臂 3 与其余零件无实体重叠。",
+      "ref": "上长臂 3"
+    },
+    {
+      "id": "clear_upper4",
+      "kind": "interference",
+      "said": "上长臂 4 与其余零件无实体重叠。",
+      "ref": "上长臂 4"
+    },
+    {
+      "id": "clear_upper5",
+      "kind": "interference",
+      "said": "上短臂 5 与其余零件无实体重叠。",
+      "ref": "上短臂 5"
+    },
+    {
+      "id": "clear_key",
+      "kind": "interference",
+      "said": "梭形横键与其余零件无实体重叠。",
+      "ref": "梭形横键"
+    },
+    {
+      "id": "marks",
+      "kind": "holes",
+      "said": "五个落笔口直径均为 tip。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "tip/2",
+        "at": {
+          "axis": "Z",
+          "value": 0.5
+        }
+      },
+      "count": 5
+    },
+    {
+      "id": "journals",
+      "kind": "holes",
+      "said": "八根实心轴供上臂和横键共用。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2"
+      },
+      "count": 8,
+      "d": 6
+    },
+    {
+      "id": "diagonal",
+      "kind": "distance",
+      "said": "中间长臂两端轴心距 50 mm，开合时不变。",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "pin/2",
+          "near": [
+            "-step/2",
+            "-width/2",
+            5
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "pin/2",
+          "near": [
+            "step/2",
+            "width/2",
+            5
+          ]
+        }
+      },
+      "expect": 50
+    },
+    {
+      "id": "key_fit1",
+      "kind": "gap",
+      "said": "横键与下长臂 2 的端轴至少留 0.15 mm。",
+      "a": {
+        "part": "梭形横键"
+      },
+      "b": {
+        "part": "下长臂 2"
+      },
+      "min": 0.15
+    },
+    {
+      "id": "key_fit2",
+      "kind": "gap",
+      "said": "横键与下长臂 3 的端轴至少留 0.15 mm。",
+      "a": {
+        "part": "梭形横键"
+      },
+      "b": {
+        "part": "下长臂 3"
+      },
+      "min": 0.15
+    },
+    {
+      "id": "between1",
+      "kind": "gap",
+      "said": "同层相邻下臂全程互相让开。",
+      "a": {
+        "part": "下短臂 1"
+      },
+      "b": {
+        "part": "下长臂 2"
+      },
+      "min": 7.9
+    },
+    {
+      "id": "between2",
+      "kind": "gap",
+      "said": "同层相邻下臂全程互相让开。",
+      "a": {
+        "part": "下长臂 2"
+      },
+      "b": {
+        "part": "下长臂 3"
+      },
+      "min": 7.9
+    },
+    {
+      "id": "between3",
+      "kind": "gap",
+      "said": "同层相邻下臂全程互相让开。",
+      "a": {
+        "part": "下长臂 3"
+      },
+      "b": {
+        "part": "下长臂 4"
+      },
+      "min": 7.9
+    },
+    {
+      "id": "between4",
+      "kind": "gap",
+      "said": "同层相邻下臂全程互相让开。",
+      "a": {
+        "part": "下长臂 4"
+      },
+      "b": {
+        "part": "下短臂 5"
+      },
+      "min": 7.9
+    }
+  ]
+}

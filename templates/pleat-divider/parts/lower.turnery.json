@@ -1,0 +1,321 @@
+{
+  "uses": "../pleat.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "spine_sk",
+      "name": "圆肩臂轮廓",
+      "intent": "端头围住小轴，笔孔处加宽承托中空轴。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "2*arm+12",
+          "width": 12,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": 16
+        }
+      ]
+    },
+    {
+      "id": "spine",
+      "name": "圆肩臂",
+      "intent": "端头围住小轴，笔孔处加宽承托中空轴。",
+      "op": "extrude",
+      "sketch": "spine_sk",
+      "distance": "plate",
+      "mode": "add"
+    },
+    {
+      "id": "bevel",
+      "name": "外沿倒角",
+      "intent": "只收窄顶面外沿，底面保留平整的滑动面。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "d": 0.55
+    },
+    {
+      "id": "eyes_sk",
+      "name": "对线窗轮廓",
+      "intent": "透过长窗看纸上的线，两端留肉护住孔边。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "arm-14",
+          "width": 4.4,
+          "center": [
+            "-arm/2-1",
+            0
+          ]
+        },
+        {
+          "type": "slot",
+          "length": "arm-14",
+          "width": 4.4,
+          "center": [
+            "arm/2+1",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eyes",
+      "name": "对线窗",
+      "intent": "透过长窗看纸上的线，两端留肉护住孔边。",
+      "op": "extrude",
+      "sketch": "eyes_sk",
+      "distance": "plate",
+      "mode": "cut"
+    },
+    {
+      "id": "boss_sk",
+      "name": "笔孔轴坯轮廓",
+      "intent": "比上臂高 0.8 mm，落笔时能摸到孔口。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "plate"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "hub"
+        }
+      ]
+    },
+    {
+      "id": "boss",
+      "name": "笔孔轴坯",
+      "intent": "比上臂高 0.8 mm，落笔时能摸到孔口。",
+      "op": "extrude",
+      "sketch": "boss_sk",
+      "distance": "plate+0.8",
+      "mode": "add"
+    },
+    {
+      "id": "funnel_sk",
+      "name": "笔尖半剖面",
+      "intent": "靠纸一端保留 1 mm 直孔，上口放宽到 7.4 mm。",
+      "op": "sketch",
+      "on": {
+        "plane": "XZ"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              "tip/2",
+              0
+            ],
+            [
+              "tip/2",
+              1
+            ],
+            [
+              3.7,
+              "2*plate+0.8"
+            ],
+            [
+              0,
+              "2*plate+0.8"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "funnel",
+      "name": "落笔锥孔",
+      "intent": "绕转轴中心切透，收放时笔孔始终落在交点。",
+      "op": "revolve",
+      "sketch": "funnel_sk",
+      "axis": "Z",
+      "mode": "cut"
+    },
+    {
+      "id": "pins_sk",
+      "name": "加长端轴轮廓",
+      "intent": "从下臂一体长出，先穿上臂，再穿横键。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "plate"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            "-arm",
+            0
+          ],
+          "d": "pin"
+        },
+        {
+          "type": "circle",
+          "center": [
+            "arm",
+            0
+          ],
+          "d": "pin"
+        }
+      ]
+    },
+    {
+      "id": "pins",
+      "name": "加长端轴",
+      "intent": "从下臂一体长出，先穿上臂，再穿横键。",
+      "op": "extrude",
+      "sketch": "pins_sk",
+      "distance": "plate+bridge",
+      "mode": "add"
+    },
+    {
+      "id": "lead",
+      "name": "轴端导角",
+      "intent": "顶端收口，换键时便于同时对准两轴。",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "+Z",
+        "expect": 2
+      },
+      "d": 0.5
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "零件外廓 62 × 16 × 8.8 mm。",
+      "expect": [
+        62,
+        16,
+        8.8
+      ]
+    },
+    {
+      "id": "pivots",
+      "kind": "holes",
+      "said": "端轴直径 6 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2"
+      },
+      "count": 2,
+      "d": 6
+    },
+    {
+      "id": "pivot",
+      "kind": "holes",
+      "said": "中空轴外径 10 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "hub/2"
+      },
+      "count": 1,
+      "d": 10
+    },
+    {
+      "id": "point",
+      "kind": "holes",
+      "said": "落笔口直径随 tip 变化。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "tip/2"
+      },
+      "count": 1
+    },
+    {
+      "id": "reach",
+      "kind": "distance",
+      "said": "笔孔和端轴中心相距 25 mm。",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "hub/2",
+          "near": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "pin/2",
+          "near": [
+            "arm",
+            0,
+            1
+          ]
+        }
+      },
+      "expect": 25
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "下臂平底贴床，锥口和端轴朝上。",
+      "up": "+Z",
+      "max": 45
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "用 0.4 mm 喷嘴，壁厚至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面贴床，接触面积至少 180 mm²，放入 180 mm 立方打印空间。",
+      "up": "+Z",
+      "min": 180,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#106477",
+    "finish": "matte"
+  }
+}
