@@ -1,0 +1,314 @@
+{
+  "uses": "../pleat.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "bar_sk",
+      "name": "横键底板轮廓",
+      "intent": "两端随 chord 对称移动，孔外保留同样的圆肩。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "chord+15",
+          "width": 15,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bar",
+      "name": "横键底板",
+      "intent": "两端随 chord 对称移动，孔外保留同样的圆肩。",
+      "op": "extrude",
+      "sketch": "bar_sk",
+      "distance": "bridge",
+      "mode": "add"
+    },
+    {
+      "id": "bevel",
+      "name": "外沿倒角",
+      "intent": "只收窄顶面外沿，底面保留平整的滑动面。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "d": 0.55
+    },
+    {
+      "id": "grip_sk",
+      "name": "提梁轮廓",
+      "intent": "中间抬高 6 mm，两端留空看轴尖，换键时可捏住两侧直提。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "bridge"
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "chord-12",
+          "width": 11,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grip",
+      "name": "提梁",
+      "intent": "中间抬高 6 mm，两端留空看轴尖，换键时可捏住两侧直提。",
+      "op": "extrude",
+      "sketch": "grip_sk",
+      "distance": 6,
+      "mode": "add"
+    },
+    {
+      "id": "soft",
+      "name": "提梁圆角",
+      "intent": "圆角避开两端孔，指腹沿长边用力。",
+      "op": "fillet",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "r": 1.2
+    },
+    {
+      "id": "eye_sk",
+      "name": "梭眼轮廓",
+      "intent": "窗口随键长伸缩，便于看清下方的纸面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "chord-19",
+          "width": 5,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eye",
+      "name": "梭眼",
+      "intent": "窗口随键长伸缩，便于看清下方的纸面。",
+      "op": "extrude",
+      "sketch": "eye_sk",
+      "distance": "bridge+6",
+      "mode": "cut"
+    },
+    {
+      "id": "sockets_sk",
+      "name": "跨距孔轮廓",
+      "intent": "同时套在第二格的两根端轴上。改笔距时两孔沿键等量反向移动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            "-chord/2",
+            0
+          ],
+          "d": "pin+2*fit"
+        },
+        {
+          "type": "circle",
+          "center": [
+            "chord/2",
+            0
+          ],
+          "d": "pin+2*fit"
+        }
+      ]
+    },
+    {
+      "id": "sockets",
+      "name": "跨距孔",
+      "intent": "同时套在第二格的两根端轴上。改笔距时两孔沿键等量反向移动。",
+      "op": "extrude",
+      "sketch": "sockets_sk",
+      "distance": "bridge",
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "pair",
+      "kind": "holes",
+      "said": "两个键孔与上臂端孔同径。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2+fit"
+      },
+      "count": 2
+    },
+    {
+      "id": "shoulders",
+      "kind": "holes",
+      "said": "两端圆肩直径 15 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 7.5
+      },
+      "count": 2,
+      "d": 15
+    },
+    {
+      "id": "align1",
+      "kind": "distance",
+      "said": "第 1 个键孔与圆肩同轴，直壁段径向厚度 4.15–4.35 mm。",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "pin/2+fit",
+          "near": [
+            "-chord/2",
+            0,
+            1
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": 7.5,
+          "near": [
+            "-chord/2",
+            0,
+            1
+          ]
+        }
+      },
+      "expect": 4.25,
+      "tol": 0.1
+    },
+    {
+      "id": "align2",
+      "kind": "distance",
+      "said": "第 2 个键孔与圆肩同轴，直壁段径向厚度 4.15–4.35 mm。",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": "pin/2+fit",
+          "near": [
+            "chord/2",
+            0,
+            1
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": 7.5,
+          "near": [
+            "chord/2",
+            0,
+            1
+          ]
+        }
+      },
+      "expect": 4.25,
+      "tol": 0.1
+    },
+    {
+      "id": "eye",
+      "kind": "holes",
+      "said": "梭眼两端直径 5 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 2.5
+      },
+      "count": 2,
+      "d": 5
+    },
+    {
+      "id": "height",
+      "kind": "distance",
+      "said": "从承面到提梁顶面高 9.2 mm。",
+      "a": {
+        "face": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        }
+      },
+      "b": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        }
+      },
+      "expect": 9.2
+    },
+    {
+      "id": "seat",
+      "kind": "thickness",
+      "said": "孔边承台厚 3.2 mm。",
+      "faces": {
+        "normal": "+Z",
+        "near": [
+          "chord/2",
+          5,
+          "bridge"
+        ]
+      },
+      "expect": 3.2
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "横键提梁朝上，孔口贯通。",
+      "up": "+Z",
+      "max": 45
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "用 0.4 mm 喷嘴，壁厚至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面贴床，接触面积至少 180 mm²，放入 180 mm 立方打印空间。",
+      "up": "+Z",
+      "min": 180,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#ff8b28",
+    "finish": "matte"
+  }
+}

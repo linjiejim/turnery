@@ -1,0 +1,387 @@
+{
+  "uses": "../pleat.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "coupon_sk",
+      "name": "配合试片轮廓",
+      "intent": "同一根短下臂可插入三排试孔，试好后装进尺里。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 43,
+          "h": 46,
+          "r": 4,
+          "center": [
+            "arm/2",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coupon",
+      "name": "配合试片",
+      "intent": "同一根短下臂可插入三排试孔，试好后装进尺里。",
+      "op": "extrude",
+      "sketch": "coupon_sk",
+      "distance": "bridge",
+      "mode": "add"
+    },
+    {
+      "id": "row1_sk",
+      "name": "1 点试孔轮廓",
+      "intent": "单边 0.15 mm，用 1 个小点识别，双轴同时套入。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            -15
+          ],
+          "d": "hub+0.3"
+        },
+        {
+          "type": "circle",
+          "center": [
+            "arm",
+            -15
+          ],
+          "d": "pin+0.3"
+        },
+        {
+          "type": "circle",
+          "center": [
+            13.5,
+            -15
+          ],
+          "d": 2
+        }
+      ]
+    },
+    {
+      "id": "row1",
+      "name": "1 点试孔",
+      "intent": "单边 0.15 mm，用 1 个小点识别，双轴同时套入。",
+      "op": "extrude",
+      "sketch": "row1_sk",
+      "distance": "bridge",
+      "mode": "cut"
+    },
+    {
+      "id": "row2_sk",
+      "name": "2 点试孔轮廓",
+      "intent": "单边 0.25 mm，用 2 个小点识别，双轴同时套入。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            0
+          ],
+          "d": "hub+0.5"
+        },
+        {
+          "type": "circle",
+          "center": [
+            "arm",
+            0
+          ],
+          "d": "pin+0.5"
+        },
+        {
+          "type": "circle",
+          "center": [
+            11.7,
+            0
+          ],
+          "d": 2
+        },
+        {
+          "type": "circle",
+          "center": [
+            15.3,
+            0
+          ],
+          "d": 2
+        }
+      ]
+    },
+    {
+      "id": "row2",
+      "name": "2 点试孔",
+      "intent": "单边 0.25 mm，用 2 个小点识别，双轴同时套入。",
+      "op": "extrude",
+      "sketch": "row2_sk",
+      "distance": "bridge",
+      "mode": "cut"
+    },
+    {
+      "id": "row3_sk",
+      "name": "3 点试孔轮廓",
+      "intent": "单边 0.35 mm，用 3 个小点识别，双轴同时套入。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "center": [
+            0,
+            15
+          ],
+          "d": "hub+0.7"
+        },
+        {
+          "type": "circle",
+          "center": [
+            "arm",
+            15
+          ],
+          "d": "pin+0.7"
+        },
+        {
+          "type": "circle",
+          "center": [
+            9.9,
+            15
+          ],
+          "d": 2
+        },
+        {
+          "type": "circle",
+          "center": [
+            13.5,
+            15
+          ],
+          "d": 2
+        },
+        {
+          "type": "circle",
+          "center": [
+            17.1,
+            15
+          ],
+          "d": 2
+        }
+      ]
+    },
+    {
+      "id": "row3",
+      "name": "3 点试孔",
+      "intent": "单边 0.35 mm，用 3 个小点识别，双轴同时套入。",
+      "op": "extrude",
+      "sketch": "row3_sk",
+      "distance": "bridge",
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "hub1",
+      "kind": "holes",
+      "said": "1 点档大孔直径 10.3 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "hub/2+0.3/2"
+      },
+      "count": 1,
+      "d": 10.3
+    },
+    {
+      "id": "pin1",
+      "kind": "holes",
+      "said": "1 点档小孔直径 6.3 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2+0.3/2"
+      },
+      "count": 1,
+      "d": 6.3
+    },
+    {
+      "id": "gauge1",
+      "kind": "distance",
+      "said": "1 点档复现 25 mm 臂长。",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": 5.15,
+          "near": [
+            0,
+            -15,
+            1
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": 3.15,
+          "near": [
+            25,
+            -15,
+            1
+          ]
+        }
+      },
+      "expect": 25
+    },
+    {
+      "id": "hub2",
+      "kind": "holes",
+      "said": "2 点档大孔直径 10.5 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "hub/2+0.5/2"
+      },
+      "count": 1,
+      "d": 10.5
+    },
+    {
+      "id": "pin2",
+      "kind": "holes",
+      "said": "2 点档小孔直径 6.5 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2+0.5/2"
+      },
+      "count": 1,
+      "d": 6.5
+    },
+    {
+      "id": "gauge2",
+      "kind": "distance",
+      "said": "2 点档复现 25 mm 臂长。",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": 5.25,
+          "near": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": 3.25,
+          "near": [
+            25,
+            0,
+            1
+          ]
+        }
+      },
+      "expect": 25
+    },
+    {
+      "id": "hub3",
+      "kind": "holes",
+      "said": "3 点档大孔直径 10.7 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "hub/2+0.7/2"
+      },
+      "count": 1,
+      "d": 10.7
+    },
+    {
+      "id": "pin3",
+      "kind": "holes",
+      "said": "3 点档小孔直径 6.7 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "pin/2+0.7/2"
+      },
+      "count": 1,
+      "d": 6.7
+    },
+    {
+      "id": "gauge3",
+      "kind": "distance",
+      "said": "3 点档复现 25 mm 臂长。",
+      "a": {
+        "face": {
+          "kind": "cylinder",
+          "radius": 5.35,
+          "near": [
+            0,
+            15,
+            1
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "cylinder",
+          "radius": 3.35,
+          "near": [
+            25,
+            15,
+            1
+          ]
+        }
+      },
+      "expect": 25
+    },
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "零件外廓 43 × 46 × 3.2 mm。",
+      "expect": [
+        43,
+        46,
+        3.2
+      ]
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "试片平放，孔轴向上，首层不要封住小点。",
+      "up": "+Z",
+      "max": 45
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "用 0.4 mm 喷嘴，壁厚至少 0.8 mm。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平面贴床，接触面积至少 180 mm²，放入 180 mm 立方打印空间。",
+      "up": "+Z",
+      "min": 180,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#ffc051",
+    "finish": "matte"
+  }
+}
