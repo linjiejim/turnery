@@ -1,0 +1,268 @@
+{
+  "uses": "orbit.params.json",
+  "params": {
+    "travel": 0.48,
+    "orbit": "50-12*min(1,max(0,travel-1))-12*min(1,max(0,travel-3))-12*min(1,max(0,travel-5))-14*min(1,max(0,travel-7))",
+    "bearing": "-120+(gate+120)*min(1,max(0,travel-0))-gate*min(1,max(0,travel-2))+115*min(1,max(0,travel-4))+(dock-115)*min(1,max(0,travel-6))"
+  },
+  "paramNotes": {
+    "travel": "行程 0 至 8，支持小数。奇数到达换道口，偶数进入下一圈，8 时可摘帽提杆。",
+    "orbit": "滑杆当前半径，沿圆弧保持不变，只在径向门内减小。",
+    "bearing": "滑杆方位角，沿四段圆弧依次到达 gate、0°、115° 和 dock。"
+  },
+  "features": [
+    {
+      "id": "tray",
+      "name": "星港底盘",
+      "intent": "① 止口朝上，键槽朝前方远端。平置使用，换图时按住底盘。",
+      "op": "component",
+      "file": "parts/tray.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "runner",
+      "name": "宽脚滑子",
+      "intent": "② 宽脚落在滑面上，杆朝上。对准星标旁的外圈端点。",
+      "op": "component",
+      "file": "parts/runner.turnery.json",
+      "at": [
+        "orbit*cos(bearing)",
+        "orbit*sin(bearing)",
+        "floorZ"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "chart",
+      "name": "可换星图",
+      "intent": "③ 定位耳对键槽，让起点套过滑杆，整张放平。摘帽后由两侧指槽提起换图。",
+      "op": "component",
+      "file": "parts/chart.turnery.json",
+      "at": [
+        0,
+        0,
+        "seatZ"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "button",
+      "name": "橘色拨帽",
+      "intent": "④ 大孔向下套到杆上。轻推到中心后先摘帽，再捏住杆竖直取出圆脚。",
+      "op": "component",
+      "file": "parts/button.turnery.json",
+      "at": [
+        "orbit*cos(bearing)",
+        "orbit*sin(bearing)",
+        "seatZ+sheet+7.6+2.4"
+      ],
+      "explode": "+Z",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ]
+    },
+    {
+      "id": "gauge",
+      "name": "三档试片",
+      "intent": "单独打印试片、滑子和拨帽。圆点从一到三对应单边 0.25、0.35、0.45 mm。先试两点槽和大孔，再用小孔估计拨帽配合。",
+      "op": "component",
+      "file": "parts/gauge.turnery.json",
+      "at": [
+        0,
+        95,
+        0
+      ],
+      "suppressed": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "装好后直径 134 mm，高 19.8 mm。",
+      "expect": [
+        134,
+        134,
+        19.8
+      ]
+    },
+    {
+      "id": "free_tray",
+      "kind": "interference",
+      "said": "星港底盘与其余零件无实体重叠。",
+      "ref": "星港底盘"
+    },
+    {
+      "id": "free_runner",
+      "kind": "interference",
+      "said": "宽脚滑子与其余零件无实体重叠。",
+      "ref": "宽脚滑子"
+    },
+    {
+      "id": "free_chart",
+      "kind": "interference",
+      "said": "可换星图与其余零件无实体重叠。",
+      "ref": "可换星图"
+    },
+    {
+      "id": "free_button",
+      "kind": "interference",
+      "said": "橘色拨帽与其余零件无实体重叠。",
+      "ref": "橘色拨帽"
+    },
+    {
+      "id": "seat",
+      "kind": "gap",
+      "said": "星图落在环形承台上。",
+      "a": {
+        "part": "星港底盘"
+      },
+      "b": {
+        "part": "可换星图"
+      },
+      "max": 0
+    },
+    {
+      "id": "slide",
+      "kind": "gap",
+      "said": "滑子脚底接触底盘滑面。",
+      "a": {
+        "part": "宽脚滑子"
+      },
+      "b": {
+        "part": "星港底盘"
+      },
+      "max": 0
+    },
+    {
+      "id": "cap",
+      "kind": "gap",
+      "said": "盲孔底坐在滑杆端面。",
+      "a": {
+        "part": "宽脚滑子"
+      },
+      "b": {
+        "part": "橘色拨帽"
+      },
+      "max": 0
+    },
+    {
+      "id": "slot",
+      "kind": "gap",
+      "said": "滑子与星图至少相隔 0.24 mm。",
+      "a": {
+        "part": "宽脚滑子"
+      },
+      "b": {
+        "part": "可换星图"
+      },
+      "min": 0.24
+    },
+    {
+      "id": "lip",
+      "kind": "gap",
+      "said": "帽沿离星图至少 1.6 mm。",
+      "a": {
+        "part": "可换星图"
+      },
+      "b": {
+        "part": "橘色拨帽"
+      },
+      "min": 1.6
+    },
+    {
+      "id": "print_tray",
+      "kind": "overhang",
+      "said": "星港底盘按单件朝向打印，无需支撑。",
+      "part": "星港底盘",
+      "up": "+Z"
+    },
+    {
+      "id": "bed_tray",
+      "kind": "bed",
+      "said": "星港底盘平放在 180 mm 方床上。",
+      "part": "星港底盘",
+      "up": "+Z",
+      "min": 13000,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    },
+    {
+      "id": "print_runner",
+      "kind": "overhang",
+      "said": "宽脚滑子按单件朝向打印，无需支撑。",
+      "part": "宽脚滑子",
+      "up": "+Z"
+    },
+    {
+      "id": "bed_runner",
+      "kind": "bed",
+      "said": "宽脚滑子平放在 180 mm 方床上。",
+      "part": "宽脚滑子",
+      "up": "+Z",
+      "min": 90,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    },
+    {
+      "id": "print_chart",
+      "kind": "overhang",
+      "said": "可换星图按单件朝向打印，无需支撑。",
+      "part": "可换星图",
+      "up": "+Z"
+    },
+    {
+      "id": "bed_chart",
+      "kind": "bed",
+      "said": "可换星图平放在 180 mm 方床上。",
+      "part": "可换星图",
+      "up": "+Z",
+      "min": 4900,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    },
+    {
+      "id": "print_button",
+      "kind": "overhang",
+      "said": "橘色拨帽按单件朝向打印，无需支撑。",
+      "part": "橘色拨帽",
+      "up": "-Z"
+    },
+    {
+      "id": "bed_button",
+      "kind": "bed",
+      "said": "橘色拨帽平放在 180 mm 方床上。",
+      "part": "橘色拨帽",
+      "up": "-Z",
+      "min": 160,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "四件最小壁厚核对，按 0.4 mm 喷嘴。",
+      "min": 0.8
+    }
+  ]
+}

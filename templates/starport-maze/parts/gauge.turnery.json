@@ -1,0 +1,333 @@
+{
+  "uses": "../orbit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "strip_sk",
+      "name": "试片轮廓",
+      "intent": "按孔径由小到大排列，圆角长边便于拿取。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 84,
+          "h": 40,
+          "center": [
+            0,
+            0
+          ],
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "strip",
+      "name": "试片",
+      "intent": "按孔径由小到大排列，圆角长边便于拿取。",
+      "op": "extrude",
+      "sketch": "strip_sk",
+      "distance": "sheet",
+      "mode": "add"
+    },
+    {
+      "id": "pair1_sk",
+      "name": "0.25 mm 试槽与出口轮廓",
+      "intent": "以 0.25 mm 单边间隙试滑杆、挡脚和帽孔。圆点数对应档位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 18,
+          "width": "post+0.5",
+          "center": [
+            -26,
+            0
+          ],
+          "angle": 0
+        },
+        {
+          "type": "circle",
+          "d": "foot+0.5",
+          "center": [
+            -26,
+            11.6
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "post+0.5",
+          "center": [
+            -26,
+            -10
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            -18,
+            -10.0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pair1",
+      "name": "0.25 mm 试槽与出口",
+      "intent": "以 0.25 mm 单边间隙试滑杆、挡脚和帽孔。圆点数对应档位。",
+      "op": "extrude",
+      "sketch": "pair1_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    },
+    {
+      "id": "pair2_sk",
+      "name": "0.35 mm 试槽与出口轮廓",
+      "intent": "以 0.35 mm 单边间隙试滑杆、挡脚和帽孔。圆点数对应档位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 18,
+          "width": "post+0.7",
+          "center": [
+            0,
+            0
+          ],
+          "angle": 0
+        },
+        {
+          "type": "circle",
+          "d": "foot+0.7",
+          "center": [
+            0,
+            11.6
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "post+0.7",
+          "center": [
+            0,
+            -10
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            8,
+            -11.75
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            8,
+            -8.25
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pair2",
+      "name": "0.35 mm 试槽与出口",
+      "intent": "以 0.35 mm 单边间隙试滑杆、挡脚和帽孔。圆点数对应档位。",
+      "op": "extrude",
+      "sketch": "pair2_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    },
+    {
+      "id": "pair3_sk",
+      "name": "0.45 mm 试槽与出口轮廓",
+      "intent": "以 0.45 mm 单边间隙试滑杆、挡脚和帽孔。圆点数对应档位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 18,
+          "width": "post+0.9",
+          "center": [
+            26,
+            0
+          ],
+          "angle": 0
+        },
+        {
+          "type": "circle",
+          "d": "foot+0.9",
+          "center": [
+            26,
+            11.6
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "post+0.9",
+          "center": [
+            26,
+            -10
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            34,
+            -13.5
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            34,
+            -10.0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            34,
+            -6.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pair3",
+      "name": "0.45 mm 试槽与出口",
+      "intent": "以 0.45 mm 单边间隙试滑杆、挡脚和帽孔。圆点数对应档位。",
+      "op": "extrude",
+      "sketch": "pair3_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "试片 84 × 40 × 4.4 mm。",
+      "expect": [
+        84,
+        40,
+        4.4
+      ]
+    },
+    {
+      "id": "small0",
+      "kind": "holes",
+      "said": "第 1 档的两个槽端和一个杆孔。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 3.25
+      },
+      "count": 3,
+      "d": 6.5
+    },
+    {
+      "id": "big0",
+      "kind": "holes",
+      "said": "第 1 档的圆脚出口。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 6.25
+      },
+      "count": 1,
+      "d": 12.5
+    },
+    {
+      "id": "small1",
+      "kind": "holes",
+      "said": "第 2 档的两个槽端和一个杆孔。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 3.35
+      },
+      "count": 3,
+      "d": 6.7
+    },
+    {
+      "id": "big1",
+      "kind": "holes",
+      "said": "第 2 档的圆脚出口。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 6.35
+      },
+      "count": 1,
+      "d": 12.7
+    },
+    {
+      "id": "small2",
+      "kind": "holes",
+      "said": "第 3 档的两个槽端和一个杆孔。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 3.45
+      },
+      "count": 3,
+      "d": 6.9
+    },
+    {
+      "id": "big2",
+      "kind": "holes",
+      "said": "第 3 档的圆脚出口。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 6.45
+      },
+      "count": 1,
+      "d": 12.9
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "整片平放，通孔竖直，无需支撑。",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 最小壁厚。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平放贴床至少 1900 mm²，适合 180 mm 方床。",
+      "up": "+Z",
+      "min": 1900,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#61bec0",
+    "finish": "matte"
+  }
+}
