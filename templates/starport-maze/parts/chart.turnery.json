@@ -1,0 +1,1099 @@
+{
+  "uses": "../orbit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "disc_sk",
+      "name": "星图与定位耳轮廓",
+      "intent": "定位耳指向 +Y，图案与底盘之间只有这一个装入方向。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 124,
+          "center": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 14,
+          "h": 9,
+          "center": [
+            0,
+            61.5
+          ],
+          "r": 2
+        }
+      ]
+    },
+    {
+      "id": "disc",
+      "name": "星图与定位耳",
+      "intent": "定位耳指向 +Y，图案与底盘之间只有这一个装入方向。",
+      "op": "extrude",
+      "sketch": "disc_sk",
+      "distance": "sheet",
+      "mode": "add"
+    },
+    {
+      "id": "edge",
+      "name": "盘沿倒角",
+      "intent": "上缘收边，底面保持平整以便落在承台上。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "d": 0.6
+    },
+    {
+      "id": "orbit50_sk",
+      "name": "外圈起航轮廓",
+      "intent": "从星标旁的圆头起步，另外两段是返折的盲道。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(50+lane/2)*cos(-120)",
+              "(50+lane/2)*sin(-120)"
+            ],
+            {
+              "to": [
+                "(50+lane/2)*cos(64)",
+                "(50+lane/2)*sin(64)"
+              ],
+              "via": [
+                "(50+lane/2)*cos(-28.0)",
+                "(50+lane/2)*sin(-28.0)"
+              ]
+            },
+            {
+              "to": [
+                "(50-lane/2)*cos(64)",
+                "(50-lane/2)*sin(64)"
+              ],
+              "via": [
+                "50*cos(64)-lane/2*sin(64)",
+                "50*sin(64)+lane/2*cos(64)"
+              ]
+            },
+            {
+              "to": [
+                "(50-lane/2)*cos(-120)",
+                "(50-lane/2)*sin(-120)"
+              ],
+              "via": [
+                "(50-lane/2)*cos(-28.0)",
+                "(50-lane/2)*sin(-28.0)"
+              ]
+            },
+            {
+              "to": [
+                "(50+lane/2)*cos(-120)",
+                "(50+lane/2)*sin(-120)"
+              ],
+              "via": [
+                "50*cos(-120)+lane/2*sin(-120)",
+                "50*sin(-120)-lane/2*cos(-120)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(50+lane/2)*cos(80)",
+              "(50+lane/2)*sin(80)"
+            ],
+            {
+              "to": [
+                "(50+lane/2)*cos(160)",
+                "(50+lane/2)*sin(160)"
+              ],
+              "via": [
+                "(50+lane/2)*cos(120.0)",
+                "(50+lane/2)*sin(120.0)"
+              ]
+            },
+            {
+              "to": [
+                "(50-lane/2)*cos(160)",
+                "(50-lane/2)*sin(160)"
+              ],
+              "via": [
+                "50*cos(160)-lane/2*sin(160)",
+                "50*sin(160)+lane/2*cos(160)"
+              ]
+            },
+            {
+              "to": [
+                "(50-lane/2)*cos(80)",
+                "(50-lane/2)*sin(80)"
+              ],
+              "via": [
+                "(50-lane/2)*cos(120.0)",
+                "(50-lane/2)*sin(120.0)"
+              ]
+            },
+            {
+              "to": [
+                "(50+lane/2)*cos(80)",
+                "(50+lane/2)*sin(80)"
+              ],
+              "via": [
+                "50*cos(80)+lane/2*sin(80)",
+                "50*sin(80)-lane/2*cos(80)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(50+lane/2)*cos(176)",
+              "(50+lane/2)*sin(176)"
+            ],
+            {
+              "to": [
+                "(50+lane/2)*cos(222)",
+                "(50+lane/2)*sin(222)"
+              ],
+              "via": [
+                "(50+lane/2)*cos(199.0)",
+                "(50+lane/2)*sin(199.0)"
+              ]
+            },
+            {
+              "to": [
+                "(50-lane/2)*cos(222)",
+                "(50-lane/2)*sin(222)"
+              ],
+              "via": [
+                "50*cos(222)-lane/2*sin(222)",
+                "50*sin(222)+lane/2*cos(222)"
+              ]
+            },
+            {
+              "to": [
+                "(50-lane/2)*cos(176)",
+                "(50-lane/2)*sin(176)"
+              ],
+              "via": [
+                "(50-lane/2)*cos(199.0)",
+                "(50-lane/2)*sin(199.0)"
+              ]
+            },
+            {
+              "to": [
+                "(50+lane/2)*cos(176)",
+                "(50+lane/2)*sin(176)"
+              ],
+              "via": [
+                "50*cos(176)+lane/2*sin(176)",
+                "50*sin(176)-lane/2*cos(176)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "orbit50",
+      "name": "外圈起航",
+      "intent": "从星标旁的圆头起步，另外两段是返折的盲道。",
+      "op": "extrude",
+      "sketch": "orbit50_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    },
+    {
+      "id": "orbit38_sk",
+      "name": "第二圈岔路轮廓",
+      "intent": "门换到另一侧时，沿这圈返回零度的方向随之反转。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(38+lane/2)*cos(-48)",
+              "(38+lane/2)*sin(-48)"
+            ],
+            {
+              "to": [
+                "(38+lane/2)*cos(100)",
+                "(38+lane/2)*sin(100)"
+              ],
+              "via": [
+                "(38+lane/2)*cos(26.0)",
+                "(38+lane/2)*sin(26.0)"
+              ]
+            },
+            {
+              "to": [
+                "(38-lane/2)*cos(100)",
+                "(38-lane/2)*sin(100)"
+              ],
+              "via": [
+                "38*cos(100)-lane/2*sin(100)",
+                "38*sin(100)+lane/2*cos(100)"
+              ]
+            },
+            {
+              "to": [
+                "(38-lane/2)*cos(-48)",
+                "(38-lane/2)*sin(-48)"
+              ],
+              "via": [
+                "(38-lane/2)*cos(26.0)",
+                "(38-lane/2)*sin(26.0)"
+              ]
+            },
+            {
+              "to": [
+                "(38+lane/2)*cos(-48)",
+                "(38+lane/2)*sin(-48)"
+              ],
+              "via": [
+                "38*cos(-48)+lane/2*sin(-48)",
+                "38*sin(-48)-lane/2*cos(-48)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(38+lane/2)*cos(130)",
+              "(38+lane/2)*sin(130)"
+            ],
+            {
+              "to": [
+                "(38+lane/2)*cos(166)",
+                "(38+lane/2)*sin(166)"
+              ],
+              "via": [
+                "(38+lane/2)*cos(148.0)",
+                "(38+lane/2)*sin(148.0)"
+              ]
+            },
+            {
+              "to": [
+                "(38-lane/2)*cos(166)",
+                "(38-lane/2)*sin(166)"
+              ],
+              "via": [
+                "38*cos(166)-lane/2*sin(166)",
+                "38*sin(166)+lane/2*cos(166)"
+              ]
+            },
+            {
+              "to": [
+                "(38-lane/2)*cos(130)",
+                "(38-lane/2)*sin(130)"
+              ],
+              "via": [
+                "(38-lane/2)*cos(148.0)",
+                "(38-lane/2)*sin(148.0)"
+              ]
+            },
+            {
+              "to": [
+                "(38+lane/2)*cos(130)",
+                "(38+lane/2)*sin(130)"
+              ],
+              "via": [
+                "38*cos(130)+lane/2*sin(130)",
+                "38*sin(130)-lane/2*cos(130)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(38+lane/2)*cos(198)",
+              "(38+lane/2)*sin(198)"
+            ],
+            {
+              "to": [
+                "(38+lane/2)*cos(282)",
+                "(38+lane/2)*sin(282)"
+              ],
+              "via": [
+                "(38+lane/2)*cos(240.0)",
+                "(38+lane/2)*sin(240.0)"
+              ]
+            },
+            {
+              "to": [
+                "(38-lane/2)*cos(282)",
+                "(38-lane/2)*sin(282)"
+              ],
+              "via": [
+                "38*cos(282)-lane/2*sin(282)",
+                "38*sin(282)+lane/2*cos(282)"
+              ]
+            },
+            {
+              "to": [
+                "(38-lane/2)*cos(198)",
+                "(38-lane/2)*sin(198)"
+              ],
+              "via": [
+                "(38-lane/2)*cos(240.0)",
+                "(38-lane/2)*sin(240.0)"
+              ]
+            },
+            {
+              "to": [
+                "(38+lane/2)*cos(198)",
+                "(38+lane/2)*sin(198)"
+              ],
+              "via": [
+                "38*cos(198)+lane/2*sin(198)",
+                "38*sin(198)-lane/2*cos(198)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "orbit38",
+      "name": "第二圈岔路",
+      "intent": "门换到另一侧时，沿这圈返回零度的方向随之反转。",
+      "op": "extrude",
+      "sketch": "orbit38_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    },
+    {
+      "id": "orbit26_sk",
+      "name": "第三圈绕行轮廓",
+      "intent": "长弧通往内圈，短弧只能从内圈折返。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(26+lane/2)*cos(-18)",
+              "(26+lane/2)*sin(-18)"
+            ],
+            {
+              "to": [
+                "(26+lane/2)*cos(150)",
+                "(26+lane/2)*sin(150)"
+              ],
+              "via": [
+                "(26+lane/2)*cos(66.0)",
+                "(26+lane/2)*sin(66.0)"
+              ]
+            },
+            {
+              "to": [
+                "(26-lane/2)*cos(150)",
+                "(26-lane/2)*sin(150)"
+              ],
+              "via": [
+                "26*cos(150)-lane/2*sin(150)",
+                "26*sin(150)+lane/2*cos(150)"
+              ]
+            },
+            {
+              "to": [
+                "(26-lane/2)*cos(-18)",
+                "(26-lane/2)*sin(-18)"
+              ],
+              "via": [
+                "(26-lane/2)*cos(66.0)",
+                "(26-lane/2)*sin(66.0)"
+              ]
+            },
+            {
+              "to": [
+                "(26+lane/2)*cos(-18)",
+                "(26+lane/2)*sin(-18)"
+              ],
+              "via": [
+                "26*cos(-18)+lane/2*sin(-18)",
+                "26*sin(-18)-lane/2*cos(-18)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(26+lane/2)*cos(194)",
+              "(26+lane/2)*sin(194)"
+            ],
+            {
+              "to": [
+                "(26+lane/2)*cos(293)",
+                "(26+lane/2)*sin(293)"
+              ],
+              "via": [
+                "(26+lane/2)*cos(243.5)",
+                "(26+lane/2)*sin(243.5)"
+              ]
+            },
+            {
+              "to": [
+                "(26-lane/2)*cos(293)",
+                "(26-lane/2)*sin(293)"
+              ],
+              "via": [
+                "26*cos(293)-lane/2*sin(293)",
+                "26*sin(293)+lane/2*cos(293)"
+              ]
+            },
+            {
+              "to": [
+                "(26-lane/2)*cos(194)",
+                "(26-lane/2)*sin(194)"
+              ],
+              "via": [
+                "(26-lane/2)*cos(243.5)",
+                "(26-lane/2)*sin(243.5)"
+              ]
+            },
+            {
+              "to": [
+                "(26+lane/2)*cos(194)",
+                "(26+lane/2)*sin(194)"
+              ],
+              "via": [
+                "26*cos(194)+lane/2*sin(194)",
+                "26*sin(194)-lane/2*cos(194)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "orbit26",
+      "name": "第三圈绕行",
+      "intent": "长弧通往内圈，短弧只能从内圈折返。",
+      "op": "extrude",
+      "sketch": "orbit26_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    },
+    {
+      "id": "orbit14_sk",
+      "name": "内圈回港轮廓",
+      "intent": "内圈末端留一段过站盲路，需在港口转向圆心。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(14+lane/2)*cos(30)",
+              "(14+lane/2)*sin(30)"
+            ],
+            {
+              "to": [
+                "(14+lane/2)*cos(300)",
+                "(14+lane/2)*sin(300)"
+              ],
+              "via": [
+                "(14+lane/2)*cos(165.0)",
+                "(14+lane/2)*sin(165.0)"
+              ]
+            },
+            {
+              "to": [
+                "(14-lane/2)*cos(300)",
+                "(14-lane/2)*sin(300)"
+              ],
+              "via": [
+                "14*cos(300)-lane/2*sin(300)",
+                "14*sin(300)+lane/2*cos(300)"
+              ]
+            },
+            {
+              "to": [
+                "(14-lane/2)*cos(30)",
+                "(14-lane/2)*sin(30)"
+              ],
+              "via": [
+                "(14-lane/2)*cos(165.0)",
+                "(14-lane/2)*sin(165.0)"
+              ]
+            },
+            {
+              "to": [
+                "(14+lane/2)*cos(30)",
+                "(14+lane/2)*sin(30)"
+              ],
+              "via": [
+                "14*cos(30)+lane/2*sin(30)",
+                "14*sin(30)-lane/2*cos(30)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "orbit14",
+      "name": "内圈回港",
+      "intent": "内圈末端留一段过站盲路，需在港口转向圆心。",
+      "op": "extrude",
+      "sketch": "orbit14_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    },
+    {
+      "id": "spur_sk",
+      "name": "回头岔道轮廓",
+      "intent": "五条支路各只接一次，避免闭环切出游离的孤岛。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "12+lane",
+          "width": "lane",
+          "center": [
+            "44*cos(-88)",
+            "44*sin(-88)"
+          ],
+          "angle": -88
+        },
+        {
+          "type": "slot",
+          "length": "12+lane",
+          "width": "lane",
+          "center": [
+            "44*cos(90)",
+            "44*sin(90)"
+          ],
+          "angle": 90
+        },
+        {
+          "type": "slot",
+          "length": "12+lane",
+          "width": "lane",
+          "center": [
+            "44*cos(207)",
+            "44*sin(207)"
+          ],
+          "angle": 207
+        },
+        {
+          "type": "slot",
+          "length": "12+lane",
+          "width": "lane",
+          "center": [
+            "32*cos(139)",
+            "32*sin(139)"
+          ],
+          "angle": 139
+        },
+        {
+          "type": "slot",
+          "length": "12+lane",
+          "width": "lane",
+          "center": [
+            "20*cos(212)",
+            "20*sin(212)"
+          ],
+          "angle": 212
+        }
+      ]
+    },
+    {
+      "id": "spur",
+      "name": "回头岔道",
+      "intent": "五条支路各只接一次，避免闭环切出游离的孤岛。",
+      "op": "extrude",
+      "sketch": "spur_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    },
+    {
+      "id": "gate_sk",
+      "name": "换向门轮廓",
+      "intent": "gate 改变前两圈的接点，保留圆脚、拨帽和底盘。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "12+lane",
+          "width": "lane",
+          "center": [
+            "44*cos(gate)",
+            "44*sin(gate)"
+          ],
+          "angle": "gate"
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "name": "换向门",
+      "intent": "gate 改变前两圈的接点，保留圆脚、拨帽和底盘。",
+      "op": "extrude",
+      "sketch": "gate_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    },
+    {
+      "id": "transfer_sk",
+      "name": "内转道轮廓",
+      "intent": "分别在 0° 和 115° 换入下一圈，滑杆原地转弯。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "12+lane",
+          "width": "lane",
+          "center": [
+            "32*cos(0)",
+            "32*sin(0)"
+          ],
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "length": "12+lane",
+          "width": "lane",
+          "center": [
+            "20*cos(115)",
+            "20*sin(115)"
+          ],
+          "angle": 115
+        }
+      ]
+    },
+    {
+      "id": "transfer",
+      "name": "内转道",
+      "intent": "分别在 0° 和 115° 换入下一圈，滑杆原地转弯。",
+      "op": "extrude",
+      "sketch": "transfer_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    },
+    {
+      "id": "spoke_sk",
+      "name": "进港道轮廓",
+      "intent": "最后一段沿 dock 指向中心，连接内圈和出口。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "14+lane",
+          "width": "lane",
+          "center": [
+            "7*cos(dock)",
+            "7*sin(dock)"
+          ],
+          "angle": "dock"
+        }
+      ]
+    },
+    {
+      "id": "spoke",
+      "name": "进港道",
+      "intent": "最后一段沿 dock 指向中心，连接内圈和出口。",
+      "op": "extrude",
+      "sketch": "spoke_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    },
+    {
+      "id": "port_sk",
+      "name": "回收孔轮廓",
+      "intent": "出口按圆脚直径放量，走到圆心后才能向上取出。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "foot+2*play",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "port",
+      "name": "回收孔",
+      "intent": "出口按圆脚直径放量，走到圆心后才能向上取出。",
+      "op": "extrude",
+      "sketch": "port_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    },
+    {
+      "id": "star_sk",
+      "name": "起点星轮廓",
+      "intent": "四芒星指示外圈起点，取下拨帽后仍能辨认。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "56*cos(-130)+3.9*cos(-130)",
+              "56*sin(-130)+3.9*sin(-130)"
+            ],
+            [
+              "56*cos(-130)+1.85*cos(-85)",
+              "56*sin(-130)+1.85*sin(-85)"
+            ],
+            [
+              "56*cos(-130)+3.9*cos(-40)",
+              "56*sin(-130)+3.9*sin(-40)"
+            ],
+            [
+              "56*cos(-130)+1.85*cos(5)",
+              "56*sin(-130)+1.85*sin(5)"
+            ],
+            [
+              "56*cos(-130)+3.9*cos(50)",
+              "56*sin(-130)+3.9*sin(50)"
+            ],
+            [
+              "56*cos(-130)+1.85*cos(95)",
+              "56*sin(-130)+1.85*sin(95)"
+            ],
+            [
+              "56*cos(-130)+3.9*cos(140)",
+              "56*sin(-130)+3.9*sin(140)"
+            ],
+            [
+              "56*cos(-130)+1.85*cos(185)",
+              "56*sin(-130)+1.85*sin(185)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "star",
+      "name": "起点星",
+      "intent": "四芒星指示外圈起点，取下拨帽后仍能辨认。",
+      "op": "extrude",
+      "sketch": "star_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    },
+    {
+      "id": "hour_sk",
+      "name": "轨道时标轮廓",
+      "intent": "沿边缘每 30° 标记一次，正负门角都能对照读出。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 4.2,
+          "width": 1.8,
+          "center": [
+            "57.8*cos(0)",
+            "57.8*sin(0)"
+          ],
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "length": 4.2,
+          "width": 1.8,
+          "center": [
+            "57.8*cos(30)",
+            "57.8*sin(30)"
+          ],
+          "angle": 30
+        },
+        {
+          "type": "slot",
+          "length": 4.2,
+          "width": 1.8,
+          "center": [
+            "57.8*cos(60)",
+            "57.8*sin(60)"
+          ],
+          "angle": 60
+        },
+        {
+          "type": "slot",
+          "length": 4.2,
+          "width": 1.8,
+          "center": [
+            "57.8*cos(90)",
+            "57.8*sin(90)"
+          ],
+          "angle": 90
+        },
+        {
+          "type": "slot",
+          "length": 4.2,
+          "width": 1.8,
+          "center": [
+            "57.8*cos(120)",
+            "57.8*sin(120)"
+          ],
+          "angle": 120
+        },
+        {
+          "type": "slot",
+          "length": 4.2,
+          "width": 1.8,
+          "center": [
+            "57.8*cos(150)",
+            "57.8*sin(150)"
+          ],
+          "angle": 150
+        },
+        {
+          "type": "slot",
+          "length": 4.2,
+          "width": 1.8,
+          "center": [
+            "57.8*cos(180)",
+            "57.8*sin(180)"
+          ],
+          "angle": 180
+        },
+        {
+          "type": "slot",
+          "length": 4.2,
+          "width": 1.8,
+          "center": [
+            "57.8*cos(210)",
+            "57.8*sin(210)"
+          ],
+          "angle": 210
+        },
+        {
+          "type": "slot",
+          "length": 4.2,
+          "width": 1.8,
+          "center": [
+            "57.8*cos(240)",
+            "57.8*sin(240)"
+          ],
+          "angle": 240
+        },
+        {
+          "type": "slot",
+          "length": 4.2,
+          "width": 1.8,
+          "center": [
+            "57.8*cos(270)",
+            "57.8*sin(270)"
+          ],
+          "angle": 270
+        },
+        {
+          "type": "slot",
+          "length": 4.2,
+          "width": 1.8,
+          "center": [
+            "57.8*cos(300)",
+            "57.8*sin(300)"
+          ],
+          "angle": 300
+        },
+        {
+          "type": "slot",
+          "length": 4.2,
+          "width": 1.8,
+          "center": [
+            "57.8*cos(330)",
+            "57.8*sin(330)"
+          ],
+          "angle": 330
+        }
+      ]
+    },
+    {
+      "id": "hour",
+      "name": "轨道时标",
+      "intent": "沿边缘每 30° 标记一次，正负门角都能对照读出。",
+      "op": "extrude",
+      "sketch": "hour_sk",
+      "distance": "sheet",
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "盘面直径 124 mm，含北耳长 128 mm，厚 4.4 mm。",
+      "expect": [
+        124,
+        128,
+        4.4
+      ]
+    },
+    {
+      "id": "port_d",
+      "kind": "holes",
+      "said": "出口直径 12.5 至 12.9 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "foot/2+play"
+      },
+      "d": 12.7,
+      "tol": 0.201,
+      "count": 1
+    },
+    {
+      "id": "tips",
+      "kind": "holes",
+      "said": "九段弧道共十八个圆头，槽宽 6.5 至 6.9 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "lane/2"
+      },
+      "d": 6.7,
+      "tol": 0.201,
+      "count": 18
+    },
+    {
+      "id": "inner50",
+      "kind": "holes",
+      "said": "半径 50 mm 的弧道内侧按半槽宽收进。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "50-lane/2"
+      },
+      "d": 93.3,
+      "tol": 0.201,
+      "count": 1
+    },
+    {
+      "id": "inner38",
+      "kind": "holes",
+      "said": "半径 38 mm 的弧道内侧按半槽宽收进。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "38-lane/2"
+      },
+      "d": 69.3,
+      "tol": 0.201,
+      "count": 1
+    },
+    {
+      "id": "inner26",
+      "kind": "holes",
+      "said": "半径 26 mm 的弧道内侧按半槽宽收进。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "26-lane/2"
+      },
+      "d": 45.3,
+      "tol": 0.201,
+      "count": 1
+    },
+    {
+      "id": "inner14",
+      "kind": "holes",
+      "said": "半径 14 mm 的弧道内侧按半槽宽收进。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "14-lane/2"
+      },
+      "d": 21.3,
+      "tol": 0.201,
+      "count": 1
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "整张星图平贴打印床，倒角向上，无需支撑。",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 最小壁厚。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平放贴床至少 4900 mm²，适合 180 mm 方床。",
+      "up": "+Z",
+      "min": 4900,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#f9d687",
+    "finish": "matte"
+  }
+}

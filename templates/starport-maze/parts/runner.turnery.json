@@ -1,0 +1,165 @@
+{
+  "uses": "../orbit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "foot_sk",
+      "name": "限位圆脚轮廓",
+      "intent": "宽脚在暗仓内滑动，仅在中心圆孔处能直提。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "foot",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "foot",
+      "name": "限位圆脚",
+      "intent": "宽脚在暗仓内滑动，仅在中心圆孔处能直提。",
+      "op": "extrude",
+      "sketch": "foot_sk",
+      "distance": 2.4,
+      "mode": "add"
+    },
+    {
+      "id": "heel",
+      "name": "脚底倒角",
+      "intent": "削掉接触面外圈，给首层外扩留量。",
+      "op": "chamfer",
+      "edges": {
+        "extreme": "-Z",
+        "kind": "circle"
+      },
+      "d": 0.4
+    },
+    {
+      "id": "post_sk",
+      "name": "滑杆轮廓",
+      "intent": "穿过星图后仍露出 7.6 mm，摘掉拨帽可捏住杆身。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.4
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "post",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "post",
+      "name": "滑杆",
+      "intent": "穿过星图后仍露出 7.6 mm，摘掉拨帽可捏住杆身。",
+      "op": "extrude",
+      "sketch": "post_sk",
+      "distance": "3+sheet+7.6-2.4",
+      "mode": "add"
+    },
+    {
+      "id": "lead",
+      "name": "杆端导角",
+      "intent": "引导盘面和拨帽从上方穿入。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "d": 0.45
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "滑子直径 12 mm，总高 15 mm。",
+      "expect": [
+        12,
+        12,
+        15
+      ]
+    },
+    {
+      "id": "stem",
+      "kind": "holes",
+      "said": "滑杆直径 6 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 3.0
+      },
+      "count": 1,
+      "d": 6
+    },
+    {
+      "id": "sole",
+      "kind": "distance",
+      "said": "圆脚厚 2.4 mm。",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": 2.4
+          }
+        }
+      },
+      "expect": 2.4
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "宽脚贴床，杆身直立，无需支撑。",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 最小壁厚。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平放贴床至少 90 mm²，适合 180 mm 方床。",
+      "up": "+Z",
+      "min": 90,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#e95935",
+    "finish": "matte"
+  }
+}

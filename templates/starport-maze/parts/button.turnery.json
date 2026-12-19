@@ -1,0 +1,309 @@
+{
+  "uses": "../orbit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "crown_sk",
+      "name": "拨帽轮廓",
+      "intent": "小孔端贴床，装配时翻转。孔底承在杆端，帽沿不蹭盘面。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 18,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crown",
+      "name": "拨帽",
+      "intent": "小孔端贴床，装配时翻转。孔底承在杆端，帽沿不蹭盘面。",
+      "op": "extrude",
+      "sketch": "crown_sk",
+      "distance": 8.4,
+      "mode": "add"
+    },
+    {
+      "id": "rim",
+      "name": "帽面倒角",
+      "intent": "朝下的帽面用 45° 倒角收边。",
+      "op": "chamfer",
+      "edges": {
+        "extreme": "-Z",
+        "kind": "circle"
+      },
+      "d": 0.8
+    },
+    {
+      "id": "scallops_sk",
+      "name": "指腹槽轮廓",
+      "intent": "十二道竖槽给指腹着力点，拨动时沿盘面轻推。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "9.85*cos(15)",
+            "9.85*sin(15)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "9.85*cos(45)",
+            "9.85*sin(45)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "9.85*cos(75)",
+            "9.85*sin(75)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "9.85*cos(105)",
+            "9.85*sin(105)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "9.85*cos(135)",
+            "9.85*sin(135)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "9.85*cos(165)",
+            "9.85*sin(165)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "9.85*cos(195)",
+            "9.85*sin(195)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "9.85*cos(225)",
+            "9.85*sin(225)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "9.85*cos(255)",
+            "9.85*sin(255)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "9.85*cos(285)",
+            "9.85*sin(285)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "9.85*cos(315)",
+            "9.85*sin(315)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "9.85*cos(345)",
+            "9.85*sin(345)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scallops",
+      "name": "指腹槽",
+      "intent": "十二道竖槽给指腹着力点，拨动时沿盘面轻推。",
+      "op": "extrude",
+      "sketch": "scallops_sk",
+      "distance": 9,
+      "mode": "cut"
+    },
+    {
+      "id": "socket_sk",
+      "name": "可拔盲孔轮廓",
+      "intent": "盲孔深 6 mm，留 1.6 mm 离盘间隙，帽靠自重坐在杆端。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.4
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "post+2*socket",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "socket",
+      "name": "可拔盲孔",
+      "intent": "盲孔深 6 mm，留 1.6 mm 离盘间隙，帽靠自重坐在杆端。",
+      "op": "extrude",
+      "sketch": "socket_sk",
+      "distance": 7,
+      "mode": "cut"
+    },
+    {
+      "id": "eye_sk",
+      "name": "透色孔轮廓",
+      "intent": "小孔露出滑杆顶端，便于确认拨帽已经落座。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 3.6,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eye",
+      "name": "透色孔",
+      "intent": "小孔露出滑杆顶端，便于确认拨帽已经落座。",
+      "op": "extrude",
+      "sketch": "eye_sk",
+      "distance": 3,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "拨帽在直径 18 mm 的轮廓内，高 8.4 mm。",
+      "expect": [
+        18,
+        18,
+        8.4
+      ]
+    },
+    {
+      "id": "bore",
+      "kind": "holes",
+      "said": "盲孔直径 6.5 至 6.9 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "post/2+socket"
+      },
+      "count": 1,
+      "d": 6.7,
+      "tol": 0.201
+    },
+    {
+      "id": "grip",
+      "kind": "holes",
+      "said": "十二道指槽各用直径 4 mm 的刀形。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 2.0
+      },
+      "count": 12,
+      "d": 4
+    },
+    {
+      "id": "depth",
+      "kind": "distance",
+      "said": "盲孔深度 6 mm。",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": 2.4
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": 8.4
+          }
+        }
+      },
+      "expect": 6.0
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "小孔端贴床，大孔朝上，无需支撑。",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 最小壁厚。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平放贴床至少 160 mm²，适合 180 mm 方床。",
+      "up": "+Z",
+      "min": 160,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#ff944a",
+    "finish": "matte"
+  }
+}

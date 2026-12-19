@@ -1,0 +1,406 @@
+{
+  "uses": "../orbit.params.json",
+  "params": {},
+  "paramNotes": {},
+  "features": [
+    {
+      "id": "blank_sk",
+      "name": "圆底轮廓",
+      "intent": "整面托住滑子，不让它从岔路掉出去。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 134,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blank",
+      "name": "圆底",
+      "intent": "整面托住滑子，不让它从岔路掉出去。",
+      "op": "extrude",
+      "sketch": "blank_sk",
+      "distance": 8.6,
+      "mode": "add"
+    },
+    {
+      "id": "round",
+      "name": "握边圆角",
+      "intent": "外缘圆滑，内侧保留定位台阶。",
+      "op": "fillet",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "r": 1.4
+    },
+    {
+      "id": "well_sk",
+      "name": "滑子暗仓轮廓",
+      "intent": "外圈半径 50 mm，圆脚最外缘到 56 mm，边上留出移位余量。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "floorZ"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 115.6,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "well",
+      "name": "滑子暗仓",
+      "intent": "外圈半径 50 mm，圆脚最外缘到 56 mm，边上留出移位余量。",
+      "op": "extrude",
+      "sketch": "well_sk",
+      "distance": 7,
+      "mode": "cut"
+    },
+    {
+      "id": "ledge_sk",
+      "name": "星图止口轮廓",
+      "intent": "止口仅围住星图下部，顶面露出 1.2 mm。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "seatZ"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "124+2*seat",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ledge",
+      "name": "星图止口",
+      "intent": "止口仅围住星图下部，顶面露出 1.2 mm。",
+      "op": "extrude",
+      "sketch": "ledge_sk",
+      "distance": 4,
+      "mode": "cut"
+    },
+    {
+      "id": "key_sk",
+      "name": "北向键槽轮廓",
+      "intent": "让定位耳从上方落下，两侧立面阻止盘面随手转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "seatZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "14+2*seat",
+          "h": 10,
+          "center": [
+            0,
+            65
+          ],
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "北向键槽",
+      "intent": "让定位耳从上方落下，两侧立面阻止盘面随手转动。",
+      "op": "extrude",
+      "sketch": "key_sk",
+      "distance": 4,
+      "mode": "cut"
+    },
+    {
+      "id": "scoops_sk",
+      "name": "双侧指槽轮廓",
+      "intent": "两侧各露出 3.2 mm 高的盘边供提起。保留 1.2 mm 挡边，防止定位耳误入指槽。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "seatZ+1.2"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 26,
+          "center": [
+            -72,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 26,
+          "center": [
+            72,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scoops",
+      "name": "双侧指槽",
+      "intent": "两侧各露出 3.2 mm 高的盘边供提起。保留 1.2 mm 挡边，防止定位耳误入指槽。",
+      "op": "extrude",
+      "sketch": "scoops_sk",
+      "distance": 3,
+      "mode": "cut"
+    },
+    {
+      "id": "pads_sk",
+      "name": "六处托点轮廓",
+      "intent": "在弧道断口下托住星图，避开所有支路的圆脚扫掠范围。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "floorZ"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "14*cos(-15)",
+            "14*sin(-15)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "26*cos(-42)",
+            "26*sin(-42)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "26*cos(172)",
+            "26*sin(172)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "38*cos(-63)",
+            "38*sin(-63)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "38*cos(182)",
+            "38*sin(182)"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 4,
+          "center": [
+            "38*cos(115)",
+            "38*sin(115)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pads",
+      "name": "六处托点",
+      "intent": "在弧道断口下托住星图，避开所有支路的圆脚扫掠范围。",
+      "op": "extrude",
+      "sketch": "pads_sk",
+      "distance": 3,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "pad_d",
+      "kind": "holes",
+      "said": "六处直径 4 mm 的托点与承台等高。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 2.0
+      },
+      "count": 6,
+      "d": 4
+    },
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "底盘直径 134 mm，高 8.6 mm。",
+      "expect": [
+        134,
+        134,
+        8.6
+      ]
+    },
+    {
+      "id": "well_d",
+      "kind": "holes",
+      "said": "下仓直径 115.6 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 57.8
+      },
+      "count": 1,
+      "d": 115.6
+    },
+    {
+      "id": "rim",
+      "kind": "holes",
+      "said": "定位止口直径 124.5 至 124.9 mm。",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "62+seat"
+      },
+      "d": 124.7,
+      "tol": 0.201,
+      "count": 1
+    },
+    {
+      "id": "bottom",
+      "kind": "distance",
+      "said": "滑动底板厚 2.4 mm。",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": 2.4
+          }
+        }
+      },
+      "expect": 2.4
+    },
+    {
+      "id": "space",
+      "kind": "distance",
+      "said": "滑面到承台相距 3 mm。",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": "floorZ"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": "seatZ"
+          },
+          "near": [
+            0,
+            -60,
+            5.4
+          ]
+        }
+      },
+      "expect": 3
+    },
+    {
+      "id": "stop",
+      "kind": "distance",
+      "said": "提取指槽底保留 1.2 mm 高的定位挡边。",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": "seatZ"
+          },
+          "near": [
+            60,
+            0,
+            5.4
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": "seatZ+1.2"
+          },
+          "near": [
+            64,
+            0,
+            6.6
+          ]
+        }
+      },
+      "expect": 1.2
+    },
+    {
+      "id": "overhang",
+      "kind": "overhang",
+      "said": "底板贴床，止口向上，无需支撑。",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "按 0.4 mm 喷嘴检查 0.8 mm 最小壁厚。",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "平放贴床至少 13000 mm²，适合 180 mm 方床。",
+      "up": "+Z",
+      "min": 13000,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#15435a",
+    "finish": "matte"
+  }
+}
