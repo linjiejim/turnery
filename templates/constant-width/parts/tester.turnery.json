@@ -1,0 +1,239 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../caliper.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "wand_outline",
+      "name": "双头试柄轮廓",
+      "intent": "两头分开，翻转方向即可分别试导槽和圆孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 54,
+          "h": 16,
+          "center": [
+            0,
+            0
+          ],
+          "r": 6
+        }
+      ]
+    },
+    {
+      "id": "wand",
+      "name": "双头试柄",
+      "intent": "两头分开，翻转方向即可分别试导槽和圆孔。",
+      "op": "extrude",
+      "sketch": "wand_outline",
+      "distance": "bedZ",
+      "mode": "add"
+    },
+    {
+      "id": "keys_outline",
+      "name": "圆角导键轮廓",
+      "intent": "两条平行长面约束侧摆，圆角为槽底的打印圆角让位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "bedZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "rail",
+          "h": 10,
+          "center": [
+            -19,
+            0
+          ],
+          "r": 1.2
+        }
+      ]
+    },
+    {
+      "id": "keys",
+      "name": "圆角导键",
+      "intent": "两条平行长面约束侧摆，圆角为槽底的打印圆角让位。",
+      "op": "extrude",
+      "sketch": "keys_outline",
+      "distance": 8,
+      "mode": "add"
+    },
+    {
+      "id": "park_outline",
+      "name": "收纳柱轮廓",
+      "intent": "同一圆柱试配两轮，测量时轮心必须能自由移动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "bedZ"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "stud",
+          "center": [
+            19,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "park",
+      "name": "收纳柱",
+      "intent": "同一圆柱试配两轮，测量时轮心必须能自由移动。",
+      "op": "extrude",
+      "sketch": "park_outline",
+      "distance": 8,
+      "mode": "add"
+    },
+    {
+      "id": "lead",
+      "name": "装入导角",
+      "intent": "导键和圆柱顶端各收进 0.6 mm，便于垂直套入。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "d": 0.6
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "试柄外形 54 × 16 × 11.2 mm。",
+      "kind": "size",
+      "expect": [
+        54,
+        16,
+        11.2
+      ]
+    },
+    {
+      "id": "pin",
+      "said": "收纳柱直径 8 mm。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 4,
+        "near": [
+          19,
+          0,
+          5
+        ]
+      },
+      "count": 1,
+      "d": 8
+    },
+    {
+      "id": "guide",
+      "said": "导键两侧平面相距 6 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": -22
+          },
+          "near": [
+            -22,
+            0,
+            5
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": -16
+          },
+          "near": [
+            -16,
+            0,
+            5
+          ]
+        }
+      },
+      "expect": 6
+    },
+    {
+      "id": "guideLength",
+      "said": "导键长 10 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": -5
+          },
+          "near": [
+            -19,
+            -5,
+            5
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": 5
+          },
+          "near": [
+            -19,
+            5,
+            5
+          ]
+        }
+      },
+      "expect": 10
+    },
+    {
+      "id": "overhang",
+      "said": "双头朝上平放，复现底板的打印方向。",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底面贴床至少 800 mm²，放得进 180 mm 方床。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 800,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#193F55",
+    "finish": "matte"
+  }
+}

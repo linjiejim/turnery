@@ -1,0 +1,318 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../caliper.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "fork_outline",
+      "name": "叉形滑爪轮廓",
+      "intent": "双臂跨在导键上，左下角留直角，沿接触边对刻度。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -39,
+              0
+            ],
+            {
+              "to": [
+                39,
+                0
+              ],
+              "r": 1.2
+            },
+            {
+              "to": [
+                39,
+                36
+              ],
+              "r": 7
+            },
+            {
+              "to": [
+                21,
+                36
+              ],
+              "r": 7
+            },
+            {
+              "to": [
+                21,
+                12
+              ],
+              "r": 6
+            },
+            {
+              "to": [
+                -21,
+                12
+              ],
+              "r": 6
+            },
+            {
+              "to": [
+                -21,
+                36
+              ],
+              "r": 7
+            },
+            {
+              "to": [
+                -39,
+                36
+              ],
+              "r": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fork",
+      "name": "叉形滑爪",
+      "intent": "双臂跨在导键上，左下角留直角，沿接触边对刻度。",
+      "op": "extrude",
+      "sketch": "fork_outline",
+      "distance": 7,
+      "mode": "add"
+    },
+    {
+      "id": "ease",
+      "name": "滑爪背侧倒角",
+      "intent": "减小首层外扩对接触边的影响，顶面留作读数。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        },
+        "outer": true
+      },
+      "d": 0.4
+    },
+    {
+      "id": "ways_outline",
+      "name": "平行导槽轮廓",
+      "intent": "两槽同距 60 mm，直壁保证平移。端部行程容许先张开再取轮。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "rail+2*slide",
+          "h": 30,
+          "center": [
+            -30,
+            18
+          ],
+          "r": "1.2+slide"
+        },
+        {
+          "type": "rect",
+          "w": "rail+2*slide",
+          "h": 30,
+          "center": [
+            30,
+            18
+          ],
+          "r": "1.2+slide"
+        }
+      ]
+    },
+    {
+      "id": "ways",
+      "name": "平行导槽",
+      "intent": "两槽同距 60 mm，直壁保证平移。端部行程容许先张开再取轮。",
+      "op": "extrude",
+      "sketch": "ways_outline",
+      "distance": 7,
+      "mode": "cut"
+    },
+    {
+      "id": "thumb_outline",
+      "name": "滑爪推纹轮廓",
+      "intent": "从横梁中间轻推，避免单边受力让导槽发卡。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5.8
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 23,
+          "width": 1.6,
+          "center": [
+            0,
+            3
+          ],
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "length": 23,
+          "width": 1.6,
+          "center": [
+            0,
+            6
+          ],
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "length": 23,
+          "width": 1.6,
+          "center": [
+            0,
+            9
+          ],
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "thumb",
+      "name": "滑爪推纹",
+      "intent": "从横梁中间轻推，避免单边受力让导槽发卡。",
+      "op": "extrude",
+      "sketch": "thumb_outline",
+      "distance": 1.4,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "叉形滑爪 78 × 36 × 7 mm。",
+      "kind": "size",
+      "expect": [
+        78,
+        36,
+        7
+      ]
+    },
+    {
+      "id": "width",
+      "said": "导槽宽 6.4 至 6.8 mm。",
+      "tol": 0.201,
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": "27-slide"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": "33+slide"
+          }
+        }
+      },
+      "expect": 6.6
+    },
+    {
+      "id": "pitch",
+      "said": "双槽同侧面间隔 60 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": "-33-slide"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": "27-slide"
+          }
+        }
+      },
+      "expect": 60
+    },
+    {
+      "id": "run",
+      "said": "槽长 30 mm，扣除导键后可滑动 20 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": 3
+          },
+          "near": [
+            30,
+            3,
+            4
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": 33
+          },
+          "near": [
+            30,
+            33,
+            4
+          ]
+        }
+      },
+      "expect": 30
+    },
+    {
+      "id": "overhang",
+      "said": "推纹向上、双槽竖直贯通，无需支撑。",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底面贴床至少 970 mm²，放得进 180 mm 方床。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 970,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#41B6B0",
+    "finish": "matte"
+  }
+}

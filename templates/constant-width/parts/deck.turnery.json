@@ -1,0 +1,783 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../caliper.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "deck_outline",
+      "name": "侧耳底板轮廓",
+      "intent": "左侧留出刻度，右侧的圆耳托住备用轮。平置使用。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -40,
+              -14
+            ],
+            [
+              30,
+              -14
+            ],
+            {
+              "to": [
+                40,
+                -11.5
+              ],
+              "via": [
+                35.153882,
+                -13.365528
+              ]
+            },
+            {
+              "to": [
+                50,
+                -9
+              ],
+              "via": [
+                44.846118,
+                -9.634472
+              ]
+            },
+            [
+              74,
+              -9
+            ],
+            {
+              "to": [
+                74,
+                59
+              ],
+              "via": [
+                108,
+                25
+              ]
+            },
+            [
+              54,
+              59
+            ],
+            {
+              "to": [
+                44,
+                69
+              ],
+              "via": [
+                46.92893219,
+                61.92893219
+              ]
+            },
+            [
+              44,
+              76
+            ],
+            {
+              "to": [
+                30,
+                90
+              ],
+              "via": [
+                39.89949494,
+                85.89949494
+              ]
+            },
+            [
+              -40,
+              90
+            ],
+            {
+              "to": [
+                -54,
+                76
+              ],
+              "via": [
+                -49.89949494,
+                85.89949494
+              ]
+            },
+            [
+              -54,
+              0
+            ],
+            {
+              "to": [
+                -40,
+                -14
+              ],
+              "via": [
+                -49.89949494,
+                -9.89949494
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deck",
+      "name": "侧耳底板",
+      "intent": "左侧留出刻度，右侧的圆耳托住备用轮。平置使用。",
+      "op": "extrude",
+      "sketch": "deck_outline",
+      "distance": "bedZ",
+      "mode": "add"
+    },
+    {
+      "id": "rim",
+      "name": "底板斜边",
+      "intent": "收去顶面外沿，保留完整贴床面。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "d": 0.8
+    },
+    {
+      "id": "ring_outline",
+      "name": "收纳环线轮廓",
+      "intent": "浅凹环比两个轮的回转包络都大，提示备用轮的位置。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.4
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 63,
+          "center": [
+            74,
+            25
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 60,
+          "center": [
+            74,
+            25
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "ring",
+      "name": "收纳环线",
+      "intent": "浅凹环比两个轮的回转包络都大，提示备用轮的位置。",
+      "op": "extrude",
+      "sketch": "ring_outline",
+      "distance": 1,
+      "mode": "cut"
+    },
+    {
+      "id": "sight_outline",
+      "name": "轮心十字线轮廓",
+      "intent": "从轮心孔看向浅刻十字。以横线为 25 mm 基准，转动时对照轮心的升降。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 2.4
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 14,
+          "width": 1.4,
+          "center": [
+            0,
+            "span/2"
+          ],
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "length": 18,
+          "width": 1.4,
+          "center": [
+            0,
+            23
+          ],
+          "angle": 90
+        }
+      ]
+    },
+    {
+      "id": "sight",
+      "name": "轮心十字线",
+      "intent": "从轮心孔看向浅刻十字。以横线为 25 mm 基准，转动时对照轮心的升降。",
+      "op": "extrude",
+      "sketch": "sight_outline",
+      "distance": 1,
+      "mode": "cut"
+    },
+    {
+      "id": "fixed_outline",
+      "name": "定爪轮廓",
+      "intent": "直边落在 Y 零位。量轮时让轮缘轻靠这条边。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "bedZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 78,
+          "h": 10,
+          "center": [
+            0,
+            -5
+          ],
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "fixed",
+      "name": "定爪",
+      "intent": "直边落在 Y 零位。量轮时让轮缘轻靠这条边。",
+      "op": "extrude",
+      "sketch": "fixed_outline",
+      "distance": 7,
+      "mode": "add"
+    },
+    {
+      "id": "fixedEdge",
+      "name": "定爪收边",
+      "intent": "留出竖直测量面，顶缘避免硌手。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "d": 0.65
+    },
+    {
+      "id": "grip_outline",
+      "name": "定爪握纹轮廓",
+      "intent": "横向浅槽给握底板的拇指定位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 9
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 18,
+          "width": 1.6,
+          "center": [
+            0,
+            -6.8
+          ],
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "length": 18,
+          "width": 1.6,
+          "center": [
+            0,
+            -3.2
+          ],
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "grip",
+      "name": "定爪握纹",
+      "intent": "横向浅槽给握底板的拇指定位。",
+      "op": "extrude",
+      "sketch": "grip_outline",
+      "distance": 1.3,
+      "mode": "cut"
+    },
+    {
+      "id": "scale_outline",
+      "name": "读数台轮廓",
+      "intent": "台顶与滑爪等高，读滑爪靠轮的直边，减小斜看误差。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "bedZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 10,
+          "h": 28,
+          "center": [
+            -45,
+            43
+          ],
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "scale",
+      "name": "读数台",
+      "intent": "台顶与滑爪等高，读滑爪靠轮的直边，减小斜看误差。",
+      "op": "extrude",
+      "sketch": "scale_outline",
+      "distance": 7,
+      "mode": "add"
+    },
+    {
+      "id": "ticks_outline",
+      "name": "八条刻线轮廓",
+      "intent": "从定爪向外每格 2 mm，两条长线对应 36 和 50 mm。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 9
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 9,
+          "h": 1,
+          "center": [
+            -43,
+            "span-14"
+          ],
+          "r": 0
+        },
+        {
+          "type": "rect",
+          "w": 5,
+          "h": 1,
+          "center": [
+            -41,
+            "span-12"
+          ],
+          "r": 0
+        },
+        {
+          "type": "rect",
+          "w": 5,
+          "h": 1,
+          "center": [
+            -41,
+            "span-10"
+          ],
+          "r": 0
+        },
+        {
+          "type": "rect",
+          "w": 5,
+          "h": 1,
+          "center": [
+            -41,
+            "span-8"
+          ],
+          "r": 0
+        },
+        {
+          "type": "rect",
+          "w": 5,
+          "h": 1,
+          "center": [
+            -41,
+            "span-6"
+          ],
+          "r": 0
+        },
+        {
+          "type": "rect",
+          "w": 5,
+          "h": 1,
+          "center": [
+            -41,
+            "span-4"
+          ],
+          "r": 0
+        },
+        {
+          "type": "rect",
+          "w": 5,
+          "h": 1,
+          "center": [
+            -41,
+            "span-2"
+          ],
+          "r": 0
+        },
+        {
+          "type": "rect",
+          "w": 9,
+          "h": 1,
+          "center": [
+            -43,
+            "span-0"
+          ],
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "ticks",
+      "name": "八条刻线",
+      "intent": "从定爪向外每格 2 mm，两条长线对应 36 和 50 mm。",
+      "op": "extrude",
+      "sketch": "ticks_outline",
+      "distance": 1.4,
+      "mode": "cut"
+    },
+    {
+      "id": "keys_outline",
+      "name": "圆角导键轮廓",
+      "intent": "两条平行长面约束侧摆，圆角为槽底的打印圆角让位。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "bedZ"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "rail",
+          "h": 10,
+          "center": [
+            -30,
+            62
+          ],
+          "r": 1.2
+        },
+        {
+          "type": "rect",
+          "w": "rail",
+          "h": 10,
+          "center": [
+            30,
+            62
+          ],
+          "r": 1.2
+        }
+      ]
+    },
+    {
+      "id": "keys",
+      "name": "圆角导键",
+      "intent": "两条平行长面约束侧摆，圆角为槽底的打印圆角让位。",
+      "op": "extrude",
+      "sketch": "keys_outline",
+      "distance": 8,
+      "mode": "add"
+    },
+    {
+      "id": "park_outline",
+      "name": "收纳柱轮廓",
+      "intent": "同一圆柱试配两轮，测量时轮心必须能自由移动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "bedZ"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "stud",
+          "center": [
+            74,
+            25
+          ]
+        }
+      ]
+    },
+    {
+      "id": "park",
+      "name": "收纳柱",
+      "intent": "同一圆柱试配两轮，测量时轮心必须能自由移动。",
+      "op": "extrude",
+      "sketch": "park_outline",
+      "distance": 8,
+      "mode": "add"
+    },
+    {
+      "id": "lead",
+      "name": "装入导角",
+      "intent": "导键和圆柱顶端各收进 0.6 mm，便于垂直套入。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": true
+      },
+      "d": 0.6
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "含收纳耳和导键，底板外形 162 × 104 × 11.2 mm。",
+      "kind": "size",
+      "expect": [
+        162,
+        104,
+        11.2
+      ]
+    },
+    {
+      "id": "pin",
+      "said": "收纳柱直径 8 mm。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 4,
+        "near": [
+          74,
+          25,
+          5
+        ]
+      },
+      "count": 1,
+      "d": 8
+    },
+    {
+      "id": "guide",
+      "said": "导键两侧平面相距 6 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": 27
+          },
+          "near": [
+            27,
+            62,
+            5
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": 33
+          },
+          "near": [
+            33,
+            62,
+            5
+          ]
+        }
+      },
+      "expect": 6
+    },
+    {
+      "id": "guideLength",
+      "said": "导键长 10 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": 57
+          },
+          "near": [
+            30,
+            57,
+            5
+          ]
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": 67
+          },
+          "near": [
+            30,
+            67,
+            5
+          ]
+        }
+      },
+      "expect": 10
+    },
+    {
+      "id": "pitch",
+      "said": "两导键同侧面相距 60 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": -33
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": 27
+          }
+        }
+      },
+      "expect": 60
+    },
+    {
+      "id": "floor",
+      "said": "底板厚 3.2 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": 3.2
+          },
+          "near": [
+            0,
+            25,
+            3.2
+          ]
+        }
+      },
+      "expect": 3.2
+    },
+    {
+      "id": "datum",
+      "said": "十字线靠定爪的一边离定爪 24.3 mm，线宽 1.4 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": 0
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": 24.3
+          },
+          "near": [
+            -4,
+            24.3,
+            2.8
+          ]
+        }
+      },
+      "expect": 24.3
+    },
+    {
+      "id": "bar",
+      "said": "定爪宽 10 mm，内缘为测量零位。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": -10
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": 0
+          }
+        }
+      },
+      "expect": 10
+    },
+    {
+      "id": "graduations",
+      "said": "首末长线同侧相距 14 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": 35.5
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": 49.5
+          }
+        }
+      },
+      "expect": 14
+    },
+    {
+      "id": "overhang",
+      "said": "底板平贴，导键朝上，无需支撑。",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底面贴床至少 11000 mm²，放得进 180 mm 方床。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 11000,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#193F55",
+    "finish": "matte"
+  }
+}

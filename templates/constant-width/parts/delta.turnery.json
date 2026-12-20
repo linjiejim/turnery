@@ -1,0 +1,321 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../caliper.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "arcs_outline",
+      "name": "等宽六弧轮廓",
+      "intent": "三段长弧分别与对面的圆角同心。两半径之和恒为 50 mm，捏住两平行边时轮心可以浮动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "arm*cos(90)+nose*cos(60)",
+              "arm*sin(90)+nose*sin(60)"
+            ],
+            {
+              "to": [
+                "arm*cos(90)+nose*cos(120)",
+                "arm*sin(90)+nose*sin(120)"
+              ],
+              "via": [
+                "arm*cos(90)+nose*cos(90)",
+                "arm*sin(90)+nose*sin(90)"
+              ]
+            },
+            {
+              "to": [
+                "arm*cos(210)+nose*cos(180)",
+                "arm*sin(210)+nose*sin(180)"
+              ],
+              "via": [
+                "(span-nose-arm)*cos(150)",
+                "(span-nose-arm)*sin(150)"
+              ]
+            },
+            {
+              "to": [
+                "arm*cos(210)+nose*cos(240)",
+                "arm*sin(210)+nose*sin(240)"
+              ],
+              "via": [
+                "arm*cos(210)+nose*cos(210)",
+                "arm*sin(210)+nose*sin(210)"
+              ]
+            },
+            {
+              "to": [
+                "arm*cos(330)+nose*cos(300)",
+                "arm*sin(330)+nose*sin(300)"
+              ],
+              "via": [
+                "(span-nose-arm)*cos(270)",
+                "(span-nose-arm)*sin(270)"
+              ]
+            },
+            {
+              "to": [
+                "arm*cos(330)+nose*cos(360)",
+                "arm*sin(330)+nose*sin(360)"
+              ],
+              "via": [
+                "arm*cos(330)+nose*cos(330)",
+                "arm*sin(330)+nose*sin(330)"
+              ]
+            },
+            {
+              "to": [
+                "arm*cos(90)+nose*cos(60)",
+                "arm*sin(90)+nose*sin(60)"
+              ],
+              "via": [
+                "(span-nose-arm)*cos(390)",
+                "(span-nose-arm)*sin(390)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arcs",
+      "name": "等宽六弧",
+      "intent": "三段长弧分别与对面的圆角同心。两半径之和恒为 50 mm，捏住两平行边时轮心可以浮动。",
+      "op": "extrude",
+      "sketch": "arcs_outline",
+      "distance": 8,
+      "mode": "add"
+    },
+    {
+      "id": "petals_outline",
+      "name": "三瓣指孔轮廓",
+      "intent": "沿三个顶角布置切向指孔，留出轮缘，方便用两指转动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": 16,
+          "width": 9,
+          "center": [
+            "14.5*cos(90)",
+            "14.5*sin(90)"
+          ],
+          "angle": 0
+        },
+        {
+          "type": "slot",
+          "length": 16,
+          "width": 9,
+          "center": [
+            "14.5*cos(210)",
+            "14.5*sin(210)"
+          ],
+          "angle": 120
+        },
+        {
+          "type": "slot",
+          "length": 16,
+          "width": 9,
+          "center": [
+            "14.5*cos(330)",
+            "14.5*sin(330)"
+          ],
+          "angle": 240
+        }
+      ]
+    },
+    {
+      "id": "petals",
+      "name": "三瓣指孔",
+      "intent": "沿三个顶角布置切向指孔，留出轮缘，方便用两指转动。",
+      "op": "extrude",
+      "sketch": "petals_outline",
+      "distance": 8,
+      "mode": "cut"
+    },
+    {
+      "id": "bore_outline",
+      "name": "共用收纳孔轮廓",
+      "intent": "圆孔只在右侧套柱。在左侧转动时，透过它观察轮心的移动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "stud+2*bore",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "共用收纳孔",
+      "intent": "圆孔只在右侧套柱。在左侧转动时，透过它观察轮心的移动。",
+      "op": "extrude",
+      "sketch": "bore_outline",
+      "distance": 8,
+      "mode": "cut"
+    },
+    {
+      "id": "sole",
+      "name": "轮底退让",
+      "intent": "底沿内收 0.4 mm，隔开首层外扩和测量面。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        },
+        "outer": true
+      },
+      "d": 0.4
+    },
+    {
+      "id": "top",
+      "name": "轮面倒角",
+      "intent": "轮缘与指孔上口一同倒角，保留中段直壁传递宽度。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": false
+      },
+      "d": 0.6
+    }
+  ],
+  "checks": [
+    {
+      "id": "storage",
+      "said": "收纳孔直径 8.4 至 8.8 mm。",
+      "tol": 0.201,
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "stud/2+bore"
+      },
+      "count": 1,
+      "d": 8.6
+    },
+    {
+      "id": "height",
+      "said": "两种轮的厚度均为 8 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": 8
+          }
+        }
+      },
+      "expect": 8
+    },
+    {
+      "id": "size",
+      "said": "圆角等宽轮沿 X、Y 都为 50 mm，厚 8 mm。",
+      "kind": "size",
+      "expect": [
+        50,
+        50,
+        8
+      ]
+    },
+    {
+      "id": "tips",
+      "said": "三个指孔两端各有一个半径 4.5 mm 的圆弧。",
+      "kind": "holes",
+      "faces": {
+        "of": "petals",
+        "kind": "cylinder",
+        "radius": 4.5
+      },
+      "count": 6,
+      "d": 9
+    },
+    {
+      "id": "corners",
+      "said": "三处顶角半径随 nose 取 3 至 9 mm。",
+      "tol": 6.001,
+      "kind": "holes",
+      "faces": {
+        "of": "arcs",
+        "kind": "cylinder",
+        "radius": "nose"
+      },
+      "count": 3,
+      "d": 12
+    },
+    {
+      "id": "wide",
+      "said": "三处对边半径为 50 mm 减去顶角半径。",
+      "tol": 6.001,
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "span-nose"
+      },
+      "count": 3,
+      "d": 88
+    },
+    {
+      "id": "overhang",
+      "said": "三瓣轮平放，指孔较大一面向上，无需支撑。",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底面贴床至少 1150 mm²，放得进 180 mm 方床。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1150,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#FFB632",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,287 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "caliper.params.json",
+  "params": {
+    "swap": 0,
+    "turn": 15,
+    "test": "min(1,max(0,round(swap)))",
+    "phase": "abs(turn-120*round(turn/120))",
+    "cy": "span/2+arm*(cos(min(30,60-phase))-cos(min(30,phase)))",
+    "width": "minor+(span-minor)*abs(sin(turn))",
+    "reading": "span*(1-test)+width*test"
+  },
+  "paramNotes": {
+    "swap": "设 0 测三角轮，设 1 测长圆轮。只表示换轮前后两种状态，实物先张开滑爪再提轮。",
+    "turn": "工作轮转角，试 0°、30°、60°、90°。观察左侧读数和中心孔。",
+    "test": "把换轮开关限制在两个落座位置。",
+    "phase": "最近的顶角偏离正上方的角度，折回到 0° 至 60°。",
+    "cy": "三角轮心高度由下方切点决定。每过 30° 的分界，顶角与长弧交换角色。",
+    "width": "长圆轮在两平行爪之间的宽度，等于短径加两圆心连线的竖向投影。",
+    "reading": "从定爪量到滑爪接触边的距离，刻度每格 2 mm。"
+  },
+  "features": [
+    {
+      "id": "deck",
+      "name": "量台",
+      "intent": "① 平放底板，定爪朝自己，收纳柱在右手边。",
+      "op": "component",
+      "file": "parts/deck.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "jaw",
+      "name": "双槽滑爪",
+      "intent": "② 推纹朝上，两槽对准导键落下。推到远端张开，拆卸时竖直提起。",
+      "op": "component",
+      "file": "parts/jaw.turnery.json",
+      "at": [
+        0,
+        "reading",
+        "bedZ"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "delta",
+      "name": "等宽三角轮",
+      "intent": "③ 将三角轮放入左边，靠住定爪，轻推滑爪到接触。转动时允许轮心移动。",
+      "op": "component",
+      "file": "parts/delta.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "turn*(1-test)"
+        }
+      ],
+      "at": [
+        "74*test",
+        "cy*(1-test)+25*test",
+        "bedZ"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "oblong",
+      "name": "长圆轮",
+      "intent": "④ 备用轮套右柱。张开滑爪，竖直提起两轮并对调，读滑爪靠轮一边的刻度。",
+      "op": "component",
+      "file": "parts/oblong.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-24*(1-test)+turn*test"
+        }
+      ],
+      "at": [
+        "74*(1-test)",
+        "25*(1-test)+width/2*test",
+        "bedZ"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "tester",
+      "name": "双头试柄",
+      "intent": "首打试柄和试片。试柄不用的一端朝外，伸出试片。",
+      "suppressed": true,
+      "op": "component",
+      "file": "parts/tester.turnery.json",
+      "at": [
+        75,
+        100,
+        0
+      ]
+    },
+    {
+      "id": "coupon",
+      "name": "三档试片",
+      "intent": "一至三点对应每侧 0.2、0.3、0.4 mm。先试两点，分别设置 slide 和 bore。",
+      "suppressed": true,
+      "op": "component",
+      "file": "parts/coupon.turnery.json",
+      "at": [
+        75,
+        137,
+        0
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "said": "整机平放 162 × 104 × 11.2 mm。",
+      "kind": "size",
+      "expect": [
+        162,
+        104,
+        11.2
+      ]
+    },
+    {
+      "id": "clear_deck",
+      "said": "量台与其余件无实体穿插。",
+      "kind": "interference",
+      "ref": "量台"
+    },
+    {
+      "id": "print_deck",
+      "said": "量台按零件原方向平放，无需支撑。",
+      "kind": "overhang",
+      "up": "+Z",
+      "part": "量台"
+    },
+    {
+      "id": "bed_deck",
+      "said": "量台平放适合 180 mm 方床。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 11000,
+      "fits": [
+        180,
+        180,
+        180
+      ],
+      "part": "量台"
+    },
+    {
+      "id": "clear_jaw",
+      "said": "双槽滑爪与其余件无实体穿插。",
+      "kind": "interference",
+      "ref": "双槽滑爪"
+    },
+    {
+      "id": "seat_jaw",
+      "said": "双槽滑爪底面落在量台上。",
+      "kind": "gap",
+      "a": {
+        "part": "双槽滑爪"
+      },
+      "b": {
+        "part": "量台"
+      },
+      "max": 0
+    },
+    {
+      "id": "print_jaw",
+      "said": "双槽滑爪按零件原方向平放，无需支撑。",
+      "kind": "overhang",
+      "up": "+Z",
+      "part": "双槽滑爪"
+    },
+    {
+      "id": "bed_jaw",
+      "said": "双槽滑爪平放适合 180 mm 方床。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 970,
+      "fits": [
+        180,
+        180,
+        180
+      ],
+      "part": "双槽滑爪"
+    },
+    {
+      "id": "clear_delta",
+      "said": "等宽三角轮与其余件无实体穿插。",
+      "kind": "interference",
+      "ref": "等宽三角轮"
+    },
+    {
+      "id": "seat_delta",
+      "said": "等宽三角轮底面落在量台上。",
+      "kind": "gap",
+      "a": {
+        "part": "等宽三角轮"
+      },
+      "b": {
+        "part": "量台"
+      },
+      "max": 0
+    },
+    {
+      "id": "print_delta",
+      "said": "等宽三角轮按零件原方向平放，无需支撑。",
+      "kind": "overhang",
+      "up": "+Z",
+      "part": "等宽三角轮"
+    },
+    {
+      "id": "bed_delta",
+      "said": "等宽三角轮平放适合 180 mm 方床。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1150,
+      "fits": [
+        180,
+        180,
+        180
+      ],
+      "part": "等宽三角轮"
+    },
+    {
+      "id": "clear_oblong",
+      "said": "长圆轮与其余件无实体穿插。",
+      "kind": "interference",
+      "ref": "长圆轮"
+    },
+    {
+      "id": "seat_oblong",
+      "said": "长圆轮底面落在量台上。",
+      "kind": "gap",
+      "a": {
+        "part": "长圆轮"
+      },
+      "b": {
+        "part": "量台"
+      },
+      "max": 0
+    },
+    {
+      "id": "print_oblong",
+      "said": "长圆轮按零件原方向平放，无需支撑。",
+      "kind": "overhang",
+      "up": "+Z",
+      "part": "长圆轮"
+    },
+    {
+      "id": "bed_oblong",
+      "said": "长圆轮平放适合 180 mm 方床。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1150,
+      "fits": [
+        180,
+        180,
+        180
+      ],
+      "part": "长圆轮"
+    },
+    {
+      "id": "separate",
+      "said": "两轮分居测量位和收纳位，外缘至少相隔 18 mm。",
+      "kind": "gap",
+      "a": {
+        "part": "等宽三角轮"
+      },
+      "b": {
+        "part": "长圆轮"
+      },
+      "min": 18
+    },
+    {
+      "id": "wall",
+      "said": "按 0.4 mm 喷嘴核对四件最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    }
+  ]
+}

@@ -1,0 +1,351 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../caliper.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "card_outline",
+      "name": "三档试片轮廓",
+      "intent": "每列上方试滑、下方试套，用点数识别间隙。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 60,
+          "h": 42,
+          "center": [
+            0,
+            0
+          ],
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "name": "三档试片",
+      "intent": "每列上方试滑、下方试套，用点数识别间隙。",
+      "op": "extrude",
+      "sketch": "card_outline",
+      "distance": 7,
+      "mode": "add"
+    },
+    {
+      "id": "fit1_outline",
+      "name": "1 点试位轮廓",
+      "intent": "导槽和收纳孔每侧留 0.2 mm。一次只试一头。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "rail+0.4",
+          "h": 18,
+          "center": [
+            -18,
+            9
+          ],
+          "r": 1.4
+        },
+        {
+          "type": "circle",
+          "d": "stud+0.4",
+          "center": [
+            -18,
+            -10
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            -11.1,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fit1",
+      "name": "1 点试位",
+      "intent": "导槽和收纳孔每侧留 0.2 mm。一次只试一头。",
+      "op": "extrude",
+      "sketch": "fit1_outline",
+      "distance": 7,
+      "mode": "cut"
+    },
+    {
+      "id": "fit2_outline",
+      "name": "2 点试位轮廓",
+      "intent": "导槽和收纳孔每侧留 0.3 mm。一次只试一头。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "rail+0.6",
+          "h": 18,
+          "center": [
+            0,
+            9
+          ],
+          "r": 1.5
+        },
+        {
+          "type": "circle",
+          "d": "stud+0.6",
+          "center": [
+            0,
+            -10
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            6.9,
+            6
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            6.9,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fit2",
+      "name": "2 点试位",
+      "intent": "导槽和收纳孔每侧留 0.3 mm。一次只试一头。",
+      "op": "extrude",
+      "sketch": "fit2_outline",
+      "distance": 7,
+      "mode": "cut"
+    },
+    {
+      "id": "fit3_outline",
+      "name": "3 点试位轮廓",
+      "intent": "导槽和收纳孔每侧留 0.4 mm。一次只试一头。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "rail+0.8",
+          "h": 18,
+          "center": [
+            18,
+            9
+          ],
+          "r": 1.6
+        },
+        {
+          "type": "circle",
+          "d": "stud+0.8",
+          "center": [
+            18,
+            -10
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            24.9,
+            6
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            24.9,
+            10
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            24.9,
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fit3",
+      "name": "3 点试位",
+      "intent": "导槽和收纳孔每侧留 0.4 mm。一次只试一头。",
+      "op": "extrude",
+      "sketch": "fit3_outline",
+      "distance": 7,
+      "mode": "cut"
+    }
+  ],
+  "checks": [
+    {
+      "id": "slot1",
+      "said": "1 点槽宽 6.4 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": -21.2
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": -14.8
+          }
+        }
+      },
+      "expect": 6.4
+    },
+    {
+      "id": "bore1",
+      "said": "1 点圆孔直径 8.4 mm。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 4.2
+      },
+      "count": 1,
+      "d": 8.4
+    },
+    {
+      "id": "slot2",
+      "said": "2 点槽宽 6.6 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": -3.3
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": 3.3
+          }
+        }
+      },
+      "expect": 6.6
+    },
+    {
+      "id": "bore2",
+      "said": "2 点圆孔直径 8.6 mm。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 4.3
+      },
+      "count": 1,
+      "d": 8.6
+    },
+    {
+      "id": "slot3",
+      "said": "3 点槽宽 6.8 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": 14.6
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "X",
+            "value": 21.4
+          }
+        }
+      },
+      "expect": 6.8
+    },
+    {
+      "id": "bore3",
+      "said": "3 点圆孔直径 8.8 mm。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 4.4
+      },
+      "count": 1,
+      "d": 8.8
+    },
+    {
+      "id": "size",
+      "said": "试片 60 × 42 × 7 mm，与滑爪等厚。",
+      "kind": "size",
+      "expect": [
+        60,
+        42,
+        7
+      ]
+    },
+    {
+      "id": "overhang",
+      "said": "平放，通槽和孔都竖直，无需支撑。",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底面贴床至少 1800 mm²，放得进 180 mm 方床。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1800,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#41B6B0",
+    "finish": "matte"
+  }
+}

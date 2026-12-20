@@ -1,0 +1,279 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../caliper.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "track_outline",
+      "name": "长圆对照轮轮廓",
+      "intent": "两个半圆之间保留直边，转过四分之一圈，量爪从短径移到长径。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "slot",
+          "length": "span",
+          "width": "minor",
+          "center": [
+            0,
+            0
+          ],
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "id": "track",
+      "name": "长圆对照轮",
+      "intent": "两个半圆之间保留直边，转过四分之一圈，量爪从短径移到长径。",
+      "op": "extrude",
+      "sketch": "track_outline",
+      "distance": 8,
+      "mode": "add"
+    },
+    {
+      "id": "eyes_outline",
+      "name": "双指孔轮廓",
+      "intent": "两个偏心指孔让手指能带动轮缘，又不会占用中间的收纳孔。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 12,
+          "center": [
+            -14.5,
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 12,
+          "center": [
+            14.5,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eyes",
+      "name": "双指孔",
+      "intent": "两个偏心指孔让手指能带动轮缘，又不会占用中间的收纳孔。",
+      "op": "extrude",
+      "sketch": "eyes_outline",
+      "distance": 8,
+      "mode": "cut"
+    },
+    {
+      "id": "bore_outline",
+      "name": "共用收纳孔轮廓",
+      "intent": "圆孔只在右侧套柱。在左侧转动时，透过它观察轮心的移动。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "stud+2*bore",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bore",
+      "name": "共用收纳孔",
+      "intent": "圆孔只在右侧套柱。在左侧转动时，透过它观察轮心的移动。",
+      "op": "extrude",
+      "sketch": "bore_outline",
+      "distance": 8,
+      "mode": "cut"
+    },
+    {
+      "id": "sole",
+      "name": "轮底退让",
+      "intent": "底沿内收 0.4 mm，隔开首层外扩和测量面。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "-Z",
+          "extreme": "-Z"
+        },
+        "outer": true
+      },
+      "d": 0.4
+    },
+    {
+      "id": "top",
+      "name": "轮面倒角",
+      "intent": "轮缘与指孔上口一同倒角，保留中段直壁传递宽度。",
+      "op": "chamfer",
+      "edges": {
+        "faces": {
+          "normal": "+Z",
+          "extreme": "+Z"
+        },
+        "outer": false
+      },
+      "d": 0.6
+    }
+  ],
+  "checks": [
+    {
+      "id": "storage",
+      "said": "收纳孔直径 8.4 至 8.8 mm。",
+      "tol": 0.201,
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "stud/2+bore"
+      },
+      "count": 1,
+      "d": 8.6
+    },
+    {
+      "id": "height",
+      "said": "两种轮的厚度均为 8 mm。",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": 0
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Z",
+            "value": 8
+          }
+        }
+      },
+      "expect": 8
+    },
+    {
+      "id": "size",
+      "said": "长径 50 mm、短径 36 至 44 mm、厚 8 mm。",
+      "tol": 4.001,
+      "kind": "size",
+      "expect": [
+        50,
+        40,
+        8
+      ]
+    },
+    {
+      "id": "ends",
+      "said": "两个半圆端的直径等于短径。",
+      "tol": 4.001,
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": "minor/2"
+      },
+      "count": 2,
+      "d": 40
+    },
+    {
+      "id": "leftEnd",
+      "said": "左圆心位于 X = −7 至 −3 mm，随短径内移。",
+      "tol": 2.001,
+      "kind": "position",
+      "at": {
+        "edge": {
+          "kind": "circle",
+          "radius": "minor/2",
+          "near": [
+            -25,
+            0,
+            0.4
+          ]
+        }
+      },
+      "axis": "X",
+      "expect": -5
+    },
+    {
+      "id": "flats",
+      "said": "平行边间距 36 至 44 mm。",
+      "tol": 4.001,
+      "kind": "distance",
+      "a": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": "-minor/2"
+          }
+        }
+      },
+      "b": {
+        "face": {
+          "kind": "plane",
+          "at": {
+            "axis": "Y",
+            "value": "minor/2"
+          }
+        }
+      },
+      "expect": 40
+    },
+    {
+      "id": "grips",
+      "said": "两个指孔直径 12 mm。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 6
+      },
+      "count": 2,
+      "d": 12
+    },
+    {
+      "id": "overhang",
+      "said": "长圆轮平放，指孔较大一面向上，无需支撑。",
+      "kind": "overhang",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "按 0.4 mm 喷嘴核对 0.8 mm 最小壁厚。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "底面贴床至少 1150 mm²，放得进 180 mm 方床。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 1150,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#EF664B",
+    "finish": "matte"
+  }
+}
