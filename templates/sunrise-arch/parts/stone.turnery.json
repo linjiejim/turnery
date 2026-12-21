@@ -1,0 +1,267 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../arch.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "ring_sk",
+      "name": "双弧楔石轮廓",
+      "intent": "两侧面都通过圆心，六块可互换。拱窗贯通前后，便于捏取。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-inner*sin(half)",
+              "inner*cos(half)"
+            ],
+            {
+              "to": [
+                "inner*sin(half)",
+                "inner*cos(half)"
+              ],
+              "via": [
+                0,
+                "inner"
+              ]
+            },
+            [
+              "outer*sin(half)",
+              "outer*cos(half)"
+            ],
+            {
+              "to": [
+                "-outer*sin(half)",
+                "outer*cos(half)"
+              ],
+              "via": [
+                0,
+                "outer"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "0-4",
+              54
+            ],
+            [
+              "0+4",
+              54
+            ],
+            [
+              "0+4",
+              61
+            ],
+            {
+              "to": [
+                "0-4",
+                61
+              ],
+              "via": [
+                0,
+                65
+              ]
+            }
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 3,
+          "center": [
+            0,
+            69.3
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "ring",
+      "name": "双弧楔石",
+      "intent": "两侧面都通过圆心，六块可互换。拱窗贯通前后，便于捏取。",
+      "op": "extrude",
+      "sketch": "ring_sk",
+      "distance": 22
+    },
+    {
+      "id": "rim_sk",
+      "name": "拱窗外沿轮廓",
+      "intent": "只在前面加高窗框，让相邻楔石之间的接缝清晰可见。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 22
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "0-5.6",
+              52.4
+            ],
+            [
+              "0+5.6",
+              52.4
+            ],
+            [
+              "0+5.6",
+              61
+            ],
+            {
+              "to": [
+                "0-5.6",
+                61
+              ],
+              "via": [
+                0,
+                66.6
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "0-4",
+              54
+            ],
+            [
+              "0+4",
+              54
+            ],
+            [
+              "0+4",
+              61
+            ],
+            {
+              "to": [
+                "0-4",
+                61
+              ],
+              "via": [
+                0,
+                65
+              ]
+            }
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "rim",
+      "name": "拱窗外沿",
+      "intent": "只在前面加高窗框，让相邻楔石之间的接缝清晰可见。",
+      "op": "extrude",
+      "sketch": "rim_sk",
+      "distance": 1.4,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "depth",
+      "said": "平背到主体正面为 22 mm。",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z"
+      },
+      "expect": 22
+    },
+    {
+      "id": "rim_top",
+      "said": "前缘凸起后总厚 23.4 mm。",
+      "kind": "position",
+      "at": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            66,
+            23.4
+          ]
+        }
+      },
+      "axis": "Z",
+      "expect": 23.4
+    },
+    {
+      "id": "wedge",
+      "said": "两道斜面夹角应在 14° 到 18° 之间。",
+      "tol": 2.01,
+      "kind": "angle",
+      "a": {
+        "kind": "plane",
+        "near": [
+          -8.5,
+          61,
+          11
+        ]
+      },
+      "b": {
+        "kind": "plane",
+        "near": [
+          8.5,
+          61,
+          11
+        ]
+      },
+      "expect": 16
+    },
+    {
+      "id": "light",
+      "said": "检查 1 个直径 3 mm 的通孔。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.5
+      },
+      "count": 1,
+      "d": 3
+    },
+    {
+      "id": "roof",
+      "said": "平背朝下，沿 +Z 叠层，检查超过 45° 的悬垂。",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "0.4 mm 喷嘴至少留两道线宽。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "平背贴床至少 100 mm²，放得进 180 mm 立方打印空间。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#258C91",
+    "finish": "matte"
+  }
+}

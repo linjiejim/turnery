@@ -1,0 +1,155 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../arch.params.json",
+  "params": {
+    "bias": -0.25
+  },
+  "paramNotes": {
+    "bias": "试楔每侧的水平补偿（mm）。与拱顶石的 trim 使用同一方向。"
+  },
+  "features": [
+    {
+      "id": "trial_sk",
+      "name": "试楔轮廓",
+      "intent": "长槽中心对准试座肩线即为名义高度。一至三点分别代表每侧 −0.25、0、+0.25 mm。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(53*tan(half)+bias)",
+              53
+            ],
+            [
+              "53*tan(half)+bias",
+              53
+            ],
+            [
+              "75*tan(half)+bias",
+              75
+            ],
+            {
+              "to": [
+                "-(75*tan(half)+bias)",
+                75
+              ],
+              "via": [
+                0,
+                80
+              ]
+            }
+          ]
+        },
+        {
+          "type": "slot",
+          "length": 12,
+          "width": 1.8,
+          "center": [
+            0,
+            70
+          ],
+          "angle": 0,
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 2,
+          "center": [
+            0,
+            75
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "trial",
+      "name": "试楔",
+      "intent": "长槽中心对准试座肩线即为名义高度。一至三点分别代表每侧 −0.25、0、+0.25 mm。",
+      "op": "extrude",
+      "sketch": "trial_sk",
+      "distance": 5
+    }
+  ],
+  "checks": [
+    {
+      "id": "depth",
+      "said": "平背到主体正面为 5 mm。",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z"
+      },
+      "expect": 5
+    },
+    {
+      "id": "wedge",
+      "said": "两道斜面夹角应在 14° 到 18° 之间。",
+      "tol": 2.01,
+      "kind": "angle",
+      "a": {
+        "kind": "plane",
+        "near": [
+          -8.5,
+          61,
+          2.5
+        ]
+      },
+      "b": {
+        "kind": "plane",
+        "near": [
+          8.5,
+          61,
+          2.5
+        ]
+      },
+      "expect": 16
+    },
+    {
+      "id": "dots",
+      "said": "检查 1 个直径 2 mm 的通孔。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1
+      },
+      "count": 1,
+      "d": 2
+    },
+    {
+      "id": "roof",
+      "said": "平背朝下，沿 +Z 叠层，检查超过 45° 的悬垂。",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "0.4 mm 喷嘴至少留两道线宽。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "平背贴床至少 100 mm²，放得进 180 mm 立方打印空间。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#F5A329",
+    "finish": "matte"
+  }
+}

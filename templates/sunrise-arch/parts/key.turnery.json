@@ -1,0 +1,279 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../arch.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "lock_sk",
+      "name": "日轮拱顶石轮廓",
+      "intent": "底端比内弧短 3 mm，窄一档时仍能向下找正。两斜侧随补偿量一起平移。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(53*tan(half)+trim)",
+              53
+            ],
+            [
+              "53*tan(half)+trim",
+              53
+            ],
+            [
+              "75*tan(half)+trim",
+              75
+            ],
+            {
+              "to": [
+                "-(75*tan(half)+trim)",
+                75
+              ],
+              "via": [
+                0,
+                80
+              ]
+            }
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 9,
+          "center": [
+            0,
+            66
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "lock",
+      "name": "日轮拱顶石",
+      "intent": "底端比内弧短 3 mm，窄一档时仍能向下找正。两斜侧随补偿量一起平移。",
+      "op": "extrude",
+      "sketch": "lock_sk",
+      "distance": 22
+    },
+    {
+      "id": "sun_sk",
+      "name": "日环与光芒轮廓",
+      "intent": "加厚圆孔前缘作为提手，三道短光芒朝上，避免装反。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 22
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 13,
+          "center": [
+            0,
+            66
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 9,
+          "center": [
+            0,
+            66
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -5.38995,
+              71.97252
+            ],
+            [
+              -4.01462,
+              72.97175
+            ],
+            [
+              -5.92839,
+              76.03116
+            ],
+            [
+              -7.70823,
+              74.73803
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -0.85,
+              74
+            ],
+            [
+              0.85,
+              74
+            ],
+            [
+              1.1,
+              77.6
+            ],
+            [
+              -1.1,
+              77.6
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.01462,
+              72.97175
+            ],
+            [
+              5.38995,
+              71.97252
+            ],
+            [
+              7.70823,
+              74.73803
+            ],
+            [
+              5.92839,
+              76.03116
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.85,
+              58
+            ],
+            [
+              -0.85,
+              58
+            ],
+            [
+              -1.1,
+              54.4
+            ],
+            [
+              1.1,
+              54.4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sun",
+      "name": "日环与光芒",
+      "intent": "加厚圆孔前缘作为提手，三道短光芒朝上，避免装反。",
+      "op": "extrude",
+      "sketch": "sun_sk",
+      "distance": 1.6,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "depth",
+      "said": "平背到主体正面为 22 mm。",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z"
+      },
+      "expect": 22
+    },
+    {
+      "id": "rim_top",
+      "said": "前缘凸起后总厚 23.6 mm。",
+      "kind": "position",
+      "at": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            66,
+            23.6
+          ]
+        }
+      },
+      "axis": "Z",
+      "expect": 23.6
+    },
+    {
+      "id": "wedge",
+      "said": "两道斜面夹角应在 14° 到 18° 之间。",
+      "tol": 2.01,
+      "kind": "angle",
+      "a": {
+        "kind": "plane",
+        "near": [
+          -8.5,
+          61,
+          11
+        ]
+      },
+      "b": {
+        "kind": "plane",
+        "near": [
+          8.5,
+          61,
+          11
+        ]
+      },
+      "expect": 16
+    },
+    {
+      "id": "eye",
+      "said": "检查 1 个直径 9 mm 的通孔。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 4.5
+      },
+      "count": 1,
+      "d": 9
+    },
+    {
+      "id": "roof",
+      "said": "平背朝下，沿 +Z 叠层，检查超过 45° 的悬垂。",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "0.4 mm 喷嘴至少留两道线宽。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "平背贴床至少 100 mm²，放得进 180 mm 立方打印空间。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#F5A329",
+    "finish": "matte"
+  }
+}

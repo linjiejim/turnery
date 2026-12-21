@@ -1,0 +1,380 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../arch.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "tie_sk",
+      "name": "连墩拱座轮廓",
+      "intent": "把两道斜座和底梁连成一体，水平推力不会把两个独立桥墩推开。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-toe-15",
+              -5
+            ],
+            [
+              "toe+15",
+              -5
+            ],
+            [
+              "toe+15",
+              2
+            ],
+            [
+              "toe+12",
+              2
+            ],
+            [
+              "toe+12",
+              6
+            ],
+            [
+              "toe+9",
+              "ledge-4"
+            ],
+            [
+              "toe+6",
+              "ledge"
+            ],
+            [
+              "toe",
+              "ledge"
+            ],
+            [
+              "seat",
+              "spring"
+            ],
+            [
+              "seat",
+              0
+            ],
+            [
+              "-seat",
+              0
+            ],
+            [
+              "-seat",
+              "spring"
+            ],
+            [
+              "-toe",
+              "ledge"
+            ],
+            [
+              "-toe-6",
+              "ledge"
+            ],
+            [
+              "-toe-9",
+              "ledge-4"
+            ],
+            [
+              "-toe-12",
+              6
+            ],
+            [
+              "-toe-12",
+              2
+            ],
+            [
+              "-toe-15",
+              2
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(seat+toe+6)/2-5.5",
+              2
+            ],
+            [
+              "(seat+toe+6)/2+5.5",
+              2
+            ],
+            [
+              "(seat+toe+6)/2+5.5",
+              10
+            ],
+            {
+              "to": [
+                "(seat+toe+6)/2-5.5",
+                10
+              ],
+              "via": [
+                "(seat+toe+6)/2",
+                15.5
+              ]
+            }
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 3,
+          "center": [
+            "(seat+toe+6)/2",
+            19.6
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(seat+toe+6)/2-5.5",
+              2
+            ],
+            [
+              "-(seat+toe+6)/2+5.5",
+              2
+            ],
+            [
+              "-(seat+toe+6)/2+5.5",
+              10
+            ],
+            {
+              "to": [
+                "-(seat+toe+6)/2-5.5",
+                10
+              ],
+              "via": [
+                "-(seat+toe+6)/2",
+                15.5
+              ]
+            }
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 3,
+          "center": [
+            "-(seat+toe+6)/2",
+            19.6
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "tie",
+      "name": "连墩拱座",
+      "intent": "把两道斜座和底梁连成一体，水平推力不会把两个独立桥墩推开。",
+      "op": "extrude",
+      "sketch": "tie_sk",
+      "distance": 26
+    },
+    {
+      "id": "trimwork_sk",
+      "name": "桥洞拱券轮廓",
+      "intent": "凸起的券边标出朝前的一面，后背平放打印。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 26
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(seat+toe+6)/2-7",
+              0
+            ],
+            [
+              "(seat+toe+6)/2+7",
+              0
+            ],
+            [
+              "(seat+toe+6)/2+7",
+              10
+            ],
+            {
+              "to": [
+                "(seat+toe+6)/2-7",
+                10
+              ],
+              "via": [
+                "(seat+toe+6)/2",
+                17
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "(seat+toe+6)/2-5.5",
+              2
+            ],
+            [
+              "(seat+toe+6)/2+5.5",
+              2
+            ],
+            [
+              "(seat+toe+6)/2+5.5",
+              10
+            ],
+            {
+              "to": [
+                "(seat+toe+6)/2-5.5",
+                10
+              ],
+              "via": [
+                "(seat+toe+6)/2",
+                15.5
+              ]
+            }
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(seat+toe+6)/2-7",
+              0
+            ],
+            [
+              "-(seat+toe+6)/2+7",
+              0
+            ],
+            [
+              "-(seat+toe+6)/2+7",
+              10
+            ],
+            {
+              "to": [
+                "-(seat+toe+6)/2-7",
+                10
+              ],
+              "via": [
+                "-(seat+toe+6)/2",
+                17
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-(seat+toe+6)/2-5.5",
+              2
+            ],
+            [
+              "-(seat+toe+6)/2+5.5",
+              2
+            ],
+            [
+              "-(seat+toe+6)/2+5.5",
+              10
+            ],
+            {
+              "to": [
+                "-(seat+toe+6)/2-5.5",
+                10
+              ],
+              "via": [
+                "-(seat+toe+6)/2",
+                15.5
+              ]
+            }
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "trimwork",
+      "name": "桥洞拱券",
+      "intent": "凸起的券边标出朝前的一面，后背平放打印。",
+      "op": "extrude",
+      "sketch": "trimwork_sk",
+      "distance": 1.4,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "depth",
+      "said": "平背到主体正面为 26 mm。",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z"
+      },
+      "expect": 26
+    },
+    {
+      "id": "rim_top",
+      "said": "前缘凸起后总厚 27.4 mm。",
+      "kind": "position",
+      "at": {
+        "face": {
+          "normal": "+Z",
+          "extreme": "+Z",
+          "near": [
+            0,
+            66,
+            27.4
+          ]
+        }
+      },
+      "axis": "Z",
+      "expect": 27.4
+    },
+    {
+      "id": "lights",
+      "said": "检查 2 个直径 3 mm 的通孔。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 1.5
+      },
+      "count": 2,
+      "d": 3
+    },
+    {
+      "id": "roof",
+      "said": "平背朝下，沿 +Z 叠层，检查超过 45° 的悬垂。",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "0.4 mm 喷嘴至少留两道线宽。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "平背贴床至少 100 mm²，放得进 180 mm 立方打印空间。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#254760",
+    "finish": "matte"
+  }
+}

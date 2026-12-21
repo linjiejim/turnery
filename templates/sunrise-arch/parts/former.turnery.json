@@ -1,0 +1,235 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../arch.params.json",
+  "params": {
+    "reach": "seat-2",
+    "rad": "inner-relief",
+    "rise": "5-axisZ"
+  },
+  "paramNotes": {
+    "reach": "半宽（mm），给向后撤架留侧隙。",
+    "rad": "承托弧半径（mm），只在这条弧上退让。",
+    "rise": "扇心高出拱圆心的距离（mm），用来求扇窗外端。"
+  },
+  "features": [
+    {
+      "id": "fan_sk",
+      "name": "扇骨拱架轮廓",
+      "intent": "五个扇窗减重。顶弧比内弧略小，两端各避开桥墩 2 mm，抽片后可下落。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-reach",
+              4
+            ],
+            [
+              "reach",
+              4
+            ],
+            [
+              "reach",
+              "axisZ+sqrt(rad^2-reach^2)"
+            ],
+            {
+              "to": [
+                "-reach",
+                "axisZ+sqrt(rad^2-reach^2)"
+              ],
+              "via": [
+                0,
+                "axisZ+rad"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "12*sin(-66)",
+              "5+12*cos(-66)"
+            ],
+            [
+              "(-rise*cos(-66)+sqrt((inner-4)^2-(rise*sin(-66))^2))*sin(-66)",
+              "5+(-rise*cos(-66)+sqrt((inner-4)^2-(rise*sin(-66))^2))*cos(-66)"
+            ],
+            [
+              "(-rise*cos(-46)+sqrt((inner-4)^2-(rise*sin(-46))^2))*sin(-46)",
+              "5+(-rise*cos(-46)+sqrt((inner-4)^2-(rise*sin(-46))^2))*cos(-46)"
+            ],
+            [
+              "12*sin(-46)",
+              "5+12*cos(-46)"
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "12*sin(-38)",
+              "5+12*cos(-38)"
+            ],
+            [
+              "(-rise*cos(-38)+sqrt((inner-4)^2-(rise*sin(-38))^2))*sin(-38)",
+              "5+(-rise*cos(-38)+sqrt((inner-4)^2-(rise*sin(-38))^2))*cos(-38)"
+            ],
+            [
+              "(-rise*cos(-18)+sqrt((inner-4)^2-(rise*sin(-18))^2))*sin(-18)",
+              "5+(-rise*cos(-18)+sqrt((inner-4)^2-(rise*sin(-18))^2))*cos(-18)"
+            ],
+            [
+              "12*sin(-18)",
+              "5+12*cos(-18)"
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "12*sin(-10)",
+              "5+12*cos(-10)"
+            ],
+            [
+              "(-rise*cos(-10)+sqrt((inner-4)^2-(rise*sin(-10))^2))*sin(-10)",
+              "5+(-rise*cos(-10)+sqrt((inner-4)^2-(rise*sin(-10))^2))*cos(-10)"
+            ],
+            [
+              "(-rise*cos(10)+sqrt((inner-4)^2-(rise*sin(10))^2))*sin(10)",
+              "5+(-rise*cos(10)+sqrt((inner-4)^2-(rise*sin(10))^2))*cos(10)"
+            ],
+            [
+              "12*sin(10)",
+              "5+12*cos(10)"
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "12*sin(18)",
+              "5+12*cos(18)"
+            ],
+            [
+              "(-rise*cos(18)+sqrt((inner-4)^2-(rise*sin(18))^2))*sin(18)",
+              "5+(-rise*cos(18)+sqrt((inner-4)^2-(rise*sin(18))^2))*cos(18)"
+            ],
+            [
+              "(-rise*cos(38)+sqrt((inner-4)^2-(rise*sin(38))^2))*sin(38)",
+              "5+(-rise*cos(38)+sqrt((inner-4)^2-(rise*sin(38))^2))*cos(38)"
+            ],
+            [
+              "12*sin(38)",
+              "5+12*cos(38)"
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "12*sin(46)",
+              "5+12*cos(46)"
+            ],
+            [
+              "(-rise*cos(46)+sqrt((inner-4)^2-(rise*sin(46))^2))*sin(46)",
+              "5+(-rise*cos(46)+sqrt((inner-4)^2-(rise*sin(46))^2))*cos(46)"
+            ],
+            [
+              "(-rise*cos(66)+sqrt((inner-4)^2-(rise*sin(66))^2))*sin(66)",
+              "5+(-rise*cos(66)+sqrt((inner-4)^2-(rise*sin(66))^2))*cos(66)"
+            ],
+            [
+              "12*sin(66)",
+              "5+12*cos(66)"
+            ]
+          ],
+          "cut": true
+        },
+        {
+          "type": "circle",
+          "d": 7,
+          "center": [
+            0,
+            10
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "fan",
+      "name": "扇骨拱架",
+      "intent": "五个扇窗减重。顶弧比内弧略小，两端各避开桥墩 2 mm，抽片后可下落。",
+      "op": "extrude",
+      "sketch": "fan_sk",
+      "distance": 14
+    }
+  ],
+  "checks": [
+    {
+      "id": "depth",
+      "said": "平背到主体正面为 14 mm。",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z"
+      },
+      "expect": 14
+    },
+    {
+      "id": "grip",
+      "said": "检查 1 个直径 7 mm 的通孔。",
+      "kind": "holes",
+      "faces": {
+        "kind": "cylinder",
+        "radius": 3.5
+      },
+      "count": 1,
+      "d": 7
+    },
+    {
+      "id": "roof",
+      "said": "平背朝下，沿 +Z 叠层，检查超过 45° 的悬垂。",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "0.4 mm 喷嘴至少留两道线宽。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "平背贴床至少 100 mm²，放得进 180 mm 立方打印空间。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#DB6943",
+    "finish": "matte"
+  }
+}

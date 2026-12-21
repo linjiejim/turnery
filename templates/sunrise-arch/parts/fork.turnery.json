@@ -1,0 +1,139 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../arch.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "vee_sk",
+      "name": "试配斜座轮廓",
+      "intent": "内斜面与拱顶接缝同角。以两肩顶边为读数线，试楔尖不应触底。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -17,
+              48
+            ],
+            [
+              17,
+              48
+            ],
+            [
+              17,
+              70
+            ],
+            [
+              "70*tan(half)",
+              70
+            ],
+            [
+              "50*tan(half)",
+              50
+            ],
+            [
+              "-50*tan(half)",
+              50
+            ],
+            [
+              "-70*tan(half)",
+              70
+            ],
+            [
+              -17,
+              70
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vee",
+      "name": "试配斜座",
+      "intent": "内斜面与拱顶接缝同角。以两肩顶边为读数线，试楔尖不应触底。",
+      "op": "extrude",
+      "sketch": "vee_sk",
+      "distance": 5
+    }
+  ],
+  "checks": [
+    {
+      "id": "depth",
+      "said": "平背到主体正面为 5 mm。",
+      "kind": "thickness",
+      "faces": {
+        "normal": "-Z"
+      },
+      "expect": 5
+    },
+    {
+      "id": "wedge",
+      "said": "两道斜面夹角应在 14° 到 18° 之间。",
+      "tol": 2.01,
+      "kind": "angle",
+      "a": {
+        "kind": "plane",
+        "near": [
+          -8.5,
+          61,
+          2.5
+        ]
+      },
+      "b": {
+        "kind": "plane",
+        "near": [
+          8.5,
+          61,
+          2.5
+        ]
+      },
+      "expect": 16
+    },
+    {
+      "id": "size",
+      "said": "试座外形为 34 × 22 × 5 mm。",
+      "kind": "size",
+      "expect": [
+        34,
+        22,
+        5
+      ]
+    },
+    {
+      "id": "roof",
+      "said": "平背朝下，沿 +Z 叠层，检查超过 45° 的悬垂。",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "0.4 mm 喷嘴至少留两道线宽。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "平背贴床至少 100 mm²，放得进 180 mm 立方打印空间。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#254760",
+    "finish": "matte"
+  }
+}

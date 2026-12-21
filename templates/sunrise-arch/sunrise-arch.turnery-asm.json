@@ -1,0 +1,541 @@
+{
+  "uses": "arch.params.json",
+  "params": {
+    "stage": 0
+  },
+  "paramNotes": {
+    "stage": "撤架步骤，0–3。先向前抽垫片，再落架，最后向后推架。反向操作后才能取拱顶石。"
+  },
+  "features": [
+    {
+      "id": "base",
+      "name": "连墩底座",
+      "intent": "平底朝下，凸起的拱券朝前。两斜面承接左右第一块楔石。",
+      "op": "component",
+      "file": "parts/sill.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "at": [
+        0,
+        13,
+        0
+      ],
+      "explode": "-Z"
+    },
+    {
+      "id": "plate",
+      "name": "抽架垫片",
+      "intent": "托住拱架，沿前方抽出 30 mm。露出底梁后仍用手托住垫片。",
+      "op": "component",
+      "file": "parts/shim.turnery.json",
+      "at": [
+        0,
+        "-30*min(1,max(0,stage))",
+        0
+      ],
+      "explode": "-Y"
+    },
+    {
+      "id": "fan",
+      "name": "扇骨拱架",
+      "intent": "扶住两侧，先降 4 mm，再向后推出 26 mm。逆序装回后再提拱顶石。",
+      "op": "component",
+      "file": "parts/former.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "at": [
+        0,
+        "7+26*min(1,max(0,stage-2))",
+        "-4*min(1,max(0,stage-1))"
+      ],
+      "explode": "+Y"
+    },
+    {
+      "id": "l3",
+      "name": "左 1 号楔石",
+      "intent": "窗边朝前，沿内弧从拱脚向上排。拆时从拱顶往两边取。",
+      "op": "component",
+      "file": "parts/stone.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "6*half"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "at": [
+        0,
+        11,
+        "axisZ"
+      ],
+      "explode": "+Z",
+      "appearance": {
+        "color": "#39A9A2",
+        "finish": "matte"
+      }
+    },
+    {
+      "id": "r3",
+      "name": "右 1 号楔石",
+      "intent": "窗边朝前，沿内弧从拱脚向上排。拆时从拱顶往两边取。",
+      "op": "component",
+      "file": "parts/stone.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-6*half"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "at": [
+        0,
+        11,
+        "axisZ"
+      ],
+      "explode": "+Z",
+      "appearance": {
+        "color": "#39A9A2",
+        "finish": "matte"
+      }
+    },
+    {
+      "id": "l2",
+      "name": "左 2 号楔石",
+      "intent": "窗边朝前，沿内弧从拱脚向上排。拆时从拱顶往两边取。",
+      "op": "component",
+      "file": "parts/stone.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "4*half"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "at": [
+        0,
+        11,
+        "axisZ"
+      ],
+      "explode": "+Z",
+      "appearance": {
+        "color": "#187F8B",
+        "finish": "matte"
+      }
+    },
+    {
+      "id": "r2",
+      "name": "右 2 号楔石",
+      "intent": "窗边朝前，沿内弧从拱脚向上排。拆时从拱顶往两边取。",
+      "op": "component",
+      "file": "parts/stone.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-4*half"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "at": [
+        0,
+        11,
+        "axisZ"
+      ],
+      "explode": "+Z",
+      "appearance": {
+        "color": "#187F8B",
+        "finish": "matte"
+      }
+    },
+    {
+      "id": "l1",
+      "name": "左 3 号楔石",
+      "intent": "窗边朝前，沿内弧从拱脚向上排。拆时从拱顶往两边取。",
+      "op": "component",
+      "file": "parts/stone.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "2*half"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "at": [
+        0,
+        11,
+        "axisZ"
+      ],
+      "explode": "+Z",
+      "appearance": {
+        "color": "#39A9A2",
+        "finish": "matte"
+      }
+    },
+    {
+      "id": "r1",
+      "name": "右 3 号楔石",
+      "intent": "窗边朝前，沿内弧从拱脚向上排。拆时从拱顶往两边取。",
+      "op": "component",
+      "file": "parts/stone.turnery.json",
+      "rotate": [
+        {
+          "axis": "Z",
+          "angle": "-2*half"
+        },
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "at": [
+        0,
+        11,
+        "axisZ"
+      ],
+      "explode": "+Z",
+      "appearance": {
+        "color": "#39A9A2",
+        "finish": "matte"
+      }
+    },
+    {
+      "id": "sun",
+      "name": "日轮拱顶石",
+      "intent": "沿中线自上而下放入。每侧加宽 trim 后，座高增加 trim 除以半角的正切值。",
+      "op": "component",
+      "file": "parts/key.turnery.json",
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 90
+        }
+      ],
+      "at": [
+        0,
+        11,
+        "axisZ+trim/tan(half)"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "fork",
+      "name": "试配斜座",
+      "intent": "独立打开打印试配，整机装配时停用。",
+      "suppressed": true,
+      "op": "component",
+      "file": "parts/fork.turnery.json",
+      "at": [
+        -60,
+        30,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "trial1",
+      "name": "1 点试楔",
+      "intent": "独立打开打印试配，整机装配时停用。",
+      "suppressed": true,
+      "op": "component",
+      "file": "parts/trial1.turnery.json",
+      "at": [
+        -20,
+        30,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "trial2",
+      "name": "2 点试楔",
+      "intent": "独立打开打印试配，整机装配时停用。",
+      "suppressed": true,
+      "op": "component",
+      "file": "parts/trial2.turnery.json",
+      "at": [
+        20,
+        30,
+        0
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "trial3",
+      "name": "3 点试楔",
+      "intent": "独立打开打印试配，整机装配时停用。",
+      "suppressed": true,
+      "op": "component",
+      "file": "parts/trial3.turnery.json",
+      "at": [
+        60,
+        30,
+        0
+      ],
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "clear_base",
+      "said": "连墩底座与其余件没有体积重叠。",
+      "kind": "interference",
+      "ref": "连墩底座"
+    },
+    {
+      "id": "clear_plate",
+      "said": "抽架垫片与其余件没有体积重叠。",
+      "kind": "interference",
+      "ref": "抽架垫片"
+    },
+    {
+      "id": "clear_fan",
+      "said": "扇骨拱架与其余件没有体积重叠。",
+      "kind": "interference",
+      "ref": "扇骨拱架"
+    },
+    {
+      "id": "clear_l3",
+      "said": "左 1 号楔石与其余件没有体积重叠。",
+      "kind": "interference",
+      "ref": "左 1 号楔石"
+    },
+    {
+      "id": "clear_r3",
+      "said": "右 1 号楔石与其余件没有体积重叠。",
+      "kind": "interference",
+      "ref": "右 1 号楔石"
+    },
+    {
+      "id": "clear_l2",
+      "said": "左 2 号楔石与其余件没有体积重叠。",
+      "kind": "interference",
+      "ref": "左 2 号楔石"
+    },
+    {
+      "id": "clear_r2",
+      "said": "右 2 号楔石与其余件没有体积重叠。",
+      "kind": "interference",
+      "ref": "右 2 号楔石"
+    },
+    {
+      "id": "clear_l1",
+      "said": "左 3 号楔石与其余件没有体积重叠。",
+      "kind": "interference",
+      "ref": "左 3 号楔石"
+    },
+    {
+      "id": "clear_r1",
+      "said": "右 3 号楔石与其余件没有体积重叠。",
+      "kind": "interference",
+      "ref": "右 3 号楔石"
+    },
+    {
+      "id": "clear_sun",
+      "said": "日轮拱顶石与其余件没有体积重叠。",
+      "kind": "interference",
+      "ref": "日轮拱顶石"
+    },
+    {
+      "id": "base_bed",
+      "said": "连墩底座与左 1 号楔石的承压面接触。",
+      "kind": "gap",
+      "a": {
+        "part": "连墩底座"
+      },
+      "b": {
+        "part": "左 1 号楔石"
+      },
+      "max": 0
+    },
+    {
+      "id": "l3_bed",
+      "said": "左 1 号楔石与左 2 号楔石的承压面接触。",
+      "kind": "gap",
+      "a": {
+        "part": "左 1 号楔石"
+      },
+      "b": {
+        "part": "左 2 号楔石"
+      },
+      "max": 0
+    },
+    {
+      "id": "l2_bed",
+      "said": "左 2 号楔石与左 3 号楔石的承压面接触。",
+      "kind": "gap",
+      "a": {
+        "part": "左 2 号楔石"
+      },
+      "b": {
+        "part": "左 3 号楔石"
+      },
+      "max": 0
+    },
+    {
+      "id": "l1_bed",
+      "said": "左 3 号楔石与日轮拱顶石的承压面接触。",
+      "kind": "gap",
+      "a": {
+        "part": "左 3 号楔石"
+      },
+      "b": {
+        "part": "日轮拱顶石"
+      },
+      "max": 0
+    },
+    {
+      "id": "sun_bed",
+      "said": "日轮拱顶石与右 3 号楔石的承压面接触。",
+      "kind": "gap",
+      "a": {
+        "part": "日轮拱顶石"
+      },
+      "b": {
+        "part": "右 3 号楔石"
+      },
+      "max": 0
+    },
+    {
+      "id": "r1_bed",
+      "said": "右 3 号楔石与右 2 号楔石的承压面接触。",
+      "kind": "gap",
+      "a": {
+        "part": "右 3 号楔石"
+      },
+      "b": {
+        "part": "右 2 号楔石"
+      },
+      "max": 0
+    },
+    {
+      "id": "r2_bed",
+      "said": "右 2 号楔石与右 1 号楔石的承压面接触。",
+      "kind": "gap",
+      "a": {
+        "part": "右 2 号楔石"
+      },
+      "b": {
+        "part": "右 1 号楔石"
+      },
+      "max": 0
+    },
+    {
+      "id": "r3_bed",
+      "said": "右 1 号楔石与连墩底座的承压面接触。",
+      "kind": "gap",
+      "a": {
+        "part": "右 1 号楔石"
+      },
+      "b": {
+        "part": "连墩底座"
+      },
+      "max": 0
+    },
+    {
+      "id": "tip",
+      "said": "拱顶石尖端避开拱架，补偿后仍有余量。",
+      "kind": "gap",
+      "a": {
+        "part": "日轮拱顶石"
+      },
+      "b": {
+        "part": "扇骨拱架"
+      },
+      "min": 0.9
+    },
+    {
+      "id": "running_l1",
+      "said": "拱架不挤压左 3 号楔石。",
+      "kind": "gap",
+      "a": {
+        "part": "扇骨拱架"
+      },
+      "b": {
+        "part": "左 3 号楔石"
+      },
+      "min": 0.14
+    },
+    {
+      "id": "running_r1",
+      "said": "拱架不挤压右 3 号楔石。",
+      "kind": "gap",
+      "a": {
+        "part": "扇骨拱架"
+      },
+      "b": {
+        "part": "右 3 号楔石"
+      },
+      "min": 0.14
+    },
+    {
+      "id": "running_l2",
+      "said": "拱架不挤压左 2 号楔石。",
+      "kind": "gap",
+      "a": {
+        "part": "扇骨拱架"
+      },
+      "b": {
+        "part": "左 2 号楔石"
+      },
+      "min": 0.14
+    },
+    {
+      "id": "running_r2",
+      "said": "拱架不挤压右 2 号楔石。",
+      "kind": "gap",
+      "a": {
+        "part": "扇骨拱架"
+      },
+      "b": {
+        "part": "右 2 号楔石"
+      },
+      "min": 0.14
+    },
+    {
+      "id": "running_l3",
+      "said": "拱架不挤压左 1 号楔石。",
+      "kind": "gap",
+      "a": {
+        "part": "扇骨拱架"
+      },
+      "b": {
+        "part": "左 1 号楔石"
+      },
+      "min": 0.14
+    },
+    {
+      "id": "running_r3",
+      "said": "拱架不挤压右 1 号楔石。",
+      "kind": "gap",
+      "a": {
+        "part": "扇骨拱架"
+      },
+      "b": {
+        "part": "右 1 号楔石"
+      },
+      "min": 0.14
+    }
+  ]
+}

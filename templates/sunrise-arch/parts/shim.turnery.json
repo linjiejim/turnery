@@ -1,0 +1,123 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../arch.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "pull_sk",
+      "name": "抽架垫片轮廓",
+      "intent": "带指槽的一端伸出前沿，抽出后给拱架让出 4 mm 落差。",
+      "op": "sketch",
+      "on": {
+        "plane": "XY"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              "-seat+3",
+              10
+            ],
+            [
+              "-seat+3",
+              -10
+            ],
+            [
+              -17,
+              -10
+            ],
+            {
+              "to": [
+                -15,
+                -28
+              ],
+              "r": 5
+            },
+            {
+              "to": [
+                15,
+                -28
+              ],
+              "r": 5
+            },
+            [
+              17,
+              -10
+            ],
+            [
+              "seat-3",
+              -10
+            ],
+            [
+              "seat-3",
+              10
+            ]
+          ]
+        },
+        {
+          "type": "slot",
+          "length": 21,
+          "width": 7,
+          "center": [
+            0,
+            -20
+          ],
+          "angle": 0,
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "pull",
+      "name": "抽架垫片",
+      "intent": "带指槽的一端伸出前沿，抽出后给拱架让出 4 mm 落差。",
+      "op": "extrude",
+      "sketch": "pull_sk",
+      "distance": 4
+    }
+  ],
+  "checks": [
+    {
+      "id": "drop",
+      "said": "落架行程由垫片厚度 4 mm 决定。",
+      "kind": "thickness",
+      "faces": {
+        "normal": "+Z"
+      },
+      "expect": 4
+    },
+    {
+      "id": "roof",
+      "said": "平背朝下，沿 +Z 叠层，检查超过 45° 的悬垂。",
+      "kind": "overhang",
+      "max": 45,
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "said": "0.4 mm 喷嘴至少留两道线宽。",
+      "kind": "min_wall",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "said": "平背贴床至少 100 mm²，放得进 180 mm 立方打印空间。",
+      "kind": "bed",
+      "up": "+Z",
+      "min": 100,
+      "fits": [
+        180,
+        180,
+        180
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#E7A43D",
+    "finish": "matte"
+  }
+}
