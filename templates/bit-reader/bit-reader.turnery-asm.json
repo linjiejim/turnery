@@ -1,0 +1,295 @@
+{
+  "params": {
+    "A": 1,
+    "B": 1,
+    "subtract": 0,
+    "stage": 0,
+    "mode": "round(subtract)",
+    "dx": "pitch*(min(1,max(0,(A-0.2)/0.6))-0.5)",
+    "dy": "pitch*(min(1,max(0,(B-0.2)/0.6))-0.5)",
+    "hover": "min(1,5*max(min(A,1-A),min(B,1-B)))",
+    "leftBit": "abs(round(A)-mode)*round(B)",
+    "rightBit": "abs(round(A)-round(B))",
+    "pinZ": "deck+shaft+5+hover*(seat+1.6)+85*min(1,stage)",
+    "workZ": "deck+24*min(1,max(0,stage-2))",
+    "storeZ": "deck+halfH+18*max(0,stage-3)"
+  },
+  "paramNotes": {
+    "A": "拨舌向左到头为 0，向右到头为 1。中途自动抬针，不读数",
+    "B": "读桥推到前端为 0，推到后端为 1。实物移动前先拿掉两针",
+    "subtract": "换卡预览，只取 0 加或 1 减。先看 1 加 1，再看 1 减 1",
+    "stage": "拆解 0–4。依次提针、提桥、提工作卡、提备用卡。倒序装回，归零再核对",
+    "mode": "选定哪张卡平放，另一张竖放",
+    "dx": "先抬针再横移，最后落针",
+    "dy": "读桥与两针一同纵移",
+    "hover": "任一输入离开止点，先让针尖完全离开卡面",
+    "leftBit": "加法读进位，减法读借位。左区实心的那一格读 1",
+    "rightBit": "和或差的个位，输入不同时读 1",
+    "pinZ": "读针帽顶低位基准，包含换挡提针和拆卸升程",
+    "workZ": "第三步把工作卡抬到止挡之上",
+    "storeZ": "第四步把备用卡拔出后槽"
+  },
+  "uses": "reader.params.json",
+  "features": [
+    {
+      "id": "bed",
+      "name": "双向底座",
+      "intent": "拨舌开口朝前，后槽留给备用卡",
+      "op": "component",
+      "file": "parts/bed.turnery.json",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "plus",
+      "name": "进位加卡",
+      "intent": "换卡时先提针再提桥，拨舌对正前挡缺口，凸面朝上",
+      "op": "component",
+      "file": "parts/plus.turnery.json",
+      "at": [
+        "dx*(1-mode)",
+        "(rack+rise/2)*mode",
+        "workZ*(1-mode)+storeZ*mode"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-90*mode"
+        },
+        {
+          "axis": "Z",
+          "angle": "180*mode"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "minus",
+      "name": "借位减卡",
+      "intent": "换卡时先提针再提桥，拨舌对正前挡缺口，凸面朝上",
+      "op": "component",
+      "file": "parts/minus.turnery.json",
+      "at": [
+        "dx*mode",
+        "(rack+rise/2)*(1-mode)",
+        "workZ*mode+storeZ*(1-mode)"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": "-90*(1-mode)"
+        },
+        {
+          "axis": "Z",
+          "angle": "180*(1-mode)"
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "bridge",
+      "name": "双眼读桥",
+      "intent": "标有 0 的一边朝后，两个长槽从上方同时套上导柱",
+      "op": "component",
+      "file": "parts/bridge.turnery.json",
+      "at": [
+        0,
+        "dy",
+        "deck+seat+51*min(1,max(0,stage-1))"
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "left",
+      "name": "进借位针",
+      "intent": "高为 1，低为 0。实物换挡前两针都要竖直拔出",
+      "op": "component",
+      "file": "parts/probe.turnery.json",
+      "at": [
+        "-eye",
+        "dy",
+        "pinZ+(1-hover)*rise*leftBit"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "explode": "+Z"
+    },
+    {
+      "id": "right",
+      "name": "个位针",
+      "intent": "高为 1，低为 0。实物换挡前两针都要竖直拔出",
+      "op": "component",
+      "file": "parts/probe.turnery.json",
+      "at": [
+        "eye",
+        "dy",
+        "pinZ+(1-hover)*rise*rightBit"
+      ],
+      "rotate": [
+        {
+          "axis": "X",
+          "angle": 180
+        }
+      ],
+      "appearance": {
+        "color": "#f6bf37",
+        "finish": "matte"
+      },
+      "explode": "+Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "默认外形 136 × 84 × 66 mm",
+      "expect": [
+        136,
+        84,
+        66
+      ]
+    },
+    {
+      "id": "clear_bed",
+      "kind": "interference",
+      "said": "双向底座与其余零件无体积干涉",
+      "ref": "双向底座"
+    },
+    {
+      "id": "clear_plus",
+      "kind": "interference",
+      "said": "进位加卡与其余零件无体积干涉",
+      "ref": "进位加卡"
+    },
+    {
+      "id": "clear_minus",
+      "kind": "interference",
+      "said": "借位减卡与其余零件无体积干涉",
+      "ref": "借位减卡"
+    },
+    {
+      "id": "clear_bridge",
+      "kind": "interference",
+      "said": "双眼读桥与其余零件无体积干涉",
+      "ref": "双眼读桥"
+    },
+    {
+      "id": "clear_left",
+      "kind": "interference",
+      "said": "进借位针与其余零件无体积干涉",
+      "ref": "进借位针"
+    },
+    {
+      "id": "clear_right",
+      "kind": "interference",
+      "said": "个位针与其余零件无体积干涉",
+      "ref": "个位针"
+    },
+    {
+      "id": "bed_bridge",
+      "kind": "gap",
+      "said": "双眼读桥装好后坐实底座",
+      "a": {
+        "part": "双向底座"
+      },
+      "b": {
+        "part": "双眼读桥"
+      },
+      "min": 0,
+      "max": 0
+    },
+    {
+      "id": "plus_minus",
+      "kind": "gap",
+      "said": "两卡分离，后槽不占工作区",
+      "a": {
+        "part": "进位加卡"
+      },
+      "b": {
+        "part": "借位减卡"
+      },
+      "min": 6
+    },
+    {
+      "id": "bed_plus",
+      "kind": "gap",
+      "said": "进位加卡装好后坐实底座",
+      "a": {
+        "part": "双向底座"
+      },
+      "b": {
+        "part": "进位加卡"
+      },
+      "min": 0,
+      "max": 0
+    },
+    {
+      "id": "bridge_plus",
+      "kind": "gap",
+      "said": "进位加卡不擦读桥",
+      "a": {
+        "part": "双眼读桥"
+      },
+      "b": {
+        "part": "进位加卡"
+      },
+      "min": 1.19
+    },
+    {
+      "id": "bed_minus",
+      "kind": "gap",
+      "said": "借位减卡装好后坐实底座",
+      "a": {
+        "part": "双向底座"
+      },
+      "b": {
+        "part": "借位减卡"
+      },
+      "min": 0,
+      "max": 0
+    },
+    {
+      "id": "bridge_minus",
+      "kind": "gap",
+      "said": "借位减卡不擦读桥",
+      "a": {
+        "part": "双眼读桥"
+      },
+      "b": {
+        "part": "借位减卡"
+      },
+      "min": 1.19
+    },
+    {
+      "id": "left_bridge",
+      "kind": "gap",
+      "said": "进借位针在导套内有插拔余量",
+      "a": {
+        "part": "进借位针"
+      },
+      "b": {
+        "part": "双眼读桥"
+      },
+      "min": 0.19
+    },
+    {
+      "id": "right_bridge",
+      "kind": "gap",
+      "said": "个位针在导套内有插拔余量",
+      "a": {
+        "part": "个位针"
+      },
+      "b": {
+        "part": "双眼读桥"
+      },
+      "min": 0.19
+    }
+  ]
+}

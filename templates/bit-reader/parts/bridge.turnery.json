@@ -1,0 +1,383 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../reader.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "bar_sk",
+      "name": "细腰横梁轮廓",
+      "intent": "横梁沿两柱连线布置，左右受力对称",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "2*post",
+          "h": 13,
+          "center": [
+            0,
+            0
+          ],
+          "r": 6
+        }
+      ]
+    },
+    {
+      "id": "bar",
+      "name": "细腰横梁",
+      "intent": "收窄中段让手指能碰到拨舌，也能看见孔阵",
+      "op": "extrude",
+      "sketch": "bar_sk",
+      "distance": 5.2
+    },
+    {
+      "id": "eyes_sk",
+      "name": "双眼座轮廓",
+      "intent": "两处圆盘跟随两针轴距",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 30,
+          "center": [
+            "-eye",
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 30,
+          "center": [
+            "eye",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eyes",
+      "name": "双眼座",
+      "intent": "加宽两针周围的梁，支撑凸起的导套",
+      "op": "extrude",
+      "sketch": "eyes_sk",
+      "distance": 5.2,
+      "mode": "add"
+    },
+    {
+      "id": "ends_sk",
+      "name": "圆角滑靴轮廓",
+      "intent": "长槽四周留料，推到止点也有承托",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 24,
+          "h": "pitch+12",
+          "center": [
+            "-post+5",
+            0
+          ],
+          "r": 6
+        },
+        {
+          "type": "rect",
+          "w": 24,
+          "h": "pitch+12",
+          "center": [
+            "post-5",
+            0
+          ],
+          "r": 6
+        }
+      ]
+    },
+    {
+      "id": "ends",
+      "name": "圆角滑靴",
+      "intent": "两端加宽，推两侧时滑靴同时靠向止点",
+      "op": "extrude",
+      "sketch": "ends_sk",
+      "distance": 5.2,
+      "mode": "add"
+    },
+    {
+      "id": "ways_sk",
+      "name": "平端长槽轮廓",
+      "intent": "两槽平行于前后行程，轴距与导柱相同",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5.2
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "6+2*fit",
+          "h": "pitch+6",
+          "center": [
+            "-post",
+            0
+          ],
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "w": "6+2*fit",
+          "h": "pitch+6",
+          "center": [
+            "post",
+            0
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "ways",
+      "name": "平端长槽",
+      "intent": "槽长等于柱长加一个孔距，只有左右两侧加间隙",
+      "op": "extrude",
+      "sketch": "ways_sk",
+      "distance": 5.2,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "scales_sk",
+      "name": "纵档标记轮廓",
+      "intent": "导柱不动，所以前后档号沿滑动方向反排",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5.2
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 5.6,
+          "h": 7,
+          "center": [
+            "-post+10",
+            "pitch/2"
+          ],
+          "r": 2.4
+        },
+        {
+          "type": "rect",
+          "w": 2.4,
+          "h": 3.8,
+          "center": [
+            "-post+10",
+            "pitch/2"
+          ],
+          "r": 1.1,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "w": 2.2,
+          "h": 7,
+          "center": [
+            "-post+10",
+            "-pitch/2"
+          ],
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "w": 5.6,
+          "h": 7,
+          "center": [
+            "post-10",
+            "pitch/2"
+          ],
+          "r": 2.4
+        },
+        {
+          "type": "rect",
+          "w": 2.4,
+          "h": 3.8,
+          "center": [
+            "post-10",
+            "pitch/2"
+          ],
+          "r": 1.1,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "w": 2.2,
+          "h": 7,
+          "center": [
+            "post-10",
+            "-pitch/2"
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "scales",
+      "name": "纵档标记",
+      "intent": "看导柱旁的数字，读桥靠前为 0，靠后为 1",
+      "op": "extrude",
+      "sketch": "scales_sk",
+      "distance": 1.2,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "collars_sk",
+      "name": "两只导套轮廓",
+      "intent": "外径大于指帽，留下可见的读数基准圈",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5.2
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 23,
+          "center": [
+            "-eye",
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 23,
+          "center": [
+            "eye",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "collars",
+      "name": "两只导套",
+      "intent": "加长针孔，帽底接近套口时读 0，露出针杆时读 1",
+      "op": "extrude",
+      "sketch": "collars_sk",
+      "distance": 3.6,
+      "mode": "add"
+    },
+    {
+      "id": "bores_sk",
+      "name": "读针孔轮廓",
+      "intent": "针轴对准孔阵中心，导孔小于卡孔以容纳错位",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 8.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "stem+2*fit",
+          "center": [
+            "-eye",
+            0
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "stem+2*fit",
+          "center": [
+            "eye",
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bores",
+      "name": "读针孔",
+      "intent": "两个通孔按针径留单边间隙，供读针竖直插拔",
+      "op": "extrude",
+      "sketch": "bores_sk",
+      "distance": 8.8,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "lead",
+      "name": "导入口",
+      "intent": "上沿倒角帮助对准针尖",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "radius": "stem/2+fit",
+        "extreme": "+Z"
+      },
+      "d": 0.8
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "默认外形 130 × 30 × 8.8 mm",
+      "expect": [
+        130,
+        30,
+        8.8
+      ]
+    },
+    {
+      "id": "bores",
+      "kind": "holes",
+      "said": "两只导套内径 10.6 mm",
+      "faces": {
+        "kind": "cylinder",
+        "of": "bores",
+        "radius": 5.3
+      },
+      "count": 2,
+      "d": 10.6
+    },
+    {
+      "id": "flat",
+      "kind": "overhang",
+      "said": "宽面朝下，沿 +Z 打印，不加支撑",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴按 0.8 mm 最小壁厚核对",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按打印朝向至少贴床 1950 mm²，能放进 220 mm 立方体",
+      "min": 1950,
+      "up": "+Z",
+      "fits": [
+        220,
+        220,
+        220
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#214663",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,335 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../reader.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "floor_sk",
+      "name": "圆角底盘轮廓",
+      "intent": "四角留圆弧，给两边推桥的手指让位",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "2*post+20",
+          "h": "2*halfH+42",
+          "center": [
+            0,
+            0
+          ],
+          "r": 12
+        }
+      ]
+    },
+    {
+      "id": "floor",
+      "name": "圆角底盘",
+      "intent": "同一平面托住工作卡和穿孔的针尖，给低位统一基准",
+      "op": "extrude",
+      "sketch": "floor_sk",
+      "distance": "deck"
+    },
+    {
+      "id": "rails_sk",
+      "name": "两侧桥座轮廓",
+      "intent": "两条滑道以导柱为中心对称布置",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 14,
+          "h": "2*halfH+8",
+          "center": [
+            "-post",
+            0
+          ],
+          "r": 3
+        },
+        {
+          "type": "rect",
+          "w": 14,
+          "h": "2*halfH+8",
+          "center": [
+            "post",
+            0
+          ],
+          "r": 3
+        }
+      ]
+    },
+    {
+      "id": "rails",
+      "name": "两侧桥座",
+      "intent": "内壁挡住卡边，让 A 只走一个孔距。顶面托住读桥",
+      "op": "extrude",
+      "sketch": "rails_sk",
+      "distance": "seat",
+      "mode": "add"
+    },
+    {
+      "id": "guides_sk",
+      "name": "前后挡条轮廓",
+      "intent": "卡片前后各留一份 fit，约束偏摆",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "2*halfW",
+          "h": 3,
+          "center": [
+            0,
+            "halfH+fit+1.5"
+          ],
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "w": "halfW-20",
+          "h": 3,
+          "center": [
+            "-halfW/2-10",
+            "-halfH-fit-1.5"
+          ],
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "w": "halfW-20",
+          "h": 3,
+          "center": [
+            "halfW/2+10",
+            "-halfH-fit-1.5"
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "guides",
+      "name": "前后挡条",
+      "intent": "前挡分开让出拨舌，全程保持两侧导向",
+      "op": "extrude",
+      "sketch": "guides_sk",
+      "distance": "rise-1",
+      "mode": "add"
+    },
+    {
+      "id": "posts_sk",
+      "name": "双平头导柱轮廓",
+      "intent": "导柱为 6 mm 圆角方形，保留止挡平面",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck+seat"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 6,
+          "h": 6,
+          "center": [
+            "-post",
+            0
+          ],
+          "r": 1.6
+        },
+        {
+          "type": "rect",
+          "w": 6,
+          "h": 6,
+          "center": [
+            "post",
+            0
+          ],
+          "r": 1.6
+        }
+      ]
+    },
+    {
+      "id": "posts",
+      "name": "双平头导柱",
+      "intent": "平端与长槽的平端确定 B 的两档，圆角给槽角让位",
+      "op": "extrude",
+      "sketch": "posts_sk",
+      "distance": 7,
+      "mode": "add"
+    },
+    {
+      "id": "holder_sk",
+      "name": "立卡座轮廓",
+      "intent": "槽长随卡宽，槽宽随卡厚，两端也留间隙",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "2*halfW+2*fit+6",
+          "h": "rise+2*fit+5",
+          "center": [
+            0,
+            "rack"
+          ],
+          "r": 3
+        },
+        {
+          "type": "rect",
+          "w": "2*halfW+2*fit",
+          "h": "rise+2*fit",
+          "center": [
+            0,
+            "rack"
+          ],
+          "cut": true
+        }
+      ]
+    },
+    {
+      "id": "holder",
+      "name": "立卡座",
+      "intent": "只夹持备用卡的下边，露出孔阵和运算符，方便上提换卡",
+      "op": "extrude",
+      "sketch": "holder_sk",
+      "distance": 10,
+      "mode": "add"
+    },
+    {
+      "id": "stops_sk",
+      "name": "横档标记轮廓",
+      "intent": "用封闭环和直条区分左右两档",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "deck"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 5.6,
+          "h": 7,
+          "center": [
+            -26,
+            "-halfH-9"
+          ],
+          "r": 2.4
+        },
+        {
+          "type": "rect",
+          "w": 2.4,
+          "h": 3.8,
+          "center": [
+            -26,
+            "-halfH-9"
+          ],
+          "r": 1.1,
+          "cut": true
+        },
+        {
+          "type": "rect",
+          "w": 2.2,
+          "h": 7,
+          "center": [
+            26,
+            "-halfH-9"
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "stops",
+      "name": "横档标记",
+      "intent": "拨舌靠左读 0，靠右读 1。标记避开拨舌行程",
+      "op": "extrude",
+      "sketch": "stops_sk",
+      "distance": 1.2,
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "默认外形 136 × 84 × 19.2 mm",
+      "expect": [
+        136,
+        84,
+        19.2
+      ]
+    },
+    {
+      "id": "floor",
+      "kind": "thickness",
+      "said": "无凹标处底厚 4 mm",
+      "faces": {
+        "normal": "+Z",
+        "near": [
+          0,
+          0,
+          4
+        ]
+      },
+      "expect": 4
+    },
+    {
+      "id": "marks",
+      "kind": "thickness",
+      "said": "刻度下仍留 2.8 mm 底厚",
+      "faces": {
+        "normal": "+Z",
+        "near": [
+          26,
+          -30,
+          2.8
+        ]
+      },
+      "expect": 2.8
+    },
+    {
+      "id": "flat",
+      "kind": "overhang",
+      "said": "宽面朝下，沿 +Z 打印，不加支撑",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴按 0.8 mm 最小壁厚核对",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按打印朝向至少贴床 9500 mm²，能放进 220 mm 立方体",
+      "min": 9500,
+      "up": "+Z",
+      "fits": [
+        220,
+        220,
+        220
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#eacfa0",
+    "finish": "matte"
+  }
+}

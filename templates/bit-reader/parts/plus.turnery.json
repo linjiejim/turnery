@@ -1,0 +1,325 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../reader.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "card_sk",
+      "name": "双区卡身轮廓",
+      "intent": "按最外排孔心向外留边，四角圆滑方便落卡",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": "2*halfW",
+          "h": "2*halfH",
+          "center": [
+            0,
+            0
+          ],
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "name": "双区卡身",
+      "intent": "两组编码孔共用同一个板厚，实面托高读针",
+      "op": "extrude",
+      "sketch": "card_sk",
+      "distance": "rise"
+    },
+    {
+      "id": "tab_sk",
+      "name": "前伸拨舌轮廓",
+      "intent": "拨舌在两档都避开前挡，留出抓握长度",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 19,
+          "h": 26,
+          "center": [
+            0,
+            "-halfH-7"
+          ],
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "tab",
+      "name": "前伸拨舌",
+      "intent": "拨舌伸出前挡，只容许正向落卡",
+      "op": "extrude",
+      "sketch": "tab_sk",
+      "distance": "rise",
+      "mode": "add"
+    },
+    {
+      "id": "grip_sk",
+      "name": "凸起指垫轮廓",
+      "intent": "将指垫放在读桥最前位置以外",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "rise"
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 17,
+          "h": 14,
+          "center": [
+            0,
+            "-halfH-12"
+          ],
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "grip",
+      "name": "凸起指垫",
+      "intent": "凸台朝上便于捏起，反放无法贴底",
+      "op": "extrude",
+      "sketch": "grip_sk",
+      "distance": 2,
+      "mode": "add"
+    },
+    {
+      "id": "sign_sk",
+      "name": "加号轮廓",
+      "intent": "把运算符置于指垫中央，摸得到也看得见",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "rise+2"
+      },
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              -5.5,
+              "-halfH-10.5"
+            ],
+            [
+              -1.5,
+              "-halfH-10.5"
+            ],
+            [
+              -1.5,
+              "-halfH-7"
+            ],
+            [
+              1.5,
+              "-halfH-7"
+            ],
+            [
+              1.5,
+              "-halfH-10.5"
+            ],
+            [
+              5.5,
+              "-halfH-10.5"
+            ],
+            [
+              5.5,
+              "-halfH-13.5"
+            ],
+            [
+              1.5,
+              "-halfH-13.5"
+            ],
+            [
+              1.5,
+              "-halfH-17"
+            ],
+            [
+              -1.5,
+              "-halfH-17"
+            ],
+            [
+              -1.5,
+              "-halfH-13.5"
+            ],
+            [
+              -5.5,
+              "-halfH-13.5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sign",
+      "name": "加号",
+      "intent": "贯穿指垫，在底盘和备用槽都能识别卡种",
+      "op": "extrude",
+      "sketch": "sign_sk",
+      "distance": "rise+2",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "logic_sk",
+      "name": "进位孔组轮廓",
+      "intent": "左区列序与拨卡方向相反，向右拨时读左列",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "rise"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "stem+4",
+          "center": [
+            "-eye+pitch/2",
+            "-pitch/2"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "stem+4",
+          "center": [
+            "-eye+pitch/2",
+            "pitch/2"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "stem+4",
+          "center": [
+            "-eye-pitch/2",
+            "-pitch/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "logic",
+      "name": "进位孔组",
+      "intent": "只有两个输入都是 1 时左针被托起",
+      "op": "extrude",
+      "sketch": "logic_sk",
+      "distance": "rise",
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "xor_sk",
+      "name": "异或孔组轮廓",
+      "intent": "右区只在输入相等的两个格子开孔",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": "rise"
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "stem+4",
+          "center": [
+            "eye+pitch/2",
+            "-pitch/2"
+          ]
+        },
+        {
+          "type": "circle",
+          "d": "stem+4",
+          "center": [
+            "eye-pitch/2",
+            "pitch/2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "xor",
+      "name": "异或孔组",
+      "intent": "两输入相同时右针穿孔落底，和位与差位共用这组逻辑",
+      "op": "extrude",
+      "sketch": "xor_sk",
+      "distance": "rise",
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "默认外形 84 × 62 × 9 mm",
+      "expect": [
+        84,
+        62,
+        9
+      ]
+    },
+    {
+      "id": "logic",
+      "kind": "holes",
+      "said": "左区三个直径 14 mm 的低位孔",
+      "faces": {
+        "kind": "cylinder",
+        "of": "logic",
+        "radius": 7.0
+      },
+      "count": 3,
+      "d": 14
+    },
+    {
+      "id": "xor",
+      "kind": "holes",
+      "said": "右区两个直径 14 mm 的对角孔",
+      "faces": {
+        "kind": "cylinder",
+        "of": "xor",
+        "radius": 7.0
+      },
+      "count": 2,
+      "d": 14
+    },
+    {
+      "id": "flat",
+      "kind": "overhang",
+      "said": "宽面朝下，沿 +Z 打印，不加支撑",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴按 0.8 mm 最小壁厚核对",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按打印朝向至少贴床 2450 mm²，能放进 220 mm 立方体",
+      "min": 2450,
+      "up": "+Z",
+      "fits": [
+        220,
+        220,
+        220
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#27a99c",
+    "finish": "matte"
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../reader.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "cap_sk",
+      "name": "宽指帽轮廓",
+      "intent": "两针共用同一直径的宽帽，便于比较高度",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 19,
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cap",
+      "name": "宽指帽",
+      "intent": "帽顶平放打印，边沿伸出针杆供双指提起",
+      "op": "extrude",
+      "sketch": "cap_sk",
+      "distance": 5
+    },
+    {
+      "id": "pin_sk",
+      "name": "探杆轮廓",
+      "intent": "探杆与指帽同轴，避免偏心推力",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 5
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "stem",
+          "center": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "name": "探杆",
+      "intent": "杆长由读桥、套高和卡厚确定，落针时靠针尖定位",
+      "op": "extrude",
+      "sketch": "pin_sk",
+      "distance": "shaft",
+      "mode": "add"
+    },
+    {
+      "id": "tip",
+      "name": "针尖导角",
+      "intent": "端面保留平面承托，边缘倒角减少挂孔",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "extreme": "+Z"
+      },
+      "d": 0.7
+    },
+    {
+      "id": "grip",
+      "name": "指帽倒角",
+      "intent": "削去帽沿棱边，底面仍足够宽可直接打印",
+      "op": "chamfer",
+      "edges": {
+        "kind": "circle",
+        "radius": 9.5,
+        "at": {
+          "axis": "Z",
+          "value": 5
+        }
+      },
+      "d": 1
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "默认外形 19 × 19 × 22.6 mm",
+      "expect": [
+        19,
+        19,
+        22.6
+      ]
+    },
+    {
+      "id": "pin",
+      "kind": "holes",
+      "said": "针杆外径 10 mm",
+      "faces": {
+        "kind": "cylinder",
+        "of": "pin",
+        "radius": 5.0
+      },
+      "count": 1,
+      "d": 10
+    },
+    {
+      "id": "flat",
+      "kind": "overhang",
+      "said": "宽面朝下，沿 +Z 打印，不加支撑",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴按 0.8 mm 最小壁厚核对",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按打印朝向至少贴床 270 mm²，能放进 220 mm 立方体",
+      "min": 270,
+      "up": "+Z",
+      "fits": [
+        220,
+        220,
+        220
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#ea5740",
+    "finish": "matte"
+  }
+}

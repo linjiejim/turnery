@@ -1,0 +1,121 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../reader.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "handle_sk",
+      "name": "试键握片轮廓",
+      "intent": "圆角握片宽于试插端，留出拔键位置",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 17,
+          "h": 24,
+          "center": [
+            0,
+            0
+          ],
+          "r": 4
+        }
+      ]
+    },
+    {
+      "id": "handle",
+      "name": "试键握片",
+      "intent": "翻面后用握片同时控制两处试插深度",
+      "op": "extrude",
+      "sketch": "handle_sk",
+      "distance": 3
+    },
+    {
+      "id": "samples_sk",
+      "name": "导柱与卡边轮廓",
+      "intent": "让两处试插端共用一条中心线",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 3
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 6,
+          "h": 6,
+          "center": [
+            0,
+            6
+          ],
+          "r": 1.6
+        },
+        {
+          "type": "rect",
+          "w": 13,
+          "h": "rise",
+          "center": [
+            0,
+            -7
+          ],
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "samples",
+      "name": "导柱与卡边",
+      "intent": "圆角方柱和短卡边同距布置，分别模拟长槽和立卡槽的配合",
+      "op": "extrude",
+      "sketch": "samples_sk",
+      "distance": 7,
+      "mode": "add"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "默认外形 17 × 24 × 10 mm",
+      "expect": [
+        17,
+        24,
+        10
+      ]
+    },
+    {
+      "id": "flat",
+      "kind": "overhang",
+      "said": "宽面朝下，沿 +Z 打印，不加支撑",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴按 0.8 mm 最小壁厚核对",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按打印朝向至少贴床 360 mm²，能放进 220 mm 立方体",
+      "min": 360,
+      "up": "+Z",
+      "fits": [
+        220,
+        220,
+        220
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#eacfa0",
+    "finish": "matte"
+  }
+}

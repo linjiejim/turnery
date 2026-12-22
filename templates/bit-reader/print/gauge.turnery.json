@@ -1,0 +1,333 @@
+{
+  "turnery": {
+    "format": 2,
+    "app": "0.22.0"
+  },
+  "uses": "../reader.params.json",
+  "params": {},
+  "features": [
+    {
+      "id": "gauge_sk",
+      "name": "三档试板轮廓",
+      "intent": "一块试板比较三种单边间隙",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 0
+      },
+      "shapes": [
+        {
+          "type": "rect",
+          "w": 64,
+          "h": 50,
+          "center": [
+            0,
+            0
+          ],
+          "r": 5
+        }
+      ]
+    },
+    {
+      "id": "gauge",
+      "name": "三档试板",
+      "intent": "长边并排放三组配合，先试中间一组",
+      "op": "extrude",
+      "sketch": "gauge_sk",
+      "distance": 8.8
+    },
+    {
+      "id": "test1_sk",
+      "name": "1 点试孔轮廓",
+      "intent": "圆孔试针，长槽试柱，横槽试卡边",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 8.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "stem+0.4",
+          "center": [
+            -20,
+            13
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 6.4,
+          "h": 12,
+          "center": [
+            -20,
+            -1
+          ],
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "w": 13.4,
+          "h": "rise+0.4",
+          "center": [
+            -20,
+            -14
+          ]
+        }
+      ]
+    },
+    {
+      "id": "test1",
+      "name": "1 点试孔",
+      "intent": "单边 0.2 mm，依次试读针、导柱和卡边",
+      "op": "extrude",
+      "sketch": "test1_sk",
+      "distance": 8.8,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "test2_sk",
+      "name": "2 点试孔轮廓",
+      "intent": "圆孔试针，长槽试柱，横槽试卡边",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 8.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "stem+0.6",
+          "center": [
+            0,
+            13
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 6.6,
+          "h": 12,
+          "center": [
+            0,
+            -1
+          ],
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "w": 13.6,
+          "h": "rise+0.6",
+          "center": [
+            0,
+            -14
+          ]
+        }
+      ]
+    },
+    {
+      "id": "test2",
+      "name": "2 点试孔",
+      "intent": "单边 0.3 mm，依次试读针、导柱和卡边",
+      "op": "extrude",
+      "sketch": "test2_sk",
+      "distance": 8.8,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "test3_sk",
+      "name": "3 点试孔轮廓",
+      "intent": "圆孔试针，长槽试柱，横槽试卡边",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 8.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": "stem+0.8",
+          "center": [
+            20,
+            13
+          ]
+        },
+        {
+          "type": "rect",
+          "w": 6.8,
+          "h": 12,
+          "center": [
+            20,
+            -1
+          ],
+          "r": 1
+        },
+        {
+          "type": "rect",
+          "w": 13.8,
+          "h": "rise+0.8",
+          "center": [
+            20,
+            -14
+          ]
+        }
+      ]
+    },
+    {
+      "id": "test3",
+      "name": "3 点试孔",
+      "intent": "单边 0.4 mm，依次试读针、导柱和卡边",
+      "op": "extrude",
+      "sketch": "test3_sk",
+      "distance": 8.8,
+      "mode": "cut",
+      "direction": "reverse"
+    },
+    {
+      "id": "dots_sk",
+      "name": "点数档标轮廓",
+      "intent": "每组孔前用点数做永久标记",
+      "op": "sketch",
+      "on": {
+        "plane": "XY",
+        "offset": 8.8
+      },
+      "shapes": [
+        {
+          "type": "circle",
+          "d": 2.4,
+          "center": [
+            -20,
+            -21
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.4,
+          "center": [
+            -2,
+            -21
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.4,
+          "center": [
+            2,
+            -21
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.4,
+          "center": [
+            16,
+            -21
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.4,
+          "center": [
+            20,
+            -21
+          ]
+        },
+        {
+          "type": "circle",
+          "d": 2.4,
+          "center": [
+            24,
+            -21
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dots",
+      "name": "点数档标",
+      "intent": "圆孔在远侧时，从左到右一至三点对应单边 0.2、0.3、0.4 mm",
+      "op": "extrude",
+      "sketch": "dots_sk",
+      "distance": 1.4,
+      "mode": "cut",
+      "direction": "reverse"
+    }
+  ],
+  "checks": [
+    {
+      "id": "size",
+      "kind": "size",
+      "said": "默认外形 64 × 50 × 8.8 mm",
+      "expect": [
+        64,
+        50,
+        8.8
+      ]
+    },
+    {
+      "id": "test1",
+      "kind": "holes",
+      "said": "试孔直径 10.4 mm",
+      "faces": {
+        "kind": "cylinder",
+        "of": "test1",
+        "radius": 5.2
+      },
+      "count": 1,
+      "d": 10.4
+    },
+    {
+      "id": "test2",
+      "kind": "holes",
+      "said": "试孔直径 10.6 mm",
+      "faces": {
+        "kind": "cylinder",
+        "of": "test2",
+        "radius": 5.3
+      },
+      "count": 1,
+      "d": 10.6
+    },
+    {
+      "id": "test3",
+      "kind": "holes",
+      "said": "试孔直径 10.8 mm",
+      "faces": {
+        "kind": "cylinder",
+        "of": "test3",
+        "radius": 5.4
+      },
+      "count": 1,
+      "d": 10.8
+    },
+    {
+      "id": "flat",
+      "kind": "overhang",
+      "said": "宽面朝下，沿 +Z 打印，不加支撑",
+      "up": "+Z"
+    },
+    {
+      "id": "wall",
+      "kind": "min_wall",
+      "said": "0.4 mm 喷嘴按 0.8 mm 最小壁厚核对",
+      "min": 0.8
+    },
+    {
+      "id": "bed",
+      "kind": "bed",
+      "said": "按打印朝向至少贴床 1900 mm²，能放进 220 mm 立方体",
+      "min": 1900,
+      "up": "+Z",
+      "fits": [
+        220,
+        220,
+        220
+      ]
+    }
+  ],
+  "appearance": {
+    "color": "#214663",
+    "finish": "matte"
+  }
+}
