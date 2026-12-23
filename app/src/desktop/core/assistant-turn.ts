@@ -10,9 +10,11 @@ import type { ResolvedModel } from "./providers"
 export type Say = (zh: string, en: string) => string
 
 /** Why the model's service failed, as the chat shows it. */
-export function modelError(error: unknown, say: Say): string {
+export function modelError(error: unknown, say: Say, apiKey?: string | null): string {
   const e = error as { message?: string; statusCode?: number } | null
-  const msg = e?.message ?? String(error)
+  // A provider can echo the rejected key. Remove it before truncating the message.
+  const raw = e?.message ?? String(error)
+  const msg = apiKey ? raw.replaceAll(apiKey, "••••") : raw
   const status = e?.statusCode
   const detail = msg.slice(0, 160)
   if (status === 402 || /\b402\b|insufficient.{0,20}(credit|balance|quota)|余额/i.test(msg)) return say(`模型服务的余额不够了，充值后再试。（${detail}）`, `Your balance with the model service has run out. Top up and try again. (${detail})`)
@@ -35,6 +37,8 @@ export type BuiltinTurn = {
   /** Names the caller to the engine, for as long as the window lives. */
   session: string
   model: ResolvedModel
+  /** Only for redacting provider errors, never sent to the window. */
+  apiKey: string | null
   lang: "zh" | "en"
   /** Each chunk of the answer's UI message stream; `null` ends it. */
   send: (chunk: unknown) => void
@@ -95,7 +99,7 @@ export class AssistantTurns {
         p.resolve(true)
         return p.text
       })
-    const onError = (error: unknown) => modelError(error, this.say)
+    const onError = (error: unknown) => modelError(error, this.say, turn.apiKey)
     try {
       const stream = await assistantStream({
         engine,

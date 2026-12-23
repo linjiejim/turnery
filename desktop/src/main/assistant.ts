@@ -128,6 +128,7 @@ export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent
         engine: engineOf(e),
         session: `assistant-${wc.id}`,
         model: resolved,
+        apiKey: chosen.key,
         lang: lang === "en" ? "en" : "zh",
         send,
       },

@@ -81,6 +81,8 @@ export type AssistantRun = {
   leftOut?: ReadonlySet<string>
   /** What is different where it runs, after the guide. */
   guideExtra?: string
+  /** Format provider errors for the chat stream. */
+  onError?: (error: unknown) => string
 }
 
 /** What the person said while the assistant worked, as it goes with a command's result. */
@@ -161,6 +163,8 @@ export async function runAssistant(run: AssistantRun) {
     stopWhen: isStepCount(run.maxSteps ?? MAX_STEPS),
     abortSignal: run.abortSignal,
     providerOptions: run.providerOptions,
+    // The chat already reports the error. The SDK's default logger dumps the raw request and response.
+    onError: run.onError ? () => {} : undefined,
   })
 }
 
@@ -169,7 +173,7 @@ export async function runAssistant(run: AssistantRun) {
  * the answer comes out (text, reasoning, each tool call and its result). Old turns and old pictures
  * are trimmed first, as on the site.
  */
-export async function assistantStream(run: Omit<AssistantRun, "messages"> & { messages: UIMessage[]; onError?: (error: unknown) => string }): Promise<ReadableStream<unknown>> {
+export async function assistantStream(run: Omit<AssistantRun, "messages"> & { messages: UIMessage[] }): Promise<ReadableStream<unknown>> {
   const tools = assistantTools({ engine: run.engine, ctx: run.ctx, vision: run.vision, leftOut: run.leftOut })
   const trimmed = trimMessages(run.messages)
   const messages = await convertToModelMessages(run.vision === false ? withoutImages(trimmed) : trimmed, { tools, ignoreIncompleteToolCalls: true })

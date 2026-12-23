@@ -114,8 +114,9 @@ export class WebAssistant implements Bridged {
   async finishSignIn(code: string, verifier: string) {
     const key = await exchangeCode(code, verifier)
     const { models } = await this.store.models()
-    const { model, baseURL, vision } = models.openrouter ?? {}
-    await this.store.choose({ preset: "openrouter", model, baseURL, vision }, key)
+    // The new key belongs to OpenRouter, never to a proxy set up for an earlier key.
+    const { model, vision } = models.openrouter ?? {}
+    await this.store.choose({ preset: "openrouter", model, vision }, key)
   }
 
   // ------------------------------------------------------------------- turns
@@ -139,7 +140,7 @@ export class WebAssistant implements Bridged {
     const model = languageModel(chosen.config, chosen.key, pageFetch, preset?.kind === "anthropic" ? FROM_A_PAGE : undefined)
     if ("error" in model) return fail(model.error)
     if (stop.signal.aborted) return over()
-    await this.turns.run({ id, chat: chat ?? id, messages: messages as UIMessage[], engine: this.engine, session: "assistant-web", model, lang: lang ?? "zh", send, leftOut: WEB_LEFT_OUT, guideExtra: guideExtra() }, stop)
+    await this.turns.run({ id, chat: chat ?? id, messages: messages as UIMessage[], engine: this.engine, session: "assistant-web", model, apiKey: chosen.key, lang: lang ?? "zh", send, leftOut: WEB_LEFT_OUT, guideExtra: guideExtra() }, stop)
   }
 
   stop(id: string) {

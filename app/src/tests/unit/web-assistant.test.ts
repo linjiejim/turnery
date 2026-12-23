@@ -179,6 +179,33 @@ describe("网页对话：一轮", () => {
   }
   const say = (text: string) => [{ id: "u1", role: "user", parts: [{ type: "text", text }] }]
 
+  it("用 OpenRouter 登录后，新 key 不会发到上次手填的地址", async () => {
+    const { assistant } = await page()
+    await assistant.saveModel({ preset: "openrouter", baseURL: "https://old.example/v1", key: "" })
+    vi.stubGlobal("fetch", async () => Response.json({ key: KEY }))
+    await assistant.finishSignIn("one-time", "verifier")
+    const p = provider([{ text: "你好。" }])
+    vi.stubGlobal("fetch", p.answer)
+    await assistant.assistantSend("t", say("你好"), "zh")
+    expect(p.requests.map((r) => r.url)).toEqual(["https://openrouter.ai/api/v1/chat/completions"])
+    expect(p.requests[0].headers.get("authorization")).toBe(`Bearer ${KEY}`)
+  })
+
+  it("服务商在报错里带回 key 时，页面和日志都不显示它", async () => {
+    const { assistant, chunks } = await page()
+    await assistant.saveModel({ preset: "openrouter", key: KEY })
+    vi.stubGlobal("fetch", async () => Response.json({ error: { message: `Invalid API key: ${KEY}` } }, { status: 401 }))
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      await assistant.assistantSend("t", say("你好"), "zh")
+      expect(chunks.find((c) => c.type === "error")?.errorText).toContain("key 无效")
+      expect(JSON.stringify(chunks)).not.toContain(KEY)
+      expect(logged).not.toHaveBeenCalled()
+    } finally {
+      logged.mockRestore()
+    }
+  })
+
   it("在页面自己的引擎上建出零件，请求直接发给选的那家，带用户自己的 key", async () => {
     const { host, assistant, chunks } = await page()
     await assistant.saveModel({ preset: "custom", model: "m", baseURL: "https://model.example/v1", key: KEY })

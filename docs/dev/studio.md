@@ -113,7 +113,7 @@ app/scripts/studio-eval.ts    评测（npm run eval:studio，按需跑）；走�
 右栏有「对话」和「参数」两个标签。对话就是桌面版的对话栏（`desktop/ui/assistant-panel.tsx`、`desktop/use-assistant.ts`），跑的也是同一个内置助手（`desktop/core/assistant.ts`）；一轮怎么开始、停止、中途补充在 `desktop/core/assistant-turn.ts`，桌面版主进程和网页共用。网页上只有内置助手，不能接本机的 agent。
 
 - **模型**：用户自己的 key，请求从浏览器直接发给服务商，不经过任何服务器。所以只列允许网页直接调用的服务商（`web-assistant.ts` 的 `NOT_FROM_A_PAGE` 去掉智谱和 Ollama）。Anthropic 要多带一个请求头；AI SDK 自己加的 `user-agent` 头去掉，不然 Safari 和 Firefox 会被服务商的跨域规则拦下。
-- **OpenRouter 登录**：页面跳到 openrouter.ai，用户同意后带着一次性的码回来，换成用户自己账号的一把 key。默认花费上限 5 美元、90 天到期，用户在 OpenRouter 的页面上能改。
+- **OpenRouter 登录**：页面跳到 openrouter.ai，用户同意后带着一次性的码回来，换成用户自己账号的一把 key。登录后使用 OpenRouter 官方地址，不沿用以前手填的地址。默认花费上限 5 美元、90 天到期，用户在 OpenRouter 的页面上能改。
 - **key 怎么存**：IndexedDB 库 `turnery-assistant`，用浏览器生成、取不出来的密钥（AES-GCM，`extractable: false`）加密。它防的是硬盘、备份里出现明文，防不了在本站页面里运行的脚本，所以填 key 的地方建议用设了花费上限的 key。没有 IndexedDB 或没有 `crypto.subtle`（普通 http）时什么都不写，关掉页面就要重新填。
 - **对话**：存在同一个库里，按项目列。页面随时可能被刷新或被手机收走，所以每完成一步存一次，同一个标签页再打开时接着上一段（`AssistantProvider` 的 `tab`）。
 - **少了什么**：没有备注、版本历史、元件库、共享空间和「请用户点一下」，这些命令不给模型（`WEB_LEFT_OUT`），指南末尾补一段说明。
