@@ -8,7 +8,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip } from "@/components/ui/tooltip"
 import { RIGHT, RAIL } from "../panels"
-import { useAssistant } from "../use-assistant"
+import { useAssistant } from "../assistant-context"
 
 export type PanelTab = "chat" | "details" | "notes" | "params" | "activity" | "code"
 

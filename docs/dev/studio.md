@@ -65,15 +65,19 @@ app/src/studio/
   codegen.ts       特征树 → build123d 代码；build123d.ts：表达式解析后重新生成、注释去换行、选择器和平面的写法
   feature-forms.ts 手动建特征：表单管哪些特征（各特征 ui.ts 的 form）、「＋」的菜单、插在哪、缺省值、还缺什么
   feature-icon.ts  每种步骤的图标（各特征 ui.ts 的 icon）
-  forget-chat.ts   打开工作台时删掉网页对话留在浏览器里的 key 和记录
+  forget-chat.ts   打开工作台时删掉最早一版网页对话（到 2026-11-22）留在 localStorage 里的 key 和记录；现在的对话不存在那里
   web-host/        工作台里跑的桌面版引擎（见下面「工作台里的项目」）
     browser-files.ts  引擎的文件系统：内存里一份，写透到 IndexedDB
     worker-kernel.ts  引擎的内核端口：和桌面版同一个内核宿主（ThreadKernel），跑在 Worker 上
     web-host.ts    引擎、项目（新建、改名、删除）、导入、导出、桥（turnery）
+    web-assistant.ts  网页上的内置助手（见下面「网页上的对话」）
+    chat-bundle.ts  对话面板和助手合成一个文件，打开对话时才加载
+    assistant-store.ts  模型设置、加密的 key 和对话记录，存在浏览器里
+    openrouter-login.ts  用 OpenRouter 登录（OAuth PKCE，不要后端）
     use-web-host.ts   页面挂载时启动引擎；引擎 → Studio 的适配（复用桌面版的 useDesktopStudio）
     use-web-structure.ts  装配的「结构」和选择（桌面版窗口同样的逻辑，没有备注）
   md-blocks.ts     流式 Markdown：按段切开，只重渲最后一段，补上没写完的 ** 和 `
-  ui/              视口（点选与图钉）、叠在视口底部的特征时间线、步骤详情、
+  ui/              网页上的对话（web-chat.tsx）、视口（点选与图钉）、叠在视口底部的特征时间线、步骤详情、
                    特征表单（feature-form.tsx 外壳，form-fields.tsx 共用字段）、视口工具（测量、剖视）、参数和代码面板、
                    右上角的「在桌面版打开」（open-in-desktop.tsx：下载 .turnery 分享包，双击在桌面版打开）
   param-uses.ts    参数用在哪里、影响哪些特征（参数面板用）
@@ -100,9 +104,21 @@ app/scripts/studio-eval.ts    评测（npm run eval:studio，按需跑）；走�
 
 页面自己做的：项目菜单（切换、新建、改名、删除、导出 zip）、导入（零件和装配 JSON、共享参数、STEP 加进当前项目，zip 新建项目）、导出（引擎的 `export` 写到 `/web/.exports`，读出来下载再删掉）、选文件的对话框（`host.setAsk`）。
 
-第一次打开时，旧版存在 `localStorage["ft-studio-v1"]` 的那一个模型搬进项目「我的模型」的 `零件.turnery.json`；旧数据不删。之后每次打开上次的项目和文件（在装配里改的零件，回到装配里）。网页去掉对话以后，打开工作台时删掉浏览器里留下的自填 DeepSeek key、对话记录、对话模式和分享的删除口令。
+第一次打开时，旧版存在 `localStorage["ft-studio-v1"]` 的那一个模型搬进项目「我的模型」的 `零件.turnery.json`；旧数据不删。之后每次打开上次的项目和文件（在装配里改的零件，回到装配里）。打开工作台时删掉最早一版网页对话留在 localStorage 里的 DeepSeek key、对话记录、对话模式和分享的删除口令。
 
 练习固定的要求只在练习的那个零件里生效（`turnery:practice-part`）；练习进行中导入特征树，换掉的是练习零件的内容。
+
+### 网页上的对话
+
+右栏有「对话」和「参数」两个标签。对话就是桌面版的对话栏（`desktop/ui/assistant-panel.tsx`、`desktop/use-assistant.ts`），跑的也是同一个内置助手（`desktop/core/assistant.ts`）；一轮怎么开始、停止、中途补充在 `desktop/core/assistant-turn.ts`，桌面版主进程和网页共用。网页上只有内置助手，不能接本机的 agent。
+
+- **模型**：用户自己的 key，请求从浏览器直接发给服务商，不经过任何服务器。所以只列允许网页直接调用的服务商（`web-assistant.ts` 的 `NOT_FROM_A_PAGE` 去掉智谱和 Ollama）。Anthropic 要多带一个请求头；AI SDK 自己加的 `user-agent` 头去掉，不然 Safari 和 Firefox 会被服务商的跨域规则拦下。
+- **OpenRouter 登录**：页面跳到 openrouter.ai，用户同意后带着一次性的码回来，换成用户自己账号的一把 key。默认花费上限 5 美元、90 天到期，用户在 OpenRouter 的页面上能改。
+- **key 怎么存**：IndexedDB 库 `turnery-assistant`，用浏览器生成、取不出来的密钥（AES-GCM，`extractable: false`）加密。它防的是硬盘、备份里出现明文，防不了在本站页面里运行的脚本，所以填 key 的地方建议用设了花费上限的 key。没有 IndexedDB 或没有 `crypto.subtle`（普通 http）时什么都不写，关掉页面就要重新填。
+- **对话**：存在同一个库里，按项目列。页面随时可能被刷新或被手机收走，所以每完成一步存一次，同一个标签页再打开时接着上一段（`AssistantProvider` 的 `tab`）。
+- **少了什么**：没有备注、版本历史、元件库、共享空间和「请用户点一下」，这些命令不给模型（`WEB_LEFT_OUT`），指南末尾补一段说明。
+- **看图**：`look` 的图由页面画（`web-chat.tsx` 接 `onLook`）。OpenAI 格式的工具结果只收文字，所以图放在这一步结果后面的一条消息里发（`providers.ts` 的 `picturesAfterTools`，桌面版一样）。回答里写的外部图片不自动加载，只显示成链接：别人给的零件文件里可能藏着话，诱导模型用图片地址把对话带出去。
+- **下载**：AI SDK 和对话面板约 245 kB（gzip），点开「对话」才加载（`chat-bundle.ts`）。左栏等主体代码要用对话状态时从 `desktop/assistant-context.ts` 取，不引 `use-assistant.ts`，不然 SDK 会进主体。
 
 ## 往装配里加零件放在哪
 
@@ -233,7 +249,7 @@ npm run dev                       # 网站，http://localhost:5287
 
 ## 在模型上写备注
 
-备注只在桌面版里有，点选、框选或画笔圈出的地方变成给 agent 的备注；网页上没有备注（去掉对话以后没有可以发给的对象），单击就是查看与选择。
+备注只在桌面版里有，点选、框选或画笔圈出的地方变成给 agent 的备注；网页上没有备注，单击就是查看与选择。
 
 1. **点选**：单击视口（按下到抬起的位移小于 5px）。`studio-viewport.tsx` 用射线找光标下的面，再在屏幕空间找 8px 内、没被挡住的边（触屏 14px）。
 2. **描述**：内核的 `pick` 用网格里每个面、每条边的 hash 找回那个面或那条边，返回这些信息：

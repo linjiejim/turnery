@@ -17,6 +17,7 @@ import { parseTreeJson } from "../import"
 import { checkTree } from "../limits"
 import { unzip, zipStore } from "../zip"
 import { BrowserFiles, normPath, type FileData, type FileStore } from "./browser-files"
+import type { WebAssistant } from "./web-assistant"
 
 export const WEB_HOME = "/web"
 export const PROJECTS = `${WEB_HOME}/projects`
@@ -64,6 +65,7 @@ export class WebHost {
   readonly files: BrowserFiles
   readonly kernel: HostKernel
   readonly engine: Engine
+  readonly assistant: ChatLink
   private render: ((req: LookRequest) => Promise<string[]>) | null = null
   ask: WebAsk = {}
 
@@ -82,6 +84,7 @@ export class WebHost {
     this.kernel = kernel
     const screen = (): Screen | null => (this.render ? { look: this.render } : null)
     this.engine = new Engine({ kernel, files, screen, home: WEB_HOME })
+    this.assistant = new ChatLink(this.engine)
     kernel.onChange?.(() => this.engine.kernelChanged())
     kernel.onPreview?.((display, slot) => this.engine.kernelPreview(display, slot))
     // Remember where the person was (the file, and the assembly it was edited in), to come back to it next time.
@@ -418,6 +421,13 @@ export class WebHost {
     this.download(new Blob([bytes as BlobPart], { type: mimeOf(written) }), baseName(written))
   }
 
+  /** One of the project's files, as it is. */
+  async downloadFile(path: string) {
+    const bytes = await this.files.readBytes(path)
+    if (!bytes) throw new Error(t(`没有 ${baseName(path)} 这个文件`, `There is no file called ${baseName(path)}`))
+    this.download(new Blob([bytes as BlobPart], { type: mimeOf(path) }), baseName(path))
+  }
+
   /** The whole open project as a zip: its folder with everything in it. */
   async exportProject() {
     const root = this.projectRoot
@@ -459,8 +469,61 @@ export class WebHost {
   }
 
   dispose() {
+    this.assistant.dispose()
     this.engine.dispose()
     this.kernel.dispose?.()
+  }
+}
+
+/**
+ * The page's line to its assistant (web-assistant.ts), loaded the first time something is asked of it:
+ * who listens to the answers is known before it is there.
+ */
+export class ChatLink {
+  private readonly engine: Engine
+  private loading: Promise<WebAssistant> | null = null
+  private chunks = new Set<(id: string, chunk: unknown) => void>()
+  private models = new Set<() => void>()
+  private closed = false
+
+  constructor(engine: Engine) {
+    this.engine = engine
+  }
+
+  load(): Promise<WebAssistant> {
+    this.loading ??= import("./chat-bundle")
+      .then((m) => m.WebAssistant.open(this.engine, (id, chunk) => this.chunks.forEach((cb) => cb(id, chunk))))
+      .then((a) => {
+        if (this.closed) a.dispose()
+        return a
+      })
+      .catch((e: unknown) => {
+        // The next call tries again (the network was away for a moment).
+        this.loading = null
+        throw e
+      })
+    return this.loading
+  }
+
+  onChunk(cb: (id: string, chunk: unknown) => void) {
+    this.chunks.add(cb)
+    return () => void this.chunks.delete(cb)
+  }
+
+  onModels(cb: () => void) {
+    this.models.add(cb)
+    return () => void this.models.delete(cb)
+  }
+
+  /** Back from a provider's sign-in page. */
+  async finishSignIn(code: string, verifier: string) {
+    await (await this.load()).finishSignIn(code, verifier)
+    this.models.forEach((cb) => cb())
+  }
+
+  dispose() {
+    this.closed = true
+    void this.loading?.then((a) => a.dispose(), () => {})
   }
 }
 
@@ -526,6 +589,7 @@ function writeLast(v: Last) {
 export function webBridge(host: WebHost): TurneryBridge {
   const engine = host.engine
   const none = async () => null
+  const chat = host.assistant
   return {
     state: async () => ({ snapshot: engine.snapshot(), doc: engine.docState(), pick: engine.pickRequest() }),
     subscribe: (cb) => engine.on(cb),
@@ -547,11 +611,21 @@ export function webBridge(host: WebHost): TurneryBridge {
     openExample: async () => false,
     templates: () => host.templates(),
     openTemplate: async (id) => Boolean(await host.openTemplate(id)),
-    // The site has no assistant: the desktop window's assistant calls answer with nothing.
-    models: async () => ({ current: null, presets: [], keysEncrypted: false }),
-    saveModel: async () => ({ current: null, presets: [], keysEncrypted: false }),
-    assistantSend: async () => {},
-    assistantStop: async () => {},
+    models: async () => (await chat.load()).models(),
+    saveModel: async (input) => (await chat.load()).saveModel(input),
+    signIn: async (preset) => (await chat.load()).signIn(preset),
+    onModelsChanged: (cb) => chat.onModels(cb),
+    assistantSend: async (...turn) => (await chat.load()).assistantSend(...turn),
+    assistantStop: async (id) => (await chat.load()).stop(id),
+    assistantSteer: async (...said) => (await chat.load()).assistantSteer(...said),
+    onAssistant: (cb) => chat.onChunk(cb),
+    chats: async (scope) => (await chat.load()).chats(scope),
+    chatRead: async (id) => (await chat.load()).chatRead(id),
+    chatSave: async (record, base) => (await chat.load()).chatSave(record, base),
+    chatRename: async (id, title) => (await chat.load()).chatRename(id, title),
+    chatDelete: async (id) => (await chat.load()).chatDelete(id),
+    // Outside agents run on a computer; a page has only the built-in assistant.
+    agentUse: async () => "builtin",
     agents: async () => ({ use: "builtin", agents: [] }),
     saveAgents: async () => ({ use: "builtin", agents: [] }),
     agentOptions: async () => [],
@@ -559,15 +633,10 @@ export function webBridge(host: WebHost): TurneryBridge {
     answerPermission: async () => false,
     onAgentsChanged: () => () => {},
     setLanguage: async () => {},
-    onAssistant: () => () => {},
-    chats: async () => [],
-    chatRead: async () => null,
-    chatSave: async () => null,
-    chatRename: async () => {},
-    chatDelete: async () => {},
     pickFile: (kind) => host.ask.pickFile?.(kind) ?? none(),
     pickFolder: async () => null,
-    reveal: async () => {},
+    // The page has no folder to show it in: a file named in an answer is downloaded.
+    reveal: (path) => host.downloadFile(path),
     exportPart: (format) => host.exportCurrent(format),
     openInSlicer: async () => {},
     agentSetup: async () => ({ bin: "", claude: "", codex: "", json: "", cli: "" }),

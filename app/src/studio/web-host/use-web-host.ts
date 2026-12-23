@@ -85,6 +85,11 @@ export function useWebStudio(host: WebHost) {
     const r = await host.call("set_tree", { tree }, doc.path)
     return r.ok ? (host.engine.docState()?.report ?? null) : null
   }, [host])
+  // The assistant writes through the engine, not through `editTree`: the same goes for its changes.
+  const tree = engine.doc?.tree
+  React.useEffect(() => {
+    if (tree && pinned.current) void restore()
+  }, [tree, restore])
   const pinChecks = React.useCallback(
     (checks: Check[] | null) => {
       pinned.current = checks

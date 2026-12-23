@@ -2,7 +2,7 @@
 // never reach the window), its stream goes to the window chunk by chunk, and the model settings are
 // read and written here.
 import { app, safeStorage, net, type IpcMain, type IpcMainInvokeEvent, type WebContents } from "electron"
-import { assistantStream } from "../../../app/src/desktop/core/assistant"
+import { AssistantTurns } from "../../../app/src/desktop/core/assistant-turn"
 import type { Engine } from "../../../app/src/desktop/core/engine"
 import { languageModel, presetOf, PRESETS } from "../../../app/src/desktop/core/providers"
 import type { ModelSettings } from "../../../app/src/desktop/core/protocol"
@@ -43,17 +43,9 @@ function settings(): ModelSettings {
   }
 }
 
-const friendly = (error: unknown) => {
-  const msg = (error as Error)?.message ?? String(error)
-  if (/401|403|unauthor|invalid.*key|api key/i.test(msg)) return tm(`模型的 key 无效或没有权限。（${msg.slice(0, 160)}）`, `The model’s key is invalid or not allowed. (${msg.slice(0, 160)})`)
-  if (/429|rate limit/i.test(msg)) return tm("模型服务繁忙或额度用完了，稍后再试。", "The model service is busy or out of quota. Try again later.")
-  if (/ENOTFOUND|ECONNREFUSED|fetch failed|network/i.test(msg)) return tm(`连不上模型服务：检查地址和网络。（${msg.slice(0, 160)}）`, `Can’t reach the model service: check the address and your network. (${msg.slice(0, 160)})`)
-  return tm(`模型服务出错了：${msg.slice(0, 240)}`, `The model service failed: ${msg.slice(0, 240)}`)
-}
-
 /** Wire the assistant's channels. `engineOf` gives the engine of the window that asks. */
 export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) => Engine, agents?: AgentRunner) {
-  const running = new Map<string, AbortController>()
+  const turns = new AssistantTurns(tm)
   const fetchVia: typeof fetch = (input, init) => net.fetch(input as never, init as never) as never
 
   ipcMain.handle("turnery:models", () => settings())
@@ -65,14 +57,7 @@ export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent
     return settings()
   })
 
-  ipcMain.handle("turnery:assistant-stop", (_e, id: string) => running.get(id)?.abort())
-  /**
-   * What the person says while a built-in turn runs, by window and conversation: it waits for the
-   * assistant's next command and goes with its result. Each resolves true once it went, false when
-   * the turn ended first (the window then sends it as the next message).
-   */
-  const inbox = new Map<string, { text: string; resolve: (went: boolean) => void }[]>()
-  let saidSeq = 0
+  ipcMain.handle("turnery:assistant-stop", (_e, id: string) => turns.stop(id))
   // More from the person while a turn runs. An outside agent takes it into the turn (agents.ts); the
   // built-in assistant gets it with its next command's result. False: the window sends it next.
   ipcMain.handle("turnery:assistant-steer", async (e, chat: unknown, text: unknown, images: unknown, lang: unknown) => {
@@ -87,9 +72,8 @@ export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent
       }
     }
     // A command's result carries words only: a message with pictures waits for the next turn.
-    const box = inbox.get(`${e.sender.id}:${chat}`)
-    if (!box || !words || pictures.length) return false
-    return new Promise<boolean>((resolve) => box.push({ text: words, resolve }))
+    if (pictures.length) return false
+    return turns.steer(`${e.sender.id}:${chat}`, words)
   })
 
   // Saved conversations. A window lists the ones held in its own project (or among loose parts).
@@ -119,8 +103,7 @@ export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent
     }
     // An outside agent chosen for the chat window (agents.ts) takes the turn instead.
     if (agents?.active()) {
-      const stop = new AbortController()
-      running.set(id, stop)
+      const stop = turns.begin(id)
       wc.once("destroyed", () => stop.abort())
       try {
         const took = await agents.turn(e, { id, chat: typeof chat === "string" && chat ? chat : id, messages: messages as never, lang: lang === "en" ? "en" : "zh", send, signal: stop.signal })
@@ -128,48 +111,27 @@ export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent
       } catch (error) {
         return fail(tm(`没能交给 agent：${(error as Error)?.message ?? error}`, `Couldn’t hand this to the agent: ${(error as Error)?.message ?? error}`))
       } finally {
-        running.delete(id)
+        turns.end(id)
       }
     }
     const chosen = currentModel(secretBox())
     if (!chosen) return fail(tm("还没有选模型：点对话栏上方的模型名来配置。", "No model chosen yet: click the model name above the chat to set one up."))
     const resolved = languageModel(chosen.config, chosen.key, fetchVia)
     if ("error" in resolved) return fail(resolved.error)
-    const engine = engineOf(e)
-    const snap = engine.snapshot()
-    const part = snap.active ?? undefined
-    // Relative paths (open_part parts/lid) land in the project folder, as they would for an agent started there.
-    const ctx = { actor: "assistant" as const, session: `assistant-${wc.id}`, part, cwd: snap.project?.root }
-    const stop = new AbortController()
-    running.set(id, stop)
+    const stop = turns.begin(id)
     wc.once("destroyed", () => stop.abort())
-    const key = `${wc.id}:${typeof chat === "string" && chat ? chat : id}`
-    const box: { text: string; resolve: (went: boolean) => void }[] = []
-    inbox.set(key, box)
-    const takeSaid = () =>
-      box.splice(0).map((p) => {
-        send({ type: "data-steer", id: `said-${++saidSeq}`, data: { text: p.text } })
-        p.resolve(true)
-        return p.text
-      })
-    try {
-      const stream = await assistantStream({ engine, model: resolved.model, messages: messages as never, ctx, lang: lang === "en" ? "en" : "zh", vision: resolved.vision, abortSignal: stop.signal, providerOptions: resolved.providerOptions as never, onError: friendly, takeSaid })
-      const reader = stream.getReader()
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        send(value)
-      }
-      send(null)
-    } catch (error) {
-      if (stop.signal.aborted) send(null)
-      else fail(friendly(error))
-    } finally {
-      for (const p of box.splice(0)) p.resolve(false)
-      if (inbox.get(key) === box) inbox.delete(key)
-      running.delete(id)
-      // The turn is over: what it did is saved as a version.
-      void engine.turnEnded()
-    }
+    await turns.run(
+      {
+        id,
+        chat: `${wc.id}:${typeof chat === "string" && chat ? chat : id}`,
+        messages: messages as never,
+        engine: engineOf(e),
+        session: `assistant-${wc.id}`,
+        model: resolved,
+        lang: lang === "en" ? "en" : "zh",
+        send,
+      },
+      stop,
+    )
   })
 }

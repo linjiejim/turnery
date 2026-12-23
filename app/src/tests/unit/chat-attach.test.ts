@@ -1,12 +1,13 @@
 // Pictures the person attaches in the chat panel: which files are taken, how large they may be,
 // where they show, and what the conversation is called when it begins with one.
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import type { UIMessage } from "ai"
 import { draggingFiles, fitWithin, MAX_IMAGES, pictureFiles, refusedWords } from "@/desktop/attach"
+import { installBridge } from "@/desktop/bridge"
 import { answerBlocks, attachedId, conversationImages, modelLabel } from "@/desktop/chat-view"
 import { chatTitle } from "@/desktop/core/chats"
-import { presetSees } from "@/desktop/core/protocol"
-import { nextBatch, type Queued } from "@/desktop/use-assistant"
+import { presetSees, type TurneryBridge } from "@/desktop/core/protocol"
+import { ipcTransport, nextBatch, type Queued } from "@/desktop/use-assistant"
 
 const file = (name: string, type: string) => new File(["x"], name, { type })
 const PNG = "data:image/png;base64,AAAA"
@@ -93,5 +94,16 @@ describe("whether the built-in assistant's model gets pictures", () => {
     expect(presetSees({ ...p, vision: null, model: "claude-sonnet-5-5" })).toBe(true)
     expect(presetSees({ ...p, vision: null, model: "some-other-model" })).toBe(false)
     expect(presetSees({ ...p, vision: true, model: "some-other-model" })).toBe(true)
+  })
+})
+
+describe("一轮没能开始", () => {
+  afterEach(() => (installBridge(null), vi.unstubAllGlobals()))
+
+  it("发送本身出错（比如浏览器的存储断开了）：错误交给对话显示，不会一直等着", async () => {
+    vi.stubGlobal("window", {})
+    installBridge({ onAssistant: () => () => {}, assistantStop: async () => {}, assistantSend: async () => Promise.reject(new Error("存储断开了")) } as unknown as TurneryBridge)
+    const stream = await ipcTransport().sendMessages({ trigger: "submit-message", chatId: "c", messageId: undefined, messages: [], abortSignal: undefined })
+    await expect(stream.getReader().read()).rejects.toThrow("存储断开了")
   })
 })

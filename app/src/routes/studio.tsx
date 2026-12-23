@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Link, useNavigate } from "react-router"
-import { ArrowLeft, CircleAlert, Download, Ellipsis, PanelLeft, Redo2, Undo2, X } from "lucide-react"
+import { ArrowLeft, CircleAlert, Download, Ellipsis, PanelLeft, Redo2, SlidersHorizontal, Sparkles, Undo2, X } from "lucide-react"
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader } from "@/components/ui/drawer"
 import { practiceById, type Practice } from "@/content/practice"
 import { PracticeCard } from "@/studio/ui/practice-card"
@@ -9,7 +9,9 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Kbd } from "@/components/ui/kbd"
 import { ResizeHandle } from "@/components/ui/resize-handle"
+import { Spinner } from "@/components/ui/spinner"
 import { StateView } from "@/components/ui/state"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { notify } from "@/components/ui/toast"
 import { usePanels } from "@/desktop/panels"
 import { AddPartMenu } from "@/desktop/ui/assembly"
@@ -35,11 +37,20 @@ import { AssemblyTimeline } from "@/studio/ui/assembly-timeline"
 import { useAnnotations } from "@/studio/use-annotations"
 import { useOtherTab, useWebHost, useWebStudio } from "@/studio/web-host/use-web-host"
 import { useWebStructure } from "@/studio/web-host/use-web-structure"
+import { isReturning, takeReturn } from "@/studio/web-host/openrouter-login"
 import { cleanName, type NewKind, type WebHost, type WebProject } from "@/studio/web-host/web-host"
 import { t } from "@/lib/i18n"
 
 /** Files the page takes in: feature trees, assemblies, shared parameters, STEP models, project archives. */
 const IMPORTABLE = ".json,.step,.stp,.zip,.turnery,application/json,application/zip"
+
+/** Not loaded (offline, or the site was updated since this page opened): said in the panel, and the model stays in view. */
+const ChatNotLoaded: typeof import("@/studio/web-host/chat-bundle").WebChat = () => <StateView kind="error" size="sm" className="flex-1" description={t("对话没加载出来。", "The chat didn’t load.")} onRetry={() => window.location.reload()} />
+const WebChat = React.lazy(() => import("@/studio/web-host/chat-bundle").then((m) => ({ default: m.WebChat }), () => ({ default: ChatNotLoaded })))
+
+/** The right panel's side: the conversation, or parameters (with a practice, and how to start). */
+type Side = "chat" | "params"
+const SIDE_STORE = "turnery:web-side"
 
 const errorText = (e: unknown) => String((e as Error)?.message ?? e)
 
@@ -85,6 +96,20 @@ function Workbench({ host }: { host: WebHost }) {
   const [reference, setReference] = React.useState<string | null>(null)
   const ready = studio.kernel.phase === "ready"
   const panel = usePanelWidth()
+  const [side, setSide] = React.useState<Side>(() => {
+    const url = new URL(window.location.href)
+    // A practice's card is with the parameters; a sign-in under way was for the chat.
+    if (url.searchParams.has("practice")) return "params"
+    return isReturning(url, sessionStorage) || localStorage.getItem(SIDE_STORE) === "chat" ? "chat" : "params"
+  })
+  const chooseSide = React.useCallback((to: Side) => {
+    setSide(to)
+    localStorage.setItem(SIDE_STORE, to)
+  }, [])
+  const [chatBusy, setChatBusy] = React.useState(false)
+  /** Opened once: the conversation is loaded, and stays (a turn goes on behind the parameters). */
+  const [chatWanted, setChatWanted] = React.useState(side === "chat")
+  if (side === "chat" && !chatWanted) setChatWanted(true)
   const panels = usePanels()
   const sidebarOpen = panels.panels.left.open
   /** Where the camera was left in each file, for coming back to it. */
@@ -211,6 +236,25 @@ function Workbench({ host }: { host: WebHost }) {
     window.history.replaceState(null, "", url)
     void run(() => host.openTemplate(id))
   }, [booted, host, run])
+
+  // Back from OpenRouter's sign-in page, with a code to exchange for the person's key.
+  const returnTaken = React.useRef(false)
+  React.useEffect(() => {
+    if (returnTaken.current) return
+    returnTaken.current = true
+    const r = takeReturn(new URL(window.location.href), sessionStorage)
+    if (!r) return
+    window.history.replaceState(null, "", r.url)
+    if ("failed" in r.back) {
+      if (r.back.failed === "denied") notify.warning(t("没有登录 OpenRouter，随时可以再试", "Not signed in to OpenRouter; you can try again any time"))
+      else notify.error(t("OpenRouter 的登录对不上这个页面，请再登录一次", "This OpenRouter sign-in doesn’t belong to this page. Sign in again"))
+      return
+    }
+    host.assistant.finishSignIn(r.back.code, r.back.verifier).then(
+      () => notify.success(t("已登录 OpenRouter，说出要做什么就行", "Signed in to OpenRouter: say what you want to make")),
+      (e: unknown) => notify.error(t(`没能登录 OpenRouter：${errorText(e)}`, `Couldn’t sign in to OpenRouter: ${errorText(e)}`)),
+    )
+  }, [host])
 
   // A practice from a lesson (/studio?practice=<id>): its own part, its checks pinned while that part is open.
   const [arriving] = React.useState(() => new URL(window.location.href).searchParams.get("practice"))
@@ -613,7 +657,7 @@ function Workbench({ host }: { host: WebHost }) {
         <ConnectorOverlay param={viewHover?.param ?? null} row={viewHover?.row ?? null} />
 
         <aside
-          aria-label={t("参数和练习", "Parameters and practice")}
+          aria-label={t("对话和参数", "Chat and parameters")}
           style={{ "--panel-w": `${panel.width}px` } as React.CSSProperties}
           className="relative flex shrink-0 flex-col border-l lg:w-(--panel-w) max-lg:h-[55dvh] max-lg:w-full max-lg:border-t max-lg:border-l-0"
         >
@@ -628,28 +672,49 @@ function Workbench({ host }: { host: WebHost }) {
             onValueCommit={(w) => panel.resize(w, true)}
             className="max-lg:hidden"
           />
-          {practice && practicing && (
-            <PracticeCard practice={practice} results={studio.report?.checks} rolledBack={Boolean(studio.rollback)} onExit={exitPractice} onSolution={() => showSolution(practice)} />
-          )}
-          {practice && practicePart && reference && doc?.path === reference && (
-            <div className="flex shrink-0 items-center gap-2 border-b px-4 py-3 text-small">
-              <span className="min-w-0 flex-1 text-muted-foreground">{t(`这是「${practice.title}」的参考做法，▶ 可以再放一遍。`, `This is a reference answer to “${practice.title}”; ▶ replays it.`)}</span>
-              <Button size="sm" variant="secondary" onClick={() => void run(() => host.call("open_part", { path: practicePart }))}>
-                {t("回到练习", "Back to the practice")}
-              </Button>
-            </div>
-          )}
-          {emptyPart && !practicing && <StartHere onSketch={() => timeline.current?.newStep("sketch")} onStarter={openStarter} />}
-          {emptyPart && practicing && (
-            <div className="shrink-0 border-b px-4 py-3">
-              <Button size="sm" variant="primary" onClick={() => timeline.current?.newStep("sketch")}>
-                {t("新建草图", "New sketch")}
-              </Button>
-            </div>
-          )}
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <ParamsPanel studio={studio} onHover={setTreeHover} shownElsewhere={practicing ? practice?.checks.map((c) => c.id) : undefined} />
-          </div>
+          <Tabs value={side} onValueChange={(v) => chooseSide(v as Side)} className="flex min-h-0 flex-1 flex-col">
+            <TabsList aria-label={t("右栏", "Right panel")} className="shrink-0 px-4">
+              <TabsTrigger value="chat">
+                {chatBusy ? <Spinner /> : <Sparkles />}
+                {t("对话", "Chat")}
+              </TabsTrigger>
+              <TabsTrigger value="params">
+                <SlidersHorizontal />
+                {t("参数", "Parameters")}
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="chat" forceMount className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
+              {chatWanted && (
+                <React.Suspense fallback={null}>
+                  <WebChat project={root} part={doc?.path ?? null} onBusy={setChatBusy} />
+                </React.Suspense>
+              )}
+            </TabsContent>
+            <TabsContent value="params" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
+              {practice && practicing && (
+                <PracticeCard practice={practice} results={studio.report?.checks} rolledBack={Boolean(studio.rollback)} onExit={exitPractice} onSolution={() => showSolution(practice)} />
+              )}
+              {practice && practicePart && reference && doc?.path === reference && (
+                <div className="flex shrink-0 items-center gap-2 border-b px-4 py-3 text-small">
+                  <span className="min-w-0 flex-1 text-muted-foreground">{t(`这是「${practice.title}」的参考做法，▶ 可以再放一遍。`, `This is a reference answer to “${practice.title}”; ▶ replays it.`)}</span>
+                  <Button size="sm" variant="secondary" onClick={() => void run(() => host.call("open_part", { path: practicePart }))}>
+                    {t("回到练习", "Back to the practice")}
+                  </Button>
+                </div>
+              )}
+              {emptyPart && !practicing && <StartHere onSketch={() => timeline.current?.newStep("sketch")} onChat={() => chooseSide("chat")} onStarter={openStarter} />}
+              {emptyPart && practicing && (
+                <div className="shrink-0 border-b px-4 py-3">
+                  <Button size="sm" variant="primary" onClick={() => timeline.current?.newStep("sketch")}>
+                    {t("新建草图", "New sketch")}
+                  </Button>
+                </div>
+              )}
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <ParamsPanel studio={studio} onHover={setTreeHover} shownElsewhere={practicing ? practice?.checks.map((c) => c.id) : undefined} />
+              </div>
+            </TabsContent>
+          </Tabs>
           {/* A step's details from the timeline cover this panel while shown. */}
           <div ref={setStepSlot} className="pointer-events-none absolute inset-0 z-(--z-bench-notice)" />
         </aside>
@@ -742,7 +807,7 @@ const PRACTICE_STORE = "arbor:practice"
 const PRACTICE_PART = "turnery:practice-part"
 
 /** An empty part, outside a practice: how to start, the ready-made examples, a lesson to learn it from. */
-function StartHere({ onSketch, onStarter }: { onSketch: () => void; onStarter: (tree: Tree) => void }) {
+function StartHere({ onSketch, onChat, onStarter }: { onSketch: () => void; onChat: () => void; onStarter: (tree: Tree) => void }) {
   return (
     <section aria-label={t("从这里开始", "Start here")} className="shrink-0 space-y-3 border-b px-4 py-4">
       <p className="text-small text-muted-foreground">
@@ -751,6 +816,9 @@ function StartHere({ onSketch, onStarter }: { onSketch: () => void; onStarter: (
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="primary" onClick={onSketch}>
           {t("新建草图", "New sketch")}
+        </Button>
+        <Button size="sm" variant="secondary" onClick={onChat}>
+          {t("用对话来建", "Build by chat")}
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

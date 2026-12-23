@@ -1,6 +1,6 @@
 # 部署
 
-网站是纯静态站：`app/dist/` 加上烘焙好的 `app/public/models/`（构建时会一起拷进 `dist/models/`）。没有后端：工作台的 CAD 内核在浏览器里跑，网页上没有对话，也没有 API。
+网站是纯静态站：`app/dist/` 加上烘焙好的 `app/public/models/`（构建时会一起拷进 `dist/models/`）。没有后端，也没有 API：工作台的 CAD 内核在浏览器里跑，对话用访客自己的 key 从浏览器直接调用模型服务商。
 
 ## 构建
 

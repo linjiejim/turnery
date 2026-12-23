@@ -3,6 +3,7 @@ import { useChat } from "@ai-sdk/react"
 import type { ChatTransport, FileUIPart, UIMessage, UIMessageChunk } from "ai"
 import { trimMessages } from "@/studio/trim"
 import { locale, t } from "@/lib/i18n"
+import { AssistantContext } from "./assistant-context"
 import { turnery } from "./bridge"
 import { chatTitle, forStorage, newChatId, type ChatSummary } from "./core/chats"
 import { withDuration } from "./chat-view"
@@ -36,13 +37,14 @@ export const MAX_STEPS = 30
  * under that id, and the stream closes on the `null` that ends it. The model is never called from
  * the window (its CSP forbids it, and the key stays in the main process).
  */
-function ipcTransport(): ChatTransport<UIMessage> {
+export function ipcTransport(): ChatTransport<UIMessage> {
   return {
     sendMessages: async ({ messages, abortSignal, body }) => {
       const id = `t-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
       // The answer says how long the person waited for it: from here to its end.
       const sent = Date.now()
       let off = () => {}
+      let broke: (error: unknown) => void = () => {}
       const stream = new ReadableStream<UIMessageChunk>({
         start(controller) {
           let closed = false
@@ -51,6 +53,12 @@ function ipcTransport(): ChatTransport<UIMessage> {
             closed = true
             off()
             controller.close()
+          }
+          broke = (error) => {
+            if (closed) return
+            closed = true
+            off()
+            controller.error(error)
           }
           off = turnery.onAssistant((from, chunk) => {
             if (from !== id || closed) return
@@ -70,7 +78,8 @@ function ipcTransport(): ChatTransport<UIMessage> {
       // Old pictures stay out of the message: only the latest views matter to the model.
       // The conversation's id: an outside agent keeps one session per conversation.
       const chat = typeof (body as { chat?: unknown } | undefined)?.chat === "string" ? (body as { chat: string }).chat : undefined
-      void turnery.assistantSend(id, trimMessages(messages), locale, chat).catch(() => undefined)
+      // Didn’t get as far as an answer (the browser’s storage is gone, say): shown as the turn’s error, not waited for.
+      void turnery.assistantSend(id, trimMessages(messages), locale, chat).catch((error: unknown) => broke(error))
       return stream
     },
     reconnectToStream: async () => null,
@@ -79,23 +88,31 @@ function ipcTransport(): ChatTransport<UIMessage> {
 
 export type Assistant = ReturnType<typeof useAssistantState>
 
-const AssistantContext = React.createContext<Assistant | null>(null)
-
-/** The conversation, held by the window itself: it outlives switching parts, projects and panels. */
-export function AssistantProvider({ project, part, children }: { project: string | null; part: string | null; children: React.ReactNode }) {
-  const value = useAssistantState(project, part)
+/**
+ * The conversation, held by the window itself: it outlives switching parts, projects and panels.
+ * `tab`: on the website, where a page can go away at any moment (reloaded, or dropped by a phone):
+ * the name under which this tab remembers the conversation it has open, to come back with it. The
+ * answer is then also saved step by step, not only when its turn ends.
+ */
+export function AssistantProvider({ project, part, tab, children }: { project: string | null; part: string | null; tab?: string; children: React.ReactNode }) {
+  const value = useAssistantState(project, part, tab)
   return React.createElement(AssistantContext.Provider, { value }, children)
-}
-
-export function useAssistant(): Assistant {
-  const a = React.useContext(AssistantContext)
-  if (!a) throw new Error("useAssistant outside AssistantProvider")
-  return a
 }
 
 type Meta = { id: string; title: string | null; project: string | null; part: string | null; createdAt: number }
 
-function useAssistantState(project: string | null, part: string | null) {
+function tabMemory(name: string | undefined) {
+  const quietly = <T,>(job: (s: Storage, key: string) => T) => {
+    try {
+      return name ? job(sessionStorage, name) : null
+    } catch {
+      return null // storage switched off
+    }
+  }
+  return { read: () => quietly((s, key) => s.getItem(key)), keep: (id: string) => quietly((s, key) => s.setItem(key, id)), forget: () => quietly((s, key) => s.removeItem(key)) }
+}
+
+function useAssistantState(project: string | null, part: string | null, tab?: string) {
   const transport = React.useMemo(() => ipcTransport(), [])
   // Re-render (and re-parse the Markdown) at most every 50 ms while an answer streams in.
   const chat = useChat({ transport, throttle: 50 })
@@ -127,12 +144,34 @@ function useAssistantState(project: string | null, part: string | null) {
     metaRef.current = meta
   })
 
-  // Saved when a turn ends (finished, stopped or failed): the conversation survives a restart.
-  // Only a turn ending counts: opening an old conversation doesn't move it to the top of the list.
   const { messages, status } = chat
-  const wasBusy = React.useRef(false)
   /** Messages in the saved copy this window started from (see chatSave). */
   const savedCount = React.useRef(0)
+  /** One save after another, so an earlier one can't land on a later one. */
+  const saving = React.useRef<Promise<void>>(Promise.resolve())
+  /** Another window had carried conversation `of` on: ours went into a copy, `id`. */
+  const copied = React.useRef<{ of: string; id: string } | null>(null)
+  const save = React.useCallback((messages: UIMessage[]) => {
+    const m = metaRef.current
+    const title = m.title ?? chatTitle(messages)
+    saving.current = saving.current
+      .then(async () => {
+        const as = copied.current?.of === m.id ? copied.current.id : m.id
+        const id = await turnery.chatSave({ id: as, title, project: m.project, part: m.part, createdAt: m.createdAt, updatedAt: Date.now(), messages: forStorage(messages) }, savedCount.current)
+        const now = metaRef.current.id
+        if (now === m.id || now === as) savedCount.current = messages.length
+        if (!id || id === as) return
+        // The copy is now the one open here.
+        copied.current = { of: m.id, id }
+        setMeta((cur) => (cur.id === m.id ? { ...cur, id, title: t(`${title}（副本）`, `${title} (copy)`) } : cur))
+      })
+      .catch(() => undefined)
+    return saving.current
+  }, [])
+
+  // Saved when a turn ends (finished, stopped or failed): the conversation survives a restart.
+  // Only a turn ending counts: opening an old conversation doesn't move it to the top of the list.
+  const wasBusy = React.useRef(false)
   React.useEffect(() => {
     if (status === "submitted" || status === "streaming") {
       wasBusy.current = true
@@ -140,18 +179,28 @@ function useAssistantState(project: string | null, part: string | null) {
     }
     if (!wasBusy.current || !messages.length) return
     wasBusy.current = false
-    const m = metaRef.current
-    const base = savedCount.current
-    void turnery
-      .chatSave({ id: m.id, title: m.title ?? chatTitle(messages), project: m.project, part: m.part, createdAt: m.createdAt, updatedAt: Date.now(), messages: forStorage(messages) }, base)
-      .then((id) => {
-        savedCount.current = messages.length
-        // Another window had carried this conversation on: ours went into a copy, which is now the one open here.
-        if (id && id !== m.id) setMeta((cur) => (cur.id === m.id ? { ...cur, id, title: `${m.title ?? chatTitle(messages)}（副本）` } : cur))
-        refresh()
-      })
-      .catch(() => undefined)
-  }, [status, messages, refresh])
+    void save(messages).then(refresh)
+  }, [status, messages, refresh, save])
+
+  // In a browser tab, also when the person has said something and after each command: what a turn has done is there when the page isn't.
+  const memory = React.useMemo(() => tabMemory(tab), [tab])
+  const done = messages.at(-1)?.parts.filter((p) => "state" in p && (p.state === "output-available" || p.state === "output-error")).length ?? 0
+  const latest = React.useRef(messages)
+  React.useLayoutEffect(() => {
+    latest.current = messages
+  })
+  React.useEffect(() => {
+    if (tab && busy && messages.length) void save(latest.current)
+  }, [tab, busy, messages.length, done, save])
+  React.useEffect(() => {
+    if (messages.length) memory.keep(meta.id)
+  }, [memory, meta.id, messages.length])
+  React.useEffect(() => {
+    const id = memory.read()
+    if (id) void open(id)
+    // Once, as the page comes up.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const send = (text: string, pictures: Attached[] = []) => {
     const t = text.trim()
@@ -203,6 +252,7 @@ function useAssistantState(project: string | null, part: string | null) {
     chat.setMessages([])
     chat.clearError()
     savedCount.current = 0
+    memory.forget()
     setMeta(fresh())
   }
   const open = async (id: string) => {

@@ -68,7 +68,9 @@ import type { AgentNotice, PermissionCard } from "../core/acp-stream"
 import { activity } from "../assistant-activity"
 import { answerBlocks, attachedId, attachedImages, conversationImages, durationWords, imageId, modelLabel, notesRequest, toolSummary, usageWords, type StepItem, type ToolPart } from "../chat-view"
 import { draggingFiles, IMAGE_TYPES, MAX_IMAGES, pictureFiles, readPicture, refusedWords, type Attached } from "../attach"
-import { useAssistant, type Assistant, type Queued } from "../use-assistant"
+import { useAssistant } from "../assistant-context"
+import type { Assistant, Queued } from "../use-assistant"
+import { useSignIn } from "../use-sign-in"
 import { ModelSettingsDialog } from "./model-settings"
 import { ago, commandLabel, useNow } from "./words"
 
@@ -93,7 +95,12 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
     void turnery.agentUse?.().then(setUse)
     void turnery.agents().then(setAgents)
     // Changed in another window too: a send goes to whoever answers now, so this window shows that.
-    return turnery.onAgentsChanged(setAgents)
+    const offAgents = turnery.onAgentsChanged(setAgents)
+    const offModels = turnery.onModelsChanged?.(() => void turnery.models().then(setSettings))
+    return () => {
+      offAgents()
+      offModels?.()
+    }
   }, [])
 
   const current = settings?.presets.find((p) => p.id === settings.current)
@@ -166,7 +173,7 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
         </IconButton>
       </div>
 
-      <Conversation chat={chat} agent={agent} usable={usable} onSettings={() => setSettingsOpen(true)} />
+      <Conversation chat={chat} agent={agent} usable={usable} signIn={agent ? undefined : settings?.presets.find((p) => p.signIn && !p.hasKey)?.id} onSettings={() => setSettingsOpen(true)} />
 
       <form
         className="shrink-0 border-t p-3"
@@ -513,7 +520,7 @@ function HistoryButton({ chat }: { chat: Assistant }) {
 }
 
 /** The messages, kept at the bottom while the answer grows unless the person scrolled up to read. */
-function Conversation({ chat, agent, usable, onSettings }: { chat: Assistant; agent: AgentInfo | null; usable: boolean; onSettings: () => void }) {
+function Conversation({ chat, agent, usable, signIn, onSettings }: { chat: Assistant; agent: AgentInfo | null; usable: boolean; signIn?: string; onSettings: () => void }) {
   const box = React.useRef<HTMLDivElement>(null)
   const stuck = React.useRef(true)
   React.useEffect(() => {
@@ -542,7 +549,8 @@ function Conversation({ chat, agent, usable, onSettings }: { chat: Assistant; ag
           <div className="pt-6 text-body text-muted-foreground">
             <p className="text-heading font-semibold text-foreground">{t("用说的来建和改", "Build and change by talking")}</p>
             <p className="mt-2">{t("说出要做什么，你会看到它一步步做。", "Say what you want, and watch it work step by step.")}</p>
-            {!usable && (
+            {!usable && signIn && <SignInFirst preset={signIn} onSettings={onSettings} />}
+            {!usable && !signIn && (
               <Button className="mt-4" variant="primary" onClick={onSettings}>
                 {agent ? t(`看看 ${agent.name} 差什么`, `See what ${agent.name} needs`) : t("先配置模型", "Set up a model first")}
               </Button>
@@ -565,11 +573,29 @@ function Conversation({ chat, agent, usable, onSettings }: { chat: Assistant; ag
   )
 }
 
+/** The website's first visit: sign in with one click, or use a key from another provider. */
+function SignInFirst({ preset, onSettings }: { preset: string; onSettings: () => void }) {
+  const { leaving, signIn } = useSignIn()
+  return (
+    <>
+      <p className="mt-2">{t("模型用你自己的账号，费用由你和服务商结算。", "It runs on your own model account; the provider bills you.")}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button variant="primary" loading={leaving} onClick={() => void signIn(preset)}>
+          {t("用 OpenRouter 登录", "Sign in with OpenRouter")}
+        </Button>
+        <Button variant="secondary" onClick={onSettings}>
+          {t("填自己的 key", "Use my own key")}
+        </Button>
+      </div>
+    </>
+  )
+}
+
 /** Opens a picture from a tool call in the viewer (by its id; the viewer pages through all of them). */
 const ViewImage = React.createContext<(id: string) => void>(() => {})
 
-/** Shows the linked file in its folder (Finder), from a link or a path in an answer. */
-const revealFile = (path: string) => void turnery.reveal(path)
+/** Shows the linked file in its folder (Finder; the website downloads it), from a link or a path in an answer. */
+const revealFile = (path: string) => void turnery.reveal(path).catch((e: unknown) => notify.error(String((e as Error)?.message ?? e)))
 
 /** Earlier messages don't change: only the one being written re-renders while it streams. */
 const Message = React.memo(function Message({ message, live }: { message: UIMessage; live: boolean }) {
