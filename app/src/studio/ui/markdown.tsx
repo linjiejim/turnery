@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import ReactMarkdown, { defaultUrlTransform, type Components, type UrlTransform } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { ConceptText } from "@/components/concept-term"
+import { inApp } from "@/desktop/bridge"
 import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { codeFile, localFile } from "@/lib/file-links"
@@ -42,12 +43,12 @@ function Anchor({ href, children }: { href?: string; children?: React.ReactNode 
   )
 }
 
-/** A path on this computer: shows the file in its folder (the app's Finder / Explorer), never opens it. */
+/** A file's path: the app shows it in its folder (Finder / Explorer), the website downloads it. Never opened here. */
 function FileLink({ path, onFile, children, code = false }: { path: string; onFile: (path: string) => void; children: React.ReactNode; code?: boolean }) {
   return (
     <a
       href={path}
-      title={t(`在文件夹中显示：${path}`, `Show in folder: ${path}`)}
+      title={inApp ? t(`在文件夹中显示：${path}`, `Show in folder: ${path}`) : t(`下载 ${path.split("/").pop()}`, `Download ${path.split("/").pop()}`)}
       className={code ? "rounded-sm bg-muted px-1 py-0.5 font-mono text-small text-primary underline decoration-primary/40 underline-offset-4" : linkClass}
       onClick={(e) => {
         e.preventDefault()
@@ -90,6 +91,8 @@ const base: Components = {
   blockquote: ({ children }) => <blockquote className="my-2 border-l-2 pl-3 text-muted-foreground">{children}</blockquote>,
   hr: () => <hr className="my-3 border-t" />,
   a: ({ href, children }) => <Anchor href={href}>{children}</Anchor>,
+  // Never fetched by itself: an address a model was talked into writing (a stranger's file can hold words for it) would carry the conversation away.
+  img: ({ src, alt }) => (src ? <Anchor href={String(src)}>{alt || String(src)}</Anchor> : null),
   code: ({ className, children }) => <Code className={className}>{children}</Code>,
   pre: ({ children }) => <pre className="my-2 overflow-x-auto rounded-md border bg-muted p-3 text-small leading-relaxed">{children}</pre>,
   table: ({ children }) => (
