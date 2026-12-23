@@ -383,8 +383,10 @@ test.describe("工作台", () => {
     await page.goto("/studio?template=sensor-enclosure")
     await expect(page.getByText(/1[0-9] 个特征/).first()).toBeVisible({ timeout: 90_000 })
     await expectRendered(page.locator("canvas").first(), "/studio template")
-    // Its five checks come with it, and all pass.
-    await expect(page.getByRole("button", { name: /^要求核对 5\/5/ })).toBeVisible()
+    const checks = page.getByRole("button", { name: /^要求核对 7\/7/ })
+    await checks.click()
+    await expect(page.getByText(/USB-C 槽上下平面间距.*实际 3\.6 mm/)).toBeVisible()
+    await expect(page.getByText(/USB-C 槽两端圆弧轴距.*实际 5\.9 mm/)).toBeVisible()
     await expect(page, "the address no longer asks for the template").not.toHaveURL(/template=/)
   })
 

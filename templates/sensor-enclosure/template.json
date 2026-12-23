@@ -39,7 +39,7 @@
     "USB-C 开口草图": "USB-C opening sketch",
     "前壁上的长圆孔,中心离底面 usb_z": "A slot in the front wall, its centre usb_z above the floor",
     "USB-C 开口": "USB-C opening",
-    "切穿前壁,给 USB-C 插头让位": "Cut through the front wall to make room for the USB-C plug",
+    "在前壁切出长圆孔。插头外壳、插座位置和插入行程还需核对": "Cut a slot in the front wall. Check plug housing, socket position and insertion travel separately",
     "散热槽草图": "Vent sketch",
     "顶面右半边第一条散热槽,之后阵列成一排": "The first vent slot on the right half of the top, patterned into a row next",
     "散热槽": "Vent slot",
@@ -65,6 +65,8 @@
     "壁厚 2": "2 mm walls",
     "四角 M3 热熔螺母": "M3 heat-set insert in each corner",
     "上盖 4 个 M3 沉头过孔": "4 M3 countersunk holes in the lid",
-    "上盖要落在底壳上,不能有缝": "Lid sits on the base, no gap"
+    "上盖要落在底壳上,不能有缝": "Lid sits on the base, no gap",
+    "USB-C 槽上下平面间距 3.6": "USB-C slot height between flats 3.6",
+    "USB-C 槽两端圆弧轴距 5.9": "USB-C slot end arc axes 5.9 apart"
   }
 }

@@ -241,7 +241,7 @@
     {
       "id": "usb",
       "name": "USB-C 开口",
-      "intent": "切穿前壁,给 USB-C 插头让位",
+      "intent": "在前壁切出长圆孔。插头外壳、插座位置和插入行程还需核对",
       "part": "底壳",
       "op": "extrude",
       "sketch": "sk_usb",
@@ -400,6 +400,44 @@
         "part": "上盖"
       },
       "max": 0
+    },
+    {
+      "id": "usb_height",
+      "said": "USB-C 槽上下平面间距 3.6",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "usb",
+          "normal": "+Z"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "usb",
+          "normal": "-Z"
+        }
+      },
+      "expect": 3.6
+    },
+    {
+      "id": "usb_pitch",
+      "said": "USB-C 槽两端圆弧轴距 5.9",
+      "kind": "distance",
+      "a": {
+        "face": {
+          "of": "usb",
+          "kind": "cylinder",
+          "extreme": "-X"
+        }
+      },
+      "b": {
+        "face": {
+          "of": "usb",
+          "kind": "cylinder",
+          "extreme": "+X"
+        }
+      },
+      "expect": 5.9
     }
   ]
 }
