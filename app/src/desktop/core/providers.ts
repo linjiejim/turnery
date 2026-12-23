@@ -46,8 +46,11 @@ export const keyEnvOf = (preset: string) => `TURNERY_API_KEY_${preset.toUpperCas
 
 export type ResolvedModel = { model: LanguageModel; vision: boolean; label: string; providerOptions?: Record<string, Record<string, never>> }
 
-/** The model to call, or a sentence saying what is missing. `fetch` lets the app go through the system proxy. */
-export function languageModel(config: ModelConfig, apiKey: string | null, fetch?: typeof globalThis.fetch): ResolvedModel | { error: string } {
+/**
+ * The model to call, or a sentence saying what is missing. `fetch` lets the app go through the system
+ * proxy. `headers`: more to send with every request (a page has to say it calls Anthropic directly).
+ */
+export function languageModel(config: ModelConfig, apiKey: string | null, fetch?: typeof globalThis.fetch, headers?: Record<string, string>): ResolvedModel | { error: string } {
   const preset = presetOf(config.preset)
   if (!preset) return { error: ta(`没有这个预设：${config.preset}（可选：${PRESETS.map((p) => p.id).join("、")}）`, `No such preset: ${config.preset} (choose from: ${PRESETS.map((p) => p.id).join(", ")})`) }
   const name = (config.model || preset.model).trim()
@@ -56,12 +59,41 @@ export function languageModel(config: ModelConfig, apiKey: string | null, fetch?
   if (!preset.keyless && !apiKey) return { error: ta(`${preset.name} 还没有 key：设环境变量 ${keyEnvOf(preset.id)}，或者在模型设置里填`, `${preset.name} has no key yet: set the environment variable ${keyEnvOf(preset.id)}, or enter it in the model settings`) }
   const vision = config.vision ?? (name === preset.model ? preset.vision : false)
   const label = `${preset.name} · ${name}`
-  if (preset.kind === "anthropic") return { model: createAnthropic({ apiKey: apiKey!, baseURL, fetch })(name), vision, label }
+  if (preset.kind === "anthropic") return { model: createAnthropic({ apiKey: apiKey!, baseURL, fetch, headers })(name), vision, label }
   if (preset.kind === "deepseek") {
     // Thinking on, at low effort: without it the smaller model drops steps (docs/dev/studio.md, the evals).
     const providerOptions = { deepseek: { thinking: { type: "enabled" }, reasoningEffort: "low" } as never }
-    return { model: createDeepSeek({ apiKey: apiKey!, baseURL, fetch })(name), vision, label, providerOptions }
+    return { model: createDeepSeek({ apiKey: apiKey!, baseURL, fetch, headers })(name), vision, label, providerOptions }
   }
   if (!baseURL) return { error: ta(`${preset.name} 还没有填地址（OpenAI 兼容的 /v1 地址）`, `${preset.name} has no address yet (an OpenAI-compatible /v1 address)`) }
-  return { model: createOpenAICompatible({ name: preset.id, baseURL, apiKey: apiKey ?? undefined, fetch })(name), vision, label }
+  return { model: createOpenAICompatible({ name: preset.id, baseURL, apiKey: apiKey ?? undefined, fetch, headers, supportsMultiPartToolContent: true, transformRequestBody: picturesAfterTools })(name), vision, label }
+}
+
+type ChatMessage = { role: string; content?: unknown }
+type ContentPart = { type: string; text?: string }
+
+/**
+ * The pictures `look` returns, where the OpenAI chat format can take them. A tool's result there is text:
+ * OpenAI refuses pictures in it, and the SDK would write them out as base64 text, which no model sees and
+ * everyone pays for. So each result keeps its words, and the pictures follow the step's results as a message.
+ */
+export function picturesAfterTools(body: Record<string, unknown>): Record<string, unknown> {
+  const messages: ChatMessage[] = []
+  let pictures: ContentPart[] = []
+  const flush = () => {
+    if (pictures.length) messages.push({ role: "user", content: [{ type: "text", text: ta("（上面工具结果里的图，Turnery 附上，不是用户发的）", "(The pictures from the tool results above, added by Turnery, not sent by the user)") }, ...pictures] })
+    pictures = []
+  }
+  for (const m of body.messages as ChatMessage[]) {
+    if (m.role !== "tool") flush()
+    if (m.role !== "tool" || !Array.isArray(m.content)) {
+      messages.push(m)
+      continue
+    }
+    const parts = m.content as ContentPart[]
+    pictures.push(...parts.filter((p) => p.type !== "text"))
+    messages.push({ ...m, content: parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("\n") })
+  }
+  flush()
+  return { ...body, messages }
 }
