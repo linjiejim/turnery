@@ -108,6 +108,7 @@ export function assistantTools({ engine, ctx, vision = true, onCall, abortSignal
             const result = await engine.run(spec.name, input, { ...ctx, part })
             const path = (input as { path?: unknown } | null)?.path
             if (spec.name === "open_part" && result.ok && typeof path === "string") part = normalizePartPath(path, ctx.cwd)
+            if (result.ok && result.path && ["template", "open_package", "test_coupon"].includes(spec.name)) part = result.path
             onCall?.({ name: spec.name, input, result })
             const said = takeSaid?.() ?? []
             return said.length ? { ...result, text: `${result.text}\n\n${saidNote(said)}` } : result

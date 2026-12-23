@@ -4,7 +4,7 @@ English · [简体中文](README.zh-CN.md)
 
 ![Two-piece enclosure](../../docs/media/enclosure.png)
 
-A two-piece, 3D-printable enclosure built by a coding agent through Turnery's MCP tools: 15 tool calls from an empty file to a checked part. Everything in this folder was written by the agent; nothing was edited by hand.
+An agent built this enclosure with Turnery’s MCP tools. Print the base and lid separately.
 
 ## The request
 
@@ -14,7 +14,7 @@ The request was written in Chinese, so the feature names, the intents and the wo
 
 ## What the agent produced
 
-`enclosure.turnery.json` is the whole part: 11 named parameters, 17 features, 5 requirement checks.
+`enclosure.turnery.json` contains 11 named parameters, 17 features and 7 requirement checks.
 
 | # | Feature | Tool | Why (the `intent` the agent wrote) |
 | --- | --- | --- | --- |
@@ -39,7 +39,11 @@ The checks are stored in the file and re-measured by the kernel on every rebuild
 ✓ inserts  M3 heat-set inserts in the corners   expected 4 × ⌀4, measured 4 × ⌀4
 ✓ screws   4 M3 countersunk holes in the lid    expected 4 × ⌀3.4, measured 4 × ⌀3.4
 ✓ seat     lid sits on the base, no gap         expected touching, measured contact (0 mm)
+✓ usb_height  USB-C slot height between flats   expected 3.6 mm, measured 3.6 mm
+✓ usb_pitch   USB-C slot end arc axis spacing   expected 5.9 mm, measured 5.9 mm
 ```
+
+To check whether a plug can seat fully, also verify the socket location, plug housing and insertion path. See the [design review example](../../docs/design-review.en.md).
 
 ![Section through two screw posts](../../docs/media/enclosure-section.png)
 

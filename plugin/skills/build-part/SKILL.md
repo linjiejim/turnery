@@ -1,13 +1,13 @@
 ---
 name: build-part
-description: Build or change a parametric CAD part or assembly with Turnery - enclosures, cases, brackets, mounts, stands, jigs, parts with screw holes, anything to 3D print or machine from stated dimensions. Use when the user says "build / model / design a part", "make an enclosure for this board", "a bracket with M3 holes", "export STEP / STL", or in Chinese 建一个外壳 / 做个零件 / 做个支架 / 做个盒子 / 画个底座 / 3D 打印一个…… / 用 turnery 建模 / 改一下壁厚 / 看一下备注.
+description: Build, change or review a parametric CAD part or assembly with Turnery - enclosures, cases, brackets, mounts, stands, jigs, parts with screw holes, anything to 3D print or machine from stated dimensions. Use when the user says "build / model / design a part", "make an enclosure for this board", "a bracket with M3 holes", "export STEP / STL", "review my design", "check worst-case fit", "make a test coupon", or in Chinese 设计审查 / 算配合公差 / 做试片 / 建一个外壳 / 做个零件 / 做个支架 / 做个盒子 / 画个底座 / 3D 打印一个…… / 用 turnery 建模 / 改一下壁厚 / 看一下备注.
 ---
 
 # Build a part with Turnery
 
 Turnery is a desktop app; its MCP server (`turnery`; your client may prefix the tool names, for example `mcp__plugin_turnery_turnery__guide`), or its command line when the MCP tools aren't there (see the end), edits a feature tree stored as `*.turnery.json` and an OpenCascade kernel computes the geometry. The user watches every step in the Turnery window.
 
-1. **Read the guide first.** Call `guide` once per session. It is the reference for coordinates, selectors and each feature; the tool descriptions assume you have read it. The guide and the tool results are in Chinese; answer the user in their language.
+1. **Read the guide first.** Call `guide` once per session. It is the reference for coordinates, selectors and each feature; the tool descriptions assume you have read it. Answer in the user's language.
 2. **Say what you are about to build** in one or two sentences before the first tool call: what it is, which parts, single file or assembly. Ask when the object or a dimension is unclear.
    **Use absolute paths** for `open_part`, `open_project`, `import` and any custom `export` `path`, inside the folder the user is working in (omitting `path` on `export` automatically writes into `exports/` in the project). Some clients start the server in another folder, so a relative path may not land where you expect.
    **Templates.** When the request is close to one of Turnery's ready-made models (an enclosure, a knob, a bracket, a jar with a screw lid, a cable clip, a planter…), call `template` with no arguments to list them and offer to start from the closest; `template` with `id` and `into` copies it into a new project and opens it. A `.turnery` file the user hands you opens with `open_package`.
@@ -18,6 +18,15 @@ Turnery is a desktop app; its MCP server (`turnery`; your client may prefix the 
 7. **Colors.** When the user names colors ("lid in orange", "black screws") or wants to see the final look, call `set_appearance` (a palette name or `#RRGGBB`; finish `matte`, `metal` or `clear`). It never changes geometry; `look` draws the colors and names them.
 8. **Deliver** with `export` (`step`, `stl`, `3mf`, `py`, `json`, `bom`, or `turnery` for a package to share with another Turnery user); STEP, 3MF and the BOM carry the colors. Leaving out `path` writes into `exports/` in the project so exported files stay separate from source JSONs. When the user explicitly asks to print or open in a slicer, call `export` with `format: "3mf", open: true` (and `app` if they named a slicer).
 9. **History.** Turnery saves the project's versions by itself (desktop app only). `history` lists them (`version` shows how one differs from now); `restore_version` goes back to one, whole or a single file, and `undo` reverts the restore.
+
+## Review, budget and trial a fit
+
+For an existing design start with `open_part` and `get_state`. Use the relevant steps below independently. If the installed version lacks a tool, say which evidence is missing.
+
+- **Design review.** Split the request into dimensions, interface functions and physical tests. Quote each requirement, preserving units. Read feature intent and the saved targets. Confirm local selectors with `inspect` and `measure`. Call `design_review` once per requirement with `requirement`, `feature` id, relevant `params` names, saved `checks` ids (empty for a gap), and a concrete `next` test. Report the requirement, what the current geometry establishes, what remains open and the next test. Never credit a check for a different condition, repeat an unverified claim from an old file, or count missing, invalid or pending checks as passes.
+- For sensor-enclosure use `usb`, `usb_height` and `usb_pitch`. Verify the socket location, overmould envelope and travel before claiming plug access. For snap-box use `lid`, `closed`, `seated` and `seam`. Compare lift 0 and 3 on a copy. Rigid overlap suggests a need for deflection. Verify insertion and retention on prints.
+- **Smart tolerance.** Call `fit_budget` with `unit: "mm"`. Use the same basis for space, part, signed low/high deviations and minimum gap. For a TF-18 diameter budget use `2*(journalR+fit)` and `2*journalR`. Check the bore and journal with `measure`. Give each deviation its source, label hypothetical limits, leave unknown deviations out and never infer yield.
+- **Test coupon.** On the TF-18 assembly call `test_coupon` with an absolute empty `into` folder. It opens a new assembly. Read its checks before exporting 3MF. Hold orientation, settings, material and journal fixed. Count the through dots for the fit values in the result. Ask for the least play that turns freely through a full turn. Apply the chosen `fit` only to an authorized source copy, recheck the full assembly, remeasure and rerun the budget. A slice alone cannot choose a physical winner.
 
 ## Without the MCP tools: the command line
 

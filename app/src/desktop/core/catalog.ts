@@ -7,6 +7,8 @@
 // are fixed when this module loads (`turnery mcp` and the CLI settle the language before any import,
 // desktop/src/lang-boot.ts); commandsIn / guideIn give them in either language.
 import { z } from "zod"
+import { Review } from "./design-review"
+import { FitBudget } from "./fit-budget"
 import { type AgentLang, agentLang, ta, withAgentLang } from "../../lib/agent-lang"
 import { EdgeSelector, FaceSelector, Num, PlaneRef, Tree } from "../../studio/dsl"
 import { Color, Finish } from "../../studio/appearance"
@@ -306,6 +308,33 @@ function build(): CommandSpec[] {
         path: z.string().optional(),
         component: z.string().optional(),
       }),
+    },
+    {
+      name: "design_review",
+      audience: "agent",
+      description: ta(
+        "逐条审查当前模型。requirement 摘录用户要求，feature 写特征 id，params 列相关参数名，checks 列要重测的核对 id（可为空），next 写还要如何验证。意图和名义值不算实测，几何只证明所测项。",
+        "Review one requirement on the current model. Quote it in requirement, name a feature by id, list relevant params and saved check ids in checks (can be empty), and give the next test in next. Only the measured geometry is evidence.",
+      ),
+      input: Review,
+    },
+    {
+      name: "fit_budget",
+      audience: "agent",
+      description: ta(
+        "一维最坏配合，空间 space 减零件 part。均用 mm，同一口径（diameter 直径、per_side 半径、axial 轴向）。nominal 写数值或当前参数表达式。deviation 为带符号的上下偏差及来源（实测、规格或明确假设），缺任一方只报名义。minimum 为所需最小间隙。",
+        "1D worst-case fit, space minus part. Use mm throughout and one basis (diameters, radii for per_side, or axial lengths). nominal takes a number or current parameter expression. Give signed low/high deviations with source (measurement, spec or explicit assumption) on both or get nominal only. minimum is the required gap.",
+      ),
+      input: FitBudget,
+    },
+    {
+      name: "test_coupon",
+      audience: "agent",
+      description: ta(
+        "从当前 TF-18 装配提取前轴颈和轮毂，生成单边 fit 相差 0.05 mm 的三件带标记试片和一根共用轴颈。放入新项目 into 并打开，核对后用 export 导出 3mf。保留原件。",
+        "From the current TF-18 assembly, extract the front journal and three marked hubs in 0.05 mm radial fit steps. Create and open a separate project in into. Check, then export as 3mf. Preserves the source.",
+      ),
+      input: z.strictObject({ into: z.string().trim().min(1) }),
     },
     {
       name: "measure",
@@ -846,7 +875,8 @@ function hoistRepeats(schema: Json): Json {
       const node = slot.parent[slot.key] as Json
       if ("$ref" in node) continue
       const text = JSON.stringify(node)
-      if (text.length < 120) continue
+      // Even short schemas (especially Num) pay for a reference when repeated across many fields.
+      if (text.length < 45) continue
       const e = seen.get(text)
       if (e) e.n++
       else seen.set(text, { n: 1, hint: slot.hint })
@@ -941,6 +971,7 @@ const GUIDE_ZH = `# Turnery：用工具建参数化零件
    - 两处之间的距离、某个面或孔在哪，用 measure（也能量两个特征或两个零件之间），不要自己算。
    - 每步结果里的 ⚠（没接上、只碰到边、极小碎面、窄缝、薄壁、零件重叠）要处理或说明。窄缝多半是该贴上的没贴上（凸台差一点碰到墙）；薄壁是孔、槽离边太近。
    - of 选不到时，报错会说满足其余条件的面记在哪个特征名下：共面的面合并后记在先生成它的特征名下，去掉 of 改用 normal、extreme、near。
+   - 设计审查用 design_review，按用户原话逐项对照特征意图和实测。开孔不等于插头能插到底，闭合无干涉不证明能扣入。配合用 fit_budget，没有来源就不填偏差。TF-18 装配可用 test_coupon 导出前轴颈试片，试装后只在副本改 fit 并复测。
 6. 用户在窗口里留的备注用 get_notes 读，处理完用 resolve_note 写一句回复。说不清用户指的是哪个面时，用 request_pick 请用户在窗口里点一下；要指给用户看时用 show。
 7. 结果开头写着「自你上次调用以来……」时，说明用户或文件改过模型：以最新状态为准，不要把用户的改动改回去。
 8. 交付用 export（step / stl / 3mf / py / json / bom）；不写 path 时默认存进项目下的 exports/，不和源 JSON 混在一起。用户明确要求打印或去切片软件打开时，传 format: "3mf", open: true。要图就导出 png（图片）或 svg（黑白线稿，可标号，专利附图用）。特征树文件也可以直接读写，保存后窗口会自动重建；改完文件用 get_state 看重建结果。
@@ -1034,6 +1065,7 @@ This guide is long. If what you see is cut off, first call guide to read all of 
    - For the distance between two places, or where a face or hole is, use measure (it also measures between two features or two parts). Don't compute it yourself.
    - Deal with or explain every ⚠ in a step's result (not connected, touching only at an edge, tiny sliver faces, narrow gap, thin wall, parts overlapping). A narrow gap usually means something that should touch doesn't (a boss falls just short of the wall); a thin wall means a hole or slot is too close to an edge.
    - When of selects nothing, the error says which feature name the faces meeting the other conditions are recorded under: coplanar faces, once merged, are recorded under the feature that made them first. Drop of and use normal, extreme, near instead.
+   - Use design_review per requirement to compare intent and measurements. An opening cannot establish plug access, nor a closed pose snap insertion. Use fit_budget for clearance, omitting unsourced deviations. On TF-18 use test_coupon for the front journal, then try the print, edit fit on a copy and recheck.
 6. Read the notes the user leaves in the window with get_notes; when you are done with one, write a one-sentence reply with resolve_note. When you can't tell which face the user means, use request_pick to ask the user to click it in the window; to point something out to the user, use show.
 7. When a result begins with "Since your last call…", the user or the file changed the model: go by the latest state, and don't change the user's changes back.
 8. Deliver with export (step / stl / 3mf / py / json / bom); omitting path writes to exports/ in the project so exports stay separate from source JSONs. When the user explicitly asks to print or open in a slicer, pass format: "3mf", open: true. For pictures, export png (an image) or svg (black-and-white line drawing, can carry reference numbers, for patent drawings). You can also read and write the feature tree file directly: when it is saved the window rebuilds automatically; after you edit the file, see the rebuild result with get_state.
