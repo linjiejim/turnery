@@ -86,7 +86,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 | Bought-in and standard parts | `import` (STEP files as reference bodies) · `component` (parts, sub-assemblies, STEP files, ISO screws, nuts, washers and heat-set inserts, placed with mates) |
 | Editing the tree | `edit_feature` `delete_feature` `move_feature` `set_tree` `undo` `redo` |
 | Seeing | `look` (views, sections, close-ups, with a scale) · `inspect` · `measure` · `set_appearance` (color and finish) |
-| Checking and delivering | `check` · `export` (STEP, STL, 3MF, build123d Python, JSON, bill of materials, PNG pictures and SVG line drawings, a `.turnery` package) |
+| Checking and delivering | `check` · `export` (STEP, STL, 3MF, GLB with the explode and assembly steps, build123d Python, JSON, bill of materials, PNG pictures and SVG line drawings, a `.turnery` package) |
 | History (desktop app) | `history` `restore_version` |
 | Working with you | `get_notes` `resolve_note` `request_pick` `show` |
 

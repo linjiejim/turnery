@@ -96,6 +96,7 @@ export function TitleBar({
                 <DropdownMenuItem onSelect={() => void turnery.exportPart("step")}>{t("导出 STEP…", "Export STEP…")}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void turnery.exportPart("stl")}>{t("导出 STL…", "Export STL…")}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void turnery.exportPart("3mf")}>{t("导出 3MF…", "Export 3MF…")}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void turnery.exportPart("glb")}>{t("导出 GLB…", "Export GLB…")}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void turnery.exportPart("py")}>{t("导出 build123d 代码…", "Export build123d code…")}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void turnery.exportPart("json")}>{t("导出特征树 JSON…", "Export feature tree JSON…")}</DropdownMenuItem>
                 <DropdownMenuSeparator />

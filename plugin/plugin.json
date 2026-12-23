@@ -13,7 +13,7 @@
       "interface": {
         "displayName": "Turnery",
         "shortDescription": "Parametric CAD you can watch",
-        "longDescription": "Turnery is a desktop CAD app with an MCP server. The agent builds parts as a feature tree (sketches, extrusions, fillets, holes, patterns, assemblies) and an OpenCascade kernel computes the geometry while you watch in a 3D window, drag parameters and pin notes on faces. Dimensions you state become checks the kernel re-measures on every rebuild. Export STEP, STL, 3MF, PNG or patent-style SVG line drawings. Needs Turnery.app on macOS; the MCP server runs locally and calls no model.",
+        "longDescription": "Turnery is a desktop CAD app with an MCP server. The agent builds parts as a feature tree (sketches, extrusions, fillets, holes, patterns, assemblies) and an OpenCascade kernel computes the geometry while you watch in a 3D window, drag parameters and pin notes on faces. Dimensions you state become checks the kernel re-measures on every rebuild. Export STEP, STL, 3MF, GLB, PNG or patent-style SVG line drawings. Needs Turnery.app on macOS; the MCP server runs locally and calls no model.",
         "developerName": "Jim Lin",
         "category": "Developer Tools",
         "capabilities": ["Build parts", "Check dimensions", "Export STEP/STL"],

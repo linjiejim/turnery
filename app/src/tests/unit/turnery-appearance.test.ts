@@ -7,6 +7,7 @@ import type { CallContext, LookRequest } from "@/desktop/core/protocol"
 import { hexOf, isColor, lookText, normalColor, sameGeometry, setPartLook, withoutLooks } from "@/studio/appearance"
 import { toBuild123d } from "@/studio/codegen"
 import { Tree } from "@/studio/dsl"
+import { glbJson } from "@/studio/glb"
 import { Kernel, type ComponentSource } from "@/studio/kernel/build"
 import { initNodeKernel } from "@/studio/kernel/node"
 import { getOC, makeBox, makeCylinder } from "replicad"
@@ -378,6 +379,14 @@ describe("appearance: a STEP file's own colours", () => {
     k.restyle(tree)
     const zip = new TextDecoder().decode(new Uint8Array(await (await k.exportBody("3mf"))!.arrayBuffer()))
     expect(zip).toMatch(/<base name="#00bc00" displaycolor="#00BC00FF"\/>/)
+    // GLB keeps every face's colour: the board is one node whose mesh has a run of triangles per material.
+    const glb = async () => glbJson(new Uint8Array(await (await k.exportBody("glb"))!.arrayBuffer()))
+    let json = await glb()
+    expect(json.nodes.map((n) => n.name)).toEqual(["板", "块"])
+    expect(json.meshes![0].primitives.map((p) => json.materials![p.material].name)).toEqual(["#00bc00", "#272727", "#ffffff"])
+    k.restyle({ ...tree, features: [{ ...tree.features[0], appearance: { color: "orange" } } as Tree["features"][number], tree.features[1]] })
+    json = await glb()
+    expect(json.meshes![0].primitives.map((p) => json.materials![p.material].name)).toEqual(["橙"])
     k.dispose()
   })
 

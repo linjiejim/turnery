@@ -6,7 +6,7 @@ import { agentLang, ta } from "../../lib/agent-lang"
 import type { Appearance, Look } from "../../studio/appearance"
 import type { PickInfo } from "../../studio/annotations"
 import type { Tree } from "../../studio/dsl"
-import { BuildStopped, type BuildProgress, type BuildReport, type ComponentSource, type ContextSource, type DisplayData, type Trail } from "../../studio/kernel/build"
+import { BuildStopped, type BodyFormat, type BuildProgress, type BuildReport, type ComponentSource, type ContextSource, type DisplayData, type Trail } from "../../studio/kernel/build"
 import type { Dim } from "../../studio/kernel/dims"
 import type { DrawingData, DrawingRequest } from "../../studio/kernel/drawing"
 import type { MeasureResult, MeasureSpec } from "../../studio/kernel/measure"
@@ -374,7 +374,7 @@ export abstract class ThreadKernel implements KernelHost {
   drawing(withIso: boolean, req?: DrawingRequest) {
     return this.call<DrawingData | null>("drawing", [withIso, req])
   }
-  exportBody(format: "step" | "stl" | "3mf", index?: number) {
+  exportBody(format: BodyFormat, index?: number) {
     return this.call<Uint8Array | null>("exportBody", [format, index])
   }
 

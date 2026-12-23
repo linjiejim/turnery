@@ -1,19 +1,19 @@
 // Exporting a body: STEP (a named solid per part, coloured where a colour is set), STL (one file, or a
-// zip of one per part) and 3MF for a slicer.
+// zip of one per part) and 3MF for a slicer. GLB is made from the display instead (../glb.ts).
 import { getOC, type Shape3D } from "replicad"
-import { colorName, hexOf, type Appearance, type Look } from "../appearance"
+import { colorName, hexOf, linearOf, type Appearance, type Look } from "../appearance"
 import { stepAscii, zipStore } from "../zip"
 import { ta } from "../../lib/agent-lang"
 import { describeError } from "./errors"
 import { meshShape } from "./mesh"
-import type { Step } from "./types"
+import type { BodyFormat, Step } from "./types"
 
 /**
  * STEP or STL of the body; after a split, one STEP with a named solid per part, or a zip of one STL per
  * part. STEP and 3MF carry the colours set on the parts (STL has none). `parts`: each part's body and
  * look (one entry for an unsplit body).
  */
-export async function exportStep(format: "step" | "stl" | "3mf", step: Step, parts: { name: string; body: Shape3D; look: Look }[]): Promise<Blob> {
+export async function exportStep(format: Exclude<BodyFormat, "glb">, step: Step, parts: { name: string; body: Shape3D; look: Look }[]): Promise<Blob> {
   const split = !!step.parts && step.parts.length > 1
   // A STEP part with nothing set is exported in its file's main colour.
   const looks = parts.map((l) => (l.look.color || !l.look.fileColor ? l : { ...l, look: { ...l.look, color: l.look.fileColor } }))
@@ -81,9 +81,6 @@ function threeMF(parts: { name: string; body: Shape3D; look?: Appearance }[]): B
   ])
 }
 
-/** sRGB 0–1 → linear: OpenCascade keeps colours linear and writes them to STEP as sRGB again. */
-const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-
 /**
  * STEP with a named solid per part, coloured where a colour is set (clear ones partly see-through).
  * replicad's exportSTEP colours every part, red when none is given; here an unset part stays unset.
@@ -107,7 +104,8 @@ function stepWithLooks(parts: { name: string; body: Shape3D; look?: Appearance }
       oc.TDataStd_Name.Set(node, text(p.name))
       const hex = hexOf(p.look?.color)
       if (!hex) continue
-      const [r, g, b] = [1, 3, 5].map((i) => toLinear(parseInt(hex.slice(i, i + 2), 16) / 255))
+      // OpenCascade keeps colours linear and writes them to STEP as sRGB again.
+      const [r, g, b] = linearOf(hex)
       colors.SetColor(node, keep(new oc.Quantity_ColorRGBA(r, g, b, p.look?.finish === "clear" ? 0.4 : 1)), oc.XCAFDoc_ColorType.XCAFDoc_ColorSurf)
     }
     shapes.UpdateAssemblies()

@@ -56,9 +56,13 @@ export function rgbOf(hex: string): [number, number, number] {
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number]
 }
 
+/** sRGB #rrggbb → linear [r, g, b] in 0–1: how OpenCascade and glTF keep colours. */
+export function linearOf(hex: string) {
+  return rgbOf(hex).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number]
+}
+
 /** Relative luminance (WCAG), 0 black – 1 white. */
 export function luminance(hex: string) {
-  const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-  const [r, g, b] = rgbOf(hex).map(lin)
+  const [r, g, b] = linearOf(hex)
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }

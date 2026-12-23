@@ -18,7 +18,7 @@ It does not walk you through a particular program. Where to click and what the m
 | Teardowns `/learn/teardown/:id` | 9 parts and 3 assemblies. A part is rebuilt from its feature tree step by step, with the faces a step creates in blue and the faces it changes in orange; combinations in the parameter sandbox that fail are not hidden, and say why they fail. An assembly goes together one part at a time. |
 | Command atlas `/learn/atlas` | 18 modeling commands under the names 8 CAD packages give them. |
 | Glossary `/learn/glossary` | The command table and 28 concept cards. |
-| Workbench `/studio` | Build parametric parts by hand in the browser: sketches and features as forms, rebuilt as you type. OpenCascade computes the geometry in the browser; roll back, change parameters, export STEP, STL, 3MF and build123d Python. To have an agent build it, use the desktop app. |
+| Workbench `/studio` | Build parametric parts by hand in the browser: sketches and features as forms, rebuilt as you type. OpenCascade computes the geometry in the browser; roll back, change parameters, export STEP, STL, 3MF, GLB and build123d Python. To have an agent build it, use the desktop app. |
 | Practices `/studio?practice=<id>` | 18. Thirteen hang off the last step of their lesson; the other five are the five steps of project P3, the top shell of a handheld appliance, each starting from the reference answer of the step before. The requirements are a check list that ticks as the model changes. |
 
 ## Lessons that play

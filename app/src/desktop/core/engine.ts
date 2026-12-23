@@ -12,7 +12,7 @@ import { drawnBox, fitCamera, lineFigure, type FigureLabels } from "../../studio
 import type { PartsView } from "../../studio/scene"
 import { EMPTY_TREE, Feature, Tree, componentName, displayName } from "../../studio/dsl"
 import { designation } from "../../studio/fasteners"
-import { BuildStopped, type BuildReport, type BuildProgress, type ComponentSource, type ContextSource, type DisplayData, type Trail } from "../../studio/kernel/build"
+import { BuildStopped, type BodyFormat, type BuildReport, type BuildProgress, type ComponentSource, type ContextSource, type DisplayData, type Trail } from "../../studio/kernel/build"
 import { num as evalNum } from "../../studio/expr"
 import {
   FOCUS_PADDING,
@@ -34,6 +34,7 @@ import {
 } from "../../studio/look-plan"
 import type { Dim } from "../../studio/kernel/dims"
 import type { DrawingData, DrawingRequest, ViewName } from "../../studio/kernel/drawing"
+import { glbJson } from "../../studio/glb"
 import { InputError } from "../../studio/kernel/errors"
 import type { MeasureResult, MeasureSpec } from "../../studio/kernel/measure"
 import type { SizesResult } from "../../studio/kernel/sizes"
@@ -53,6 +54,7 @@ import {
   NOTES_EXT,
   PART_EXT,
   partExtOf,
+  EXPORT_FORMATS,
   type Actor,
   type AgentActivity,
   type CallContext,
@@ -60,7 +62,7 @@ import {
   type CommandResult,
   type DocState,
   type EngineEvent,
-  type ExportFormat,
+  type ExportAnyFormat,
   type FigureFormat,
   type HistoryState,
   type KernelCall,
@@ -86,7 +88,7 @@ import { agentLang, ta } from "../../lib/agent-lang"
 
 type V3 = [number, number, number]
 const PNG_DATA = "data:image/png;base64,"
-export type ExportAnyFormat = ExportFormat | "bom" | FigureFormat
+export type { ExportAnyFormat } from "./protocol"
 export type OpenFileResult = { ok: true; app?: string } | { ok: false; reason: string }
 /** Open an exported file in an external app (e.g. a local 3D slicer). */
 export type FileOpener = (path: string, opts: { format: ExportAnyFormat; app?: string }) => Promise<OpenFileResult>
@@ -132,7 +134,7 @@ export interface KernelHost {
   dimensions(): Promise<Dim[]>
   /** `req`: one of an assembly's later pages, only some views (kernel/drawing.ts). */
   drawing(withIso: boolean, req?: DrawingRequest): Promise<DrawingData | null>
-  exportBody(format: "step" | "stl" | "3mf", index?: number): Promise<Uint8Array | null>
+  exportBody(format: BodyFormat, index?: number): Promise<Uint8Array | null>
   /** Show a source-validated portable mesh before preparing native components. `root`: the project folder that keeps it (its cache). */
   preparePreview?(path: string, tree: Tree, assets: ComponentSource["assets"], components: ComponentSource[], context: ContextSource | null, root?: string | null): Promise<void>
   /** Files `import` features read (absent: this host can't read files). */
@@ -3265,11 +3267,11 @@ export class Engine {
     const ext = rawPath?.split(".").pop()?.toLowerCase()
     const inferred = ext === "stp" ? "step" : ext === "md" ? "bom" : ext
     const format = input.format ?? (rawPath ? inferred : input.open ? "3mf" : undefined)
-    if (format !== "step" && format !== "stl" && format !== "3mf" && format !== "py" && format !== "json" && format !== "bom" && format !== "png" && format !== "svg" && format !== "turnery")
+    if (!isExportFormat(format))
       return fail(
         ta(
-          "不知道导出成什么：写 format（step / stl / 3mf / py / json / bom / png / svg / turnery），或者给 path 带上对应扩展名。",
-          "Unknown export format: pass format (step / stl / 3mf / py / json / bom / png / svg / turnery), or give path with a matching extension.",
+          `不知道导出成什么：写 format（${EXPORT_FORMATS.join(" / ")}），或者给 path 带上对应扩展名。`,
+          `Unknown export format: pass format (${EXPORT_FORMATS.join(" / ")}), or give path with a matching extension.`,
         ),
       )
     let path = rawPath
@@ -3296,7 +3298,7 @@ export class Engine {
     if (!data) return fail(ta("还没有实体可以导出。", "There is no solid to export yet."))
     await this.opts.files.write(path, data)
     const bytes = typeof data === "string" ? new TextEncoder().encode(data).length : data.byteLength
-    const failed = format === "step" || format === "stl" || format === "3mf" ? doc.report?.features.filter((f) => f.state === "error").length : 0
+    const failed = isBody(format) ? doc.report?.features.filter((f) => f.state === "error").length : 0
     const kb = (bytes / 1024).toFixed(1)
     const opened = await this.openNote(path, format, input)
     return {
@@ -3305,7 +3307,7 @@ export class Engine {
       text: ta(
         `已导出 ${format.toUpperCase()} 到 ${path}（${kb} KB）${failed ? `。注意：有 ${failed} 个特征失败，导出的是最后一个成功的步骤` : ""}${opened}`,
         `Exported ${format.toUpperCase()} to ${path} (${kb} KB)${failed ? `. Note: ${plural(failed, "feature")} failed; the export is the last step that succeeded` : ""}${opened}`,
-      ),
+      ) + (format === "glb" ? `\n${glbNote(data as Uint8Array)}` : "") + unusedNote(input),
     }
   }
 
@@ -5128,6 +5130,36 @@ function meshBox(v: Float32Array): Box {
       hi[a] = Math.max(hi[a], v[i + a])
     }
   return [lo, hi]
+}
+
+const isExportFormat = (f: string | undefined): f is ExportAnyFormat => EXPORT_FORMATS.some((x) => x === f)
+
+/** Formats the kernel writes from the solid. */
+const isBody = (f: ExportAnyFormat): f is BodyFormat => f === "step" || f === "stl" || f === "3mf" || f === "glb"
+
+/** `export`'s options that only pictures read. */
+const FIGURE_OPTIONS = ["view", "dir", "projection", "style", "explode", "hide", "labels", "hidden_lines", "background"] as const
+
+/** Says which picture options an export that is no picture was given for nothing. */
+function unusedNote(input: ExportInput) {
+  const given = FIGURE_OPTIONS.filter((k) => input[k] !== undefined)
+  return given.length ? ta(`\n${given.join("、")} 只对 png / svg 生效，这次没用上。`, `\nOnly png / svg use ${given.join(", ")}: not used here.`) : ""
+}
+
+/** What a GLB has in it, and where an animation finds its data (studio/glb.ts). */
+function glbNote(bytes: Uint8Array) {
+  const { nodes, scenes } = glbJson(bytes)
+  const steps = scenes[0].extras?.steps.length ?? 0
+  const lines = [ta(`${nodes.length} 个零件节点，都在装好的位置；单位米，Y 朝上（glTF 的约定）。`, `${plural(nodes.length, "part node")}, where they sit when put together; metres, Y up (glTF's convention).`)]
+  if (nodes.length > 1) lines.push(ta("节点 extras 的 explode 是炸到 100% 的位移，乘 0–1 加到节点位置上就是中间状态。", "explode in a node's extras is its displacement at 100 %: times 0–1, added to the node's position, it gives any state in between."))
+  if (steps)
+    lines.push(
+      ta(
+        `装配 ${steps} 步：节点 extras 的 step 是第几步装，enter 是那一步从哪里飞进来（相对装好的位置）；场景 extras 的 steps 是每一步的名字、件数和节点。`,
+        `${plural(steps, "assembly step")}: in a node's extras, step is when it goes in and enter where it comes from in that step (from where it sits); the scene's extras list each step's name, count and nodes in steps.`,
+      ),
+    )
+  return lines.join("\n")
 }
 
 /** All reference bodies together (when there is no solid yet). */

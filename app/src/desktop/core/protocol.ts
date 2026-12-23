@@ -7,7 +7,7 @@ import type { PickInfo } from "../../studio/annotations"
 import type { SyncConflict } from "./space"
 import type { Tree } from "../../studio/dsl"
 import type { PartInfo } from "../../studio/info"
-import type { BuildReport, BuildProgress, DisplayData } from "../../studio/kernel/build"
+import type { BodyFormat, BuildReport, BuildProgress, DisplayData } from "../../studio/kernel/build"
 import type { DrawingRequest } from "../../studio/kernel/drawing"
 import type { MeasureTarget } from "../../studio/kernel/measure"
 import type { LookSection, LookShot } from "../../studio/look-plan"
@@ -264,7 +264,7 @@ export type KernelCall =
   | { op: "dims" }
   /** `page`, `views`: one of an assembly's later pages, only some views (kernel/drawing.ts). */
   | ({ op: "drawing"; iso: boolean } & DrawingRequest)
-  | { op: "export"; format: "step" | "stl" | "3mf"; index?: number }
+  | { op: "export"; format: BodyFormat; index?: number }
 
 export type AgentSetup = {
   /** The `turnery` command on this machine. */
@@ -469,9 +469,13 @@ export type Notice = { tone: "info" | "success" | "error"; text: string }
 
 export type MenuAction = "undo" | "redo" | "agent-setup" | "whats-new" | "focus" | "toggle-left" | "toggle-right" | "back" | "forward" | "spaces" | "upload-space"
 
-export type ExportFormat = "step" | "stl" | "3mf" | "py" | "json" | "turnery"
+/** Every format `export` writes. */
+export const EXPORT_FORMATS = ["step", "stl", "3mf", "glb", "py", "json", "bom", "png", "svg", "turnery"] as const
+export type ExportAnyFormat = (typeof EXPORT_FORMATS)[number]
 /** Pictures `export` makes as well: the model as seen, or a line drawing. */
 export type FigureFormat = "png" | "svg"
+/** What the export menus offer. */
+export type ExportFormat = Exclude<ExportAnyFormat, FigureFormat | "bom">
 
 export type { BuildReport, DisplayData, PickInfo, Tree }
 
