@@ -412,7 +412,7 @@ function Workbench({ host }: { host: WebHost }) {
               <DropdownMenuItem onSelect={() => exportAs("step")}>{partCount > 1 ? t(`导出 STEP（${partCount} 个零件）`, `Export STEP (${partCount} parts)`) : t("导出 STEP", "Export STEP")}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => exportAs("stl")}>{partCount > 1 ? t("导出 STL（zip，每个零件一个文件）", "Export STL (zip, one file per part)") : t("导出 STL", "Export STL")}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => exportAs("3mf")}>{t("导出 3MF（带颜色，给切片软件）", "Export 3MF (with colors, for slicers)")}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => exportAs("glb")}>{assembly ? t("导出 GLB（带爆炸和装配步骤，给 Blender）", "Export GLB (with explode and assembly steps, for Blender)") : t("导出 GLB（带颜色，给 Blender）", "Export GLB (with colors, for Blender)")}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => exportAs("glb")}>{assembly ? t("导出 GLB（带装配步骤，给 Blender）", "Export GLB (with assembly steps, for Blender)") : t("导出 GLB（带颜色，给 Blender）", "Export GLB (with colors, for Blender)")}</DropdownMenuItem>
               {assembly && <DropdownMenuItem onSelect={() => exportAs("bom")}>{t("导出零件清单（Markdown）", "Export parts list (Markdown)")}</DropdownMenuItem>}
               {!assembly && <DropdownMenuItem onSelect={() => exportAs("py")}>{t("导出 build123d 代码", "Export build123d code")}</DropdownMenuItem>}
               <DropdownMenuItem onSelect={() => exportAs("json")}>{assembly ? t("导出装配文件（JSON）", "Export assembly file (JSON)") : t("导出特征树（JSON）", "Export feature tree (JSON)")}</DropdownMenuItem>

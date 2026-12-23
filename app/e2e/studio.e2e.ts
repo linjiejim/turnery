@@ -687,7 +687,7 @@ test.describe("工作台 · 项目和装配", () => {
     // The same assembly as a GLB: a node per part, and the timeline's two steps for an animation.
     await page.getByRole("button", { name: "导出", exact: true }).click()
     const model = page.waitForEvent("download")
-    await page.getByRole("menuitem", { name: "导出 GLB（带爆炸和装配步骤，给 Blender）" }).click()
+    await page.getByRole("menuitem", { name: "导出 GLB（带装配步骤，给 Blender）" }).click()
     const file = await model
     expect(file.suggestedFilename()).toBe("笔.glb")
     const glb = fs.readFileSync(await file.path())
