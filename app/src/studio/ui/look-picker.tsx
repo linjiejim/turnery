@@ -88,7 +88,8 @@ export function LookPicker({
   }
   return (
     <Popover open={open} onOpenChange={openPanel}>
-      <Tooltip content={tip} open={tipOpen && !open} onOpenChange={(o) => setTipOpen(o && !quiet.current)}>
+      {/* Once the palette opens, Radix mustn't treat a move to a swatch as a move to the dot's fading tooltip. */}
+      <Tooltip content={tip} open={tipOpen && !open} disableHoverableContent={open} onOpenChange={(o) => setTipOpen(o && !quiet.current)}>
         <PopoverTrigger asChild disabled={disabled}>
           <button
             type="button"
