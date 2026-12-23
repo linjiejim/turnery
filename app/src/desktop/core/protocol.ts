@@ -375,6 +375,10 @@ export interface TurneryBridge {
   models(): Promise<ModelSettings>
   /** Choose a preset and what to use from it. `key`: left out = keep the stored one; a string replaces it ("" forgets it). */
   saveModel(input: { preset: string; model?: string; baseURL?: string; vision?: boolean | null; key?: string }): Promise<ModelSettings>
+  /** Sign in with a provider that offers it (ModelPreset.signIn) instead of pasting a key: the page goes there and comes back. */
+  signIn?(preset: string): Promise<void>
+  /** The model settings changed some other way than saveModel here (a sign-in came back). */
+  onModelsChanged?(cb: () => void): () => void
   /**
    * Start a turn of the chat window (the built-in assistant, or the outside agent chosen in
    * `agents`); its stream arrives through onAssistant under the same id. `chat`: the conversation's id.
@@ -476,8 +480,9 @@ export type FigureFormat = "png" | "svg"
 export type { BuildReport, DisplayData, PickInfo, Tree }
 
 /** What the model settings dialog shows for one provider preset. */
-export type ModelPreset = { id: string; name: string; defaultModel: string; defaultBaseURL: string; defaultVision: boolean; keyless: boolean; model: string; baseURL: string; vision: boolean | null; hasKey: boolean; keyNote: string }
-export type ModelSettings = { current: string | null; presets: ModelPreset[]; keysEncrypted: boolean }
+export type ModelPreset = { id: string; name: string; defaultModel: string; defaultBaseURL: string; defaultVision: boolean; keyless: boolean; model: string; baseURL: string; vision: boolean | null; hasKey: boolean; keyNote: string; signIn?: boolean }
+/** `kept` (the website): keys stay in this browser, encrypted, or only as long as the page. Left out: on this computer (the app). */
+export type ModelSettings = { current: string | null; presets: ModelPreset[]; keysEncrypted: boolean; kept?: "browser" | "page" }
 
 /**
  * Whether the built-in assistant's model gets pictures: as set, else the preset's own model can and

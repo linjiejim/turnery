@@ -17,7 +17,7 @@ import { turnery } from "../bridge"
 import type { SpaceHere, SpaceRepo, SpacesState, SpaceView, UploadCandidate } from "../core/protocol"
 import type { Resolution, SyncConflict } from "../core/space"
 import type { MergeItem } from "../core/space-merge"
-import { useAssistant } from "../use-assistant"
+import { useAssistant } from "../assistant-context"
 import { OPEN_SPACES, openSpaces, SHOW_CHAT, type SpacesMode, useSpaces } from "./spaces-state"
 import { ago, useNow } from "./words"
 

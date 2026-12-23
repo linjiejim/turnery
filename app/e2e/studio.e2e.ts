@@ -537,6 +537,10 @@ test.describe("工作台", () => {
     await expect(dot).toBeFocused()
     // With the pointer on a swatch (its name showing).
     await count.hover()
+    // Move straight to the swatch while the dot's tooltip is still fading, even on a fast machine.
+    await page.addStyleTag({ content: '[role="tooltip"][data-state="closed"] { animation-duration: 2s; }' })
+    await dot.hover()
+    await expect(tips).toHaveText(/^零件的颜色/)
     await dot.click()
     await expect(panel).toBeVisible()
     await panel.getByRole("button", { name: "橙", exact: true }).hover()

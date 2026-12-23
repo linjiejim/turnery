@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { generateText } from "ai"
 import { keyEnvOf, languageModel, PRESETS, presetOf } from "@/desktop/core/providers"
 
 describe("turnery: model presets", () => {
@@ -25,5 +26,36 @@ describe("turnery: model presets", () => {
     // Another model name on the same preset: not assumed to see.
     expect(languageModel({ preset: "anthropic", model: "something-else" }, "k")).toMatchObject({ vision: false })
     expect(languageModel({ preset: "ollama", model: "qwen", vision: true }, null)).toMatchObject({ vision: true, label: "Ollama（本机） · qwen" })
+  })
+
+  it("sends a tool's pictures as pictures, after the step's results, to providers that speak the OpenAI format", async () => {
+    let sent: { messages: { role: string; content: unknown }[] } | null = null
+    const fetcher: typeof fetch = async (_url, init) => {
+      sent = JSON.parse(String(init?.body))
+      return Response.json({ id: "x", created: 1, model: "m", choices: [{ index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" }] })
+    }
+    const m = languageModel({ preset: "custom", model: "m", baseURL: "https://model.test/v1", vision: true }, "k", fetcher)
+    if ("error" in m) throw new Error(m.error)
+    const call = (toolCallId: string, toolName: string) => ({ type: "tool-call" as const, toolCallId, toolName, input: {} })
+    await generateText({
+      model: m.model,
+      messages: [
+        { role: "user", content: "看一眼" },
+        { role: "assistant", content: [call("a", "look"), call("b", "measure")] },
+        {
+          role: "tool",
+          content: [
+            { type: "tool-result", toolCallId: "a", toolName: "look", output: { type: "content", value: [{ type: "text", text: "视图：等轴测" }, { type: "file", mediaType: "image/png", data: { type: "data", data: "aGk=" } }] } },
+            { type: "tool-result", toolCallId: "b", toolName: "measure", output: { type: "text", value: "20 mm" } },
+          ],
+        },
+        { role: "assistant", content: "看过了" },
+        { role: "user", content: "好" },
+      ],
+    })
+    // Nothing comes between a step's results: the picture waits for the last of them.
+    expect(sent!.messages.map((x) => x.role)).toEqual(["user", "assistant", "tool", "tool", "user", "assistant", "user"])
+    expect(sent!.messages[2].content).toBe("视图：等轴测")
+    expect(sent!.messages[4].content).toEqual([{ type: "text", text: expect.stringContaining("不是用户发的") }, { type: "image_url", image_url: { url: "data:image/png;base64,aGk=" } }])
   })
 })

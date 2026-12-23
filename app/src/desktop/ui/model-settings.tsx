@@ -12,6 +12,7 @@ import { notify } from "@/components/ui/toast"
 import { t } from "@/lib/i18n"
 import { turnery } from "../bridge"
 import { presetSees, type AgentInfo, type AgentsState, type ModelSettings } from "../core/protocol"
+import { useSignIn } from "../use-sign-in"
 import { asksFirst } from "./words"
 
 /** The main process says how a key is kept in Chinese (desktop/src/main/assistant.ts KEY_NOTE): its English. */
@@ -43,6 +44,7 @@ export function ModelSettingsDialog({
   const [vision, setVision] = React.useState(false)
   const [key, setKey] = React.useState("")
   const [saving, setSaving] = React.useState(false)
+  const { leaving, signIn } = useSignIn()
 
   const pick = React.useCallback((s: ModelSettings, id: string) => {
     const p = s.presets.find((x) => x.id === id)
@@ -122,6 +124,19 @@ export function ModelSettingsDialog({
       setSaving(false)
     }
   }
+  /** The key goes now, whatever becomes of the rest of the form. */
+  const forget = async () => {
+    setSaving(true)
+    try {
+      const next = await turnery.saveModel({ preset, model: p?.model, baseURL: p?.baseURL, vision: p?.vision, key: "" })
+      setSettings(next)
+      onSaved(next)
+    } catch {
+      notify.error(t("没能删除 key", "Couldn’t delete the key"))
+    } finally {
+      setSaving(false)
+    }
+  }
   const ready = agent
     ? !agent.problem && !busy
     : Boolean(p && (model.trim() || p.defaultModel) && (p.keyless || p.hasKey || key.trim()) && (p.defaultBaseURL || baseURL.trim() || p.id === "anthropic" || p.id === "deepseek"))
@@ -135,7 +150,9 @@ export function ModelSettingsDialog({
           description={
             agent
               ? t("用你自己装好的 agent，和它自己的账号、模型。Turnery 只把对话显示在这里，登录和用量都在它那边。", "Your own agent, as you installed it, with its own account and models. Turnery only shows the conversation here; signing in and usage stay with the agent.")
-              : t("对话建模用你自己的模型和 key。key 只留在这台电脑上，不进项目文件夹。", "Modeling by chat uses your own model and key. The key stays on this computer and never goes into the project folder.")
+              : settings?.kept
+                ? t("用你自己的模型和 key，费用由你和服务商结算。消息从这个浏览器直接发给它，不经过 Turnery。", "Uses your own model and key; the provider bills you. Messages go from this browser straight to it, not through Turnery.")
+                : t("对话建模用你自己的模型和 key。key 只留在这台电脑上，不进项目文件夹。", "Modeling by chat uses your own model and key. The key stays on this computer and never goes into the project folder.")
           }
         />
         <DialogBody className="space-y-4 pb-2">
@@ -163,14 +180,28 @@ export function ModelSettingsDialog({
                 <Field
                   label="Key"
                   hint={
-                    p.hasKey
+                    settings.kept
+                      ? keptHint(settings.kept, p.hasKey)
+                      : p.hasKey
                       ? t(`${p.keyNote}。留空就继续用它。`, `${KEY_NOTE_EN[p.keyNote] ?? p.keyNote}. Leave blank to keep it.`)
                       : settings.keysEncrypted
                         ? t("保存时用系统的钥匙串加密。", "Encrypted with the system keychain when saved.")
                         : t("保存在 ~/.turnery/providers.json，明文，文件只有你能读。", "Saved in ~/.turnery/providers.json as plain text; only you can read the file.")
                   }
                 >
-                  <Input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={p.hasKey ? "••••••••" : t("粘贴 key", "Paste key")} autoComplete="off" spellCheck={false} />
+                  <div className="flex gap-2">
+                    <Input type="password" className="min-w-0 flex-1" value={key} onChange={(e) => setKey(e.target.value)} placeholder={p.hasKey ? "••••••••" : t("粘贴 key", "Paste key")} autoComplete="off" spellCheck={false} />
+                    {settings.kept && p.hasKey && (
+                      <Button variant="secondary" disabled={saving} onClick={() => void forget()}>
+                        {t("删除 key", "Delete key")}
+                      </Button>
+                    )}
+                    {p.signIn && !p.hasKey && (
+                      <Button variant="secondary" loading={leaving} onClick={() => void signIn(p.id)}>
+                        {t("用 OpenRouter 登录", "Sign in with OpenRouter")}
+                      </Button>
+                    )}
+                  </div>
                 </Field>
               )}
               <label className="flex items-center justify-between gap-3 text-body">
@@ -194,6 +225,13 @@ export function ModelSettingsDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+/** On the website: where a key stays, and what to give it (a page can't guard it as well as the system's keychain). */
+function keptHint(kept: "browser" | "page", hasKey: boolean) {
+  if (kept === "page") return t("这个窗口存不了 key，关掉页面就要重新填。", "This window can’t keep the key: you’ll enter it again after closing the page.")
+  if (hasKey) return t("已加密存在这个浏览器里。留空就继续用它。", "Kept in this browser, encrypted. Leave blank to keep it.")
+  return t("加密存在这个浏览器里。最好用设了花费上限的 key，别在公用电脑上填。", "Kept in this browser, encrypted. Best to use a key with a spending limit, and not on a shared computer.")
 }
 
 /** A command for the person to run in a terminal, with a copy button. */

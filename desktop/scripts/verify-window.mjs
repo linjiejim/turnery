@@ -63,7 +63,7 @@ try {
   await expect(page.getByTestId("model-viewport")).toHaveAttribute("data-geometry-state", "ready", { timeout: 30_000 })
   await page.getByRole("button", { name: "Part", exact: true }).first().click()
   await page.getByRole("menuitem", { name: /From the library/ }).click()
-  const library = page.getByRole("dialog", { name: "Add from the component library" })
+  const library = page.getByRole("dialog", { name: "Add from the library" })
   const screw = library.getByRole("button", { name: /^Screws/ })
   await expect(screw).toBeVisible()
   const height = await library.evaluate((el) => el.offsetHeight)

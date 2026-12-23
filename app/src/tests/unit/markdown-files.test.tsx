@@ -20,4 +20,10 @@ describe("paths in an answer", () => {
   it("aren't links without a handler (the website)", () => {
     expect(renderToStaticMarkup(<Markdown text="`/Users/me/a/b.3mf`" />)).not.toContain("<a ")
   })
+
+  it("never loads a picture from an address in an answer: it is a link to click", () => {
+    const html = renderToStaticMarkup(<Markdown text="看 ![图](https://example.com/a.png?q=chat)" />)
+    expect(html).not.toContain("<img")
+    expect(html).toContain('href="https://example.com/a.png?q=chat"')
+  })
 })

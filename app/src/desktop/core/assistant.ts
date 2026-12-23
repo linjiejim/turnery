@@ -77,6 +77,12 @@ export type AssistantRun = {
    * goes to the model: it rides on the next command's result, the way new notes do.
    */
   takeSaid?: () => string[]
+  /** Commands that don't work where this assistant runs (the website has no history, library or spaces). */
+  leftOut?: ReadonlySet<string>
+  /** What is different where it runs, after the guide. */
+  guideExtra?: string
+  /** Format provider errors for the chat stream. */
+  onError?: (error: unknown) => string
 }
 
 /** What the person said while the assistant worked, as it goes with a command's result. */
@@ -89,13 +95,13 @@ export function saidNote(texts: string[]) {
  * The engine's commands as AI SDK tools. The SDK starts a step's tool calls together; the engine
  * would still run them one at a time, but in whatever order they reached it, so they queue here.
  */
-export function assistantTools({ engine, ctx, vision = true, onCall, abortSignal, takeSaid }: Pick<AssistantRun, "engine" | "ctx" | "vision" | "onCall" | "abortSignal" | "takeSaid">): ToolSet {
+export function assistantTools({ engine, ctx, vision = true, onCall, abortSignal, takeSaid, leftOut }: Pick<AssistantRun, "engine" | "ctx" | "vision" | "onCall" | "abortSignal" | "takeSaid" | "leftOut">): ToolSet {
   let queue: Promise<unknown> = Promise.resolve()
   // The part the calls are for. It starts as the one the turn was given and follows open_part: the
   // engine takes a named part over the session's, so a fixed one would keep editing the first file.
   let part = ctx.part
   const entries = agentCommands()
-    .filter((spec) => !LEFT_OUT.has(spec.name))
+    .filter((spec) => !LEFT_OUT.has(spec.name) && !leftOut?.has(spec.name))
     .map((spec) => [
       spec.name,
       tool({
@@ -151,12 +157,14 @@ export async function runAssistant(run: AssistantRun) {
   const state = await assistantState(engine, ctx)
   return streamText({
     model,
-    system: AGENT_GUIDE + (vision ? referenceImages() : noVision()) + languageRule(run.lang),
+    system: AGENT_GUIDE + (run.guideExtra ?? "") + (vision ? referenceImages() : noVision()) + languageRule(run.lang),
     messages: withState(run.messages, state),
-    tools: assistantTools({ engine, ctx, vision, onCall: run.onCall, abortSignal: run.abortSignal, takeSaid: run.takeSaid }),
+    tools: assistantTools({ engine, ctx, vision, onCall: run.onCall, abortSignal: run.abortSignal, takeSaid: run.takeSaid, leftOut: run.leftOut }),
     stopWhen: isStepCount(run.maxSteps ?? MAX_STEPS),
     abortSignal: run.abortSignal,
     providerOptions: run.providerOptions,
+    // The chat already reports the error. The SDK's default logger dumps the raw request and response.
+    onError: run.onError ? () => {} : undefined,
   })
 }
 
@@ -165,8 +173,8 @@ export async function runAssistant(run: AssistantRun) {
  * the answer comes out (text, reasoning, each tool call and its result). Old turns and old pictures
  * are trimmed first, as on the site.
  */
-export async function assistantStream(run: Omit<AssistantRun, "messages"> & { messages: UIMessage[]; onError?: (error: unknown) => string }): Promise<ReadableStream<unknown>> {
-  const tools = assistantTools({ engine: run.engine, ctx: run.ctx, vision: run.vision })
+export async function assistantStream(run: Omit<AssistantRun, "messages"> & { messages: UIMessage[] }): Promise<ReadableStream<unknown>> {
+  const tools = assistantTools({ engine: run.engine, ctx: run.ctx, vision: run.vision, leftOut: run.leftOut })
   const trimmed = trimMessages(run.messages)
   const messages = await convertToModelMessages(run.vision === false ? withoutImages(trimmed) : trimmed, { tools, ignoreIncompleteToolCalls: true })
   const result = await runAssistant({ ...run, messages })
