@@ -85,6 +85,9 @@ export interface StepStore {
   put(key: string, value: unknown): void
 }
 
+/** What a body is exported as by the kernel (code, JSON and the rest need no kernel). */
+export type BodyFormat = "step" | "stl" | "3mf" | "glb"
+
 export type DisplayData = {
   /** Transport preview; wait for the current interactive kernel before using its face hashes. */
   provisional?: boolean

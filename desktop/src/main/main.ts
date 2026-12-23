@@ -609,6 +609,7 @@ const EXPORT_NAMES = (): Record<ExportFormat, string> => ({
   step: "STEP",
   stl: "STL",
   "3mf": "3MF",
+  glb: "GLB",
   py: tm("build123d 代码", "build123d code"),
   json: tm("特征树 JSON", "feature tree JSON"),
   turnery: tm("分享包", "package"),
@@ -806,6 +807,7 @@ function refreshMenu() {
         { label: tm("导出 STEP…", "Export STEP…"), accelerator: "CmdOrCtrl+E", click: () => void exportDialog(focused(), "step") },
         { label: tm("导出 STL…", "Export STL…"), accelerator: "CmdOrCtrl+Shift+E", click: () => void exportDialog(focused(), "stl") },
         { label: tm("导出 3MF…", "Export 3MF…"), click: () => void exportDialog(focused(), "3mf") },
+        { label: tm("导出 GLB…", "Export GLB…"), click: () => void exportDialog(focused(), "glb") },
         { label: tm("导出分享包…", "Export package…"), click: () => void exportDialog(focused(), "turnery") },
         {
           label: slicer ? tm(`在 ${slicer.spec.name} 中打开 3MF`, `Open 3MF in ${slicer.spec.name}`) : tm("在切片软件中打开 3MF", "Open 3MF in slicer"),

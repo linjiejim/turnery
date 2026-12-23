@@ -1,6 +1,6 @@
 # Turnery plugin
 
-Turnery is parametric CAD that a coding agent drives. The agent builds a part as a feature tree (sketches, extrusions, revolves, fillets, shells, holes, patterns, splits, assemblies), an OpenCascade kernel computes the geometry, and you watch every step in the Turnery window on your Mac. You can drag parameters, pin notes on faces for the agent to act on, and export STEP, STL, 3MF, PNG or patent-style SVG line drawings.
+Turnery is parametric CAD that a coding agent drives. The agent builds a part as a feature tree (sketches, extrusions, revolves, fillets, shells, holes, patterns, splits, assemblies), an OpenCascade kernel computes the geometry, and you watch every step in the Turnery window on your Mac. You can drag parameters, pin notes on faces for the agent to act on, and export STEP, STL, 3MF, GLB, PNG or patent-style SVG line drawings.
 
 This plugin connects your agent to Turnery. It has two parts:
 

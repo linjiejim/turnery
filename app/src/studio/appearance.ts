@@ -15,7 +15,7 @@ const finishWord = (f: Finish) => ta(FINISH_ZH[f], f)
 /** Finish names as the window shows them (the page's language). */
 export const FINISH_NAMES: Record<Finish, string> = { matte: t("哑光", "Matte"), metal: t("金属", "Metal"), clear: t("透明", "Clear") }
 
-export { PALETTE, type PaletteId, isColor, hexOf, paletteOf, rgbOf, luminance } from "./palette"
+export { PALETTE, type PaletteId, isColor, hexOf, paletteOf, rgbOf, linearOf, luminance } from "./palette"
 /** How people read a colour: 「橙」, or the value for one outside the palette. In the agent's language (English: the palette id), for files and messages. */
 export function colorName(color: string | undefined | null) {
   const p = paletteOf(color)

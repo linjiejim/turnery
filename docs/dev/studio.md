@@ -35,7 +35,7 @@ app/src/studio/
     pick.ts        点选、为点中的面/边写选择器、按选择器找面、测量
     refs.ts        参考体：选择器写了 of 时去哪找面
     diagnose.ts    提示极小的面、窄缝和薄壁
-    export.ts      导出 STEP、STL、3MF
+    export.ts      导出 STEP、STL、3MF（GLB 在外面的 `glb.ts`）
     drawing-pages.ts  装配工程图里每个零件一页
     select.ts      语义选择器 → 面 / 边
     mesh.ts        网格化与几何分类（移植自 spikes/replicad-kernel）
@@ -80,6 +80,7 @@ app/src/studio/
   dim-source.ts    尺寸的数来自哪里：参数、参数的倍数、字面值，或由公式算出（不标在模型上）
   dimension-layer.ts  把尺寸画到模型上：尺寸线、箭头、引线、节圆和可点的标签；每个尺寸一个节点，按 id 复用，转视角时标签自己跟着走
   dimension-fit.ts  哪些尺寸画出来：屏幕上太短的不画、同屏有上限、重叠的低优先级直接隐藏（纯函数）
+  glb.ts           导出 GLB：从窗口的显示数据写出节点、材质、爆炸位移和装配步骤，字段见 [`glb.md`](glb.md)
   holes.ts         标准孔：公制螺钉的过孔、攻丝底孔、沉孔、埋头孔
   section.ts       剖视的平面
   measure-snap.ts  测量时吸附的点：从视图已有的边网格算出顶点、长边的中点、圆和圆弧的圆心，指针几个像素内、没被模型挡住的才吸
@@ -370,7 +371,7 @@ npm run dev                       # 网站，http://localhost:5287
 - 拆件 `split`（`features/split/kernel.ts`；拆件以后的特征见 `kernel/parts.ts` 的 `onParts`）：用一个平面把实体（或 `of` 指定的零件）切成两个有名字的零件，背面一侧在前。每一步存一张零件表 `parts`，`body` 是各零件拼成的整体（`topo.ts` 的 `compoundOf`，不能用 replicad 的 makeCompound，它会释放传进去的形状），选择、显示、测量照旧用整体。
   - 拆开以后的改实体特征在每个零件上各跑一次：写了 `part` 的只改那个零件；切除和孔改到所有碰到的零件；加料必须正好接上一个零件；抽壳、拔模、整体镜像必须写 `part`。
   - 爆炸：每个零件带一个位移向量，切开时法向一侧的零件沿法向移开（至少 15 mm）。视图里炸开或隐藏零件时，每个零件单独成网格，这时不能点选。
-  - 导出：STEP 里每个零件是一个带名字的实体（非 ASCII 的名字转成 `\X2\…\X0\`）；STL 是一个 zip，每个零件一个文件（`zip.ts`，只存储不压缩，不加依赖）。build123d 导出用一个 `parts` 字典。
+  - 导出：STEP 里每个零件是一个带名字的实体（非 ASCII 的名字转成 `\X2\…\X0\`）；STL 是一个 zip，每个零件一个文件（`zip.ts`，只存储不压缩，不加依赖）；GLB 里每个零件一个节点，带爆炸位移（[`glb.md`](glb.md)）。build123d 导出用一个 `parts` 字典。
 - 筋 `rib`：一条 `path` 两端延长很远，在线的一侧围成一大块，厚 `t` 横跨草图平面；和实体包围盒求交、减去实体，只留不碰包围盒外框的块（被实体围住的空腔）。两侧都有时取靠近实体中心的一侧，`flip` 换另一侧。字段见 `features/rib/meta.ts`，每个字段都有 `describe`，同时也是给模型看的说明。
 - 阵列个数、多边形边数也可以写参数或表达式，结果必须是整数。
 - `paramNotes`：每个参数一句说明，只给人看，不参与计算。

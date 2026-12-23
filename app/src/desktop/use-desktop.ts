@@ -8,7 +8,7 @@ import { notify } from "@/components/ui/toast"
 import { t } from "@/lib/i18n"
 import type { PickInfo } from "@/studio/annotations"
 import { EMPTY_TREE, type Tree } from "@/studio/dsl"
-import type { DisplayData } from "@/studio/kernel/build"
+import type { BodyFormat, DisplayData } from "@/studio/kernel/build"
 import type { Dim } from "@/studio/kernel/dims"
 import type { DrawingData, DrawingRequest } from "@/studio/kernel/drawing"
 import type { MeasureResult, MeasureTarget } from "@/studio/kernel/measure"
@@ -175,7 +175,7 @@ export function useDesktopStudio(doc: DocState | null, snapshot: Snapshot | null
     ),
     showFeature: React.useCallback((id: string | null) => setRollback(id), []),
     exportBody: React.useCallback(
-      async (format: "step" | "stl" | "3mf") => {
+      async (format: BodyFormat) => {
         if (!path) return null
         const bytes = (await turnery.kernel(path, { op: "export", format })) as Uint8Array | null
         return bytes ? new Blob([bytes as BlobPart]) : null

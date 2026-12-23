@@ -6,7 +6,7 @@ import { z } from "zod"
 import { ta } from "../../lib/agent-lang"
 import { PartInfo } from "../../studio/info"
 import type { Files } from "./engine"
-import { PART_EXT, partExtOf } from "./protocol"
+import { PART_EXT, partExtOf, type ExportAnyFormat } from "./protocol"
 import { ASM_EXT, asmExtOf, PARAMS_EXT } from "./sources"
 
 /** How deep, and how much, a scan looks: a project folder opened on a huge tree stays quick. */
@@ -79,7 +79,7 @@ export function exportDirFor(docPath: string, projectRoot?: string | null) {
 export function defaultExportPath(
   docPath: string,
   docName: string,
-  format: "step" | "stl" | "3mf" | "py" | "json" | "bom" | "png" | "svg" | "turnery",
+  format: ExportAnyFormat,
   projectRoot?: string | null,
 ) {
   const file = format === "bom" ? `${docName}-bom.md` : `${docName}.${format}`

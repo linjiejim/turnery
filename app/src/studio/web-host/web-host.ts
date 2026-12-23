@@ -481,6 +481,7 @@ function mimeOf(path: string) {
   if (/\.json$/i.test(path)) return "application/json"
   if (/\.(md|py)$/i.test(path)) return "text/plain"
   if (/\.3mf$/i.test(path)) return "model/3mf"
+  if (/\.glb$/i.test(path)) return "model/gltf-binary"
   return "application/octet-stream"
 }
 

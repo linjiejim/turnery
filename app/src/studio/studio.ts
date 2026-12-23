@@ -1,7 +1,7 @@
 import type * as React from "react"
 import type { Tree } from "./dsl"
 import type { PickInfo } from "./annotations"
-import type { BuildReport, DisplayData } from "./kernel/build"
+import type { BodyFormat, BuildReport, DisplayData } from "./kernel/build"
 import type { Dim } from "./kernel/dims"
 import type { DrawingData, DrawingRequest } from "./kernel/drawing"
 import type { MeasureResult, MeasureTarget } from "./kernel/measure"
@@ -39,7 +39,7 @@ export type Studio = {
   /** null when it applied; otherwise why not. */
   editTree: (change: (tree: Tree) => Tree, opts?: EditOptions) => Promise<string | null>
   showFeature: (id: string | null) => void
-  exportBody: (format: "step" | "stl" | "3mf") => Promise<Blob | null>
+  exportBody: (format: BodyFormat) => Promise<Blob | null>
   pick: (kind: "face" | "edge", hash: number, point: [number, number, number]) => Promise<PickInfo | null>
   locate: (kind: "face" | "edge", selector: unknown) => Promise<number[] | null>
   /** What step `index` starts from: the body before it. */

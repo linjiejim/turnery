@@ -27,6 +27,7 @@ import { DrawingJob, MESH_DRAWING_TRIANGLES, PRINCIPAL, type DrawingData, type D
 import { drawingPages, pageDrawing, PAGE_SEP, type Pages } from "./drawing-pages"
 import { describeError, explain, InputError } from "./errors"
 import { exportStep } from "./export"
+import { glbOf } from "../glb"
 import { inspectText } from "./inspect"
 import type { MeasureResult, MeasureSpec } from "./measure"
 import { classifyFaces, faceSignatures, meshBody, meshFaces, type Mesh } from "./mesh"
@@ -40,12 +41,12 @@ import { contentHash, readStep } from "./step-file"
 import { suppressedOf } from "./suppressed"
 import { count } from "./tool-body"
 import { bounded, compoundOf, facesOf } from "./topo"
-import type { ApplyOut, Asset, BodyStats, BuildHooks, BuildReport, CompiledComponent, ComponentSource, ContextSource, DisplayData, FeatureResult, OpContext, OverlapJob, Part, Ref, ResolvedPlane, SketchData, Step, StepStore, Tool, Trail } from "./types"
+import type { ApplyOut, Asset, BodyFormat, BodyStats, BuildHooks, BuildReport, CompiledComponent, ComponentSource, ContextSource, DisplayData, FeatureResult, OpContext, OverlapJob, Part, Ref, ResolvedPlane, SketchData, Step, StepStore, Tool, Trail } from "./types"
 import { BuildStopped } from "./types"
 import { applyR } from "./mates"
 import { fmt, mul, type V3 } from "./vec"
 
-export type { BodyStats, BuildHooks, BuildProgress, BuildReport, CompiledComponent, ComponentSource, ContextSource, DisplayData, FaceColors, FeatureResult, Placement, StepStore, Trail } from "./types"
+export type { BodyFormat, BodyStats, BuildHooks, BuildProgress, BuildReport, CompiledComponent, ComponentSource, ContextSource, DisplayData, FaceColors, FeatureResult, Placement, StepStore, Trail } from "./types"
 export { BuildStopped } from "./types"
 export type { StepRecord } from "./store"
 export { componentKey } from "./assembly"
@@ -574,12 +575,16 @@ export class Kernel {
 
   /**
    * STEP or STL of the body; after a split, one STEP with a named solid per part, or a zip of one STL per
-   * part. STEP and 3MF carry the colours set on the parts (STL has none).
+   * part. STEP and 3MF carry the colours set on the parts (STL has none). GLB (../glb.ts) also carries
+   * the explode and an assembly's steps.
    */
-  async exportBody(format: "step" | "stl" | "3mf", index?: number): Promise<Blob | null> {
+  async exportBody(format: BodyFormat, index?: number): Promise<Blob | null> {
     const step = this.lastBuilt(index === undefined ? this.steps.length : index + 1)
     if (!step?.body) return null
-    return exportStep(format, step, this.looksOf(step))
+    const parts = this.looksOf(step)
+    if (format !== "glb") return exportStep(format, step, parts)
+    const glb = glbOf(this.display(this.steps.indexOf(step)), this.tree.features, parts[0].name)
+    return glb && new Blob([glb as BlobPart], { type: "model/gltf-binary" })
   }
 
   dispose() {

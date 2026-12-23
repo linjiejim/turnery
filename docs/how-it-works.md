@@ -86,7 +86,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 | 外购件和标准件 | `import`（STEP 作参考体）· `component`（零件、子装配、STEP、ISO 螺钉、螺母、垫圈、热熔螺母，用贴合摆放） |
 | 改特征树 | `edit_feature` `delete_feature` `move_feature` `set_tree` `undo` `redo` |
 | 观测 | `look`（视图、剖视、特写，带比例尺）· `inspect` · `measure` · `set_appearance`（颜色和质感） |
-| 核对与交付 | `check` · `export`（STEP、STL、3MF、build123d 代码、JSON、零件清单、PNG 图和 SVG 线图、`.turnery` 分享包） |
+| 核对与交付 | `check` · `export`（STEP、STL、3MF、带爆炸和装配步骤的 GLB、build123d 代码、JSON、零件清单、PNG 图和 SVG 线图、`.turnery` 分享包） |
 | 版本历史（桌面版） | `history` `restore_version` |
 | 和人协作 | `get_notes` `resolve_note` `request_pick` `show` |
 

@@ -199,7 +199,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 | 只有桌面版的建模 | `import`：读一个 STEP 文件（开发板、元件的官方模型），缺省作参考体；`component`：装配里放一个零件文件、子装配、STEP 或标准件（`standard`：ISO 螺钉、螺母、垫圈、热熔螺母），用 `rotate` / `at` 或 `mates` 贴合摆放（面贴面、平齐、同轴；选中几个孔就放几个）；`thread`：真实螺纹几何（外螺纹、内螺纹，M2–M12 粗牙或自定螺距，可加打印间隙）。建模工具还多几个写法：加料时 `part` 写新名字就新建零件、`mode: "intersect"` 求交、`revolve.start` / `symmetric`、草图点的 `spline` 和拐角圆角 `r`、`extrude.onto` 沿平面或圆柱面等深刻字、`hole` 的 `fit: "insert"` 热熔螺母孔、选边的 `outer`（只要面的外轮廓） |
 | 整体改 | `set_tree`（可带 `base_rev` 防止覆盖）、`move_feature`、`undo`、`redo` |
 | 观测 | `inspect`、`look`（窗口渲染的视图图片；`focus` 特写、`section` 剖视、`dir` 任意方向、`hide` 藏零件，最后一步改动很小时自动加一张特写，结果写比例尺）、`measure`（面、边、特征、零件之间；给出坐标） |
-| 核对与交付 | `check`（和网页工作台同一张需求核对表：存进零件，每次重建自动重算；桌面版多几项：`position` 坐标、`gap` 两处之间的距离（`max: 0` = 必须贴上）、`clearance` 间隙、`interference` 不干涉，后两项可以对参考体或零件）、`export`（step / stl（多零件打包成 zip）/ py / json / bom 零件清单，标准件按规格合并计数 / turnery 分享包） |
+| 核对与交付 | `check`（和网页工作台同一张需求核对表：存进零件，每次重建自动重算；桌面版多几项：`position` 坐标、`gap` 两处之间的距离（`max: 0` = 必须贴上）、`clearance` 间隙、`interference` 不干涉，后两项可以对参考体或零件）、`export`（step / stl（多零件打包成 zip）/ 3mf / glb，带爆炸和装配步骤，给 Blender 做动画 / py / json / bom 零件清单，标准件按规格合并计数 / turnery 分享包） |
 | 版本历史（桌面版） | `history`（存下的版本；写 `version` 看那一版改了什么、和现在差在哪）、`restore_version`（恢复整个项目或一个文件） |
 | 元件库（桌面版） | `library_search`（本机库、添加的文件夹、共享空间的元件库和标准件）、`library_insert`（把元件放进装配：同一个元件只拷一份进 `lib/`；标准件写 `standard`）、`library_save`（把一个零件连同它用到的文件存进本机库） |
 | 共享空间（桌面版） | `space_list`（本机的空间和当前项目同步到哪了）、`space_projects`（一个空间的项目）、`space_open`（打开一个）、`space_sync`（拉取同事的改动；推送要你在窗口里确认） |
@@ -212,6 +212,10 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 装配的写法和规则也在 MCP 的 instructions 里（「零件和装配」一节，`guide` 能读到）。
 
 完整的说明在 MCP 的 instructions 里（`guide` 也能读到），坐标约定和选择器写法和网页工作台的提示词是同一份。
+
+## 在 Blender 里做装配动画
+
+导出 →「导出 GLB…」（或 `export` 带 `format: "glb"`）写出一个文件：一个零件一个节点，名字和 STEP 里一样，带颜色和质感。每个节点还带三项数据，进了 Blender 就是自定义属性：炸到 100% 移多远（`explode`）、装配时间线的第几步装（`step`）、从哪里装进来（`enter`）。写脚本就能一步步装起来或炸开，不用一件件手摆。字段、坐标轴和一段能直接用的脚本见 [`docs/dev/glb.md`](../docs/dev/glb.md)。
 
 ## 分享包和模板
 

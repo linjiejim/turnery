@@ -1,3 +1,4 @@
+import fs from "node:fs"
 import { PRACTICE } from "../src/content/practice"
 import type { Page } from "@playwright/test"
 import { expect, expectRendered, test } from "./fixtures"
@@ -682,6 +683,18 @@ test.describe("工作台 · 项目和装配", () => {
     const download = page.waitForEvent("download")
     await page.getByRole("menuitem", { name: "导出零件清单（Markdown）" }).click()
     expect((await download).suggestedFilename()).toBe("笔-零件清单.md")
+
+    // The same assembly as a GLB: a node per part, and the timeline's two steps for an animation.
+    await page.getByRole("button", { name: "导出", exact: true }).click()
+    const model = page.waitForEvent("download")
+    await page.getByRole("menuitem", { name: "导出 GLB（带爆炸和装配步骤，给 Blender）" }).click()
+    const file = await model
+    expect(file.suggestedFilename()).toBe("笔.glb")
+    const glb = fs.readFileSync(await file.path())
+    expect(glb.toString("latin1", 0, 4)).toBe("glTF")
+    const { nodes, scenes } = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)))
+    expect(nodes.map((n: { name: string }) => n.name)).toEqual(["笔杆", "cube"])
+    expect(scenes[0].extras.steps).toHaveLength(2)
 
     // A reload comes back to the same project and file.
     await page.reload()

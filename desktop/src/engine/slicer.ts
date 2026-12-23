@@ -143,8 +143,8 @@ function macOpen(args: string[]): Promise<string | null> {
  * - If `opts.app` is named, it must match a known slicer on disk (no arbitrary app execution).
  * - For 3D formats (`3mf` / `stl` / `step`), uses the preferred or first detected slicer, falling
  *   back to the system default handler for that file extension.
- * - For pictures, the parts list and the feature tree (`png` / `svg` / `bom` / `json`), uses the system default
- *   handler. build123d code (`py`) is never opened: its default app may be one that runs it.
+ * - For pictures, GLB, the parts list and the feature tree (`png` / `svg` / `glb` / `bom` / `json`), uses the
+ *   system default handler. build123d code (`py`) is never opened: its default app may be one that runs it.
  */
 export async function openExportedFile(rawPath: string, opts: { format: ExportAnyFormat; app?: string }, env: SlicerEnv = {}): Promise<OpenFileResult> {
   const platform = env.platform ?? process.platform

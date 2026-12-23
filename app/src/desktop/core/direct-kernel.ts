@@ -3,7 +3,7 @@
 // (initNodeKernel in Node).
 import { getOC } from "replicad"
 import type { Tree } from "../../studio/dsl"
-import { Kernel, type BuildHooks, type BuildReport, type ComponentSource, type ContextSource, type StepStore } from "../../studio/kernel/build"
+import { Kernel, type BodyFormat, type BuildHooks, type BuildReport, type ComponentSource, type ContextSource, type StepStore } from "../../studio/kernel/build"
 import type { DrawingRequest } from "../../studio/kernel/drawing"
 import type { MeasureSpec } from "../../studio/kernel/measure"
 import type { KernelHost } from "./engine"
@@ -106,7 +106,7 @@ export class DirectKernel implements KernelHost {
   async setContext(ctx: ContextSource | null) {
     this.k.setContext(ctx, this.slots.values())
   }
-  async exportBody(format: "step" | "stl" | "3mf", index?: number) {
+  async exportBody(format: BodyFormat, index?: number) {
     const blob = await this.k.exportBody(format, index)
     return blob ? new Uint8Array(await blob.arrayBuffer()) : null
   }
