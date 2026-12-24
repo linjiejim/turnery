@@ -18,6 +18,11 @@
 //   collects every contact point: 29 s for one pair).
 // Past MAX_BOOLEANS booleans or MAX_MS a comparison gives up with TooComplex,
 // which callers report instead of hanging the kernel.
+//
+// Faces that close no solid (an open shell: a surface model, a mesh turned into
+// STEP) have no inside, so they share no volume with anything and an overlap of
+// 0 says nothing about them. `openShapes` names the shapes whose open faces leave
+// it unsaid; callers report that instead of "doesn't intersect".
 import { getOC, measureShapeVolumeProperties, type AnyShape, type Shape3D } from "replicad"
 import { closest, TOUCH } from "./proximity"
 import { ta } from "../../lib/agent-lang"
@@ -54,8 +59,11 @@ export class TooComplex extends Error {
   }
 }
 
-/** What pair tests run on: one solid of a shape (or what is left beside its solids), with its box. */
-export type Piece = { shape: AnyShape; box: Box; solid: boolean; owned: boolean; boundary?: Item[]; volume?: number; obb?: Obb | null }
+/**
+ * What pair tests run on: one solid of a shape (or what is left beside its solids), with its box. `open`: faces
+ * that close no solid. `source`: the shape it was taken from.
+ */
+export type Piece = { shape: AnyShape; box: Box; solid: boolean; open: boolean; source: AnyShape; owned: boolean; boundary?: Item[]; volume?: number; obb?: Obb | null }
 /** A face or loose edge of a piece, with its box (and its oriented box when a distance needs it). */
 type Item = { box: Box; shape: Raw; obb?: Obb | null }
 /** An oriented box: centre, unit axes, half sizes. */
@@ -353,7 +361,7 @@ function piecesOf(shape: AnyShape): Piece[] {
   const type = (shape.wrapped as { ShapeType(): unknown }).ShapeType()
   const whole = (solid: boolean): Piece[] => {
     const box = looseBoundsOf(shape.wrapped)
-    return box ? [{ shape, box, solid, owned: false }] : []
+    return box ? [{ shape, box, solid, open: !solid && hasFace(shape), source: shape, owned: false }] : []
   }
   if (type === E.TopAbs_SOLID) return whole(true)
   if (type !== E.TopAbs_COMPOUND && type !== E.TopAbs_COMPSOLID) return whole(false)
@@ -362,18 +370,27 @@ function piecesOf(shape: AnyShape): Piece[] {
   const out: Piece[] = []
   for (const s of solids) {
     const box = looseBoundsOf(s.wrapped)
-    if (box) out.push({ shape: s, box, solid: true, owned: true })
+    if (box) out.push({ shape: s, box, solid: true, open: false, source: shape, owned: true })
     else s.delete()
   }
-  const loose = [...each(shape, "TopAbs_FACE", "TopAbs_SOLID"), ...each(shape, "TopAbs_EDGE", "TopAbs_FACE")]
-  if (loose.length) {
+  // Faces and edges apart: a stray edge crossing a solid isn't matter running into it.
+  for (const loose of [each(shape, "TopAbs_FACE", "TopAbs_SOLID"), each(shape, "TopAbs_EDGE", "TopAbs_FACE")]) {
+    if (!loose.length) continue
     const rest = compoundOf(loose.map((x) => ({ wrapped: x })))
     loose.forEach((x) => x.delete())
     const box = looseBoundsOf(rest.wrapped)
-    if (box) out.push({ shape: rest, box, solid: false, owned: true })
+    if (box) out.push({ shape: rest, box, solid: false, open: hasFace(rest), source: shape, owned: true })
     else rest.delete()
   }
   return out
+}
+
+function hasFace(shape: AnyShape): boolean {
+  const oc: OC = getOC()
+  const ex = new oc.TopExp_Explorer(shape.wrapped, ENUM(oc).TopAbs_FACE, ENUM(oc).TopAbs_SHAPE)
+  const any = ex.More()
+  ex.delete()
+  return any
 }
 
 /** A piece's faces and loose edges with their boxes: where its boundary can be. */
@@ -435,6 +452,9 @@ function innerPoint(a: Piece, b: Piece): V3 | null {
     vertex.delete()
   }
 }
+
+/** Whether one of two pieces whose boundaries are apart lies inside the other. */
+const oneInside = (a: Piece, b: Piece) => !!((a.solid && innerPoint(a, b)) || (b.solid && innerPoint(b, a)))
 
 /** Volume two solids share, by one boolean. */
 function exactOverlap(a: AnyShape, b: AnyShape): number {
@@ -514,6 +534,36 @@ export function overlapOf(as: Piece[], bs: Piece[], pieces: Pieces, budget = new
     volume += pieces.overlap(n.a, n.b)
   }
   return volume
+}
+
+/** Box b wholly within box a. */
+const within = (b: Box, a: Box) => [0, 1, 2].every((k) => b[0][k] >= a[0][k] - TOUCH && b[1][k] <= a[1][k] + TOUCH)
+
+/**
+ * The shapes whose open faces leave it unsaid whether the two sides run into each other (empty: nothing is).
+ * Where such faces meet the other side they may only touch it or go through it. Where they stay clear of it they
+ * don't cross it, but a piece wholly within their extent may sit in a cavity or be buried in what was meant as
+ * material; one that reaches out of it is neither. `meets`: whether two pieces touch, asked where boxes can't tell.
+ */
+function openBetween(as: Piece[], bs: Piece[], pieces: Pieces, meets: (a: Piece, b: Piece) => boolean): AnyShape[] {
+  const matter = (list: Piece[]) => list.filter((p) => p.solid || p.open)
+  const [ma, mb] = [matter(as), matter(bs)]
+  const [oa, ob] = [ma.filter((p) => p.open), mb.filter((p) => p.open)]
+  if (!oa.length && !ob.length) return []
+  const near = [...pieces.near(oa, mb, TOUCH), ...pieces.near(ma.filter((p) => !p.open), ob, TOUCH)]
+  for (const { a, b, s } of near) {
+    const enclosed = (a.open && within(b.box, a.box)) || (b.open && within(a.box, b.box))
+    if (enclosed || s?.inside || (!s && meets(a, b))) return [a, b].filter((p) => p.open).map((p) => p.source)
+  }
+  return []
+}
+
+/**
+ * The shapes whose open faces leave an overlap of 0 unsaid, by boxes alone: faces that come near without
+ * touching may count too. For the overlap diagnostics, which run over every pair of an assembly and measure no distances.
+ */
+export function openShapes(a: AnyShape | AnyShape[], b: AnyShape | AnyShape[], pieces?: Pieces): AnyShape[] {
+  return withPieces(pieces, (p) => openBetween(p.of(a), p.of(b), p, (x, y) => p.bound(x, y) <= TOUCH || oneInside(x, y)))
 }
 
 type Candidate = { a: Piece; b: Piece; lb: number; inside: boolean; refined: boolean }
@@ -614,14 +664,25 @@ export function overlapVolume(a: AnyShape | AnyShape[], b: AnyShape | AnyShape[]
   return withPieces(pieces, (p) => overlapOf(p.of(a), p.of(b), p))
 }
 
-/** Distance, and the overlap when they touch and both are solids (only then: it costs booleans). Throws TooComplex when too big. */
-export function relation(a: AnyShape | AnyShape[], b: AnyShape | AnyShape[], solids: boolean, pieces?: Pieces): { d: number; overlap: number; segment: [V3, V3] | null } {
+/**
+ * Distance, and the overlap when they touch and both are solids (only then: it costs booleans). `open`: with no
+ * overlap found, the shapes whose open faces leave it unsaid whether there is one. Throws TooComplex when too big.
+ */
+export function relation(a: AnyShape | AnyShape[], b: AnyShape | AnyShape[], solids: boolean, pieces?: Pieces): { d: number; overlap: number; open: AnyShape[]; segment: [V3, V3] | null } {
   return withPieces(pieces, (p) => {
     const [as, bs] = [p.of(a), p.of(b)]
     const budget = new Budget()
     const c = closestOf(as, bs, p, budget)
     const d = c?.d ?? 0
     const overlap = solids && d <= TOUCH ? overlapOf(as, bs, p, budget) : 0
-    return { d, overlap, segment: c?.segment ?? null }
+    const meets = (x: Piece, y: Piece) => {
+      if (d > TOUCH) return false
+      if (p.bound(x, y) > TOUCH) return oneInside(x, y)
+      // Too many faces to go through one by one: left unsaid rather than handed to OpenCascade whole.
+      if (tooMany(boundaryOf(x), boundaryOf(y))) return true
+      return (p.distance(x, y, budget)?.d ?? 0) <= TOUCH
+    }
+    const open = solids && overlap <= 1e-6 ? openBetween(as, bs, p, meets) : []
+    return { d, overlap, open, segment: c?.segment ?? null }
   })
 }

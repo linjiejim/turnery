@@ -8,7 +8,7 @@ import { relation, TooComplex } from "./pieces"
 import { compoundOf, countOf } from "./topo"
 import type { ApplyOut, Part, Step } from "./types"
 import { fmt } from "./vec"
-import { listed } from "./words"
+import { listed, unclosed } from "./words"
 
 /** Warnings about the body as a whole, which a step run on one part drops (matched in either language). */
 const APART = /不相连的实体|separate solids/
@@ -60,6 +60,10 @@ export function newPart(f: Feature, prev: Step, warnings: string[], apply: Apply
     try {
       const r = relation(out.body, p.body, true)
       if (r.overlap > 1e-6) warnings.push(ta(`新零件「${name}」和「${p.name}」重叠 ${fmt(r.overlap)} mm³`, `New part “${name}” overlaps “${p.name}” by ${fmt(r.overlap)} mm³`))
+      else if (r.open.length) {
+        const why = unclosed([{ name, body: out.body }, p].filter((x) => r.open.includes(x.body)).map((x) => x.name))
+        warnings.push(ta(`没有查新零件「${name}」和「${p.name}」有没有重叠：${why}`, `Overlap between new part “${name}” and “${p.name}” not checked: ${why}`))
+      }
     } catch (e) {
       if (!(e instanceof TooComplex)) throw e
       warnings.push(ta(`新零件「${name}」和「${p.name}」太复杂，没有查重叠：${e.message}`, `New part “${name}” and “${p.name}” are too complex; overlap not checked: ${e.message}`))

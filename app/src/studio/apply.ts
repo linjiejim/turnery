@@ -245,8 +245,9 @@ export function checkText(report: BuildReport) {
   const rows = report.checks ?? []
   if (!rows.length) return ta("没有核对项。", "No check items.")
   const failed = rows.filter((r) => !r.pass && !r.invalid).length
-  const invalid = rows.filter((r) => r.invalid && !r.tooComplex).length
+  const invalid = rows.filter((r) => r.invalid && !r.tooComplex && !r.openShell).length
   const tooComplex = rows.filter((r) => r.tooComplex).length
+  const openShell = rows.filter((r) => r.openShell).length
   const items = (n: number) => `${n} ${n === 1 ? "item" : "items"}`
   return [
     ...rows.map((r) =>
@@ -278,7 +279,15 @@ export function checkText(report: BuildReport) {
           ),
         ]
       : []),
-    ...(!failed && !invalid && !tooComplex ? [ta("全部满足。", "All met.")] : []),
+    ...(openShell
+      ? [
+          ta(
+            `${openShell} 项因为有零件没有封闭的实体（只有面，常见于曲面模型和网格转来的 STEP）查不了：不是没满足，也不是写错了。用 look 剖开看，或者把那个零件换成封闭的实体再核对；不要当成已经通过。`,
+            `${items(openShell)} can't be told because a part has no closed solid (only faces: a surface model, or a mesh turned into STEP): not unmet and not written wrong. Cut it open with look to see, or replace that part with a closed solid, then check again; don't count it as passed.`,
+          ),
+        ]
+      : []),
+    ...(!failed && !invalid && !tooComplex && !openShell ? [ta("全部满足。", "All met.")] : []),
   ].join("\n")
 }
 

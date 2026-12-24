@@ -147,7 +147,8 @@ type CheckState = "pass" | "drift" | "fail" | "invalid"
 /**
  * 「要求核对 4/5」: the learner's numbers re-measured after every rebuild.
  * A requirement the assistant met that the learner's own edit moved is
- * 「已偏离」 (warning), not an error. Opens by itself when something doesn't hold.
+ * 「已偏离」 (warning), not an error. What can't be measured is neither, and is said beside the count.
+ * Opens by itself when something doesn't hold or can't be measured.
  */
 function Checklist({
   rows,
@@ -169,15 +170,19 @@ function Checklist({
   const passed = states.filter((x) => x === "pass").length
   const counted = states.filter((x) => x !== "invalid").length
   const [open, setOpen] = React.useState<boolean | null>(null)
-  const shown = open ?? passed < counted
+  const unmeasured = rows.length - counted
+  const shown = open ?? passed < rows.length
   return (
     <section aria-label={t("要求核对", "Checks")} className="mb-2 rounded-md border px-2 py-1.5">
       <button type="button" className="flex w-full items-center gap-2 text-left text-small" aria-expanded={shown} onClick={() => setOpen(!shown)}>
         <ChevronRight className={cn("size-3.5 shrink-0 transition-transform duration-(--duration-fast)", shown && "rotate-90")} />
         <span className="font-medium">{t("要求核对", "Checks")}</span>
-        <span className={cn("tabular", passed === counted ? "text-success" : "text-muted-foreground")}>
-          {passed}/{counted}
-        </span>
+        {counted > 0 && (
+          <span className={cn("tabular", passed === counted ? "text-success" : "text-muted-foreground")}>
+            {passed}/{counted}
+          </span>
+        )}
+        {unmeasured > 0 && <span className="text-warning">{t(`${unmeasured} 项量不了`, `${unmeasured} can’t be measured`)}</span>}
         {rolledBack && <span className="ml-auto text-caption text-muted-foreground">{t("按最新一步核对", "Checked at the latest step")}</span>}
       </button>
       {shown && (

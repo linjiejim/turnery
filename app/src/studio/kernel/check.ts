@@ -8,10 +8,11 @@ import { isBetween, measure, positionOf, type BetweenKey } from "./measure"
 import { boundsOf } from "./body"
 import { meshShape } from "./mesh"
 import { Pieces, relation, TooComplex } from "./pieces"
-import { relationText, thinnestWall } from "./proximity"
+import { relationText, thinnestWall, TOUCH } from "./proximity"
 import { evaluateSeamCheck, seamExpected } from "./seams"
 import { compoundOf } from "./topo"
 import { disposeInfos, edgeInfos, faceInfos, selectEdges, selectFaces, type EdgeInfo, type FaceInfo } from "./select"
+import { unclosed } from "./words"
 import { agentLang, ta } from "../../lib/agent-lang"
 
 type V3 = [number, number, number]
@@ -27,6 +28,8 @@ export type CheckResult = {
   actual: string
   /** With `invalid`: the model is too big for this check to be worked out (not a wrong item). */
   tooComplex?: boolean
+  /** With `invalid`: a side has faces that close no solid, so whether it is run into can't be told (not a wrong item). */
+  openShell?: boolean
   /** Faces / edges measured, to light them up when the row is pointed at. */
   faces: number[]
   edges: number[]
@@ -391,15 +394,34 @@ function fit(c: FitCheck, body: Shape3D, bodies: CheckBodies): Omit<CheckResult,
     )
   }
   if (hit.rest === null && bodies.parts.some((p) => p.name === c.ref)) throw new Error(ta(`只有「${c.ref}」一个零件，没有别的可以比`, `“${c.ref}” is the only part: there is nothing to compare it with`))
-  return fitOf(c, expected, hit.rest ?? [body], hit.shape)
+  return fitOf(c, expected, hit.rest ?? [body], hit.shape, bodies)
 }
 
-function fitOf(c: FitCheck, expected: string, other: AnyShape[], ref: AnyShape): Omit<CheckResult, "id" | "said"> {
+/** An intersection open faces leave unsaid: 「「壳」没有封闭的实体，分不清有没有相交（表面最近 2 mm）」 */
+function unsaidText(open: AnyShape[], d: number, bodies: CheckBodies): string {
+  const nameOf = (s: AnyShape) => bodies.parts.find((p) => p.body === s)?.name ?? [...bodies.refs].find(([, r]) => r === s)?.[0] ?? bodies.selfName ?? ta("模型", "The model")
+  const why = unclosed(open.map(nameOf))
+  return ta(
+    `${why}，分不清有没有相交${d > TOUCH ? `（表面最近 ${fmt(d)} mm）` : ""}`,
+    `${why}, so whether they intersect can't be told${d > TOUCH ? ` (faces ${fmt(d)} mm apart at the nearest)` : ""}`,
+  )
+}
+
+function fitOf(c: FitCheck, expected: string, other: AnyShape[], ref: AnyShape, bodies: CheckBodies): Omit<CheckResult, "id" | "said"> {
   // Solid by solid (pieces.ts): a vendor's board model is hundreds of solids, and as one compound a
   // single boolean against it ran for many minutes and out of memory. Apart: no boolean at all.
-  const { d: gap, overlap } = relation(other, ref, true, PIECES ?? undefined)
+  const { d: gap, overlap, open } = relation(other, ref, true, PIECES ?? undefined)
+  // Too near is too near whether they intersect or not; anything else would be a pass nobody checked.
+  if (open.length && (c.kind === "interference" || gap >= c.min - (c.tol ?? 0.01)))
+    return { pass: false, invalid: true, openShell: true, expected, actual: unsaidText(open, gap, bodies), faces: [], edges: [] }
   const where =
-    overlap > 1e-6 ? ta(`相交 ${fmt(overlap)} mm³`, `intersecting ${fmt(overlap)} mm³`) : gap > 1e-6 ? ta(`最小间隙 ${fmt(gap)} mm`, `smallest gap ${fmt(gap)} mm`) : ta("贴在一起", "touching")
+    overlap > 1e-6
+      ? ta(`相交 ${fmt(overlap)} mm³`, `intersecting ${fmt(overlap)} mm³`)
+      : gap > 1e-6
+        ? ta(`最小间隙 ${fmt(gap)} mm`, `smallest gap ${fmt(gap)} mm`)
+        : open.length
+          ? ta("碰到或穿过了", "touching or crossing")
+          : ta("贴在一起", "touching")
   if (c.kind === "interference") return { pass: overlap <= 1e-6, expected, actual: where, faces: [], edges: [] }
   return { pass: overlap <= 1e-6 && gap >= c.min - (c.tol ?? 0.01), expected, actual: where, faces: [], edges: [] }
 }
@@ -451,7 +473,10 @@ function gap(c: Extract<Check, { kind: "gap" }>, topo: Topo, scope: Scope, bodie
     const tol = c.tol ?? 0.01
     const d = r.overlap > 1e-6 ? 0 : r.d
     const pass = (c.max === undefined || d <= c.max + tol) && (c.min === undefined || (r.overlap <= 1e-6 && d >= c.min - tol))
-    return { pass, expected: expectedOf(c), actual: relationText(r), faces: [...a.faces, ...b.faces], edges: [...a.edges, ...b.edges] }
+    const lit = { faces: [...a.faces, ...b.faces], edges: [...a.edges, ...b.edges] }
+    // Only `min` asks that they don't intersect: `max` holds, or a distance falls short, either way.
+    if (r.open.length && pass && c.min !== undefined) return { pass: false, invalid: true, openShell: true, expected: expectedOf(c), actual: unsaidText(r.open, d, bodies), ...lit }
+    return { pass, expected: expectedOf(c), actual: relationText(r) + (r.open.length ? ta("；", "; ") + unsaidText(r.open, 0, bodies) : ""), ...lit }
   } finally {
     owned.forEach((s) => s.delete())
   }

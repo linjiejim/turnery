@@ -33,7 +33,7 @@ import { classifyFaces, faceSignatures, meshBody, meshFaces, type Mesh } from ".
 import { newPart, onParts, partOf, startsPart } from "./parts"
 import { faceEdges, locate, measureOn, pickInfo, selectorFor } from "./pick"
 import { sizesOn, type SizesResult } from "./sizes"
-import { overlapVolume, Pieces, TooComplex } from "./pieces"
+import { openShapes, overlapVolume, Pieces, TooComplex } from "./pieces"
 import { resolvePlane } from "./plane"
 import { DIRTY, KEEP_AT_ONCE_MS, keepChecks, KEPT, keptChecks, recordOf, restoreMesh, restoreStep, STORE_VERSION } from "./store"
 import { contentHash, readStep } from "./step-file"
@@ -44,6 +44,7 @@ import type { ApplyOut, Asset, BodyStats, BuildHooks, BuildReport, CompiledCompo
 import { BuildStopped } from "./types"
 import { applyR } from "./mates"
 import { fmt, mul, type V3 } from "./vec"
+import { quoted, unclosed } from "./words"
 
 export type { BodyStats, BuildHooks, BuildProgress, BuildReport, CompiledComponent, ComponentSource, ContextSource, DisplayData, FaceColors, FeatureResult, Placement, StepStore, Trail } from "./types"
 export { BuildStopped } from "./types"
@@ -286,6 +287,8 @@ export class Kernel {
     const known = new Map(hooks.interferences?.map((r) => [JSON.stringify([r.feature, r.a, r.b]), r.volume]))
     // Parts taken apart into solids once for all the pairs (a vendor's board is in most of them).
     const pieces = new Pieces()
+    // Per step, the pairs an open shell leaves unsaid: one warning for them all.
+    const unsaid = new Map<string, Unsaid[]>()
     try {
       for (let i = 0; i < this.overlapJobs.length && !hooks.deferChecks; i++) {
         const { id, a, b } = this.overlapJobs[i]
@@ -295,6 +298,11 @@ export class Kernel {
         if (!result || result.state !== "ok") continue
         try {
           const overlap = known.get(JSON.stringify([id, a.name, b.name])) ?? overlapVolume(a.body, b.body, pieces)
+          const open = overlap > 1e-6 ? [] : openShapes(a.body, b.body, pieces)
+          if (open.length) {
+            unsaid.set(id, [...(unsaid.get(id) ?? []), { a, b, open }])
+            continue
+          }
           const measured = step!.interferences ??= []
           measured.push({ feature: id, a: a.name, b: b.name, volume: overlap })
           if (overlap > 1e-6) (result.warnings ??= []).push(ta(`「${a.name}」和「${b.name}」重叠 ${fmt(overlap)} mm³`, `“${a.name}” and “${b.name}” overlap by ${fmt(overlap)} mm³`))
@@ -312,6 +320,7 @@ export class Kernel {
     } finally {
       pieces.dispose()
     }
+    for (const [id, pairs] of unsaid) (this.steps.find((s) => s.feature.id === id)!.result.warnings ??= []).push(unsaidText(pairs))
     if (!hooks.deferChecks) this.steps.forEach((s) => { s.pendingOverlaps = undefined })
     this.overlapJobs = []
     hooks.progress?.({ stage: "checks", completed: 0, total: tree.checks?.length ?? 0, label: ta("装配要求", "Assembly requirements") })
@@ -883,6 +892,18 @@ export class Kernel {
       newKernel: () => new Kernel(true),
     }
   }
+}
+
+/** A new part and one before it whose overlap can't be told, and the shapes with open faces that are why. */
+type Unsaid = { a: Part; b: Part; open: AnyShape[] }
+
+function unsaidText(pairs: Unsaid[]): string {
+  const names = (parts: Part[]) => [...new Set(parts.map((p) => p.name))]
+  const [as, bs] = [names(pairs.map((p) => p.a)), names(pairs.map((p) => p.b))]
+  const open = names(pairs.flatMap((p) => [p.a, p.b].filter((x) => p.open.includes(x.body))))
+  // Not the same long list twice.
+  const why = bs.length > 1 && open.join("\n") === bs.join("\n") ? ta("后面这些都没有封闭的实体", "the latter have no closed solid") : unclosed(open)
+  return ta(`没有查${quoted(as)}和${quoted(bs)}有没有重叠：${why}`, `Overlap between ${quoted(as)} and ${quoted(bs)} not checked: ${why}`)
 }
 
 /** Portable OCCT geometry for a component worker/cache; no session-specific face hashes. */

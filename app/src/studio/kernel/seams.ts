@@ -6,11 +6,12 @@
 import { getOC, type AnyShape, type Face, type Shape3D } from "replicad"
 import { agentLang, ta } from "../../lib/agent-lang"
 import type { Check } from "../dsl"
-import { overlapVolume, Pieces, TooComplex } from "./pieces"
+import { openShapes, overlapVolume, Pieces, TooComplex } from "./pieces"
 import { closest, TOUCH } from "./proximity"
 import { disposeInfos, faceInfos, type FaceInfo } from "./select"
 import { coneOf } from "./cone"
 import { countOf, faceProps, normalOf } from "./topo"
+import { unclosed } from "./words"
 
 type V3 = [number, number, number]
 type Box = [V3, V3]
@@ -92,7 +93,7 @@ export type SeamPart = {
 export type SeamKind = "overlap" | "floating" | "butt" | "stepped" | "coaxial" | "interlock"
 export type LateralConstraint = "full" | "axis" | "side" | "none"
 export type EdgeTreatment = "shadow_chamfer" | "stepped_reveal" | "flush_sharp" | "unknown"
-export type SeamIssueKind = "overlap" | "floating" | "plain_butt" | "butt_fasteners_only" | "zero_clearance" | "double_seat" | "partial_constraint" | "flush_sharp" | "too_complex"
+export type SeamIssueKind = "overlap" | "floating" | "plain_butt" | "butt_fasteners_only" | "zero_clearance" | "double_seat" | "partial_constraint" | "flush_sharp" | "too_complex" | "open_shell"
 
 export type SeamIssue = {
   kind: SeamIssueKind
@@ -141,6 +142,8 @@ export type SeamReport = {
   /** OpenCascade face hashes involved in the seam (for 3D highlighting). */
   faces: number[]
   tooComplex?: boolean
+  /** Parts of the pair whose open faces leave it unsaid whether the two intersect (`overlap` is 0 then). */
+  open?: string[]
   capped?: boolean
 }
 
@@ -625,6 +628,17 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
     return rep
   }
 
+  const unsaid = openShapes(A.part.body, B.part.body, pieces)
+  if (unsaid.length) {
+    rep.open = [A.part, B.part].filter((p) => unsaid.includes(p.body)).map((p) => p.name)
+    rep.issues.push({
+      kind: "open_shell",
+      severity: "warning",
+      message: ta(`${unclosed(rep.open)}，没有查干涉`, `${unclosed(rep.open)}; interference not checked`),
+      suggestion: ta("用 look 剖开看，或者换成封闭的实体再查。", "Cut it open with look to see, or replace it with a closed solid and check again."),
+    })
+  }
+
   // 2. Collect planar mating pairs, cylindrical engagements, aligned holes, and conical pairs.
   const planarMates: PlanarMate[] = []
   const rawCyls: CylEngage[] = []
@@ -777,7 +791,7 @@ function analyzePair(A: PartIndex, B: PartIndex, all: PartIndex[], reach: number
   // fitting's hole, the hose itself well clear of it).
   const gaps = [...planarMates.map((m) => m.gap), ...cyls.map((c) => c.clearance)]
   rep.gap = gaps.length ? Math.min(...gaps) : 0
-  if (!coneEngagements && !gaps.length) return null
+  if (!coneEngagements && !gaps.length) return rep.open ? rep : null
   const bridges = findBridges(A, B, all, reach)
 
   rep.cylinders = cyls.length
@@ -1132,6 +1146,9 @@ const skippedLine = (skipped: string[]) =>
     `Over ${MAX_PART_FACES} faces, not analyzed face by face: ${skipped.join(", ")}. Check how they meet their neighbors with check's gap and interference.`,
   )
 
+/** Listed only because open faces leave an intersection unsaid: no faces of the two were found to mate. */
+const unread = (r: SeamReport) => !!r.open && !r.faces.length
+
 /** Human/agent-readable seam review report for `inspect({ what: "seams" })`. */
 export function formatSeamsReport(reports: SeamReport[], partCount: number, skipped: string[] = []): string {
   if (partCount < 2) {
@@ -1160,8 +1177,8 @@ export function formatSeamsReport(reports: SeamReport[], partCount: number, skip
     const hasWarn = r.issues.some((i) => i.severity === "warning")
     const mark = hasErr ? "✗" : hasWarn ? "⚠" : "✓"
     // A part with too many faces wasn't read face by face: don't name a joint nobody looked at.
-    const kind = r.tooComplex ? ta("未逐面分析", "Not analyzed face by face") : en ? KIND_EN[r.kind] : KIND_ZH[r.kind]
-    const details = r.tooComplex ? "" : seamDetails(r)
+    const kind = r.tooComplex ? ta("未逐面分析", "Not analyzed face by face") : unread(r) ? ta("没有读出接缝", "No joint read") : en ? KIND_EN[r.kind] : KIND_ZH[r.kind]
+    const details = r.tooComplex || unread(r) ? "" : seamDetails(r)
     const hwTag = r.hardware ? ta("［标准件］", " [hardware]") : ""
     const sep = en ? ": " : "："
     lines.push(`${mark} ${r.a} ↔ ${r.b}${hwTag}${sep}${kind}${details ? (en ? ` (${details})` : `（${details}）`) : ""}`)
@@ -1216,7 +1233,7 @@ export function evaluateSeamCheck(
   refs: Map<string, AnyShape>,
   pieces?: Pieces,
   focus?: string[],
-): { pass: boolean; expected: string; actual: string; faces: number[]; edges: number[]; invalid?: boolean; tooComplex?: boolean } {
+): { pass: boolean; expected: string; actual: string; faces: number[]; edges: number[]; invalid?: boolean; tooComplex?: boolean; openShell?: boolean } {
   const expected = seamExpected(c)
   const tol = c.tol ?? 0.01
   const minClear = c.min_clearance
@@ -1296,6 +1313,7 @@ export function evaluateSeamCheck(
       anyTooComplex = true
       continue
     }
+    if (unread(r)) continue
     if (r.kind === "overlap") {
       pairProblems.push(ta(`相交 ${fmt(r.overlap)} mm³`, `intersecting ${fmt(r.overlap)} mm³`))
     } else if (r.hardware) {
@@ -1350,7 +1368,12 @@ export function evaluateSeamCheck(
   }
 
   // Parts too complex to read were left out: say so, pass or fail (their interference is check interference's).
-  const left = skipped.length ? ta(`；没有逐面分析：${skipped.join("、")}（面数超过 ${MAX_PART_FACES}）`, `; not analyzed face by face: ${skipped.join(", ")} (over ${MAX_PART_FACES} faces)`) : ""
+  const open = reports.filter((r) => r.open)
+  const why = unclosed([...new Set(open.flatMap((r) => r.open!))])
+  const pairs = open.map((r) => `${r.a} ↔ ${r.b}`).join(ta("、", ", "))
+  const left =
+    (skipped.length ? ta(`；没有逐面分析：${skipped.join("、")}（面数超过 ${MAX_PART_FACES}）`, `; not analyzed face by face: ${skipped.join(", ")} (over ${MAX_PART_FACES} faces)`) : "") +
+    (open.length ? ta(`；没有查干涉：${pairs}（${why}）`, `; interference not checked: ${pairs} (${why})`) : "")
   if (problems.length) {
     return {
       pass: false,
@@ -1359,6 +1382,11 @@ export function evaluateSeamCheck(
       faces: [...hitFaces],
       edges: [],
     }
+  }
+
+  // Not one seam whose interference could be looked at: no pass to give.
+  if (open.length && reports.every((r) => r.tooComplex || r.open)) {
+    return { pass: false, invalid: true, openShell: true, expected, actual: ta(`${why}，没有查干涉`, `${why}; interference not checked`), faces: [], edges: [] }
   }
 
   if (anyTooComplex && reports.every((r) => r.tooComplex)) {
@@ -1375,7 +1403,7 @@ export function evaluateSeamCheck(
 
   const en = agentLang() === "en"
   const okSummary = reports
-    .filter((r) => !r.hardware && !r.tooComplex && (c.parts || r.kind !== "floating"))
+    .filter((r) => !r.hardware && !r.tooComplex && !unread(r) && (c.parts || r.kind !== "floating"))
     .map((r) => {
       const k = en ? KIND_EN[r.kind] : KIND_ZH[r.kind]
       const clear = r.lateralClearance ?? r.radialClearance
