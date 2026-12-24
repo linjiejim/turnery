@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Link, useLocation, useParams } from "react-router"
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Hammer } from "lucide-react"
+import { ArrowLeft, ArrowRight, Box, Check, ChevronRight, Hammer } from "lucide-react"
+import { LessonCard, LessonCards, useChapterArt } from "jim-learn/kit/shell"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -15,8 +16,8 @@ import { learnPath } from "@/lib/learn-paths"
 import { t } from "@/lib/i18n"
 
 /**
- * One chapter (a curriculum module): what opens today in outline order, each with its kind, length
- * and whether it's done; then what is still planned, folded and faint, so the outline is whole
+ * One chapter (a curriculum module): what opens today in outline order, a card each with a drawing of its
+ * idea (content/art/), its kind, length and whether it's done; then what is still planned, folded and faint, so the outline is whole
  * without links that lead nowhere. Old links to an outline code (/learn#1.2.5) land here, at it.
  */
 export function ChapterPage() {
@@ -24,6 +25,7 @@ export function ChapterPage() {
   const chapter = findChapter(id)
   const { done } = useProgress()
   const { hash } = useLocation()
+  const art = useChapterArt(id ?? "", Box)
   // A link to one outline code: open the planned list if it is there, then bring it into view.
   React.useEffect(() => {
     if (!hash) return
@@ -72,11 +74,11 @@ export function ChapterPage() {
       />
 
       {chapter.items.length > 0 ? (
-        <ol className="overflow-hidden rounded-lg border">
+        <LessonCards>
           {chapter.items.map((item, i) => (
-            <ItemRow key={item.to} item={item} done={itemDone(item, done)} anchor={chapter.items.findIndex((x) => x.code === item.code) === i} />
+            <ItemCard key={item.to} item={item} art={art(item.id)} done={itemDone(item, done)} anchor={chapter.items.findIndex((x) => x.code === item.code) === i} />
           ))}
-        </ol>
+        </LessonCards>
       ) : (
         <div className="rounded-lg border bg-sunken px-5 py-6">
           <div className="text-heading font-semibold">{t("这一章还在规划中", "This chapter is planned")}</div>
@@ -94,32 +96,26 @@ export function ChapterPage() {
   )
 }
 
-function ItemRow({ item, done, anchor }: { item: TocItem; done: boolean; anchor: boolean }) {
+/** One item's card. An old link to its outline code (/learn/1.2#1.2.5) lands on it. */
+function ItemCard({ item, art, done, anchor }: { item: TocItem; art: React.ReactNode; done: boolean; anchor: boolean }) {
   const Icon = KIND_ICON[item.kind]
   return (
-    <li id={anchor ? item.code : undefined} className="scroll-mt-28 border-b last:border-b-0 target:bg-selected">
-      <Link to={item.to} className="flex items-center gap-3 px-4 py-3 transition-colors duration-(--duration-fast) hover:bg-accent">
-        <span
-          className={cn(
-            "grid size-7 shrink-0 place-items-center rounded-full text-caption font-medium tabular [&_svg]:size-4",
-            done ? "bg-success-subtle text-success" : item.kind === "lesson" ? "bg-selected text-primary" : "bg-muted text-muted-foreground",
-          )}
-        >
-          {done ? <Check aria-label={t("已完成", "Done")} /> : <Icon aria-label={KIND_LABEL[item.kind]} />}
+    <LessonCard
+      id={anchor ? item.code : undefined}
+      className="scroll-mt-28 [&:target>a]:bg-selected"
+      to={item.to}
+      mark={<Icon aria-hidden />}
+      title={item.title}
+      summary={item.gist}
+      done={done}
+      art={art}
+      meta={
+        <span>
+          {KIND_LABEL[item.kind]}
+          {item.minutes ? t(` · ${item.minutes} 分钟`, ` · ${item.minutes} min`) : item.kind === "card" ? t(" · 3–5 分钟", " · 3–5 min") : ""}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="text-body font-medium">{item.title}</span>
-            <span className="text-caption text-faint-foreground">
-              {KIND_LABEL[item.kind]}
-              {item.minutes ? t(` · ${item.minutes} 分钟`, ` · ${item.minutes} min`) : item.kind === "card" ? t(" · 3–5 分钟", " · 3–5 min") : ""}
-            </span>
-          </span>
-          <span className="mt-0.5 line-clamp-2 block text-small text-muted-foreground">{item.gist}</span>
-        </span>
-        <ChevronRight className="size-4 shrink-0 text-faint-foreground" />
-      </Link>
-    </li>
+      }
+    />
   )
 }
 

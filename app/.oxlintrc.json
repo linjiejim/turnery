@@ -8,8 +8,9 @@
   "overrides": [
     // Each lesson module default-exports a LessonDef object (steps, quiz, scene factory), not a
     // component, by design (docs/dev/lesson-authoring.md). Fast refresh simply reloads the lesson.
+    // The same goes for the chapter drawings: a file's default export is its chapter's drawings by item.
     {
-      "files": ["src/content/lessons/**"],
+      "files": ["src/content/lessons/**", "src/content/art/**"],
       "rules": { "react/only-export-components": "off" }
     },
     // Vendored from the jim-uiux registry and identical to upstream apart from import paths:

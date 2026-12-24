@@ -96,6 +96,8 @@ A lesson registered in `lessons/index.ts` joins the smoke test automatically (`a
 - A played lesson needs narration: after `set -a; source ~/.config/letpot-film/minimax.env; set +a`, run `python3 scripts/voice/build.py lesson <id>` for Chinese and `python3 scripts/voice/build.py --lang en lesson <id>` for English (the English half of each `say`), in `app/`; the files go into `public/voice/lesson/<id>/`. Rerun the language whose `say` you changed; `src/tests/unit/voice.test.ts` checks that every clip matches. Once it's generated, listen through it: are numbers, units and English words read correctly? Add symbols it misreads to the script's `SPOKEN` table. The script needs the maintainer's MiniMax key. External contributors don't need one: CI only warns about narration on pull requests from forks, and a maintainer rebuilds it before merging.
 - Before it ships, give the lesson its English title and one-line gist in `app/src/content/en/lessons.ts`; `src/tests/unit/i18n-curriculum.test.ts` checks for them.
 
+- The chapter page shows a drawing on the lesson's card: draw it in `app/src/content/art/<chapter>.tsx` (see “Drawing the chapter page's cards” below); `src/tests/unit/chapter-art.test.ts` checks that none is missing.
+
 How to run them: the “End-to-end tests” section of [`CONTRIBUTING.md`](../../CONTRIBUTING.md#end-to-end-tests) at the root.
 
 # Writing a reading card
@@ -148,3 +150,12 @@ export default card
 ## Checks
 
 `src/tests/unit/cards.test.ts`, part of `npm run check`, checks that: every card is registered, in curriculum order; its code is in the syllabus; it has 3–5 sections and the last is 「容易弄错的地方」; it has no `quiz`; it has at least one http(s) source; and the commands, concepts, lessons, teardowns and cards it refers to all exist.
+
+# Drawing the chapter page's cards
+
+On a chapter page every lesson, reading card and teardown is a card with a drawing on the left. The drawings are in `app/src/content/art/<chapter>.tsx`, whose default export is `{ "<lesson id / card code / model id>": drawing }`; `src/tests/unit/chapter-art.test.ts` fails when one is missing.
+
+- The 320 × 180 canvas, line widths, greys and how colour is used are the same as in the other courses of the series: see [示意图](https://github.com/linjiejim/jim-learn/blob/main/docs/kit.md#示意图) in jim-learn (in Chinese). The shared parts come from `jim-learn/kit/art`.
+- Solid things use the isometric parts in `app/src/content/art/parts/`, worked out from the real projection, never by eye. Z is up.
+- One drawing says the one idea of its lesson, with one colour on the feature being taught. A teardown's drawing shows the order or the thinking behind the model, not what the finished part looks like.
+- Leave words out where you can; where you can't, write `t("中文", "English")`.
