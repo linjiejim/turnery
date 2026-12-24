@@ -94,6 +94,8 @@ npx playwright test -g <id>       # 这节课的冒烟测试
 - 播放式的课要有配音：`set -a; source ~/.config/letpot-film/minimax.env; set +a` 之后 `python3 scripts/voice/build.py lesson <id>`（中文）和 `python3 scripts/voice/build.py --lang en lesson <id>`（英文，念 `say` 的英文那半），在 `app/` 里跑，文件进 `public/voice/lesson/<id>/`。改了 `say` 的哪种语言就重跑哪种，`src/tests/unit/voice.test.ts` 会检查每段对得上。生成完听一遍：数字、单位、英文词念得对不对；念错的符号加到脚本的 `SPOKEN` 表里。生成配音要维护者的 MiniMax key，外部贡献者不需要：从 fork 提的 PR 里配音对不上只是警告，合并前由维护者重新生成。
 - 上线前在 `app/src/content/en/lessons.ts` 写上这节课的英文标题和一句话简介，`src/tests/unit/i18n-curriculum.test.ts` 会检查。
 
+- 章节页的卡片上有这节课的示意图，画在 `app/src/content/art/<章>.tsx`（见下文「画章节页的示意图」），`src/tests/unit/chapter-art.test.ts` 会检查没有漏画。
+
 怎么跑见根目录 [`CONTRIBUTING.zh-CN.md`](../../CONTRIBUTING.zh-CN.md) 的「冒烟测试」一节。
 
 # 写一张图文卡
@@ -146,3 +148,12 @@ export default card
 ## 检查
 
 `npm run check` 里的 `src/tests/unit/cards.test.ts` 会检查：每张卡都已注册且按课程顺序、编号在大纲里、3–5 段且最后一段是「容易弄错的地方」、没有 `quiz`、至少一条 http(s) 来源、引用的命令 / 概念 / 课 / 拆解 / 卡都存在。
+
+# 画章节页的示意图
+
+章节页上每节课、每张图文卡、每个拆解是一张卡片，左边一张图。图在 `app/src/content/art/<章>.tsx`，默认导出 `{ "<课 id / 图文卡编号 / 模型 id>": 图 }`，漏画了 `src/tests/unit/chapter-art.test.ts` 会报。
+
+- 画布 320 × 180、线宽、灰度、怎么用颜色，和同系列的其他课一样，见 jim-learn 的[示意图](https://github.com/linjiejim/jim-learn/blob/main/docs/kit.md#示意图)；共用的零件从 `jim-learn/kit/art` 引。
+- 立体的东西用 `app/src/content/art/parts/` 里的等轴测零件，尺寸按真实投影算，不目测；Z 轴朝上。
+- 一张图只说这一课的那个想法，用一个颜色标出正在讲的特征。拆解画的是建模的顺序或思路，不是成品的样子。
+- 图里尽量不写字；要写就用 `t("中文", "English")`。
