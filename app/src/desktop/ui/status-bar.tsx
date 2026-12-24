@@ -37,8 +37,11 @@ export function StatusBar({ snapshot, restoring, onCancel, doc, pick, size, onGo
   const loading = snapshot?.loading
   const report = doc?.report
   const failed = report?.features.filter((f) => f.state === "error").length ?? 0
-  const checks = report?.checks?.filter((c) => !c.invalid) ?? []
+  const all = report?.checks ?? []
+  const checks = all.filter((c) => !c.invalid)
   const passed = checks.filter((c) => c.pass).length
+  // Neither met nor failed: said beside the count, or 「4/4」 reads as all of them.
+  const unmeasured = all.length - checks.length
   const openNotes = doc?.notes.filter((n) => n.status === "open").length ?? 0
   const last = doc?.changes[0]
   // The desktop app keeps the project's versions: the strip says whether what is on screen is saved. The website's workbench has none.
@@ -76,14 +79,16 @@ export function StatusBar({ snapshot, restoring, onCancel, doc, pick, size, onGo
                 <StatusDot className="text-caption" tone="danger">{t(`${failed} 步没建成`, failed === 1 ? "1 step failed" : `${failed} steps failed`)}</StatusDot>
               </Go>
             ) : report ? (
-              <StatusDot className={cn("text-caption", checks.length > 0 && "@max-md:hidden")} tone="success">
+              <StatusDot className={cn("text-caption", all.length > 0 && "@max-md:hidden")} tone="success">
                 {t("已重建", "Rebuilt")}
               </StatusDot>
             ) : null}
-            {checks.length > 0 && !loading && !restoring && (
+            {all.length > 0 && !loading && !restoring && (
               <Go label={t("看核对", "Show checks")} onClick={() => onGo("params")}>
-                <StatusDot className="text-caption" tone={passed === checks.length ? "success" : "danger"}>
-                  {t(`核对 ${passed}/${checks.length}`, `Checks ${passed}/${checks.length}`)}
+                <StatusDot className="text-caption" tone={passed < checks.length ? "danger" : unmeasured ? "warning" : "success"}>
+                  {checks.length > 0 && t(`核对 ${passed}/${checks.length}`, `Checks ${passed}/${checks.length}`)}
+                  {checks.length > 0 && unmeasured > 0 && " · "}
+                  {unmeasured > 0 && (checks.length > 0 ? t(`${unmeasured} 项量不了`, `${unmeasured} can’t be measured`) : t(`${unmeasured} 项核对量不了`, `${unmeasured} ${unmeasured === 1 ? "check" : "checks"} can’t be measured`))}
                 </StatusDot>
               </Go>
             )}

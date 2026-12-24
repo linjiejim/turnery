@@ -16,7 +16,7 @@ import { axisDir, disposeInfos, edgeInfos, faceInfos, groupEdgeSelector, groupFa
 import { edgesOf, facesOf, isTangentLine } from "./topo"
 import type { Ref, Step } from "./types"
 import { fmt, r2, type V3 } from "./vec"
-import { many } from "./words"
+import { many, unclosed } from "./words"
 
 type Target = { kind: "face" | "edge"; hash: number; point: V3 }
 
@@ -212,6 +212,10 @@ export function measureOn(step: Step | null, targets: MeasureSpec[], tree: Tree,
     }
     const between = [{ name: betweenName("shortest"), value: r.d <= TOUCH ? ta("0（接触）", "0 (touching)") : `${fmt(r.d)} mm` }]
     if (r.overlap > 1e-6) between.push({ name: betweenName("overlap"), value: ta(`${fmt(r.overlap)} mm³（相交）`, `${fmt(r.overlap)} mm³ (intersecting)`) })
+    else if (r.open.length) {
+      const why = unclosed(two.flatMap((t, i) => (t.kind === "part" && r.open.includes(items[i].shape) ? [t.name] : [])))
+      between.push({ name: betweenName("overlap"), value: ta(`量不了：${why}`, `can't measure: ${why}`) })
+    }
     return { items: items.map((x) => x.item), between, segment: r.segment }
   } finally {
     owned.forEach((x) => x.delete())
