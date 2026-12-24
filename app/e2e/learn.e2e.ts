@@ -56,13 +56,13 @@ test.describe("学习栏目", () => {
     await expect(page.getByRole("main").getByRole("link", { name: "继续学习" })).toHaveAttribute("href", to!)
   })
 
-  test("/learn：从这五节开始、四类人群、主线四阶段和两个选修方向；目录列出每个阶段和章", async ({ page }) => {
+  test("/learn：从这五节开始、主线四阶段和两个选修方向的每一章一张卡片；目录列出每个阶段和章", async ({ page }) => {
     await page.goto("/learn")
     await expect(page.getByRole("heading", { name: "学习", exact: true })).toBeVisible()
     await expect(page.getByRole("heading", { name: "从这五节开始" })).toBeVisible()
-    await expect(page.getByRole("heading", { name: "按你的背景挑起点" })).toBeVisible()
     const main = page.getByRole("main")
-    for (const title of STAGE_TITLES) await expect(main.getByRole("heading", { name: title, exact: true })).toBeVisible()
+    // each card says which stage it belongs to
+    for (const title of STAGE_TITLES) await expect(main.getByRole("link", { name: new RegExp(title) }).first()).toBeVisible()
     const chapterLinks = await main.locator('a[href^="/learn/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!).filter((h) => /^\/learn\/\d+\.\d+$/.test(h)))
     expect(chapterLinks, "every chapter, once").toHaveLength(31)
     expect(new Set(chapterLinks).size).toBe(31)
