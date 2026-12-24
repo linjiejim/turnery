@@ -4,6 +4,24 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.28.0 · 2026-12-24
+
+### New
+
+- **Measuring takes fewer clicks.** Click a flat face to get its overall length and width, rounded corners included, with two dimension lines drawn beside the model; click a cylinder to get its length along the axis. Near a corner, the middle of a long edge or the center of a circle the pointer snaps to it, so two clicks give the distance between two points, with the difference along X, Y and Z. Agents can measure this way too.
+- Website: you can now talk to an agent in the web workbench, with your own model account; messages go straight from the browser to the model provider.
+- Website: every lesson in the course has a drawing, so a chapter shows at a glance what it covers.
+
+### Improved
+
+- Pictures from the web in an answer show as links and open only when you click them.
+
+### Fixed
+
+- **Parts that are only faces, with no closed solid, no longer pass as “not touching”.** Surface models and STEP files converted from meshes are often like this: a block could go right through a shell and the check still got a tick. Now it says that it can’t be measured and which part is the reason, and the status bar counts such checks.
+- Models reached through an OpenAI-style interface now see the pictures an agent takes of the model. They used to be sent as one long run of text, which the model couldn’t see and you paid for as text.
+- When a message can’t be sent, the conversation says why instead of spinning forever.
+
 ## 0.27.2 · 2026-12-17
 
 ### Fixed
