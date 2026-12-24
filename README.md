@@ -39,13 +39,16 @@ With Claude Code or Codex connected, Turnery calls no model and needs no API key
 
 ![A lesson: the draft angle pushed too far, the extrude fails and says why](docs/media/course-lesson-en.png)
 
+![The contents of the course: a card per chapter with a drawing and one sentence, the chapter's words drifting over the one being pointed at](docs/media/course-chapters-en.png)
+
 ## More courses
 
 Other interactive courses in the same series:
 
 - **[Ohmwork](https://ohmwork.linjiejim.com/en)** · Electronics: simulations and animations you can play with, from voltage and current to sensors, RF and PCBs.
 - **[Headroom](https://headroom.linjiejim.com)** · System design (Chinese for now): small models you can drag and tune, the numbers really computed, for queues, caches, retries, replication and sharding.
-- **Descent** · How AI works: from gradient descent to large models and agents. Train a small language model yourself, then take it apart. (In the works)
+- **[Descent](https://descent.linjiejim.com)** · How AI works (Chinese for now): from gradient descent to large models and agents. Train a small language model yourself, then take it apart.
+- **[Whitespace](https://whitespace.linjiejim.com)** · Interface design (Chinese for now): fix ugly screens one step at a time, with every number measured on the spot.
 
 ## Where it stands
 

@@ -41,13 +41,16 @@ agent 来建，内核来核对，你来定方向。
 
 ![互动课：拔模角调过头，拉伸失败，并说明为什么](docs/media/course-lesson.png)
 
+![课程目录：每章一张卡片，一张示意图加一句话，鼠标指着的那张飘出这一章的关键词](docs/media/course-chapters.png)
+
 ## 更多课程
 
 同一系列的其他交互式课程：
 
 - **[Ohmwork](https://ohmwork.linjiejim.com)** · 电子电路：用能动手拨弄的仿真和动画学电子电路，从电压电流到传感器、射频与 PCB。
 - **[Headroom](https://headroom.linjiejim.com)** · 系统设计：用能拖、能调、数值真算的小模型，讲排队、缓存、重试、复制、分片。
-- **Descent** · AI 原理：从梯度下降讲到大模型和 Agent，亲手训练一个小语言模型，再把它拆开看。（在做）
+- **[Descent](https://descent.linjiejim.com)** · AI 原理：从梯度下降讲到大模型和 Agent，亲手训练一个小语言模型，再把它拆开看。
+- **[Whitespace](https://whitespace.linjiejim.com)** · 界面设计：把难看的界面一步步改好，间距、对齐、字号、颜色、交互和设计系统，每一步都能自己动手，读数当场量。
 
 ## 现在做到哪了
 
