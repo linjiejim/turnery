@@ -27,6 +27,8 @@ The layout follows NASA Glenn’s [turbofan section](https://www.nasa.gov/aerona
 
 Start with the optional [fit trial](print/fit-trial.3mf). The [coupon](print/fit-coupon.turnery.json) has three columns. With the clipped corner at top left they allow 0.20, 0.25 and 0.30 mm per side from left to right. Try the front journal in the top holes, the [hex sample](print/hex-sample.turnery.json) in the middle and the bar and rail in the lower slots. Slide the [round sample](print/round-sample.turnery.json) over the bar and turn the hex sample on it. The full bar, front journal and one rail can go into the model. Omit their duplicates below if reused.
 
+To test the front journal alone, [generate three marked hubs and a shared journal](../../docs/design-review.en.md) from the current assembly. Try turning the same journal in each bore. Set the chosen radial clearance in `fit` on a copy and recheck every affected interface.
+
 Choose a sliding fit that moves without binding and has little play. `fit` in [engine.params.json](engine.params.json) defaults to 0.25 mm per side. The supplied plates use the defaults. Re-export mating parts and the test pieces after edits. The middle column follows `fit`, with 0.05 mm less on the left and 0.05 mm more on the right. Blade count is local to each disc. Keep the fork slots clear and remove first-layer flare without rounding the flats. Test both keys off the model. If a leg cracks or stays bent, replace the key.
 
 | 220 × 220 mm plate | Pieces | Contents | Outer brim |

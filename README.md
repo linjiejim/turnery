@@ -33,6 +33,8 @@ Open-source parametric CAD for Claude Code, Codex and any other MCP agent. Ask f
 
 With Claude Code or Codex connected, Turnery calls no model and needs no API key. No agent? The window's chat runs the same tools with a model and key you choose, and so does the chat in the [browser workbench](https://turnery.linjiejim.com/en/studio).
 
+Before printing, ask your agent to [review a requirement, budget a fit or generate a TF-18 bearing trial](docs/design-review.en.md). The examples also run from the command line.
+
 ## The course
 
 [turnery.linjiejim.com](https://turnery.linjiejim.com/en/learn) teaches how parametric modeling thinks, not where to click in one program: 57 interactive 3D lessons, 24 cards, 12 teardowns of real parts and a command atlas across 8 CAD packages. Each lesson plays like a narrated film you can pause; push a parameter too far and you see how the part breaks, and why. Free, in the browser, nothing to install.

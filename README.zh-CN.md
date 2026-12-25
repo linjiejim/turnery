@@ -35,6 +35,8 @@ agent 来建，内核来核对，你来定方向。
 
 接 Claude Code 或 Codex 时，Turnery 不调用任何模型，也不需要 API key。没有 agent 也能用：窗口里的「对话」用你自己选的模型和 key（DeepSeek、Kimi、通义、本机的 Ollama 等）跑同一套工具，[网页工作台](https://turnery.linjiejim.com/studio)里的「对话」也一样。
 
+打印前，可以让 agent [审查设计要求、计算配合余量或生成 TF-18 轴承试片](docs/design-review.md)。示例也能在命令行运行。
+
 ## 课程
 
 [turnery.linjiejim.com](https://turnery.linjiejim.com/learn) 讲参数化建模的思路，不教某个软件里点哪里：57 节 3D 互动课、24 张图文卡、12 个真实零件的拆解，还有 8 个软件的命令对照。每节课像一段能暂停的片子，把参数调过头，就看到零件怎么坏、为什么坏。中英文都有配音，免费，打开网页就能学。

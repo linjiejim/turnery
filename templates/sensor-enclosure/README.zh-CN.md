@@ -4,7 +4,7 @@
 
 ![两件式外壳](../../docs/media/enclosure.png)
 
-一个两件式、可 3D 打印的外壳，由 coding agent 通过 Turnery 的 MCP 工具建成：从空文件到核对通过，一共 15 次工具调用。这个文件夹里的内容都是 agent 写的，没有手工改过。
+这个两件式外壳由 agent 通过 Turnery 的 MCP 工具建成，可分别打印底壳和上盖。
 
 ## 需求
 
@@ -12,7 +12,7 @@
 
 ## agent 交出来的
 
-`enclosure.turnery.json` 就是整个零件：11 个有名字的参数、17 个特征、5 项需求核对。
+`enclosure.turnery.json` 包含 11 个命名参数、17 个特征和 7 项需求核对。
 
 | # | 特征 | 工具 | 为什么（agent 写的 `intent`） |
 | --- | --- | --- | --- |
@@ -37,7 +37,11 @@
 ✓ inserts  四角 M3 热熔螺母         要求 4 个 ⌀4，实际 4 个 ⌀4
 ✓ screws   上盖 4 个 M3 沉头过孔    要求 4 个 ⌀3.4，实际 4 个 ⌀3.4
 ✓ seat     上盖要落在底壳上,不能有缝  要求 贴在一起，实际 接触（距离 0）
+✓ usb_height  USB-C 槽上下平面间距   要求 3.6 mm，实际 3.6 mm
+✓ usb_pitch   USB-C 槽两端圆弧轴距   要求 5.9 mm，实际 5.9 mm
 ```
+
+要确认插头能否插到底，还需检查插座位置、插头包胶和插入行程。参见[设计审查示例](../../docs/design-review.md)。
 
 ![过两根螺丝柱的剖面](../../docs/media/enclosure-section.png)
 

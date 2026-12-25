@@ -3,7 +3,7 @@
 // Platform-neutral: the kernel, the file system and the window come in as
 // ports, so the same engine runs in Electron's main process and in the CLI.
 import type { PickInfo } from "../../studio/annotations"
-import { executeTool, moveFeature, treeText, type KernelPort } from "../../studio/apply"
+import { checkText, executeTool, moveFeature, treeText, type KernelPort } from "../../studio/apply"
 import { applyLook, changeText, colorName, colorWord, isSet, lookText, mergeLook, ownLook, setPartLook, SOURCE_DEFAULT, type Appearance, type Finish, type Look, type LookChange } from "../../studio/appearance"
 import { toBuild123d } from "../../studio/codegen"
 import { applyInfo, InfoPatch, infoFieldsOf, infoText, keepInfo, mergedInfo, sameShape, withInfo, type InfoChange, type PartInfo } from "../../studio/info"
@@ -46,6 +46,9 @@ import { ASM_EXT, PARAMS_EXT, asmExtOf, besides, effectiveTree, gather, SourceSc
 import { baseName, canBeRoot, defaultExportPath, dirName, entryOf, inside, isAssemblyFile, isPartFile, partFileName, PROJECT_MANIFEST, projectSkeleton, relativePath, rootFor, scanProject, stripEnding, visibleFolders, type Scan, type ScanCache } from "./project"
 import { agentTools } from "../../studio/tools"
 import { AGENT_GUIDE, COMMAND } from "./catalog"
+import { designReview } from "./design-review"
+import { fitBudget } from "./fit-budget"
+import { testCoupon } from "./test-coupon"
 import { newNote, noteId, notesText, parseNotes, pickLines, pinned, type NotesFile } from "./notes"
 import { badFileName, badPartName, componentById, renameInAssembly, renameInNotes } from "./rename"
 import { pathMapper, retargetFile, retargetText, retargetTree, type Move, type Retargeting } from "./relocate"
@@ -783,6 +786,22 @@ export class Engine {
       return { ok: run.output.ok, text: run.output.text }
     }
     switch (name) {
+      case "design_review":
+      case "fit_budget":
+      case "test_coupon": {
+        if (doc.error) return fail(doc.error)
+        // A shared file may have changed before its debounced watcher runs.
+        const shared = doc.tree.uses ? await loadShared(this.opts.files, doc.path, doc.tree.uses) : null
+        if (shared?.error) return fail(shared.error)
+        const tree = effectiveTree(doc.tree, shared)
+        if (name === "fit_budget") return { ok: true, text: fitBudget(input as Parameters<typeof fitBudget>[0], resolveParams(tree.params)) }
+        if (name === "design_review") {
+          doc.shared = shared
+          const report = await this.remeasure(doc)
+          return { ok: true, text: designReview(doc.name, tree, report, input as Parameters<typeof designReview>[3]) }
+        }
+        return this.openCoupon(doc.path, tree, String(input.into), ctx)
+      }
       case "get_state":
         return { ok: true, text: await this.stateText(doc, readerOf(ctx.actor)) }
       case "set_tree":
@@ -1807,6 +1826,34 @@ export class Engine {
     }
   }
 
+  /** Run saved checks synchronously without adopting a new tree or writing the source. */
+  private async remeasure(doc: Doc) {
+    doc.report = await this.port(doc, false).rebuild(doc.tree)
+    return doc.report
+  }
+
+  private async openCoupon(path: string, tree: Tree, into: string, ctx: CallContext): Promise<CommandResult> {
+    const folder = this.folderAt(into, ctx)
+    if ((await this.opts.files.list?.(folder))?.length) return fail(ta("试片需要空文件夹，换一个 into。", "Choose an empty folder for the coupon (into)."))
+    const trial = await testCoupon(this.opts.files, path, tree)
+    const opened = await this.unpack(trial.bytes, folder, { title: trial.title }, ctx)
+    if (!opened.ok) return opened
+    const plate = opened.path && this.docs.get(opened.path)
+    if (!plate) return fail(ta("试片装配未打开。", "The coupon assembly did not open."))
+    const report = await this.remeasure(plate)
+    const result = [plate.path, checkText(report)]
+    if (!this.allOk(plate) || report.body?.solids !== 4 || report.checksError || report.checksPending ||
+        report.checks?.length !== plate.tree.checks?.length || report.checks?.some((c) => !c.pass || c.invalid)) {
+      return fail([this.treeOut(plate), ...result].join("\n"))
+    }
+    const values = trial.values.join(" / ")
+    result.push(ta(
+      `1 / 2 / 3 点对应单边 fit = ${values} mm。用 export 导出 3mf。保持 +Z 向上、同料同工艺，用同一轴颈试转，选不卡滞且晃动最小的一档。在原项目副本改共享 fit，再核对所有受影响的接口。尚未试打。`,
+      `1 / 2 / 3 dots correspond to radial fit = ${values} mm. Export as 3mf. Keep +Z up, material and settings fixed. Turn the same journal in each and choose the least play without binding. Change shared fit on a copy of the source project and recheck all affected interfaces. No physical trial yet.`,
+    ))
+    return { ok: true, path: plate.path, text: result.join("\n") }
+  }
+
   /** `template`: the list, or one template copied into a new project and opened. */
   private async template(input: { id?: string; into?: string }, ctx: CallContext): Promise<CommandResult> {
     const source = this.opts.templates
@@ -1893,9 +1940,10 @@ export class Engine {
     await files.write(`${root}/${PROJECT_MANIFEST}`, projectManifestOf(opened.manifest))
     const project = await this.openProject({ path: root }, ctx)
     if (!project.ok) return project
-    const entry = await this.openPart({ path: `${root}/${opened.manifest.entry}` }, ctx)
+    const path = `${root}/${opened.manifest.entry}`
+    const entry = await this.openPart({ path }, ctx)
     const head = ta(`已把「${origin.title}」放进新项目 ${root}（${opened.files.length} 个文件）。`, `Put “${origin.title}” into a new project, ${root} (${plural(opened.files.length, "file")}).`)
-    return { ...entry, text: `${head}\n${entry.text}` }
+    return { ...entry, path, text: `${head}\n${entry.text}` }
   }
 
   /**

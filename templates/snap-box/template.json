@@ -4,12 +4,12 @@
     "en": "Snap-lid box"
   },
   "summary": {
-    "zh": "一个圆角收纳盒加一个按下去咔哒一声扣上的盖子，两件共用一个参数文件：内腔长宽深、壁厚、圆角、打印间隙和卡扣过盈一改，盒和盖一起变。盖子裙边上的 V 形凸筋扣进盒壁里的凹槽，短边有开盖指扣；斜面都是 45°，盒子正着、盖子倒着打印都不用支撑。",
-    "en": "A rounded storage box and a lid that clicks on, sharing one parameter file: change the inside length, width and depth, the wall, the corner radius, the printing clearance or the snap's interference and both follow. A V-shaped bead on the lid's lip clicks into a groove inside the box wall, and a finger notch on one short side lifts it off. Every slope is 45°, so the box prints upright and the lid upside down without supports."
+    "zh": "圆角盒身和盒盖共用尺寸。盒盖两条 V 形凸筋对准盒壁凹槽，短边留开盖指扣。核对只测当前姿态，能否扣入和扣牢还需试打。",
+    "en": "A rounded box and lid share dimensions. Two V-shaped beads line up with the groove and a finger notch helps lift the lid. Checks cover the current pose. Test insertion and retention on a print."
   },
   "try": {
-    "zh": "把 snap 从 0.4 改成 0.2（打出来太紧、按不下去时就这样调）：盖子上的凸筋变矮，盒壁里的凹槽跟着变浅，「卡扣过盈 0.4」这项核对变红。",
-    "en": "Change snap from 0.4 to 0.2 (the fix when a printed lid is too tight to press on): the lid's beads get lower and the groove in the box wall shallower with them, and the “Snap interference 0.4” check turns red."
+    "zh": "把 lift 从 0 改成 3，让凸筋对着盒口。查看干涉，再改回 0 比较。刚体相交说明扣入时需要让位，实际变形量和按压力还要试验。",
+    "en": "Set lift to 3 to bring the beads to the rim. Check interference, then compare with lift 0. Rigid overlap calls for deflection during insertion. Test actual deflection and force separately."
   },
   "category": "storage",
   "entry": "snap-box.turnery-asm.json",
@@ -21,8 +21,8 @@
     "内腔深：盒底上面到盒口；扣上盖子后就是盒底到盖板底面": "Inside depth: from the top of the floor to the rim; with the lid on, from the floor to the underside of the lid",
     "壁厚：盒壁、盒底和盖板都按它": "Wall thickness: the box walls, the floor and the lid plate",
     "外圆角半径（四个竖角）；内腔角 r − t，盖子裙边的角跟着再小一圈": "Outer corner radius (the four vertical corners); the inside corners are r − t, and the lid's lip a step smaller again",
-    "打印间隙（每边）：盖子裙边和盒壁之间、凸筋和凹槽之间处处都留这么多。裙边塞不进盒口就加到 0.25–0.3，盖子扣上还晃就减到 0.15": "Printing clearance (each side): this much everywhere between the lid's lip and the box wall, and between the bead and the groove. If the lip won't go into the box, raise it to 0.25–0.3; if the closed lid wobbles, lower it to 0.15",
-    "卡扣过盈：凸筋顶伸过盒子内壁这么多，扣盖时裙边往里、盒壁往外一起让开这么多，再弹回凹槽里。按不下去或怕崩就减到 0.2–0.3，太松、一碰就掉就加到 0.5–0.6，每次改 0.1 试；PETG 比 PLA 软，可以多给 0.1": "Snap interference: how far the bead's tip reaches past the box's inner wall. Pressing the lid on, the lip bends in and the wall out by this much together, then they spring back into the groove. If it won't press on or you fear it will crack, lower it to 0.2–0.3; if it is loose and falls off at a touch, raise it to 0.5–0.6, trying 0.1 at a time. PETG is softer than PLA and can take 0.1 more",
+    "名义单边间隙，控制裙边与盒壁、凸筋与凹槽的设计间距。试打后按实际松紧调整，再核对间隙": "Nominal clearance per side between lip and wall and between bead and groove. Adjust after a trial print and recheck the gap",
+    "名义过盈：凸筋尖伸过内壁的距离。试打后按能否扣入、回弹和保持来调整，每次改 0.1，再核对盒盖与盒身": "Nominal interference is how far the tip projects past the inside wall. Test insertion, springback and retention on a print. Adjust by 0.1 at a time and recheck both pieces",
     "盖子裙边伸进盒口的深度": "How deep the lid's lip reaches into the box",
     "卡扣中线在盒口以下多深：盒壁上的凹槽和盖子裙边上的凸筋都在这个高度": "How far below the rim the snap's center line lies: both the groove in the box wall and the bead on the lid's lip are at this height",
     "凹槽深（推导值）：过盈 snap 再加 √2 × fit。凹槽是凸筋的 V 形往外平移出来的，两个 45° 斜面之间正好处处隔 fit": "Groove depth (derived): the interference snap plus √2 × fit. The groove is the bead's V moved outward, so its 45° slopes stay exactly fit away from the bead's everywhere",
@@ -85,7 +85,7 @@
     "凸筋截面": "Bead section",
     "+Y 长边裙边外面的三角形：尖顶高出裙边 p、在盖板下 zb，上下两边都是 45°，底边埋进裙边一半厚，长出来的料和裙边连成一体": "A triangle on the outside of the lip's +Y long side: its tip stands p out from the lip and zb below the plate, both sides are 45°, and its base is sunk half the lip's thickness into the lip so the two join",
     "卡扣凸筋": "Snap bead",
-    "沿 X 两侧对称拉出长 bl 的一条 V 形凸筋，在长边中间：长边中段最容易弯，扣起来不费劲。下斜面是按下去时的导向，上斜面是拔盖子时顶住凹槽的那一面；倒过来打印时上斜面朝下正好 45°，不用支撑": "Extrude a V-shaped bead bl long, symmetric along X, in the middle of the long side, where the side bends most easily, so it snaps without much force. The lower slope guides it in as you press; the upper slope holds against the groove when the lid is pulled. Printed upside down the upper slope faces down at exactly 45°, so it needs no support",
+    "在长边中部沿 X 对称拉出长 bl 的凸筋。下斜面引导扣入，上斜面用于保持。所需按压力和回弹要试打确认": "Extrude a bead of length bl along X at midspan. The lower slope guides insertion and the upper slope provides retention. Test force and springback on a print",
     "对边凸筋": "Opposite bead",
     "以 XZ 面镜像到 −Y 长边，两边对称地卡住；短边不放凸筋，从带指扣的短边一掀就开": "Mirrored about the XZ plane to the −Y long side, so both sides hold alike; the short sides have no bead, so the lid lifts off easily from the one with the finger notch",
     "盖子 84 × 64 × 8（含裙边）": "Lid 84 × 64 × 8 (lip included)",
@@ -96,14 +96,14 @@
     "凸筋尖在盖板下 3，和盒壁上的凹槽对齐": "The bead's tip is 3 below the plate, level with the groove in the box wall",
     "倒过来打印（盖顶贴平台），不加支撑（凸筋斜面 45°）": "Prints upside down (top on the bed) without supports (the bead's slopes are 45°)",
     "盖顶贴平台": "Top on the bed",
-    "盒盖从扣好的位置提起多高：0 是扣上；改成 10 左右，盖子离开盒口，看得见裙边上的凸筋和盒壁里的凹槽": "How far the lid is lifted from where it sits snapped on: 0 is closed; at about 10 it clears the box, and the beads on the lip and the groove in the wall show",
+    "盒盖从闭合位置抬高的距离。0 是闭合姿态，3 时凸筋到盒口，10 左右可看到完整裙边": "Lift above the closed pose. At 0 the lid is seated, at 3 the beads meet the rim and at about 10 the whole lip is visible",
     "盒身是装配的基准，底面中心在原点": "The box is the base of the assembly, its bottom center at the origin",
-    "盖板底面压在盒口上（盖子的 z = lh 对到盒口 H + t），裙边伸进盒口，两边的凸筋正好落进凹槽；lift 把它往上提": "The plate's underside rests on the rim (the lid's z = lh goes to the rim at H + t), the lip reaches into the box and the beads on both sides drop into the groove; lift raises it",
-    "扣上盖子：84 × 64 × 34": "Lid on: 84 × 64 × 34",
-    "盖子扣到底，盖板压住盒口": "Lid snapped home, the plate resting on the rim",
-    "裙边和盒壁之间每边留 0.2 打印间隙": "0.2 mm printing clearance between the lip and the box wall on each side",
+    "lift 为 0 时盖板底面与盒口对齐，凸筋对准凹槽。增大 lift 可查看其他位置": "At lift 0 the plate aligns with the rim and the beads with the groove. Increase lift to inspect other positions",
+    "闭合姿态外形 84 × 64 × 34": "Closed envelope 84 × 64 × 34",
+    "闭合时盖板底面与盒口接触": "The plate underside touches the rim when closed",
+    "裙边与盒壁在 −X 侧所选两面间距至少 0.2 mm": "At least 0.2 mm between the selected lip and wall faces on the −X side",
     "卡扣过盈 0.4：凸筋尖伸过盒子内壁 0.4": "Snap interference 0.4: the bead's tip reaches 0.4 past the box's inner wall",
-    "扣好时凸筋正好落进凹槽，盒盖和盒身不互相穿过": "Snapped on, the beads sit in the groove and the lid and box don't pass through each other",
-    "盖子靠裙边对准盒口，凸筋和凹槽之间也处处留出间隙，打印出来装得上": "The lip lines the lid up with the box, and there is clearance all round the beads in the groove too, so the printed parts go together"
+    "当前位置盒盖与盒身不相交": "No lid and box overlap in this pose",
+    "检查当前位置的接缝间隙和止口避空，不判断扣入过程": "Check seam clearance and tip relief in this pose. Snap insertion is untested"
   }
 }

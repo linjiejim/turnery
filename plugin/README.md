@@ -4,8 +4,10 @@ Turnery is parametric CAD that a coding agent drives. The agent builds a part as
 
 This plugin connects your agent to Turnery. It has two parts:
 
-- **The `turnery` MCP server.** About 40 modeling tools: open or create a part, set parameters, add features, check the stated dimensions against the kernel, look at renders, measure, read your notes, and export.
+- **The `turnery` MCP server.** Use it to open or create a part, set parameters, add features, check the stated dimensions against the kernel, look at renders, measure, read your notes, and export.
 - **The `build-part` skill.** It tells the agent when to use Turnery and how to work with it: read the guide, turn key dimensions into parameters, read every result, and verify dimensions with `check` and `measure` instead of claiming them.
+
+Try “Review the USB-C opening against the cable requirement” or “Generate TF-18 bearing coupons from this assembly.” See the [worked examples](../docs/design-review.en.md) · [中英示例](../docs/design-review.md).
 
 ## Requirements
 
