@@ -36,7 +36,7 @@ export const SINCE: Record<string, { rev: number; app: string }> = {
 
 ## Project manifest, part info and folders
 
-- **`turnery-project.json`** (at the project root, optional): `{ "name", "description", "entry", "cover" }`, every field optional; `entry` and `cover` are paths relative to the root. The code is in [`app/src/desktop/core/project.ts`](../../app/src/desktop/core/project.ts).
+- **`turnery-project.json`** (at the project root, optional): `{ "name", "description", "entry", "cover" }`, every field optional; `entry` and `cover` are paths relative to the root. The desktop app's start page lists a project by its `name`, `description` and `cover` (a png, jpg or webp inside the project); without a `cover` it looks for `cover.png` or `cover.jpg` at the root. The code is in [`app/src/desktop/core/project.ts`](../../app/src/desktop/core/project.ts).
   - The project root is the first folder, going up from the folder of the opened file, that has one, looking no higher than the folder below the home folder; with none, it is guessed as before (the folder with an assembly in it). With a manifest, the root is the same however deep the part you open.
   - The left panel shows `name` (the folder's name when it has none); opening the project opens `entry` first (when it is missing or the file isn't there, the old choice).
   - Its name doesn't end in `.turnery.json`, so a scan never takes it for a part.

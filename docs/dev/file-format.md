@@ -36,7 +36,7 @@ export const SINCE: Record<string, { rev: number; app: string }> = {
 
 ## 项目清单、零件信息和目录
 
-- **`turnery-project.json`**（项目根，可选）：`{ "name", "description", "entry", "cover" }`，每个字段都可以省，`entry` 和 `cover` 是相对项目根的路径。代码在 [`app/src/desktop/core/project.ts`](../../app/src/desktop/core/project.ts)。
+- **`turnery-project.json`**（项目根，可选）：`{ "name", "description", "entry", "cover" }`，每个字段都可以省，`entry` 和 `cover` 是相对项目根的路径。桌面版首页用 `name`、`description` 和 `cover`（png、jpg 或 webp，要在项目里面）列出项目，没写 `cover` 就找根目录的 `cover.png`、`cover.jpg`。代码在 [`app/src/desktop/core/project.ts`](../../app/src/desktop/core/project.ts)。
   - 项目根是从打开的文件所在的文件夹往上找到的第一个有它的文件夹，最多找到主目录的下一层，不越过主目录；找不到就按老办法猜（项目里有装配的文件夹）。有了它，从多深的零件打开，项目根都是它。
   - 左栏的项目名用 `name`，没写就用文件夹名；打开项目时先开 `entry`，没写或文件不在就按老办法选。
   - 文件名不以 `.turnery.json` 结尾，扫描不会把它当零件。

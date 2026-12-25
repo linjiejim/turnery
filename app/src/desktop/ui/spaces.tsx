@@ -1,5 +1,5 @@
 import * as React from "react"
-import { ArrowDown, ArrowUp, Bot, Check, Cloud, CloudOff, Ellipsis, Folder, LoaderCircle, Plus, TriangleAlert, Upload } from "lucide-react"
+import { ArrowDown, ArrowUp, Bot, Check, Cloud, CloudOff, Ellipsis, LoaderCircle, Plus, TriangleAlert, Upload, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { t } from "@/lib/i18n"
 import { Button, IconButton } from "@/components/ui/button"
@@ -8,17 +8,19 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { CopyButton } from "@/components/ui/copy-button"
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Info } from "@/components/ui/info"
 import { Input } from "@/components/ui/input"
+import { Progress } from "@/components/ui/progress"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { RadioGroup } from "@/components/ui/radio-group"
 import { notify } from "@/components/ui/toast"
 import { useConfirm } from "@/components/ui/confirm-dialog"
 import { turnery } from "../bridge"
-import type { SpaceHere, SpaceRepo, SpacesState, SpaceView, UploadCandidate } from "../core/protocol"
-import type { AddProgress, Resolution, SyncConflict } from "../core/space"
+import type { SpaceAdd, SpaceHere, SpaceRepo, SpacesState, SpaceView, UploadCandidate } from "../core/protocol"
+import type { Resolution, SyncConflict } from "../core/space"
 import type { MergeItem } from "../core/space-merge"
 import { useAssistant } from "../assistant-context"
-import { OPEN_SPACES, openSpaces, SHOW_CHAT, type SpacesMode, useSpaces } from "./spaces-state"
+import { addFraction, addLine, checkedText, mb, OPEN_SPACES, openSpaces, SHOW_CHAT, type SpacesMode, underWay, useSpaces } from "./spaces-state"
 import { ago, useNow } from "./words"
 
 // Shared spaces in the window (#175): the row at the top of the left panel for a project in a space, the
@@ -460,17 +462,104 @@ export function SpacesHost({ project }: { project: { root: string; name: string;
   return <SpacesDialog key={opened} mode={mode} onClose={() => setMode(null)} project={project} />
 }
 
-/** How far adding a space has got, beside its button. */
-function addingLine(p: AddProgress) {
-  if (p.phase === "write") return t(`正在写出项目 ${p.done + 1}/${p.total}`, `Writing project ${p.done + 1} of ${p.total}`)
-  if (!p.bytes) return t("正在连接…", "Connecting…")
-  const mb = (p.bytes / 1e6).toFixed(1)
-  return t(`正在下载 ${mb} MB`, `Downloading, ${mb} MB`)
+/** The folders a repository would turn into, the first few by name. */
+const some = (names: string[]) => (names.length > 6 ? t(`${names.slice(0, 5).join("、")} 等`, `${names.slice(0, 5).join(", ")} and more`) : names.join(t("、", ", ")))
+const askText = (a: Extract<SpaceAdd, { phase: "ask" }>) => {
+  const n = a.folders.length
+  if (a.left)
+    return n
+      ? t(`这个仓库本身就是一个项目，不是空间。加进来会拆成 ${n} 个项目：${some(a.folders)}；根目录的模型拿不下来。`, `This repository is one project, not a space. Added, it splits into ${n} project(s): ${some(a.folders)}; the models at its top stay behind.`)
+      : t("这个仓库本身就是一个项目，不是空间。根目录的模型拿不下来，加进来是空的。", "This repository is one project, not a space. The models at its top stay behind: added, it would be empty.")
+  return n
+    ? t(`这个仓库还不是 Turnery 空间。加进来以后，${n} 个文件夹会各当一个项目：${some(a.folders)}。`, `This repository isn’t a Turnery space yet. Added, its ${n} folder(s) each become a project: ${some(a.folders)}.`)
+    : t("这个仓库还不是 Turnery 空间，里面也没有能当项目的文件夹。", "This repository isn’t a Turnery space yet, and has no folder that could be a project.")
 }
+
+/**
+ * A repository that isn't here yet. Adding it, what went wrong and what to know first all stay on its row, and
+ * the other rows can still be used.
+ */
+function AddRow({ repo, state: a, onAdd }: { repo: Pick<SpaceRepo, "id" | "readOnly" | "bytes">; state?: SpaceAdd; onAdd: (opts?: { pick?: boolean; anyway?: boolean }) => void }) {
+  const going = a && underWay(a) ? a : null
+  const cancel = () => void turnery.spaces!.cancelAdd(repo.id)
+  return (
+    <li className="py-2 pr-2 pl-3">
+      <div className="flex min-h-7 items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-body">{repo.id}</p>
+          {going && <p className="text-caption text-faint-foreground tabular-nums">{addLine(going)}</p>}
+        </div>
+        {!a && <span className="text-caption text-faint-foreground tabular-nums">{[repo.readOnly && t("只读", "Read-only"), repo.bytes > 0 && t(`约 ${mb(repo.bytes)} MB`, `About ${mb(repo.bytes)} MB`)].filter(Boolean).join(" · ")}</span>}
+        {going ? (
+          <Button size="sm" onClick={cancel}>
+            {t("取消", "Cancel")}
+          </Button>
+        ) : (
+          !a && (
+            <>
+              <Button size="sm" onClick={() => onAdd()}>
+                <Plus />
+                {t("添加", "Add")}
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <IconButton label={t(`添加「${repo.id}」的其他方式`, `Other ways to add “${repo.id}”`)} tooltip={false} size="icon-sm">
+                    <Ellipsis />
+                  </IconButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => onAdd({ pick: true })}>{t("添加到…", "Add to…")}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )
+        )}
+        {a && !going && (
+          <IconButton label={t("收起", "Dismiss")} tooltip={false} size="icon-sm" onClick={cancel}>
+            <X />
+          </IconButton>
+        )}
+      </div>
+      {going && <Progress className="mt-2" value={addFraction(going)} max={1} aria-label={t(`添加 ${repo.id}`, `Adding ${repo.id}`)} />}
+      {a?.phase === "failed" && (
+        <Callout
+          tone="warning"
+          role="alert"
+          className="mt-1.5 mr-1"
+          action={
+            <Button size="sm" onClick={() => onAdd()}>
+              {t("重试", "Try again")}
+            </Button>
+          }
+        >
+          <span>{a.text}</span>
+          {a.detail && <Info label={t("详细信息", "Details")}>{a.detail}</Info>}
+        </Callout>
+      )}
+      {a?.phase === "ask" && (
+        <Callout
+          tone="warning"
+          className="mt-1.5 mr-1"
+          action={
+            <Button size="sm" onClick={() => onAdd({ anyway: true })}>
+              {t("仍然添加", "Add it anyway")}
+            </Button>
+          }
+        >
+          {askText(a)}
+        </Callout>
+      )}
+    </li>
+  )
+}
+
+/** The dialog that lists the spaces is on screen: what goes wrong with an add shows on its row, not in a toast as well. */
+let managing = false
 
 function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onClose: () => void; project: { root: string; name: string; space: boolean } | null }) {
   const state = useSpaces()
   const [repos, setRepos] = React.useState<SpaceRepo[] | null>(null)
+  /** The space something is being done to. */
   const [busy, setBusy] = React.useState<string | null>(null)
   const { confirm, element: confirmEl } = useConfirm()
   const b = turnery.spaces!
@@ -491,8 +580,18 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
     fetchRepos()
   }
   React.useEffect(() => {
-    if (open && signedIn && !upload) fetchRepos()
+    if (!open || !signedIn || upload) return
+    fetchRepos()
+    // Back from GitHub, where a repository may just have been allowed.
+    window.addEventListener("focus", fetchRepos)
+    return () => window.removeEventListener("focus", fetchRepos)
   }, [open, signedIn, upload, fetchRepos])
+  React.useEffect(() => {
+    managing = open && !upload
+    return () => {
+      managing = false
+    }
+  }, [open, upload])
   const run = async (key: string, fn: () => Promise<void>) => {
     setBusy(key)
     try {
@@ -502,21 +601,7 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
     }
   }
   const [including, setIncluding] = React.useState<SpaceHere | null>(null)
-  const [renaming, setRenaming] = React.useState<{ space: SpaceHere; project: string } | null>(null)
   const [uploading, setUploading] = React.useState<{ space: SpaceHere; folder: string; items: UploadCandidate[] } | null>(null)
-  const removeProject = (s: SpaceHere, project: string) =>
-    run(`${s.id}/${project}`, async () => {
-      const go = await confirm({
-        title: t(`从空间「${s.name}」删除项目「${project}」？`, `Remove the project “${project}” from the space “${s.name}”?`),
-        description: t("空间里的每个人都会看到它被删了，他们本机的文件留着。你这里的文件夹放进废纸篓。", "Everyone in the space sees it removed; the files on their machines stay. The folder here goes to the Trash."),
-        confirmLabel: t("删除", "Remove"),
-        tone: "danger",
-      })
-      if (!go) return
-      const r = await b.removeProject(s.id, project)
-      if (r.ok) notify.success(r.text)
-      else notify.error(r.text)
-    })
   const pickProjects = (s: SpaceHere) =>
     run(s.id, async () => {
       const found = await b.scan()
@@ -524,15 +609,12 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
       if (!found.items.length) return void notify.error(t("这个文件夹里没找到有模型的项目。", "No project with models in this folder."))
       setUploading({ space: s, ...found })
     })
-  const add = (id: string, pick = false) =>
-    run(id, async () => {
-      const r = await b.add(id, pick)
-      // A pick the person cancelled: nothing happened.
-      if (r.ok && !r.text) return
-      if (r.ok) notify.success(r.text)
-      else notify.error(r.text)
-      loadRepos()
-    })
+  const add = async (id: string, opts?: { pick?: boolean; anyway?: boolean }) => {
+    const r = await b.add(id, opts)
+    if (r.ok && r.text) notify.success(r.text)
+    else if (!r.ok && !managing) notify.error(r.text)
+    fetchRepos()
+  }
   const remove = (id: string, name: string) =>
     run(id, async () => {
       let r = await b.remove(id)
@@ -558,9 +640,12 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
         onClose()
       } else notify.error(r.text)
     })
-  // Being added, also when the dialog was closed and opened again meanwhile.
-  const adding = state?.adding ?? null
+  const now = useNow(60_000)
   const spaces = state?.spaces ?? []
+  const adds = new Map((state?.adds ?? []).map((a) => [a.id, a]))
+  const here = new Set(spaces.filter((s) => !s.missing).map((s) => s.id))
+  // One being added is listed before the repositories have been read (the dialog was closed and opened again).
+  const others = [...[...adds.keys()].filter((id) => !repos?.some((r) => r.id === id)).map((id) => ({ id, readOnly: false, bytes: 0 })), ...(repos ?? [])].filter((r) => !here.has(r.id))
   const writable = spaces.filter((s) => !s.readOnly)
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -570,11 +655,11 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
           description={
             upload
               ? t("项目会连同历史移进这个空间并同步。", "The project moves into this space with its history, then syncs.")
-              : t("一个空间是一个 GitHub 仓库，里面每个文件夹是一个项目，一个项目一个项目地同步。", "A space is a GitHub repository with one project per folder; each project syncs on its own.")
+              : undefined
           }
         />
         <DialogBody className="space-y-4 pb-4">
-          <Account state={state} />
+          {!(state?.account && !upload) && <Account state={state} />}
           {upload ? (
             !project ? (
               <p className="text-body text-muted-foreground">{t("先打开一个项目。", "Open a project first.")}</p>
@@ -599,151 +684,98 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
           ) : (
             <>
               {spaces.length > 0 && (
-                <section aria-label={t("本机的空间", "Spaces here")}>
-                  <h3 className="pb-1.5 text-caption text-faint-foreground">{t("本机的空间", "Spaces here")}</h3>
-                  <ul className="flex flex-col gap-1">
-                    {spaces.map((s) => (
-                      <li key={s.id} className="rounded-md border px-3 py-2">
-                        <div className="flex items-center gap-2">
-                          <span className="min-w-0 flex-1 truncate text-body font-medium">{s.name}</span>
-                          {s.readOnly && <span className="text-caption text-faint-foreground">{t("只读", "Read-only")}</span>}
-                          {busy === s.id && <LoaderCircle className="size-3.5 animate-spin text-faint-foreground" />}
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <IconButton label={t(`「${s.name}」的操作`, `Actions for “${s.name}”`)} tooltip={false} size="icon-sm" disabled={Boolean(busy)}>
-                                <Ellipsis />
-                              </IconButton>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem disabled={s.missing} onSelect={() => void turnery.reveal(s.dir)}>
-                                {turnery.platform === "darwin" ? t("在访达中显示", "Show in Finder") : t("在文件夹中显示", "Show in folder")}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem disabled={s.missing} onSelect={() => setIncluding(s)}>
-                                {t("同步的文件…", "Files it syncs…")}
-                              </DropdownMenuItem>
-                              {!s.readOnly && (
-                                <DropdownMenuItem disabled={s.missing || !signedIn} onSelect={() => void pickProjects(s)}>
-                                  {t("上传多个项目…", "Upload several projects…")}
-                                </DropdownMenuItem>
-                              )}
-                              <DropdownMenuSeparator />
-                              {/* A copy the person put somewhere stays where it is; only Turnery's own goes to the Trash. */}
-                              <DropdownMenuItem tone="danger" onSelect={() => void remove(s.id, s.name)}>
-                                {s.own || s.missing ? t("移除", "Remove") : t("移除，文件夹留着", "Remove, keep the folder")}
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                        <p className="truncate text-caption text-faint-foreground" title={s.dir}>{`${s.id} · ${shortPath(s.dir)}`}</p>
-                        {s.missing && <p className="text-caption text-warning">{t("找不到这个文件夹。挪走了的话，在下面用「添加到…」指向它的新位置。", "This folder is gone. If it moved, point to where it is now with “Add to…” below.")}</p>}
-                        {s.projects.length > 0 && (
-                          <ul className="mt-1.5 flex flex-col">
-                            {s.projects.map((p) => (
-                              <li key={p.root} className="group/project flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  className="flex min-w-0 flex-1 items-center gap-2 rounded-sm px-1 py-1 text-left text-small hover:bg-accent focus-inset"
-                                  onClick={async () => {
-                                    if (await turnery.openProjectAt(p.root).catch(() => false)) onClose()
-                                  }}
-                                >
-                                  <Folder className="size-3.5 shrink-0 text-faint-foreground" />
-                                  <span className="truncate">{p.name}</span>
-                                </button>
-                                {busy === `${s.id}/${p.name}` && <LoaderCircle className="size-3.5 animate-spin text-faint-foreground" />}
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <IconButton label={t(`项目「${p.name}」的操作`, `Actions for the project “${p.name}”`)} tooltip={false} size="icon-sm" disabled={Boolean(busy)} className="opacity-0 group-hover/project:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100">
-                                      <Ellipsis />
-                                    </IconButton>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onSelect={() => void turnery.reveal(p.root)}>
-                                      {turnery.platform === "darwin" ? t("在访达中显示", "Show in Finder") : t("在文件夹中显示", "Show in folder")}
-                                    </DropdownMenuItem>
-                                    {!s.readOnly && (
-                                      <>
-                                        <DropdownMenuItem disabled={!signedIn} onSelect={() => setRenaming({ space: s, project: p.name })}>
-                                          {t("改名…", "Rename…")}
-                                        </DropdownMenuItem>
-                                        <DropdownMenuSeparator />
-                                        <DropdownMenuItem tone="danger" disabled={!signedIn} onSelect={() => void removeProject(s, p.name)}>
-                                          {t("从空间删除…", "Remove from the space…")}
-                                        </DropdownMenuItem>
-                                      </>
-                                    )}
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+                <ul aria-label={t("本机的空间", "Spaces here")} className="flex flex-col divide-y rounded-lg border">
+                  {spaces.map((s) => (
+                    <li key={s.id} className="flex items-center gap-3 py-2 pr-2 pl-3">
+                      <Cloud className="size-4 shrink-0 text-faint-foreground" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-body font-medium" title={`${s.id}\n${s.dir}`}>{s.name}</p>
+                        <p className={cn("truncate text-caption", s.missing ? "text-warning" : "text-faint-foreground")}>
+                          {s.missing
+                            ? t("文件夹不见了。挪走了的话，在下面用「添加到…」指过去", "Its folder is gone. If it moved, point to it with “Add to…” below")
+                            : [t(`${s.projects.length} 个项目`, `${s.projects.length} project(s)`), checkedText(s, now), s.readOnly && t("只读", "read-only")].filter(Boolean).join(" · ")}
+                        </p>
+                      </div>
+                      {busy === s.id && <LoaderCircle className="size-3.5 animate-spin text-faint-foreground" />}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <IconButton label={t(`「${s.name}」的操作`, `Actions for “${s.name}”`)} tooltip={false} size="icon-sm" disabled={busy === s.id}>
+                            <Ellipsis />
+                          </IconButton>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem disabled={s.missing} onSelect={() => void turnery.reveal(s.dir)}>
+                            {turnery.platform === "darwin" ? t("在访达中显示", "Show in Finder") : t("在文件夹中显示", "Show in folder")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem disabled={s.missing} onSelect={() => setIncluding(s)}>
+                            {t("同步的文件…", "Files it syncs…")}
+                          </DropdownMenuItem>
+                          {!s.readOnly && (
+                            <DropdownMenuItem disabled={s.missing || !signedIn} onSelect={() => void pickProjects(s)}>
+                              {t("上传多个项目…", "Upload several projects…")}
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem tone="danger" onSelect={() => void remove(s.id, s.name)}>
+                            {s.own || s.missing ? t("移除", "Remove") : t("移除，文件夹留着", "Remove, keep the folder")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </li>
+                  ))}
+                </ul>
               )}
               {signedIn && (
-                <section aria-label={t("添加空间", "Add a space")}>
-                  <h3 className="pb-1.5 text-caption text-faint-foreground">{t("装了 Turnery Spaces 的仓库", "Repositories with Turnery Spaces")}</h3>
-                  {repos === null ? (
+                <section aria-label={t("还没添加的仓库", "Repositories not added yet")}>
+                  <h3 className="pb-1.5 text-caption text-faint-foreground">{t("还没添加到这台电脑", "Not on this computer yet")}</h3>
+                  {repos === null && !others.length ? (
                     <p className="text-small text-faint-foreground">{t("正在读取…", "Loading…")}</p>
-                  ) : repos.filter((r) => !r.added).length === 0 ? (
-                    <p className="text-small text-muted-foreground">{t("没有别的仓库了。在 GitHub 上把 Turnery Spaces 装到仓库上，回来就能添加。", "No other repositories. Install Turnery Spaces on a repository on GitHub, then add it here.")}</p>
                   ) : (
-                    <ul className="flex flex-col gap-1">
-                      {repos
-                        .filter((r) => !r.added)
-                        .map((r) => (
-                          <li key={r.id} className="flex items-center gap-2 px-1 py-1">
-                            <span className="min-w-0 flex-1 truncate text-body">{r.id}</span>
-                            {r.readOnly && <span className="text-caption text-faint-foreground">{t("只读", "Read-only")}</span>}
-                            {adding?.id === r.id && <span className="shrink-0 text-caption text-faint-foreground tabular-nums">{addingLine(adding)}</span>}
-                            <Button size="sm" disabled={Boolean(busy || adding)} loading={busy === r.id || adding?.id === r.id} onClick={() => void add(r.id)}>
-                              <Plus />
-                              {t("添加", "Add")}
-                            </Button>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <IconButton label={t(`添加「${r.id}」的其他方式`, `Other ways to add “${r.id}”`)} tooltip={false} size="icon-sm" disabled={Boolean(busy || adding)}>
-                                  <Ellipsis />
-                                </IconButton>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onSelect={() => void add(r.id, true)}>{t("添加到…", "Add to…")}</DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </li>
-                        ))}
+                    <ul className="flex flex-col divide-y rounded-lg border">
+                      {others.map((r) => (
+                        <AddRow key={r.id} repo={r} state={adds.get(r.id)} onAdd={(opts) => void add(r.id, opts)} />
+                      ))}
+                      <li className="flex items-center gap-2 py-1.5 pr-2 pl-3">
+                        <span className="min-w-0 flex-1 text-small text-muted-foreground">{t("没看到要找的仓库？", "Don’t see the one you want?")}</span>
+                        <Button size="sm" variant="ghost" onClick={() => void b.github("install")}>
+                          {t("去 GitHub 授权…", "Allow it on GitHub…")}
+                        </Button>
+                      </li>
                     </ul>
                   )}
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => void b.github("install")}>
-                      {t("在 GitHub 上添加仓库…", "Add repositories on GitHub…")}
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => void b.github("new")}>
-                      {t("新建仓库…", "New repository…")}
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={loadRepos}>
-                      {t("刷新", "Refresh")}
-                    </Button>
-                  </div>
                 </section>
+              )}
+              {state?.account && (
+                <div className="flex items-center gap-2 pl-3 pr-2">
+                  <span className="min-w-0 flex-1 truncate text-caption text-faint-foreground">{t(`GitHub：${state.account.login}`, `GitHub: ${state.account.login}`)}</span>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <IconButton label={t("更多", "More")} tooltip={false} size="icon-sm">
+                        <Ellipsis />
+                      </IconButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={loadRepos}>{t("刷新仓库列表", "Refresh the repositories")}</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => void b.github("new")}>{t("新建仓库…", "New repository…")}</DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onSelect={() => void b.signOut()}>{t("退出登录", "Sign out")}</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               )}
             </>
           )}
         </DialogBody>
         {confirmEl}
         {including && <IncludeDialog key={including.id} space={including} onClose={() => setIncluding(null)} />}
-        {renaming && <RenameDialog key={`${renaming.space.id}/${renaming.project}`} {...renaming} onClose={() => setRenaming(null)} />}
         {uploading && <UploadManyDialog key={uploading.folder} {...uploading} onClose={() => setUploading(null)} />}
       </DialogContent>
     </Dialog>
   )
 }
 
-/** A new name for a project of a space: here and in the space, the others' copies follow. */
-function RenameDialog({ space, project, onClose }: { space: SpaceHere; project: string; onClose: () => void }) {
+/** A new name for a project's folder in a space: here and in the space, the others' copies follow. */
+export function RenameDialog({ space, project, onClose }: { space: SpaceHere; project: string; onClose: () => void }) {
   const [name, setName] = React.useState(project)
   const [saving, setSaving] = React.useState(false)
   const save = async () => {
@@ -762,7 +794,7 @@ function RenameDialog({ space, project, onClose }: { space: SpaceHere; project: 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent size="sm">
-        <DialogHeader title={t(`给「${project}」改名`, `Rename “${project}”`)} description={t("空间里和本机一起改，同事同步后他们那边也跟着改，没同步的改动都留着。", "Renamed here and in the space; teammates’ copies follow when they sync, with what they haven’t synced kept.")} />
+        <DialogHeader title={t(`给文件夹「${project}」改名`, `Rename the folder “${project}”`)} description={t("空间里和本机一起改，同事同步后他们那边也跟着改，没同步的改动都留着。", "Renamed here and in the space; teammates’ copies follow when they sync, with what they haven’t synced kept.")} />
         <DialogBody>
           <form
             onSubmit={(e) => {

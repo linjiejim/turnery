@@ -80,10 +80,30 @@ export const addRecent = (path: string) => writeRecent([path, ...readRecent().fi
 
 /** Project folders opened lately, newest first: the start page lists them. */
 export const readRecentProjects = () => readJson<string[]>("recent-projects.json") ?? []
+/** What the start page keeps about a project folder: when it was last opened, and whether it was taken off the list. */
+type ProjectNote = { openedAt?: number; hidden?: boolean }
+export const projectNotes = () => readJson<Record<string, ProjectNote>>("projects.json") ?? {}
+function noteProject(root: string, note: ProjectNote) {
+  const all = projectNotes()
+  // Notes of folders that are gone go with them; a disk that isn't plugged in now keeps its own.
+  const kept = Object.fromEntries(Object.entries(all).filter(([p]) => stillThere(p)))
+  writeJson("projects.json", { ...kept, [root]: note }, 0o644)
+}
+const stillThere = (p: string) => existsSync(p) || p.startsWith("/Volumes/")
+
 export function addRecentProject(root: string) {
+  noteProject(root, { openedAt: Date.now() })
   const list = readRecentProjects()
   if (list[0] === root) return
-  writeJson("recent-projects.json", [root, ...list.filter((p) => p !== root)].slice(0, 20), 0o644)
+  // Folders deleted since would take the places of ones still there.
+  writeJson("recent-projects.json", [root, ...list.filter((p) => p !== root && stillThere(p))].slice(0, 20), 0o644)
+}
+
+/** Take a project off the start page's list, or (`hidden` false) put it back. The folder stays as it is; opening it lists it again. */
+export function hideProject(root: string, hidden: boolean) {
+  const { hidden: _was, ...note } = projectNotes()[root] ?? {}
+  void _was
+  noteProject(root, hidden ? { ...note, hidden } : note)
 }
 
 /** Where 新建项目 puts a project unless the person picks another folder. */

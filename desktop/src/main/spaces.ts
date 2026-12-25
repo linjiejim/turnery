@@ -4,19 +4,23 @@
 // The token stays in this process. The engines borrow the network through connectSpaces and never see it,
 // and neither do the window, the MCP server or an agent. Refreshing a token replaces both it and the
 // refresh token, and the old ones stop working at once, so it happens here only, one refresh at a time.
-import { BrowserWindow, dialog, net, shell, type IpcMain, type IpcMainInvokeEvent } from "electron"
+import { BrowserWindow, dialog, net, session, shell, type IpcMain, type IpcMainInvokeEvent } from "electron"
 import { cpSync, existsSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { SYNC_WHY, type Engine } from "../../../app/src/desktop/core/engine"
 import { scanProject } from "../../../app/src/desktop/core/project"
-import type { DeviceCode, SpaceRepo, SpacesState, UploadCandidate } from "../../../app/src/desktop/core/protocol"
-import { nameProblem, SPACE_LIBRARY, SpaceBusy, SpaceOffline, type AddProgress, type SpaceRef } from "../../../app/src/desktop/core/space"
+import type { DeviceCode, SpaceAdd, SpaceRepo, SpacesState, UploadCandidate } from "../../../app/src/desktop/core/protocol"
+import { nameProblem, SPACE_LIBRARY, SpaceBusy, SpaceOffline, SPACE_FILE, type SpaceRef } from "../../../app/src/desktop/core/space"
 import { nodeFiles } from "../engine/files"
 import { HOME } from "../engine/home"
+import { describeProject } from "../engine/projects"
 import {
   attachSpace,
+  beganCopy,
+  type AddOptions,
   cloneSpace,
   connectSpaces,
+  discardCopy,
   httpVia,
   isSpaceCopy,
   outsideOf,
@@ -28,11 +32,13 @@ import {
   renameProject,
   sameSpace,
   setSpaceInclude,
+  spaceChecked,
   spaceDirFor,
   spaceInclude,
   spaceProjects,
   spaces,
   SPACES_DIR,
+  sweepHalfCopies,
   syncProject,
   tipProjects,
   unsyncedProjects,
@@ -63,7 +69,7 @@ let lastError: string | null = null
 let refreshing: Promise<string | null> | null = null
 
 // Electron's fetch goes through the system's proxy, as the browser would: a direct line to GitHub is slow or cut in some places.
-const fetchVia = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string | Uint8Array }) => net.fetch(url, init as never) as unknown as Promise<Response>
+const fetchVia = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string | Uint8Array; signal?: AbortSignal }) => net.fetch(url, init as never) as unknown as Promise<Response>
 
 class ApiError extends Error {
   constructor(readonly status: number) {
@@ -78,8 +84,8 @@ async function oauth(pathname: string, body: Record<string, string>): Promise<Re
   return data
 }
 
-async function api<T>(pathname: string, token: string): Promise<T> {
-  const res = await fetchVia(`${API}${pathname}`, { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Turnery" } })
+async function api<T>(pathname: string, token: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetchVia(`${API}${pathname}`, { headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Turnery" }, signal })
   if (!res.ok) throw new ApiError(res.status)
   return (await res.json()) as T
 }
@@ -261,25 +267,29 @@ async function state(): Promise<SpacesState> {
         missing: !existsSync(s.dir),
         own: ownCopy(s.dir),
         include: await spaceInclude(s).catch(() => []),
-        projects: (await spaceProjects(s)).map((name) => ({ name, root: realRoot(path.join(s.dir, name)) })),
+        projects: (await spaceProjects(s)).map((name) => describeProject(realRoot(path.join(s.dir, name)))),
+        ...spaceChecked(s),
       })),
     ),
-    adding: null,
+    adds: [],
   }
   last = s
-  return { ...s, adding }
+  return { ...s, adds: [...adds.values()] }
 }
 
-/** The state last read and the space being added, whose progress goes out many times a second without reading it all again. */
+/** The state last read, for telling the window how an add goes many times a second without reading it all again. */
 let last: SpacesState | null = null
-let adding: SpacesState["adding"] = null
-let toldAt = 0
-function progress(id: string, p: AddProgress) {
-  const step = adding?.id !== id || adding.phase !== p.phase || p.phase === "write"
-  adding = { id, ...p }
-  if (!last || (!step && Date.now() - toldAt < 250)) return
-  toldAt = Date.now()
-  notify({ ...last, adding })
+/** The repositories being added (or stopped with something to say), by id, and how to stop each. */
+const adds = new Map<string, SpaceAdd>()
+const stops = new Map<string, AbortController>()
+const toldAt = new Map<string, number>()
+function tell(a: SpaceAdd) {
+  const before = adds.get(a.id)
+  adds.set(a.id, a)
+  // Bytes come in many times a second; anything else is said at once.
+  if (a.phase === "download" && before?.phase === "download" && Date.now() - (toldAt.get(a.id) ?? 0) < 250) return
+  toldAt.set(a.id, Date.now())
+  if (last) notify({ ...last, adds: [...adds.values()] })
 }
 
 /** A copy in Turnery's own folder for spaces (not one the person put somewhere). */
@@ -292,7 +302,7 @@ const ownCopy = (dir: string) => {
 /** Fetch every space here (projects made by others come in on the way); what fails shows on the projects. */
 function refreshAll() {
   if (!account) return
-  for (const s of readSpaces()) if (existsSync(s.dir)) void spaces.fetch(s).catch(() => {})
+  for (const s of readSpaces()) if (existsSync(s.dir)) void spaces.fetch(s).catch(() => {}).finally(changed)
 }
 
 let notify: (s: SpacesState) => void = () => {}
@@ -309,9 +319,9 @@ async function repos(): Promise<SpaceRepo[]> {
   const { installations } = await api<{ installations: { id: number }[] }>("/user/installations?per_page=100", t)
   for (const inst of installations) {
     for (let page = 1; page <= 10; page++) {
-      const r = await api<{ repositories: { full_name: string; private: boolean; permissions?: { push?: boolean } }[] }>(`/user/installations/${inst.id}/repositories?per_page=100&page=${page}`, t)
+      const r = await api<{ repositories: { full_name: string; private: boolean; size?: number; permissions?: { push?: boolean } }[] }>(`/user/installations/${inst.id}/repositories?per_page=100&page=${page}`, t)
       // A space whose folder is gone can be added again: pointed at where the folder went, or copied anew.
-      for (const x of r.repositories) out.push({ id: x.full_name, private: x.private, readOnly: !x.permissions?.push, added: here.some((s) => s.id === x.full_name && existsSync(s.dir)) })
+      for (const x of r.repositories) out.push({ id: x.full_name, private: x.private, readOnly: !x.permissions?.push, added: here.some((s) => s.id === x.full_name && existsSync(s.dir)), bytes: (x.size ?? 0) * 1024 })
       if (r.repositories.length < 100) break
     }
   }
@@ -337,55 +347,120 @@ const failText = (e: unknown) =>
 const megabytes = (n: number) => (n / 1e6).toFixed(1)
 const shortPath = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, "~")
 
+/** What a repository without a turnery-space.json would turn into, asked before it is downloaded (null: nothing to ask). */
+async function unlikeSpace(id: string, signal: AbortSignal): Promise<{ folders: string[]; left: boolean } | null> {
+  const t = await token()
+  if (!t) return null
+  try {
+    const top = await api<{ name: string; type: string }[]>(`/repos/${id}/contents`, t, signal)
+    if (!Array.isArray(top) || !top.length || top.some((e) => e.name === SPACE_FILE)) return null
+    const folders = top.filter((e) => e.type === "dir" && !e.name.startsWith(".") && e.name !== SPACE_LIBRARY && !nameProblem(e.name)).map((e) => e.name)
+    return { folders, left: hasModels(top.map((e) => e.name)) }
+  } catch {
+    // Empty (404), or GitHub can't be asked: the add itself says what is wrong, if anything.
+    return null
+  }
+}
+const hasModels = (names: string[]) => names.some((n) => n === "turnery-project.json" || /\.(turnery|arbor)(-asm)?\.json$/i.test(n))
+
+/** Which way the requests to GitHub go: the first thing to know when they don't get there. */
+async function routeText() {
+  const to = await session.defaultSession.resolveProxy(WEB).catch(() => "")
+  const proxy = /(?:PROXY|HTTPS|SOCKS5?)\s+(\S+?);?$/i.exec(to.split(";")[0].trim())?.[1]
+  return proxy ? tm(`走系统代理 ${proxy}。`, `Through the system proxy ${proxy}. `) : tm("直接连接，没有走代理。", "A direct connection, no proxy. ")
+}
+
+/** Stop an add (what had come is cleared away), or drop the question or the failure on its row. */
+function cancelAdd(id: string) {
+  stops.get(id)?.abort()
+  if (stops.has(id)) return
+  adds.delete(id)
+  changed()
+}
+
 /**
  * Copy a space here: into Turnery's folder for spaces, or (`pick`) where the person says. A folder that holds
  * this space's copy already is taken as it is, after checking its history is the space's: nothing is copied
- * again, and what was not synced yet stays.
+ * again, and what was not synced yet stays. How it goes, a question and a failure are on the repository's row (`adds`).
  */
-async function add(id: string, pick: boolean, win: BrowserWindow | null): Promise<{ ok: boolean; text: string }> {
-  const repo = (await repos().catch(() => [])).find((r) => r.id === id)
-  if (!repo) return { ok: false, text: tm("这个仓库没有装 Turnery Spaces，或者这个账号进不去。", "Turnery Spaces isn’t installed on this repository, or this account can’t reach it.") }
-  const here = readSpaces().find((s) => s.id === id)
-  if (here && existsSync(here.dir)) return { ok: true, text: tm(`这个空间已经在了：${shortPath(here.dir)}`, `This space is here already: ${shortPath(here.dir)}`) }
-  let dir = spaceDirFor(id)
-  if (pick) {
-    const options = { title: tm(`把空间 ${id} 放在哪`, `Where to put the space ${id}`), buttonLabel: tm("放在这里", "Put it here"), properties: ["openDirectory", "createDirectory"] as ("openDirectory" | "createDirectory")[] }
-    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
-    if (r.canceled || !r.filePaths[0]) return { ok: true, text: "" }
-    const place = placeSpace(id, r.filePaths[0])
-    if ("problem" in place) {
-      return {
-        ok: false,
-        text:
+async function add(id: string, { pick, anyway }: { pick: boolean; anyway: boolean }, win: BrowserWindow | null): Promise<{ ok: boolean; text: string }> {
+  if (stops.has(id)) return { ok: true, text: "" }
+  const stop = new AbortController()
+  const { signal } = stop
+  stops.set(id, stop)
+  tell({ id, phase: "connect" })
+  // Bytes of the download under way (0 once it is all here).
+  let got = 0
+  /** This add makes the copy: stopped, it leaves nothing behind. */
+  let ours: SpaceRef | null = null
+  const fail = (text: string, detail?: string) => {
+    tell({ id, phase: "failed", text, ...(detail ? { detail } : {}) })
+    return { ok: false, text }
+  }
+  const nothing = () => {
+    adds.delete(id)
+    return { ok: true, text: "" }
+  }
+  try {
+    const list = await repos().catch((e: unknown) => {
+      if (e instanceof ApiError) return []
+      throw new SpaceOffline((e as Error).message)
+    })
+    const repo = list.find((r) => r.id === id)
+    if (!repo) return fail(tm("这个仓库没有装 Turnery Spaces，或者这个账号进不去。", "Turnery Spaces isn’t installed on this repository, or this account can’t reach it."))
+    const here = readSpaces().find((s) => s.id === id)
+    if (here && existsSync(here.dir)) {
+      nothing()
+      return { ok: true, text: tm(`这个空间已经在了：${shortPath(here.dir)}`, `This space is here already: ${shortPath(here.dir)}`) }
+    }
+    if (!anyway) {
+      const ask = await unlikeSpace(id, signal)
+      signal.throwIfAborted()
+      if (ask) {
+        tell({ id, phase: "ask", ...ask })
+        return { ok: true, text: "" }
+      }
+    }
+    let dir = spaceDirFor(id)
+    if (pick) {
+      const options = { title: tm(`把空间 ${id} 放在哪`, `Where to put the space ${id}`), buttonLabel: tm("放在这里", "Put it here"), properties: ["openDirectory", "createDirectory"] as ("openDirectory" | "createDirectory")[] }
+      const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+      if (r.canceled || !r.filePaths[0]) return nothing()
+      const place = placeSpace(id, r.filePaths[0])
+      if ("problem" in place) {
+        return fail(
           place.problem === "inside-space"
             ? tm(`${shortPath(place.dir)} 和空间「${place.other ?? ""}」的文件夹套在一起了，换一个地方。`, `${shortPath(place.dir)} is in or around the folder of the space “${place.other ?? ""}”: pick another place.`)
             : tm(`${shortPath(place.dir)} 已经有别的东西了，换一个地方。`, `${shortPath(place.dir)} holds something else already: pick another place.`),
+        )
       }
+      dir = place.dir
     }
-    dir = place.dir
-  }
-  const space: SpaceRef = { id, name: id.split("/")[1] ?? id, dir, readOnly: repo.readOnly }
-  const where = pick ? tm(`，放在 ${shortPath(dir)}`, ` in ${shortPath(dir)}`) : ""
-  // Bytes of the download under way (0 once it is all here).
-  let got = 0
-  const on = (p: AddProgress) => {
-    got = p.phase === "download" ? p.bytes : 0
-    progress(id, p)
-  }
-  on({ phase: "download", bytes: 0 })
-  try {
+    const space: SpaceRef = { id, name: id.split("/")[1] ?? id, dir, readOnly: repo.readOnly }
+    const where = pick ? tm(`，放在 ${shortPath(dir)}`, ` in ${shortPath(dir)}`) : ""
+    const keep = (name: string) => writeSpaces([...readSpaces().filter((s) => s.id !== id), { ...space, name }])
+    if (await beganCopy(dir)) ours = space
+    const opts: AddOptions = {
+      signal,
+      on: (p) => {
+        got = p.phase === "download" ? p.bytes : 0
+        tell({ id, about: repo.bytes, ...p })
+      },
+    }
     if (isSpaceCopy(dir)) {
-      const same = await sameSpace(space, on)
+      const same = await sameSpace(space, opts)
       got = 0
-      if (same === "other") return { ok: false, text: tm(`${shortPath(dir)} 是另一个仓库的空间副本，换一个文件夹。`, `${shortPath(dir)} is the copy of another repository’s space: pick another folder.`) }
+      if (same === "other") return fail(tm(`${shortPath(dir)} 是另一个仓库的空间副本，换一个文件夹。`, `${shortPath(dir)} is the copy of another repository’s space: pick another folder.`))
       if (same === "same") {
-        const r = await attachSpace(space, space.name, on)
-        writeSpaces([...readSpaces().filter((s) => s.id !== id), { ...space, name: r.name }])
+        const r = await attachSpace(space, space.name, opts)
+        keep(r.name)
+        adds.delete(id)
         return { ok: true, text: tm(`接上了本机已有的空间副本 ${r.name}${where}，有 ${r.projects.length} 个项目。`, `Took the copy of ${r.name} already here${where}, with ${r.projects.length} project(s).`) }
       }
     }
-    const r = await cloneSpace(space, space.name, on)
-    writeSpaces([...readSpaces().filter((s) => s.id !== id), { ...space, name: r.name }])
+    const r = await cloneSpace(space, space.name, opts)
+    keep(r.name)
+    adds.delete(id)
     const refused = r.refused.map((x) => `${x.project}（${x.problems.slice(0, 3).join("；")}）`)
     return {
       ok: true,
@@ -397,18 +472,16 @@ async function add(id: string, pick: boolean, win: BrowserWindow | null): Promis
         .join("\n"),
     }
   } catch (e) {
-    if (e instanceof SpaceOffline && got > 0) {
-      return {
-        ok: false,
-        text: tm(
-          `下载到 ${megabytes(got)} MB 时断开了，没下完的不保留。再点一次「添加」，从头下载。（${e.message}）`,
-          `The download broke off at ${megabytes(got)} MB, and an unfinished one isn’t kept. Click Add again to start it over. (${e.message})`,
-        ),
-      }
-    }
-    return { ok: false, text: failText(e) }
+    // Stopped, or nothing of it had come: no half of a copy stays. One that is all here is kept, and the next try goes on from it.
+    if (ours && existsSync(ours.dir) && (signal.aborted || (await beganCopy(ours.dir)))) await discardCopy(ours).catch(() => {})
+    if (signal.aborted) return nothing()
+    if (!(e instanceof SpaceOffline) || e instanceof SpaceBusy) return fail(failText(e))
+    const detail = `${await routeText()}${e.message}`
+    return got > 0
+      ? fail(tm(`网络断了，下到 ${megabytes(got)} MB。没下完的不保留，重试要从头下。`, `The connection dropped at ${megabytes(got)} MB. An unfinished download isn’t kept: trying again starts over.`), detail)
+      : fail(tm("连不上 GitHub。", "Couldn’t reach GitHub."), detail)
   } finally {
-    if (adding?.id === id) adding = null
+    stops.delete(id)
     changed()
   }
 }
@@ -567,7 +640,7 @@ async function renameInSpace(engine: Engine, id: string, project: string, to: st
 /** A folder holds a project itself: a project file, or models at its top. */
 const isProjectFolder = (dir: string) => {
   try {
-    return readdirSync(dir).some((n) => n === "turnery-project.json" || /\.(turnery|arbor)(-asm)?\.json$/i.test(n))
+    return hasModels(readdirSync(dir))
   } catch {
     return false
   }
@@ -668,6 +741,16 @@ const PROBLEM_WORDS: Record<NonNullable<UploadCandidate["problem"]>, () => strin
   outside: () => tm("用到了项目外的文件", "uses files outside the project"),
 }
 
+/** The project folders of every space here, as the window names them. */
+export const spaceRoots = () =>
+  readSpaces().flatMap((s) => {
+    try {
+      return readdirSync(s.dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => realRoot(path.join(s.dir, e.name)))
+    } catch {
+      return []
+    }
+  })
+
 /** The folder of a space's project an agent names (space_open), to send the call to the window that has it. */
 export function spaceProjectPath(input: unknown): string | null {
   const { space, project } = (input ?? {}) as { space?: unknown; project?: unknown }
@@ -701,7 +784,8 @@ export function wireSpaces(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) =
   notify = (s) => {
     for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send("turnery:spaces-changed", s)
   }
-  // What others made in the spaces since last time comes in at the start.
+  // What others made in the spaces since last time comes in at the start; what an add that was cut off left goes.
+  void sweepHalfCopies().catch(() => {})
   refreshAll()
   ipcMain.handle("turnery:spaces", () => state())
   ipcMain.handle("turnery:spaces-sign-in", () => signIn())
@@ -710,7 +794,13 @@ export function wireSpaces(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) =
     return state()
   })
   ipcMain.handle("turnery:spaces-repos", () => repos())
-  ipcMain.handle("turnery:spaces-add", (e, id: unknown, pick: unknown) => (typeof id === "string" && /^[\w.-]+\/[\w.-]+$/.test(id) ? add(id, pick === true, BrowserWindow.fromWebContents(e.sender)) : { ok: false, text: "?" }))
+  ipcMain.handle("turnery:spaces-add", (e, id: unknown, opts: unknown) => {
+    const { pick, anyway } = (opts ?? {}) as { pick?: unknown; anyway?: unknown }
+    return typeof id === "string" && /^[\w.-]+\/[\w.-]+$/.test(id) ? add(id, { pick: pick === true, anyway: anyway === true }, BrowserWindow.fromWebContents(e.sender)) : { ok: false, text: "?" }
+  })
+  ipcMain.handle("turnery:spaces-cancel-add", (_e, id: unknown) => {
+    if (typeof id === "string") cancelAdd(id)
+  })
   ipcMain.handle("turnery:spaces-remove", (_e, id: unknown, force: unknown) => (typeof id === "string" ? remove(id, force === true, openRoots()) : { ok: false, text: "?" }))
   ipcMain.handle("turnery:spaces-include", (_e, id: unknown, include: unknown) =>
     typeof id === "string" && Array.isArray(include) && include.every((x) => typeof x === "string") ? setInclude(id, include as string[]) : { ok: false, text: "?" },

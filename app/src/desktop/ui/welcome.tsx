@@ -1,32 +1,39 @@
 import * as React from "react"
-import { Box, Cloud, Folder, FolderOpen, FolderPlus, PanelLeft, Plug } from "lucide-react"
+import { Box, FolderOpen, FolderPlus, PanelLeft, Plug } from "lucide-react"
 import { TurneryMark } from "@/components/turnery-mark"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogBody, DialogContent, DialogHeader } from "@/components/ui/dialog"
 import { notify } from "@/components/ui/toast"
 import { locale, t } from "@/lib/i18n"
 import { turnery, inApp } from "../bridge"
-import type { RecentProject, TemplateCard } from "../core/protocol"
+import type { ProjectHere, TemplateCard } from "../core/protocol"
 import { TemplateLibrary } from "@/components/template-grid"
 import { featuredTemplates } from "../core/templates"
-import { openSpaces, useSpaces } from "./spaces-state"
+import { Home } from "./home"
+import { useSpaces } from "./spaces-state"
 
 /** Templates on the welcome page: one row of the featured ones; the rest, and what each one is, are behind the link beside the row's title. */
 const SHOWN = 4
 
-/** Nothing open yet: the mark, one line, the three ways in, the projects opened lately, and the templates. */
+/** Nothing open yet: the projects to go on with (Home), or, with none at all, the mark, one line, the three ways in and the templates. */
 export function Welcome({ onSetup }: { onSetup: () => void }) {
-  const [recent, setRecent] = React.useState<RecentProject[]>([])
+  /** null: not read yet (neither page is shown, so one doesn't flash before the other). */
+  const [projects, setProjects] = React.useState<ProjectHere[] | null>(null)
   const [templates, setTemplates] = React.useState<TemplateCard[]>([])
   const [opening, setOpening] = React.useState<string | null>(null)
   const [allTemplates, setAllTemplates] = React.useState(false)
-  const shared = useSpaces()?.spaces.filter((s) => s.projects.length) ?? []
-  // A project of a space is listed with its space, not again among the recent ones.
-  const inSpace = new Set(shared.flatMap((s) => s.projects.map((p) => p.root)))
-  const recentHere = recent.filter((p) => !inSpace.has(p.root))
+  const spaces = useSpaces()
+  const readProjects = React.useCallback(() => {
+    void turnery
+      .projects()
+      .then(setProjects)
+      .catch(() => setProjects((x) => x ?? []))
+  }, [])
+  // Again when a space changes too: a project of one may have moved, or gone.
+  const roots = spaces?.spaces.flatMap((s) => s.projects.map((p) => p.root)).join("\n")
+  React.useEffect(readProjects, [readProjects, roots])
   React.useEffect(() => {
     let alive = true
-    void turnery.recentProjects().then((list) => alive && setRecent(list))
     void turnery
       .templates()
       .then((list) => alive && setTemplates(list))
@@ -48,7 +55,24 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
     return (
       <div className="grid h-full place-items-center p-8 text-body text-muted-foreground">{t("这个页面是 Turnery 桌面版的窗口，要在 Turnery App 里打开。", "This page is the Turnery desktop app’s window. Open it in the Turnery app.")}</div>
     )
-  const home = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, "~")
+  const library = (
+    <Dialog open={allTemplates} onOpenChange={setAllTemplates}>
+      <DialogContent size="xl">
+        <DialogHeader title={t("从模板开始", "Start from a template")} description={t("复制一份成新项目，改参数，或者让 agent 接着改。", "Copies it into a new project: change its parameters, or have your agent take it from there.")} />
+        <DialogBody>
+          <TemplateLibrary items={templates} onOpen={(x) => void openTemplate(x)} pending={opening} />
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
+  )
+  if (!projects) return null
+  if (projects.length || spaces?.spaces.length || spaces?.adds.length)
+    return (
+      <>
+        <Home projects={projects} spaces={spaces} onSetup={onSetup} onTemplates={() => setAllTemplates(true)} onChanged={readProjects} />
+        {library}
+      </>
+    )
   const featured = featuredTemplates(templates)
   const row = (featured.length ? featured : templates).slice(0, SHOWN)
   return (
@@ -82,63 +106,6 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
             {t("先看一个示例：传感器外壳", "See an example first: sensor enclosure")}
           </Button>
         </div>
-        {recentHere.length > 0 && (
-          <section aria-label={t("最近的项目", "Recent projects")} className="mt-10 w-full text-left">
-            <h2 className="font-sans px-2.5 pb-1.5 text-caption text-faint-foreground">{t("最近的项目", "Recent projects")}</h2>
-            <ul className="flex flex-col">
-              {recentHere.map((p) => (
-                <li key={p.root}>
-                  <button
-                    type="button"
-                    title={p.root}
-                    className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-accent focus-inset"
-                    onClick={async () => {
-                      if (!(await turnery.openProjectAt(p.root).catch(() => false))) notify.error(t(`打不开 ${p.name}`, `Couldn’t open ${p.name}`))
-                    }}
-                  >
-                    <Folder className="size-4 shrink-0 text-faint-foreground" />
-                    <span className="max-w-[60%] shrink-0 truncate text-body">{p.name}</span>
-                    <span className="min-w-0 flex-1 truncate text-right text-caption text-faint-foreground">{home(p.root)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {shared.length > 0 && (
-          <section aria-label={t("共享空间", "Shared spaces")} className="mt-8 w-full text-left">
-            <div className="flex items-baseline px-2.5 pb-1.5">
-              <h2 className="font-sans text-caption text-faint-foreground">{t("共享空间", "Shared spaces")}</h2>
-              <button
-                type="button"
-                onClick={() => openSpaces()}
-                className="ml-auto rounded-sm text-caption text-muted-foreground hover:text-foreground"
-              >
-                {t("管理", "Manage")}
-              </button>
-            </div>
-            <ul className="flex flex-col">
-              {shared.flatMap((s) =>
-                s.projects.map((p) => (
-                  <li key={p.root}>
-                    <button
-                      type="button"
-                      title={`${s.id}/${p.name}`}
-                      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-accent focus-inset"
-                      onClick={async () => {
-                        if (!(await turnery.openProjectAt(p.root).catch(() => false))) notify.error(t(`打不开 ${p.name}`, `Couldn’t open ${p.name}`))
-                      }}
-                    >
-                      <Cloud className="size-4 shrink-0 text-faint-foreground" />
-                      <span className="max-w-[60%] shrink-0 truncate text-body">{p.name}</span>
-                      <span className="min-w-0 flex-1 truncate text-right text-caption text-faint-foreground">{s.name}</span>
-                    </button>
-                  </li>
-                )),
-              )}
-            </ul>
-          </section>
-        )}
         {templates.length > 0 && (
           <section aria-label={t("从模板开始", "Start from a template")} className="mt-8 w-full text-left">
             <div className="flex items-baseline px-2.5 pb-1.5">
@@ -155,14 +122,7 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
           </section>
         )}
       </div>
-      <Dialog open={allTemplates} onOpenChange={setAllTemplates}>
-        <DialogContent size="xl">
-          <DialogHeader title={t("从模板开始", "Start from a template")} description={t("复制一份成新项目，改参数，或者让 agent 接着改。", "Copies it into a new project: change its parameters, or have your agent take it from there.")} />
-          <DialogBody>
-            <TemplateLibrary items={templates} onOpen={(x) => void openTemplate(x)} pending={opening} />
-          </DialogBody>
-        </DialogContent>
-      </Dialog>
+      {library}
     </div>
   )
 }
