@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { bendRatio, corner, leftoverArea, pocketRing, POCKET, setupsFor } from "@/content/lessons/cnc-tool-access.part"
 import { passes, ridge, tightCount, DIMS } from "@/content/lessons/cnc-rules-cost.scene"
 import { outlines, R, relation, volumes, A } from "@/content/lessons/boolean-bodies.part"
+import { BATTERY, boardCorners, boardPose, clash, LID_STOP, lidClear, OBSTACLES, overlap, overlapVolume, PLACED, reach, SEATED } from "@/content/lessons/interference.part"
 import { area, circle, rect, solidFaces, walls } from "@/content/lessons/solids"
 import type * as THREE from "three"
 
@@ -96,5 +97,29 @@ describe("布尔与多实体", () => {
     expect([relation(R - 1), relation(R), relation(R + 1)]).toEqual(["overlap", "line", "apart"])
     expect(volumes(R + 1).meet).toBe(0)
     expect(outlines(R)).toBeNull()
+  })
+})
+
+describe("干涉与碰撞检查", () => {
+  it("重叠的体积和它的轮廓对得上；往左挪 4 mm 正好分开", () => {
+    for (const bx of [7, PLACED, 13]) expect(area(overlap(bx, 400)!) * BATTERY.h).toBeCloseTo(overlapVolume(bx), 0)
+    expect(reach(PLACED)).toBe(4)
+    expect(overlap(PLACED - 4)).toBeNull()
+    expect(overlapVolume(PLACED - 4)).toBe(0)
+  })
+  it("盖子先不碰管子，开到 LID_STOP 才碰", () => {
+    expect(lidClear(0)).toBeGreaterThan(0)
+    expect(lidClear(LID_STOP - 1)).toBeGreaterThan(0)
+    expect(LID_STOP).toBeGreaterThan(90)
+    expect(LID_STOP).toBeLessThan(130)
+  })
+  it("斜着放一路不碰，直着放落在卡边上；到位以后不干涉", () => {
+    for (let u = 0; u <= 1.0001; u += 0.01) {
+      const b = boardCorners(boardPose(Math.min(1, u), true))
+      OBSTACLES.forEach((o, i) => expect(clash(b, o), `tilted, at ${u.toFixed(2)}, obstacle ${i}`).toBe(false))
+    }
+    const under = boardCorners({ ...boardPose(1, false), z: 23 })
+    expect(OBSTACLES.slice(0, 2).map((o) => clash(under, o))).toEqual([true, true])
+    expect(boardPose(1, true)).toEqual(SEATED)
   })
 })

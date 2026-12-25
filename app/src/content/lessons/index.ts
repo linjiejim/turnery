@@ -144,6 +144,15 @@ const LESSONS_ZH: LessonMeta[] = [
     gist: "刚体的 6 个自由度，同心、重合、角度配合各去掉哪些，以及冗余配合为什么会变成过定义。",
     load: () => import("./assembly-dof"),
   },
+  {
+    id: "interference",
+    codes: ["2.1.5"],
+    title: "干涉与碰撞检查",
+    track: "T2",
+    minutes: 7,
+    gist: "合着盖看不出的重叠怎么查、怎么量、要挪多远；哪些重叠是故意的；为什么还要设最小间隙；盖子开到多少度会撞；以及装好了不撞、却装不进去的情况。",
+    load: () => import("./interference"),
+  },
   // ---------------------------------------------------------------- T3 工程图与公差
   {
     id: "dimensioning",

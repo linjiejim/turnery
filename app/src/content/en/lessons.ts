@@ -70,6 +70,10 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
     title: "A part's 6 degrees of freedom, and mates",
     gist: "The 6 degrees of freedom of a rigid body, which ones concentric, coincident and angle mates remove, and why redundant mates make an assembly over-defined.",
   },
+  interference: {
+    title: "Interference and collision checks",
+    gist: "Finding an overlap a closed lid hides, measuring it and how far to move; which overlaps are on purpose; why the check needs a minimum gap; how far a lid opens before it hits; and parts that fit once in but can't get in.",
+  },
 
   // T3
   dimensioning: {
