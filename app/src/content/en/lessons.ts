@@ -74,6 +74,10 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
     title: "Interference and collision checks",
     gist: "Finding an overlap a closed lid hides, measuring it and how far to move; which overlaps are on purpose; why the check needs a minimum gap; how far a lid opens before it hits; and parts that fit once in but can't get in.",
   },
+  mechanisms: {
+    title: "Common mechanisms",
+    gist: "A hinge and a slide keep one freedom each, and why both need a stop; a slider-crank, a four-bar, gears and a rack moving by their real geometry, jamming when a bar is the wrong length and clashing or slipping when shafts are the wrong distance apart; and counting the freedoms that are left.",
+  },
 
   // T3
   dimensioning: {

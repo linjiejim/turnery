@@ -1,6 +1,7 @@
-import { Dot, Line, type ChapterArt } from "jim-learn/kit/art"
-import { ACCENT, Chain } from "./parts"
-import { flat, rect, type Vertex } from "./parts/iso"
+import { Dot, Line, STROKE, type ChapterArt } from "jim-learn/kit/art"
+import { ACCENT, Chain, Shape } from "./parts"
+import { circle, flat, rect, type Vertex } from "./parts/iso"
+import { centreDistance, gear, gearRing } from "../lessons/mechanisms.part"
 
 /** The lamp from the side: base Ø160 × 20, arm Ø20 up to 388, 45 behind the middle, head 300 long at 412. */
 const LAMP: Vertex[][] = [rect([-80, 80], [0, 20], 5), rect([-59, -31], [20, 34]), rect([-55, -35], [34, 388]), rect([-54, -36], [388, 412], 4), rect([-54, -28], [404, 420], 6), rect([-28, 278], [403, 421], 5)]
@@ -11,6 +12,13 @@ const tipped = (points: Vertex[], by: number): Vertex[] => {
   const [c, s] = [Math.cos((by * Math.PI) / 180), Math.sin((by * Math.PI) / 180)]
   return points.map(([x, z, curved]) => [80 + (x - 80) * c + z * s, -(x - 80) * s + z * c, curved])
 }
+
+/** mechanisms: the lesson's gears, 18 and 36 teeth of module 2, 2.1 pixels to a millimeter; the large one turned so that a gap meets the small one's tooth. */
+const [Z1, Z2] = [18, 36]
+const pinion = flat(82, 90, 2.1)
+const wheel = flat(82 + centreDistance(Z1, Z2) * 2.1, 90, 2.1)
+const half = Math.PI + Math.PI / Z2
+const WHEEL = gearRing(Z2).map(([x, y]): Vertex => [x * Math.cos(half) - y * Math.sin(half), x * Math.sin(half) + y * Math.cos(half)])
 
 export default {
   // the head reaches 278 out, but the center of mass stays 7 from the middle: the lamp only goes over when it is tipped 38°
@@ -41,6 +49,16 @@ export default {
           </g>
         )
       })}
+    </>
+  ),
+
+  // two gears, one twice the teeth of the other: their pitch circles roll on each other
+  mechanisms: (
+    <>
+      <Shape d={wheel(WHEEL) + wheel(circle(0, 0, 5))} />
+      <Shape d={pinion(gearRing(Z1)) + pinion(circle(0, 0, 4))} color={ACCENT} />
+      <Line d={wheel(circle(0, 0, gear(Z2).rp)) + pinion(circle(0, 0, gear(Z1).rp))} tone="mid" dash />
+      <Line d={pinion([[0, -4], [0, 4]], false) + pinion([[-4, 0], [4, 0]], false) + wheel([[0, -4], [0, 4]], false) + wheel([[-4, 0], [4, 0]], false)} tone="ink" width={STROKE.thin} />
     </>
   ),
 } satisfies ChapterArt

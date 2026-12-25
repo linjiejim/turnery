@@ -4,6 +4,7 @@ import { bendRatio, corner, leftoverArea, pocketRing, POCKET, setupsFor } from "
 import { passes, ridge, tightCount, DIMS } from "@/content/lessons/cnc-rules-cost.scene"
 import { outlines, R, relation, volumes, A } from "@/content/lessons/boolean-bodies.part"
 import { BATTERY, boardCorners, boardPose, clash, LID_STOP, lidClear, OBSTACLES, overlap, overlapVolume, PLACED, reach, SEATED } from "@/content/lessons/interference.part"
+import { centreDistance, contactRatio, FOUR, fourBar, freedom, gearRing, jamAngle, sliderAt, spacing, stopAngle, stroke, turnsFully } from "@/content/lessons/mechanisms.part"
 import { area, circle, rect, solidFaces, walls } from "@/content/lessons/solids"
 import type * as THREE from "three"
 
@@ -121,5 +122,48 @@ describe("干涉与碰撞检查", () => {
     const under = boardCorners({ ...boardPose(1, false), z: 23 })
     expect(OBSTACLES.slice(0, 2).map((o) => clash(under, o))).toEqual([true, true])
     expect(boardPose(1, true)).toEqual(SEATED)
+  })
+})
+
+describe("典型机构", () => {
+  it("曲柄滑块：连杆比曲柄长才转得完，行程是半径的两倍", () => {
+    expect(sliderAt(0, 18, 56)! - sliderAt(180, 18, 56)!).toBeCloseTo(stroke(18))
+    expect(jamAngle(18, 56)).toBeNull()
+    expect(jamAngle(18, 9)).toBeCloseTo(30)
+    expect(sliderAt(31, 18, 9)).toBeNull()
+  })
+  it("四连杆：杆长合格就整圈有解，超过一点就有转不到的角度", () => {
+    for (const crank of [10, 18, 30]) {
+      const b = { ...FOUR, crank }
+      expect(turnsFully(b), `crank ${crank}`).toBe(true)
+      for (let a = 1; a < 360; a += 1) {
+        const p = fourBar(a, b)!
+        expect(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1])).toBeCloseTo(b.coupler)
+        expect(Math.hypot(p.b[0] - b.ground, p.b[1])).toBeCloseTo(b.rocker)
+      }
+    }
+    expect(turnsFully({ ...FOUR, crank: 31 })).toBe(false)
+    expect(stopAngle({ ...FOUR, crank: 36 })).not.toBeNull()
+  })
+  it("齿轮：中心距对时齿不重叠，近了重叠，远了接不上", () => {
+    const [z1, z2] = [18, 36]
+    const inside = ([x, y]: number[], ring: number[][]) => {
+      let c = false
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if (ring[i][1] > y !== ring[j][1] > y && x < ((ring[j][0] - ring[i][0]) * (y - ring[i][1])) / (ring[j][1] - ring[i][1]) + ring[i][0]) c = !c
+      return c
+    }
+    const overlaps = (off: number, turn: number) => {
+      const place = (ring: number[][], a: number, x: number) => ring.map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), u * Math.sin(a) + v * Math.cos(a)])
+      const one = place(gearRing(z1), turn, 0)
+      const two = place(gearRing(z2), Math.PI + Math.PI / z2 - (turn * z1) / z2, centreDistance(z1, z2) + off)
+      return one.some((p) => inside(p, two)) || two.some((p) => inside(p, one))
+    }
+    for (let i = 0; i < 20; i++) expect(overlaps(0, (i / 20) * ((2 * Math.PI) / z1)), `turn ${i}/20 of a tooth`).toBe(false)
+    expect(overlaps(-1, 0)).toBe(true)
+    expect([spacing(z1, z2, -1), spacing(z1, z2, 0), spacing(z1, z2, 2)]).toEqual(["near", "ok", "far"])
+    expect(contactRatio(z1, z2, centreDistance(z1, z2))).toBeGreaterThan(1.4)
+  })
+  it("三杆 0 个、四杆 1 个、五杆 2 个自由度", () => {
+    expect([3, 4, 5].map((n) => freedom(n, n))).toEqual([0, 1, 2])
   })
 })
