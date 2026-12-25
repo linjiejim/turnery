@@ -90,6 +90,9 @@ describe("names once there is a project", () => {
     expect(call("open_part", { path: "parts/cap", context: "pen/pen.turnery-asm.json" })).toEqual({ path: "parts/cap", context: sk.assembly })
     expect(call("open_part", { path: "pen.turnery-asm.json" }).path).toBe(sk.assembly)
     expect(call("open_part", { path: "pen 2.turnery-asm.json" }).path).toBe("pen 2.turnery-asm.json")
+    // A part of that name is a part of that name, not the one that happens to be called like the folder.
+    has("pen 2", "pen 2.turnery.json")
+    expect(call("open_part", { path: "pen.turnery.json", create: true }).path).toBe("pen.turnery.json")
     // In another project the name means nothing special.
     has("lamp")
     expect(call("open_part", { path: "pen/parts/cap" }, path.join(projects, "lamp")).path).toBe("pen/parts/cap")
@@ -102,6 +105,10 @@ describe("names once there is a project", () => {
     expect(open("pen 2")).toBe(here)
     expect(open("pen")).toBe(here)
     expect(open("tank")).toBe(path.join(projects, "tank"))
+    // Beside the project that is open, before the place new ones go to.
+    const shared = path.join(top, `shared-${n}`)
+    for (const x of ["pen", "tank"]) mkdirSync(path.join(shared, x), { recursive: true })
+    expect(open("tank", path.join(shared, "pen"))).toBe(path.join(shared, "tank"))
     expect(open("pen", path.join(projects, "pen"))).toBe(path.join(projects, "pen"))
   })
 

@@ -82,7 +82,7 @@ function target(base: string, given: string, here: string | null): { dir: string
 /**
  * The paths of a call once the window has the project `here`, where they aren't simply relative to it. Agents
  * write 「pen/parts/cap」 as well as 「parts/cap」, and go on saying 「pen」 when it was made as 「pen 2」 (`asked`);
- * its main assembly has the number too.
+ * its main assembly has the number too (a part doesn't: its name is always the agent's own).
  */
 function namesIn(here: string, asked: string | null, command: string, input: Record<string, unknown>, elsewhere: string[]) {
   const own = [path.basename(here), ...(asked ? [asked] : [])]
@@ -91,11 +91,11 @@ function namesIn(here: string, asked: string | null, command: string, input: Rec
     if (!p || isPath(p) || existsSync(path.join(here, p))) return null
     const [first, ...rest] = p.split("/")
     // 「pen」 alone: the project itself, or another one beside it.
-    if (command === "open_project" && !rest.length) return own.includes(first) ? here : (elsewhere.map((d) => path.join(d, p)).find((d) => existsSync(d)) ?? null)
+    if (command === "open_project" && !rest.length) return own.includes(first) ? here : ([path.dirname(here), ...elsewhere].map((d) => path.join(d, p)).find((d) => existsSync(d)) ?? null)
     const at = rest.length && own.includes(first) ? path.join(here, ...rest) : path.join(here, p)
     const file = path.basename(at)
     const stem = stripEnding(file)
-    if (asked && stem === asked && path.dirname(at) === here && !existsSync(at)) {
+    if (asked && stem === asked && isAssemblyFile(file) && path.dirname(at) === here && !existsSync(at)) {
       const real = path.join(here, `${path.basename(here)}${file.slice(stem.length)}`)
       if (existsSync(real)) return real
     }
