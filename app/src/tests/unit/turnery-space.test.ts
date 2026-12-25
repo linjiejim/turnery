@@ -2,17 +2,18 @@
 // another person is the git command line pushing to the same repository, and this machine is an engine
 // with the real space copy (desktop/src/engine/space.ts), files and version history.
 import { execFileSync, spawn } from "node:child_process"
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { randomBytes } from "node:crypto"
+import fs, { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import http from "node:http"
 import type { AddressInfo } from "node:net"
 import os from "node:os"
 import path from "node:path"
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
-import httpNode from "../../../node_modules/isomorphic-git/http/node/index.js"
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { HttpClient } from "../../../node_modules/isomorphic-git/index.js"
 import { DirectKernel } from "@/desktop/core/direct-kernel"
 import { Engine } from "@/desktop/core/engine"
 import type { CallContext } from "@/desktop/core/protocol"
+import type { AddProgress, SpaceRef } from "@/desktop/core/space"
 import { initNodeKernel } from "@/studio/kernel/node"
 import { nodeFiles } from "../../../../desktop/src/engine/files"
 import { historyService } from "../../../../desktop/src/engine/history"
@@ -27,6 +28,9 @@ let port = 0
 let sp: typeof import("../../../../desktop/src/engine/space")
 /** Called before the next push goes out (someone else gets in first). */
 let beforePush: (() => void) | null = null
+/** Bytes the server has sent, and how many more it sends before the line drops (null: it holds). */
+let sent = 0
+let dropAfter: number | null = null
 
 /** `git http-backend` behind a small HTTP server: the smart protocol GitHub speaks. */
 function gitServer(root: string) {
@@ -48,7 +52,18 @@ function gitServer(root: string) {
     req.pipe(cgi.stdin)
     let head = Buffer.alloc(0)
     let started = false
+    let mine = 0
+    let dropped = false
     cgi.stdout.on("data", (chunk: Buffer) => {
+      // What git had ready when the line dropped goes nowhere, and doesn't count for whoever asks next.
+      if (dropped) return
+      sent += chunk.length
+      mine += chunk.length
+      if (dropAfter !== null && mine > dropAfter) {
+        dropped = true
+        cgi.kill()
+        return void (started ? res.write(chunk, () => res.destroy()) : res.destroy())
+      }
       if (started) return void res.write(chunk)
       head = Buffer.concat([head, chunk])
       let at = head.indexOf("\r\n\r\n")
@@ -85,6 +100,7 @@ beforeAll(async () => {
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r))
   port = (server.address() as AddressInfo).port
   // The first push after `beforePush` is set lets someone else in just before it.
+  const real = sp.httpVia((url, init) => fetch(url, init as RequestInit))
   const raced: HttpClient = {
     request: async (req) => {
       if (beforePush && req.method === "POST" && req.url.endsWith("/git-receive-pack")) {
@@ -92,7 +108,7 @@ beforeAll(async () => {
         beforePush = null
         go()
       }
-      return httpNode.request(req)
+      return real.request(req)
     },
   }
   sp.connectSpaces({ http: raced, token: async () => "token", identity: () => ME, url: (id) => `http://127.0.0.1:${port}/${id.split("/")[1]}.git` })
@@ -110,6 +126,7 @@ const engines: Engine[] = []
 afterEach(() => {
   for (const e of engines.splice(0)) e.dispose()
   beforePush = null
+  dropAfter = null
 })
 
 const json = (v: unknown) => `${JSON.stringify(v, null, 2)}\n`
@@ -485,6 +502,97 @@ const box = { id: "box", op: "extrude", sketch: "sk", distance: 5 }
 const sk2 = { id: "sk2", op: "sketch", on: { plane: "XY" }, shapes: [{ type: "circle", d: 4 }] }
 const pin = { id: "pin", op: "extrude", name: "销", sketch: "sk2", distance: "H" }
 const model = (params: Record<string, number>, features: unknown[] = [sk, box], extra: Record<string, unknown> = {}) => json({ params, features, ...extra })
+
+describe("a large space", () => {
+  /** A repository others filled, everything in one pack as GitHub sends it, and where its copy goes here. */
+  function bigSpace(projects: number, files: number) {
+    const name = `big${++n}`
+    const bare = path.join(repos, `${name}.git`)
+    const work = path.join(home, `work-${name}`)
+    const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=alice", "-c", "user.email=alice@example.com", ...args])
+    git("init", "--bare", "-q", "-b", "main", bare)
+    git("init", "-q", "-b", "main", work)
+    put(path.join(work, "turnery-space.json"), json({ name: "Big" }))
+    for (let p = 0; p < projects; p++) for (let f = 0; f < files; f++) put(path.join(work, `P${p}`, `imgs/${f}.png`), randomBytes(4000).toString("latin1"))
+    const push = (message: string) => {
+      git("-C", work, "add", "-A")
+      git("-C", work, "commit", "-q", "-m", message)
+      git("-C", work, "push", "-q", bare, "main")
+    }
+    push("all")
+    git("-C", bare, "repack", "-adq")
+    const space: SpaceRef = { id: `acme/${name}`, name, dir: sp.spaceDirFor(`acme/${name}`), readOnly: false }
+    return { space, work, push }
+  }
+  /** How many times `fn` reads a pack from the disk. */
+  async function packReads(fn: () => Promise<unknown>) {
+    const spy = vi.spyOn(fs.promises, "readFile")
+    try {
+      await fn()
+      return spy.mock.calls.filter(([f]) => String(f).endsWith(".pack")).length
+    } finally {
+      spy.mockRestore()
+    }
+  }
+  /** Bytes the server sends while `fn` runs. */
+  async function downloaded(fn: () => Promise<unknown>) {
+    const from = sent
+    await fn()
+    return sent - from
+  }
+
+  it("is written out reading its pack once, not once for every file", async () => {
+    const { space } = bigSpace(3, 20)
+    expect(await packReads(() => sp.cloneSpace(space, "big"))).toBeLessThanOrEqual(2)
+    expect(await sp.spaceProjects(space)).toEqual(["P0", "P1", "P2"])
+    // The same for a copy already here that is taken as it is, with its projects still to be written.
+    for (const p of ["P0", "P1", "P2"]) rmSync(path.join(space.dir, p), { recursive: true })
+    rmSync(path.join(space.dir, ".turnery-space/state.json"))
+    expect(await packReads(() => sp.attachSpace(space, "big"))).toBeLessThanOrEqual(4)
+    expect(existsSync(path.join(space.dir, "P2/imgs/19.png"))).toBe(true)
+  })
+
+  it("only downloads what is new, also in a copy that never pushed", async () => {
+    const { space, work, push } = bigSpace(2, 20)
+    const all = await downloaded(() => sp.cloneSpace(space, "big"))
+    expect(all).toBeGreaterThan(150_000)
+    expect(await downloaded(() => sp.spaces.fetch(space))).toBeLessThan(5_000)
+    put(path.join(work, "P2/a.turnery.json"), part(5))
+    push("one more project")
+    expect(await downloaded(() => sp.spaces.fetch(space))).toBeLessThan(5_000)
+    expect(read(path.join(space.dir, "P2/a.turnery.json"))).toBe(part(5))
+    // Taken as it is after falling behind: checking whose copy it is brings the news in, and once is enough.
+    put(path.join(work, "P3/imgs/0.png"), randomBytes(40_000).toString("latin1"))
+    push("a picture")
+    const news = await downloaded(async () => {
+      expect(await sp.sameSpace(space)).toBe("same")
+      await sp.attachSpace(space, "big")
+    })
+    expect(news).toBeGreaterThan(40_000)
+    expect(news).toBeLessThan(80_000)
+    expect(existsSync(path.join(space.dir, "P3/imgs/0.png"))).toBe(true)
+  })
+
+  it("says how far adding it has got; one that broke off can be added again, downloading it once", async () => {
+    const { space } = bigSpace(2, 20)
+    dropAfter = 60_000
+    await expect(sp.cloneSpace(space, "big")).rejects.toThrow()
+    dropAfter = null
+    const steps: AddProgress[] = []
+    const again = await downloaded(async () => {
+      expect(await sp.sameSpace(space)).toBe("unfetched")
+      expect((await sp.cloneSpace(space, "big", (p) => steps.push(p))).projects).toEqual(["P0", "P1"])
+    })
+    const bytes = steps.flatMap((p) => (p.phase === "download" ? [p.bytes] : []))
+    expect(bytes.at(-1)).toBeGreaterThan(150_000)
+    expect(bytes).toEqual([...bytes].sort((a, b) => a - b))
+    expect(again).toBeLessThan(bytes.at(-1)! * 1.5)
+    expect(steps.filter((p) => p.phase === "write")).toEqual([
+      { phase: "write", done: 0, total: 2 },
+      { phase: "write", done: 1, total: 2 },
+    ])
+  })
+})
 
 describe("Turnery's files merged by what they hold, notes by whom, a newer Turnery in the space (#176)", () => {
   it("a parameter changed there and a step added here both come in, with no conflict", async () => {

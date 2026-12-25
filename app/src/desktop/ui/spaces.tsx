@@ -15,7 +15,7 @@ import { notify } from "@/components/ui/toast"
 import { useConfirm } from "@/components/ui/confirm-dialog"
 import { turnery } from "../bridge"
 import type { SpaceHere, SpaceRepo, SpacesState, SpaceView, UploadCandidate } from "../core/protocol"
-import type { Resolution, SyncConflict } from "../core/space"
+import type { AddProgress, Resolution, SyncConflict } from "../core/space"
 import type { MergeItem } from "../core/space-merge"
 import { useAssistant } from "../assistant-context"
 import { OPEN_SPACES, openSpaces, SHOW_CHAT, type SpacesMode, useSpaces } from "./spaces-state"
@@ -460,6 +460,14 @@ export function SpacesHost({ project }: { project: { root: string; name: string;
   return <SpacesDialog key={opened} mode={mode} onClose={() => setMode(null)} project={project} />
 }
 
+/** How far adding a space has got, beside its button. */
+function addingLine(p: AddProgress) {
+  if (p.phase === "write") return t(`正在写出项目 ${p.done + 1}/${p.total}`, `Writing project ${p.done + 1} of ${p.total}`)
+  if (!p.bytes) return t("正在连接…", "Connecting…")
+  const mb = (p.bytes / 1e6).toFixed(1)
+  return t(`正在下载 ${mb} MB`, `Downloading, ${mb} MB`)
+}
+
 function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onClose: () => void; project: { root: string; name: string; space: boolean } | null }) {
   const state = useSpaces()
   const [repos, setRepos] = React.useState<SpaceRepo[] | null>(null)
@@ -550,6 +558,8 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
         onClose()
       } else notify.error(r.text)
     })
+  // Being added, also when the dialog was closed and opened again meanwhile.
+  const adding = state?.adding ?? null
   const spaces = state?.spaces ?? []
   const writable = spaces.filter((s) => !s.readOnly)
   return (
@@ -688,13 +698,14 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
                           <li key={r.id} className="flex items-center gap-2 px-1 py-1">
                             <span className="min-w-0 flex-1 truncate text-body">{r.id}</span>
                             {r.readOnly && <span className="text-caption text-faint-foreground">{t("只读", "Read-only")}</span>}
-                            <Button size="sm" disabled={Boolean(busy)} loading={busy === r.id} onClick={() => void add(r.id)}>
+                            {adding?.id === r.id && <span className="shrink-0 text-caption text-faint-foreground tabular-nums">{addingLine(adding)}</span>}
+                            <Button size="sm" disabled={Boolean(busy || adding)} loading={busy === r.id || adding?.id === r.id} onClick={() => void add(r.id)}>
                               <Plus />
                               {t("添加", "Add")}
                             </Button>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <IconButton label={t(`添加「${r.id}」的其他方式`, `Other ways to add “${r.id}”`)} tooltip={false} size="icon-sm" disabled={Boolean(busy)}>
+                                <IconButton label={t(`添加「${r.id}」的其他方式`, `Other ways to add “${r.id}”`)} tooltip={false} size="icon-sm" disabled={Boolean(busy || adding)}>
                                   <Ellipsis />
                                 </IconButton>
                               </DropdownMenuTrigger>

@@ -328,6 +328,9 @@ export type SyncPlan = {
 /** A file merged by what it holds: what each side had (to rebuild them), and what changed. */
 export type AutoMerge = { path: string; mine: string; theirs: string; items: MergeItem[]; picked: boolean }
 
+/** How far adding a space has got: bytes downloaded (git never says how many are to come), then projects written. */
+export type AddProgress = { phase: "download"; bytes: number } | { phase: "write"; done: number; total: number }
+
 /** The person signed in, as commits name them. */
 export type SpaceIdentity = { login: string; name: string; email: string }
 
