@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
 import { byLocale, t } from "@/lib/i18n"
 import { turnery } from "../bridge"
+import { useUpdateStatus } from "../use-update-status"
 import type { UpdateStatus } from "../core/protocol"
 
 /** Where every version is downloaded by hand. */
@@ -15,16 +16,19 @@ const LATEST_URL = "https://github.com/linjiejim/turnery/releases/latest"
 const keep = (e: Event) => e.preventDefault()
 
 /**
+ * What the self-update puts over everything: that it is being installed now, or that it is required.
+ *
  * The latest release requires this version to update (a security hole, a bug that damages files): over
  * everything, and it can't be closed. It says why, shows the download, then offers 重启以更新; a download
  * that failed can be tried again, or the new version downloaded by hand. Meanwhile the agents' tools are
  * stopped in the main process (main.ts `stoppedForUpdate`).
  */
-export function RequiredUpdateDialog() {
+export function UpdateDialogs() {
   const status = useUpdateStatus()
   // The status a button was clicked in: busy until the next one comes (the main process sends a new object each time).
   const [clickedIn, setClickedIn] = React.useState<UpdateStatus | null>(null)
   const required = status.required
+  if (status.phase === "installing") return <InstallingDialog version={status.version} />
   if (!required) return null
 
   const busy = clickedIn === status
@@ -79,6 +83,23 @@ export function RequiredUpdateDialog() {
   )
 }
 
+/** 重启以更新 was clicked: what happens once the window closes, when there is nothing left on screen to say it. */
+function InstallingDialog({ version }: { version: string }) {
+  return (
+    <Dialog open>
+      <DialogContent size="sm" hideClose onEscapeKeyDown={keep} onPointerDownOutside={keep} onInteractOutside={keep}>
+        <DialogHeader
+          title={t(`正在更新到 ${version}`, `Updating to ${version}`)}
+          description={t("Turnery 先关掉，装好会自动打开。一般几秒，电脑忙时要半分钟左右。", "Turnery closes now and opens by itself when it’s installed: usually a few seconds, up to half a minute on a busy computer.")}
+        />
+        <DialogBody className="flex justify-center py-4">
+          <Spinner className="size-5" />
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 /** Where the download is: under way (with a share when it is known), done, or failed and why. */
 function Progressing({ status }: { status: UpdateStatus }) {
   if (status.phase === "ready")
@@ -115,18 +136,4 @@ function Progressing({ status }: { status: UpdateStatus }) {
       {t("正在准备下载…", "Getting the download ready…")}
     </p>
   )
-}
-
-function useUpdateStatus() {
-  const [status, setStatus] = React.useState<UpdateStatus>({ phase: "idle" })
-  React.useEffect(() => {
-    let alive = true
-    const off = turnery.onUpdate(setStatus)
-    void turnery.update().then((s) => alive && setStatus(s))
-    return () => {
-      alive = false
-      off()
-    }
-  }, [])
-  return status
 }

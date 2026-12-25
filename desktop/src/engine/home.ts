@@ -119,8 +119,6 @@ export function projectStamp(d = new Date()) {
 export type AppSettings = {
   autoUpdate: boolean
   zoom?: number
-  /** The example was opened once on the first start. */
-  exampleShown?: boolean
   /** The window's language, last it said: what the agent reads follows it (lang-boot.ts). */
   lang?: "zh" | "en"
   /** Preferred 3D slicer id (slicer.ts) when opening exported 3MF / STL / STEP files. */

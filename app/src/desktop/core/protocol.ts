@@ -472,7 +472,8 @@ export interface TurneryBridge {
 
 /**
  * The self-update. `downloading` is shown only when the person asked (检查更新…);
- * a background download stays quiet until it is `ready`.
+ * a background download stays quiet until it is `ready`. `installing`: 重启以更新 was clicked, and
+ * the window says what happens next in the moment before it closes.
  *
  * `required`: the latest release requires this copy to update (it is below the release's signed minimum,
  * desktop/README.md "Forced updates"). The window covers everything until Turnery restarts on the new
@@ -483,6 +484,7 @@ export type UpdateStatus = (
   | { phase: "idle" }
   | { phase: "downloading"; version: string; percent: number | null; asked: boolean }
   | { phase: "ready"; version: string }
+  | { phase: "installing"; version: string }
   | { phase: "failed"; version: string; error: string }
 ) & { required?: RequiredUpdate }
 

@@ -66,7 +66,7 @@ async function preview(id) {
   cpSync(path.join(templates, id), project, { recursive: true, filter: (p) => !/(^|\/)(preview\.png|\.turnery|exports)$/.test(p) })
   // No update checks and no first-run example in this throwaway home.
   mkdirSync(home)
-  writeFileSync(path.join(home, "settings.json"), `${JSON.stringify({ autoUpdate: false, exampleShown: true })}\n`)
+  writeFileSync(path.join(home, "settings.json"), `${JSON.stringify({ autoUpdate: false })}\n`)
   const entry = path.join(project, meta.entry)
   const env = { ...process.env, TURNERY_HOME: home }
   delete env.ELECTRON_RUN_AS_NODE

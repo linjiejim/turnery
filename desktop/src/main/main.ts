@@ -26,6 +26,7 @@ import { wireAssistant } from "./assistant"
 import { wireAgents, type AgentRunner } from "./agents"
 import { spaceProjectPath, spaceRoots, wireSpaces } from "./spaces"
 import { createUpdater } from "./updater"
+import { endWithin, saveBeforeQuit } from "./quit"
 
 declare const __TURNERY_VERSION__: string
 
@@ -523,7 +524,7 @@ async function openTemplate(from: Workspace | null, id: string) {
 }
 
 /**
- * The example the welcome page offers and the first launch opens: the sensor enclosure template, copied
+ * The example the welcome page offers: the sensor enclosure template, copied
  * into ~/.turnery/projects/sensor-enclosure the first time and opened from there after that, so what the
  * person changes in it stays theirs.
  */
@@ -691,7 +692,7 @@ async function saveFigureDialog(ws: Workspace | null, figure: { format: "png" | 
   return res.filePath
 }
 
-/** Project folders opened lately that are still there, for the menu and for starting where the person was. */
+/** Project folders opened lately that are still there, for the menu. */
 const recentProjects = () => recentRoots().slice(0, 8)
 
 /** Back to the start page: this window's project and files close (the files stay as they are). */
@@ -963,7 +964,11 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   adoptLegacyHome()
+  // On its way out (saving, a few seconds at most), Turnery opens no window again.
+  let quitting = false
+  app.on("before-quit", () => (quitting = true))
   app.on("second-instance", (_e, argv) => {
+    if (quitting) return
     // Another agent starting the app: it's already here, nothing to show.
     if (argv.includes("--from-agent")) return
     leaveHeadless()
@@ -973,6 +978,8 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   void app.whenReady().then(async () => {
+    const fromAgent = process.argv.includes("--from-agent") || headless
+    if (updater.stepAside(pendingOpen, !fromAgent)) return app.quit()
     protocol.handle("turnery", async (req) => {
       const url = new URL(req.url)
       if (url.pathname === "/project-cover") {
@@ -987,32 +994,32 @@ if (!app.requestSingleInstanceLock()) {
       return new Response(res.body, { status: res.status, headers })
     })
     wireIpc()
-    const fromAgent = process.argv.includes("--from-agent") || headless
     const first = newWorkspace()
     refreshMenu()
     const rpc = await serveEngine(agentRun, __TURNERY_VERSION__)
     writeEngineInfo({ port: rpc.port, token: rpc.token, pid: process.pid, version: __TURNERY_VERSION__, startedAt: Date.now() })
     writeAppInfo({ exec: process.execPath, args: app.isPackaged ? [] : [app.getAppPath()] })
     engineReady = true
+    // Before any file is opened: a big one takes a while, and Turnery may be quit meanwhile.
+    saveBeforeQuit(
+      app,
+      () => Promise.all(workspaces.map((ws) => ws.engine.flushHistory().catch(() => {}))),
+      () => {
+        updater.installOnQuit()
+        clearEngineInfo(process.pid)
+        void rpc.close()
+        agents?.dispose()
+        for (const ws of [...workspaces]) ws.dispose()
+        endWithin(8)
+      },
+    )
+    updater.start()
+    // The start page, unless a file was asked for: the project worked on last may take long to load, and it
+    // is the first one listed there.
     createWindow(first, fromAgent ? "inactive" : "focus")
-    const asked = pendingOpen.splice(0)
-    for (const f of asked) await openForUser(first, f)
-    // The person starts Turnery: back where they were. An agent's start leaves the window empty for the agent,
-    // and so does a file the person asked for and then stopped loading.
-    if (!fromAgent && !asked.length && first.engine.empty) {
-      const last = recentProjects()[0]
-      const part = readRecent().find((p) => existsSync(p))
-      if (last) await first.engine.run("open_project", { path: last }, userCtx())
-      else if (part) await first.engine.openForUser(part)
-      // The very first start: something to look at and change, once. After that the welcome page offers it.
-      else if (!readSettings().exampleShown) {
-        writeSettings({ ...readSettings(), exampleShown: true })
-        await openExample(first)
-      }
-    }
 
     app.on("activate", () => {
-      if (headless) return
+      if (headless || quitting) return
       const shown = workspaces.filter((w) => w.win)
       if (!shown.length) present(lastUsed() ?? newWorkspace())
     })
@@ -1021,23 +1028,7 @@ if (!app.requestSingleInstanceLock()) {
       for (const ws of [...workspaces]) retire(ws)
       if (headless && Date.now() - lastAgentCall > HEADLESS_IDLE_MS && !workspaces.some((w) => w.engine.snapshot().agent.busy)) app.quit()
     }, 60_000).unref()
-    updater.start()
-    // Quitting waits (a few seconds at most) for what is not yet saved as a version.
-    let historySaved = false
-    app.on("will-quit", (e) => {
-      if (!historySaved) {
-        historySaved = true
-        e.preventDefault()
-        const saving = Promise.all(workspaces.map((ws) => ws.engine.flushHistory().catch(() => {})))
-        void Promise.race([saving, new Promise((r) => setTimeout(r, 5000))]).finally(() => app.quit())
-        return
-      }
-      updater.installOnQuit()
-      clearEngineInfo(process.pid)
-      void rpc.close()
-      agents?.dispose()
-      for (const ws of [...workspaces]) ws.dispose()
-    })
+    for (const f of pendingOpen.splice(0)) await openForUser(first, f)
   })
 
   // The engines keep serving agents with every window closed (macOS convention); `look` opens a new one.
