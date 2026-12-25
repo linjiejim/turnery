@@ -114,6 +114,10 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
     title: "3D printing: overhangs and orientation",
     gist: "Overhang angles and the 45° rule, bridges held at both ends, turning the part to do without supports, why the bond between layers is the weakest, and designing slopes in place of overhanging faces.",
   },
+  "print-details": {
+    title: "Walls, fine detail and clearances",
+    gist: "A wall is laid in lines, so make it a whole number of them; what to do about thin pins, small holes and a counterbore facing down; the gap goes on every side, from 0.3 mm for a hinge printed in place, and if it still fuses, look at the first layer; then print a test piece and find your own number.",
+  },
   "cnc-tool-access": {
     title: "Can the cutter get there?",
     gist: "Cutting down from a solid block: the cutter reaches only what it can see from the way it comes in, every other side is another setup, a round cutter leaves round inside corners, why their radius should pass a third of the depth, and the dog-bones and T-bones that let a square insert in.",

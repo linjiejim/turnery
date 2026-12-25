@@ -6,6 +6,7 @@ import { outlines, R, relation, volumes, A } from "@/content/lessons/boolean-bod
 import { BATTERY, boardCorners, boardPose, clash, LID_STOP, lidClear, OBSTACLES, overlap, overlapVolume, PLACED, reach, SEATED } from "@/content/lessons/interference.part"
 import { centreDistance, contactRatio, FOUR, fourBar, freedom, gearRing, jamAngle, sliderAt, spacing, stopAngle, stroke, turnsFully } from "@/content/lessons/mechanisms.part"
 import { chord, exactVolume, openEdges, torn, triangles, volume as meshVolume } from "@/content/lessons/solid-surface-mesh.part"
+import { fitOf, LINE, linePositions, pinStrength, printed, smallestFree, wallLines } from "@/content/lessons/print-details.part"
 import { area, circle, rect, solidFaces, walls } from "@/content/lessons/solids"
 import type * as THREE from "three"
 
@@ -185,5 +186,21 @@ describe("实体、曲面、网格", () => {
   it("少一个三角形就有三条边漏", () => {
     expect(openEdges(torn(triangles(24), 1))).toHaveLength(3)
     expect(openEdges(torn(triangles(24), 4)).length).toBeGreaterThan(3)
+  })
+})
+
+describe("壁厚、细节与配合间隙", () => {
+  it("线条铺满壁厚：0.9 两条、1.8 四条，窄于一条就没有", () => {
+    expect([wallLines(0.9), wallLines(1.8)].map((w) => [w.n, Math.round(w.slit * 100)])).toEqual([[2, 0], [4, 0]])
+    expect(wallLines(0.35).n).toBe(0)
+    expect(linePositions(1.35)).toHaveLength(3)
+    for (const wall of [0.9, 1.35, 1.8]) expect(Math.max(...linePositions(wall)) + LINE / 2).toBeCloseTo(wall / 2)
+  })
+  it("解读里说的配合：0.1 放不进、0.2 要压、0.3 到 0.5 滑得动", () => {
+    expect([0.1, 0.2, 0.3, 0.5, 0.6].map(fitOf)).toEqual(["stuck", "tight", "free", "free", "loose"])
+    expect(printed(3)).toBeLessThan(3)
+    expect(printed(3.4)).toBeGreaterThan(3)
+    expect(pinStrength(2.5)).toBeCloseTo(1 / 8)
+    expect([0.12, 0.25, 0.42].map(smallestFree)).toEqual([0.2, 0.3, 0.5])
   })
 })
