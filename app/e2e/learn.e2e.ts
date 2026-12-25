@@ -170,7 +170,7 @@ test.describe("学习栏目", () => {
     await page.goto("/learn/card/1.2.4")
     await expect(contents(page).locator('a[href="/learn/card/1.2.4"]')).toHaveAttribute("aria-current", "page")
     await expect(page.getByRole("navigation", { name: "所在位置" }).getByRole("link", { name: "基础特征" })).toHaveAttribute("href", "/learn/1.2")
-    await expect(page.getByRole("link", { name: /^上一节/ })).toHaveAttribute("href", "/learn/teardown/mug")
+    await expect(page.getByRole("link", { name: /^上一节/ })).toHaveAttribute("href", "/learn/lesson/boolean-bodies")
     await expect(page.getByRole("link", { name: /^下一节/ })).toHaveAttribute("href", "/learn/lesson/pattern-mirror")
   })
 
