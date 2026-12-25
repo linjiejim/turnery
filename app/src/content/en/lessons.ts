@@ -68,6 +68,10 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
     title: "The feature tree, parent–child links and topological naming",
     gist: "A feature tree is a program rerun in order: rollback, parent–child references, a chamfer that fails once its fillet is deleted, and topological naming, where edges get renumbered.",
   },
+  "direct-modeling": {
+    title: "Direct modeling",
+    gist: "Changing a part with no feature tree: push and pull, move and delete faces, with the neighbors growing in the way they were going, or failing when they can't close; why pushing a part that has a sketch leaves the two disagreeing; and which way to use when.",
+  },
 
   // T2
   "assembly-dof": {
