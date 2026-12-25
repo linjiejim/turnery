@@ -86,15 +86,15 @@ export const TEARDOWNS_EN: Record<string, TeardownEn> = {
   },
 }
 
-/** Difficulty levels, as the baker and the planned cards write them. */
+/** Difficulty levels, as the baker and the planned teardowns write them. */
 export const LEVELS_EN: Record<string, string> = { 入门: "Beginner", 进阶: "Intermediate", 高级: "Advanced" }
 
-/** What a planned card is (content/teardowns.ts). Display only: code compares the index's own `kind`. */
+/** What a planned teardown is (content/teardowns.ts). */
 export const PLANNED_KINDS_EN: Record<string, string> = { 单零件: "Part", 装配: "Assembly" }
 
 /**
- * The planned cards, by their Chinese title. The teardown index hides a planned card once a baked model
- * has the same title, so a planned model's English title must match its baked twin's (tested).
+ * The planned teardowns, by their Chinese title; readers don't see them until they are baked. A planned
+ * model's English title must match its baked twin's (tested).
  */
 export const PLANNED_EN: Record<string, { title: string; subtitle: string }> = {
   直齿轮: { title: "Spur gear", subtitle: "Involute · driven by module and tooth count" },
@@ -116,7 +116,7 @@ export function localizeIndex(index: Record<string, ModelIndexEntry>, en: Record
 
 type Planned = { title: string; subtitle: string; level: string; kind: string }
 
-/** The planned cards in English; whatever the overlay lacks stays Chinese. */
+/** The planned teardowns in English; whatever the overlay lacks stays Chinese. */
 export function localizePlanned<P extends Planned>(list: P[], en: Record<string, { title: string; subtitle: string }> = PLANNED_EN): P[] {
   return list.map((p) => ({
     ...p,

@@ -4,7 +4,7 @@ import { ChevronRight, CircleCheck, Hammer } from "lucide-react"
 import { KIND_ICON, KIND_LABEL } from "@/components/learn/kinds"
 import { cn } from "@/lib/utils"
 import { useTocPlace } from "@/components/learn/place"
-import { chapterDone, ELECTIVES, itemDone, MAIN_LINE, projectTitle, stageItems, type StageId, type TocStage } from "@/content/toc"
+import { chapterDone, ELECTIVES, itemDone, MAIN_LINE, openChapters, projectTitle, stageItems, type StageId, type TocStage } from "@/content/toc"
 import { projectSteps } from "@/content/practice"
 import { practiceKey } from "@/studio/practice-state"
 import { useProgress } from "@/lib/progress"
@@ -32,12 +32,11 @@ function readOpen(): StageId[] {
   }
 }
 
-const row = (active?: boolean, muted?: boolean) =>
+const row = (active?: boolean) =>
   cn(
     "flex h-(--nav-item-h) w-full min-w-0 items-center gap-2 rounded-md px-2 text-body text-muted-foreground",
     "transition-colors duration-(--duration-fast) hover:bg-accent hover:text-foreground focus-inset [&_svg]:size-4 [&_svg]:shrink-0",
     active && "bg-pressed font-medium text-foreground hover:bg-pressed",
-    muted && !active && "text-faint-foreground",
   )
 
 const Count = ({ n, of }: { n: number; of: number }) => (
@@ -93,16 +92,15 @@ export function LearnNav() {
         </button>
         {expanded && (
           <ul id={listId} className="my-0.5 ml-4 flex flex-col gap-px border-l pl-1.5">
-            {stage.chapters.map((c) => {
+            {openChapters(stage).map((c) => {
               const here = place.chapter?.id === c.id
-              const empty = c.items.length === 0
               return (
                 <li key={c.id}>
-                  <Link to={c.to} aria-current={place.path === c.to ? "page" : undefined} title={c.title} className={row(place.path === c.to, empty)}>
+                  <Link to={c.to} aria-current={place.path === c.to ? "page" : undefined} title={c.title} className={row(place.path === c.to)}>
                     <span className="min-w-0 flex-1 truncate">{c.title}</span>
-                    {empty ? <span className="shrink-0 text-caption text-faint-foreground">{t("规划中", "Planned")}</span> : <Count n={chapterDone(c, done)} of={c.items.length} />}
+                    <Count n={chapterDone(c, done)} of={c.items.length} />
                   </Link>
-                  {here && c.items.length > 0 && (
+                  {here && (
                     <ul className="my-0.5 ml-3 flex flex-col gap-px border-l pl-1.5">
                       {c.items.map((item) => {
                         const Icon = KIND_ICON[item.kind]

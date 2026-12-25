@@ -3,8 +3,8 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
-import { CHAPTERS, chapterOfCode, codeHref, ELECTIVES, ITEMS, MAIN_LINE, MODELS, neighbours, STAGES, TOC_COUNTS } from "@/content/toc"
-import { TRACKS } from "@/content/curriculum"
+import { CHAPTERS, chapterOfCode, codeHref, ELECTIVES, ITEMS, MAIN_LINE, MODELS, neighbours, openChapters, STAGES, TOC_COUNTS } from "@/content/toc"
+import { ALL_LESSONS, availableFor, TEARDOWN_CODES, TRACKS } from "@/content/curriculum"
 import { LESSONS } from "@/content/lessons"
 import { CARDS } from "@/content/cards"
 import { chapterId, learnPath, movedPath } from "@/lib/learn-paths"
@@ -59,13 +59,11 @@ describe("目录", () => {
     expect(CHAPTERS.find((c) => c.id === "1.2")!.items.map((i) => i.id)).not.toContain("sketch-to-solid")
   })
 
-  it("没有课的编号列为规划中，不会同时出现在课里", () => {
-    for (const c of CHAPTERS) {
-      for (const p of c.planned) expect(c.items.some((i) => i.code === p.code), `${p.code}`).toBe(false)
-      const listed = new Set([...c.items.map((i) => i.code), ...c.planned.map((p) => p.code)])
-      // Every outline code is either taught here, planned here, or taught by an item listed earlier.
-      for (const l of c.module.lessons) if (!listed.has(l.id)) expect(ITEMS.some((i) => i.doneKeys.includes(l.id)), l.id).toBe(true)
-    }
+  it("大纲里没有空条目：每个编号都有课、拆解或图文卡，每一章都有内容", () => {
+    expect(ALL_LESSONS.filter((l) => !availableFor(l.id)).map((l) => l.id)).toEqual([])
+    for (const s of STAGES) expect(openChapters(s)).toEqual(s.chapters)
+    // Each code is listed in its own chapter, or by an item listed in an earlier one.
+    for (const l of ALL_LESSONS) expect(ITEMS.some((i) => i.code === l.id || i.doneKeys.includes(l.id)) || !!TEARDOWN_CODES[l.id], l.id).toBe(true)
   })
 
   it("综合项目放在阶段末尾：P3 在为制造而设计", () => {

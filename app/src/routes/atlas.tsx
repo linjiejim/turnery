@@ -12,7 +12,6 @@ import { ParamSlider } from "@/components/param-slider"
 import { OpIcon } from "@/components/op-icon"
 import { OPS, SOFTWARE, type Op, type OpCategory, type OpId } from "@/content/ops"
 import { demoDefaults, demoFor, type Demo } from "@/content/demos"
-import { codeHref } from "@/content/toc"
 import { availableFor, lessonById } from "@/content/curriculum"
 import { useModelIndex } from "@/lib/use-async"
 import { acquireSnapshotter, releaseSnapshotter } from "@/three/snapshot"
@@ -210,7 +209,11 @@ function ListBlock({ title, items, tone }: { title: string; items: string[]; ton
 }
 
 function Related({ op }: { op: Op }) {
-  const lessons = op.lessons.map(lessonById).filter((l) => !!l)
+  // Only what opens: an outline entry nothing teaches yet isn't shown.
+  const lessons = op.lessons.map(lessonById).flatMap((l) => {
+    const avail = l && availableFor(l.id)
+    return avail ? [{ id: l.id, title: l.title, avail }] : []
+  })
   const index = useModelIndex()
   const models = index.filter((m) => op.models.includes(m.id))
   if (!lessons.length && !models.length) return null
@@ -218,15 +221,12 @@ function Related({ op }: { op: Op }) {
     <div>
       <h3 className="mb-2 text-heading font-semibold">{t("在哪儿学到它", "Where to learn it")}</h3>
       <div className="flex flex-col gap-1">
-        {lessons.map((l) => {
-          const avail = availableFor(l.id)
-          return (
-            <Link key={l.id} to={avail?.to ?? codeHref(l.id)} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-body hover:bg-accent">
-              <span className="min-w-0 flex-1">{l.title}</span>
-              {avail ? <Badge tone="info">{isEn ? KIND_EN[avail.kind] : avail.label}</Badge> : <span className="shrink-0 text-caption text-faint-foreground">{t("规划中", "Planned")}</span>}
-            </Link>
-          )
-        })}
+        {lessons.map(({ id, title, avail }) => (
+          <Link key={id} to={avail.to} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-body hover:bg-accent">
+            <span className="min-w-0 flex-1">{title}</span>
+            <Badge tone="info">{isEn ? KIND_EN[avail.kind] : avail.label}</Badge>
+          </Link>
+        ))}
         {models.map((m) => (
           <Link key={m.id} to={`/learn/teardown/${m.id}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-body hover:bg-accent">
             <Badge tone="info" className={cn("justify-center", !isEn && "w-10")}>
