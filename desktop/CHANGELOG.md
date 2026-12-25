@@ -4,6 +4,27 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.30.0 · 2026-12-25
+
+### New
+
+- **Start by talking.** The chat is at the top of the start page, so you don’t need a project first. Talk an idea through, or just say what to make and how big; when the agent begins, it names, makes and opens the project itself, and the same conversation goes on in the right panel. Works with Codex, OpenCode and the built-in assistant.
+- **Temporary projects.** A new project you didn’t say where to put is temporary: listed apart on the start page, and never deleted by itself. Click “Temporary” beside its name to keep it, move it to a folder or a shared space, or put it in the Trash. Its conversations and version history go along.
+- Agents can list every project on this computer and in your shared spaces, so “go on with that seedling rack” works from the start page. A new project also keeps what was settled (what it is for, dimensions, how it is made), and any agent that opens it later can read it.
+
+### Improved
+
+- Turnery opens on the start page and no longer loads the last project by itself. That project is the first one under Recent.
+- “New project” moved into the ⋯ menu at the top right of the start page.
+- “Restart to update” now says what happens next before the window closes.
+
+### Fixed
+
+- **“Restart to update” no longer gets stuck.** From the start page the window closed but Turnery didn’t quit, so the update never went in. ⌘Q had the same problem.
+- **Opening Turnery while an update is being installed no longer means downloading it again.** It used to call the install off. Now Turnery steps aside and opens by itself on the new version.
+- Moving a project into a shared space, or renaming it there, no longer loses its conversations.
+- When the project changes in the middle of a conversation, Codex goes on in the same session and no longer starts over.
+
 ## 0.29.0 · 2026-12-25
 
 ### New
