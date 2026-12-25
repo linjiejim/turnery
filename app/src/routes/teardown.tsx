@@ -28,7 +28,7 @@ import { chapterOfItem } from "@/content/toc"
 import { SidebarToggle } from "jim-learn/kit/shell"
 import { learnPath } from "@/lib/learn-paths"
 import { Caption } from "@/components/play/caption"
-import { CameraHeld, PausedHint } from "@/components/play/hints"
+import { CameraHeld, PausedHint, VoiceLoadingHint } from "@/components/play/hints"
 import { pressPauses } from "@/components/play/press"
 import { followsVoice } from "@/components/play/cues"
 import { IdeaCard } from "@/components/play/idea-card"
@@ -610,6 +610,7 @@ function PartTeardown({ manifest: m }: { manifest: PartManifest }) {
           )}
           <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col gap-2">
             <PausedHint pb={pb} onPlay={() => pb.play()} />
+            <VoiceLoadingHint pb={pb} />
             {!intro && !pb.atEnd && <Caption key={at} pb={pb} text={f.why} clip={clips?.[at]} voiceAt={voiceAt} />}
             <div data-transport className="pointer-events-auto">
               <Transport
@@ -1003,6 +1004,7 @@ function AssemblyTeardown({ manifest: m }: { manifest: AssemblyManifest }) {
           )}
           <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col gap-2">
             <PausedHint pb={pb} onPlay={() => pb.play()} />
+            <VoiceLoadingHint pb={pb} />
             {!intro && !pb.atEnd && part && <Caption key={at} pb={pb} text={part.note} clip={clips?.[at]} voiceAt={voiceAt} />}
             <div data-transport className="pointer-events-auto">
               <Transport

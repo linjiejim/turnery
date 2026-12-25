@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Play, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import { useViewer } from "@/components/viewer-context"
 import { t } from "@/lib/i18n"
 import type { Playback } from "./use-playback"
@@ -38,6 +39,26 @@ export function PausedHint({ pb, onPlay }: { pb: Playback; onPlay: () => void })
         {t("继续播放", "Keep playing")}
         <kbd className="text-caption text-faint-foreground">{t("空格", "Space")}</kbd>
       </Button>
+    </div>
+  )
+}
+
+/** Above the subtitles: the step stands still because its narration is still loading; say so once it is noticeable. */
+export function VoiceLoadingHint({ pb }: { pb: Playback }) {
+  const [noticeable, setNoticeable] = React.useState(false)
+  React.useEffect(() => {
+    if (!pb.waiting) return
+    const id = window.setTimeout(() => setNoticeable(true), 400)
+    return () => {
+      window.clearTimeout(id)
+      setNoticeable(false)
+    }
+  }, [pb.waiting])
+  if (!pb.waiting || !noticeable) return null
+  return (
+    <div role="status" className="mx-auto flex animate-fade-in items-center gap-2 rounded-full border bg-popover px-3 py-1.5 text-small whitespace-nowrap text-muted-foreground shadow-popover">
+      <Spinner />
+      {t("正在加载配音", "Loading the narration")}
     </div>
   )
 }
