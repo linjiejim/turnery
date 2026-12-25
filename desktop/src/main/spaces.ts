@@ -10,7 +10,7 @@ import path from "node:path"
 import { SYNC_WHY, type Engine } from "../../../app/src/desktop/core/engine"
 import { scanProject } from "../../../app/src/desktop/core/project"
 import type { DeviceCode, SpaceRepo, SpacesState, UploadCandidate } from "../../../app/src/desktop/core/protocol"
-import { nameProblem, SPACE_LIBRARY, SpaceBusy, SpaceOffline, type SpaceRef } from "../../../app/src/desktop/core/space"
+import { nameProblem, SPACE_LIBRARY, SpaceBusy, SpaceOffline, type AddProgress, type SpaceRef } from "../../../app/src/desktop/core/space"
 import { nodeFiles } from "../engine/files"
 import { HOME } from "../engine/home"
 import {
@@ -246,7 +246,7 @@ async function signIn(): Promise<DeviceCode> {
 
 async function state(): Promise<SpacesState> {
   const list = readSpaces()
-  return {
+  const s: SpacesState = {
     account: account && { login: account.login, name: account.name },
     remembered: secretBox() !== null,
     pending: pending && { code: pending.code, url: pending.url, expiresAt: pending.expiresAt, ...(pending.offline ? { offline: true } : {}) },
@@ -264,7 +264,22 @@ async function state(): Promise<SpacesState> {
         projects: (await spaceProjects(s)).map((name) => ({ name, root: realRoot(path.join(s.dir, name)) })),
       })),
     ),
+    adding: null,
   }
+  last = s
+  return { ...s, adding }
+}
+
+/** The state last read and the space being added, whose progress goes out many times a second without reading it all again. */
+let last: SpacesState | null = null
+let adding: SpacesState["adding"] = null
+let toldAt = 0
+function progress(id: string, p: AddProgress) {
+  const step = adding?.id !== id || adding.phase !== p.phase || p.phase === "write"
+  adding = { id, ...p }
+  if (!last || (!step && Date.now() - toldAt < 250)) return
+  toldAt = Date.now()
+  notify({ ...last, adding })
 }
 
 /** A copy in Turnery's own folder for spaces (not one the person put somewhere). */
@@ -319,6 +334,7 @@ const failText = (e: unknown) =>
     : e instanceof SpaceOffline
       ? tm(`连不上 GitHub：${e.message}`, `Couldn’t reach GitHub: ${e.message}`)
       : (e as Error).message
+const megabytes = (n: number) => (n / 1e6).toFixed(1)
 const shortPath = (p: string) => p.replace(/^\/(Users|home)\/[^/]+/, "~")
 
 /**
@@ -350,20 +366,26 @@ async function add(id: string, pick: boolean, win: BrowserWindow | null): Promis
   }
   const space: SpaceRef = { id, name: id.split("/")[1] ?? id, dir, readOnly: repo.readOnly }
   const where = pick ? tm(`，放在 ${shortPath(dir)}`, ` in ${shortPath(dir)}`) : ""
+  // Bytes of the download under way (0 once it is all here).
+  let got = 0
+  const on = (p: AddProgress) => {
+    got = p.phase === "download" ? p.bytes : 0
+    progress(id, p)
+  }
+  on({ phase: "download", bytes: 0 })
   try {
     if (isSpaceCopy(dir)) {
-      const same = await sameSpace(space)
+      const same = await sameSpace(space, on)
+      got = 0
       if (same === "other") return { ok: false, text: tm(`${shortPath(dir)} 是另一个仓库的空间副本，换一个文件夹。`, `${shortPath(dir)} is the copy of another repository’s space: pick another folder.`) }
       if (same === "same") {
-        const r = await attachSpace(space, space.name)
+        const r = await attachSpace(space, space.name, on)
         writeSpaces([...readSpaces().filter((s) => s.id !== id), { ...space, name: r.name }])
-        changed()
         return { ok: true, text: tm(`接上了本机已有的空间副本 ${r.name}${where}，有 ${r.projects.length} 个项目。`, `Took the copy of ${r.name} already here${where}, with ${r.projects.length} project(s).`) }
       }
     }
-    const r = await cloneSpace(space, space.name)
+    const r = await cloneSpace(space, space.name, on)
     writeSpaces([...readSpaces().filter((s) => s.id !== id), { ...space, name: r.name }])
-    changed()
     const refused = r.refused.map((x) => `${x.project}（${x.problems.slice(0, 3).join("；")}）`)
     return {
       ok: true,
@@ -375,7 +397,19 @@ async function add(id: string, pick: boolean, win: BrowserWindow | null): Promis
         .join("\n"),
     }
   } catch (e) {
+    if (e instanceof SpaceOffline && got > 0) {
+      return {
+        ok: false,
+        text: tm(
+          `下载到 ${megabytes(got)} MB 时断开了，没下完的不保留。再点一次「添加」，从头下载。（${e.message}）`,
+          `The download broke off at ${megabytes(got)} MB, and an unfinished one isn’t kept. Click Add again to start it over. (${e.message})`,
+        ),
+      }
+    }
     return { ok: false, text: failText(e) }
+  } finally {
+    if (adding?.id === id) adding = null
+    changed()
   }
 }
 

@@ -4,7 +4,7 @@
 import type { ChatRecord, ChatSummary } from "./chats"
 import type { TemplateEntry } from "./templates"
 import type { PickInfo } from "../../studio/annotations"
-import type { SyncConflict } from "./space"
+import type { AddProgress, SyncConflict } from "./space"
 import type { Tree } from "../../studio/dsl"
 import type { PartInfo } from "../../studio/info"
 import type { BuildReport, BuildProgress, DisplayData } from "../../studio/kernel/build"
@@ -294,6 +294,8 @@ export type SpacesState = {
   /** Why the last sign-in failed, or why the account was signed out. */
   error: string | null
   spaces: SpaceHere[]
+  /** The space being added now (null: none), and how far it has got. */
+  adding: ({ id: string } & AddProgress) | null
 }
 /**
  * A space on this machine. `dir`: where its copy is; `missing`: that folder is gone (moved or deleted);
