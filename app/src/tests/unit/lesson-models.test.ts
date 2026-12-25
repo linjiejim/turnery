@@ -5,6 +5,7 @@ import { passes, ridge, tightCount, DIMS } from "@/content/lessons/cnc-rules-cos
 import { outlines, R, relation, volumes, A } from "@/content/lessons/boolean-bodies.part"
 import { BATTERY, boardCorners, boardPose, clash, LID_STOP, lidClear, OBSTACLES, overlap, overlapVolume, PLACED, reach, SEATED } from "@/content/lessons/interference.part"
 import { centreDistance, contactRatio, FOUR, fourBar, freedom, gearRing, jamAngle, sliderAt, spacing, stopAngle, stroke, turnsFully } from "@/content/lessons/mechanisms.part"
+import { chord, exactVolume, openEdges, torn, triangles, volume as meshVolume } from "@/content/lessons/solid-surface-mesh.part"
 import { area, circle, rect, solidFaces, walls } from "@/content/lessons/solids"
 import type * as THREE from "three"
 
@@ -165,5 +166,24 @@ describe("典型机构", () => {
   })
   it("三杆 0 个、四杆 1 个、五杆 2 个自由度", () => {
     expect([3, 4, 5].map((n) => freedom(n, n))).toEqual([0, 1, 2])
+  })
+})
+
+describe("实体、曲面、网格", () => {
+  it("网格是封闭的，朝外，分得越细体积越接近真的", () => {
+    for (const n of [6, 12, 24, 48]) expect(openEdges(triangles(n)), `${n} pieces`).toEqual([])
+    const off = (n: number) => 1 - meshVolume(triangles(n)) / exactVolume()
+    expect(off(12)).toBeGreaterThan(off(24))
+    expect(off(96)).toBeGreaterThan(0)
+    expect(off(96)).toBeLessThan(0.005)
+  })
+  it("解读里说的误差：12 段 0.75 mm，48 段不到 0.05 mm；段数翻倍，误差剩四分之一", () => {
+    expect(chord(12)).toBeCloseTo(0.75, 2)
+    expect(chord(48)).toBeLessThan(0.05)
+    expect(chord(96) / chord(48)).toBeCloseTo(0.25, 2)
+  })
+  it("少一个三角形就有三条边漏", () => {
+    expect(openEdges(torn(triangles(24), 1))).toHaveLength(3)
+    expect(openEdges(torn(triangles(24), 4)).length).toBeGreaterThan(3)
   })
 })

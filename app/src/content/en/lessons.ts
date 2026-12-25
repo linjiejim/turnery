@@ -22,6 +22,10 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
     title: "Section views: cutting a part open",
     gist: "Drag a cutting plane through a part: the shape of the section, cutting on the centerline, 45° hatching, and why where you cut decides what the view shows.",
   },
+  "solid-surface-mesh": {
+    title: "Solids, surfaces and meshes",
+    gist: "One knob stored three ways: cut open, the solid is full and the surface only a skin; how many triangles the mesh has and how far it is from a true circle; why the solid's hole can be edited and the mesh's can't; and how to find leaks before printing.",
+  },
 
   // T1
   "sketch-to-solid": {

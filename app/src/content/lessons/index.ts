@@ -43,6 +43,15 @@ const LESSONS_ZH: LessonMeta[] = [
     gist: "拖动剖切平面切开零件，剖面形状、剖在中心线上、45° 剖面线，以及剖在哪就表达哪。",
     load: () => import("./section-views"),
   },
+  {
+    id: "solid-surface-mesh",
+    codes: ["0.3.1"],
+    title: "实体、曲面、网格",
+    track: "T0",
+    minutes: 7,
+    gist: "同一个旋钮的三种存法：剖开看实体是满的、曲面只有一层皮，数一数网格有多少三角形、离真圆差多少；为什么实体的孔能改、网格的改不了，以及打印前怎么查漏。",
+    load: () => import("./solid-surface-mesh"),
+  },
   // ---------------------------------------------------------------- T1 参数化零件
   {
     id: "sketch-to-solid",
