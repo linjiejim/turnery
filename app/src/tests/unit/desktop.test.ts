@@ -205,6 +205,61 @@ describe("turnery: the engine", () => {
     expect(m.text).toContain("平行面间距：31 mm")
   }, 30_000)
 
+  it("only looking at a part leaves its file as someone laid it out: checking it again, measuring, inspecting", async () => {
+    const { run, disk, files } = await boxEngine()
+    const size = { id: "size", said: "80×50×30", kind: "size", expect: [80, 50, 30] }
+    await run("check", { items: [size] })
+    // As another tool or a person's editor may write it: its own spacing, and empty lists Turnery leaves out.
+    const theirs = JSON.stringify({ paramNotes: {}, ...JSON.parse(disk.get(PART) as string) }, null, 4)
+    const lib = "/work/lib.turnery.json"
+    await files.write(lib, theirs)
+    const asm = "/work/kit.turnery-asm.json"
+    const kit = JSON.stringify({ params: {}, features: [{ id: "box", op: "component", file: "lib.turnery.json" }], checks: [], paramNotes: {} }, null, 4)
+    await files.write(asm, kit)
+    for (const [file, text] of [[lib, theirs], [asm, kit]]) {
+      expect((await run("open_part", { path: file })).ok).toBe(true)
+      for (const [name, input] of [
+        ["check", {}],
+        ["check", { remove: ["no-such-item"] }],
+        ["inspect", { what: "tree" }],
+        ["inspect", { what: "body" }],
+        ["measure", { a: { face: { normal: "+Z", extreme: "+Z" } }, b: { face: { normal: "-Z" } } }],
+        ["get_state", {}],
+        ["export", { format: "step" }],
+      ] as [string, Record<string, unknown>][]) {
+        const r = await run(name, input)
+        expect(r.ok, `${name}: ${r.text}`).toBe(true)
+        expect(disk.get(file), `${name} wrote ${file}`).toBe(text)
+      }
+    }
+    // The requirement it holds already, sent again, is nothing new; a different one is, and is kept.
+    await run("open_part", { path: lib })
+    const again = await run("check", { items: [size] })
+    expect(again.text).toContain("80 × 50 × 30")
+    expect(disk.get(lib)).toBe(theirs)
+    expect((await run("undo", {})).text).toContain("没有可以撤销的改动")
+    await run("check", { items: [{ ...size, expect: [80, 50, 31] }] })
+    expect(JSON.parse(disk.get(lib) as string).checks[0].expect).toEqual([80, 50, 31])
+  }, 30_000)
+
+  it("checks again a part with shared parameters without writing it, and tells the window how it went", async () => {
+    const { engine, run, disk, files, events } = await boxEngine()
+    await files.write("/work/box.params.json", JSON.stringify({ params: { H: 30 }, notes: {} }))
+    const own = JSON.parse(disk.get(PART) as string)
+    delete own.params.H
+    const text = JSON.stringify({ uses: "box.params.json", ...own, checks: [{ id: "size", said: "80×50×30", kind: "size", expect: [80, 50, 30] }] }, null, 4)
+    const shared = "/work/shared.turnery.json"
+    await files.write(shared, text)
+    await run("open_part", { path: shared })
+    const rev = engine.docState(shared)!.rev
+    events.length = 0
+    expect((await run("check", {})).text).toContain("80 × 50 × 30")
+    expect(disk.get(shared)).toBe(text)
+    expect(engine.docState(shared)!.rev).toBe(rev)
+    const told = events.filter((e) => e.type === "doc").at(-1)
+    expect(told && "doc" in told && told.doc.report?.checks?.[0]).toMatchObject({ pass: true })
+  }, 30_000)
+
   it("tells the agent what the person and the file changed since its last call", async () => {
     const { engine, run, touch, disk } = await boxEngine()
     await engine.run("set_params", { set: { H: 40 } }, USER)

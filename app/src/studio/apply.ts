@@ -223,9 +223,13 @@ export async function executeTool(port: KernelPort, tree: Tree, name: string, in
     }
     if (name === "check") {
       const items = Check.array().parse(input.items ?? [])
-      const drop = new Set([...((input.remove as string[] | undefined) ?? []), ...items.map((c) => c.id)])
+      const remove = (input.remove as string[] | undefined) ?? []
+      const kept = new Map((tree.checks ?? []).map((c) => [c.id, JSON.stringify(c)]))
+      // Checking the requirements it holds again is no edit: the same tree, so the file isn't written.
+      const same = !remove.some((id) => kept.has(id)) && items.every((c) => kept.get(c.id) === JSON.stringify(c))
+      const drop = new Set([...remove, ...items.map((c) => c.id)])
       const checks = [...(tree.checks ?? []).filter((c) => !drop.has(c.id)), ...items]
-      const next: Tree = { ...tree, checks: checks.length ? checks : undefined }
+      const next: Tree = same ? tree : { ...tree, checks: checks.length ? checks : undefined }
       const report = await port.rebuild(next)
       return { tree: next, output: { ok: true, text: checkText(report) }, report }
     }

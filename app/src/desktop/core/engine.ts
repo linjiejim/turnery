@@ -774,7 +774,12 @@ export class Engine {
       const before = this.effective(doc, doc.tree)
       const run = await executeTool(later ? this.unbuilt(doc) : this.port(doc, name !== "check"), before, name, input)
       if (run.tree !== before) await this.adopt(doc, this.unshare(doc, run.tree), ctx.actor, later ? { unbuilt: true } : { report: run.report })
-      else if (run.report) doc.report = run.report
+      else if (run.report) {
+        doc.report = run.report
+        // Built with the shared parameters merged in: the same build as the part's own tree.
+        if (this.built.get(doc.path) === before) this.built.set(doc.path, doc.tree)
+        this.emitDoc(doc)
+      }
       return { ok: run.output.ok, text: run.output.text }
     }
     switch (name) {
