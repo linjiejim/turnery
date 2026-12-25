@@ -7,7 +7,7 @@ import path from "node:path"
 import type { Engine } from "../../../app/src/desktop/core/engine"
 import { inside } from "../../../app/src/desktop/core/project"
 import { moveChats } from "../engine/chats"
-import { followMovedProject, markTemporary, PROJECTS_DIR, projectNotes } from "../engine/home"
+import { followMovedProject, forgetProject, markTemporary, PROJECTS_DIR, projectNotes } from "../engine/home"
 import { outsideOf } from "../engine/space"
 import { tm } from "./lang"
 import { letGo, moveFolder, realRoot } from "./spaces"
@@ -49,6 +49,7 @@ async function trash(engine: Engine, root: string, openRoots: string[]): Promise
     if (free.wasOpen) await engine.run("open_project", { path: root }, { actor: "user" })
     return { ok: false, text: tm(`没能放进废纸篓：${(e as Error).message}`, `Couldn’t put it in the Trash: ${(e as Error).message}`) }
   }
+  forgetProject(root)
   return { ok: true, text: tm(`「${path.basename(root)}」已放进废纸篓`, `“${path.basename(root)}” is in the Trash`) }
 }
 

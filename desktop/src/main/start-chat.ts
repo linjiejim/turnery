@@ -6,7 +6,7 @@
 // - The names it gives are taken from where the person said the project goes (`place`), and once the window
 //   has a project, from there.
 // - A new project never lands in a folder that holds something already: it gets a number.
-import { existsSync, mkdirSync, readdirSync, rmdirSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import type { Engine } from "../../../app/src/desktop/core/engine"
 import { folderName } from "../../../app/src/desktop/core/package"
@@ -22,9 +22,14 @@ export type StartChat = {
   /** Where `place` is, and the space's name when it is one. */
   base: string
   space: string | null
+  /** The project made got a number: the name the agent gave it, and the folder it is in. The agent may go on using the name. */
+  renamed?: { asked: string; dir: string }
 }
 
-const isEmpty = (dir: string) => !existsSync(dir) || readdirSync(dir).every((n) => n.startsWith("."))
+const isEmpty = (dir: string) => {
+  const st = statSync(dir, { throwIfNoEntry: false })
+  return !st || (st.isDirectory() && readdirSync(dir).every((n) => n.startsWith(".")))
+}
 
 /** `name` in `base`, or `name 2`, `name 3`…: a folder that isn't there, or has nothing in it. */
 export function freeDir(base: string, name: string) {
@@ -72,20 +77,27 @@ function target(base: string, given: string, here: string | null): { dir: string
 }
 
 /** What to run for a call from a start-page conversation: names resolved, new projects given their folder. */
-export function placeCall(start: Pick<StartChat, "base">, projects: string, here: string | null, command: string, input: Record<string, unknown>): { input: Record<string, unknown>; cwd: string; created?: string; note?: string; part?: { dir: string; title: string; entry: string } } {
+export function placeCall(start: Pick<StartChat, "base" | "renamed">, projects: string, here: string | null, command: string, input: Record<string, unknown>): { input: Record<string, unknown>; cwd: string; created?: string; asked?: string; note?: string; part?: { dir: string; title: string; entry: string } } {
   const made = (key: "path" | "into", given: string) => {
     const { dir, asked } = target(start.base, given, here)
     const note = dir === asked ? "" : ta(`「${path.basename(asked)}」已经有了，这个新项目建在「${path.basename(dir)}」。`, `There is a “${path.basename(asked)}” already: this new project is “${path.basename(dir)}”.`)
-    return { input: { ...input, [key]: dir }, cwd: start.base, created: dir, ...(note ? { note } : {}) }
+    return { input: { ...input, [key]: dir }, cwd: start.base, created: dir, asked: path.basename(asked), ...(note ? { note } : {}) }
   }
   if (command === "open_project" && input.create === true && text(input.path)) return made("path", text(input.path))
   if (command === "template" && text(input.id)) return made("into", text(input.into) || text(input.id))
   if (command === "open_package" && text(input.path)) return made("into", text(input.into) || path.basename(text(input.path)).replace(/\.turnery$/i, ""))
   const named = text(input.path)
   if (here !== null) {
-    // 「pen/parts/cap」 as well as 「parts/cap」: agents write either once the project is there.
-    const byName = named && !isPath(named) && named.replace(/\\/g, "/").split("/")[0] === path.basename(here) && !existsSync(path.join(here, named))
-    return { input, cwd: byName ? path.dirname(here) : here }
+    // 「pen/parts/cap」 as well as 「parts/cap」: agents write either once the project is there, and 「pen」 also
+    // when it was made as 「pen 2」.
+    const names = [path.basename(here), ...(start.renamed?.dir === here ? [start.renamed.asked] : [])]
+    const within = (v: unknown) => {
+      const p = text(v).replace(/\\/g, "/")
+      const [first, ...rest] = p.split("/")
+      return p && !isPath(p) && rest.length && names.includes(first) && !existsSync(path.join(here, p)) ? path.join(here, ...rest) : null
+    }
+    const inside = Object.fromEntries(["path", "context"].flatMap((k) => (within(input[k]) ? [[k, within(input[k])]] : [])))
+    return { input: { ...input, ...inside }, cwd: here }
   }
   // A part on its own becomes a project of its own: loose files among the projects belong to nobody.
   if (command === "open_part" && input.create === true && named && !isPath(named) && !isAssemblyFile(named)) {
@@ -101,6 +113,14 @@ export function placeCall(start: Pick<StartChat, "base">, projects: string, here
   return { input, cwd }
 }
 
+/** The project folder a call opens that is there already, in full; null for any other call. */
+export function opensProject(start: Pick<StartChat, "base" | "renamed">, projects: string, here: string | null, command: string, input: unknown): string | null {
+  const given = (input && typeof input === "object" ? input : {}) as Record<string, unknown>
+  if (command !== "open_project" || given.create === true || !text(given.path)) return null
+  const call = placeCall(start, projects, here, command, given)
+  return path.resolve(call.cwd, text(call.input.path))
+}
+
 /** Run a call from a start-page conversation. `made`: it made this project (told once). */
 export async function runInStart(start: StartChat, projects: string, engine: Pick<Engine, "run" | "projectRoot">, command: string, input: unknown, ctx: CallContext, made: (root: string) => void): Promise<CommandResult> {
   const before = engine.projectRoot
@@ -113,7 +133,10 @@ export async function runInStart(start: StartChat, projects: string, engine: Pic
   const now = engine.projectRoot
   // Not opened: a folder with nothing but the file just written doesn't stay.
   if (call.part && !res.ok && now === before && readdirSync(call.part.dir).every((n) => n === PROJECT_MANIFEST)) rmSync(call.part.dir, { recursive: true, force: true })
-  if (call.created && now !== null && now !== before) made(now)
+  if (call.created && now !== null && now !== before) {
+    if (call.asked) start.renamed = { asked: call.asked, dir: now }
+    made(now)
+  }
   return call.note && res.ok ? { ...res, text: `${call.note}\n${res.text}` } : res
 }
 

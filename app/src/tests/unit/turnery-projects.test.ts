@@ -89,6 +89,15 @@ describe("temporary projects", () => {
     expect(projects.projectsHere().find((x) => x.root === p)?.temporary).toBeUndefined()
   })
 
+  it("in the Trash leave nothing to a new project in the same place", () => {
+    const p = project(path.join(dir, "elsewhere/again"))
+    home.addRecentProject(p)
+    home.markTemporary(p, true)
+    home.forgetProject(p)
+    home.addRecentProject(p)
+    expect(projects.projectsHere().find((x) => x.root === p)?.temporary).toBeUndefined()
+  })
+
   it("moved somewhere else, are kept there and still listed as opened lately", () => {
     const from = project(path.join(dir, "elsewhere/temp2"))
     home.addRecentProject(from)

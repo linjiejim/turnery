@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, existsSync, readFileSync, realpathSync, rmSync,
 import os from "node:os"
 import path from "node:path"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
-import { clearWorkDirs, freeDir, placeCall, runInStart, startLine, workDir, type StartChat } from "../../../../desktop/src/main/start-chat"
+import { clearWorkDirs, freeDir, opensProject, placeCall, runInStart, startLine, workDir, type StartChat } from "../../../../desktop/src/main/start-chat"
 import type { CallContext, CommandResult } from "@/desktop/core/protocol"
 
 const top = realpathSync(mkdtempSync(path.join(os.tmpdir(), "turnery-start-")))
@@ -38,6 +38,9 @@ describe("a new project from the start page", () => {
     mkdirSync(path.join(projects, "box"))
     writeFileSync(path.join(projects, "box", ".DS_Store"), "")
     expect(freeDir(projects, "box")).toBe(path.join(projects, "box"))
+    // A file has the name: taken.
+    writeFileSync(path.join(projects, "note"), "")
+    expect(freeDir(projects, "note")).toBe(path.join(projects, "note 2"))
   })
 
   it("is meant again when the agent asks for the one this window has", () => {
@@ -71,8 +74,29 @@ describe("names once there is a project", () => {
   it("are taken from it, with its own name in front or without", () => {
     has("planter", "parts/x".replace("/", "-"))
     const here = path.join(projects, "planter")
-    expect(place("open_part", { path: "parts/leg.turnery.json", create: true }, here).cwd).toBe(here)
-    expect(place("open_part", { path: "planter/parts/leg.turnery.json", create: true }, here).cwd).toBe(projects)
+    expect(place("open_part", { path: "parts/leg.turnery.json", create: true }, here)).toMatchObject({ cwd: here, input: { path: "parts/leg.turnery.json" } })
+    expect(place("open_part", { path: "planter/parts/leg.turnery.json", create: true }, here).input.path).toBe(path.join(here, "parts/leg.turnery.json"))
+  })
+
+  it("the name the agent gave still means the project when it was made with a number", () => {
+    has("pen")
+    has("pen 2")
+    const here = path.join(projects, "pen 2")
+    const call = (input: Record<string, unknown>, at = here) => placeCall({ base: projects, renamed: { asked: "pen", dir: here } }, projects, at, "open_part", input).input
+    expect(call({ path: "pen/parts/cap", create: true }).path).toBe(path.join(here, "parts/cap"))
+    expect(call({ path: "parts/cap", context: "pen/pen.turnery-asm.json" })).toEqual({ path: "parts/cap", context: path.join(here, "pen.turnery-asm.json") })
+    // In another project the name means nothing special.
+    has("lamp")
+    expect(call({ path: "pen/parts/cap" }, path.join(projects, "lamp")).path).toBe("pen/parts/cap")
+  })
+
+  it("says which project a call opens, to look for the window that has it", () => {
+    has("tank")
+    const opens = (command: string, input: unknown) => opensProject({ base: projects }, projects, null, command, input)
+    expect(opens("open_project", { path: "tank" })).toBe(path.join(projects, "tank"))
+    expect(opens("open_project", { path: "/x/tank" })).toBe("/x/tank")
+    expect(opens("open_project", { path: "tank", create: true })).toBeNull()
+    expect(opens("open_part", { path: "tank/a" })).toBeNull()
   })
 
   it("an earlier project is found by name among this computer's", () => {
@@ -101,9 +125,11 @@ describe("running a call", () => {
     has("planter")
     const made: string[] = []
     const e = engine(null, () => ({ ok: true, text: "done" }))
-    const r = await runInStart(start(), projects, e, "open_project", { path: "planter", create: true }, ctx, (root) => made.push(root))
+    const s = start()
+    const r = await runInStart(s, projects, e, "open_project", { path: "planter", create: true }, ctx, (root) => made.push(root))
     expect(made).toEqual([path.join(projects, "planter 2")])
     expect(r.text).toMatch(/planter 2.*\ndone$/s)
+    expect(s.renamed).toEqual({ asked: "planter", dir: path.join(projects, "planter 2") })
     await runInStart(start(), projects, e, "open_project", { path: "planter 2", create: true }, ctx, (root) => made.push(root))
     expect(made).toHaveLength(1)
   })

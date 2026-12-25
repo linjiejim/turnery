@@ -19,10 +19,15 @@ import type { Answerer } from "./use-answerer"
 const folderOf = (dir: string) => dir.split(/[\\/]/).filter(Boolean).pop() ?? dir
 
 /** Where the project the agent makes goes: nobody has to say, so 临时项目 is what it says until somebody does. */
-function PlacePicker({ chat, spaces }: { chat: Assistant; spaces: SpaceHere[] }) {
+function PlacePicker({ chat, spaces: all }: { chat: Assistant; spaces: SpaceHere[] | undefined }) {
   const { place, setPlace } = chat
+  const spaces = writable(all)
   const space = place.kind === "space" ? spaces.find((s) => s.id === place.id) : undefined
-  // The space chosen went away: back to not having said.
+  // The space chosen went away, or can't be written to any more: back to not having said, for the next message too.
+  const gone = Boolean(all) && place.kind === "space" && !space
+  React.useEffect(() => {
+    if (gone) setPlace({ kind: "temporary" })
+  }, [gone, setPlace])
   const now: NewProjectPlace = place.kind === "space" && !space ? { kind: "temporary" } : place
   const label = now.kind === "temporary" ? t("临时项目", "Temporary project") : now.kind === "local" ? t("本机的项目", "This computer") : now.kind === "space" ? space!.name : folderOf(now.dir)
   const row = (to: NewProjectPlace, icon: React.ReactNode, name: string, on: boolean) => (
@@ -75,7 +80,7 @@ export function StartComposer({ who, spaces, placeholder, onBack }: { who: Answe
       eager
       autoFocus
       placeholder={placeholder}
-      before={<PlacePicker chat={chat} spaces={writable(spaces)} />}
+      before={<PlacePicker chat={chat} spaces={spaces} />}
     />
   )
 }
@@ -97,7 +102,7 @@ export function StartConversation({ who, spaces, onLeave }: { who: Answerer; spa
         </IconButton>
       </div>
       <Conversation chat={chat} who={who} className="[&>ol]:mx-auto [&>ol]:max-w-3xl [&>ol]:px-4" />
-      <Composer chat={chat} who={who} autoFocus className="mx-auto w-full max-w-3xl px-4 pt-1 pb-4" placeholder={t("接着说", "Go on")} before={<PlacePicker chat={chat} spaces={writable(spaces)} />} />
+      <Composer chat={chat} who={who} autoFocus className="mx-auto w-full max-w-3xl px-4 pt-1 pb-4" placeholder={t("接着说", "Go on")} before={<PlacePicker chat={chat} spaces={spaces} />} />
     </PictureDrop>
   )
 }

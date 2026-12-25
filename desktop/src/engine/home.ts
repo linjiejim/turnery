@@ -118,6 +118,13 @@ export function markTemporary(root: string, temporary: boolean) {
   noteProject(root, temporary ? { ...note, temporary } : note)
 }
 
+/** A project went to the Trash: a new one made in its place starts without what was kept about it. */
+export function forgetProject(root: string) {
+  const { [root]: _gone, ...rest } = projectNotes()
+  void _gone
+  writeJson("projects.json", rest, 0o644)
+}
+
 /** A project's folder went to another place, where it is no longer temporary: the lists of what was opened lately go along. */
 export function followMovedProject(from: string, to: string) {
   const at = (p: string) => (p === from ? to : p.startsWith(`${from}${path.sep}`) ? `${to}${p.slice(from.length)}` : p)

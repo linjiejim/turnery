@@ -29,7 +29,7 @@ import { spaceProjectPath, spaceRoots, wireSpaces } from "./spaces"
 import { wireTemporary } from "./temporary"
 import { createUpdater } from "./updater"
 import { endWithin, saveBeforeQuit } from "./quit"
-import { clearWorkDirs, freeDir, runInStart, workDir, type StartChat } from "./start-chat"
+import { clearWorkDirs, freeDir, opensProject, runInStart, workDir, type StartChat } from "./start-chat"
 
 declare const __TURNERY_VERSION__: string
 
@@ -360,13 +360,10 @@ async function agentRun(command: string, input: unknown, ctx: CallContext) {
   if (stopped) return stopped
   const at = ctx.cwd ? starts.get(canonical(ctx.cwd)) : undefined
   if (at) {
-    // A project another window has open already: the conversation goes on there.
-    const named = command === "open_project" ? (input as { path?: unknown } | null)?.path : null
-    const owner = typeof named === "string" && path.isAbsolute(named.trim()) ? projectOwner(canonical(named.trim())) : undefined
-    if (owner) at.ws = owner
+    const run = startCall(at, command, input, ctx)
     at.ws.agentAt = Date.now()
     if (ctx.session) sessions.set(ctx.session, at.ws)
-    return runStart(at.ws, at.start, command, input, ctx)
+    return run
   }
   const ws = await routeAgent(command, input, ctx)
   ws.agentAt = Date.now()
@@ -374,11 +371,19 @@ async function agentRun(command: string, input: unknown, ctx: CallContext) {
   return ws.engine.run(command, input, ctx)
 }
 
-const runStart = (ws: Workspace, start: StartChat, command: string, input: unknown, ctx: CallContext) =>
-  runInStart(start, canonical(PROJECTS_DIR), ws.engine, command, input, ctx, (root) => {
-    if (start.place.kind === "temporary") markTemporary(root, true)
+/** A call from a start page's conversation, whoever answers in it. */
+function startCall(at: { ws: Workspace; start: StartChat }, command: string, input: unknown, ctx: CallContext) {
+  const projects = canonical(PROJECTS_DIR)
+  // A project another window has open already: the conversation goes on there, never with a second engine on the same files.
+  const named = command === "space_open" ? spaceProjectPath(input) : opensProject(at.start, projects, at.ws.engine.projectRoot, command, input)
+  const owner = named ? projectOwner(canonical(named)) : undefined
+  if (owner) at.ws = owner
+  return runInStart(at.start, projects, at.ws.engine, command, input, ctx, (root) => {
+    // An agent told a full path puts it there, and that is said: not temporary.
+    if (at.start.place.kind === "temporary" && inside(projects, root)) markTemporary(root, true)
     refreshMenu()
   })
+}
 
 /** Where the person said the project goes, as a folder; throws, in words, when that isn't possible (any more). */
 function placeBase(place: NewProjectPlace): { base: string; space: string | null } {
@@ -409,11 +414,12 @@ function beginStart(ws: Workspace, chat: string, said: unknown): StartTurn | nul
   const place = placeOf(said)
   const dir = canonical(workDir(HOME, chat))
   const start: StartChat = { dir, place, ...placeBase(place) }
-  starts.set(dir, { ws, start })
+  const at = { ws, start }
+  starts.set(dir, at)
   talking.add(ws)
   const engine = new Proxy(stoppable(ws.engine), {
     get(target, key) {
-      if (key === "run") return async (command: string, input: unknown, ctx: CallContext) => stoppedForUpdate() ?? runStart(ws, start, command, input, ctx)
+      if (key === "run") return async (command: string, input: unknown, ctx: CallContext) => stoppedForUpdate() ?? startCall(at, command, input, ctx)
       return Reflect.get(target, key) as unknown
     },
   })
@@ -440,11 +446,20 @@ function stoppedForUpdate(): CommandResult | null {
   }
 }
 
+/** A project the built-in assistant asks for that another window has open: it would get a second engine on the same files. */
+function openElsewhere(engine: Engine, command: string, input: unknown): CommandResult | null {
+  const named = (input as { path?: unknown } | null)?.path
+  const root = command === "space_open" ? spaceProjectPath(input) : command === "open_project" && typeof named === "string" && path.isAbsolute(named.trim()) ? named.trim() : null
+  const owner = root ? projectOwner(canonical(root)) : undefined
+  if (!owner || owner.engine === engine) return null
+  return { ok: false, text: `✗ ${ta("这个项目在另一个窗口里打开着：请用户到那个窗口里接着说。", "This project is open in another window: ask the user to go on in that window.")}` }
+}
+
 /** The engine as the built-in assistant gets it: its calls stop like an agent's while an update is required. */
 const stoppable = (engine: Engine): Engine =>
   new Proxy(engine, {
     get(target, key) {
-      if (key === "run") return async (command: string, input: unknown, ctx: CallContext) => stoppedForUpdate() ?? target.run(command, input, ctx)
+      if (key === "run") return async (command: string, input: unknown, ctx: CallContext) => stoppedForUpdate() ?? openElsewhere(target, command, input) ?? target.run(command, input, ctx)
       const value: unknown = Reflect.get(target, key)
       return typeof value === "function" ? value.bind(target) : value
     },
