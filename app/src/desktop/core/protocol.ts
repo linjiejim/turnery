@@ -278,7 +278,12 @@ export type AgentSetup = {
 }
 
 /** What the preload script exposes to the window as `window.turnery`. */
-export type RecentProject = { root: string; name: string }
+/**
+ * A project folder as the start page shows it. `name`: the folder's; `title`, `description` and `cover` (an
+ * address the window can load) come from its turnery-project.json. `openedAt`: opened lately, and when (null:
+ * before Turnery kept the time).
+ */
+export type ProjectHere = { root: string; name: string; title?: string; description?: string; cover?: string; openedAt?: number | null }
 /** A template as the window lists it: `image` is its preview (a URL the page can load). */
 export type TemplateCard = TemplateEntry & { image: string }
 
@@ -294,17 +299,25 @@ export type SpacesState = {
   /** Why the last sign-in failed, or why the account was signed out. */
   error: string | null
   spaces: SpaceHere[]
-  /** The space being added now (null: none), and how far it has got. */
-  adding: ({ id: string } & AddProgress) | null
+  /** The repositories being added, and those whose add stopped with something to say. */
+  adds: SpaceAdd[]
 }
 /**
  * A space on this machine. `dir`: where its copy is; `missing`: that folder is gone (moved or deleted);
  * `own`: the copy is in Turnery's own folder (removing it trashes the copy; elsewhere the folder is left as
- * it is). `include`: what it carries besides Turnery's files (turnery-space.json's patterns).
+ * it is). `checkedAt`: when GitHub was last asked for its news; `offline`: the last time it couldn't be.
+ * `include`: what it carries besides Turnery's files (turnery-space.json's patterns).
  */
-export type SpaceHere = { id: string; name: string; readOnly: boolean; dir: string; missing: boolean; own: boolean; include: string[]; projects: { name: string; root: string }[] }
-/** A repository the account can reach that Turnery Spaces is installed on. `readOnly`: the account can't push to it. */
-export type SpaceRepo = { id: string; private: boolean; readOnly: boolean; added: boolean }
+export type SpaceHere = { id: string; name: string; readOnly: boolean; dir: string; missing: boolean; own: boolean; include: string[]; projects: ProjectHere[]; checkedAt: number | null; offline: boolean }
+/**
+ * Adding a repository as a space, as its row says it: `connect` (asking GitHub), then AddProgress. `about`: roughly
+ * how many bytes there are to download, as GitHub sizes the repository. `ask`: it isn't
+ * laid out as a space; `folders` would each become a project, and `left` (its own models, at the top) stays behind.
+ * `failed`: why, in words, with what someone looking into it needs in `detail`.
+ */
+export type SpaceAdd = { id: string; about?: number } & ({ phase: "connect" } | AddProgress | { phase: "ask"; folders: string[]; left: boolean } | { phase: "failed"; text: string; detail?: string })
+/** A repository the account can reach that Turnery Spaces is installed on. `readOnly`: the account can't push to it. `bytes`: about how much there is to download. */
+export type SpaceRepo = { id: string; private: boolean; readOnly: boolean; added: boolean; bytes: number }
 /**
  * A folder found when uploading several projects (#184): its name, where it is, how many models it holds, and
  * why it can't go (null: it can). `outside`: models reading files outside it (named, "part → file").
@@ -318,9 +331,12 @@ export type SpacesBridge = {
   repos(): Promise<SpaceRepo[]>
   /**
    * Copy a repository here as a space. `pick`: ask where (a folder that holds its copy already is taken as it
-   * is). A cancelled pick answers ok with no text.
+   * is). How it goes is in `adds`; ok with no text: nothing to announce (a cancelled pick, a question waiting on
+   * the row). `anyway`: the person saw that it isn't laid out as a space.
    */
-  add(id: string, pick?: boolean): Promise<{ ok: boolean; text: string }>
+  add(id: string, opts?: { pick?: boolean; anyway?: boolean }): Promise<{ ok: boolean; text: string }>
+  /** Stop adding a repository and clear away what had come, or drop the question or the failure on its row. */
+  cancelAdd(id: string): Promise<void>
   /**
    * Take a space off this machine: a copy in Turnery's own folder goes to the Trash, one elsewhere stays where
    * it is. Before trashing, projects with changes not synced yet are named and nothing happens, unless `force`.
@@ -365,8 +381,10 @@ export interface TurneryBridge {
   openProject(): Promise<string | null>
   /** A project folder from the start page's list (in this window, or the one that has it open). */
   openProjectAt(root: string): Promise<boolean>
-  /** Project folders opened lately that still exist, newest first. */
-  recentProjects(): Promise<RecentProject[]>
+  /** The projects of this computer: opened lately first (a space's too), newest first, then the others in Turnery's own folder. */
+  projects(): Promise<ProjectHere[]>
+  /** Take a project off that list, or put it back (`hidden` false). Its folder isn't touched. */
+  hideProject(root: string, hidden: boolean): Promise<void>
   /** Open the example that ships with the app (a copy under ~/.turnery/projects). */
   openExample(): Promise<boolean>
   /** The template library, with a picture of each (desktop/core/templates.ts). */

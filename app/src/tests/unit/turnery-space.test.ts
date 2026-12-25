@@ -3,7 +3,7 @@
 // with the real space copy (desktop/src/engine/space.ts), files and version history.
 import { execFileSync, spawn } from "node:child_process"
 import { randomBytes } from "node:crypto"
-import fs, { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import fs, { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import http from "node:http"
 import type { AddressInfo } from "node:net"
 import os from "node:os"
@@ -581,7 +581,7 @@ describe("a large space", () => {
     const steps: AddProgress[] = []
     const again = await downloaded(async () => {
       expect(await sp.sameSpace(space)).toBe("unfetched")
-      expect((await sp.cloneSpace(space, "big", (p) => steps.push(p))).projects).toEqual(["P0", "P1"])
+      expect((await sp.cloneSpace(space, "big", { on: (p) => steps.push(p) })).projects).toEqual(["P0", "P1"])
     })
     const bytes = steps.flatMap((p) => (p.phase === "download" ? [p.bytes] : []))
     expect(bytes.at(-1)).toBeGreaterThan(150_000)
@@ -591,6 +591,65 @@ describe("a large space", () => {
       { phase: "write", done: 0, total: 2 },
       { phase: "write", done: 1, total: 2 },
     ])
+  })
+})
+
+describe("an add that stops", () => {
+  /** A repository of `projects` folders made by someone else, and where its copy goes here. */
+  function theirs(projects: number) {
+    const name = `stop${++n}`
+    const bare = path.join(repos, `${name}.git`)
+    const work = path.join(home, `work-${name}`)
+    const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=alice", "-c", "user.email=alice@example.com", ...args])
+    git("init", "--bare", "-q", "-b", "main", bare)
+    git("init", "-q", "-b", "main", work)
+    for (let p = 0; p < projects; p++) put(path.join(work, `P${p}/a.png`), randomBytes(90_000).toString("latin1"))
+    git("-C", work, "add", "-A")
+    git("-C", work, "commit", "-q", "-m", "all")
+    git("-C", work, "push", "-q", bare, "main")
+    return { id: `acme/${name}`, name, dir: sp.spaceDirFor(`acme/${name}`), readOnly: false } satisfies SpaceRef
+  }
+
+  it("while it downloads: nothing more is read, and what it began can be cleared away", async () => {
+    const space = theirs(3)
+    expect(await sp.beganCopy(space.dir)).toBe(true)
+    const stop = new AbortController()
+    await expect(sp.cloneSpace(space, "x", { signal: stop.signal, on: (p) => p.phase === "download" && stop.abort() })).rejects.toThrow()
+    // Nothing had come: the empty git data is still an add's own beginning, not a copy to keep.
+    expect(sp.isSpaceCopy(space.dir)).toBe(true)
+    expect(await sp.beganCopy(space.dir)).toBe(true)
+    await sp.discardCopy(space)
+    expect(existsSync(space.dir)).toBe(false)
+    expect((await sp.cloneSpace(space, "x")).projects).toEqual(["P0", "P1", "P2"])
+    // All of it is here now: no longer one to clear away as a beginning.
+    expect(await sp.beganCopy(space.dir)).toBe(false)
+  })
+
+  it("while it writes: stops between two projects, and leaves the folder the person picked", async () => {
+    const space = { ...theirs(3), dir: path.join(home, `picked-${n}`) }
+    mkdirSync(space.dir)
+    const stop = new AbortController()
+    await expect(sp.cloneSpace(space, "x", { signal: stop.signal, on: (p) => p.phase === "write" && p.done === 1 && stop.abort() })).rejects.toThrow()
+    expect(existsSync(path.join(space.dir, "P1/a.png"))).toBe(true)
+    expect(existsSync(path.join(space.dir, "P2"))).toBe(false)
+    put(path.join(space.dir, "mine.txt"), "not of the space")
+    await sp.discardCopy(space)
+    expect(readdirSync(space.dir)).toEqual(["mine.txt"])
+  })
+
+  it("clears away at the start what an add cut off by quitting left, and nothing else", async () => {
+    const half = path.join(sp.SPACES_DIR, "acme-half")
+    const kept = path.join(sp.SPACES_DIR, "acme-kept")
+    for (const d of [half, kept]) execFileSync("git", ["init", "-q", "--bare", path.join(d, ".turnery-space/git")])
+    // Someone's own file beside the empty git data: not a beginning any more.
+    put(path.join(kept, "P1/a.turnery.json"), part(5))
+    const space = theirs(1)
+    await sp.cloneSpace(space, "x")
+    const other = path.join(sp.SPACES_DIR, "notes")
+    mkdirSync(other)
+    await sp.sweepHalfCopies()
+    expect(existsSync(half)).toBe(false)
+    expect([kept, space.dir, other].every((d) => existsSync(d))).toBe(true)
   })
 })
 

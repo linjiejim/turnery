@@ -80,16 +80,16 @@ export function connectSpaces(n: SpaceNet | null) {
 }
 
 /** An isomorphic-git HTTP client over a fetch (Electron's `net.fetch` goes through the system proxy). */
-export function httpVia(fetchFn: (url: string, init: { method: string; headers: Record<string, string>; body?: Uint8Array }) => Promise<Response>): HttpClient {
+export function httpVia(fetchFn: (url: string, init: { method: string; headers: Record<string, string>; body?: Uint8Array; signal?: AbortSignal }) => Promise<Response>): HttpClient {
   return {
-    async request({ url, method = "GET", headers = {}, body, onProgress }) {
+    async request({ url, method = "GET", headers = {}, body, onProgress, signal }) {
       let data: Uint8Array | undefined
       if (body) {
         const parts: Uint8Array[] = []
         for await (const chunk of body) parts.push(chunk)
         data = Buffer.concat(parts)
       }
-      const res = await fetchFn(url, { method, headers, body: data })
+      const res = await fetchFn(url, { method, headers, body: data, signal })
       // Read to the end before git sees any of it: a download that breaks off fails here, with nothing changed.
       const parts: Uint8Array[] = []
       let loaded = 0
@@ -559,6 +559,11 @@ function locate(root: string): { space: SpaceRef; project: string } | null {
  */
 const TIP_ONLY = { ref: REMOTE, remoteRef: "main", singleBranch: true, tags: false }
 
+/** Adding a space: told how far it has got, and stopped by `signal` (between two projects once it writes). */
+export type AddOptions = { on?: (p: AddProgress) => void; signal?: AbortSignal }
+/** The network with every request of one operation stopped by `signal`. */
+const stoppable = (http: HttpClient, signal?: AbortSignal): HttpClient => (signal ? { request: (r) => http.request({ ...r, signal }) } : http)
+
 /** What httpVia calls the bytes coming in, among the phases git reports of its own. */
 const DOWNLOAD = "Turnery download"
 const downloads = (on?: (p: AddProgress) => void): ProgressCallback | undefined => on && ((e) => (e.phase === DOWNLOAD ? on({ phase: "download", bytes: e.loaded }) : undefined))
@@ -567,14 +572,14 @@ const downloads = (on?: (p: AddProgress) => void): ProgressCallback | undefined 
  * Bring the space's newest commits into the copy's git data. No project of the copy is written; a project the
  * copy never had (someone else made it) is brought here as it is, unless `adopt` is false.
  */
-function fetchSpace(space: SpaceRef, opts: { adopt?: boolean; on?: (p: AddProgress) => void } = {}) {
+function fetchSpace(space: SpaceRef, opts: { adopt?: boolean } & AddOptions = {}) {
   return queued(fetches, space.dir, async () => {
     claimSpace(space.dir)
     const repo = repoOf(space.dir)
     let offline: string | null = null
     try {
       const n = requireNet()
-      await git.fetch({ ...repo, http: n.http, onAuth: await auth(), dir: space.dir, url: n.url(space.id), ...TIP_ONLY, onProgress: downloads(opts.on) })
+      await git.fetch({ ...repo, http: stoppable(n.http, opts.signal), onAuth: await auth(), dir: space.dir, url: n.url(space.id), ...TIP_ONLY, onProgress: downloads(opts.on) })
     } catch (e) {
       // An empty repository has no main yet: that's not being offline.
       if (!((e as { code?: string }).code === "NotFoundError" && !(await tipOf(repo)))) offline = e instanceof SpaceOffline ? e.message : offlineMessage(e)
@@ -587,7 +592,7 @@ function fetchSpace(space: SpaceRef, opts: { adopt?: boolean; on?: (p: AddProgre
     })
     if (offline) throw new SpaceOffline(offline)
     if (opts.adopt === false) return
-    if ((await adoptProjects(space, opts.on)).length) net?.changed?.()
+    if ((await adoptProjects(space, opts)).length) net?.changed?.()
     await pullLibrary(space).catch(() => {})
   })
 }
@@ -888,13 +893,13 @@ export async function spaceProjects(space: SpaceRef, opts: { library?: boolean }
  * Copy a space to this machine. An empty repository becomes a space (one commit with turnery-space.json).
  * Every project's files are checked before any is written; a project that fails the check is left out and named.
  */
-export async function cloneSpace(space: SpaceRef, name: string, on?: (p: AddProgress) => void): Promise<{ name: string; projects: string[]; refused: { project: string; problems: string[] }[]; created: boolean }> {
+export async function cloneSpace(space: SpaceRef, name: string, { on, signal }: AddOptions = {}): Promise<{ name: string; projects: string[]; refused: { project: string; problems: string[] }[]; created: boolean }> {
   const n = requireNet()
   claimSpace(space.dir)
   const repo = repoOf(space.dir)
   await mkdir(repo.gitdir, { recursive: true })
   if (!fs.existsSync(path.join(repo.gitdir, "HEAD"))) await git.init({ ...repo, dir: space.dir, defaultBranch: "main" })
-  await fetchSpace(space, { adopt: false, on })
+  await fetchSpace(space, { adopt: false, on, signal })
   let tip = await tipOf(repo)
   let created = false
   if (!tip) {
@@ -925,6 +930,7 @@ export async function cloneSpace(space: SpaceRef, name: string, on?: (p: AddProg
     const refused: { project: string; problems: string[] }[] = []
     const all = (await rootEntries(repo, at)).filter(isProject)
     for (const [i, e] of all.entries()) {
+      signal?.throwIfAborted()
       on?.({ phase: "write", done: i, total: all.length })
       const problems = await writeProject(repo, space.dir, state, at, e, rules)
       if (problems) refused.push({ project: e.path, problems })
@@ -974,7 +980,7 @@ async function writeProject(repo: Repo, dir: string, state: SpaceState, tip: str
  * while): written here as the space has them. A project the copy had and that is gone from its folder was
  * removed here on purpose and isn't brought back. Returns the names of the projects brought in.
  */
-export function adoptProjects(space: SpaceRef, on?: (p: AddProgress) => void): Promise<string[]> {
+export function adoptProjects(space: SpaceRef, { on, signal }: AddOptions = {}): Promise<string[]> {
   return inSpace(space.dir, async () => {
     const repo = repoOf(space.dir)
     const tip = await tipOf(repo)
@@ -985,6 +991,7 @@ export function adoptProjects(space: SpaceRef, on?: (p: AddProgress) => void): P
     const seen = (e: { oid: string }) => `${path.resolve(space.dir)}\0${e.oid}`
     const missing = (await rootEntries(repo, tip)).filter((e) => isProject(e) && !state.projects[e.path] && !fs.existsSync(path.join(space.dir, e.path)) && !refusedSeen.has(seen(e)))
     for (const [i, e] of missing.entries()) {
+      signal?.throwIfAborted()
       on?.({ phase: "write", done: i, total: missing.length })
       if (await writeProject(repo, space.dir, state, tip, e, rules)) refusedSeen.add(seen(e))
       else {
@@ -1158,6 +1165,44 @@ const realOr = (p: string) => {
 const within = (dir: string, p: string) => p === dir || p.startsWith(`${dir}${path.sep}`)
 /** A folder holds a copy of some space: its git data is there. */
 export const isSpaceCopy = (dir: string) => fs.existsSync(path.join(gitdirOf(dir), "HEAD"))
+/** A copy whose add never got anything: the empty git data is all it is. */
+const neverFetched = async (dir: string) => isSpaceCopy(dir) && (await tipOf(repoOf(dir))) === null
+
+/**
+ * Clear away what an add that stopped left in `space.dir`: the projects it wrote and its git data, then the
+ * folder when nothing else is in it. Only for a copy that add began itself (`beganCopy`).
+ */
+export async function discardCopy(space: SpaceRef) {
+  const at = readState(space.dir).projects
+  releaseSpace(space.dir)
+  for (const p of [...Object.keys(at), SPACE_DATA]) fs.rmSync(path.join(space.dir, p), { recursive: true, force: true })
+  if (space.dir.startsWith(`${SPACES_DIR}${path.sep}`) && emptyFolder(space.dir)) fs.rmSync(space.dir, { recursive: true, force: true })
+}
+
+/** An add into `dir` begins the copy itself: nothing is there, or only what an earlier add that got nothing left. */
+export const beganCopy = async (dir: string) => emptyFolder(dir) || ((await neverFetched(dir)) && fs.readdirSync(dir).every((n) => n === SPACE_DATA || n === ".DS_Store"))
+
+/** Copies in Turnery's own folder that no list names and that never got anything (Turnery quit while adding them): cleared away. */
+export async function sweepHalfCopies() {
+  const known = new Set(readSpaces().map((s) => path.resolve(s.dir)))
+  for (const e of await readdir(SPACES_DIR, { withFileTypes: true }).catch(() => [])) {
+    const dir = path.join(SPACES_DIR, e.name)
+    if (!e.isDirectory() || known.has(dir) || emptyFolder(dir) || !(await beganCopy(dir))) continue
+    try {
+      claimSpace(dir)
+    } catch {
+      continue // another Turnery is adding it now
+    }
+    await discardCopy({ id: "", name: "", dir, readOnly: false })
+  }
+}
+
+/** When GitHub was last asked for the space's news, and whether the last time it couldn't be. */
+export function spaceChecked(space: SpaceRef): { checkedAt: number | null; offline: boolean } {
+  const s = readState(space.dir)
+  return { checkedAt: s.fetchedAt, offline: s.offline !== null }
+}
+
 /** Nothing in it but what the system leaves (or it isn't there yet). */
 function emptyFolder(dir: string) {
   try {
@@ -1189,7 +1234,7 @@ export function placeSpace(id: string, picked: string): { dir: string; existing:
  * Whether the copy in `space.dir` is of this space: what it last fetched is in the space's history now.
  * "unfetched": it never fetched anything, so there is nothing of it to keep.
  */
-export async function sameSpace(space: SpaceRef, on?: (p: AddProgress) => void): Promise<"same" | "other" | "unfetched"> {
+export async function sameSpace(space: SpaceRef, { on, signal }: AddOptions = {}): Promise<"same" | "other" | "unfetched"> {
   const n = requireNet()
   const repo = repoOf(space.dir)
   const CHECK = "refs/remotes/turnery-check/main"
@@ -1199,7 +1244,7 @@ export async function sameSpace(space: SpaceRef, on?: (p: AddProgress) => void):
     // An add that broke off before anything came: nothing to compare, and the copy made next downloads it all.
     if (!mine) return "unfetched"
     try {
-      await git.fetch({ ...repo, http: n.http, onAuth: await auth(), dir: space.dir, url: n.url(space.id), remote: "turnery-check", ...TIP_ONLY, onProgress: downloads(on) })
+      await git.fetch({ ...repo, http: stoppable(n.http, signal), onAuth: await auth(), dir: space.dir, url: n.url(space.id), remote: "turnery-check", ...TIP_ONLY, onProgress: downloads(on) })
     } catch (e) {
       // An empty repository: this copy fetched something, so it is of another one.
       if ((e as { code?: string }).code === "NotFoundError") return "other"
@@ -1221,8 +1266,8 @@ export async function sameSpace(space: SpaceRef, on?: (p: AddProgress) => void):
  * Take a copy already on disk as this space's (checked with sameSpace first): it catches up with the space
  * and gets the projects it never had; what each project last synced to, and changes not synced yet, stay.
  */
-export async function attachSpace(space: SpaceRef, name: string, on?: (p: AddProgress) => void): Promise<{ name: string; projects: string[] }> {
-  await fetchSpace(space, { on })
+export async function attachSpace(space: SpaceRef, name: string, opts: AddOptions = {}): Promise<{ name: string; projects: string[] }> {
+  await fetchSpace(space, opts)
   const repo = repoOf(space.dir)
   return { name: await titleAt(repo, await tipOf(repo), name), projects: await spaceProjects(space) }
 }

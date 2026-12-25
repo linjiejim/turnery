@@ -607,7 +607,9 @@ export function webBridge(host: WebHost): TurneryBridge {
       await host.openProject(root)
       return true
     },
-    recentProjects: () => host.projects(),
+    projects: () => host.projects(),
+    // The page keeps no list to take one off.
+    hideProject: async () => {},
     openExample: async () => false,
     templates: () => host.templates(),
     openTemplate: async (id) => Boolean(await host.openTemplate(id)),

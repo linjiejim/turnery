@@ -10,9 +10,10 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { normalizePartPath, type Engine, type Screen } from "../../../app/src/desktop/core/engine"
 import { exportDirFor, inside } from "../../../app/src/desktop/core/project"
 import { revealTarget } from "../../../app/src/desktop/core/reveal"
-import { PART_EXT, PRODUCT, type CallContext, type CommandResult, type ExportFormat, type KernelCall, type LookRequest, type MenuAction, type PickInfo, type RecentProject, type Snapshot, type TemplateCard } from "../../../app/src/desktop/core/protocol"
-import { addRecentProject, adoptLegacyHome, clearEngineInfo, HOME, PROJECTS_DIR, projectStamp, readRecent, readRecentProjects, readSettings, writeAppInfo, writeEngineInfo, writeSettings } from "../engine/home"
+import { PART_EXT, PRODUCT, type CallContext, type CommandResult, type ExportFormat, type KernelCall, type LookRequest, type MenuAction, type PickInfo, type Snapshot, type TemplateCard } from "../../../app/src/desktop/core/protocol"
+import { addRecentProject, adoptLegacyHome, clearEngineInfo, hideProject, HOME, PROJECTS_DIR, projectStamp, readRecent, readSettings, writeAppInfo, writeEngineInfo, writeSettings } from "../engine/home"
 import { startEngine, templateLibrary } from "../engine/host"
+import { coverAt, projectsHere, recentRoots } from "../engine/projects"
 import { folderName, PACKAGE_EXT, PACKAGE_LIMITS, readPackage } from "../../../app/src/desktop/core/package"
 import { detectInstalledSlicers, openExportedFile, preferredSlicer } from "../engine/slicer"
 import { currentLang, setLang, tm } from "./lang"
@@ -23,7 +24,7 @@ import { serveEngine } from "../engine/rpc"
 import { agentSetup } from "./setup"
 import { wireAssistant } from "./assistant"
 import { wireAgents, type AgentRunner } from "./agents"
-import { spaceProjectPath, wireSpaces } from "./spaces"
+import { spaceProjectPath, spaceRoots, wireSpaces } from "./spaces"
 import { createUpdater } from "./updater"
 
 declare const __TURNERY_VERSION__: string
@@ -690,15 +691,8 @@ async function saveFigureDialog(ws: Workspace | null, figure: { format: "png" | 
   return res.filePath
 }
 
-/** The start page's list: project folders opened lately that are still there. */
-function recentProjects(): RecentProject[] {
-  // Scratch folders (tests, an agent's throwaway work) aren't worth listing.
-  const tmp = canonical(os.tmpdir())
-  return readRecentProjects()
-    .filter((p) => existsSync(p) && !inside(tmp, p) && !inside("/private/var/folders", p))
-    .slice(0, 8)
-    .map((root) => ({ root, name: path.basename(root) }))
-}
+/** Project folders opened lately that are still there, for the menu and for starting where the person was. */
+const recentProjects = () => recentRoots().slice(0, 8)
 
 /** Back to the start page: this window's project and files close (the files stay as they are). */
 async function goHome(ws: Workspace | null) {
@@ -743,17 +737,17 @@ function refreshMenu() {
   const mac = process.platform === "darwin"
   const projects = recentProjects()
   const paths = readRecent()
-    .filter((p) => existsSync(p) && !projects.some((r) => inside(r.root, p)))
+    .filter((p) => existsSync(p) && !projects.some((r) => inside(r, p)))
     .slice(0, 10)
   const slicers = detectInstalledSlicers()
   const slicer = preferredSlicer(slicers)
   // The language and slicer choice are part of it: switching either must rebuild the menu even with the same recent files.
-  const key = [currentLang(), slicer?.spec.id ?? "", slicers.map((s) => s.spec.id).join(","), ...projects.map((p) => p.root), "", ...paths].join("\n")
+  const key = [currentLang(), slicer?.spec.id ?? "", slicers.map((s) => s.spec.id).join(","), ...projects.map((p) => p), "", ...paths].join("\n")
   if (key === menuKey) return
   menuKey = key
   const tilde = (p: string) => p.replace(os.homedir(), "~")
   const recent: MenuItemConstructorOptions[] = [
-    ...projects.map((p) => ({ label: tilde(p.root), click: () => void openProjectAt(focused(), p.root) })),
+    ...projects.map((root) => ({ label: tilde(root), click: () => void openProjectAt(focused(), root) })),
     ...(projects.length && paths.length ? [{ type: "separator" as const }] : []),
     ...paths.map((p) => ({ label: tilde(p), click: () => void openForUser(focused(), p) })),
   ]
@@ -919,7 +913,11 @@ function wireIpc() {
   ipcMain.handle("turnery:new-project", (e) => newProjectDialog(wsOf(e)))
   ipcMain.handle("turnery:open-project", (e) => openProjectDialog(wsOf(e)))
   ipcMain.handle("turnery:open-project-at", (e, root: string) => openProjectAt(wsOf(e), String(root)))
-  ipcMain.handle("turnery:recent-projects", () => recentProjects())
+  ipcMain.handle("turnery:projects", () => projectsHere())
+  ipcMain.handle("turnery:hide-project", (_e, root: unknown, hidden: unknown) => {
+    if (typeof root === "string") hideProject(root, hidden !== false)
+    refreshMenu()
+  })
   ipcMain.handle("turnery:open-example", (e) => openExample(wsOf(e)))
   ipcMain.handle("turnery:templates", () => templateCards())
   ipcMain.handle("turnery:open-template", (e, id: string) => openTemplate(wsOf(e), String(id)))
@@ -977,6 +975,10 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(async () => {
     protocol.handle("turnery", async (req) => {
       const url = new URL(req.url)
+      if (url.pathname === "/project-cover") {
+        const cover = coverAt(url, [...projectsHere().map((p) => p.root), ...spaceRoots()])
+        return cover ? net.fetch(pathToFileURL(cover).toString()) : new Response("not found", { status: 404 })
+      }
       const file = path.normalize(path.join(RENDERER_DIR, decodeURIComponent(url.pathname)))
       if (!file.startsWith(RENDERER_DIR + path.sep)) return new Response("not found", { status: 404 })
       const res = await net.fetch(pathToFileURL(file).toString())
@@ -998,7 +1000,7 @@ if (!app.requestSingleInstanceLock()) {
     // The person starts Turnery: back where they were. An agent's start leaves the window empty for the agent,
     // and so does a file the person asked for and then stopped loading.
     if (!fromAgent && !asked.length && first.engine.empty) {
-      const last = recentProjects()[0]?.root
+      const last = recentProjects()[0]
       const part = readRecent().find((p) => existsSync(p))
       if (last) await first.engine.run("open_project", { path: last }, userCtx())
       else if (part) await first.engine.openForUser(part)
