@@ -1,7 +1,7 @@
-import { Link } from "react-router"
 import { ParamSlider } from "@/components/param-slider"
 import { Hint, Predict, Readout } from "@/components/lesson-ui"
 import type { Idea } from "@/components/play/idea-card"
+import { TextLink } from "@/components/text-link"
 import { byLocale, t } from "@/lib/i18n"
 import { chord, exactVolume, KNOB, openEdges, torn, triangles, volume } from "./solid-surface-mesh.part"
 import { RepScene, type RepState } from "./solid-surface-mesh.scene"
@@ -13,7 +13,6 @@ import type { LessonDef, StepDef } from "./types"
  * circle and the open edges are all counted on the mesh on screen (solid-surface-mesh.part.ts).
  */
 const cm3 = (v: number) => (v / 1000).toFixed(2)
-const cls = "underline underline-offset-4 hover:text-foreground"
 
 const STEPS: StepDef<RepState, RepScene>[] = [
   {
@@ -73,13 +72,13 @@ const STEPS: StepDef<RepState, RepScene>[] = [
       <>
         <p>它和实体用的是同一种精确的面，只是没有围拢。面上那些线，是它自带的坐标网格，不是真的棱。</p>
         <p>
-          怎么把一堆面缝起来、封成实体，选修里的<Link className={cls} to="/learn/lesson/trim-stitch">修剪、缝合与封闭</Link>专门讲。
+          怎么把一堆面缝起来、封成实体，选修里的<TextLink to="/learn/lesson/trim-stitch">修剪、缝合与封闭</TextLink>专门讲。
         </p>
       </>,
       <>
         <p>It uses the same exact faces as a solid; they just don't close. The lines on it are its own coordinate grid, not real edges.</p>
         <p>
-          Sewing surfaces together and closing them into a solid is the subject of <Link className={cls} to="/learn/lesson/trim-stitch">Trimming and stitching</Link>, in the electives.
+          Sewing surfaces together and closing them into a solid is the subject of <TextLink to="/learn/lesson/trim-stitch">Trimming and stitching</TextLink>, in the electives.
         </p>
       </>,
     ),
@@ -160,13 +159,13 @@ const STEPS: StepDef<RepState, RepScene>[] = [
       <>
         <p>要改一个只有网格的模型，常见的办法是量出尺寸，照着重建一个实体；或者用逆向工具，一块块去猜哪些三角形原来是平面、哪些是圆柱。</p>
         <p>
-          所以网上下载的模型，有 STEP 就别只拿 STL。各种格式带走了什么、丢了什么，见<Link className={cls} to="/learn/card/0.3.2">文件格式与交换</Link>。
+          所以网上下载的模型，有 STEP 就别只拿 STL。各种格式带走了什么、丢了什么，见<TextLink to="/learn/card/0.3.2">文件格式与交换</TextLink>。
         </p>
       </>,
       <>
         <p>To change a model that exists only as a mesh, the usual way is to measure it and build a solid again, or to use reverse-engineering tools that guess which triangles used to be a plane and which a cylinder.</p>
         <p>
-          So when you download a model, take the STEP if there is one, not only the STL. What each format keeps and loses: <Link className={cls} to="/learn/card/0.3.2">File formats and exchange</Link>.
+          So when you download a model, take the STEP if there is one, not only the STL. What each format keeps and loses: <TextLink to="/learn/card/0.3.2">File formats and exchange</TextLink>.
         </p>
       </>,
     ),

@@ -1,8 +1,8 @@
-import { Link } from "react-router"
 import { Segmented } from "@/components/ui/segmented"
 import { ParamSlider } from "@/components/param-slider"
 import { Hint, Predict, Readout } from "@/components/lesson-ui"
 import type { Idea } from "@/components/play/idea-card"
+import { CourseLink, TextLink } from "@/components/text-link"
 import { byLocale, t } from "@/lib/i18n"
 import { POST, room, SkeletonScene, WALL, type SkeletonState } from "./skeleton-model.scene"
 import type { LessonDef, StepDef } from "./types"
@@ -12,7 +12,6 @@ import type { LessonDef, StepDef } from "./types"
  * split in two → refer to the skeleton, not to each other. Played step by step (docs/dev/lesson-authoring.md).
  * External references and how packages update them: the card 2.3.1 and its sources.
  */
-const cls = "underline underline-offset-4 hover:text-foreground"
 
 const STEPS: StepDef<SkeletonState, SkeletonScene>[] = [
   {
@@ -93,11 +92,15 @@ const STEPS: StepDef<SkeletonState, SkeletonScene>[] = [
     body: byLocale(
       <>
         <p>每个零件里的草图，不再标外形和孔距的尺寸，而是把骨架的线投影过来用。要是看到某个零件里又写了一遍 90，那就是漏掉的一处。</p>
-        <p>电路板的外形和孔位，也从这里导出给画板子的人。两边用的是同一份，板子才装得进壳里。</p>
+        <p>
+          电路板的外形和孔位，也从这里导出给画板子的人。两边用的是同一份，板子才装得进壳里。板子那边怎么画，见 Ohmwork 的<CourseLink course="ohmwork" path="/learn/design/pcb-basics">PCB 基础</CourseLink>。
+        </p>
       </>,
       <>
         <p>A sketch inside a part no longer dimensions the outline or the hole spacing; it projects the skeleton's lines. If one of them has 90 typed in again, that's a spot that was missed.</p>
-        <p>The board's outline and holes are exported from here for whoever lays out the board. Both sides work from the same source, and that's why the board fits the case.</p>
+        <p>
+          The board's outline and holes are exported from here for whoever lays out the board. Both sides work from the same source, and that's why the board fits the case. For the board's side of it, see <CourseLink course="ohmwork" path="/learn/design/pcb-basics">PCB basics</CourseLink> in Ohmwork.
+        </p>
       </>,
     ),
     terms: ["extrude"],
@@ -129,10 +132,10 @@ const STEPS: StepDef<SkeletonState, SkeletonScene>[] = [
     ),
     body: byLocale(
       <p>
-        还能更进一步，把尺寸之间的关系也写进去：孔离边 = 柱子半径 + 壁厚 + 2。壁厚一改，孔位自己让开。数字怎么互相引用，见<Link className={cls} to="/learn/card/1.5.1">全局变量与多零件联动</Link>。
+        还能更进一步，把尺寸之间的关系也写进去：孔离边 = 柱子半径 + 壁厚 + 2。壁厚一改，孔位自己让开。数字怎么互相引用，见<TextLink to="/learn/card/1.5.1">全局变量与多零件联动</TextLink>。
       </p>,
       <p>
-        You can go further and write down how sizes depend on each other: inset = post radius + wall + 2. Change the wall, and the holes make room by themselves. How numbers refer to each other: <Link className={cls} to="/learn/card/1.5.1">Global variables across parts</Link>.
+        You can go further and write down how sizes depend on each other: inset = post radius + wall + 2. Change the wall, and the holes make room by themselves. How numbers refer to each other: <TextLink to="/learn/card/1.5.1">Global variables across parts</TextLink>.
       </p>,
     ),
     task: { label: t("改到螺丝柱长进壁里，再救回来", "Push the posts into the wall, then rescue them"), done: (s) => s.crowded && room(s.inset) >= 0 },
@@ -160,13 +163,13 @@ const STEPS: StepDef<SkeletonState, SkeletonScene>[] = [
       <>
         <p>骨架给的是线和平面，主模型给的是整块的面。鼠标、遥控器、耳机盒，外面是连续的曲面，光靠线说不清楚，就用主模型。两种常常一起用：骨架管孔位和高度，主模型管外形。</p>
         <p>
-          切开以后，壳体、止口、螺丝柱在各自的零件里接着做。怎么选分界线，见选修里的<Link className={cls} to="/learn/lesson/shell-split">外观件拆件</Link>。
+          切开以后，壳体、止口、螺丝柱在各自的零件里接着做。怎么选分界线，见选修里的<TextLink to="/learn/lesson/shell-split">外观件拆件</TextLink>。
         </p>
       </>,
       <>
         <p>A skeleton hands out lines and planes; a master model hands out whole faces. A mouse, a remote or an earphone case has one continuous outside that lines can't describe, so it uses a master model. The two often work together: the skeleton looks after holes and heights, the master after the shape.</p>
         <p>
-          After the split, walls, lips and screw posts carry on in each part. For choosing where to split, see <Link className={cls} to="/learn/lesson/shell-split">Splitting a shell</Link> in the electives.
+          After the split, walls, lips and screw posts carry on in each part. For choosing where to split, see <TextLink to="/learn/lesson/shell-split">Splitting a shell</TextLink> in the electives.
         </p>
       </>,
     ),
@@ -211,13 +214,13 @@ const STEPS: StepDef<SkeletonState, SkeletonScene>[] = [
     body: byLocale(
       <>
         <p>
-          链条还有两个毛病：改一处，要一个个往后传，传到哪一步出错很难找；绕一圈回到自己，就成了循环引用。外部参考的更多风险，见<Link className={cls} to="/learn/card/2.3.1">装配上下文设计</Link>。
+          链条还有两个毛病：改一处，要一个个往后传，传到哪一步出错很难找；绕一圈回到自己，就成了循环引用。外部参考的更多风险，见<TextLink to="/learn/card/2.3.1">装配上下文设计</TextLink>。
         </p>
         <p>骨架自己也有代价：动它，所有零件一起动。所以改之前先存一个版本，改完把每个零件都看一遍。</p>
       </>,
       <>
         <p>
-          A chain has two more faults: a change is passed along one part at a time, and it's hard to see where it went wrong; and if it loops back on itself, you have a circular reference. More risks: <Link className={cls} to="/learn/card/2.3.1">In-context design</Link>.
+          A chain has two more faults: a change is passed along one part at a time, and it's hard to see where it went wrong; and if it loops back on itself, you have a circular reference. More risks: <TextLink to="/learn/card/2.3.1">In-context design</TextLink>.
         </p>
         <p>The skeleton has a price too: move it and everything moves. Save a version first, and look over every part afterwards.</p>
       </>,

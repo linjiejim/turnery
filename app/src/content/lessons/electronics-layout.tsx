@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/ui/segmented"
 import { ParamSlider } from "@/components/param-slider"
 import { Hint, Predict, Readout, SceneChip } from "@/components/lesson-ui"
+import { CourseLink } from "@/components/text-link"
 import type { Idea } from "@/components/play/idea-card"
 import {
   antOk,
@@ -278,12 +279,12 @@ const STEPS: StepDef<ElecState, ElectronicsLayoutScene>[] = [
     ),
     body: byLocale(
       <>
-        <p>外壳里的东西要和电子工程师一起排。螺柱的位置最好直接用电路板导出的板框和安装孔，不要两边各画一遍。</p>
+        <p>外壳里的东西要和电子工程师一起排。螺柱的位置最好直接用电路板导出的板框和安装孔，不要两边各画一遍。电路板是怎么一层层画出来的，见 Ohmwork 的<CourseLink course="ohmwork" path="/learn/design/pcb-basics">PCB 基础</CourseLink>。</p>
         <p>孔距差一点时，板子靠孔里的余量挪着也能凑上；可余量用掉了，后面 USB 开孔的公差就更紧（第 5 步的「板子定位」就是这一项）。</p>
         <p>螺柱做成不对称，或者加一根定位销，板子就只能朝一个方向装进去，产线上不会装反。</p>
       </>,
       <>
-        <p>What goes inside the housing is laid out together with the electronics engineer. Take the boss positions straight from the board outline and mounting holes exported from the board design, rather than drawing them twice.</p>
+        <p>What goes inside the housing is laid out together with the electronics engineer. Take the boss positions straight from the board outline and mounting holes exported from the board design, rather than drawing them twice. How a board is drawn, layer by layer: <CourseLink course="ohmwork" path="/learn/design/pcb-basics">PCB basics</CourseLink> in Ohmwork.</p>
         <p>When the spacing is a little off, the board can still be shifted into place within the holes' play; but that play is then used up, and the USB opening's tolerances get tighter (step 5's “board location” is this very term).</p>
         <p>Make the bosses asymmetric, or add a locating pin, and the board only goes in one way round, so the line can't fit it backwards.</p>
       </>,
@@ -335,11 +336,11 @@ const STEPS: StepDef<ElecState, ElectronicsLayoutScene>[] = [
     body: byLocale(
       <>
         <p>Espressif（乐鑫）的模组硬件设计指南建议：板载天线四周至少留 15 mm 不放金属，装进外壳以后也一样。电池的铝塑膜、USB 的金属壳、金属螺钉都算。</p>
-        <p>软包电池外面看着是塑料膜，里面有一层铝箔。金属离天线太近，会挡住信号，也会让天线的调谐偏掉，传输距离和信号强度都会变差。</p>
+        <p>软包电池外面看着是塑料膜，里面有一层铝箔。金属离天线太近，会挡住信号，也会让天线的调谐偏掉，传输距离和信号强度都会变差。天线怎么工作、为什么要留净空，见 Ohmwork 的<CourseLink course="ohmwork" path="/learn/rf/antennas">天线</CourseLink>。</p>
       </>,
       <>
         <p>Espressif's hardware design guidelines for its modules ask for at least 15 mm of clearance from metal all round an on-board antenna, and that still applies once it's inside the housing. A pouch cell's foil, the USB shell and metal screws all count.</p>
-        <p>A pouch cell looks wrapped in plastic, but the laminate has an aluminum foil layer. Metal too close to the antenna blocks it and detunes it, and both range and signal strength suffer.</p>
+        <p>A pouch cell looks wrapped in plastic, but the laminate has an aluminum foil layer. Metal too close to the antenna blocks it and detunes it, and both range and signal strength suffer. How an antenna works, and why it needs that room: <CourseLink course="ohmwork" path="/learn/rf/antennas">Antennas</CourseLink> in Ohmwork.</p>
       </>,
     ),
     task: { label: t("自己拖电池上的圆点，把它挪出天线净空区", "Drag the dot on the battery yourself, out of the antenna keep-out"), done: (s) => s.battMoved && battOk(s.batt) },
@@ -388,11 +389,11 @@ const STEPS: StepDef<ElecState, ElectronicsLayoutScene>[] = [
     },
     body: byLocale(
       <>
-        <p>「8–10%」常说的是约 500 次循环以后，具体数要问电池厂，按它给的鼓包上限留。</p>
+        <p>「8–10%」常说的是约 500 次循环以后，具体数要问电池厂，按它给的鼓包上限留。要用多大容量的电池，见 Ohmwork 的<CourseLink course="ohmwork" path="/learn/power/batteries">电池与充电</CourseLink>。</p>
         <p>软包电池是软的，但不能靠挤压塞进去：挤压电池既危险，又会顶坏压着的零件。电池也别贴着硬的尖角和螺柱放。</p>
       </>,
       <>
-        <p>The “8–10%” usually refers to about 500 cycles; ask the cell maker for the real figure and leave room for the swelling limit it gives.</p>
+        <p>The “8–10%” usually refers to about 500 cycles; ask the cell maker for the real figure and leave room for the swelling limit it gives. How much capacity you need: <CourseLink course="ohmwork" path="/learn/power/batteries">Batteries and charging</CourseLink> in Ohmwork.</p>
         <p>A pouch cell is soft, but don't count on squeezing it in: squeezing a cell is dangerous and damages whatever it presses on. Keep it away from hard corners and bosses too.</p>
       </>,
     ),

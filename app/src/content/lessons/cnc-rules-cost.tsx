@@ -1,8 +1,8 @@
-import { Link } from "react-router"
 import { Segmented } from "@/components/ui/segmented"
 import { ParamSlider } from "@/components/param-slider"
 import { Hint, Predict, Readout, SceneChip } from "@/components/lesson-ui"
 import type { Idea } from "@/components/play/idea-card"
+import { TextLink } from "@/components/text-link"
 import { byLocale, t } from "@/lib/i18n"
 import { ruleRadius, DEPTH } from "./cnc-tool-access.part"
 import { DIMS, HOLE_EASY, HOLE_TYPICAL, M, passes, PLAIN, ridge, RulesScene, SLOT_RATIO, THREAD_MAX, THREAD_MIN, tightCount, wallLimits, type RulesState, type Tight } from "./cnc-rules-cost.scene"
@@ -237,7 +237,7 @@ const STEPS: StepDef<RulesState, RulesScene>[] = [
           默认是多少，每家不一样，下单前要看清。Hubs 不标公差时按 ±0.125 mm 做；国内图纸常写「未注公差按 GB/T 1804-m」，30 到 120 mm 之间的尺寸就是 ±0.3 mm。
         </p>
         <p>
-          标公差的尺寸，尽量都从同一个基准量起。松紧配合怎么选，见<Link className="underline underline-offset-4 hover:text-foreground" to="/learn/lesson/tolerance-fits">尺寸公差与配合</Link>。
+          标公差的尺寸，尽量都从同一个基准量起。松紧配合怎么选，见<TextLink to="/learn/lesson/tolerance-fits">尺寸公差与配合</TextLink>。
         </p>
       </>,
       <>
@@ -245,7 +245,7 @@ const STEPS: StepDef<RulesState, RulesScene>[] = [
           What the default is differs from shop to shop, so check before ordering. Hubs works to ±0.125 mm when nothing is stated; Chinese drawings often say “unstated tolerances to GB/T 1804-m”, which for sizes from 30 to 120 mm is ±0.3 mm.
         </p>
         <p>
-          Measure the sizes you do hold tight from one datum. For choosing a loose or tight fit, see <Link className="underline underline-offset-4 hover:text-foreground" to="/learn/lesson/tolerance-fits">Tolerances and fits</Link>.
+          Measure the sizes you do hold tight from one datum. For choosing a loose or tight fit, see <TextLink to="/learn/lesson/tolerance-fits">Tolerances and fits</TextLink>.
         </p>
       </>,
     ),
@@ -326,14 +326,14 @@ const STEPS: StepDef<RulesState, RulesScene>[] = [
         <p>编程、装夹、对刀，这些准备只做一次，摊到每一件上。Hubs 的说法是，从 1 件加到 5 件，单价大约能减半。样件贵，很正常。</p>
         <p>材料也算在工时里：不锈钢比铝难切，至少要花一倍的时间。没有特别要求，样件先用 6061 铝。</p>
         <p>
-          要不要用 CNC、做多少件换别的工艺更划算，见<Link className="underline underline-offset-4 hover:text-foreground" to="/learn/lesson/process-cost">按数量选工艺</Link>。
+          要不要用 CNC、做多少件换别的工艺更划算，见<TextLink to="/learn/lesson/process-cost">按数量选工艺</TextLink>。
         </p>
       </>,
       <>
         <p>Programming, clamping and setting tools are done once and shared by every part. Hubs puts it this way: going from one part to five roughly halves the unit price. A single prototype is expensive, and that's normal.</p>
         <p>Material counts in hours too: stainless steel is harder to cut than aluminum and takes at least twice as long. Without a reason not to, prototype in 6061 aluminum.</p>
         <p>
-          Whether to use CNC at all, and at what quantity another process wins: see <Link className="underline underline-offset-4 hover:text-foreground" to="/learn/lesson/process-cost">Choosing a process</Link>.
+          Whether to use CNC at all, and at what quantity another process wins: see <TextLink to="/learn/lesson/process-cost">Choosing a process</TextLink>.
         </p>
       </>,
     ),

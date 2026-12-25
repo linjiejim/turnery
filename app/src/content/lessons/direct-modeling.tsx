@@ -1,8 +1,8 @@
-import { Link } from "react-router"
 import { Segmented } from "@/components/ui/segmented"
 import { ParamSlider } from "@/components/param-slider"
 import { Hint, Predict, Readout, SceneChip } from "@/components/lesson-ui"
 import type { Idea } from "@/components/play/idea-card"
+import { TextLink } from "@/components/text-link"
 import { byLocale, t } from "@/lib/i18n"
 import { APEX, BOSS, HOLE, PLATE, topHalf, web } from "./direct-modeling.part"
 import { actual, DirectScene, SIZES, type DirectState, type Gone } from "./direct-modeling.scene"
@@ -13,7 +13,6 @@ import type { LessonDef, StepDef } from "./types"
  * edit on top of a sketch → which to choose. Played step by step (docs/dev/lesson-authoring.md). How each package
  * treats imported parts and records direct edits: the card 1.4.2 and its sources.
  */
-const cls = "underline underline-offset-4 hover:text-foreground"
 
 const GONE: { value: Gone; label: string }[] = [
   { value: "none", label: t("都在", "All there") },
@@ -32,11 +31,11 @@ const STEPS: StepDef<DirectState, DirectScene>[] = [
     ),
     body: byLocale(
       <p>
-        特征树记的是「怎么一步步做出来」，叫历史建模，或者参数化建模。直接建模只看「现在是什么样」。多数软件两种都有，可以混着用。导入的零件怎么检查、怎么修，见<Link className={cls} to="/learn/card/1.4.2">编辑导入几何</Link>。
+        特征树记的是「怎么一步步做出来」，叫历史建模，或者参数化建模。直接建模只看「现在是什么样」。多数软件两种都有，可以混着用。导入的零件怎么检查、怎么修，见<TextLink to="/learn/card/1.4.2">编辑导入几何</TextLink>。
       </p>,
       <p>
         A feature tree records how a part was made, step by step: history-based, or parametric, modeling. Direct modeling only looks at what is there now. Most packages offer both, and you can mix them. For checking and repairing an imported
-        part, see <Link className={cls} to="/learn/card/1.4.2">Editing imported geometry</Link>.
+        part, see <TextLink to="/learn/card/1.4.2">Editing imported geometry</TextLink>.
       </p>,
     ),
   },

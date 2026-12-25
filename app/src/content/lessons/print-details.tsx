@@ -1,8 +1,8 @@
-import { Link } from "react-router"
 import { Segmented } from "@/components/ui/segmented"
 import { ParamSlider } from "@/components/param-slider"
 import { Hint, Predict, Readout, SceneChip } from "@/components/lesson-ui"
 import type { Idea } from "@/components/play/idea-card"
+import { TextLink } from "@/components/text-link"
 import { byLocale, t } from "@/lib/i18n"
 import { COUPON, fitOf, LINE, MOVES, PIN_SOLID, pinStrength, printed, SCREW, SHRINK, smallestFree, wallLines } from "./print-details.part"
 import { DetailScene, K, type DetailState } from "./print-details.scene"
@@ -18,7 +18,6 @@ import type { LessonDef, StepDef } from "./types"
  * undersized with no fixed correction, drill for a critical size: hubs.com/knowledge-base/how-design-parts-fdm-3d-printing.
  * Hinges fusing, the first layer, no supports in the gap: loftsmith.com/guides/print-in-place-hinge.
  */
-const cls = "underline underline-offset-4 hover:text-foreground"
 const FITS = { stuck: t("放不进去", "won't go in"), tight: t("压得进，不能动", "presses in, stays put"), free: t("滑得动", "slides"), loose: t("晃", "wobbles") }
 
 const STEPS: StepDef<DetailState, DetailScene>[] = [
@@ -82,13 +81,13 @@ const STEPS: StepDef<DetailState, DetailScene>[] = [
       <>
         <p>抗弯的本事和直径的三次方成正比：5 mm 减到 2.5 mm，只剩八分之一。竖着打的柱子还要再打折扣，因为一推，正好把层与层掰开。</p>
         <p>
-          根部加一圈小圆角，断的机会少很多。能躺着打就躺着打，让层线顺着柱子走，这一点<Link className={cls} to="/learn/lesson/print-overhang">上一节</Link>讲过。
+          根部加一圈小圆角，断的机会少很多。能躺着打就躺着打，让层线顺着柱子走，这一点<TextLink to="/learn/lesson/print-overhang">上一节</TextLink>讲过。
         </p>
       </>,
       <>
         <p>Resistance to bending goes with the cube of the diameter: from 5 mm to 2.5, an eighth is left. An upright pin loses more still, since a push pries its layers apart.</p>
         <p>
-          A small fillet at the foot helps a great deal. Print it lying down if you can, so the layers run along it: see <Link className={cls} to="/learn/lesson/print-overhang">the previous lesson</Link>.
+          A small fillet at the foot helps a great deal. Print it lying down if you can, so the layers run along it: see <TextLink to="/learn/lesson/print-overhang">the previous lesson</TextLink>.
         </p>
       </>,
     ),
@@ -292,13 +291,13 @@ const STEPS: StepDef<DetailState, DetailScene>[] = [
     body: byLocale(
       <>
         <p>
-          把量到的数写进模型的参数里，以后所有配合都用它。换了材料、换了喷嘴，再打一次。Turnery 的模板里有一块现成的<Link className={cls} to="/templates">配合测试件</Link>，可以直接拿来改。
+          把量到的数写进模型的参数里，以后所有配合都用它。换了材料、换了喷嘴，再打一次。Turnery 的模板里有一块现成的<TextLink to="/templates">配合测试件</TextLink>，可以直接拿来改。
         </p>
         <p>样块要和真零件同样的方向、同样的设置来打。竖着的孔合适，横过来未必合适。</p>
       </>,
       <>
         <p>
-          Put the number you find into the model as a parameter and use it for every fit. Change the filament or the nozzle, and print it again. Turnery's templates include a ready-made <Link className={cls} to="/templates">fit test piece</Link> to start from.
+          Put the number you find into the model as a parameter and use it for every fit. Change the filament or the nozzle, and print it again. Turnery's templates include a ready-made <TextLink to="/templates">fit test piece</TextLink> to start from.
         </p>
         <p>Print it the same way up and with the same settings as the real part. A gap that works in an upright hole may not in a horizontal one.</p>
       </>,
