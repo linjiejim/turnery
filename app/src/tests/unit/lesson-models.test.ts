@@ -1,6 +1,7 @@
 // The numbers and outlines the lessons compute rather than quote: what a step shows has to be true.
 import { describe, expect, it } from "vitest"
 import { bendRatio, corner, leftoverArea, pocketRing, POCKET, setupsFor } from "@/content/lessons/cnc-tool-access.part"
+import { passes, ridge, tightCount, DIMS } from "@/content/lessons/cnc-rules-cost.scene"
 import { area, circle, rect, solidFaces, walls } from "@/content/lessons/solids"
 import type * as THREE from "three"
 
@@ -63,5 +64,16 @@ describe("刀具够不够得着", () => {
     expect(bendRatio(6, 18)).toBeCloseTo(1)
     expect(setupsFor(false, false)).toHaveLength(3)
     expect(setupsFor(true, true)).toEqual(["top"])
+  })
+})
+
+describe("CNC 的比例、公差与成本", () => {
+  it("行距减半，棱高约剩四分之一，行数翻倍", () => {
+    expect(ridge(1.5) / ridge(3)).toBeCloseTo(0.25, 1)
+    expect(ridge(1) / ridge(4)).toBeCloseTo(1 / 16, 2)
+    expect(passes(1.5)).toBe(2 * passes(3))
+  })
+  it("只标轴承孔时只有一个尺寸要单独检验", () => {
+    expect([tightCount("none"), tightCount("fit"), tightCount("all")]).toEqual([0, 1, DIMS.length])
   })
 })

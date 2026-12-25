@@ -94,6 +94,10 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
     title: "Can the cutter get there?",
     gist: "Cutting down from a solid block: the cutter reaches only what it can see from the way it comes in, every other side is another setup, a round cutter leaves round inside corners, why their radius should pass a third of the depth, and the dog-bones and T-bones that let a square insert in.",
   },
+  "cnc-rules-cost": {
+    title: "CNC proportions, tolerances and cost",
+    gist: "Cut open to see how deep a pocket or a hole can be for its width, how thin a wall, how long a thread, and what happens past the limit; why only fits deserve a tight tolerance; how the step-over of a ball-end cutter sets the finish and the time; and one part redrawn by the rules.",
+  },
   "sheet-metal-bend": {
     title: "Sheet metal: bends, K-factor and flat patterns",
     gist: "The neutral axis and K-factor, the inside bend radius, bend allowance (BA) and flat length, bend lines on the flat pattern, bend reliefs, minimum flange length, and how far a hole must sit from a bend not to be pulled out of shape.",

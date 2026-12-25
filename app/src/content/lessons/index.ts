@@ -192,6 +192,15 @@ const LESSONS_ZH: LessonMeta[] = [
     load: () => import("./cnc-tool-access"),
   },
   {
+    id: "cnc-rules-cost",
+    codes: ["4.2.3", "4.2.4"],
+    title: "CNC 的比例、公差与成本",
+    track: "T4",
+    minutes: 7,
+    gist: "剖开看腔深、孔深、壁厚和螺纹各自的比例，推过头会怎样；公差为什么只标在要配合的地方，球头刀的行距怎样决定表面和时间，最后把同一个零件按规则改一遍图。",
+    load: () => import("./cnc-rules-cost"),
+  },
+  {
     id: "sheet-metal-bend",
     codes: ["4.3.1", "4.3.2", "4.3.3"],
     title: "钣金：折弯、K 因子与展开",
