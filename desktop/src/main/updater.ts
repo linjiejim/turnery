@@ -25,10 +25,11 @@ import { execFile } from "node:child_process"
 import { rm } from "node:fs/promises"
 import path from "node:path"
 import type { Notice, RequiredUpdate, UpdateStatus } from "../../../app/src/desktop/core/protocol"
-import { readSettings, writeSettings } from "../engine/home"
+import { HOME, readSettings, writeSettings } from "../engine/home"
 import { feedUrl, feedVersion, signatureKind } from "../update/feed"
 import { feedSizes, watchDownload } from "../update/squirrel-progress"
 import { bundleOf, cannotReplace, clearStaging, download, stagingDir, swapBundles, unpack } from "../update/install"
+import { AFTER_INSTALL, installUnderWay, noteReady, reopenAfter } from "../update/installing"
 import { assetFor, compareVersions, parseManifest, platformKey, requiredMinimum } from "../update/manifest"
 import { UPDATE_PUBLIC_KEY, UPDATE_URL } from "../update/public-key"
 import { tm } from "./lang"
@@ -50,7 +51,11 @@ function signedByTeam(bundle: string) {
 
 const FIRST_CHECK = 15_000
 const EVERY = 6 * 60 * 60 * 1000
+/** 重启: how long the window says what is about to happen before it closes. */
+const TOLD_MS = 2500
 
+/** Turnery's own start options, handed on when it opens again. */
+const isOurs = (a: string) => a === "--from-agent" || a === "--headless"
 const reason = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export type Updater = ReturnType<typeof createUpdater>
@@ -215,6 +220,7 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
       return upToDate()
     }
     staged = { version: got, app: null }
+    noteReady(HOME, got)
     downloaded(got)
   }
 
@@ -295,6 +301,28 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
   return {
     /** Only a packaged Turnery.app on macOS updates itself. */
     supported: Boolean(bundle),
+    /**
+     * Before anything is shown: true when the update the last Turnery left is being installed right now.
+     * This one must quit at once then, or the install is called off; it opens again when that is done.
+     * `files`: what it was started to open; `person`: somebody opened it (not an agent, headless).
+     */
+    stepAside(files: string[], person: boolean): boolean {
+      if (!bundle || process.argv.includes(AFTER_INSTALL)) return false
+      const install = installUnderWay(bundle, HOME, app.getVersion())
+      if (!install) return false
+      console.log(`[turnery] update: ${install.version} is being installed; opening again after that`)
+      const args = [AFTER_INSTALL, ...process.argv.filter(isOurs)]
+      const text = tm(`正在安装 Turnery ${install.version}，装好会自动打开。`, `Installing Turnery ${install.version}. It opens by itself when that’s done.`)
+      reopenAfter({ pid: install.pid, bundle, files, args, behind: !person, ...(person ? { say: { text, ok: tm("好", "OK") } } : {}) })
+      return true
+    },
+    /**
+     * Turnery was opened (`argv`), or asked to open `files`, while this one is already quitting: it opens
+     * again once this one is gone. It isn't told that an install is over: one may be starting right then.
+     */
+    openAgain(files: string[], argv: string[] = []) {
+      if (bundle) reopenAfter({ pid: process.pid, bundle, files, args: argv.filter(isOurs), behind: argv.includes("--from-agent") })
+    },
     status: current,
     /** The update this copy must take before its agent tools work again, or null. */
     required: () => required,
@@ -325,7 +353,10 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
       if (staged.app === null) {
         if (installing) return // a second click while the windows close
         installing = true
-        return autoUpdater.quitAndInstall()
+        // Nothing is on screen while ShipIt works: say so first, or the person opens Turnery again too early.
+        set({ phase: "installing", version: staged.version })
+        setTimeout(() => autoUpdater.quitAndInstall(), TOLD_MS)
+        return
       }
       relaunch = true
       app.quit()

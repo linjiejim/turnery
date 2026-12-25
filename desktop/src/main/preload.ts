@@ -41,7 +41,7 @@ const bridge: TurneryBridge = {
   openTemplate: (id) => ipcRenderer.invoke("turnery:open-template", id),
   models: () => ipcRenderer.invoke("turnery:models"),
   saveModel: (input) => ipcRenderer.invoke("turnery:models-save", input),
-  assistantSend: (id, messages, lang, chat) => ipcRenderer.invoke("turnery:assistant-send", id, messages, lang, chat),
+  assistantSend: (id, messages, lang, chat, place) => ipcRenderer.invoke("turnery:assistant-send", id, messages, lang, chat, place),
   agents: (check) => ipcRenderer.invoke("turnery:agents", check),
   saveAgents: (input) => ipcRenderer.invoke("turnery:agents-save", input),
   agentUse: () => ipcRenderer.invoke("turnery:agent-use"),
@@ -68,7 +68,7 @@ const bridge: TurneryBridge = {
   chatRename: (id, title) => ipcRenderer.invoke("turnery:chat-rename", id, title),
   chatDelete: (id) => ipcRenderer.invoke("turnery:chat-delete", id),
   pickFile: (kind) => ipcRenderer.invoke("turnery:pick-file", kind),
-  pickFolder: () => ipcRenderer.invoke("turnery:pick-folder"),
+  pickFolder: (what) => ipcRenderer.invoke("turnery:pick-folder", what),
   reveal: (path) => ipcRenderer.invoke("turnery:reveal", path),
   exportPart: (format) => ipcRenderer.invoke("turnery:export", format),
   openInSlicer: () => ipcRenderer.invoke("turnery:open-in-slicer"),
@@ -83,6 +83,12 @@ const bridge: TurneryBridge = {
     const off = listen<[boolean]>("turnery:fullscreen", cb)
     void ipcRenderer.invoke("turnery:fullscreen").then((on: boolean) => cb(on))
     return off
+  },
+  temporary: {
+    is: (root) => ipcRenderer.invoke("turnery:temporary", root),
+    keep: (root) => ipcRenderer.invoke("turnery:temporary-keep", root),
+    move: (root) => ipcRenderer.invoke("turnery:temporary-move", root),
+    trash: (root) => ipcRenderer.invoke("turnery:temporary-trash", root),
   },
   spaces: {
     state: () => ipcRenderer.invoke("turnery:spaces"),

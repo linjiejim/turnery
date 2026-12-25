@@ -469,7 +469,8 @@ export class AgentClient {
   private async session(input: TurnInput, conn: Conn): Promise<Session> {
     const have = this.sessions.get(input.chat)
     if (have && have.cwd === input.cwd) return have
-    if (have) this.closeChat(input.chat)
+    // Closed first: an agent refuses to resume a session it is still closing, and the conversation would start over.
+    if (have) await this.closeChat(input.chat)
     const caps = conn.init.agentCapabilities?.sessionCapabilities
     const systemPrompt = caps?.systemPrompt ? { mode: "append" as const, content: [{ type: "text" as const, text: AGENT_SYSTEM }] } : undefined
     let id: string | null = null
@@ -653,14 +654,15 @@ export class AgentClient {
     return true
   }
 
-  /** The conversation is gone (or moved to another folder): let its session go. */
-  closeChat(chat: string) {
+  /** The conversation is gone (or moved to another folder): let its session go. Resolves when the agent has (five seconds at most). */
+  async closeChat(chat: string): Promise<void> {
     const s = this.sessions.get(chat)
     if (!s) return
     this.sessions.delete(chat)
-    void this.conn
-      ?.then((c) => (c.init.agentCapabilities?.sessionCapabilities?.close ? c.connection.agent.request(methods.agent.session.close, { sessionId: s.id }) : null))
-      .catch(() => {})
+    const closed = this.conn?.then((c) => (c.init.agentCapabilities?.sessionCapabilities?.close ? c.connection.agent.request(methods.agent.session.close, { sessionId: s.id }) : null)).catch(() => {})
+    let timer: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([closed, new Promise((r) => (timer = setTimeout(r, 5000)))])
+    clearTimeout(timer)
   }
 
   dispose() {

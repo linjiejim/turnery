@@ -141,6 +141,33 @@ describe("a new project", () => {
     engine.dispose()
   })
 
+  it("keeps the title and what was settled, and tells whoever opens it", async () => {
+    const mem = memFiles()
+    const engine = new Engine({ kernel: new DirectKernel(), files: mem.files, home: HOME })
+    const r = await engine.run("open_project", { path: "planter", create: true, title: " 阳台育苗架 ", brief: "6 个盆，深 300 以内，3D 打印。" }, AGENT)
+    expect(r.ok, r.text).toBe(true)
+    expect(JSON.parse(mem.disk.get("/home/jim/planter/turnery-project.json") as string)).toEqual({ name: "阳台育苗架", description: "6 个盆，深 300 以内，3D 打印。", entry: "planter.turnery-asm.json" })
+    expect(engine.snapshot().project?.name).toBe("阳台育苗架")
+    expect((await engine.run("list_parts", {}, AGENT)).text).toContain("说明：6 个盆，深 300 以内，3D 打印。")
+    engine.dispose()
+  })
+
+  it("lists the projects on this machine for an agent, found by name, title or what they are about", async () => {
+    const projects = async () => [
+      { root: "/p/planter", name: "planter", title: "阳台育苗架", about: "6 个盆", openedAt: Date.UTC(2026, 11, 20) },
+      { root: "/s/lamp", name: "lamp", space: "Team" },
+    ]
+    const engine = new Engine({ kernel: new DirectKernel(), files: memFiles().files, home: HOME, projects })
+    const all = await engine.run("list_projects", {}, AGENT)
+    expect(all.text).toBe("- planter: /p/planter（阳台育苗架；6 个盆；2026-12-20 打开过）\n- lamp: /s/lamp（共享空间 Team）")
+    expect((await engine.run("list_projects", { query: "育苗" }, AGENT)).text).toMatch(/^- planter/)
+    expect((await engine.run("list_projects", { query: "nothing" }, AGENT)).text).toContain("全部 2 个项目")
+    engine.dispose()
+    const bare = new Engine({ kernel: new DirectKernel(), files: memFiles().files, home: HOME })
+    expect((await bare.run("list_projects", {}, AGENT)).ok).toBe(false)
+    bare.dispose()
+  })
+
   it("leaves a .gitignore and a manifest that are already there alone", async () => {
     const mem = memFiles()
     mem.disk.set("/home/jim/wing/.gitignore", "mine\n")

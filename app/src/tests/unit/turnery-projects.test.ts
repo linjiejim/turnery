@@ -1,5 +1,5 @@
 // The start page's projects: which folders are listed, what each says about itself, and whose picture is given out.
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync, renameSync } from "node:fs"
 import path from "node:path"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import type { ProjectHere, SpaceHere } from "@/desktop/core/protocol"
@@ -78,12 +78,48 @@ describe("the projects of this computer", () => {
   })
 })
 
+describe("temporary projects", () => {
+  it("stay marked when opened again, until they are kept", () => {
+    const p = project(path.join(dir, "elsewhere/temp"))
+    home.addRecentProject(p)
+    home.markTemporary(p, true)
+    home.addRecentProject(p)
+    expect(projects.projectsHere().find((x) => x.root === p)).toMatchObject({ temporary: true, openedAt: expect.any(Number) })
+    home.markTemporary(p, false)
+    expect(projects.projectsHere().find((x) => x.root === p)?.temporary).toBeUndefined()
+  })
+
+  it("in the Trash leave nothing to a new project in the same place", () => {
+    const p = project(path.join(dir, "elsewhere/again"))
+    home.addRecentProject(p)
+    home.markTemporary(p, true)
+    home.forgetProject(p)
+    home.addRecentProject(p)
+    expect(projects.projectsHere().find((x) => x.root === p)?.temporary).toBeUndefined()
+  })
+
+  it("moved somewhere else, are kept there and still listed as opened lately", () => {
+    const from = project(path.join(dir, "elsewhere/temp2"))
+    home.addRecentProject(from)
+    home.markTemporary(from, true)
+    home.addRecent(path.join(from, "a.turnery.json"))
+    const to = path.join(dir, "elsewhere/kept")
+    renameSync(from, to)
+    home.followMovedProject(from, to)
+    expect(projects.projectsHere()[0]).toMatchObject({ root: to })
+    expect(projects.projectsHere()[0].temporary).toBeUndefined()
+    expect(home.readRecent()[0]).toBe(path.join(to, "a.turnery.json"))
+    expect(home.readRecentProjects()).not.toContain(from)
+  })
+})
+
 describe("the start page's places", () => {
   const p = (root: string, more: Partial<ProjectHere> = {}): ProjectHere => ({ root, name: root.slice(1), ...more })
   const space = (id: string, projects: ProjectHere[]): SpaceHere => ({ id, name: id, readOnly: false, dir: "/", missing: false, own: true, include: [], projects, checkedAt: null, offline: false })
 
   it("puts a space's project in its space only, and in what was opened lately with its space named", () => {
     const cup = p("/cup", { title: "马克杯" })
+    expect(placesOf([p("/new", { temporary: true, openedAt: 9 }), p("/box")], []).places.map((x) => [x.id, x.items.length])).toEqual([["temporary", 1], ["local", 1]])
     const { places, lately } = placesOf([p("/cup", { openedAt: 5 }), p("/box", { openedAt: null }), p("/old")], [space("acme/cad", [cup]), space("acme/none", [])])
     expect(places.map((x) => [x.id, x.items.map((i) => i.root)])).toEqual([
       ["local", ["/box", "/old"]],

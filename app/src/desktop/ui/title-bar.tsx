@@ -1,4 +1,3 @@
-import * as React from "react"
 import { Download, PanelLeft, Plug, Redo2, RotateCw, Undo2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button, IconButton } from "@/components/ui/button"
@@ -6,8 +5,10 @@ import { StatusDot } from "@/components/ui/badge"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { t } from "@/lib/i18n"
 import { turnery } from "../bridge"
-import type { DocState, PickRequest, Snapshot, UpdateStatus } from "../core/protocol"
+import { useUpdateStatus } from "../use-update-status"
+import type { DocState, PickRequest, Snapshot } from "../core/protocol"
 import { TurneryWordmark } from "@/components/turnery-mark"
+import { TemporaryChip } from "./temporary"
 import { ago, commandLabel, useNow } from "./words"
 import { useTopInset } from "../use-full-screen"
 
@@ -75,6 +76,7 @@ export function TitleBar({
           </span>
         )}
         {context && <span className="shrink-0 rounded-sm bg-muted px-1.5 text-caption text-muted-foreground">{t("在装配里", "In assembly")}</span>}
+        {project && <TemporaryChip root={project.root} name={project.name} className={noDrag} />}
       </nav>
       <div className={cn("ml-auto flex items-center gap-0.5", noDrag)}>
         <UpdateStatusButton />
@@ -140,20 +142,6 @@ export function AgentStatus({ snapshot, pick, className }: { snapshot: Snapshot 
       </StatusDot>
     )
   return null
-}
-
-function useUpdateStatus() {
-  const [status, setStatus] = React.useState<UpdateStatus>({ phase: "idle" })
-  React.useEffect(() => {
-    let alive = true
-    const off = turnery.onUpdate(setStatus)
-    void turnery.update().then((s) => alive && setStatus(s))
-    return () => {
-      alive = false
-      off()
-    }
-  }, [])
-  return status
 }
 
 /** A downloaded update waits for a restart; a download the person asked for shows its progress. */

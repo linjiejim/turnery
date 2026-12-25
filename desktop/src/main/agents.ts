@@ -17,6 +17,7 @@ import { tm } from "./lang"
 import { codexModels } from "./codex-models"
 import { readShell, shellScript } from "./login-shell"
 import { PROXY_VARS, bypassOf, proxyEnv, type SystemProxy } from "./proxy"
+import { startLine, type StartTurn } from "./start-chat"
 
 declare const __TURNERY_VERSION__: string
 
@@ -289,8 +290,8 @@ export type AgentRunner = {
   active(): boolean
   /** More from the person while the conversation's turn runs: true when the agent took it into the turn. */
   steer(e: IpcMainInvokeEvent, chat: string, text: string, images: string[], lang: "zh" | "en"): Promise<boolean>
-  /** The chat window's turn goes to an outside agent (when one is chosen): true when it took it. */
-  turn(e: IpcMainInvokeEvent, run: { id: string; chat: string; messages: UIMessage[]; lang: "zh" | "en"; send: (chunk: unknown) => void; signal: AbortSignal }): Promise<boolean>
+  /** The chat window's turn goes to an outside agent (when one is chosen): true when it took it. `start`: the window is on its start page. */
+  turn(e: IpcMainInvokeEvent, run: { id: string; chat: string; messages: UIMessage[]; lang: "zh" | "en"; start?: StartTurn; send: (chunk: unknown) => void; signal: AbortSignal }): Promise<boolean>
   dispose(): void
 }
 
@@ -368,14 +369,14 @@ export function wireAgents(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) =
     async turn(e, run) {
       const id = agentInUse()
       if (!id) return false
-      const engine = engineOf(e)
+      const engine = run.start?.engine ?? engineOf(e)
       const c = clientOf(id, dist, log)
       const wc = e.sender
       const chat = keyOf(e, run.chat)
       if (!chatsOf.has(wc)) {
         chatsOf.set(wc, new Set())
         wc.once("destroyed", () => {
-          for (const chat of chatsOf.get(wc) ?? []) c.closeChat(chat)
+          for (const chat of chatsOf.get(wc) ?? []) void c.closeChat(chat)
           chatsOf.delete(wc)
         })
       }
@@ -389,8 +390,8 @@ export function wireAgents(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) =
       }
       await c.turn({
         chat,
-        cwd: cwdOf(engine),
-        text: `${contextLine(engine, run.lang)}\n\n${said || (run.lang === "en" ? "(See the attached pictures.)" : "（见附图。）")}`,
+        cwd: run.start?.start.dir ?? cwdOf(engine),
+        text: `${run.start ? startLine(run.start.start, run.lang) : contextLine(engine, run.lang)}\n\n${said || (run.lang === "en" ? "(See the attached pictures.)" : "（见附图。）")}`,
         images,
         earlier: earlierOf(run.messages, id, run.lang),
         lang: run.lang,

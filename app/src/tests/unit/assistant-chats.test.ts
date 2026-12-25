@@ -55,6 +55,16 @@ describe("the chat store (~/.turnery/chats)", () => {
   })
   const record = (id: string, project: string | null, updatedAt: number): ChatRecord => ({ id, title: id, project, part: null, createdAt: 1, updatedAt, messages: [user("hi")] })
 
+  it("follow their project's folder to another place", () => {
+    store.saveChat({ ...record("c-moved1", "/p/temp", 5), part: "/p/temp/parts/a.turnery.json" })
+    store.saveChat(record("c-moved2", "/p/temp 2", 6))
+    store.moveChats("/p/temp", "/q/planter")
+    expect(store.readChat("c-moved1")).toMatchObject({ project: "/q/planter", part: "/q/planter/parts/a.turnery.json" })
+    expect(store.listChats("/q/planter").map((c) => c.id)).toEqual(["c-moved1"])
+    expect(store.listChats("/p/temp 2").map((c) => c.id)).toEqual(["c-moved2"])
+    for (const id of ["c-moved1", "c-moved2"]) store.deleteChat(id)
+  })
+
   it("saves, lists by project newest first, reads back, renames and deletes", () => {
     store.saveChat(record("c-aaaaaa", "/p/one", 10))
     store.saveChat(record("c-bbbbbb", "/p/two", 20))

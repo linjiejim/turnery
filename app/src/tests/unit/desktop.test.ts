@@ -144,8 +144,8 @@ describe("turnery: paths and catalog", () => {
     // and library_save, about 600: their parameters are bare names and the explanations are in the tool
     // descriptions, which this doesn't count; the shared spaces' space_list, space_projects, space_open and
     // space_sync about 300, the window's choices for a sync left to a tool of its own; measure's point about
-    // 150.)
-    expect(total).toBeLessThan(71_250)
+    // 150; list_projects and open_project's title and brief about 150.)
+    expect(total).toBeLessThan(71_400)
     const byName = (n: string) => JSON.stringify(inputJsonSchema(agentCommands().find((c) => c.name === n)!)).length
     expect(byName("set_tree")).toBeLessThan(4_000)
     expect(byName("check")).toBeLessThan(11_000)

@@ -49,28 +49,41 @@ describe("OpenCode's tool calls", () => {
   })
 })
 
-type Seen = { prompts: ContentBlock[][]; steers: ContentBlock[][]; sessions: unknown[]; running: boolean }
+type Seen = { prompts: ContentBlock[][]; steers: ContentBlock[][]; sessions: unknown[]; resumed: unknown[]; running: boolean }
 
 /**
  * An ACP agent in the test process. `steering`: it offers `_session/steering`; `joins`: a prompt
  * sent while one runs joins it (OpenCode 1.x). A prompt runs until `release()`.
  */
-function scripted(opts: { steering?: boolean; joins?: boolean; image?: boolean; systemPrompt?: boolean; idle?: "promptRequired"; refuseSecond?: boolean }) {
+function scripted(opts: { steering?: boolean; joins?: boolean; image?: boolean; systemPrompt?: boolean; idle?: "promptRequired"; refuseSecond?: boolean; resumes?: boolean }) {
   const c2a = new TransformStream<Uint8Array, Uint8Array>()
   const a2c = new TransformStream<Uint8Array, Uint8Array>()
-  const seen: Seen = { prompts: [], steers: [], sessions: [], running: false }
+  const seen: Seen = { prompts: [], steers: [], sessions: [], resumed: [], running: false }
+  let closing = false
   let release = () => {}
   let running: Promise<{ stopReason: "end_turn" }> | null = null
   const app = agent({ name: "fake" })
     .onRequest(methods.agent.initialize, () => ({
       protocolVersion: 1,
       agentInfo: { name: "fake", version: "1.19.5" },
-      agentCapabilities: { promptCapabilities: { image: opts.image ?? true }, sessionCapabilities: opts.systemPrompt ? { systemPrompt: {} } : {} },
+      agentCapabilities: { promptCapabilities: { image: opts.image ?? true }, sessionCapabilities: { ...(opts.systemPrompt ? { systemPrompt: {} } : {}), ...(opts.resumes ? { resume: {}, close: {} } : {}) } },
       ...(opts.steering ? { _meta: { steering: { supported: true } } } : {}),
     }))
     .onRequest(methods.agent.session.new, ({ params }) => {
       seen.sessions.push(params)
       return { sessionId: "ses_1", configOptions: [] }
+    })
+    // As codex-acp does it: closing takes a moment, and a session being closed can't be resumed.
+    .onRequest(methods.agent.session.close, async () => {
+      closing = true
+      await new Promise((r) => setTimeout(r, 40))
+      closing = false
+      return {}
+    })
+    .onRequest(methods.agent.session.resume, ({ params }) => {
+      if (closing) throw new Error("Session ses_1 is closing")
+      seen.resumed.push(params)
+      return { configOptions: [] }
     })
     .onRequest(methods.agent.session.prompt, async ({ params, client: peer }) => {
       seen.prompts.push(params.prompt)
@@ -125,6 +138,26 @@ describe("an agent with no instructions of its own (OpenCode)", () => {
     expect(a.seen.prompts[0][0]).toEqual({ type: "text", text: withIntro("第一句") })
     expect(a.seen.prompts[1][0]).toEqual({ type: "text", text: "第二句" })
     expect(a.seen.sessions[0]).toMatchObject({ cwd: "/tmp/p", mcpServers: [mcp] })
+    client.dispose()
+  })
+})
+
+describe("a conversation that gets a project (or changes to another)", () => {
+  it("goes on in the same session, in the new folder", async () => {
+    const a = scripted({ resumes: true, systemPrompt: true })
+    const client = new AgentClient(AGENTS.codex, async () => a.proc, { version: "0" })
+    const say = async (text: string, cwd: string, resume?: string) => {
+      const done = client.turn({ chat: "c-1", cwd, text, images: [], earlier: resume ? [{ role: "user", text: "直径 83", session: "ses_1" }] : [], lang: "zh", defaults: {}, resume, emit: () => {}, card: () => {}, signal: new AbortController().signal })
+      await until(() => a.seen.running)
+      a.release()
+      await done
+    }
+    await say("先聊聊", "/h/chats/work/c-1")
+    await say("做吧", "/h/projects/cup", "ses_1")
+    expect(a.seen.sessions).toHaveLength(1)
+    expect(a.seen.resumed).toMatchObject([{ sessionId: "ses_1", cwd: "/h/projects/cup" }])
+    // Nothing said before is told again: the session has it.
+    expect(a.seen.prompts[1][0]).toEqual({ type: "text", text: "做吧" })
     client.dispose()
   })
 })

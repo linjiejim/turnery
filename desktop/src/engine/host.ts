@@ -10,6 +10,7 @@ import { history } from "./history"
 import { library } from "./library"
 import { spaces } from "./space"
 import { DesktopKernel } from "./kernel-host"
+import { knownProjects } from "./projects"
 
 declare const __TURNERY_VERSION__: string | undefined
 
@@ -31,6 +32,6 @@ export function startEngine(opts: { distDir: URL; screen?: () => Screen | null; 
     opts.onKernel?.()
     engine?.kernelChanged()
   }, (display, slot) => engine?.kernelPreview(display, slot), (path, report) => engine?.kernelDiagnostics(path, report))
-  engine = new Engine({ kernel, files: nodeFiles, screen: opts.screen, openFile: opts.openFile, recent: readRecent(), onRecent: (paths) => paths[0] && addRecent(paths[0]), home: os.homedir(), version: typeof __TURNERY_VERSION__ === "string" ? __TURNERY_VERSION__ : undefined, templates: templateLibrary(opts.distDir), history, library, spaces })
+  engine = new Engine({ kernel, files: nodeFiles, screen: opts.screen, openFile: opts.openFile, recent: readRecent(), onRecent: (paths) => paths[0] && addRecent(paths[0]), home: os.homedir(), version: typeof __TURNERY_VERSION__ === "string" ? __TURNERY_VERSION__ : undefined, templates: templateLibrary(opts.distDir), history, library, spaces, projects: knownProjects })
   return { engine, kernel }
 }

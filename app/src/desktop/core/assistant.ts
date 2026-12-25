@@ -7,7 +7,7 @@ import { convertToModelMessages, isStepCount, jsonSchema, streamText, tool, type
 import { languageRule, withState } from "../../studio/prompt"
 import { trimMessages } from "../../studio/trim"
 import { AGENT_GUIDE, agentCommands, inputJsonSchema } from "./catalog"
-import { normalizePartPath, type Engine } from "./engine"
+import { partAfter, type Engine } from "./engine"
 import type { CallContext, CommandResult } from "./protocol"
 import { ta } from "../../lib/agent-lang"
 
@@ -112,8 +112,7 @@ export function assistantTools({ engine, ctx, vision = true, onCall, abortSignal
             // Stopped while an earlier command of the same step was running: nothing further is touched.
             if (abortSignal?.aborted || options?.abortSignal?.aborted) throw new Error(ta("已停止", "Stopped"))
             const result = await engine.run(spec.name, input, { ...ctx, part })
-            const path = (input as { path?: unknown } | null)?.path
-            if (spec.name === "open_part" && result.ok && typeof path === "string") part = normalizePartPath(path, ctx.cwd)
+            part = partAfter(part, spec.name, result)
             onCall?.({ name: spec.name, input, result })
             const said = takeSaid?.() ?? []
             return said.length ? { ...result, text: `${result.text}\n\n${saidNote(said)}` } : result

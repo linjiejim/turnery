@@ -23,7 +23,7 @@ import { AssistantProvider } from "./use-assistant"
 import { AssistantPanel } from "./ui/assistant-panel"
 import { StatusBar, type StatusTarget } from "./ui/status-bar"
 import { AgentSetupDialog } from "./ui/agent-setup"
-import { RequiredUpdateDialog } from "./ui/required-update"
+import { UpdateDialogs } from "./ui/required-update"
 import { AddPartMenu } from "./ui/assembly"
 import { LibraryUpdateDialog } from "./ui/library-update-dialog"
 import type { LibraryStatus } from "./core/library"
@@ -42,6 +42,7 @@ import { restoreVersion } from "./ui/version-actions"
 import { VersionsSection } from "./ui/versions-panel"
 import { isVersionPath } from "./core/history-port"
 import { TitleBar } from "./ui/title-bar"
+import { ChatFollowsProject } from "./ui/start-chat"
 import { ProjectStart, Welcome } from "./ui/welcome"
 import { SpacesHost } from "./ui/spaces"
 import { openSpaces, SHOW_CHAT } from "./ui/spaces-state"
@@ -378,6 +379,7 @@ export function DesktopApp() {
   return (
     <WordsContext.Provider value={DESKTOP_WORDS}>
     <AssistantProvider project={snapshot?.project?.root ?? null} part={doc?.path ?? null}>
+    <ChatFollowsProject project={snapshot?.project?.root ?? null} />
     <div className="flex h-dvh overflow-hidden bg-background">
       {/* The start page is just the start page: the sidebar comes with a project or an open file. It runs the
           window's full height, the brand and the traffic lights at its top; the bars sit beside it. */}
@@ -538,7 +540,6 @@ export function DesktopApp() {
       )}
       <AgentSetupDialog open={setupOpen} onOpenChange={setSetupOpen} />
       <SpacesHost project={snapshot?.project ? { root: snapshot.project.root, name: snapshot.project.name, space: Boolean(snapshot.space) } : null} />
-      {/* A release this version must update to: over everything until Turnery restarts. */}
       {updating && updating.path === libraryAssembly && doc && (
         <LibraryUpdateDialog
           assembly={doc.path}
@@ -550,7 +551,8 @@ export function DesktopApp() {
           }}
         />
       )}
-      <RequiredUpdateDialog />
+      {/* An update being installed, or one this version must take: over everything until Turnery restarts. */}
+      <UpdateDialogs />
       <NoteComposer
         text={notes.compose?.text ?? null}
         about={notes.compose ? composeAbout(notes.compose, doc?.kind === "assembly" ? t("装配", "assembly") : t("零件", "part"), display?.parts ?? []) : ""}

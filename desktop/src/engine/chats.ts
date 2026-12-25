@@ -72,3 +72,16 @@ export function deleteChat(id: string) {
   rmSync(fileOf(id), { force: true })
   writeAtomic(INDEX(), JSON.stringify(readIndex().filter((c) => c.id !== id)))
 }
+
+/** A project's folder went to another place: its conversations are listed there from now on. */
+export function moveChats(from: string, to: string) {
+  const at = (p: string | null) => (p === from ? to : p?.startsWith(`${from}${path.sep}`) ? `${to}${p.slice(from.length)}` : p)
+  const index = readIndex()
+  const moved = index.filter((c) => at(c.project) !== c.project || at(c.part) !== c.part)
+  if (!moved.length) return
+  for (const c of moved) {
+    const record = readChat(c.id)
+    if (record) writeAtomic(fileOf(c.id), JSON.stringify({ ...record, project: at(record.project), part: at(record.part) }))
+  }
+  writeAtomic(INDEX(), JSON.stringify(index.map((c) => ({ ...c, project: at(c.project), part: at(c.part) }))))
+}

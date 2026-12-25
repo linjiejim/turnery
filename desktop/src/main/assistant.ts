@@ -11,6 +11,7 @@ import { deleteChat, listChats, readChat, renameChat, saveChat } from "../engine
 import { currentModel, listModels, setKey, useModel, type SecretBox } from "../engine/models"
 import { tm } from "./lang"
 import type { AgentRunner } from "./agents"
+import { startLine, type StartTurn } from "./start-chat"
 import { signedByTeam } from "./signature"
 
 /**
@@ -43,8 +44,11 @@ function settings(): ModelSettings {
   }
 }
 
-/** Wire the assistant's channels. `engineOf` gives the engine of the window that asks. */
-export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) => Engine, agents?: AgentRunner) {
+/**
+ * Wire the assistant's channels. `engineOf` gives the engine of the window that asks. `begin`: the window is
+ * on its start page (null: it isn't); throws, in words, when the project couldn't go where the person said.
+ */
+export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent) => Engine, agents: AgentRunner, begin: (e: IpcMainInvokeEvent, chat: string, place: unknown) => StartTurn | null) {
   const turns = new AssistantTurns(tm)
   const fetchVia: typeof fetch = (input, init) => net.fetch(input as never, init as never) as never
 
@@ -64,7 +68,7 @@ export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent
     if (typeof chat !== "string" || !chat) return false
     const words = typeof text === "string" ? text.trim() : ""
     const pictures = Array.isArray(images) ? images.filter((x): x is string => typeof x === "string") : []
-    if (agents?.active()) {
+    if (agents.active()) {
       try {
         return await agents.steer(e, chat, words, pictures, lang === "en" ? "en" : "zh")
       } catch {
@@ -94,45 +98,60 @@ export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent
   ipcMain.handle("turnery:chat-rename", (_e, id: string, title: string) => renameChat(String(id), String(title)))
   ipcMain.handle("turnery:chat-delete", (_e, id: string) => deleteChat(String(id)))
 
-  ipcMain.handle("turnery:assistant-send", async (e, id: string, messages: unknown[], lang?: unknown, chat?: unknown) => {
+  ipcMain.handle("turnery:assistant-send", async (e, id: string, messages: unknown[], lang?: unknown, chat?: unknown, place?: unknown) => {
     const wc: WebContents = e.sender
     const send = (chunk: unknown) => !wc.isDestroyed() && wc.send("turnery:assistant", id, chunk)
     const fail = (errorText: string) => {
       send({ type: "error", errorText })
       send(null)
     }
-    // An outside agent chosen for the chat window (agents.ts) takes the turn instead.
-    if (agents?.active()) {
+    let started: StartTurn | null
+    try {
+      started = begin(e, typeof chat === "string" && chat ? chat : id, place)
+    } catch (error) {
+      return fail((error as Error).message)
+    }
+    try {
+      await answer(started)
+    } finally {
+      started?.end()
+    }
+
+    async function answer(started: StartTurn | null) {
+      // An outside agent chosen for the chat window (agents.ts) takes the turn instead.
+      if (agents.active()) {
+        const stop = turns.begin(id)
+        wc.once("destroyed", () => stop.abort())
+        try {
+          const took = await agents.turn(e, { id, chat: typeof chat === "string" && chat ? chat : id, messages: messages as never, lang: lang === "en" ? "en" : "zh", ...(started ? { start: started } : {}), send, signal: stop.signal })
+          if (took) return void send(null)
+        } catch (error) {
+          return fail(tm(`没能交给 agent：${(error as Error)?.message ?? error}`, `Couldn’t hand this to the agent: ${(error as Error)?.message ?? error}`))
+        } finally {
+          turns.end(id)
+        }
+      }
+      const chosen = currentModel(secretBox())
+      if (!chosen) return fail(tm("还没有选模型：点对话栏上方的模型名来配置。", "No model chosen yet: click the model name above the chat to set one up."))
+      const resolved = languageModel(chosen.config, chosen.key, fetchVia)
+      if ("error" in resolved) return fail(resolved.error)
       const stop = turns.begin(id)
       wc.once("destroyed", () => stop.abort())
-      try {
-        const took = await agents.turn(e, { id, chat: typeof chat === "string" && chat ? chat : id, messages: messages as never, lang: lang === "en" ? "en" : "zh", send, signal: stop.signal })
-        if (took) return void send(null)
-      } catch (error) {
-        return fail(tm(`没能交给 agent：${(error as Error)?.message ?? error}`, `Couldn’t hand this to the agent: ${(error as Error)?.message ?? error}`))
-      } finally {
-        turns.end(id)
-      }
+      await turns.run(
+        {
+          id,
+          chat: `${wc.id}:${typeof chat === "string" && chat ? chat : id}`,
+          messages: messages as never,
+          engine: started?.engine ?? engineOf(e),
+          ...(started ? { guideExtra: `\n\n${startLine(started.start, lang === "en" ? "en" : "zh")}` } : {}),
+          session: `assistant-${wc.id}`,
+          model: resolved,
+          apiKey: chosen.key,
+          lang: lang === "en" ? "en" : "zh",
+          send,
+        },
+        stop,
+      )
     }
-    const chosen = currentModel(secretBox())
-    if (!chosen) return fail(tm("还没有选模型：点对话栏上方的模型名来配置。", "No model chosen yet: click the model name above the chat to set one up."))
-    const resolved = languageModel(chosen.config, chosen.key, fetchVia)
-    if ("error" in resolved) return fail(resolved.error)
-    const stop = turns.begin(id)
-    wc.once("destroyed", () => stop.abort())
-    await turns.run(
-      {
-        id,
-        chat: `${wc.id}:${typeof chat === "string" && chat ? chat : id}`,
-        messages: messages as never,
-        engine: engineOf(e),
-        session: `assistant-${wc.id}`,
-        model: resolved,
-        apiKey: chosen.key,
-        lang: lang === "en" ? "en" : "zh",
-        send,
-      },
-      stop,
-    )
   })
 }

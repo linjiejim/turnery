@@ -12,7 +12,8 @@ import { scanProject } from "../../../app/src/desktop/core/project"
 import type { DeviceCode, SpaceAdd, SpaceRepo, SpacesState, UploadCandidate } from "../../../app/src/desktop/core/protocol"
 import { nameProblem, SPACE_LIBRARY, SpaceBusy, SpaceOffline, SPACE_FILE, type SpaceRef } from "../../../app/src/desktop/core/space"
 import { nodeFiles } from "../engine/files"
-import { HOME } from "../engine/home"
+import { moveChats } from "../engine/chats"
+import { followMovedProject, HOME } from "../engine/home"
 import { describeProject } from "../engine/projects"
 import {
   attachSpace,
@@ -99,7 +100,7 @@ function tokensOf(d: Record<string, unknown>): Tokens {
 // ------------------------------------------------------------------ kept across restarts
 
 /** Kept only encrypted by the system: where that isn't to be had, the sign-in lasts until Turnery quits. */
-const realRoot = (p: string) => {
+export const realRoot = (p: string) => {
   try {
     return realpathSync(p)
   } catch {
@@ -527,7 +528,7 @@ async function setInclude(id: string, include: string[]): Promise<{ ok: boolean;
 }
 
 /** Move a folder: a rename on one disk; across disks a copy, and the original to the Trash. */
-async function moveFolder(from: string, to: string) {
+export async function moveFolder(from: string, to: string) {
   try {
     renameSync(from, to)
   } catch (e) {
@@ -535,6 +536,12 @@ async function moveFolder(from: string, to: string) {
     cpSync(from, to, { recursive: true, preserveTimestamps: true, verbatimSymlinks: true })
     await shell.trashItem(from)
   }
+}
+
+/** The project's folder is somewhere else now: what is kept about it (opened lately, its conversations) follows. */
+function follow(from: string, to: string) {
+  followMovedProject(from, to)
+  moveChats(from, to)
 }
 
 /** Move the window's project into a space, its own history with it, then sync it there. */
@@ -561,6 +568,7 @@ async function upload(engine: Engine, id: string): Promise<{ ok: boolean; text: 
     await engine.run("open_project", { path: root }, { actor: "user" })
     return { ok: false, text: tm(`没能搬进空间：${(e as Error).message}`, `Couldn’t move it into the space: ${(e as Error).message}`) }
   }
+  follow(root, realRoot(dest))
   const opened = await engine.run("open_project", { path: dest }, { actor: "user" })
   if (!opened.ok) return { ok: false, text: opened.text, root: dest }
   changed()
@@ -583,7 +591,7 @@ function projectOf(id: string, project: string): { space: SpaceRef; root: string
 }
 
 /** The project is open: in this window it is closed first (`reopen` puts it back); in another, nothing happens. */
-async function letGo(engine: Engine, root: string, openRoots: string[]): Promise<{ ok: true; wasOpen: boolean } | { ok: false; text: string }> {
+export async function letGo(engine: Engine, root: string, openRoots: string[]): Promise<{ ok: true; wasOpen: boolean } | { ok: false; text: string }> {
   const r = realRoot(root)
   const here = engine.projectRoot !== null && realRoot(engine.projectRoot) === r
   if (!here && openRoots.some((o) => realRoot(o) === r)) return { ok: false, text: tm("这个项目在另一个窗口里打开着，先关掉它。", "This project is open in another window: close it first.") }
@@ -626,12 +634,14 @@ async function renameInSpace(engine: Engine, id: string, project: string, to: st
   const free = await letGo(engine, at.root, openRoots)
   if (!free.ok) return free
   const dest = path.join(at.space.dir, name)
+  const was = realRoot(at.root)
   try {
     await renameProject(at.space, project, name, tm(`${project} 改名为 ${name}`, `${project} renamed ${name}`))
   } catch (e) {
     if (free.wasOpen) await engine.run("open_project", { path: at.root }, { actor: "user" })
     return { ok: false, text: e instanceof SpaceOffline ? failText(e) : tm(`没能改名：${(e as Error).message}`, `Couldn’t rename it: ${(e as Error).message}`) }
   }
+  follow(was, realRoot(dest))
   if (free.wasOpen) await engine.run("open_project", { path: dest }, { actor: "user" })
   changed()
   return { ok: true, text: tm(`已改名为 ${name}。`, `Renamed ${name}.`) }
@@ -717,6 +727,7 @@ async function uploadMany(id: string, dirs: string[], openRoots: string[]): Prom
       failed.push(`${c.name}（${(e as Error).message}）`)
       continue
     }
+    follow(c.dir, realRoot(path.join(space.dir, name)))
     there.add(name.toLowerCase())
     const r = await syncProject(space, name, { push: true, message: tm(`${name}：上传到空间`, `${name}: uploaded to the space`) }).catch((e: unknown) => ({ ok: false, why: failText(e) }))
     if (r.ok) done.push(name)

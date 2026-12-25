@@ -1,8 +1,8 @@
-// The start page once there are projects: the places they are in down the left (what was opened lately, this
+// The start page once there are projects: what to make next is said at the top (start-chat.tsx), under it the places they are in down the left (what was opened lately, this
 // computer, each shared space), the chosen one's projects beside them, found by picture or by name. One place at
 // a time, however many projects the others hold.
 import * as React from "react"
-import { Clock, Cloud, Ellipsis, Folder, FolderOpen, FolderPlus, HardDrive, LayoutTemplate, LoaderCircle, Plug, Plus, Search, TriangleAlert } from "lucide-react"
+import { Clock, Cloud, Ellipsis, Folder, FolderClock, FolderOpen, FolderPlus, HardDrive, LayoutTemplate, LoaderCircle, Plug, Plus, Search, TriangleAlert } from "lucide-react"
 import { Button, IconButton } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -11,10 +11,12 @@ import { notify } from "@/components/ui/toast"
 import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { turnery } from "../bridge"
-import type { ProjectHere, SpacesState } from "../core/protocol"
+import type { ProjectHere, SpaceHere, SpacesState } from "../core/protocol"
 import { placesOf, type PlacedProject as Item } from "./places"
 import { RenameDialog } from "./spaces"
 import { addLine, checkedText, openSpaces, underWay, useRemoveFromSpace } from "./spaces-state"
+import { TemporaryItems } from "./temporary"
+import { useTemporary, writable } from "./temporary-state"
 import { ago, useNow } from "./words"
 
 const RECENT = "recent"
@@ -34,7 +36,7 @@ function Cover({ item, className }: { item: Item; className?: string }) {
   )
 }
 
-type Actions = { onRename: (p: Item) => void; onRemove: (p: Item) => void; onHide: (p: Item) => void }
+type Actions = { onRename: (p: Item) => void; onRemove: (p: Item) => void; onHide: (p: Item) => void; temporary: ReturnType<typeof useTemporary>; spaces: SpaceHere[] }
 
 function ProjectCard({ item, note, actions }: { item: Item; note?: string; actions: Actions }) {
   const name = titleOf(item)
@@ -64,7 +66,8 @@ function ProjectCard({ item, note, actions }: { item: Item; note?: string; actio
               </DropdownMenuItem>
             </>
           )}
-          {!item.space && <DropdownMenuItem onSelect={() => actions.onHide(item)}>{t("从列表移除", "Take off this list")}</DropdownMenuItem>}
+          {item.temporary && !item.space && <TemporaryItems root={item.root} name={name} open={false} spaces={actions.spaces} actions={actions.temporary} />}
+          {!item.space && !item.temporary && <DropdownMenuItem onSelect={() => actions.onHide(item)}>{t("从列表移除", "Take off this list")}</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
     </li>
@@ -90,17 +93,13 @@ function SearchBox({ value, onChange, className }: { value: string; onChange: (v
   )
 }
 
-/** New project is the page's one main action; the other ways in are behind ⋯. */
+/** The ways in besides the conversation: opening what is there, the rest behind ⋯. */
 function Ways({ onSetup, onTemplates }: { onSetup: () => void; onTemplates: () => void }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1">
       <Button variant="ghost" onClick={() => void turnery.openPart()}>
         <FolderOpen />
         {t("打开…", "Open…")}
-      </Button>
-      <Button variant="primary" onClick={() => void turnery.newProject()}>
-        <FolderPlus />
-        {t("新建项目", "New project")}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -109,6 +108,10 @@ function Ways({ onSetup, onTemplates }: { onSetup: () => void; onTemplates: () =
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => void turnery.newProject()}>
+            <FolderPlus />
+            {t("新建空项目…", "New empty project…")}
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={onTemplates}>
             <LayoutTemplate />
             {t("从模板开始…", "Start from a template…")}
@@ -130,12 +133,13 @@ function Ways({ onSetup, onTemplates }: { onSetup: () => void; onTemplates: () =
 /** The place looked at last: still there when the start page comes back. */
 let lastPlace = RECENT
 
-export function Home({ projects, spaces: state, onSetup, onTemplates, onChanged }: { projects: ProjectHere[]; spaces: SpacesState | null; onSetup: () => void; onTemplates: () => void; onChanged: () => void }) {
+export function Home({ projects, spaces: state, composer, onSetup, onTemplates, onChanged }: { projects: ProjectHere[]; spaces: SpacesState | null; composer: React.ReactNode; onSetup: () => void; onTemplates: () => void; onChanged: () => void }) {
   const { places, lately } = placesOf(projects, state?.spaces.filter((s) => !s.missing) ?? [])
   const [chosen, setChosen] = React.useState(lastPlace)
   const [q, setQ] = React.useState("")
   const [renaming, setRenaming] = React.useState<Item | null>(null)
   const removal = useRemoveFromSpace()
+  const temporary = useTemporary(onChanged)
   const now = useNow(60_000)
   const query = q.trim().toLowerCase()
   const place = places.find((p) => p.id === chosen) ?? (lately.length ? null : places[0])
@@ -146,6 +150,8 @@ export function Home({ projects, spaces: state, onSetup, onTemplates, onChanged 
     setQ("")
   }
   const actions: Actions = {
+    temporary,
+    spaces: writable(state?.spaces),
     onRename: setRenaming,
     onRemove: (p) => void removal.remove(p.space!, p),
     onHide: async (p) => {
@@ -175,7 +181,7 @@ export function Home({ projects, spaces: state, onSetup, onTemplates, onChanged 
       <nav aria-label={t("项目在哪", "Where the projects are")} className="flex w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r p-3">
         <SearchBox value={q} onChange={setQ} className="mb-2" />
         {lately.length > 0 && row(RECENT, <Clock />, t("最近", "Recent"))}
-        {places.filter((p) => !p.space).map((p) => row(p.id, <HardDrive />, p.name, p.items.length))}
+        {places.filter((p) => !p.space).map((p) => row(p.id, p.id === "temporary" ? <FolderClock /> : <HardDrive />, p.name, p.items.length))}
         {state && (
           <>
             <h2 className="px-2 pt-4 pb-1 font-sans text-caption text-faint-foreground">{t("共享空间", "Shared spaces")}</h2>
@@ -198,7 +204,8 @@ export function Home({ projects, spaces: state, onSetup, onTemplates, onChanged 
       </nav>
       <div className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[1200px] px-(--space-page) pt-(--space-page) pb-10">
-          <div className="mb-5 flex items-center gap-3">
+          <div className="mb-8">{composer}</div>
+          <div className="mb-4 flex items-center gap-3">
             <h1 className="min-w-0 truncate font-sans text-title font-semibold">{query ? t("搜索结果", "Results") : (place?.name ?? t("最近", "Recent"))}</h1>
             {checked && !query && <span className={cn("shrink-0 text-caption", place?.space?.offline ? "text-warning" : "text-faint-foreground")}>{checked}</span>}
             <div className="ml-auto shrink-0">
@@ -208,7 +215,7 @@ export function Home({ projects, spaces: state, onSetup, onTemplates, onChanged 
           {query ? (
             found.length ? <ProjectGrid items={found} note={(p) => from.get(p.root)} actions={actions} /> : <StateView kind="no-match" title={t("没有找到项目", "No project found")} onClearFilters={() => setQ("")} />
           ) : !place ? (
-            <ProjectGrid items={lately} note={(p) => [p.space?.name ?? t("本机", "This computer"), p.openedAt && ago(p.openedAt, now)].filter(Boolean).join(" · ")} actions={actions} />
+            <ProjectGrid items={lately} note={(p) => [p.space?.name ?? (p.temporary ? t("临时", "Temporary") : t("本机", "This computer")), p.openedAt && ago(p.openedAt, now)].filter(Boolean).join(" · ")} actions={actions} />
           ) : place.items.length ? (
             <ProjectGrid items={place.items} actions={actions} />
           ) : (
@@ -217,6 +224,7 @@ export function Home({ projects, spaces: state, onSetup, onTemplates, onChanged 
         </div>
       </div>
       {removal.element}
+      {temporary.element}
       {renaming?.space && <RenameDialog key={renaming.root} space={renaming.space} project={renaming.name} onClose={() => setRenaming(null)} />}
     </div>
   )

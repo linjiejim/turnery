@@ -3,15 +3,15 @@
 // endpoint the MCP server and CLI talk to, and the windows that show it all.
 import "../lang-boot"
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, protocol, shell, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type OpenDialogOptions, type SaveDialogOptions } from "electron"
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmdirSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { normalizePartPath, type Engine, type Screen } from "../../../app/src/desktop/core/engine"
 import { exportDirFor, inside } from "../../../app/src/desktop/core/project"
 import { revealTarget } from "../../../app/src/desktop/core/reveal"
-import { PART_EXT, PRODUCT, type CallContext, type CommandResult, type ExportFormat, type KernelCall, type LookRequest, type MenuAction, type PickInfo, type Snapshot, type TemplateCard } from "../../../app/src/desktop/core/protocol"
-import { addRecentProject, adoptLegacyHome, clearEngineInfo, hideProject, HOME, PROJECTS_DIR, projectStamp, readRecent, readSettings, writeAppInfo, writeEngineInfo, writeSettings } from "../engine/home"
+import { PART_EXT, PRODUCT, type CallContext, type CommandResult, type ExportFormat, type KernelCall, type LookRequest, type MenuAction, type NewProjectPlace, type PickInfo, type Snapshot, type TemplateCard } from "../../../app/src/desktop/core/protocol"
+import { addRecentProject, adoptLegacyHome, clearEngineInfo, hideProject, HOME, markTemporary, PROJECTS_DIR, projectStamp, readRecent, readSettings, writeAppInfo, writeEngineInfo, writeSettings } from "../engine/home"
 import { startEngine, templateLibrary } from "../engine/host"
 import { coverAt, projectsHere, recentRoots } from "../engine/projects"
 import { folderName, PACKAGE_EXT, PACKAGE_LIMITS, readPackage } from "../../../app/src/desktop/core/package"
@@ -21,11 +21,15 @@ import { SITE_URL } from "../../../app/src/lib/site"
 import { learnPath } from "../../../app/src/lib/learn-paths"
 import { agentLang, setAgentLang, ta } from "../../../app/src/lib/agent-lang"
 import { serveEngine } from "../engine/rpc"
+import { readSpaces } from "../engine/space"
 import { agentSetup } from "./setup"
 import { wireAssistant } from "./assistant"
 import { wireAgents, type AgentRunner } from "./agents"
 import { spaceProjectPath, spaceRoots, wireSpaces } from "./spaces"
+import { wireTemporary } from "./temporary"
 import { createUpdater } from "./updater"
+import { endWithin, saveBeforeQuit } from "./quit"
+import { clearWorkDirs, freeDir, opensProject, runInStart, workDir, type StartChat, type StartTurn } from "./start-chat"
 
 declare const __TURNERY_VERSION__: string
 
@@ -68,7 +72,8 @@ const pendingOpen: string[] = [...filesIn(process.argv)]
 // Finder: double-clicking an .turnery.json, or dropping it on the dock icon. Can come before `ready`.
 app.on("open-file", (e, file) => {
   e.preventDefault()
-  if (engineReady) {
+  if (quitting) updater.openAgain([file])
+  else if (engineReady) {
     // The person opening a file: the windows come up (as a second `turnery open` brings them), so what
     // they opened, or why it couldn't be, is in front of them.
     leaveHeadless()
@@ -77,6 +82,8 @@ app.on("open-file", (e, file) => {
 })
 
 let engineReady = false
+/** On its way out (saving, a few seconds at most): Turnery opens no window any more. */
+let quitting = false
 let lastAgentCall = Date.now()
 /** Outside agents in the chat window (agents.ts). */
 let agents: AgentRunner | null = null
@@ -103,6 +110,10 @@ type Workspace = {
 const workspaces: Workspace[] = []
 /** Which workspace each agent (MCP session) works in. */
 const sessions = new Map<string, Workspace>()
+/** Conversations begun on a start page, by the folder the outside agent works in (start-chat.ts): its calls belong to that window. */
+const starts = new Map<string, { ws: Workspace; start: StartChat }>()
+/** Windows whose start page has a turn running: the project it makes opens there, so anything else goes to another window. */
+const talking = new Set<Workspace>()
 let wsSeq = 0
 let lookSeq = 0
 
@@ -147,6 +158,8 @@ function newWorkspace(): Workspace {
     const i = workspaces.indexOf(ws)
     if (i >= 0) workspaces.splice(i, 1)
     for (const [s, w] of sessions) if (w === ws) sessions.delete(s)
+    for (const [dir, s] of starts) if (s.ws === ws) starts.delete(dir)
+    talking.delete(ws)
     engine.dispose()
     void kernel.dispose()
   }
@@ -173,11 +186,14 @@ function lastUsed(): Workspace | null {
   return workspaces.reduce<Workspace | null>((a, b) => (!a || b.focusedAt > a.focusedAt ? b : a), null)
 }
 
+/** Nothing is open in it, and no conversation on its start page is about to open something. */
+const vacant = (w: Workspace) => w.engine.empty && !talking.has(w)
+
 /** A workspace with nothing open, to take a project: the focused one first. */
 function emptyWorkspace(): Workspace | null {
   const f = focused()
-  if (f?.engine.empty) return f
-  return workspaces.find((w) => w.engine.empty && w.win) ?? workspaces.find((w) => w.engine.empty) ?? null
+  if (f && vacant(f)) return f
+  return workspaces.find((w) => vacant(w) && w.win) ?? workspaces.find(vacant) ?? null
 }
 
 const canonical = (p: string) => {
@@ -342,10 +358,77 @@ async function agentRun(command: string, input: unknown, ctx: CallContext) {
   lastAgentCall = Date.now()
   const stopped = stoppedForUpdate()
   if (stopped) return stopped
+  const at = ctx.cwd ? starts.get(canonical(ctx.cwd)) : undefined
+  if (at) {
+    const run = startCall(at, command, input, ctx)
+    at.ws.agentAt = Date.now()
+    if (ctx.session) sessions.set(ctx.session, at.ws)
+    return run
+  }
   const ws = await routeAgent(command, input, ctx)
   ws.agentAt = Date.now()
   if (ctx.session) sessions.set(ctx.session, ws)
   return ws.engine.run(command, input, ctx)
+}
+
+/** A call from a start page's conversation, whoever answers in it. */
+function startCall(at: { ws: Workspace; start: StartChat }, command: string, input: unknown, ctx: CallContext) {
+  const projects = canonical(PROJECTS_DIR)
+  // A project another window has open already: the conversation goes on there, never with a second engine on the same files.
+  const named = command === "space_open" ? spaceProjectPath(input) : opensProject(at.start, projects, at.ws.engine.projectRoot, command, input)
+  const owner = named ? projectOwner(canonical(named)) : undefined
+  if (owner) at.ws = owner
+  // Named in full from here on: a short name would mean something else in the window that has it.
+  const given = owner && command === "open_project" ? { ...(input as object), path: named } : input
+  return runInStart(at.start, projects, at.ws.engine, command, given, ctx, (root) => {
+    // An agent told a full path puts it there, and that is said: not temporary.
+    if (at.start.place.kind === "temporary" && inside(projects, root)) markTemporary(root, true)
+    refreshMenu()
+  })
+}
+
+/** Where the person said the project goes, as a folder; throws, in words, when that isn't possible (any more). */
+function placeBase(place: NewProjectPlace): { base: string; space: string | null } {
+  if (place.kind === "folder") {
+    if (!statSync(place.dir, { throwIfNoEntry: false })?.isDirectory()) throw new Error(tm(`没有这个文件夹了：${place.dir}。换一个地方放新项目。`, `This folder is gone: ${place.dir}. Pick another place for the new project.`))
+    return { base: canonical(place.dir), space: null }
+  }
+  if (place.kind === "space") {
+    const space = readSpaces().find((s) => s.id === place.id)
+    if (!space || !existsSync(space.dir)) throw new Error(tm("这台电脑上没有这个共享空间了。换一个地方放新项目。", "This shared space isn’t on this computer any more. Pick another place for the new project."))
+    if (space.readOnly) throw new Error(tm(`空间「${space.name}」你只能读，不能在里面建项目。换一个地方放新项目。`, `You can only read the space “${space.name}”. Pick another place for the new project.`))
+    return { base: canonical(space.dir), space: space.name }
+  }
+  mkdirSync(PROJECTS_DIR, { recursive: true })
+  return { base: canonical(PROJECTS_DIR), space: null }
+}
+
+const placeOf = (p: unknown): NewProjectPlace => {
+  const { kind, id, dir } = (p && typeof p === "object" ? p : {}) as { kind?: unknown; id?: unknown; dir?: unknown }
+  if (kind === "space" && typeof id === "string") return { kind, id }
+  if (kind === "folder" && typeof dir === "string" && path.isAbsolute(dir)) return { kind, dir }
+  return { kind: kind === "local" ? "local" : "temporary" }
+}
+
+/** A turn begins in a window: when that is on its start page, what the turn needs to make the project itself. */
+function beginStart(ws: Workspace, chat: string, said: unknown): StartTurn | null {
+  if (!ws.engine.empty) return null
+  const place = placeOf(said)
+  const dir = canonical(workDir(HOME, chat))
+  const start: StartChat = { dir, place, ...placeBase(place) }
+  const at = { ws, start }
+  starts.set(dir, at)
+  talking.add(ws)
+  // Whatever is asked of it goes to the window the conversation is about by then (`at.ws`): the end of the
+  // turn too, which saves a version of what the turn changed.
+  const engine = new Proxy(ws.engine, {
+    get(_, key) {
+      if (key === "run") return async (command: string, input: unknown, ctx: CallContext) => stoppedForUpdate() ?? startCall(at, command, input, ctx)
+      const value: unknown = Reflect.get(at.ws.engine, key)
+      return typeof value === "function" ? value.bind(at.ws.engine) : value
+    },
+  })
+  return { start, engine, end: () => void talking.delete(ws) }
 }
 
 /**
@@ -368,11 +451,20 @@ function stoppedForUpdate(): CommandResult | null {
   }
 }
 
+/** A project the built-in assistant asks for that another window has open: it would get a second engine on the same files. */
+function openElsewhere(engine: Engine, command: string, input: unknown): CommandResult | null {
+  const named = (input as { path?: unknown } | null)?.path
+  const root = command === "space_open" ? spaceProjectPath(input) : command === "open_project" && typeof named === "string" && path.isAbsolute(named.trim()) ? named.trim() : null
+  const owner = root ? projectOwner(canonical(root)) : undefined
+  if (!owner || owner.engine === engine) return null
+  return { ok: false, text: `✗ ${ta("这个项目在另一个窗口里打开着：请用户到那个窗口里接着说。", "This project is open in another window: ask the user to go on in that window.")}` }
+}
+
 /** The engine as the built-in assistant gets it: its calls stop like an agent's while an update is required. */
 const stoppable = (engine: Engine): Engine =>
   new Proxy(engine, {
     get(target, key) {
-      if (key === "run") return async (command: string, input: unknown, ctx: CallContext) => stoppedForUpdate() ?? target.run(command, input, ctx)
+      if (key === "run") return async (command: string, input: unknown, ctx: CallContext) => stoppedForUpdate() ?? openElsewhere(target, command, input) ?? target.run(command, input, ctx)
       const value: unknown = Reflect.get(target, key)
       return typeof value === "function" ? value.bind(target) : value
     },
@@ -383,14 +475,14 @@ async function routeAgent(command: string, input: unknown, ctx: CallContext): Pr
   const mine = bound && workspaces.includes(bound) ? bound : undefined
   const named = (input as { path?: unknown } | null)?.path
   // A template or a package makes a new project: like open_project of another folder.
-  if (command === "open_package" || (command === "template" && (input as { id?: unknown } | null)?.id)) return mine?.engine.empty ? mine : fresh()
+  if (command === "open_package" || (command === "template" && (input as { id?: unknown } | null)?.id)) return mine && vacant(mine) ? mine : fresh()
   const inSpace = command === "space_open" ? spaceProjectPath(input) : null
   const project = command === "open_project" && typeof named === "string" && named.trim() ? canonical(path.resolve(ctx.cwd ?? os.homedir(), named.trim())) : inSpace ? canonical(inSpace) : null
   const file = command === "open_part" && typeof named === "string" && named.trim() ? named : command !== "open_project" ? ctx.part : undefined
   if (project) {
     const owner = projectOwner(project)
     if (owner) return owner
-    if (mine?.engine.empty) return mine
+    if (mine && vacant(mine)) return mine
     return fresh()
   }
   if (file) {
@@ -431,7 +523,7 @@ function fresh() {
 function projectWindow(from: Workspace | null, root: string) {
   const owner = projectOwner(canonical(root))
   if (owner && owner.engine.projectRoot === canonical(root)) return owner
-  if (from?.engine.empty) return from
+  if (from && vacant(from)) return from
   return emptyWorkspace() ?? newWorkspace()
 }
 
@@ -449,7 +541,7 @@ async function openForUser(from: Workspace | null, file: string, create = false)
   const p = normalizePartPath(path.resolve(file))
   const ws =
     workspaces.find((w) => w.engine.owns(p)) ??
-    (from && (from.engine.empty || !from.engine.projectRoot || inside(from.engine.projectRoot, canonical(path.dirname(p)))) ? from : (emptyWorkspace() ?? newWorkspace()))
+    (from && !(from.engine.empty && talking.has(from)) && (from.engine.empty || !from.engine.projectRoot || inside(from.engine.projectRoot, canonical(path.dirname(p)))) ? from : (emptyWorkspace() ?? newWorkspace()))
   present(ws)
   const res = await ws.engine.openForUser(p, create)
   if (!res.ok && !res.cancelled) {
@@ -471,10 +563,7 @@ function cantOpen(message: string, detail: string) {
 /** A folder in ~/.turnery/projects for a new project: `name`, or `name 2`, `name 3`… whichever is free. */
 function freeProjectDir(name: string) {
   mkdirSync(PROJECTS_DIR, { recursive: true })
-  for (let i = 1; ; i++) {
-    const dir = path.join(PROJECTS_DIR, i === 1 ? name : `${name} ${i}`)
-    if (!existsSync(dir) || readdirSync(dir).every((n) => n.startsWith("."))) return dir
-  }
+  return freeDir(PROJECTS_DIR, name)
 }
 
 /** A package's or a template's files into the new folder `into` (the engine checks it all first), opened in a window. */
@@ -523,7 +612,7 @@ async function openTemplate(from: Workspace | null, id: string) {
 }
 
 /**
- * The example the welcome page offers and the first launch opens: the sensor enclosure template, copied
+ * The example the welcome page offers: the sensor enclosure template, copied
  * into ~/.turnery/projects/sensor-enclosure the first time and opened from there after that, so what the
  * person changes in it stays theirs.
  */
@@ -587,9 +676,9 @@ async function pickFileDialog(ws: Workspace, kind: "part" | "step") {
   return res.canceled ? null : (res.filePaths[0] ?? null)
 }
 
-/** A folder to add to the component library. */
-async function pickFolderDialog(ws: Workspace) {
-  const res = await openDialog(ws, { title: tm("选一个元件库文件夹", "Choose a component library folder"), properties: ["openDirectory", "createDirectory"] })
+/** A folder to add to the component library, or to put new projects in. */
+async function pickFolderDialog(ws: Workspace, what: "library" | "projects") {
+  const res = await openDialog(ws, { title: what === "library" ? tm("选一个元件库文件夹", "Choose a component library folder") : tm("新项目放在哪个文件夹里", "Pick the folder the new project goes into"), properties: ["openDirectory", "createDirectory"] })
   return res.canceled ? null : (res.filePaths[0] ?? null)
 }
 
@@ -691,7 +780,7 @@ async function saveFigureDialog(ws: Workspace | null, figure: { format: "png" | 
   return res.filePath
 }
 
-/** Project folders opened lately that are still there, for the menu and for starting where the person was. */
+/** Project folders opened lately that are still there, for the menu. */
 const recentProjects = () => recentRoots().slice(0, 8)
 
 /** Back to the start page: this window's project and files close (the files stay as they are). */
@@ -922,13 +1011,11 @@ function wireIpc() {
   ipcMain.handle("turnery:templates", () => templateCards())
   ipcMain.handle("turnery:open-template", (e, id: string) => openTemplate(wsOf(e), String(id)))
   agents = wireAgents(ipcMain, (e) => wsOf(e).engine, DIST)
-  wireAssistant(ipcMain, (e) => stoppable(wsOf(e).engine), agents)
-  wireSpaces(
-    ipcMain,
-    (e) => wsOf(e).engine,
-    () => workspaces.map((w) => w.engine.projectRoot).filter((r): r is string => Boolean(r)),
-  )
-  ipcMain.handle("turnery:pick-folder", (e) => pickFolderDialog(wsOf(e)))
+  wireAssistant(ipcMain, (e) => stoppable(wsOf(e).engine), agents, (e, chat, place) => beginStart(wsOf(e), chat, place))
+  const openRoots = () => workspaces.map((w) => w.engine.projectRoot).filter((r): r is string => Boolean(r))
+  wireSpaces(ipcMain, (e) => wsOf(e).engine, openRoots)
+  wireTemporary(ipcMain, (e) => wsOf(e).engine, (e) => wsOf(e).win, openRoots)
+  ipcMain.handle("turnery:pick-folder", (e, what: unknown) => pickFolderDialog(wsOf(e), what === "projects" ? "projects" : "library"))
   ipcMain.handle("turnery:pick-file", (e, kind: "part" | "step") => pickFileDialog(wsOf(e), kind === "step" ? "step" : "part"))
   // A path from an answer too (`~/…`, relative to the project, or no longer there): only ever selected, never opened.
   ipcMain.handle("turnery:reveal", (e, p: string) => {
@@ -963,7 +1050,9 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   adoptLegacyHome()
+  app.on("before-quit", () => (quitting = true))
   app.on("second-instance", (_e, argv) => {
+    if (quitting) return updater.openAgain(filesIn(argv), argv)
     // Another agent starting the app: it's already here, nothing to show.
     if (argv.includes("--from-agent")) return
     leaveHeadless()
@@ -973,6 +1062,8 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   void app.whenReady().then(async () => {
+    const fromAgent = process.argv.includes("--from-agent") || headless
+    if (updater.stepAside(pendingOpen, !fromAgent)) return app.quit()
     protocol.handle("turnery", async (req) => {
       const url = new URL(req.url)
       if (url.pathname === "/project-cover") {
@@ -987,32 +1078,33 @@ if (!app.requestSingleInstanceLock()) {
       return new Response(res.body, { status: res.status, headers })
     })
     wireIpc()
-    const fromAgent = process.argv.includes("--from-agent") || headless
     const first = newWorkspace()
     refreshMenu()
     const rpc = await serveEngine(agentRun, __TURNERY_VERSION__)
     writeEngineInfo({ port: rpc.port, token: rpc.token, pid: process.pid, version: __TURNERY_VERSION__, startedAt: Date.now() })
     writeAppInfo({ exec: process.execPath, args: app.isPackaged ? [] : [app.getAppPath()] })
     engineReady = true
+    // Before any file is opened: a big one takes a while, and Turnery may be quit meanwhile.
+    saveBeforeQuit(
+      app,
+      () => Promise.all(workspaces.map((ws) => ws.engine.flushHistory().catch(() => {}))),
+      () => {
+        updater.installOnQuit()
+        clearEngineInfo(process.pid)
+        void rpc.close()
+        agents?.dispose()
+        for (const ws of [...workspaces]) ws.dispose()
+        endWithin(8)
+      },
+    )
+    updater.start()
+    clearWorkDirs(HOME)
+    // The start page, unless a file was asked for: the project worked on last may take long to load, and it
+    // is the first one listed there.
     createWindow(first, fromAgent ? "inactive" : "focus")
-    const asked = pendingOpen.splice(0)
-    for (const f of asked) await openForUser(first, f)
-    // The person starts Turnery: back where they were. An agent's start leaves the window empty for the agent,
-    // and so does a file the person asked for and then stopped loading.
-    if (!fromAgent && !asked.length && first.engine.empty) {
-      const last = recentProjects()[0]
-      const part = readRecent().find((p) => existsSync(p))
-      if (last) await first.engine.run("open_project", { path: last }, userCtx())
-      else if (part) await first.engine.openForUser(part)
-      // The very first start: something to look at and change, once. After that the welcome page offers it.
-      else if (!readSettings().exampleShown) {
-        writeSettings({ ...readSettings(), exampleShown: true })
-        await openExample(first)
-      }
-    }
 
     app.on("activate", () => {
-      if (headless) return
+      if (headless || quitting) return
       const shown = workspaces.filter((w) => w.win)
       if (!shown.length) present(lastUsed() ?? newWorkspace())
     })
@@ -1021,23 +1113,7 @@ if (!app.requestSingleInstanceLock()) {
       for (const ws of [...workspaces]) retire(ws)
       if (headless && Date.now() - lastAgentCall > HEADLESS_IDLE_MS && !workspaces.some((w) => w.engine.snapshot().agent.busy)) app.quit()
     }, 60_000).unref()
-    updater.start()
-    // Quitting waits (a few seconds at most) for what is not yet saved as a version.
-    let historySaved = false
-    app.on("will-quit", (e) => {
-      if (!historySaved) {
-        historySaved = true
-        e.preventDefault()
-        const saving = Promise.all(workspaces.map((ws) => ws.engine.flushHistory().catch(() => {})))
-        void Promise.race([saving, new Promise((r) => setTimeout(r, 5000))]).finally(() => app.quit())
-        return
-      }
-      updater.installOnQuit()
-      clearEngineInfo(process.pid)
-      void rpc.close()
-      agents?.dispose()
-      for (const ws of [...workspaces]) ws.dispose()
-    })
+    for (const f of pendingOpen.splice(0)) await openForUser(first, f)
   })
 
   // The engines keep serving agents with every window closed (macOS convention); `look` opens a new one.

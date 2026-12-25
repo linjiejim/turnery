@@ -117,13 +117,24 @@ function build(): CommandSpec[] {
       name: "open_project",
       audience: "both",
       description: ta(
-        "把一个文件夹作为项目打开：窗口左栏列出里面的装配和零件。create=true 时新建这个文件夹，并放一个同名的空装配（*.turnery-asm.json）和共享参数文件（*.params.json），然后打开装配。多个零件组成的东西先建项目。",
-        "Open a folder as a project: the window's left sidebar lists the assemblies and parts in it. With create=true, create the folder, put in it an empty assembly (*.turnery-asm.json) and a shared parameter file (*.params.json) of the same name, then open the assembly. For a thing made of several parts, create a project first.",
+        "把一个文件夹作为项目打开：窗口左栏列出里面的装配和零件。create=true 时新建这个文件夹，并放一个同名的空装配（*.turnery-asm.json）和共享参数文件（*.params.json），然后打开装配。多个零件组成的东西先建项目。新建时用 title 写标题（窗口和首页显示它），brief 写定下来的事：做什么用、关键尺寸、做法和材料、用户的要求，以后打开这个项目的人和 agent 都会读到。",
+        "Open a folder as a project: the window's left sidebar lists the assemblies and parts in it. With create=true, create the folder, put in it an empty assembly (*.turnery-asm.json) and a shared parameter file (*.params.json) of the same name, then open the assembly. For a thing made of several parts, create a project first. When creating, title is the name the window and the start page show, and brief is what has been settled: what it is for, key dimensions, how it is made and of what, what the user asked for; whoever opens the project later, person or agent, reads it.",
       ),
       input: z.object({
         path: z.string().describe(ta("项目文件夹，相对当前目录或绝对路径，例如 pen", "Project folder, relative to the current directory or absolute, e.g. pen")),
         create: z.boolean().optional().describe(ta("文件夹不存在或还没有装配时新建", "Create it if the folder doesn't exist or has no assembly yet")),
+        title: z.string().max(80).optional(),
+        brief: z.string().max(1500).optional(),
       }),
+    },
+    {
+      name: "list_projects",
+      audience: "agent",
+      description: ta(
+        "列出这台电脑上的项目和它们的文件夹：最近打开的在前，本机的、共享空间里的都有。用户说接着做以前的东西时，用它找到项目，再 open_project（path 写列出来的完整路径）。query 按名字、标题和说明筛选。",
+        "List the projects on this computer and their folders, opened lately first: this computer's own and those of the shared spaces. When the user wants to go on with something made before, find it here, then open_project with the full path listed. query filters by name, title and description.",
+      ),
+      input: z.object({ query: z.string().max(100).optional() }),
     },
     {
       name: "list_parts",

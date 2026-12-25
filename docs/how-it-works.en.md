@@ -81,7 +81,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 | Group | Tools |
 | --- | --- |
-| Parts and assemblies | `open_project` `open_part` `list_parts` `move_file` `get_state` `share_params` `set_info` (part number, material, supplier) `guide` · `template` (start from a ready-made template) · `open_package` (open a `.turnery` package) |
+| Parts and assemblies | `open_project` `list_projects` `open_part` `list_parts` `move_file` `get_state` `share_params` `set_info` (part number, material, supplier) `guide` · `template` (start from a ready-made template) · `open_package` (open a `.turnery` package) |
 | Modeling | `set_params` `sketch` `extrude` `revolve` `sweep` `loft` `fillet` `chamfer` `shell` `draft` `hole` `thread` `rib` `split` `mirror` `linear_pattern` `circular_pattern` |
 | Bought-in and standard parts | `import` (STEP files as reference bodies) · `component` (parts, sub-assemblies, STEP files, ISO screws, nuts, washers and heat-set inserts, placed with mates) |
 | Editing the tree | `edit_feature` `delete_feature` `move_feature` `set_tree` `undo` `redo` |

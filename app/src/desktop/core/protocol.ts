@@ -244,9 +244,9 @@ export type EngineEvent =
   | { type: "pick"; request: PickRequest | null }
   | { type: "show"; request: ShowRequest }
 
-/** `cancelled`: the person stopped it (cancelled loading the part, or opened another): nothing to report. `path`: actual file written by `export`. `moves`: what `move_file` moved, each from and to as absolute paths (a folder moved with files in it is one). */
+/** `cancelled`: the person stopped it (cancelled loading the part, or opened another): nothing to report. `path`: actual file written by `export`. `opened`: the file `open_part` opened, in full. `moves`: what `move_file` moved, each from and to as absolute paths (a folder moved with files in it is one). */
 /** imageNames: one short name per image (look: "iso", "front", "facing", "dir", "closeup"…), for file names. */
-export type CommandResult = { ok: boolean; text: string; images?: string[]; imageNames?: string[]; cancelled?: boolean; path?: string; moves?: { from: string; to: string }[] }
+export type CommandResult = { ok: boolean; text: string; images?: string[]; imageNames?: string[]; cancelled?: boolean; path?: string; opened?: string; moves?: { from: string; to: string }[] }
 
 /** Context of a command: who runs it and on which part. */
 export type CallContext = { actor: Actor; part?: string; session?: string; cwd?: string; currentOnly?: boolean }
@@ -283,7 +283,9 @@ export type AgentSetup = {
  * address the window can load) come from its turnery-project.json. `openedAt`: opened lately, and when (null:
  * before Turnery kept the time).
  */
-export type ProjectHere = { root: string; name: string; title?: string; description?: string; cover?: string; openedAt?: number | null }
+export type ProjectHere = { root: string; name: string; title?: string; description?: string; cover?: string; openedAt?: number | null; temporary?: true }
+/** Where a project made from the start page's conversation goes. `temporary`: nobody said (among this computer's, marked). `folder`: inside `dir`. */
+export type NewProjectPlace = { kind: "temporary" } | { kind: "local" } | { kind: "space"; id: string } | { kind: "folder"; dir: string }
 /** A template as the window lists it: `image` is its preview (a URL the page can load). */
 export type TemplateCard = TemplateEntry & { image: string }
 
@@ -345,7 +347,7 @@ export type SpacesBridge = {
   /** Set what the space carries besides Turnery's files (file name patterns), for everyone in it. */
   setInclude(id: string, include: string[]): Promise<{ ok: boolean; text: string }>
   /** Move the window's project into a space and sync it. */
-  upload(id: string): Promise<{ ok: boolean; text: string }>
+  upload(id: string): Promise<{ ok: boolean; text: string; root?: string }>
   /** Ask for a folder and list the projects in it (or it, when it is one) that could go into a space. Null: the pick was cancelled. */
   scan(): Promise<{ folder: string; items: UploadCandidate[] } | null>
   /** Move these project folders into a space, one push each. */
@@ -383,6 +385,17 @@ export interface TurneryBridge {
   openProjectAt(root: string): Promise<boolean>
   /** The projects of this computer: opened lately first (a space's too), newest first, then the others in Turnery's own folder. */
   projects(): Promise<ProjectHere[]>
+  /**
+   * Temporary projects, made from the start page's conversation without saying where (the desktop app). `is`:
+   * this one is. `keep` takes the mark off. `move` asks for a folder first (null: none was picked). What moved
+   * or went to the Trash is closed first when this window has it open; `root` is where it is now.
+   */
+  temporary?: {
+    is(root: string): Promise<boolean>
+    keep(root: string): Promise<void>
+    move(root: string): Promise<{ ok: boolean; text: string; root?: string } | null>
+    trash(root: string): Promise<{ ok: boolean; text: string }>
+  }
   /** Take a project off that list, or put it back (`hidden` false). Its folder isn't touched. */
   hideProject(root: string, hidden: boolean): Promise<void>
   /** Open the example that ships with the app (a copy under ~/.turnery/projects). */
@@ -402,8 +415,9 @@ export interface TurneryBridge {
   /**
    * Start a turn of the chat window (the built-in assistant, or the outside agent chosen in
    * `agents`); its stream arrives through onAssistant under the same id. `chat`: the conversation's id.
+   * `place`: said on the start page, where a project the agent makes goes.
    */
-  assistantSend(id: string, messages: unknown[], lang?: "zh" | "en", chat?: string): Promise<void>
+  assistantSend(id: string, messages: unknown[], lang?: "zh" | "en", chat?: string, place?: NewProjectPlace): Promise<void>
   assistantStop(id: string): Promise<void>
   /**
    * More from the person while the conversation's turn runs (`images`: data URLs). True: the outside
@@ -441,7 +455,7 @@ export interface TurneryBridge {
   /** File dialog for something to put in an assembly: a part or assembly file, or a STEP. */
   pickFile(kind: "part" | "step"): Promise<string | null>
   /** File dialog for a folder (a component library to add). */
-  pickFolder(): Promise<string | null>
+  pickFolder(what?: "library" | "projects"): Promise<string | null>
   reveal(path: string): Promise<void>
   /** Save dialog (defaulting to exports/), then export the current part. */
   exportPart(format: ExportFormat): Promise<void>
@@ -472,7 +486,8 @@ export interface TurneryBridge {
 
 /**
  * The self-update. `downloading` is shown only when the person asked (检查更新…);
- * a background download stays quiet until it is `ready`.
+ * a background download stays quiet until it is `ready`. `installing`: 重启以更新 was clicked, and
+ * the window says what happens next in the moment before it closes.
  *
  * `required`: the latest release requires this copy to update (it is below the release's signed minimum,
  * desktop/README.md "Forced updates"). The window covers everything until Turnery restarts on the new
@@ -483,6 +498,7 @@ export type UpdateStatus = (
   | { phase: "idle" }
   | { phase: "downloading"; version: string; percent: number | null; asked: boolean }
   | { phase: "ready"; version: string }
+  | { phase: "installing"; version: string }
   | { phase: "failed"; version: string; error: string }
 ) & { required?: RequiredUpdate }
 

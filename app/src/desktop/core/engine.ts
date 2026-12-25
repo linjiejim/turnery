@@ -85,6 +85,10 @@ import { SpaceBusy, SpaceOffline, type AutoMerge, type ProjectSync, type Resolut
 import { agentLang, ta } from "../../lib/agent-lang"
 
 type V3 = [number, number, number]
+/** `list_projects` names at most this many at once. */
+const MAX_PROJECTS = 60
+/** A project as `list_projects` tells an agent of it. `about`: its description; `space`: the shared space it is in. */
+export type KnownProject = { root: string; name: string; title?: string; about?: string; space?: string; openedAt?: number | null }
 const PNG_DATA = "data:image/png;base64,"
 export type ExportAnyFormat = ExportFormat | "bom" | FigureFormat
 export type OpenFileResult = { ok: true; app?: string } | { ok: false; reason: string }
@@ -209,6 +213,8 @@ export type EngineOptions = {
   library?: LibraryPort
   /** Shared spaces (the desktop app); absent: no project is in one. */
   spaces?: SpacePort
+  /** Every project on this machine, opened lately first (`list_projects`); absent: they aren't known here. */
+  projects?: () => Promise<KnownProject[]>
   /** The timers that decide when the quiet spell before a saved version is over; the tests give their own. */
   timers?: Timers
   /** The time now, in milliseconds (for how old another session's preview copies are); the tests give their own. */
@@ -351,6 +357,16 @@ export function normalizePartPath(path: string, cwd?: string) {
   p = `${drive}/${parts.join("/")}`
   if (!/\.json$/i.test(p)) p += PART_EXT
   return p
+}
+
+/**
+ * The part an agent's calls are about, after `command`: the file it opened (open_part, a template, a
+ * package), wherever that path was taken from; none after another project was opened, whose own file is the
+ * open one then.
+ */
+export function partAfter(part: string | undefined, command: string, result: CommandResult): string | undefined {
+  if (!result.ok) return part
+  return result.opened ?? (command === "open_project" || command === "space_open" ? undefined : part)
 }
 
 /** A part or assembly file's text. `newer`: it is from a newer format, so this version must not write it. */
@@ -693,7 +709,8 @@ export class Engine {
       if (name.startsWith("library_")) return await this.libraryCommand(name, input, ctx)
       if (name === "open_part") return await this.openPart(input as { path: string; create?: boolean; template?: string; context?: string }, ctx)
       if (name === "list_parts") return await this.listParts()
-      if (name === "open_project") return await this.openProject(input as { path: string; create?: boolean }, ctx)
+      if (name === "open_project") return await this.openProject(input as { path: string; create?: boolean; title?: string; brief?: string }, ctx)
+      if (name === "list_projects") return await this.listProjects(String(input.query ?? ""))
       if (name === "template") return await this.template(input as { id?: string; into?: string }, ctx)
       if (name === "open_package") return await this.openPackage(input as { path: string; into?: string }, ctx)
       if (name === "scan_project") return await this.rescan()
@@ -1163,7 +1180,25 @@ export class Engine {
     const asmHint = isAssembly(path) && !doc.tree.features.length ? ta("\n这是空装配：用 component 放零件（file 写零件文件，rotate、at 摆位置）。", "\nThis is an empty assembly: place parts with component (file: the part file; rotate and at: where it goes).") : ""
     const screen = this.opts.screen?.()
     const shown = screen && !screen.offscreen && (screen.shown?.() ?? true) ? ta(`。Turnery 窗口已切到这个${what}。`, `. The Turnery window now shows this ${what}.`) : ta("。", ".")
-    return { ok: true, text: `${head}${shown}${warn}${notes}${inCtx}${asmHint}\n${this.treeOut(doc)}` }
+    return { ok: true, opened: path, text: `${head}${shown}${warn}${notes}${inCtx}${asmHint}\n${this.treeOut(doc)}` }
+  }
+
+  /** Every project on this machine, for an agent asked to go on with one. */
+  private async listProjects(query: string): Promise<CommandResult> {
+    if (!this.opts.projects) return fail(ta("只有 Turnery 桌面版能列出项目。", "Only the Turnery desktop app can list projects."))
+    const all = await this.opts.projects()
+    const q = query.trim().toLowerCase()
+    const hits = q ? all.filter((p) => [p.name, p.title, p.about, p.root].some((x) => x?.toLowerCase().includes(q))) : all
+    if (!hits.length) return { ok: true, text: q ? ta(`没有找到「${query.trim()}」。不写 query 列出全部 ${all.length} 个项目。`, `Nothing matches “${query.trim()}”. Leave out query to list all ${plural(all.length, "project")}.`) : ta("这台电脑上还没有项目。", "There are no projects on this computer yet.") }
+    const lines = hits.slice(0, MAX_PROJECTS).map((p) => {
+      const about = p.about ? clip(p.about.replace(/\s+/g, " "), 120) : ""
+      const when = p.openedAt ? new Date(p.openedAt).toISOString().slice(0, 10) : ""
+      const notes = [p.title && p.title !== p.name ? p.title : "", about, p.space ? ta(`共享空间 ${p.space}`, `in the shared space ${p.space}`) : "", when ? ta(`${when} 打开过`, `opened ${when}`) : ""].filter(Boolean)
+      return `- ${p.name}: ${p.root}${notes.length ? ta(`（${notes.join("；")}）`, ` (${notes.join("; ")})`) : ""}`
+    })
+    const more = hits.length - lines.length
+    if (more > 0) lines.push(ta(`还有 ${more} 个，用 query 筛选。`, `${more} more: narrow it down with query.`))
+    return { ok: true, text: lines.join("\n") }
   }
 
   private async listParts(): Promise<CommandResult> {
@@ -1746,6 +1781,7 @@ export class Engine {
     const others = [...this.docs.values()].filter((d) => !inside(p.root, d.path))
     return [
       ta(`项目 ${p.name}（${p.root}）。▸ = 窗口里正在看的；路径相对项目文件夹。`, `Project ${p.name} (${p.root}). ▸ = the one shown in the window; paths are relative to the project folder.`),
+      this.project?.manifest?.description ? ta(`说明：${this.project.manifest.description}`, `About it: ${this.project.manifest.description}`) : "",
       asm.length ? `${ta("装配：", "Assemblies:")}\n${asm.map(line).join("\n")}` : ta("还没有装配。", "No assemblies yet."),
       parts.length ? `${ta("零件：", "Parts:")}\n${parts.map(line).join("\n")}` : ta("还没有零件。", "No parts yet."),
       others.length ? `${ta("项目外打开着的：", "Open outside the project:")}\n${others.map((d) => `- ${d.path}`).join("\n")}` : "",
@@ -1756,7 +1792,7 @@ export class Engine {
   }
 
   /** A folder as the project: `create` writes an empty assembly and parameter file named after it, and opens the assembly. */
-  private async openProject(input: { path: string; create?: boolean }, ctx: CallContext): Promise<CommandResult> {
+  private async openProject(input: { path: string; create?: boolean; title?: string; brief?: string }, ctx: CallContext): Promise<CommandResult> {
     const files = this.opts.files
     if (!files.list) return fail(ta("这里不能打开项目（没有文件夹列表）", "Projects can’t be opened here (no folder listing)"))
     let root = input.path.trim().replace(/\\/g, "/").replace(/\/+$/, "")
@@ -1766,7 +1802,7 @@ export class Engine {
     const list = await files.list(root)
     let created = ""
     if (input.create) {
-      const sk = projectSkeleton(root)
+      const sk = projectSkeleton(root, { title: input.title, brief: input.brief })
       if (!list?.some((e) => !e.dir && isAssemblyFile(e.name))) {
         // An existing parameter file is the project's: keep it, the new assembly uses it.
         const hadParams = (await files.read(sk.params)) !== null
