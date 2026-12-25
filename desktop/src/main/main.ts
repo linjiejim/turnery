@@ -23,13 +23,13 @@ import { agentLang, setAgentLang, ta } from "../../../app/src/lib/agent-lang"
 import { serveEngine } from "../engine/rpc"
 import { readSpaces } from "../engine/space"
 import { agentSetup } from "./setup"
-import { wireAssistant, type StartTurn } from "./assistant"
+import { wireAssistant } from "./assistant"
 import { wireAgents, type AgentRunner } from "./agents"
 import { spaceProjectPath, spaceRoots, wireSpaces } from "./spaces"
 import { wireTemporary } from "./temporary"
 import { createUpdater } from "./updater"
 import { endWithin, saveBeforeQuit } from "./quit"
-import { clearWorkDirs, freeDir, opensProject, runInStart, workDir, type StartChat } from "./start-chat"
+import { clearWorkDirs, freeDir, opensProject, runInStart, workDir, type StartChat, type StartTurn } from "./start-chat"
 
 declare const __TURNERY_VERSION__: string
 
@@ -378,7 +378,9 @@ function startCall(at: { ws: Workspace; start: StartChat }, command: string, inp
   const named = command === "space_open" ? spaceProjectPath(input) : opensProject(at.start, projects, at.ws.engine.projectRoot, command, input)
   const owner = named ? projectOwner(canonical(named)) : undefined
   if (owner) at.ws = owner
-  return runInStart(at.start, projects, at.ws.engine, command, input, ctx, (root) => {
+  // Named in full from here on: a short name would mean something else in the window that has it.
+  const given = owner && command === "open_project" ? { ...(input as object), path: named } : input
+  return runInStart(at.start, projects, at.ws.engine, command, given, ctx, (root) => {
     // An agent told a full path puts it there, and that is said: not temporary.
     if (at.start.place.kind === "temporary" && inside(projects, root)) markTemporary(root, true)
     refreshMenu()
@@ -417,10 +419,13 @@ function beginStart(ws: Workspace, chat: string, said: unknown): StartTurn | nul
   const at = { ws, start }
   starts.set(dir, at)
   talking.add(ws)
-  const engine = new Proxy(stoppable(ws.engine), {
-    get(target, key) {
+  // Whatever is asked of it goes to the window the conversation is about by then (`at.ws`): the end of the
+  // turn too, which saves a version of what the turn changed.
+  const engine = new Proxy(ws.engine, {
+    get(_, key) {
       if (key === "run") return async (command: string, input: unknown, ctx: CallContext) => stoppedForUpdate() ?? startCall(at, command, input, ctx)
-      return Reflect.get(target, key) as unknown
+      const value: unknown = Reflect.get(at.ws.engine, key)
+      return typeof value === "function" ? value.bind(at.ws.engine) : value
     },
   })
   return { start, engine, end: () => void talking.delete(ws) }

@@ -11,7 +11,7 @@ import { deleteChat, listChats, readChat, renameChat, saveChat } from "../engine
 import { currentModel, listModels, setKey, useModel, type SecretBox } from "../engine/models"
 import { tm } from "./lang"
 import type { AgentRunner } from "./agents"
-import { startLine, type StartChat } from "./start-chat"
+import { startLine, type StartTurn } from "./start-chat"
 import { signedByTeam } from "./signature"
 
 /**
@@ -43,9 +43,6 @@ function settings(): ModelSettings {
     keysEncrypted: box !== null,
   }
 }
-
-/** A turn of a conversation on the start page: `engine` runs its calls (start-chat.ts), `end` when the turn is over. */
-export type StartTurn = { start: StartChat; engine: Engine; end(): void }
 
 /**
  * Wire the assistant's channels. `engineOf` gives the engine of the window that asks. `begin`: the window is
@@ -126,7 +123,7 @@ export function wireAssistant(ipcMain: IpcMain, engineOf: (e: IpcMainInvokeEvent
         const stop = turns.begin(id)
         wc.once("destroyed", () => stop.abort())
         try {
-          const took = await agents.turn(e, { id, chat: typeof chat === "string" && chat ? chat : id, messages: messages as never, lang: lang === "en" ? "en" : "zh", ...(started ? { start: started.start } : {}), send, signal: stop.signal })
+          const took = await agents.turn(e, { id, chat: typeof chat === "string" && chat ? chat : id, messages: messages as never, lang: lang === "en" ? "en" : "zh", ...(started ? { start: started } : {}), send, signal: stop.signal })
           if (took) return void send(null)
         } catch (error) {
           return fail(tm(`没能交给 agent：${(error as Error)?.message ?? error}`, `Couldn’t hand this to the agent: ${(error as Error)?.message ?? error}`))

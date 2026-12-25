@@ -26,6 +26,9 @@ export type StartChat = {
   renamed?: { asked: string; dir: string }
 }
 
+/** A turn of such a conversation: `engine` runs its calls in the window they are for, `end` when it is over. */
+export type StartTurn = { start: StartChat; engine: Engine; end(): void }
+
 const isEmpty = (dir: string) => {
   const st = statSync(dir, { throwIfNoEntry: false })
   return !st || (st.isDirectory() && readdirSync(dir).every((n) => n.startsWith(".")))
@@ -76,6 +79,31 @@ function target(base: string, given: string, here: string | null): { dir: string
   return { dir: here !== null && asked === here ? asked : freeDir(parent, path.basename(asked)), asked }
 }
 
+/**
+ * The paths of a call once the window has the project `here`, where they aren't simply relative to it. Agents
+ * write 「pen/parts/cap」 as well as 「parts/cap」, and go on saying 「pen」 when it was made as 「pen 2」 (`asked`);
+ * its main assembly has the number too.
+ */
+function namesIn(here: string, asked: string | null, command: string, input: Record<string, unknown>, elsewhere: string[]) {
+  const own = [path.basename(here), ...(asked ? [asked] : [])]
+  const full = (v: unknown) => {
+    const p = text(v).replace(/\\/g, "/")
+    if (!p || isPath(p) || existsSync(path.join(here, p))) return null
+    const [first, ...rest] = p.split("/")
+    // 「pen」 alone: the project itself, or another one beside it.
+    if (command === "open_project" && !rest.length) return own.includes(first) ? here : (elsewhere.map((d) => path.join(d, p)).find((d) => existsSync(d)) ?? null)
+    const at = rest.length && own.includes(first) ? path.join(here, ...rest) : path.join(here, p)
+    const file = path.basename(at)
+    const stem = stripEnding(file)
+    if (asked && stem === asked && path.dirname(at) === here && !existsSync(at)) {
+      const real = path.join(here, `${path.basename(here)}${file.slice(stem.length)}`)
+      if (existsSync(real)) return real
+    }
+    return at === path.join(here, p) ? null : at
+  }
+  return Object.fromEntries(["path", "context"].flatMap((k) => (full(input[k]) ? [[k, full(input[k])]] : [])))
+}
+
 /** What to run for a call from a start-page conversation: names resolved, new projects given their folder. */
 export function placeCall(start: Pick<StartChat, "base" | "renamed">, projects: string, here: string | null, command: string, input: Record<string, unknown>): { input: Record<string, unknown>; cwd: string; created?: string; asked?: string; note?: string; part?: { dir: string; title: string; entry: string } } {
   const made = (key: "path" | "into", given: string) => {
@@ -88,16 +116,7 @@ export function placeCall(start: Pick<StartChat, "base" | "renamed">, projects: 
   if (command === "open_package" && text(input.path)) return made("into", text(input.into) || path.basename(text(input.path)).replace(/\.turnery$/i, ""))
   const named = text(input.path)
   if (here !== null) {
-    // 「pen/parts/cap」 as well as 「parts/cap」: agents write either once the project is there, and 「pen」 also
-    // when it was made as 「pen 2」.
-    const names = [path.basename(here), ...(start.renamed?.dir === here ? [start.renamed.asked] : [])]
-    const within = (v: unknown) => {
-      const p = text(v).replace(/\\/g, "/")
-      const [first, ...rest] = p.split("/")
-      return p && !isPath(p) && rest.length && names.includes(first) && !existsSync(path.join(here, p)) ? path.join(here, ...rest) : null
-    }
-    const inside = Object.fromEntries(["path", "context"].flatMap((k) => (within(input[k]) ? [[k, within(input[k])]] : [])))
-    return { input: { ...input, ...inside }, cwd: here }
+    return { input: { ...input, ...namesIn(here, start.renamed?.dir === here ? start.renamed.asked : null, command, input, [start.base, projects]) }, cwd: here }
   }
   // A part on its own becomes a project of its own: loose files among the projects belong to nobody.
   if (command === "open_part" && input.create === true && named && !isPath(named) && !isAssemblyFile(named)) {

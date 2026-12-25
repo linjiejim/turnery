@@ -4,6 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { clearWorkDirs, freeDir, opensProject, placeCall, runInStart, startLine, workDir, type StartChat } from "../../../../desktop/src/main/start-chat"
+import { projectSkeleton } from "@/desktop/core/project"
 import type { CallContext, CommandResult } from "@/desktop/core/protocol"
 
 const top = realpathSync(mkdtempSync(path.join(os.tmpdir(), "turnery-start-")))
@@ -80,14 +81,28 @@ describe("names once there is a project", () => {
 
   it("the name the agent gave still means the project when it was made with a number", () => {
     has("pen")
-    has("pen 2")
     const here = path.join(projects, "pen 2")
-    const call = (input: Record<string, unknown>, at = here) => placeCall({ base: projects, renamed: { asked: "pen", dir: here } }, projects, at, "open_part", input).input
-    expect(call({ path: "pen/parts/cap", create: true }).path).toBe(path.join(here, "parts/cap"))
-    expect(call({ path: "parts/cap", context: "pen/pen.turnery-asm.json" })).toEqual({ path: "parts/cap", context: path.join(here, "pen.turnery-asm.json") })
+    const sk = projectSkeleton(here)
+    has("pen 2", path.basename(sk.assembly))
+    const call = (command: string, input: Record<string, unknown>, at = here) => placeCall({ base: projects, renamed: { asked: "pen", dir: here } }, projects, at, command, input).input
+    expect(call("open_part", { path: "pen/parts/cap", create: true }).path).toBe(path.join(here, "parts/cap"))
+    // Its main assembly was named after the folder it got.
+    expect(call("open_part", { path: "parts/cap", context: "pen/pen.turnery-asm.json" })).toEqual({ path: "parts/cap", context: sk.assembly })
+    expect(call("open_part", { path: "pen.turnery-asm.json" }).path).toBe(sk.assembly)
+    expect(call("open_part", { path: "pen 2.turnery-asm.json" }).path).toBe("pen 2.turnery-asm.json")
     // In another project the name means nothing special.
     has("lamp")
-    expect(call({ path: "pen/parts/cap" }, path.join(projects, "lamp")).path).toBe("pen/parts/cap")
+    expect(call("open_part", { path: "pen/parts/cap" }, path.join(projects, "lamp")).path).toBe("pen/parts/cap")
+  })
+
+  it("the project's own name alone is the project, another's the one beside it", () => {
+    for (const n of ["pen", "pen 2", "tank"]) has(n)
+    const here = path.join(projects, "pen 2")
+    const open = (name: string, at = here) => opensProject({ base: projects, renamed: { asked: "pen", dir: here } }, projects, at, "open_project", { path: name })
+    expect(open("pen 2")).toBe(here)
+    expect(open("pen")).toBe(here)
+    expect(open("tank")).toBe(path.join(projects, "tank"))
+    expect(open("pen", path.join(projects, "pen"))).toBe(path.join(projects, "pen"))
   })
 
   it("says which project a call opens, to look for the window that has it", () => {
