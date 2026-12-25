@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Someone sends you a STEP file. Open it, and there's no feature tree, just one shape: no sketches, no dimensions. There is no number to change, so you move its faces themselves. That is direct modeling.",
+   "file": "01-3fd54caa.en.mp3",
+   "duration": 13.2
+  },
+  {
+   "text": "The most used one is push/pull: pick a flat face and pull it out or push it in. The faces beside it grow and shrink along, and the part stays closed. Push too far, though, and you reach the hole and break it open.",
+   "file": "02-e7ed0d30.en.mp3",
+   "duration": 13.17
+  },
+  {
+   "text": "Move face carries a set of faces somewhere else. Pick the hole's cylinder and the hole goes with it, and its old place heals over. But it doesn't know why the hole was there: it'll go anywhere, even off the edge, and nothing stops you.",
+   "file": "03-fe3fe857.en.mp3",
+   "duration": 13.95
+  },
+  {
+   "text": "Delete face takes a face away and lets its neighbors grow in to close the gap. Delete the hole and the plate is whole; delete the fillets and the corners are sharp. If the neighbors can't meet however far they extend, as with this boss's side, the software reports an error.",
+   "file": "04-1c4802d0.en.mp3",
+   "duration": 18.11
+  },
+  {
+   "text": "Neighbors only extend the way they were already going. This boss has sloping sides, so as its top is pulled up, the top gets smaller. Pull until the four slopes meet, and there is no top left.",
+   "file": "05-649a794b.en.mp3",
+   "duration": 12.52
+  },
+  {
+   "text": "You can push faces on a part with a feature tree too: the software adds a move-face feature at the end. It looks quick, but the sketch still says 80 while the part measures 88. The next person goes by the sketch, and nothing adds up.",
+   "file": "06-a13440e9.en.mp3",
+   "duration": 13.8
+  },
+  {
+   "text": "Which to use? For an imported part with no history, or a one-time change, moving faces is quickest. If it will change again and again, or comes in a family of sizes, use sketches and parameters: change one number, and the holes in all three lengths follow.",
+   "file": "07-b6413922.en.mp3",
+   "duration": 17.96
+  }
+ ]
+}

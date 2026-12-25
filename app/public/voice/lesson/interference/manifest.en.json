@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "On screen, two parts can sit in the same space, and nothing stops you. With its lid on, this box looks fine from outside. Only when it's made do you find the battery runs into a screw post and won't go in.",
+   "file": "01-6ce48177.en.mp3",
+   "duration": 12.68
+  },
+  {
+   "text": "An interference check has the software compare the parts pair by pair and find the space claimed twice. Then everything else goes see-through, and the overlap is marked in red.",
+   "file": "02-6a79aba1.en.mp3",
+   "duration": 11.28
+  },
+  {
+   "text": "Finding it isn't enough: measure it. The overlap's volume says how bad the clash is. Which way to move, and how far at least, says what to change. Here, 4 mm to the left clears it.",
+   "file": "03-f69d314e.en.mp3",
+   "duration": 13.98
+  },
+  {
+   "text": "Not everything it finds is a mistake. A screw's thread cuts into its plastic post, and a pressed pin is a little bigger than its hole: those overlaps are meant to be there. Cross them off first; what's left is the problem.",
+   "file": "04-285ff90d.en.mp3",
+   "duration": 13.56
+  },
+  {
+   "text": "No overlap doesn't mean it goes together. Every part is a little off, and batteries swell. A gap of 0.1 mm on screen is as good as none. So give the check a minimum clearance, and treat anything smaller as a problem too.",
+   "file": "05-8371ec83.en.mp3",
+   "duration": 13.97
+  },
+  {
+   "text": "Some clashes only happen in motion. Closed, this lid is fine; swing it back and it hits the pipe behind. So run it through its whole travel and check along the way. Only then do you know how far it really opens.",
+   "file": "06-f40ece40.en.mp3",
+   "duration": 14.16
+  },
+  {
+   "text": "One kind is harder to spot: once in place nothing clashes, yet it can't be put there. Lowered straight down, the board lands on the ledges either side. Tilt it, slip one edge under, lay it flat, and it's in. Walk through the assembly too.",
+   "file": "07-390f4d46.en.mp3",
+   "duration": 14.42
+  }
+ ]
+}

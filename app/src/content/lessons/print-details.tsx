@@ -98,7 +98,7 @@ const STEPS: StepDef<DetailState, DetailScene>[] = [
     label: t("小孔", "Holes"),
     say: t(
       "孔打出来，常常比画的小一点，越小的孔越明显。画 3 mm 的孔，M3 螺钉多半进不去。要么画大零点几毫米，要么画小一点，打完再用钻头扩到准。",
-      "Holes tend to print a little smaller than drawn, small ones most of all. Draw a 3 mm hole, and an M3 screw probably won't go in. Either draw it a few tenths larger, or draw it smaller and drill it to size afterwards.",
+      "Holes tend to print a little smaller than drawn, small ones most of all. Draw a hole 3 mm across, and an M3 screw probably won't go in. Either draw it a few tenths larger, or draw it smaller and drill it to size afterwards.",
     ),
     show: ({ c, at }) => {
       at(0.2, () => c.insert(1300))

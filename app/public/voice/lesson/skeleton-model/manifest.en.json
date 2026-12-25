@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Three parts stack on the same four screws. If each one draws its own holes, they line up today and go wrong at the first change: the case's holes move 3 mm, the board and the cover don't know, and the holes no longer meet.",
+   "file": "01-68c09889.en.mp3",
+   "duration": 13.64
+  },
+  {
+   "text": "A skeleton model puts everything the parts share in one place first: the outline, the screw positions, the height of each level. It has only lines and planes, no solids. It never appears in the finished product; it just has the final say.",
+   "file": "02-a69cf856.en.mp3",
+   "duration": 14.6
+  },
+  {
+   "text": "Then every part is built from the skeleton. The case takes the outline and the holes and grows walls and screw posts; the board takes the same holes; so does the cover. They share one origin, so in the assembly there's nothing to line up.",
+   "file": "03-f85a45a8.en.mp3",
+   "duration": 13.82
+  },
+  {
+   "text": "Now a change is made only in the skeleton. Make it longer, the holes go along, all three parts change together, and hole still meets hole. But a skeleton only keeps things aligned; it doesn't make them fit. Put the holes too near the edge, and the posts grow into the wall.",
+   "file": "04-088be6ba.en.mp3",
+   "duration": 16.35
+  },
+  {
+   "text": "For a product whose outside should read as one piece, use a master model: build the whole outer body first, then split it into an upper and a lower half. Both edges come from the same cut, so they match by nature. Change the corners or the split height, and both sides change together.",
+   "file": "05-fb55ebe1.en.mp3",
+   "duration": 16.56
+  },
+  {
+   "text": "One last rule: parts refer to the skeleton, never to each other. If the cover refers to the board and the board to the case, take out the middle one and the rest breaks. When all of them point to the skeleton, losing one doesn't touch the others.",
+   "file": "06-4f6dc773.en.mp3",
+   "duration": 14.95
+  }
+ ]
+}

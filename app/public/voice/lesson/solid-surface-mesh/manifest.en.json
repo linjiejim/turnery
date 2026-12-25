@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A computer can store the same knob three ways: as a solid, a surface or a mesh. From a distance they look the same, but what you can do with them is very different. Know which one you have before deciding what to use it for.",
+   "file": "01-44ac4e94.en.mp3",
+   "duration": 15.6
+  },
+  {
+   "text": "A solid is a piece of material that knows its inside from its outside. Cut it open and it's full. It knows its volume and weight, and remembers which face is a plane and which a cylinder. Parts, machining and drawings all use solids.",
+   "file": "02-bfc9c862.en.mp3",
+   "duration": 15.09
+  },
+  {
+   "text": "A surface is only a skin, with no thickness. Cut it open and there's nothing inside. It is best at shaping the outside: mice and car bodies often start as surfaces. To make a real thing, close it up or give it a thickness, and it becomes a solid.",
+   "file": "03-68be8ee2.en.mp3",
+   "duration": 16.79
+  },
+  {
+   "text": "A mesh is a shell put together from many small triangles. What looks round is a ring of little flats. Triangles are simple and quick to compute, so rendering, games and 3D printing all use them.",
+   "file": "04-68b1dc12.en.mp3",
+   "duration": 12.02
+  },
+  {
+   "text": "The more triangles, the closer to a true circle, and the bigger the file. With 12 pieces round this one, the edge is 0.75 mm out; with 48, less than 0.05. Choose the accuracy yourself when you export, and don't leave it to luck.",
+   "file": "05-c7ac7d5c.en.mp3",
+   "duration": 16.45
+  },
+  {
+   "text": "Try to change a size, and the difference shows. In the solid, the hole is one cylindrical face: change a number and it grows. The mesh has no hole, only a ring of triangles, and no number to change. So going from solid to mesh is easy, and going back is hard.",
+   "file": "06-8da59835.en.mp3",
+   "duration": 18.24
+  },
+  {
+   "text": "A mesh must not leak. With one triangle missing, software can't tell which side is inside, and slicing goes wrong. Check before printing: every edge has to join exactly two triangles. That's called watertight.",
+   "file": "07-e58cd9fd.en.mp3",
+   "duration": 13.51
+  }
+ ]
+}

@@ -214,7 +214,7 @@ const STEPS: StepDef<AccessState, AccessScene>[] = [
     label: t("刀的长短", "Tool length"),
     say: t(
       "想让内角更尖，就得换更细的刀。腔又深，细刀伸得很长，一用力就弯，还会震。经验规则是：内角半径要大于腔深的三分之一。腔深 18 mm，内角至少 R6。",
-      "A tighter corner takes a thinner cutter. In a deep pocket, a thin one has to reach a long way down: it bends under load and chatters. The rule of thumb: an inside corner radius of more than a third of the depth. For an 18 mm deep pocket, at least R6.",
+      "A tighter corner takes a thinner cutter. In a deep pocket, a thin one has to reach a long way down: it bends under load and chatters. The rule of thumb: an inside corner radius of more than a third of the depth. For a pocket 18 mm deep, at least R6.",
     ),
     show: ({ c, at }) => {
       at(0.12, () => c.radiusTo(2.5, 1500))
