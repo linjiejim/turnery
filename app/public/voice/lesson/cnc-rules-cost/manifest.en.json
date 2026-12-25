@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "The cutter gets there; now for the proportions. The deeper a slot, the longer the tool, and the harder it is to get the chips out. The rule of thumb: no deeper than four times its width. For a slot 10 mm wide, 40 mm is about the end of it.",
+   "file": "01-47db28c4.en.mp3",
+   "duration": 15.07
+  },
+  {
+   "text": "Holes go by proportion too. Up to four diameters deep is easiest, up to ten is still common, and past that takes a special deep-hole drill. Use a standard drill size, and leave the cone the drill's point makes at the bottom.",
+   "file": "02-f498f2d7.en.mp3",
+   "duration": 13.19
+  },
+  {
+   "text": "Too thin a wall gives way when the cutter pushes, and shakes along with it, so its size comes out wrong. In metal, keep walls to at least 0.8 mm; plastic is softer and minds the heat, so 1.5 mm.",
+   "file": "03-ce33824a.en.mp3",
+   "duration": 15.47
+  },
+  {
+   "text": "A longer thread isn't a stronger one. Past one and a half diameters of engagement, strength hardly grows; three diameters is the limit. Leave some plain hole below a blind thread, or the tap bottoms out and the last turns aren't full.",
+   "file": "04-a6ef16a4.en.mp3",
+   "duration": 14.77
+  },
+  {
+   "text": "The tighter the tolerance, the slower the cut, and every one of them has to be measured. A size without one is made to the shop's default, which is good enough nearly everywhere. The ones to hold tight are fits: a bearing, a pin. Holding everything tight only costs more.",
+   "file": "05-0da58daf.en.mp3",
+   "duration": 16.35
+  },
+  {
+   "text": "A curved face is swept row by row with a ball-end cutter, and a small ridge is left between the rows. Halve the distance between them and the ridges are a quarter as high, but there are twice as many rows. So ask for a fine finish only on faces that show, seal or slide.",
+   "file": "06-65900b3e.en.mp3",
+   "duration": 17.78
+  },
+  {
+   "text": "Put the rules together on the last lesson's part. As first drawn: three setups, R2 inside corners, every size held tight. Redrawn: one setup, R7 corners, and only the fits held tight. It does the same job, for much less work.",
+   "file": "07-332b359f.en.mp3",
+   "duration": 16.62
+  }
+ ]
+}

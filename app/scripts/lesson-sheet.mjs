@@ -30,7 +30,9 @@ const en = args.includes("--en")
 const base = process.env.LESSON_DEV_URL ?? "http://localhost:5287"
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const out = join(root, ".cache", "lessons")
-const tmp = join(out, `${id}-tmp`)
+// Its own folder for each variant, so several can be photographed at once.
+const variant = `${id}${en ? "-en" : ""}${dark ? "-dark" : ""}${mobile ? "-mobile" : ""}`
+const tmp = join(out, `${variant}-tmp`)
 rmSync(tmp, { recursive: true, force: true })
 mkdirSync(tmp, { recursive: true })
 
@@ -72,7 +74,7 @@ try {
     shots.push(f)
   } else console.log("no idea card")
   const cols = mobile ? 5 : 3
-  const name = `${id}${en ? "-en" : ""}${dark ? "-dark" : ""}${mobile ? "-mobile" : ""}.png`
+  const name = `${variant}.png`
   execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", "1", "-i", join(tmp, "%02d.png"), "-vf", `scale=${mobile ? 375 : 720}:-1,tile=${cols}x${Math.ceil(shots.length / cols)}:padding=8:color=gray`, "-frames:v", "1", join(out, name)])
   console.log(join(out, name))
   console.log(`${steps} steps${(await idea.count()) ? " + idea card" : ""}`)

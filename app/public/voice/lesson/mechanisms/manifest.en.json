@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "A mechanism is a set of parts whose mates take away every freedom but the motion you want. A hinge keeps one turn: axes concentric, end faces touching. Set its stop too, or on screen it turns straight into the part next to it.",
+   "file": "01-7743e2ad.en.mp3",
+   "duration": 14.72
+  },
+  {
+   "text": "A slide keeps one direction: its bottom rests on the rail and its sides are held, so it can't turn or tip, only run along. Give it a travel as well, or it slides off the rail and hangs in the air.",
+   "file": "02-1b5077b6.en.mp3",
+   "duration": 12.82
+  },
+  {
+   "text": "To turn rotation into back and forth, use a slider-crank. The motor turns the crank once and the slider goes out and back, its stroke twice the crank's radius. The rod has to be longer than the crank, or it jams partway round.",
+   "file": "03-6c063557.en.mp3",
+   "duration": 14.17
+  },
+  {
+   "text": "Four bars joined in a loop make a four-bar linkage: wipers and parallel lamp arms use it. Whether the crank turns all the way round depends on the lengths: shortest plus longest must not exceed the other two together. Past that, it only rocks.",
+   "file": "04-61e31660.en.mp3",
+   "duration": 14.24
+  },
+  {
+   "text": "Gears turn in proportion to their teeth: with 18 on the small one and 36 on the large, two turns of the small make one of the large, the other way. The distance between the shafts is fixed by the module and the teeth. Too close, tooth runs into tooth; too far, it slips.",
+   "file": "05-a55157a7.en.mp3",
+   "duration": 16.98
+  },
+  {
+   "text": "Flatten the large gear and you have a rack: turning becomes a straight line. One turn of the pinion moves the rack by the length of its pitch circle. Car steering and sliding gates work this way.",
+   "file": "06-79421b2a.en.mp3",
+   "duration": 11.11
+  },
+  {
+   "text": "Last, count the freedoms that are left. With one, a single motor drives it. With none, it's a rigid frame. With two, hold one place and another still flops about. When a model won't move, or moves wildly, count this first.",
+   "file": "07-1ad99d3b.en.mp3",
+   "duration": 14.85
+  }
+ ]
+}

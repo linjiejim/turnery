@@ -102,13 +102,13 @@ describe("the teardowns in English", () => {
     expect(fixed(en)).toEqual(fixed(models))
   })
 
-  it("has the planned cards, each still hidden once its model is baked", () => {
+  it("has the planned teardowns, which readers don't see yet", () => {
     expect(Object.keys(PLANNED_EN).sort()).toEqual(PLANNED_ZH.map((p) => p.title).sort())
     for (const p of PLANNED_ZH) {
       expect(LEVELS_EN[p.level], `${p.title}: level`).toBeTruthy()
       expect(PLANNED_KINDS_EN[p.kind], `${p.title}: kind`).toBeTruthy()
     }
-    // The teardown index hides a planned card whose title a baked model has: the English must agree too.
+    // Once one is baked its English title must be the one planned.
     for (const m of Object.values(models)) if (PLANNED_EN[m.title]) expect(PLANNED_EN[m.title].title, m.id).toBe(TEARDOWNS_EN[m.id].title)
     const en = localizePlanned(PLANNED_ZH)
     expect(stillChinese(en.map(({ ops: _ops, ...shown }) => shown))).toEqual([])

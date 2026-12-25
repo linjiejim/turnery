@@ -31,6 +31,7 @@ Geometry and drawing tools you can use (don't change them; if you need a new one
 - `three/geom.ts`: `lathe`, `sweepEllipse`, `loft`, `extrude`, `draftedPrism`, `roundedRect`, `filletCorner`, `arc`, `flipFaces`, `capLoop`…
 - `three/build.ts`: `face` (a face tagged with feature/role, plus its edge lines), `edges`, `edgeLine`, `line` (a thick line, for sketches), `label`, `tag`, `datumPlane`, `linearDim`, `paint`.
 - `three/materials.ts`: the materials on `v.kit`. `model` for faces at rest, `highlight` for faces this step created (accent color), `modified` for faces it changed (orange), `ghost` for a preview of later features. Lines: `edge`, `edgeSoft`, `sketch` (under-defined, blue), `sketchDefined` (fully defined, black/white), `construction` (dashed), `dimension`, `path`.
+- `lessons/solids.ts`: prisms with pockets, through holes and side holes (`solid`, `prism`, `rect`, `circle`), closed all round so a section shows them filled; `cnc-tool.ts` draws end mills and drills.
 - Colors always come from theme tokens. Never write color values in code.
 
 ## The lesson definition
@@ -56,6 +57,7 @@ export default lesson
 - `params({ s, c })`: 「调一调」 (“Try the numbers”), this step's 1–2 key parameters (`ParamSlider`, `Segmented`). Always shown; touching one pauses playback. Find a value where turning it too far breaks it, draw the failure in the scene, and say why (the model case: with too much draft angle, the side walls meet before they reach the top face).
 - `task`, `extra`: 「试一试」 (“Try it”), shown while paused. Playback goes on without them. `task.done(state)` ticks only when the learner does it themselves (a demo never ticks it for them). `Predict` (「先猜再看」, guess first, then see) and other extra controls go in `extra`.
 - `body`: the step's core idea spelled out, shown directly in the right column under 「多说两句」 (“More on this”), not collapsed: the principle, the reason, common mistakes. Don't repeat what `say` already said; leave it out if there's nothing to add.
+- Links in `body` use `components/text-link.tsx`: `TextLink` to another page of this course, `CourseLink` to a sister course (only pages that are live).
 - `idea`: the idea card. `order` is the build order, one sentence per step; `prompt` is a request you could send straight to an agent, with the sizes, constraints and order written in; `check` is what to check in the result and where it tends to go wrong.
 - `terms` takes command ids from `content/ops.ts` and shows what each package calls the command.
 

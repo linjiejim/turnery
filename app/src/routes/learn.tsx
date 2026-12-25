@@ -2,11 +2,10 @@ import * as React from "react"
 import { Link, useLocation, useNavigate } from "react-router"
 import { Box, Hammer } from "lucide-react"
 import { ChapterCard, ChapterGrid, MoreCourses, useCoverArt } from "jim-learn/kit/shell"
-import { cn } from "@/lib/utils"
 import { Page, PageHeader, Section } from "@/components/ui/page"
 import { StartRoute } from "@/components/learn-path"
 import { CHAPTER_CARDS } from "@/content/chapter-cards"
-import { chapterDone, codeHref, ELECTIVES, itemDone, ITEMS, MAIN_LINE, projectTitle, stageLabel, type TocChapter, type TocStage } from "@/content/toc"
+import { chapterDone, codeHref, ELECTIVES, itemDone, ITEMS, MAIN_LINE, openChapters, projectTitle, stageLabel, type TocChapter, type TocStage } from "@/content/toc"
 import { projectSteps } from "@/content/practice"
 import { useProgress } from "@/lib/progress"
 import { startRouteMinutes } from "@/lib/learn-items"
@@ -63,7 +62,7 @@ export function LearnPage() {
 function Chapters({ stages, done }: { stages: TocStage[]; done: string[] }) {
   return (
     <ChapterGrid className="mt-5">
-      {stages.flatMap((stage) => stage.chapters.map((c, i) => <OneChapter key={c.id} chapter={c} kicker={stageLabel(stage)} anchor={i === 0 ? stage.id : undefined} done={done} />))}
+      {stages.flatMap((stage) => openChapters(stage).map((c, i) => <OneChapter key={c.id} chapter={c} kicker={stageLabel(stage)} anchor={i === 0 ? stage.id : undefined} done={done} />))}
     </ChapterGrid>
   )
 }
@@ -77,7 +76,7 @@ function OneChapter({ chapter, kicker, anchor, done }: { chapter: TocChapter; ki
       id={anchor}
       to={chapter.to}
       title={chapter.title}
-      line={card?.line ?? t(`规划中，${chapter.planned.length} 个话题`, `Planned, ${chapter.planned.length} topics`)}
+      line={card?.line ?? ""}
       kicker={kicker}
       terms={card?.terms}
       art={art}
@@ -87,25 +86,19 @@ function OneChapter({ chapter, kicker, anchor, done }: { chapter: TocChapter; ki
   )
 }
 
-/** The projects that tie a stage together: the ones that open, by name; the rest in a line. */
+/** The projects that tie a stage together, by name: the ones that open. The rest stay in the outline's data, unshown. */
 function Projects() {
-  const all = [...MAIN_LINE, ...ELECTIVES].flatMap((s) => s.projects).map((p) => ({ id: p.id, title: projectTitle(p.title), step: projectSteps(p.id)[0]?.id }))
+  const all = [...MAIN_LINE, ...ELECTIVES].flatMap((s) => s.projects).flatMap((p) => projectSteps(p.id).slice(0, 1).map((step) => ({ id: p.id, title: projectTitle(p.title), step: step.id })))
+  if (!all.length) return null
   return (
     <Section title={t("综合项目", "Projects")} className="mt-14">
       <ul className="flex flex-wrap gap-x-6 gap-y-2 text-body">
         {all.map((p) => (
           <li key={p.id} id={p.id} className="flex scroll-mt-24 items-center gap-1.5">
-            <Hammer className={cn("size-4", p.step ? "text-primary" : "text-faint-foreground")} />
-            {p.step ? (
-              <Link to={`/studio?practice=${p.step}`} className="font-medium underline-offset-4 hover:underline">
-                {p.title}
-              </Link>
-            ) : (
-              <span className="text-faint-foreground">
-                {p.title}
-                {t("（规划中）", " (planned)")}
-              </span>
-            )}
+            <Hammer className="size-4 text-primary" />
+            <Link to={`/studio?practice=${p.step}`} className="font-medium underline-offset-4 hover:underline">
+              {p.title}
+            </Link>
           </li>
         ))}
       </ul>

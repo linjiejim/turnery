@@ -1,0 +1,40 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "Every extrude or revolve first makes a body: the tool body. Then comes a question: how does it combine with the body that's already there? That is a Boolean operation.",
+   "file": "01-fff9f687.en.mp3",
+   "duration": 10.86
+  },
+  {
+   "text": "A join keeps the space of both. The overlap counts once, the faces buried between them disappear, and from now on it is a single body. Bosses and ribs are joins.",
+   "file": "02-ee132127.en.mp3",
+   "duration": 10.25
+  },
+  {
+   "text": "A cut takes the space of one body out of another. Holes and slots are cuts. Which is taken from which matters: B out of A leaves a notch in the slab; the other way round, what's left is the cylinder with a bite out of it.",
+   "file": "03-95f09bf9.en.mp3",
+   "duration": 12.83
+  },
+  {
+   "text": "An intersection keeps only the overlap. It is used less, but suits some shapes perfectly: extrude the front outline and the top outline as two bodies, intersect them, and one step gives a shape that's right from both directions.",
+   "file": "04-adbe128c.en.mp3",
+   "duration": 12.68
+  },
+  {
+   "text": "So a feature tree can be read another way. The plate is a new body; the boss is a join; the bore is a cut, and so are the bolt holes. Every feature makes a tool body, then does one Boolean.",
+   "file": "05-ca456a02.en.mp3",
+   "duration": 12.44
+  },
+  {
+   "text": "If the two have to come apart later, choose new body and don't join. Draw a box and its lid in the same part, from the same sketch, and their sizes match by themselves. Pick join by mistake, and the lid grows onto the box and never opens again.",
+   "file": "06-2ccdfa84.en.mp3",
+   "duration": 15.62
+  },
+  {
+   "text": "Booleans fail too. When two bodies touch only along a line, the join has no thickness there, and the software reports an error. When they don't touch, a cut cuts nothing. If they are meant to be one, let them really overlap.",
+   "file": "07-50b51f1d.en.mp3",
+   "duration": 14.98
+  }
+ ]
+}

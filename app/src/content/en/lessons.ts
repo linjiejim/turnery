@@ -22,6 +22,10 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
     title: "Section views: cutting a part open",
     gist: "Drag a cutting plane through a part: the shape of the section, cutting on the centerline, 45° hatching, and why where you cut decides what the view shows.",
   },
+  "solid-surface-mesh": {
+    title: "Solids, surfaces and meshes",
+    gist: "One knob stored three ways: cut open, the solid is full and the surface only a skin; how many triangles the mesh has and how far it is from a true circle; why the solid's hole can be edited and the mesh's can't; and how to find leaks before printing.",
+  },
 
   // T1
   "sketch-to-solid": {
@@ -39,6 +43,10 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
   revolve: {
     title: "Revolve: half a profile, once around an axis",
     gist: "A revolved part needs only half its profile; the angle, where the axis goes, and why a profile that crosses the axis fails.",
+  },
+  "boolean-bodies": {
+    title: "Booleans and multiple bodies",
+    gist: "How a tool body combines with what is there: join, cut and intersect, and which is taken from which; the feature tree read as a run of Booleans; when to keep a new body apart; and why touching along a line fails.",
   },
   "pattern-mirror": {
     title: "Patterns and mirrors",
@@ -60,11 +68,27 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
     title: "The feature tree, parent–child links and topological naming",
     gist: "A feature tree is a program rerun in order: rollback, parent–child references, a chamfer that fails once its fillet is deleted, and topological naming, where edges get renumbered.",
   },
+  "direct-modeling": {
+    title: "Direct modeling",
+    gist: "Changing a part with no feature tree: push and pull, move and delete faces, with the neighbors growing in the way they were going, or failing when they can't close; why pushing a part that has a sketch leaves the two disagreeing; and which way to use when.",
+  },
 
   // T2
   "assembly-dof": {
     title: "A part's 6 degrees of freedom, and mates",
     gist: "The 6 degrees of freedom of a rigid body, which ones concentric, coincident and angle mates remove, and why redundant mates make an assembly over-defined.",
+  },
+  interference: {
+    title: "Interference and collision checks",
+    gist: "Finding an overlap a closed lid hides, measuring it and how far to move; which overlaps are on purpose; why the check needs a minimum gap; how far a lid opens before it hits; and parts that fit once in but can't get in.",
+  },
+  mechanisms: {
+    title: "Common mechanisms",
+    gist: "A hinge and a slide keep one freedom each, and why both need a stop; a slider-crank, a four-bar, gears and a rack moving by their real geometry, jamming when a bar is the wrong length and clashing or slipping when shafts are the wrong distance apart; and counting the freedoms that are left.",
+  },
+  "skeleton-model": {
+    title: "Skeleton and master models",
+    gist: "Holes drawn separately drift apart at the first change; put the shared outline, holes and heights in one skeleton and three parts follow it; for a continuous outside, build one master body and split it; and why parts shouldn't refer to each other.",
   },
 
   // T3
@@ -89,6 +113,18 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
   "print-overhang": {
     title: "3D printing: overhangs and orientation",
     gist: "Overhang angles and the 45° rule, bridges held at both ends, turning the part to do without supports, why the bond between layers is the weakest, and designing slopes in place of overhanging faces.",
+  },
+  "print-details": {
+    title: "Walls, fine detail and clearances",
+    gist: "A wall is laid in lines, so make it a whole number of them; what to do about thin pins, small holes and a counterbore facing down; the gap goes on every side, from 0.3 mm for a hinge printed in place, and if it still fuses, look at the first layer; then print a test piece and find your own number.",
+  },
+  "cnc-tool-access": {
+    title: "Can the cutter get there?",
+    gist: "Cutting down from a solid block: the cutter reaches only what it can see from the way it comes in, every other side is another setup, a round cutter leaves round inside corners, why their radius should pass a third of the depth, and the dog-bones and T-bones that let a square insert in.",
+  },
+  "cnc-rules-cost": {
+    title: "CNC proportions, tolerances and cost",
+    gist: "Cut open to see how deep a pocket or a hole can be for its width, how thin a wall, how long a thread, and what happens past the limit; why only fits deserve a tight tolerance; how the step-over of a ball-end cutter sets the finish and the time; and one part redrawn by the rules.",
   },
   "sheet-metal-bend": {
     title: "Sheet metal: bends, K-factor and flat patterns",

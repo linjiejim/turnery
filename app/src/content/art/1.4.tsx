@@ -8,6 +8,10 @@ const [box, lid] = [iso(76, 104, 1.27), iso(244, 90, 1.27)]
 const INNER = rect([-27, 27], [-17, 17])
 const LIP = rect([-26.5, 26.5], [-16.5, 16.5])
 
+/** direct-modeling: the lesson's plate, its right side pulled out by 24, the boss with its sides leaning in 20°. */
+const plate = iso(140, 104, 1.42)
+const [FOOT, TOP] = [14, 14 - 16 * Math.tan((20 * Math.PI) / 180)]
+
 export default {
   // an imported solid is one entry without a history: a hole is moved by its face, 40 apart to 50, not by a dimension
   "1.4.2": (
@@ -30,6 +34,16 @@ export default {
       <Block at={lid} x={[-30, 30]} y={[-20, 20]} z={[0, 4]} />
       <Extrude at={lid} plane="xy" outline={LIP} from={4} to={10} cuts={[{ outline: rect([-23.5, 23.5], [-13.5, 13.5]), to: 4 }]} color={ACCENT} />
       <Arrow x={145} y={90} w={30} color={ACCENT} />
+    </>
+  ),
+
+  // one face taken by hand and pulled: the faces beside it grow along
+  "direct-modeling": (
+    <>
+      <Extrude at={plate} plane="xy" outline={rect([-40, 64], [-25, 25])} from={0} to={10} cuts={[{ outline: circle(22, 0, 6) }]} side={{ start: 1, color: ACCENT }} />
+      <Line d={trace(plate, [[40, 25, 10], [40, -25, 10], [40, -25, 0]])} tone="mid" dash />
+      <Extrude at={plate} plane="xy" outline={rect([-20 - FOOT, -20 + FOOT], [-FOOT, FOOT])} end={rect([-20 - TOP, -20 + TOP], [-TOP, TOP])} from={10} to={26} />
+      <Arrow {...ray(plate, [66, 0, 5], [88, 0, 5])} color={ACCENT} width={STROKE.subject} />
     </>
   ),
 } satisfies ChapterArt

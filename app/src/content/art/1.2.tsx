@@ -2,6 +2,14 @@ import { Arrow, Line, range, STROKE, Word, type ChapterArt } from "jim-learn/kit
 import { t } from "@/lib/i18n"
 import { ACCENT, Block, Chain, Cylinder, Datum, Extrude, Hatch, Sketch, Sweep, Turned } from "./parts"
 import { arc, circle, iso, poly, rect, trace, type P3, type Vertex } from "./parts/iso"
+import { A, outlines, R } from "../lessons/boolean-bodies.part"
+
+/** boolean-bodies: the lesson's slab (cut short) and round bar, both 22 high here, and what each Boolean leaves of them. */
+const LEFT = -20
+const [joined, notched, shared] = [iso(44, 112, 0.98), iso(148, 112, 0.98), iso(254, 112, 0.98)]
+const pair = outlines(2)!
+const curved = ({ ring, round }: { ring: [number, number][]; round: number[] }): Vertex[] => ring.map(([x, y], i) => [Math.max(x, LEFT), y, round.includes(i)] as const)
+const BAR = circle(A.x1 + 2, 0, R)
 
 /** The lesson's bottle, from the foot up: distance from the axis, height. */
 const BOTTLE: Vertex[] = [[22, 0], [24, 6], [14, 26], [16, 44], [19, 52]]
@@ -191,6 +199,19 @@ export default {
         to={-8}
         cuts={[{ outline: half(7.4, 7.45), end: half(5.3, 5.9), to: -6.1, inside: <Extrude at={caps[1]} plane="xy" outline={circle(0, 0, 2.75)} from={-6.1} to={-1} cuts={[{ outline: CROSS, to: -6.1 }]} color={ACCENT} /> }]}
       />
+    </>
+  ),
+
+  // one slab, one round bar: both, the first without the second, and only what they share
+  "boolean-bodies": (
+    <>
+      <Extrude at={joined} plane="xy" outline={curved(pair.union)} from={0} to={22} side={{ start: 2, color: ACCENT }} />
+      <Line d={trace(joined, pair.both.ring.map(([x, y]) => [x, y, 22] as const))} color={ACCENT} dash />
+      <Extrude at={notched} plane="xy" outline={curved(pair.aMinusB)} from={0} to={22} side={{ start: 2, color: ACCENT }} />
+      <Line d={trace(notched, BAR.map(([x, y]) => [x, y, 22] as const), true)} tone="mid" dash />
+      <Line d={trace(shared, rect([LEFT, A.x1], [A.y0, A.y1]).map(([x, y]) => [x, y, 0] as const), true)} tone="mid" dash />
+      <Line d={trace(shared, BAR.map(([x, y]) => [x, y, 0] as const), true)} tone="mid" dash />
+      <Extrude at={shared} plane="xy" outline={curved(pair.both)} from={0} to={22} color={ACCENT} />
     </>
   ),
 } satisfies ChapterArt

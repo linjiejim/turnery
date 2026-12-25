@@ -4,6 +4,7 @@ import { byLocale, t } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import { ParamSlider } from "@/components/param-slider"
 import { Hint, Predict, Readout, SceneChip } from "@/components/lesson-ui"
+import { CourseLink } from "@/components/text-link"
 import type { Idea } from "@/components/play/idea-card"
 import { domeCurve, F1_RANGE, noClick, SNAP_RANGE, staysDown, type Curve } from "./button-feel.dome"
 import { ButtonFeelScene, SAMPLES, type DomeState } from "./button-feel.scene"
@@ -449,10 +450,12 @@ const STEPS: StepDef<DomeState, ButtonFeelScene>[] = [
       <>
         <p>Snaptron 把这种按下去就停住的状态叫双稳态，只有一次性开关之类的场合才会故意这样做。</p>
         <p>回程曲线要一直留着足够的回弹力，才能把按键推回去。咔嗒比接近 100% 时，回弹力已经所剩无几，离卡住只差一点。</p>
+        <p>手指只按了一下，触点却会弹好几次，单片机可能数成好几下。电路和程序怎么处理，见 Ohmwork 的<CourseLink course="ohmwork" path="/learn/mcu/gpio">单片机与 GPIO</CourseLink>。</p>
       </>,
       <>
         <p>Snaptron calls a dome that stays down once pressed bistable; it's only done on purpose for things like one-time switches.</p>
         <p>The return curve has to keep enough force all the way up to push the key back. Near a 100% snap ratio there's hardly any left, and the key is close to sticking.</p>
+        <p>Your finger presses once, but the contacts bounce, and a microcontroller may count several presses. How circuits and code deal with that: <CourseLink course="ohmwork" path="/learn/mcu/gpio">Microcontrollers and GPIO</CourseLink> in Ohmwork.</p>
       </>,
     ),
     task: { label: t("让按键卡住一次，再调到能弹回来", "Make the key stick once, then make it come back"), done: (s) => s.sawStuck && !s.stuck && !staysDown(curveOf(s)) },

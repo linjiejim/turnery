@@ -91,7 +91,7 @@ test.describe("学习栏目", () => {
       await page.goto(to)
       await expect(page.getByRole("navigation", { name: "所在位置" })).toBeVisible()
       const items = await page.getByRole("main").locator("ol a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!))
-      if (!items.length) await expect(page.getByText("这一章还在规划中")).toBeVisible()
+      expect(items.length, `${to} has something to open`).toBeGreaterThan(0)
       for (const href of items) await expect(contents(page).locator(`a[href="${href}"]`), `contents list ${href} on ${to}`).toBeAttached()
       listed.push(...items)
     }
@@ -104,15 +104,20 @@ test.describe("学习栏目", () => {
     await expect(contents(page).locator('a[href="/learn/lesson/datum-planes"]').getByLabel("已完成")).toHaveCount(0)
   })
 
-  test("规划中的话题在章节页里收起；图鉴的规划中话题链到这里并展开", async ({ page }) => {
+  test("大纲编号链到所在章的那张卡片；没有内容的条目不出现", async ({ page }) => {
     await page.goto("/learn/1.2#1.2.3")
     const topic = page.locator('[id="1.2.3"]')
     await expect(topic).toBeVisible()
     await expect(topic).toContainText("布尔与多实体")
     // An old link to an outline code goes on to its chapter.
-    await page.goto("/learn#4.2.2")
-    await expect(page).toHaveURL(/\/learn\/4\.2#4\.2\.2$/)
-    await expect(page.locator('[id="4.2.2"]')).toBeVisible()
+    await page.goto("/learn#4.2.3")
+    await expect(page).toHaveURL(/\/learn\/4\.2#4\.2\.3$/)
+    await expect(page.locator('[id="4.2.3"]')).toBeVisible()
+    for (const to of ["/learn", "/learn/4.2", "/learn/4.4", "/learn/teardown"]) {
+      await page.goto(to)
+      await expect(page.getByRole("main").getByRole("link").first()).toBeVisible()
+      await expect(page.getByText("规划中")).toHaveCount(0)
+    }
   })
 
   test("互动课留在学习栏目里：侧栏在旁边、可收起且记住；「回到」所在章", async ({ page }) => {
@@ -165,7 +170,7 @@ test.describe("学习栏目", () => {
     await page.goto("/learn/card/1.2.4")
     await expect(contents(page).locator('a[href="/learn/card/1.2.4"]')).toHaveAttribute("aria-current", "page")
     await expect(page.getByRole("navigation", { name: "所在位置" }).getByRole("link", { name: "基础特征" })).toHaveAttribute("href", "/learn/1.2")
-    await expect(page.getByRole("link", { name: /^上一节/ })).toHaveAttribute("href", "/learn/teardown/mug")
+    await expect(page.getByRole("link", { name: /^上一节/ })).toHaveAttribute("href", "/learn/lesson/boolean-bodies")
     await expect(page.getByRole("link", { name: /^下一节/ })).toHaveAttribute("href", "/learn/lesson/pattern-mirror")
   })
 

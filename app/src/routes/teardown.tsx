@@ -4,7 +4,6 @@ import { Link, useNavigate, useParams } from "react-router"
 import { ArrowLeft, ArrowRight, CircleX, ExternalLink, Play, SlidersHorizontal, SquareDashed, TriangleAlert } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button, IconButton } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Page, PageHeader } from "@/components/ui/page"
 import { StateView } from "@/components/ui/state"
@@ -17,7 +16,6 @@ import { OpTerm } from "@/components/op-term"
 import { CodeBlock } from "@/components/code-block"
 import { useBakedThumbnail } from "@/components/thumbnail"
 import { markDone, markVisited } from "@/lib/progress"
-import { PLANNED_MODELS } from "@/content/teardowns"
 import { starterFor } from "@/studio/starters"
 import { sourceUrl } from "@/lib/site"
 import { useAsync } from "@/lib/use-async"
@@ -64,29 +62,6 @@ export function TeardownIndex() {
           {index.loading && Array.from({ length: 3 }, (_, i) => <div key={i} className="aspect-[4/3] rounded-lg border bg-sunken" />)}
           {models.map((m) => (
             <ModelCard key={m.id} model={m} />
-          ))}
-          {PLANNED_MODELS.filter((p) => !models.some((m) => m.title === p.title)).map((p) => (
-            <div key={p.title} className="flex flex-col overflow-hidden rounded-lg border">
-              <div className="grid aspect-[4/3] place-items-center bg-sunken">
-                <div className="flex gap-3 text-faint-foreground [&_svg]:size-6">
-                  {p.ops.map((o) => (
-                    <OpIcon key={o} op={o} />
-                  ))}
-                </div>
-              </div>
-              <div className="flex flex-1 flex-col gap-1 border-t p-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-heading font-semibold">{p.title}</span>
-                  <Badge tone="outline" className="ml-auto">
-                    {t("规划中", "Planned")}
-                  </Badge>
-                </div>
-                <div className="text-small text-muted-foreground">{p.subtitle}</div>
-                <div className="mt-1 text-caption text-faint-foreground">
-                  {p.level} · {p.kind}
-                </div>
-              </div>
-            </div>
           ))}
         </div>
       )}

@@ -34,8 +34,6 @@ export type TocItem = {
   doneKeys: string[]
 }
 
-export type PlannedTopic = { code: string; title: string; goal: string }
-
 export type TocChapter = {
   /** "1.2" for module M1.2. */
   id: string
@@ -43,9 +41,8 @@ export type TocChapter = {
   title: string
   to: string
   stage: string
+  /** What opens today. An outline entry nothing teaches yet stays in the curriculum's data and isn't listed. */
   items: TocItem[]
-  /** Outline entries nothing teaches yet. */
-  planned: PlannedTopic[]
 }
 
 export type StageId = "space" | "parts" | "assembly" | "making" | "surfaces" | "product"
@@ -149,7 +146,6 @@ function teardownItem(id: string, code: string): TocItem | null {
 
 function buildChapter(mod: Module, stage: StageId, seen: Set<string>): TocChapter {
   const items: TocItem[] = []
-  const planned: PlannedTopic[] = []
   const add = (item: TocItem | null) => {
     if (!item || seen.has(item.to)) return
     seen.add(item.to)
@@ -164,11 +160,9 @@ function buildChapter(mod: Module, stage: StageId, seen: Set<string>): TocChapte
     for (const l of lessons) add(lessonItem(l, code))
     for (const id of teardowns) add(teardownItem(id, code))
     if (card) add({ kind: "card", id: code, to: learnPath.card(code), code, title: entry.title, short: shortTitle(entry.title), gist: entry.goal, doneKeys: [code] })
-    const taught = lessons.length > 0 || card || teardowns.some((id) => MODELS[id])
-    if (!taught) planned.push({ code, title: entry.title, goal: entry.goal })
   }
   const id = chapterId(mod.id)
-  return { id, module: mod, title: mod.title, to: learnPath.chapter(id), stage, items, planned }
+  return { id, module: mod, title: mod.title, to: learnPath.chapter(id), stage, items }
 }
 
 export const STAGES: TocStage[] = (() => {
@@ -185,6 +179,9 @@ export const STAGES: TocStage[] = (() => {
 
 export const MAIN_LINE = STAGES.filter((s) => s.n !== null)
 export const ELECTIVES = STAGES.filter((s) => s.n === null)
+
+/** The chapters of a stage that hold something: what readers are shown. */
+export const openChapters = (stage: TocStage) => stage.chapters.filter((c) => c.items.length)
 
 export const CHAPTERS: TocChapter[] = STAGES.flatMap((s) => s.chapters)
 /** Every item, in contents order: the main line, then the electives. */

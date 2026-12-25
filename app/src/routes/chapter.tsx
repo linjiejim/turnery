@@ -3,7 +3,6 @@ import { Link, useLocation, useParams } from "react-router"
 import { ArrowLeft, ArrowRight, Box, Check, ChevronRight, Hammer } from "lucide-react"
 import { LessonCard, LessonCards, useChapterArt } from "jim-learn/kit/shell"
 import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Page, PageHeader } from "@/components/ui/page"
 import { StateView } from "@/components/ui/state"
@@ -17,8 +16,8 @@ import { t } from "@/lib/i18n"
 
 /**
  * One chapter (a curriculum module): what opens today in outline order, a card each with a drawing of its
- * idea (content/art/), its kind, length and whether it's done; then what is still planned, folded and faint, so the outline is whole
- * without links that lead nowhere. Old links to an outline code (/learn#1.2.5) land here, at it.
+ * idea (content/art/), its kind, length and whether it's done. An outline entry nothing teaches yet isn't shown: a reader has no use
+ * for it. Old links to an outline code (/learn#1.2.5) land here, at it.
  */
 export function ChapterPage() {
   const { chapter: id } = useParams()
@@ -26,15 +25,13 @@ export function ChapterPage() {
   const { done } = useProgress()
   const { hash } = useLocation()
   const art = useChapterArt(id ?? "", Box)
-  // A link to one outline code: open the planned list if it is there, then bring it into view.
+  // A link to one outline code: bring its card into view.
   React.useEffect(() => {
     if (!hash) return
-    const el = document.getElementById(decodeURIComponent(hash.slice(1)))
-    el?.closest("details")?.setAttribute("open", "")
-    el?.scrollIntoView({ block: "center" })
+    document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: "center" })
   }, [hash, id])
 
-  if (!chapter)
+  if (!chapter?.items.length)
     return (
       <Page width="narrow">
         <StateView
@@ -67,30 +64,21 @@ export function ChapterPage() {
       <PageHeader
         title={chapter.title}
         actions={
-          chapter.items.length > 0 && (
-            <span className="text-small tabular text-muted-foreground">{t(`已学 ${finished} / ${chapter.items.length}`, `${finished} of ${chapter.items.length} done`)}</span>
-          )
+          <span className="text-small tabular text-muted-foreground">{t(`已学 ${finished} / ${chapter.items.length}`, `${finished} of ${chapter.items.length} done`)}</span>
         }
       />
 
-      {chapter.items.length > 0 ? (
-        <LessonCards>
-          {chapter.items.map((item, i) => (
-            <ItemCard key={item.to} item={item} art={art(item.id)} done={itemDone(item, done)} anchor={chapter.items.findIndex((x) => x.code === item.code) === i} />
-          ))}
-        </LessonCards>
-      ) : (
-        <div className="rounded-lg border bg-sunken px-5 py-6">
-          <div className="text-heading font-semibold">{t("这一章还在规划中", "This chapter is planned")}</div>
-        </div>
-      )}
+      <LessonCards>
+        {chapter.items.map((item, i) => (
+          <ItemCard key={item.to} item={item} art={art(item.id)} done={itemDone(item, done)} anchor={chapter.items.findIndex((x) => x.code === item.code) === i} />
+        ))}
+      </LessonCards>
 
-      {chapter.planned.length > 0 && <Planned chapter={chapter} open={chapter.items.length === 0} />}
       {last && <StageProjects stage={stage} done={done} />}
 
       <div className="mt-10 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         {prev ? <ChapterLink chapter={prev} dir="prev" /> : <span className="max-sm:hidden" />}
-        {next && <ChapterLink chapter={next} dir="next" primary={chapter.items.length === 0} />}
+        {next && <ChapterLink chapter={next} dir="next" />}
       </div>
     </Page>
   )
@@ -119,46 +107,18 @@ function ItemCard({ item, art, done, anchor }: { item: TocItem; art: React.React
   )
 }
 
-/** The topics nothing teaches yet: their titles and goals, faint, folded unless the chapter has nothing else. */
-function Planned({ chapter, open }: { chapter: TocChapter; open: boolean }) {
-  const n = chapter.planned.length
-  return (
-    <details className="group mt-4" open={open || undefined}>
-      <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-small text-muted-foreground select-none hover:text-foreground">
-        <ChevronRight className="size-3.5 transition-transform duration-(--duration-fast) group-open:rotate-90" />
-        {open ? t(`要讲的 ${n} 个话题`, n === 1 ? "1 topic to come" : `${n} topics to come`) : t(`还有 ${n} 个话题规划中`, n === 1 ? "1 more topic planned" : `${n} more topics planned`)}
-      </summary>
-      <ul className="mt-2 flex flex-col gap-2 pl-5">
-        {chapter.planned.map((p) => (
-          <li key={p.code} id={p.code} className="scroll-mt-28 rounded-md px-2 py-1 text-faint-foreground target:bg-selected target:text-muted-foreground">
-            <div className="text-body">{p.title}</div>
-            <div className="text-small">{p.goal}</div>
-          </li>
-        ))}
-      </ul>
-    </details>
-  )
-}
-
-/** A stage's workbench projects, under its last chapter: the open ones link into the workbench. */
+/** A stage's workbench projects, under its last chapter: the ones that have steps, each linked into the workbench. */
 export function StageProjects({ stage, done, className }: { stage: TocStage; done: string[]; className?: string }) {
-  if (!stage.projects.length) return null
+  const open = stage.projects.filter((p) => projectSteps(p.id).length)
+  if (!open.length) return null
   return (
     <section className={cn("mt-8", className)}>
       <h2 className="text-heading font-semibold">{t("综合项目", "Projects")}</h2>
       <p className="mt-1 text-small text-muted-foreground">{t("在工作台里一步步做完一件东西，每步自动检查。", "Build one thing step by step in the Workbench, every step checked.")}</p>
       <ul className="mt-3 flex flex-col gap-2">
-        {stage.projects.map((p) => {
+        {open.map((p) => {
           const steps = projectSteps(p.id)
           const title = projectTitle(p.title)
-          if (!steps.length)
-            return (
-              <li key={p.id} id={p.id} className="flex items-center gap-3 rounded-lg border border-dashed px-4 py-3 text-faint-foreground">
-                <Hammer className="size-4 shrink-0" />
-                <span className="min-w-0 flex-1 text-body">{title}</span>
-                <Badge tone="outline">{t("规划中", "Planned")}</Badge>
-              </li>
-            )
           const finished = steps.filter((s) => done.includes(practiceKey(s.id))).length
           const nextStep = steps.find((s) => !done.includes(practiceKey(s.id))) ?? steps[0]
           return (
@@ -185,14 +145,13 @@ export function StageProjects({ stage, done, className }: { stage: TocStage; don
   )
 }
 
-function ChapterLink({ chapter, dir, primary }: { chapter: TocChapter; dir: "prev" | "next"; primary?: boolean }) {
+function ChapterLink({ chapter, dir }: { chapter: TocChapter; dir: "prev" | "next" }) {
   return (
     <Link
       to={chapter.to}
       className={cn(
         "flex flex-col gap-0.5 rounded-lg border p-3 transition-colors duration-(--duration-fast) hover:bg-accent",
         dir === "next" && "col-start-2 items-end text-right max-sm:col-start-1 max-sm:items-start max-sm:text-left",
-        primary && "border-primary",
       )}
     >
       <span className="flex items-center gap-1 text-small text-muted-foreground">

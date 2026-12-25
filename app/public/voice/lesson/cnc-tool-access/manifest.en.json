@@ -1,0 +1,35 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "CNC machining subtracts. It starts from a solid block, and a spinning cutter takes away whatever it touches, layer by layer. So what a part can look like depends first on where the cutter can go.",
+   "file": "01-d08e90af.en.mp3",
+   "duration": 11.67
+  },
+  {
+   "text": "The cutter is straight, and only cuts along the direction it comes in from. From above it reaches the pocket; the side hole needs it to come from the side, and the counterbore underneath from below. A place you can't see from any direction, an ordinary end mill can't cut.",
+   "file": "02-462f2d24.en.mp3",
+   "duration": 15.38
+  },
+  {
+   "text": "On a three-axis mill the cutter only points down, so it's the part that turns. Each new side means unclamping it, turning it over and lining it up again: one setup. As drawn, this part takes three. Move the side hole and the counterbore to the top, and one is enough.",
+   "file": "03-2424b149.en.mp3",
+   "duration": 17.33
+  },
+  {
+   "text": "The cutter is round, so it can't cut a square inside corner. In the corner of a pocket a sliver of stock is always left, and the corner's radius is the cutter's. Draw it sharp and it still comes out round, so draw the fillet from the start.",
+   "file": "04-f47d028d.en.mp3",
+   "duration": 14.06
+  },
+  {
+   "text": "A tighter corner takes a thinner cutter. In a deep pocket, a thin one has to reach a long way down: it bends under load and chatters. The rule of thumb: an inside corner radius of more than a third of the depth. For a pocket 18 mm deep, at least R6.",
+   "file": "05-6818125c.en.mp3",
+   "duration": 17.37
+  },
+  {
+   "text": "If a square-cornered part has to go into this pocket, the round corners hold it up. Cut a little further into each corner, out along the diagonal, and you have a dog-bone; along one wall only, a T-bone. If the other part can change, rounding its corners is simpler still.",
+   "file": "06-153a0cf0.en.mp3",
+   "duration": 17.74
+  }
+ ]
+}

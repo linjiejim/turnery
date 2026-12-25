@@ -1,5 +1,6 @@
 import { Arrow, Line, range, STROKE, Word, type ChapterArt } from "jim-learn/kit/art"
-import { ACCENT, Block, Cylinder, Extrude, Hatch, Lens, Turn } from "./parts"
+import { ACCENT, Block, Cylinder, Extrude, Hatch, Lens, Shape, Turn } from "./parts"
+import { overlap, PLACED, POST_R, POSTS } from "../lessons/interference.part"
 import { arc, circle, flat, iso, ray, rect, type Vertex } from "./parts/iso"
 
 /** The thermometer, 68 × 52 with corners of R10 and walls of 1.8: its bottom, its board and its cover, lifted apart. */
@@ -30,6 +31,9 @@ const lid = (points: Vertex[], turn: number): Vertex[] => {
   const [c, s] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)]
   return points.map(([y, z]) => [23 + (y - 23) * c + (z - 25) * s, 25 - (y - 23) * s + (z - 25) * c])
 }
+
+/** interference: the lesson's box from above, 2.4 pixels to a millimeter. */
+const plan = flat(160, 90, 2.4)
 
 export default {
   // the case lifted apart the way it comes apart, and one screw from below holding bottom, board and cover together
@@ -96,6 +100,20 @@ export default {
       <Block at={opened} x={[-30, 30]} y={[-20, 20]} z={[0, 25]} cuts={[{ outline: rect([-28, 28], [-18, 18]), to: 2 }]} />
       <Extrude at={opened} plane="yz" outline={lid(rect([-20, 20], [25, 33]), 75)} from={-30} to={30} />
       <Turn at={opened} c={[34, 23, 25]} axis="x" r={34} from={178} to={112} />
+    </>
+  ),
+
+  // the box from above: its battery reaches into a screw post, and what both claim is found and marked
+  interference: (
+    <>
+      <Shape d={plan(rect([-50, 50], [-32, 32], 5))} shade={0.09} line={false} />
+      <Line d={plan(rect([-50, 50], [-32, 32], 5)) + plan(rect([-47.5, 47.5], [-29.5, 29.5], 2.5))} tone="ink" width={STROKE.join} />
+      {POSTS.map(([x, y]) => (
+        <Line key={`${x}${y}`} d={plan(circle(x, y, POST_R)) + plan(circle(x, y, 1.25))} tone="ink" />
+      ))}
+      <Shape d={plan(rect([PLACED - 20, PLACED + 20], [-25, 1], 1.5))} shade={0.2} />
+      <Line d={plan(circle(...POSTS[0], POST_R))} tone="ink" />
+      <path d={plan(overlap(PLACED)!)} fill={ACCENT} fillOpacity={0.9} />
     </>
   ),
 } satisfies ChapterArt

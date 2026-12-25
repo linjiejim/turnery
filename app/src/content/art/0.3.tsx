@@ -1,7 +1,17 @@
-import { Bar, Line, range, Word, type ChapterArt } from "jim-learn/kit/art"
+import { Bar, Line, range, STROKE, Word, type ChapterArt } from "jim-learn/kit/art"
 import { t } from "@/lib/i18n"
-import { ACCENT, Block, Cylinder, Extrude, Tree } from "./parts"
-import { iso, trace, type P3, type Vertex } from "./parts/iso"
+import { ACCENT, Block, Cylinder, Extrude, Hatch, Shape, Tree } from "./parts"
+import { arc, flat, iso, trace, type P3, type Vertex } from "./parts/iso"
+
+/** solid-surface-mesh: the lesson's knob from the side, Ø44 × 26 with an R9 top edge: cut open as a solid, as a skin, and as triangles. */
+const [full, skin, faceted] = [flat(62, 118, 2), flat(160, 118, 2), flat(258, 118, 2)]
+const HALF: Vertex[] = [...arc(13, 17, 9, 0, 90)]
+const DOME: Vertex[] = [[22, 0], ...HALF, ...HALF.toReversed().map(([u, v, c]): Vertex => [-u, v, c]), [-22, 0]]
+/** The solid's section: the dome with its blind hole, Ø10 and 18 deep. */
+const SOLID: Vertex[] = [...DOME.slice(0, DOME.length / 2), [5, 26], [5, 8], [-5, 8], [-5, 26], ...DOME.slice(DOME.length / 2)]
+/** The mesh's rings as [radius, height], twelve corners each, the six sides in front. */
+const RINGS = [[22, 0], [22, 17], [19.4, 23.4], [13, 26]] as const
+const cornerAt = (ring: number, i: number): Vertex => [-RINGS[ring][0] * Math.cos((i * Math.PI) / 6), RINGS[ring][1]]
 
 const native = iso(62, 124, 1.35)
 const step = iso(160, 124, 1.35)
@@ -58,6 +68,19 @@ export default {
           </Word>
         </g>
       ))}
+    </>
+  ),
+
+  // the same outline three times: full inside, only a skin, and a shell of triangles
+  "solid-surface-mesh": (
+    <>
+      <Shape d={full(SOLID)} shade={0.09} line={false} />
+      <Hatch d={full(SOLID)} />
+      <Line d={full(SOLID)} tone="ink" width={STROKE.join} />
+      <Line d={skin(DOME, false)} color={ACCENT} width={STROKE.subject} />
+      {range(3).flatMap((r) =>
+        range(6).map((i) => <Shape key={`${r}${i}`} d={faceted([cornerAt(r, i), cornerAt(r, i + 1), cornerAt(r + 1, i + 1)]) + faceted([cornerAt(r, i), cornerAt(r + 1, i + 1), cornerAt(r + 1, i)])} shade={0.09 + 0.02 * i} />),
+      )}
     </>
   ),
 } satisfies ChapterArt

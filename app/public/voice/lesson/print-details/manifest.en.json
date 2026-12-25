@@ -1,0 +1,45 @@
+{
+ "voice": "English_Trustworthy_Man",
+ "clips": [
+  {
+   "text": "An FDM wall is laid down in lines of plastic, side by side. From a 0.4 nozzle, one line is about 0.45 mm wide. Make walls a whole number of lines: 0.9 is two, 1.8 is four. Anything narrower than one, the slicer simply skips.",
+   "file": "01-38cc89a5.en.mp3",
+   "duration": 19.02
+  },
+  {
+   "text": "Thin pins break most easily. Under 5 mm across, there is often nothing inside but rings of wall, no infill, and a push snaps them along a layer. Make them thicker if you can. If you can't, leave a hole and put in a metal pin from the shop.",
+   "file": "02-91ed7536.en.mp3",
+   "duration": 15.06
+  },
+  {
+   "text": "Holes tend to print a little smaller than drawn, small ones most of all. Draw a hole 3 mm across, and an M3 screw probably won't go in. Either draw it a few tenths larger, or draw it smaller and drill it to size afterwards.",
+   "file": "03-8e079f5f.en.mp3",
+   "duration": 14.16
+  },
+  {
+   "text": "A short span held at both ends can be bridged. With a counterbore facing down, the trouble is the rim of the small hole: it hangs in the air with nothing to rest on. So let one thin skin bridge all the way across, and drill it open after printing.",
+   "file": "04-018bb32e.en.mp3",
+   "duration": 14.43
+  },
+  {
+   "text": "Two parts printed separately need a gap on every side to go together. With 0.1, it won't go in; with 0.2, it has to be pressed; from 0.3 to 0.5, it goes in and out. Remember that's for each side: on the diameter, it's twice that.",
+   "file": "05-0fb1da41.en.mp3",
+   "duration": 18.57
+  },
+  {
+   "text": "A hinge can be printed with its pin in place and turn as soon as it's off the plate. It all depends on the gap: Prusa suggests starting at 0.3 mm for parts that move. Smaller, and the two sides fuse; force it and it breaks. No supports in the gap either: you'd never get them out.",
+   "file": "06-7622a231.en.mp3",
+   "duration": 19.28
+  },
+  {
+   "text": "The gap was wide enough and it still fused? That's usually the first layer. It gets squashed and spreads out, and the gap closes at the bottom. Put a small chamfer along the bottom edges, or lift the moving part a little off the plate, and you avoid it.",
+   "file": "07-7d8e2b6a.en.mp3",
+   "duration": 13.75
+  },
+  {
+   "text": "Last, don't rely only on other people's numbers. Every machine and every roll of filament is different. Print a small test piece with six gaps first, and see from which one the pegs turn. That number is yours.",
+   "file": "08-0b48e698.en.mp3",
+   "duration": 13.23
+  }
+ ]
+}

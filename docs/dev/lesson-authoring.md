@@ -31,6 +31,7 @@ Turnery 的每节互动课由两个文件组成，放在 `app/src/content/lesson
 - `three/geom.ts`：`lathe`、`sweepEllipse`、`loft`、`extrude`、`draftedPrism`、`roundedRect`、`filletCorner`、`arc`、`flipFaces`、`capLoop`…
 - `three/build.ts`：`face`（带 feature/role 标签的面 + 边线）、`edges`、`edgeLine`、`line`（粗线，草图用）、`label`、`tag`、`datumPlane`、`linearDim`、`paint`。
 - `three/materials.ts`：`v.kit` 上的材质。`model` 静止的面、`highlight` 这一步新生成的面（强调色）、`modified` 被修改的面（橙）、`ghost` 后续特征预示；线：`edge`、`edgeSoft`、`sketch`（欠定义，蓝）、`sketchDefined`（完全定义，黑/白）、`construction`（虚线）、`dimension`、`path`。
+- `lessons/solids.ts`：带型腔、通孔、侧孔的棱柱块（`solid`、`prism`、`rect`、`circle`），外壳封闭，剖开是实的；`cnc-tool.ts` 画铣刀和钻头。
 - 颜色一律来自主题 token，不要在代码里写颜色值。
 
 ## 课程定义
@@ -56,6 +57,7 @@ export default lesson
 - `params({ s, c })`：「调一调」，这一步的 1–2 个关键参数（`ParamSlider`、`Segmented`），一直显示，一碰就暂停。找一个「调过头会坏」的值，在场景里画出失败并写明为什么（样板：拔模角太大，侧壁在顶面之前合拢）。
 - `task`、`extra`：暂停时的「试一试」，不做也能接着播；`task.done(state)` 只在学员自己做到时打勾（演示不替学员打勾）。`Predict`（先猜再看）和别的额外控件放在 `extra` 里。
 - `body`：这一步的核心知识点展开，直接显示在右栏的「多说两句」里（不折叠）：原理、为什么、常见误区。别重复 `say` 已经说过的话；没有要补充的可以不写。
+- `body` 里的链接用 `components/text-link.tsx`：`TextLink` 到本课的别的页面，`CourseLink` 到同系列的其他课（只链已经上线的页面）。
 - `idea`：思路卡。`order` 一步一句的建模顺序；`prompt` 一段能直接发给 agent 的需求，尺寸、约束、顺序都写进去；`check` 拿到结果要验收什么、容易错在哪。
 - `terms` 用 `content/ops.ts` 里的命令 id，显示各软件叫法。
 
