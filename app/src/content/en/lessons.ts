@@ -40,6 +40,10 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
     title: "Revolve: half a profile, once around an axis",
     gist: "A revolved part needs only half its profile; the angle, where the axis goes, and why a profile that crosses the axis fails.",
   },
+  "boolean-bodies": {
+    title: "Booleans and multiple bodies",
+    gist: "How a tool body combines with what is there: join, cut and intersect, and which is taken from which; the feature tree read as a run of Booleans; when to keep a new body apart; and why touching along a line fails.",
+  },
   "pattern-mirror": {
     title: "Patterns and mirrors",
     gist: "Copying a seed feature by rule: linear patterns driven by spacing or by overall length, how a circular pattern divides the circle, and modeling half a part to mirror it.",

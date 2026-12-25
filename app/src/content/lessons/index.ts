@@ -81,6 +81,15 @@ const LESSONS_ZH: LessonMeta[] = [
     load: () => import("./revolve"),
   },
   {
+    id: "boolean-bodies",
+    codes: ["1.2.3"],
+    title: "布尔与多实体",
+    track: "T1",
+    minutes: 6,
+    gist: "工具体和已有的实体怎么算到一起：合并、切除、相交，谁减谁；特征树读成一串布尔；什么时候该新建实体不合并，以及只贴着一条线为什么会失败。",
+    load: () => import("./boolean-bodies"),
+  },
+  {
     id: "pattern-mirror",
     codes: ["1.2.5"],
     title: "阵列与镜像",

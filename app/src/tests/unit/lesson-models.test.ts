@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest"
 import { bendRatio, corner, leftoverArea, pocketRing, POCKET, setupsFor } from "@/content/lessons/cnc-tool-access.part"
 import { passes, ridge, tightCount, DIMS } from "@/content/lessons/cnc-rules-cost.scene"
+import { outlines, R, relation, volumes, A } from "@/content/lessons/boolean-bodies.part"
 import { area, circle, rect, solidFaces, walls } from "@/content/lessons/solids"
 import type * as THREE from "three"
 
@@ -75,5 +76,25 @@ describe("CNC 的比例、公差与成本", () => {
   })
   it("只标轴承孔时只有一个尺寸要单独检验", () => {
     expect([tightCount("none"), tightCount("fit"), tightCount("all")]).toEqual([0, 1, DIMS.length])
+  })
+})
+
+describe("布尔与多实体", () => {
+  it("四种结果的轮廓面积和体积公式对得上", () => {
+    for (const off of [-10, -3, 0, 2, 9, 13]) {
+      const o = outlines(off)!
+      const v = volumes(off)
+      const h = A.z1 - A.z0
+      // 40 straight pieces to an arc: within half a percent of the circle.
+      expect(area(o.aMinusB.ring) * h, `A − B at ${off}`).toBeCloseTo(v.cut, -2)
+      expect(Math.abs(area(o.both.ring) * h - v.meet), `A ∩ B at ${off}`).toBeLessThan(0.005 * v.b)
+      expect(v.join).toBeCloseTo(v.a + v.b - v.both)
+      expect(area(o.full), "the circle").toBeCloseTo(Math.PI * R * R, -1)
+    }
+  })
+  it("伸出一个半径时只贴着一条线，再远就分开了", () => {
+    expect([relation(R - 1), relation(R), relation(R + 1)]).toEqual(["overlap", "line", "apart"])
+    expect(volumes(R + 1).meet).toBe(0)
+    expect(outlines(R)).toBeNull()
   })
 })
