@@ -4,6 +4,26 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 What changed in each version of Turnery, the desktop app. The first time you open Turnery after an update, “See what’s new” shows the same notes.
 
+## 0.29.0 · 2026-12-25
+
+### New
+
+- **You can tell your projects apart on the start page.** Pick on the left where to look: opened lately, this computer, or one of the shared spaces. The projects there are listed on the right by picture and name, and you can search for one.
+- **Adding a shared space shows how far it has got, and can be cancelled.** It says how much has been downloaded and carries on when you close the window. If the connection drops it says how far it got; click Try again, and nothing half-finished is left behind.
+- When the repository you add isn’t a shared space, Turnery first tells you which projects it would become and which files stay behind, and you decide.
+- Website: every chapter on the learning page is a card, with a picture and one sentence on what it teaches.
+
+### Improved
+
+- In the Shared spaces window each space takes one line; renaming and removing a project moved to the menu of its card on the start page.
+- A project of this computer you don’t want on the start page can be taken off the list: its folder stays, and opening it brings it back.
+
+### Fixed
+
+- **Adding a large shared space no longer looks frozen.** With a space of 26 MB and 1,800 files, writing it to this computer after the download took two minutes; now it takes about 5 seconds.
+- Refreshing a shared space only downloads what is new. A computer that had never pushed anything to the space used to download all of it again on every refresh.
+- Only checking a model no longer rewrites its file. The file used to be laid out anew, so models kept in git showed as changed.
+
 ## 0.28.0 · 2026-12-24
 
 ### New
