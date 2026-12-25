@@ -324,7 +324,7 @@ const STEPS: StepDef<RulesState, RulesScene>[] = [
     body: byLocale(
       <>
         <p>编程、装夹、对刀，这些准备只做一次，摊到每一件上。Hubs 的说法是，从 1 件加到 5 件，单价大约能减半。样件贵，很正常。</p>
-        <p>材料也算在工时里：不锈钢比铝难切，至少要花一倍的时间。没有特别要求，样件先用 6061 铝。</p>
+        <p>材料也算在工时里：不锈钢比铝难切，至少要多花一倍的时间。没有特别要求，样件先用 6061 铝。</p>
         <p>
           要不要用 CNC、做多少件换别的工艺更划算，见<TextLink to="/learn/lesson/process-cost">按数量选工艺</TextLink>。
         </p>
