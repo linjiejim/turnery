@@ -1,0 +1,142 @@
+// A conversation on the start page (desktop/src/main/start-chat.ts): where the project its agent makes goes.
+import { mkdirSync, mkdtempSync, existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { clearWorkDirs, freeDir, placeCall, runInStart, startLine, workDir, type StartChat } from "../../../../desktop/src/main/start-chat"
+import type { CallContext, CommandResult } from "@/desktop/core/protocol"
+
+const top = realpathSync(mkdtempSync(path.join(os.tmpdir(), "turnery-start-")))
+afterAll(() => rmSync(top, { recursive: true, force: true }))
+let projects = ""
+let n = 0
+beforeEach(() => {
+  projects = path.join(top, `projects-${++n}`)
+  mkdirSync(projects)
+})
+const has = (name: string, file = "a.turnery.json") => {
+  mkdirSync(path.join(projects, name), { recursive: true })
+  writeFileSync(path.join(projects, name, file), "{}")
+}
+const place = (command: string, input: Record<string, unknown>, here: string | null = null) => placeCall({ base: projects }, projects, here, command, input)
+
+describe("a new project from the start page", () => {
+  it("goes where the person said, under the name the agent gave", () => {
+    const c = place("open_project", { path: "planter", create: true, title: "阳台育苗架" })
+    expect(c.input).toEqual({ path: path.join(projects, "planter"), create: true, title: "阳台育苗架" })
+    expect(c.created).toBe(path.join(projects, "planter"))
+    expect(c.note).toBeUndefined()
+  })
+
+  it("gets a number instead of opening the one that has the name", () => {
+    has("planter")
+    has("planter 2")
+    const c = place("open_project", { path: "planter", create: true })
+    expect(c.input.path).toBe(path.join(projects, "planter 3"))
+    expect(c.note).toContain("planter 3")
+    // A folder with nothing in it but what the Finder leaves is free.
+    mkdirSync(path.join(projects, "box"))
+    writeFileSync(path.join(projects, "box", ".DS_Store"), "")
+    expect(freeDir(projects, "box")).toBe(path.join(projects, "box"))
+  })
+
+  it("is meant again when the agent asks for the one this window has", () => {
+    has("planter")
+    const here = path.join(projects, "planter")
+    expect(place("open_project", { path: "planter", create: true }, here).input.path).toBe(here)
+    expect(place("open_project", { path: here, create: true }, here).input.path).toBe(here)
+  })
+
+  it("can't climb out of the folder by its name; a full path is taken as it is", () => {
+    expect(place("open_project", { path: "../../etc/pen", create: true }).input.path).toBe(path.join(projects, "pen"))
+    expect(place("open_project", { path: "a/b/pen", create: true }).input.path).toBe(path.join(projects, "pen"))
+    expect(place("open_project", { path: path.join(top, "desk", "pen"), create: true }).input.path).toBe(path.join(top, "desk", "pen"))
+  })
+
+  it("comes from a template or a package the same way", () => {
+    has("snap-box")
+    expect(place("template", { id: "snap-box" }).input.into).toBe(path.join(projects, "snap-box 2"))
+    expect(place("template", {}).input).toEqual({})
+    expect(place("open_package", { path: "/x/Lamp.turnery" }).input.into).toBe(path.join(projects, "Lamp"))
+  })
+
+  it("a part on its own gets a folder of its own", () => {
+    const c = place("open_part", { path: "coaster.turnery.json", create: true })
+    expect(c.input.path).toBe(path.join(projects, "coaster", "coaster.turnery.json"))
+    expect(c.part).toEqual({ dir: path.join(projects, "coaster"), title: "coaster", entry: "coaster.turnery.json" })
+  })
+})
+
+describe("names once there is a project", () => {
+  it("are taken from it, with its own name in front or without", () => {
+    has("planter", "parts/x".replace("/", "-"))
+    const here = path.join(projects, "planter")
+    expect(place("open_part", { path: "parts/leg.turnery.json", create: true }, here).cwd).toBe(here)
+    expect(place("open_part", { path: "planter/parts/leg.turnery.json", create: true }, here).cwd).toBe(projects)
+  })
+
+  it("an earlier project is found by name among this computer's", () => {
+    has("tank")
+    expect(placeCall({ base: path.join(top, "elsewhere") }, projects, null, "open_project", { path: "tank" }).cwd).toBe(projects)
+  })
+})
+
+describe("running a call", () => {
+  const start = (): StartChat => ({ dir: top, base: projects, space: null, place: { kind: "temporary" } })
+  const ctx: CallContext = { actor: "agent", session: "s" }
+  const engine = (open: string | null, run: (command: string, input: Record<string, unknown>, ctx: CallContext) => CommandResult) => {
+    const e = {
+      projectRoot: open,
+      run: async (command: string, input: unknown, c: CallContext) => {
+        const r = run(command, input as Record<string, unknown>, c)
+        if (r.ok && command === "open_project") e.projectRoot = String((input as { path: string }).path)
+        if (r.ok && command === "open_part") e.projectRoot = path.dirname(String((input as { path: string }).path))
+        return r
+      },
+    }
+    return e
+  }
+
+  it("tells once which project was made, and the agent when its name was taken", async () => {
+    has("planter")
+    const made: string[] = []
+    const e = engine(null, () => ({ ok: true, text: "done" }))
+    const r = await runInStart(start(), projects, e, "open_project", { path: "planter", create: true }, ctx, (root) => made.push(root))
+    expect(made).toEqual([path.join(projects, "planter 2")])
+    expect(r.text).toMatch(/planter 2.*\ndone$/s)
+    await runInStart(start(), projects, e, "open_project", { path: "planter 2", create: true }, ctx, (root) => made.push(root))
+    expect(made).toHaveLength(1)
+  })
+
+  it("an existing project opened isn't one it made", async () => {
+    has("tank")
+    const made: string[] = []
+    await runInStart(start(), projects, engine(null, () => ({ ok: true, text: "" })), "open_project", { path: path.join(projects, "tank") }, ctx, (root) => made.push(root))
+    expect(made).toEqual([])
+  })
+
+  it("leaves no empty folder behind when the part couldn't be made", async () => {
+    await runInStart(start(), projects, engine(null, () => ({ ok: false, text: "✗" })), "open_part", { path: "coaster", create: true }, ctx, () => {})
+    expect(existsSync(path.join(projects, "coaster"))).toBe(false)
+    await runInStart(start(), projects, engine(null, () => ({ ok: true, text: "" })), "open_part", { path: "coaster", create: true }, ctx, () => {})
+    expect(JSON.parse(readFileSync(path.join(projects, "coaster", "turnery-project.json"), "utf8"))).toEqual({ name: "coaster", entry: "coaster.turnery.json" })
+  })
+})
+
+describe("around it", () => {
+  it("a work folder per conversation, cleared unless something is in it", () => {
+    const a = workDir(top, "c-aaaaaa")
+    const b = workDir(top, "c-bbbbbb")
+    expect(path.basename(workDir(top, "../../x"))).toBe("c-other")
+    writeFileSync(path.join(b, "note.md"), "x")
+    clearWorkDirs(top)
+    expect([existsSync(a), existsSync(b)]).toEqual([false, true])
+  })
+
+  it("the agent is told where the project goes", () => {
+    const base = projects
+    expect(startLine({ place: { kind: "temporary" }, base, space: null }, "zh")).toContain("临时项目")
+    expect(startLine({ place: { kind: "space", id: "a/b" }, base, space: "Team" }, "en")).toContain("shared space “Team”")
+    expect(startLine({ place: { kind: "folder", dir: base }, base, space: null }, "zh")).toContain(base)
+  })
+})

@@ -75,15 +75,23 @@ while kill -0 "$pid" 2>/dev/null && [ $i -lt 1500 ]; do sleep 0.2; i=$((i + 1));
 exec "$@"
 `
 
-/**
- * Open Turnery again once `pid` is gone (five minutes at most). `say`: told meanwhile, when a person started
- * it; without one it opens behind what is in front. `files` go as documents: they arrive also when ShipIt has
- * started the new version by itself, where arguments wouldn't.
- */
-export function reopenAfter(o: { pid: number; bundle: string; files: string[]; args: string[]; say: { text: string; ok: string } | null }, open = "/usr/bin/open") {
+export type Reopen = {
+  /** Open Turnery again once this process is gone (five minutes at most). */
+  pid: number
+  bundle: string
+  /** They go as documents: they arrive also when ShipIt has started the new version by itself, where arguments wouldn't. */
+  files: string[]
+  args: string[]
+  /** Nobody asked for it (an agent did): it opens behind what is in front. */
+  behind: boolean
+  /** Told the person meanwhile. */
+  say?: { text: string; ok: string }
+}
+
+export function reopenAfter(o: Reopen, open = "/usr/bin/open") {
   // `open` starts it through LaunchServices, which doesn't pass this process's environment on.
   const home = process.env.TURNERY_HOME ? ["--env", `TURNERY_HOME=${process.env.TURNERY_HOME}`] : []
-  const command = [open, ...(o.say ? [] : ["-g"]), ...home, "-a", o.bundle, ...o.files, "--args", AFTER_INSTALL, ...o.args]
+  const command = [open, ...(o.behind ? ["-g"] : []), ...home, "-a", o.bundle, ...o.files, ...(o.args.length ? ["--args", ...o.args] : [])]
   const child = spawn("/bin/sh", ["-c", SCRIPT, "turnery-reopen", String(o.pid), o.say?.text ?? "", o.say?.ok ?? "", ...command], { detached: true, stdio: "ignore" })
   child.unref()
   return child

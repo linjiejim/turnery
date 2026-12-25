@@ -145,7 +145,11 @@ app/scripts/studio-eval.ts    评测（npm run eval:studio，按需跑）；走�
 
 ## 首页（桌面版）
 
-窗口没有打开东西时是 `ui/welcome.tsx`：一个项目都没有，给出接入 agent、新建、模板和示例；有项目就是 `ui/home.tsx`，左栏选地方，右边一次只列一个地方的项目，搜索跨所有地方。
+启动总是停在这里（用它打开文件时除外）。窗口没有打开东西时是 `ui/welcome.tsx`：最上面是对话框；一个项目都没有，下面给出示例、打开、接入 agent 和模板；有项目就是 `ui/home.tsx`，左栏选地方，右边一次只列一个地方的项目，搜索跨所有地方。
+
+- **还没有项目时的对话**（#219）：和右栏是同一段对话（`AssistantProvider` 挂在窗口上），输入框也是同一个（`ui/composer.tsx`、`ui/use-answerer.ts`），说了第一句以后占满窗口（`ui/start-chat.tsx`）。agent 打开项目后 `ChatFollowsProject` 让右栏显示对话；对话的 `project` 在下一次保存时填上。回到首页，做完的对话留在项目里，首页开新的；还在做的留着，点「回到对话」回去。
+- **agent 建的项目在哪**（`desktop/src/main/start-chat.ts`）：外部 agent 在 `~/.turnery/chats/work/<对话>/` 里工作，主进程按这个文件夹认出它的调用属于哪个窗口（`main.ts` 的 `starts`）；内置助手直接包一层引擎。`placeCall` 把相对的名字换成用户选的地方（`NewProjectPlace`），已有内容的文件夹不用，加编号；单独的零件也给一个自己的文件夹。这一轮没做完之前，用户在这个窗口打开别的东西会用新窗口（`talking`）。提示词是 `startLine`，每句话前面带一次。
+- **临时项目**：`projects.json` 里的 `temporary`，只是标记，文件夹不特殊。保留、移走、放进废纸篓在 `desktop/src/main/temporary.ts`；项目搬家（包括进共享空间、在空间里改名）时，`followMovedProject` 和 `moveChats` 把最近列表和对话改到新位置，窗口里开着的那段用 `whileMoving` 跟过去。
 
 - **有哪些项目**（`desktop/src/engine/projects.ts` 的 `projectsHere`）：最近打开过、还在的（`recent-projects.json`，不算系统临时文件夹里的），再加 `~/.turnery/projects/` 里其余的。`ui/places.ts` 的 `placesOf` 把空间里的项目归到各自的空间，不在「本机」里重复，「最近」里照样有。
 - **每个项目记什么**：`~/.turnery/projects.json` 按文件夹记上次打开的时间，和「从列表移除」（`hidden`，再打开就清掉）。`recent-projects.json` 的格式不变，老版本照常读；写的时候去掉已经不在的文件夹（`/Volumes/` 下的除外，可能只是没插盘），不占 20 个的名额。
@@ -176,7 +180,7 @@ app/scripts/studio-eval.ts    评测（npm run eval:studio，按需跑）；走�
 - **删除、改名**（首页项目卡片的 ⋯ 菜单，改的是文件夹名，`removeProject`、`renameProject`）：只改空间根目录的一个提交，被抢先就重来。删除去掉这个项目的文件夹，本机的放进废纸篓。改名把文件夹换个名字，提交说明里写 `Turnery-Moved: 旧名 -> 新名`，本机的文件夹跟着改，`state.json` 里记下基准里的旧名（`as`），所以没同步的改动还在、不算冲突。别人抓取时（`followMoves`）从自己的基准往后找这行，把本机的旧文件夹换成新名字，同样记下旧名；文件夹在窗口里打开着就等关掉再换。名字 `library` 留给元件库。打开着的项目先关掉，改完再打开。
 - **上传多个项目**（空间的 ⋯ 菜单）：选一个文件夹，它本身是项目（有 `turnery-project.json` 或模型）就只列它，否则列出下面有模型的子文件夹。名字在别的系统上用不了、已经在空间里、正打开着、用到项目外文件的，列出来不能勾。勾上的逐个搬进空间（空间里已有同名的加编号），各推一次（`syncProject`：不经窗口的同步，有冲突就停下）。
 - **元件库**（#177）：每个空间的 `library/` 是元件库的一处（`engine/library.ts` 的 `places`），元件 id 写成 `space:<所有者>/<仓库>::<名字>`，换台机器也认得，放进项目照常拷到 `lib/`，库里有新版本照常提示。它按项目同步，但不在项目列表里：每次抓取后只拉不推（`pullLibrary`）；在「存到元件库…」选了某个空间，存完马上推送（库里本机没推上去的也一起推）。只读空间的库只能取用，agent 的 `library_save` 只存本机库。
-- **agent**：`space_list`、`space_projects`、`space_open`、`space_sync`。agent 调 `space_sync` 只拉取；本机有改动要推送时，左栏空间那一行下面弹一张卡，列出要推的文件，人点「同步」才推，点「不推」就收起（`space_status { dismiss }`），agent 被告知不用再调。
+- **agent**：`space_list`、`space_projects`、`space_open`、`space_sync`（所有项目一起列用 `list_projects`）。agent 调 `space_sync` 只拉取；本机有改动要推送时，左栏空间那一行下面弹一张卡，列出要推的文件，人点「同步」才推，点「不推」就收起（`space_status { dismiss }`），agent 被告知不用再调。
 - **自动拉取**：窗口打开项目时、在前台时每 5 分钟、隔一分钟以上回到窗口时调 `space_status { fetch, auto }`。本机没有改动、没有冲突、没有存版在等、agent 两分钟内没动过这个项目时，引擎直接合入，不推送；否则左栏显示「↓2」等人点同步。
 - **上传**（`main/spaces.ts` 的 `upload`）：先查模型有没有用到项目外的文件（`package.ts` 的 `outsideRefs`），然后存版、关项目，把文件夹搬进空间（同一块盘直接改名，跨盘复制后把原来的放进废纸篓），在新位置打开，再同步一次。本机历史在 `.turnery/` 里，跟着走。
 - **移除空间**：有项目打开着就不让移除。副本在 `~/.turnery/spaces/` 里的，有没同步的改动先列出来，确认后才移除，副本放进废纸篓；在别处的副本是人自己放的，只是不再同步，文件夹留着。

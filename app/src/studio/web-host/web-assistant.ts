@@ -21,7 +21,7 @@ const NOT_FROM_A_PAGE = new Set(["zhipu", "ollama"])
 const WEB_PRESETS = PRESETS.filter((p) => !NOT_FROM_A_PAGE.has(p.id)).sort((a, b) => Number(b.id === "openrouter") - Number(a.id === "openrouter"))
 
 /** Commands with nothing behind them in a page: no window to point in, no history, library or spaces. */
-export const WEB_LEFT_OUT: ReadonlySet<string> = new Set(["request_pick", "show", "get_notes", "resolve_note", "history", "restore_version", "library_search", "library_insert", "library_save", "space_list", "space_projects", "space_open", "space_sync"])
+export const WEB_LEFT_OUT: ReadonlySet<string> = new Set(["request_pick", "show", "get_notes", "resolve_note", "history", "restore_version", "library_search", "library_insert", "library_save", "space_list", "space_projects", "space_open", "space_sync", "list_projects"])
 
 const guideExtra = () =>
   ta(

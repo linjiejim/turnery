@@ -44,7 +44,7 @@ app/                 网站：React 19 + Vite 8 + TypeScript + Tailwind v4 + thr
   e2e/               Playwright 冒烟测试
   public/models/     烘焙好的模型（manifest.json + 每组参数一个 GLB）
 desktop/             桌面版 Turnery：Electron 主进程、MCP 服务和 turnery 命令行、打包
-templates/           模板库：现成的模型，从它开始改（docs/dev/templates.md）；首次启动时打开其中的传感器外壳
+templates/           模板库：现成的模型，从它开始改（docs/dev/templates.md），首页的传感器外壳示例也在里面
 plugin/              Claude Code / Codex 插件：MCP 服务和 build-part skill（.claude-plugin/marketplace.json 在仓库根目录）
 packages/turnery-mcp/  登记到 MCP Registry 用的 npm 启动包：找到已安装的 Turnery 并启动它的 MCP 服务
 connectors/          WorkBuddy 连接器的打包脚本

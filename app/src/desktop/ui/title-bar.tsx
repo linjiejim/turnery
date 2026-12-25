@@ -8,6 +8,7 @@ import { turnery } from "../bridge"
 import { useUpdateStatus } from "../use-update-status"
 import type { DocState, PickRequest, Snapshot } from "../core/protocol"
 import { TurneryWordmark } from "@/components/turnery-mark"
+import { TemporaryChip } from "./temporary"
 import { ago, commandLabel, useNow } from "./words"
 import { useTopInset } from "../use-full-screen"
 
@@ -75,6 +76,7 @@ export function TitleBar({
           </span>
         )}
         {context && <span className="shrink-0 rounded-sm bg-muted px-1.5 text-caption text-muted-foreground">{t("在装配里", "In assembly")}</span>}
+        {project && <TemporaryChip root={project.root} name={project.name} className={noDrag} />}
       </nav>
       <div className={cn("ml-auto flex items-center gap-0.5", noDrag)}>
         <UpdateStatusButton />

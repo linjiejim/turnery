@@ -81,7 +81,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 | 类 | 工具 |
 | --- | --- |
-| 零件和装配 | `open_project` `open_part` `list_parts` `move_file` `get_state` `share_params` `set_info`（料号、材料、供应商）`guide` · `template`（从现成的模板开始）· `open_package`（打开 `.turnery` 分享包） |
+| 零件和装配 | `open_project` `list_projects` `open_part` `list_parts` `move_file` `get_state` `share_params` `set_info`（料号、材料、供应商）`guide` · `template`（从现成的模板开始）· `open_package`（打开 `.turnery` 分享包） |
 | 建模 | `set_params` `sketch` `extrude` `revolve` `sweep` `loft` `fillet` `chamfer` `shell` `draft` `hole` `thread` `rib` `split` `mirror` `linear_pattern` `circular_pattern` |
 | 外购件和标准件 | `import`（STEP 作参考体）· `component`（零件、子装配、STEP、ISO 螺钉、螺母、垫圈、热熔螺母，用贴合摆放） |
 | 改特征树 | `edit_feature` `delete_feature` `move_feature` `set_tree` `undo` `redo` |

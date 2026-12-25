@@ -54,6 +54,8 @@ const EVERY = 6 * 60 * 60 * 1000
 /** 重启: how long the window says what is about to happen before it closes. */
 const TOLD_MS = 2500
 
+/** Turnery's own start options, handed on when it opens again. */
+const isOurs = (a: string) => a === "--from-agent" || a === "--headless"
 const reason = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export type Updater = ReturnType<typeof createUpdater>
@@ -309,10 +311,17 @@ export function createUpdater(hooks: { status: (s: UpdateStatus) => void; notice
       const install = installUnderWay(bundle, HOME, app.getVersion())
       if (!install) return false
       console.log(`[turnery] update: ${install.version} is being installed; opening again after that`)
-      const args = process.argv.filter((a) => a === "--from-agent" || a === "--headless")
+      const args = [AFTER_INSTALL, ...process.argv.filter(isOurs)]
       const text = tm(`正在安装 Turnery ${install.version}，装好会自动打开。`, `Installing Turnery ${install.version}. It opens by itself when that’s done.`)
-      reopenAfter({ pid: install.pid, bundle, files, args, say: person ? { text, ok: tm("好", "OK") } : null })
+      reopenAfter({ pid: install.pid, bundle, files, args, behind: !person, ...(person ? { say: { text, ok: tm("好", "OK") } } : {}) })
       return true
+    },
+    /**
+     * Turnery was opened (`argv`), or asked to open `files`, while this one is already quitting: it opens
+     * again once this one is gone. It isn't told that an install is over: one may be starting right then.
+     */
+    openAgain(files: string[], argv: string[] = []) {
+      if (bundle) reopenAfter({ pid: process.pid, bundle, files, args: argv.filter(isOurs), behind: argv.includes("--from-agent") })
     },
     status: current,
     /** The update this copy must take before its agent tools work again, or null. */

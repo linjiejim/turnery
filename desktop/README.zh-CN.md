@@ -10,7 +10,9 @@
 
 - 建模能力和网页版 Turnery 工作台是同一套：特征树 JSON、语义选择器、OpenCascade 内核（`app/src/studio`）。
 - AI 来自你自己的 agent（这时 Turnery 不调用任何模型，也不需要 key），或者来自内置助手：右栏的「对话」图标，用你自己配的模型和 key（`~/.turnery/providers.json`，或环境变量 `TURNERY_API_KEY_<预设>`）。命令行是 `turnery model`、`turnery ask "<一句话>"`。助手只能调建模命令；它和外部 agent 各记各的「自你上次调用以来」。
-- 对话窗口也可以交给你本机的 Codex 或 OpenCode：点对话栏下方的模型名，在「谁来回答」里选。Codex 用的是你自己装的 `codex`（≥ 0.171.0）和你用 `codex login` 登录的 ChatGPT 订阅；OpenCode 用的是你自己装的 `opencode`（≥ 1.16），它自带免费模型，`opencode auth login` 能加上你自己的服务商。Turnery 不替你登录，也不碰它们的凭证。agent 在项目文件夹里工作，建模命令直接执行，改文件、跑命令之前会在对话里先问你（Codex 用别的工具前也问，OpenCode 抓网页前也问）。模型、推理强度和模式在对话栏下方选。设置存在 `~/.turnery/agents.json`。协议是 ACP：Codex 的适配器 codex-acp 打包在 `dist/agents/`；OpenCode 自己就会说（`opencode acp`）。
+- 不用先有项目：首页就有同一个对话框。直接说要做什么，或者先聊想法；agent 动手之前什么文件都不写。要做的时候它自己起名、建项目，窗口切过去，对话接着在右栏里，并记在这个项目名下。输入框下面选新项目放哪：不选就是临时项目，也可以选本机、共享空间或一个文件夹。重名时自动加编号。
+- 临时项目和别的项目一样在 `~/.turnery/projects/`，只多一个标记，在首页单独归一类，不会自动删除。点名字旁边的「临时」，或者卡片的 ⋯ 菜单，可以保留、移到文件夹或共享空间（版本历史和对话跟着走），或放进废纸篓。
+- 对话窗口也可以交给你本机的 Codex 或 OpenCode：点对话栏下方的模型名，在「谁来回答」里选。Codex 用的是你自己装的 `codex`（≥ 0.171.0）和你用 `codex login` 登录的 ChatGPT 订阅；OpenCode 用的是你自己装的 `opencode`（≥ 1.16），它自带免费模型，`opencode auth login` 能加上你自己的服务商。Turnery 不替你登录，也不碰它们的凭证。agent 在项目文件夹里工作（在首页时，在 `~/.turnery/chats/work/` 下这段对话自己的空文件夹里），建模命令直接执行，改文件、跑命令之前会在对话里先问你（Codex 用别的工具前也问，OpenCode 抓网页前也问）。模型、推理强度和模式在对话栏下方选。设置存在 `~/.turnery/agents.json`。协议是 ACP：Codex 的适配器 codex-acp 打包在 `dist/agents/`；OpenCode 自己就会说（`opencode acp`）。
 - 消息可以带图（照片、手绘、截图）：拖进对话栏、粘贴，或点图片按钮；最多 6 张，大图先缩到 1600 px。内置助手的模型能看图时（模型设置里的开关）才收图；Codex 和 OpenCode 直接收。
 - agent 做的时候可以接着说。Codex 和 OpenCode 当场把补充并进正在跑的这一轮（ACP 的 `_session/steering`，OpenCode 1.x 用第二个 prompt）；内置助手随它下一条建模命令的结果收到，跟新备注一样。收不进去的，这一轮结束后作为下一条消息发出；按了停止的话，放回输入框。
 - 零件就是一个 `.turnery.json` 文件（特征树 JSON），可以放进 git、可以直接编辑；备注在旁边的 `.notes.json`。
@@ -18,7 +20,7 @@
 - 新建项目缺省放在 `~/.turnery/projects/` 下，不改名就用时间命名（`YYYYMMDDhhmmss`）。项目文件夹顶层的 `turnery-project.json`（可选，字段 name、description、entry、cover）说了这是项目根（从零件往上找最近的一个，不越过主目录）、左栏显示的项目名和打开项目时先开哪个文件（entry）；没有它就照旧猜，打开项目时优先打开和文件夹同名的装配。推荐的目录：大项目按功能模块分文件夹，每个模块放自己的子装配和零件；`lib/` 放元件库拷来的件，`refs/` 放外购 STEP，`exports/` 放导出，`archive/` 放归档。
 - 一个窗口一个项目，几个项目可以同时开、互不干扰：每个窗口有自己的引擎和内核线程。当前窗口已经有项目时，「新建项目」「打开项目」会开一个新窗口；同一个项目只在一个窗口里打开。「文件 → 新建窗口」（⌥⌘N）开一个空窗口。
 - 悬停在右栏图标上或用键盘聚焦，可以查看标签名称。点底部状态栏右端的齿轮打开「设置」，可切换外观、主题色和语言。外观和语言默认跟随系统。
-- 标题栏的首页按钮（⇧⌘H）关掉这个窗口的项目，回到首页；首页左边选项目在哪：最近打开的、本机的（打开过的，加上 `~/.turnery/projects/` 里的）、每个共享空间，右边用封面列出那里的项目，也能按名字搜。名字、说明和封面取自项目的 `turnery-project.json`；没写封面就用项目根的 `cover.png` 或 `cover.jpg`。卡片的 ⋯ 菜单能把本机项目从列表里移除（文件夹不动，再打开就回来），或给空间里的项目改文件夹名、从空间删除。模板在右上角的 ⋯ 里。还没有项目时，首页给出接入 agent、新建、模板和随 App 带的示例（传感器外壳）。打开示例会把它拷到 `~/.turnery/projects/sensor-enclosure/`，改动都留在那份拷贝里。Turnery 启动时总是停在首页，除非你是用它打开某个文件。
+- 标题栏的首页按钮（⇧⌘H）关掉这个窗口的项目，回到首页；首页左边选项目在哪：最近打开的、本机的（打开过的，加上 `~/.turnery/projects/` 里的）、每个共享空间，右边用封面列出那里的项目，也能按名字搜。名字、说明和封面取自项目的 `turnery-project.json`；没写封面就用项目根的 `cover.png` 或 `cover.jpg`。卡片的 ⋯ 菜单能把本机项目从列表里移除（文件夹不动，再打开就回来），或给空间里的项目改文件夹名、从空间删除。新建空项目、模板和接入 agent 在右上角的 ⋯ 里。还没有项目时，首页是对话框、模板和随 App 带的示例（传感器外壳）。打开示例会把它拷到 `~/.turnery/projects/sensor-enclosure/`，改动都留在那份拷贝里。Turnery 启动时总是停在首页，除非你是用它打开某个文件。
 - 界面上的说明收在灰色 ⓘ 里：鼠标指上去就全部显示，移开就收起；单击会保持打开，直到点别处或按 Esc。
 - ⌘= / ⌘- / ⌘0 缩放整个窗口，下次启动还是这个比例。装配里选中零件后按 H 隐藏，⇧H 显示全部隐藏的零件（选中零件的工具栏里也有这两个按钮）。
 
@@ -180,7 +182,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 - **引擎**（`app/src/desktop/core/engine.ts`）管打开的零件、撤销、备注和全部命令；和平台无关，Electron 主进程和命令行用的是同一份。
 - **内核**在 Node 的 worker 线程里跑（`desktop/src/engine/kernel-thread.ts`），每个零件一个内核（最近用的 4 个），切回一个零件时直接用上次的结果，不重建；wasm 堆超过 1.4 GB 就换一个线程，只重放当前零件，其余零件下次用到时再建。
 - **`turnery mcp`** 每次调用都转给正在运行的 App，所以窗口里能看到每一步；App 没开时会自动启动它（不抢焦点）；启动不了就在自己进程里起一个无窗口的引擎：这时 `look` 用机器上的 Chrome / Chromium 出图（见下面的「没有桌面」），`request_pick` 不可用。
-- **多个窗口时调用发到哪**：发到这个项目所在的窗口（零件或文件夹在哪个窗口的项目里）；`open_project` 打开一个还没打开的项目时，用空窗口或新开一个窗口；其余情况留在这个 agent 上次用的窗口。所以两个 agent 各做各的项目，各在各的窗口里。窗口关掉后，agent 10 分钟内还在用的引擎会留着（`look` 会再开窗口），否则释放。
+- **多个窗口时调用发到哪**：发到这个项目所在的窗口（零件或文件夹在哪个窗口的项目里）；`open_project` 打开一个还没打开的项目时，用空窗口或新开一个窗口；首页对话里的调用留在它自己的窗口；其余情况留在这个 agent 上次用的窗口。所以两个 agent 各做各的项目，各在各的窗口里。窗口关掉后，agent 10 分钟内还在用的引擎会留着（`look` 会再开窗口），否则释放。
 - **无窗口模式**：`turnery mcp --headless`（或环境变量 `TURNERY_HEADLESS=1`）在 App 没运行时把它在后台启动，不显示窗口也不占 Dock，`look` 在隐藏的窗口里照常出图。运行 Turnery 或 `turnery open` 会把窗口叫出来；agent 调 `request_pick` 时也会弹出窗口。没人调用 30 分钟后自动退出。已经在运行的 App 不管是不是无窗口，都直接用它。
 - **没有桌面**（Linux 服务器、CI、容器、没人登录的 Mac）：没有 App 可启动，或者加了 `--no-app` 时，引擎在 `turnery mcp` 或命令行自己的进程里跑，`look` 和导出 png 由机器上的 Chrome / Chromium 在后台、不开窗口地画，用的是窗口同一份画图代码，图一样（`src/engine/offscreen.ts`）。Turnery 不自带浏览器：设了 `TURNERY_CHROME=<路径>` 就用它，否则在 `PATH` 里找 `chrome-headless-shell`、`google-chrome`、`chromium` 等，再找常见的安装位置。找不到时 `look` 会说要装什么，其余命令照常。Mac 上只有登录在屏幕前的那个用户（包括这个用户 ssh 进来的会话）能启动 App，其他情况都像这样在本进程里跑。
   - Linux 上没有 App：用 Node 22 或更新的版本直接跑构建产物 `node dist/cli.mjs`（自己构建 `desktop/`，或者从 Mac 上拷 `Turnery.app/Contents/Resources/app/dist`）。
@@ -194,7 +196,7 @@ Claude Code / Codex ──MCP (stdio)──► turnery mcp ──HTTP 127.0.0.1�
 
 | 类 | 工具 |
 | --- | --- |
-| 零件和装配 | `guide`、`open_project`（一个文件夹作为项目，`create` 建出空装配和参数文件）、`open_part`（零件 `.turnery.json` 或装配 `.turnery-asm.json`；带 `context` 就是在装配里改这个零件，其他零件半透明显示在旁边）、`list_parts`（项目里的全部装配和零件）、`get_state`、`share_params`（几个零件共用一个参数文件 `*.params.json`）、`template`（列出模板库，或把一个模板复制成新项目并打开）、`open_package`（把 `.turnery` 分享包先检查再放进一个新项目）、`move_file`（把项目里的文件或文件夹移到另一个文件夹，引用跟着改；`archive` 就是归档）、`set_info`（写零件信息：料号、材料、供应商等；外购件和标准件用 `component` 指到装配里的那一行）|
+| 零件和装配 | `guide`、`open_project`（一个文件夹作为项目，`create` 建出空装配和参数文件，`title`、`brief` 写标题和定下来的内容）、`list_projects`（这台电脑上和共享空间里的所有项目）、`open_part`（零件 `.turnery.json` 或装配 `.turnery-asm.json`；带 `context` 就是在装配里改这个零件，其他零件半透明显示在旁边）、`list_parts`（项目里的全部装配和零件）、`get_state`、`share_params`（几个零件共用一个参数文件 `*.params.json`）、`template`（列出模板库，或把一个模板复制成新项目并打开）、`open_package`（把 `.turnery` 分享包先检查再放进一个新项目）、`move_file`（把项目里的文件或文件夹移到另一个文件夹，引用跟着改；`archive` 就是归档）、`set_info`（写零件信息：料号、材料、供应商等；外购件和标准件用 `component` 指到装配里的那一行）|
 | 建模（和网页工作台同一套） | `set_params`、`sketch`、`extrude`、`revolve`、`fillet`、`chamfer`、`shell`、`hole`、`linear_pattern`、`circular_pattern`、`mirror`、`sweep`、`loft`、`draft`、`split`、`rib`、`edit_feature`、`delete_feature` |
 | 只有桌面版的建模 | `import`：读一个 STEP 文件（开发板、元件的官方模型），缺省作参考体；`component`：装配里放一个零件文件、子装配、STEP 或标准件（`standard`：ISO 螺钉、螺母、垫圈、热熔螺母），用 `rotate` / `at` 或 `mates` 贴合摆放（面贴面、平齐、同轴；选中几个孔就放几个）；`thread`：真实螺纹几何（外螺纹、内螺纹，M2–M12 粗牙或自定螺距，可加打印间隙）。建模工具还多几个写法：加料时 `part` 写新名字就新建零件、`mode: "intersect"` 求交、`revolve.start` / `symmetric`、草图点的 `spline` 和拐角圆角 `r`、`extrude.onto` 沿平面或圆柱面等深刻字、`hole` 的 `fit: "insert"` 热熔螺母孔、选边的 `outer`（只要面的外轮廓） |
 | 整体改 | `set_tree`（可带 `base_rev` 防止覆盖）、`move_feature`、`undo`、`redo` |

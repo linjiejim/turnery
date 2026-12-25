@@ -80,8 +80,12 @@ export const addRecent = (path: string) => writeRecent([path, ...readRecent().fi
 
 /** Project folders opened lately, newest first: the start page lists them. */
 export const readRecentProjects = () => readJson<string[]>("recent-projects.json") ?? []
-/** What the start page keeps about a project folder: when it was last opened, and whether it was taken off the list. */
-type ProjectNote = { openedAt?: number; hidden?: boolean }
+/**
+ * What the start page keeps about a project folder: when it was last opened, whether it was taken off the
+ * list, and whether it is `temporary`: made from a conversation nobody said where to put. Only a mark: the
+ * folder is where every other project of Turnery's is, so keeping it moves nothing.
+ */
+type ProjectNote = { openedAt?: number; hidden?: boolean; temporary?: boolean }
 export const projectNotes = () => readJson<Record<string, ProjectNote>>("projects.json") ?? {}
 function noteProject(root: string, note: ProjectNote) {
   const all = projectNotes()
@@ -92,7 +96,8 @@ function noteProject(root: string, note: ProjectNote) {
 const stillThere = (p: string) => existsSync(p) || p.startsWith("/Volumes/")
 
 export function addRecentProject(root: string) {
-  noteProject(root, { openedAt: Date.now() })
+  const { temporary } = projectNotes()[root] ?? {}
+  noteProject(root, { openedAt: Date.now(), ...(temporary ? { temporary } : {}) })
   const list = readRecentProjects()
   if (list[0] === root) return
   // Folders deleted since would take the places of ones still there.
@@ -104,6 +109,28 @@ export function hideProject(root: string, hidden: boolean) {
   const { hidden: _was, ...note } = projectNotes()[root] ?? {}
   void _was
   noteProject(root, hidden ? { ...note, hidden } : note)
+}
+
+/** Mark a project as temporary, or keep it (`temporary` false). */
+export function markTemporary(root: string, temporary: boolean) {
+  const { temporary: _was, ...note } = projectNotes()[root] ?? {}
+  void _was
+  noteProject(root, temporary ? { ...note, temporary } : note)
+}
+
+/** A project's folder went to another place, where it is no longer temporary: the lists of what was opened lately go along. */
+export function followMovedProject(from: string, to: string) {
+  const at = (p: string) => (p === from ? to : p.startsWith(`${from}${path.sep}`) ? `${to}${p.slice(from.length)}` : p)
+  const all = projectNotes()
+  if (all[from]) {
+    const { [from]: note, ...rest } = all
+    const { temporary: _was, ...kept } = note
+    void _was
+    writeJson("projects.json", { ...rest, [to]: kept }, 0o644)
+  }
+  const swap = (name: string, list: string[]) => list.some((p) => at(p) !== p) && writeJson(name, [...new Set(list.map(at))], 0o644)
+  swap("recent-projects.json", readRecentProjects())
+  swap("recent.json", readRecent())
 }
 
 /** Where 新建项目 puts a project unless the person picks another folder. */

@@ -4,8 +4,10 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "n
 import os from "node:os"
 import path from "node:path"
 import { inside, parseManifest, PROJECT_MANIFEST } from "../../../app/src/desktop/core/project"
+import type { KnownProject } from "../../../app/src/desktop/core/engine"
 import type { ProjectHere } from "../../../app/src/desktop/core/protocol"
 import { PROJECTS_DIR, projectNotes, readRecentProjects } from "./home"
+import { spaces } from "./space"
 
 const canonical = (p: string) => {
   try {
@@ -48,6 +50,7 @@ export function describeProject(root: string): ProjectHere {
     name: path.basename(root),
     ...(m?.name ? { title: m.name } : {}),
     ...(m?.description ? { description: m.description } : {}),
+    ...(projectNotes()[root]?.temporary ? { temporary: true } : {}),
     // The time is part of the address: a picture that changed is fetched again.
     ...(cover ? { cover: `turnery://app/project-cover?${new URLSearchParams({ root, v: String(Math.round(statSync(cover).mtimeMs)) })}` } : {}),
   }
@@ -85,4 +88,17 @@ export function projectsHere(): ProjectHere[] {
   })()
   // Opened before Turnery kept the time: still in order, just without saying when.
   return [...recent.map((root) => ({ ...describeProject(root), openedAt: notes[root]?.openedAt ?? null })), ...rest.map(describeProject)]
+}
+
+/** The same for an agent (`list_projects`): with every space's projects, each once. */
+export async function knownProjects(): Promise<KnownProject[]> {
+  const inSpace = new Map<string, string>()
+  for (const { space, projects } of await spaces.list()) for (const p of projects) inSpace.set(canonical(path.join(space.dir, p)), space.name)
+  const known = ({ root, name, title, description, openedAt }: ProjectHere): KnownProject => {
+    const space = inSpace.get(canonical(root))
+    return { root, name, ...(title ? { title } : {}), ...(description ? { about: description } : {}), ...(space ? { space } : {}), ...(openedAt ? { openedAt } : {}) }
+  }
+  const here = projectsHere().map(known)
+  const seen = new Set(here.map((p) => canonical(p.root)))
+  return [...here, ...[...inSpace.keys()].filter((r) => !seen.has(r)).map((r) => known(describeProject(r)))]
 }

@@ -4,14 +4,18 @@
 import { spawn } from "node:child_process"
 import { randomBytes } from "node:crypto"
 import { statSync } from "node:fs"
-import { normalizePartPath } from "../../../app/src/desktop/core/engine"
+import { partAfter } from "../../../app/src/desktop/core/engine"
 import type { CallContext, CommandResult } from "../../../app/src/desktop/core/protocol"
-import { readAppInfo, readEngineInfo, type EngineInfo } from "./home"
+import { bundleOf } from "../update/install"
+import { installUnderWay } from "../update/installing"
+import { HOME, readAppInfo, readEngineInfo, type EngineInfo } from "./home"
 import { startEngine } from "./host"
 import { OffscreenScreen } from "./offscreen"
 import { openExportedFile } from "./slicer"
 import type { CallBody } from "./rpc"
 import { ta } from "../../../app/src/lib/agent-lang"
+
+declare const __TURNERY_VERSION__: string | undefined
 
 export type Ctx = Omit<CallContext, "actor"> & { actor?: "agent" | "assistant" }
 
@@ -116,6 +120,18 @@ export function launchApp(hidden = false): boolean {
   }
 }
 
+/** An update is being put in place: the app would only step aside (update/installing.ts), so it is started after that. Five minutes at most. */
+async function waitForInstall(log?: (msg: string) => void) {
+  const app = readAppInfo()
+  const bundle = app && bundleOf(app.exec)
+  if (!bundle || typeof __TURNERY_VERSION__ !== "string") return
+  const end = Date.now() + 5 * 60_000
+  for (let told = false; Date.now() < end && installUnderWay(bundle, HOME, __TURNERY_VERSION__); told = true) {
+    if (!told) log?.(ta("正在安装 Turnery 的更新，装好就启动…", "A Turnery update is being installed; starting the app after that…"))
+    await new Promise((r) => setTimeout(r, 500))
+  }
+}
+
 async function waitForApp(ms: number) {
   const end = Date.now() + ms
   while (Date.now() < end) {
@@ -132,6 +148,7 @@ export async function connect(opts: ConnectOptions): Promise<Backend> {
   if (running) return new AppBackend(running)
   const desktop = !opts.launch || hasDesktop()
   if (!desktop) opts.log?.(ta("这台 Mac 上你没有登录桌面，开不了 Turnery App：在本进程里建模，看图用浏览器在后台画。", "You aren’t logged in to this Mac’s desktop, so the Turnery app can’t start: modeling runs in this process, and pictures are drawn by a browser in the background."))
+  if (opts.launch && desktop) await waitForInstall(opts.log)
   if (opts.launch && desktop && launchApp(opts.hidden)) {
     opts.log?.(ta("正在启动 Turnery App…", "Starting the Turnery app…"))
     const info = await waitForApp(30_000)
@@ -190,8 +207,7 @@ export class Link {
       this.backend = null
       res = await (await this.get()).call(command, input, full)
     }
-    const path = (input as { path?: unknown } | null)?.path
-    if (command === "open_part" && res.ok && typeof path === "string") this.part = normalizePartPath(path, ctx.cwd)
+    this.part = partAfter(this.part, command, res)
     return res
   }
 

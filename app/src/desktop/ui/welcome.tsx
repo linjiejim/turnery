@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Box, FolderOpen, FolderPlus, PanelLeft, Plug } from "lucide-react"
+import { Box, FolderOpen, PanelLeft, Plug } from "lucide-react"
 import { TurneryMark } from "@/components/turnery-mark"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogBody, DialogContent, DialogHeader } from "@/components/ui/dialog"
@@ -9,13 +9,19 @@ import { turnery, inApp } from "../bridge"
 import type { ProjectHere, TemplateCard } from "../core/protocol"
 import { TemplateLibrary } from "@/components/template-grid"
 import { featuredTemplates } from "../core/templates"
+import { useAssistant } from "../assistant-context"
 import { Home } from "./home"
 import { useSpaces } from "./spaces-state"
+import { StartComposer, StartConversation } from "./start-chat"
+import { useAnswerer } from "./use-answerer"
 
 /** Templates on the welcome page: one row of the featured ones; the rest, and what each one is, are behind the link beside the row's title. */
 const SHOWN = 4
 
-/** Nothing open yet: the projects to go on with (Home), or, with none at all, the mark, one line, the three ways in and the templates. */
+/**
+ * Nothing open yet: say what to make, with the projects to go on with under it (Home), or, with none at all,
+ * the other ways in and the templates. Once something was said, the conversation, until the agent opens a project.
+ */
 export function Welcome({ onSetup }: { onSetup: () => void }) {
   /** null: not read yet (neither page is shown, so one doesn't flash before the other). */
   const [projects, setProjects] = React.useState<ProjectHere[] | null>(null)
@@ -23,6 +29,10 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
   const [opening, setOpening] = React.useState<string | null>(null)
   const [allTemplates, setAllTemplates] = React.useState(false)
   const spaces = useSpaces()
+  const chat = useAssistant()
+  const who = useAnswerer(chat)
+  /** Looking at the projects while a turn of the conversation still runs. */
+  const [away, setAway] = React.useState(false)
   const readProjects = React.useCallback(() => {
     void turnery
       .projects()
@@ -65,11 +75,27 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
       </DialogContent>
     </Dialog>
   )
+  if (chat.messages.length > 0 && !away)
+    return (
+      <StartConversation
+        who={who}
+        spaces={spaces?.spaces}
+        onLeave={() => {
+          readProjects()
+          if (chat.busy) setAway(true)
+          else chat.newChat()
+        }}
+      />
+    )
+  if (chat.messages.length === 0 && away) setAway(false)
   if (!projects) return null
+  // The page without projects asks it in its heading.
+  const how = t("可以先聊想法，也可以直接说要做的东西和尺寸", "Talk an idea through, or just say what to make and how big")
+  const composer = (first: boolean) => <StartComposer who={who} spaces={spaces?.spaces} placeholder={first ? how : t(`想做什么？${how}`, "What do you want to make? Talk an idea through, or just say what and how big")} onBack={() => setAway(false)} />
   if (projects.length || spaces?.spaces.length || spaces?.adds.length)
     return (
       <>
-        <Home projects={projects} spaces={spaces} onSetup={onSetup} onTemplates={() => setAllTemplates(true)} onChanged={readProjects} />
+        <Home projects={projects} spaces={spaces} composer={composer(false)} onSetup={onSetup} onTemplates={() => setAllTemplates(true)} onChanged={readProjects} />
         {library}
       </>
     )
@@ -77,24 +103,11 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
   const row = (featured.length ? featured : templates).slice(0, SHOWN)
   return (
     <div className="grid h-full place-items-center overflow-y-auto p-8">
-      <div className="flex w-full max-w-md flex-col items-center text-center">
+      <div className="flex w-full max-w-xl flex-col items-center text-center">
         <TurneryMark className="size-14" />
-        <h1 className="mt-5 text-heading font-semibold">{t("让本机的 agent 来建模", "Let your local agent do the modeling")}</h1>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button variant="primary" onClick={onSetup}>
-            <Plug />
-            {t("接入 Agent", "Connect an agent")}
-          </Button>
-          <Button onClick={() => void turnery.newProject()}>
-            <FolderPlus />
-            {t("新建项目", "New project")}
-          </Button>
-          <Button variant="ghost" onClick={() => void turnery.openPart()}>
-            <FolderOpen />
-            {t("打开…", "Open…")}
-          </Button>
-        </div>
-        <div className="mt-5 flex flex-col items-center">
+        <h1 className="mt-5 mb-6 text-heading font-semibold">{t("想做什么？", "What do you want to make?")}</h1>
+        <div className="w-full text-left">{composer(true)}</div>
+        <div className="mt-4 flex flex-wrap justify-center gap-1">
           <Button
             variant="ghost"
             size="sm"
@@ -103,7 +116,15 @@ export function Welcome({ onSetup }: { onSetup: () => void }) {
             }}
           >
             <Box />
-            {t("先看一个示例：传感器外壳", "See an example first: sensor enclosure")}
+            {t("看一个示例", "See an example")}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => void turnery.openPart()}>
+            <FolderOpen />
+            {t("打开…", "Open…")}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={onSetup}>
+            <Plug />
+            {t("接入 Agent", "Connect an agent")}
           </Button>
         </div>
         {templates.length > 0 && (

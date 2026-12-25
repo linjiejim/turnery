@@ -42,6 +42,7 @@ import { restoreVersion } from "./ui/version-actions"
 import { VersionsSection } from "./ui/versions-panel"
 import { isVersionPath } from "./core/history-port"
 import { TitleBar } from "./ui/title-bar"
+import { ChatFollowsProject } from "./ui/start-chat"
 import { ProjectStart, Welcome } from "./ui/welcome"
 import { SpacesHost } from "./ui/spaces"
 import { openSpaces, SHOW_CHAT } from "./ui/spaces-state"
@@ -378,6 +379,7 @@ export function DesktopApp() {
   return (
     <WordsContext.Provider value={DESKTOP_WORDS}>
     <AssistantProvider project={snapshot?.project?.root ?? null} part={doc?.path ?? null}>
+    <ChatFollowsProject project={snapshot?.project?.root ?? null} />
     <div className="flex h-dvh overflow-hidden bg-background">
       {/* The start page is just the start page: the sidebar comes with a project or an open file. It runs the
           window's full height, the brand and the traffic lights at its top; the bars sit beside it. */}

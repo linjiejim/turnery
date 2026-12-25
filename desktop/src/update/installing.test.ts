@@ -49,7 +49,7 @@ describe("opening again after the install", { skip: process.platform === "win32"
     const file = path.join(dir, "my part.turnery.json")
     const { TURNERY_HOME } = process.env
     delete process.env.TURNERY_HOME
-    reopenAfter({ pid: installer.pid!, bundle: APP, files: [file], args: ["--from-agent"], say: null }, open)
+    reopenAfter({ pid: installer.pid!, bundle: APP, files: [file], args: [AFTER_INSTALL, "--from-agent"], behind: true }, open)
     if (TURNERY_HOME !== undefined) process.env.TURNERY_HOME = TURNERY_HOME
     await new Promise((r) => setTimeout(r, 400))
     assert.equal(existsSync(log), false)

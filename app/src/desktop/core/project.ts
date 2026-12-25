@@ -251,7 +251,7 @@ async function readEntry(files: Files, path: string, cache: ScanCache): Promise<
  * The skeleton of a new project: an empty assembly that uses an empty parameter file, the manifest that
  * names it, and a .gitignore (exports are rebuilt from the models; `.turnery/` is Turnery's own state).
  */
-export function projectSkeleton(root: string) {
+export function projectSkeleton(root: string, about: { title?: string; brief?: string } = {}) {
   const name = baseName(root)
   const params = `${name}${PARAMS_EXT}`
   const assembly = `${name}${ASM_EXT}`
@@ -262,7 +262,7 @@ export function projectSkeleton(root: string) {
     gitignore: join(root, ".gitignore"),
     assemblyText: `${JSON.stringify({ uses: params, params: {}, features: [] }, null, 2)}\n`,
     paramsText: `${JSON.stringify({ params: {} }, null, 2)}\n`,
-    manifestText: manifestText({ name, entry: assembly }),
+    manifestText: manifestText({ name: about.title?.trim() || name, ...(about.brief?.trim() ? { description: about.brief.trim() } : {}), entry: assembly }),
     gitignoreText: `${[
       ta("# 导出的文件可以从模型重新生成，不用进版本库", "# Exported files can be made again from the models"),
       `${EXPORTS_DIR}/`,

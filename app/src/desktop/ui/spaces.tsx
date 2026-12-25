@@ -15,11 +15,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { RadioGroup } from "@/components/ui/radio-group"
 import { notify } from "@/components/ui/toast"
 import { useConfirm } from "@/components/ui/confirm-dialog"
+import { useAssistant } from "../assistant-context"
 import { turnery } from "../bridge"
 import type { SpaceAdd, SpaceHere, SpaceRepo, SpacesState, SpaceView, UploadCandidate } from "../core/protocol"
 import type { Resolution, SyncConflict } from "../core/space"
 import type { MergeItem } from "../core/space-merge"
-import { useAssistant } from "../assistant-context"
 import { addFraction, addLine, checkedText, mb, OPEN_SPACES, openSpaces, SHOW_CHAT, type SpacesMode, underWay, useSpaces } from "./spaces-state"
 import { ago, useNow } from "./words"
 
@@ -561,6 +561,7 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
   const [repos, setRepos] = React.useState<SpaceRepo[] | null>(null)
   /** The space something is being done to. */
   const [busy, setBusy] = React.useState<string | null>(null)
+  const { whileMoving } = useAssistant()
   const { confirm, element: confirmEl } = useConfirm()
   const b = turnery.spaces!
   const signedIn = Boolean(state?.account)
@@ -634,7 +635,7 @@ function SpacesDialog({ mode, onClose, project }: { mode: SpacesMode | null; onC
     })
   const uploadTo = (id: string) =>
     run(id, async () => {
-      const r = await b.upload(id)
+      const r = project ? await whileMoving(project.root, () => b.upload(id)) : await b.upload(id)
       if (r.ok) {
         notify.success(r.text)
         onClose()

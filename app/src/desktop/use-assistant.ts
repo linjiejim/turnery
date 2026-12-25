@@ -6,6 +6,7 @@ import { locale, t } from "@/lib/i18n"
 import { AssistantContext } from "./assistant-context"
 import { turnery } from "./bridge"
 import { chatTitle, forStorage, newChatId, type ChatSummary } from "./core/chats"
+import type { NewProjectPlace } from "./core/protocol"
 import { withDuration } from "./chat-view"
 import { MAX_IMAGES, type Attached } from "./attach"
 
@@ -77,9 +78,9 @@ export function ipcTransport(): ChatTransport<UIMessage> {
       })
       // Old pictures stay out of the message: only the latest views matter to the model.
       // The conversation's id: an outside agent keeps one session per conversation.
-      const chat = typeof (body as { chat?: unknown } | undefined)?.chat === "string" ? (body as { chat: string }).chat : undefined
+      const { chat, place } = (body ?? {}) as { chat?: string; place?: NewProjectPlace }
       // Didn’t get as far as an answer (the browser’s storage is gone, say): shown as the turn’s error, not waited for.
-      void turnery.assistantSend(id, trimMessages(messages), locale, chat).catch((error: unknown) => broke(error))
+      void turnery.assistantSend(id, trimMessages(messages), locale, chat, place).catch((error: unknown) => broke(error))
       return stream
     },
     reconnectToStream: async () => null,
@@ -126,6 +127,8 @@ function useAssistantState(project: string | null, part: string | null, tab?: st
   /** Pictures waiting in the input, kept with the draft. */
   const [images, setImages] = React.useState<Attached[]>([])
   const [queued, setQueued] = React.useState<Queued[]>([])
+  /** Said on the start page: where a project made from this conversation goes. */
+  const [place, setPlace] = React.useState<NewProjectPlace>({ kind: "temporary" })
   /** The person pressed Stop: what waited doesn't go by itself; it goes back into the input. */
   const stopped = React.useRef(false)
 
@@ -140,8 +143,10 @@ function useAssistantState(project: string | null, part: string | null, tab?: st
   // A conversation not begun yet belongs to wherever the window is when it begins.
   if (!busy && chat.messages.length === 0 && (meta.project !== project || meta.part !== part)) setMeta({ ...meta, project, part })
   const metaRef = React.useRef(meta)
+  const hereRef = React.useRef(project)
   React.useLayoutEffect(() => {
     metaRef.current = meta
+    hereRef.current = project
   })
 
   const { messages, status } = chat
@@ -152,7 +157,13 @@ function useAssistantState(project: string | null, part: string | null, tab?: st
   /** Another window had carried conversation `of` on: ours went into a copy, `id`. */
   const copied = React.useRef<{ of: string; id: string } | null>(null)
   const save = React.useCallback((messages: UIMessage[]) => {
-    const m = metaRef.current
+    let m = metaRef.current
+    // Begun on the start page, and a project came of it: the conversation is that project's from now on.
+    if (m.project === null && m.part === null && hereRef.current !== null) {
+      const project = hereRef.current
+      m = { ...m, project }
+      setMeta((cur) => (cur.id === m.id ? { ...cur, project } : cur))
+    }
     const title = m.title ?? chatTitle(messages)
     saving.current = saving.current
       .then(async () => {
@@ -207,7 +218,7 @@ function useAssistantState(project: string | null, part: string | null, tab?: st
     if ((!t && !pictures.length) || busy) return false
     stopped.current = false
     const files = asFiles(pictures)
-    void chat.sendMessage(t ? { text: t, ...(files.length ? { files } : {}) } : { files }, { body: { chat: meta.id } })
+    void chat.sendMessage(t ? { text: t, ...(files.length ? { files } : {}) } : { files }, { body: { chat: meta.id, ...(project === null && part === null ? { place } : {}) } })
     return true
   }
   /**
@@ -255,6 +266,32 @@ function useAssistantState(project: string | null, part: string | null, tab?: st
     memory.forget()
     setMeta(fresh())
   }
+  /** The open project's folder is being moved: it closes and opens again, and the conversation goes along. */
+  const moving = React.useRef(false)
+  const whileMoving = async <R extends { root?: string } | null>(root: string, move: () => Promise<R>): Promise<R> => {
+    moving.current = true
+    try {
+      await saving.current
+      const r = await move()
+      const to = r?.root
+      if (to) {
+        const at = (p: string | null) => (p !== null && (p === root || p.startsWith(`${root}/`)) ? `${to}${p.slice(root.length)}` : p)
+        setMeta((m) => ({ ...m, project: at(m.project), part: at(m.part) }))
+      }
+      return r
+    } finally {
+      moving.current = false
+      refresh()
+    }
+  }
+  // Back on the start page: a project's conversation stays with it, and the page begins a new one.
+  const from = React.useRef(project)
+  React.useEffect(() => {
+    const left = from.current !== null && project === null
+    from.current = project
+    if (left && !tab && !busy && !moving.current && metaRef.current.project !== null) newChat()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project])
   const open = async (id: string) => {
     if (busy || id === meta.id) return
     const record = await turnery.chatRead(id)
@@ -294,6 +331,8 @@ function useAssistantState(project: string | null, part: string | null, tab?: st
     open,
     rename,
     remove,
+    /** The window is on its start page: nothing is open. */
+    home: project === null && part === null,
     history,
     scope,
     setScope,
@@ -301,5 +340,8 @@ function useAssistantState(project: string | null, part: string | null, tab?: st
     setDraft,
     images,
     setImages,
+    place,
+    setPlace,
+    whileMoving,
   }
 }
