@@ -66,7 +66,6 @@ describe("目录", () => {
       // Every outline code is either taught here, planned here, or taught by an item listed earlier.
       for (const l of c.module.lessons) if (!listed.has(l.id)) expect(ITEMS.some((i) => i.doneKeys.includes(l.id)), l.id).toBe(true)
     }
-    expect(CHAPTERS.find((c) => c.id === "4.2")!.items).toEqual([])
   })
 
   it("综合项目放在阶段末尾：P3 在为制造而设计", () => {

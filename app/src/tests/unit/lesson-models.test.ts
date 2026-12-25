@@ -1,0 +1,67 @@
+// The numbers and outlines the lessons compute rather than quote: what a step shows has to be true.
+import { describe, expect, it } from "vitest"
+import { bendRatio, corner, leftoverArea, pocketRing, POCKET, setupsFor } from "@/content/lessons/cnc-tool-access.part"
+import { area, circle, rect, solidFaces, walls } from "@/content/lessons/solids"
+import type * as THREE from "three"
+
+/** Volume inside a closed skin of outward-facing triangles. */
+function volume(geos: THREE.BufferGeometry[]) {
+  let v = 0
+  for (const g of geos) {
+    const p = g.getAttribute("position")
+    for (let i = 0; i < p.count; i += 3) {
+      const [ax, ay, az, bx, by, bz, cx, cy, cz] = [0, 1, 2].flatMap((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)])
+      v += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)
+    }
+  }
+  return v / 6
+}
+
+describe("solids.ts：带型腔的棱柱块", () => {
+  it("外壳是封闭的，面都朝外：体积等于外形减去型腔", () => {
+    const pocket = rect(-20, 10, -10, 10, 3)
+    const inner = circle(0, 0, 4)
+    const bore = circle(30, 0, 5)
+    const spec = {
+      ring: rect(-50, 50, -30, 30),
+      z0: 0,
+      z1: 20,
+      top: [{ id: "pocket", ring: pocket, z: 12, in: [{ id: "deep", ring: inner, z: 0, open: true }] }],
+      under: [{ id: "bore", ring: bore, z: 6 }],
+      side: [{ id: "side", x: -35, z: 10, r: 4, depth: 12 }],
+    }
+    const want = 100 * 60 * 20 - area(pocket) * 8 - area(inner) * 12 - area(bore) * 6 - area(circle(0, 0, 4)) * 12
+    expect(volume(solidFaces(spec).map((f) => f.geo))).toBeCloseTo(want, 3)
+  })
+  it("墙的法向朝外，朝里时反过来", () => {
+    const n = walls(rect(0, 10, 0, 10), 0, 5).getAttribute("normal")
+    expect([n.getX(0), n.getY(0)]).toEqual([0, -1])
+    const m = walls(rect(0, 10, 0, 10), 0, 5, true).getAttribute("normal")
+    expect(m.getY(0)).toBeCloseTo(1)
+  })
+})
+
+describe("刀具够不够得着", () => {
+  const near = (ring: number[][], p: number[]) => Math.min(...ring.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1])))
+  it("狗骨和 T 骨都经过角点，圆角不经过", () => {
+    const p: [number, number] = [POCKET.x1, POCKET.y0]
+    for (const how of ["dogbone", "tbone"] as const) expect(near(corner(p, [1, 0], [0, 1], 5, how), p), how).toBeLessThan(1e-6)
+    expect(near(corner(p, [1, 0], [0, 1], 5, "round"), p)).toBeCloseTo(5 * (Math.SQRT2 - 1), 1)
+  })
+  it("狗骨比方角多切 0.29 个半径，T 骨多切一整个半径", () => {
+    const over = (how: "dogbone" | "tbone") => Math.max(...pocketRing(5, how).map(([, y]) => y)) - POCKET.y1
+    expect(over("dogbone")).toBeCloseTo(5 * (1 - Math.SQRT1_2), 1)
+    expect(over("tbone")).toBeCloseTo(5, 6)
+    expect(Math.max(...pocketRing(5, "tbone").map(([x]) => x))).toBeCloseTo(POCKET.x1, 6)
+  })
+  it("型腔四角的料等于方角和圆角的面积差", () => {
+    const square = (POCKET.x1 - POCKET.x0) * (POCKET.y1 - POCKET.y0)
+    expect(square - area(pocketRing(6))).toBeCloseTo(4 * leftoverArea(6), 0)
+  })
+  it("同样深的腔，刀细一半弯 16 倍；两个孔都挪到顶面后一次装夹", () => {
+    expect(bendRatio(3, 18)).toBeCloseTo(16)
+    expect(bendRatio(6, 18)).toBeCloseTo(1)
+    expect(setupsFor(false, false)).toHaveLength(3)
+    expect(setupsFor(true, true)).toEqual(["top"])
+  })
+})

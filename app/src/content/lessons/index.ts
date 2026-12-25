@@ -183,6 +183,15 @@ const LESSONS_ZH: LessonMeta[] = [
     load: () => import("./print-overhang"),
   },
   {
+    id: "cnc-tool-access",
+    codes: ["4.2.1", "4.2.2"],
+    title: "刀具够不够得着",
+    track: "T4",
+    minutes: 6,
+    gist: "从一整块料往下切：刀从哪个方向看得见才切得到，每翻一面多一次装夹，圆刀切不出方内角，内角半径为什么要大于腔深的三分之一，以及方角零件要装进来时的狗骨和 T 骨。",
+    load: () => import("./cnc-tool-access"),
+  },
+  {
     id: "sheet-metal-bend",
     codes: ["4.3.1", "4.3.2", "4.3.3"],
     title: "钣金：折弯、K 因子与展开",
