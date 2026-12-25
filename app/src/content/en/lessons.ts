@@ -86,6 +86,10 @@ export const LESSONS_EN: Record<string, { title: string; gist: string }> = {
     title: "Common mechanisms",
     gist: "A hinge and a slide keep one freedom each, and why both need a stop; a slider-crank, a four-bar, gears and a rack moving by their real geometry, jamming when a bar is the wrong length and clashing or slipping when shafts are the wrong distance apart; and counting the freedoms that are left.",
   },
+  "skeleton-model": {
+    title: "Skeleton and master models",
+    gist: "Holes drawn separately drift apart at the first change; put the shared outline, holes and heights in one skeleton and three parts follow it; for a continuous outside, build one master body and split it; and why parts shouldn't refer to each other.",
+  },
 
   // T3
   dimensioning: {
