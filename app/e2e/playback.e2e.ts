@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test"
 import { expect, expectRendered, test } from "./fixtures"
 
 /**
@@ -9,6 +10,35 @@ import { expect, expectRendered, test } from "./fixtures"
 const LESSON = "/learn/lesson/sketch-to-solid"
 const MUG = "/learn/teardown/mug"
 const CJK = /[㐀-鿿]/
+
+/** What the page's narration did, in order: a clip started, a clip was said to its end. */
+type Voice = { e: "playing" | "ended"; file: string }
+const watchVoice = (page: Page) =>
+  page.addInitScript(() => {
+    const log: Voice[] = []
+    Object.assign(window, { __voice: log })
+    const seen = new WeakSet<HTMLMediaElement>()
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      if (!seen.has(this)) {
+        seen.add(this)
+        for (const e of ["playing", "ended"] as const) this.addEventListener(e, () => log.push({ e, file: this.currentSrc.split("/").pop()! }))
+      }
+      return play.call(this)
+    }
+  })
+const voice = (page: Page) => page.evaluate(() => (window as unknown as { __voice: Voice[] }).__voice)
+
+/** A step's clip stays on its way until it's let through, like a slow connection. */
+async function holdClip(page: Page, step: string) {
+  let letThrough = () => {}
+  const held = new Promise<void>((r) => (letThrough = r))
+  await page.route(new RegExp(`/voice/.*/${step}-[0-9a-f]+\\.zh\\.mp3$`), async (route) => {
+    await held
+    await route.continue().catch(() => {}) // the page may have gone on to another clip
+  })
+  return letThrough
+}
 
 test.describe("播放式：互动课", () => {
   test.setTimeout(120_000)
@@ -74,12 +104,12 @@ test.describe("播放式：互动课", () => {
   })
 
   test("配音：播放时念这一步的解读，可以关掉并记住", async ({ page }) => {
+    await watchVoice(page)
     await page.goto(LESSON)
     const bar = page.getByRole("group", { name: "播放" })
     await expect(bar.getByRole("button", { name: "关掉配音" })).toBeVisible({ timeout: 30_000 })
-    const clip = page.waitForRequest(/\/voice\/lesson\/sketch-to-solid\/01-[0-9a-f]+\.zh\.mp3$/)
     await page.getByRole("button", { name: "从头播放" }).click()
-    await clip
+    await expect.poll(async () => (await voice(page))[0]?.file).toMatch(/^01-[0-9a-f]+\.zh\.mp3$/)
     await bar.getByRole("button", { name: "关掉配音" }).click()
     await expect(bar.getByRole("button", { name: "打开配音" })).toHaveAttribute("aria-pressed", "true")
     await page.reload()
@@ -87,12 +117,12 @@ test.describe("播放式：互动课", () => {
   })
 
   test("English pages play the English narration", async ({ page }) => {
+    await watchVoice(page)
     await page.goto(`/en${LESSON}`)
     const bar = page.getByRole("group", { name: "Playback" })
     await expect(bar.getByRole("button", { name: "Mute" })).toBeVisible({ timeout: 30_000 })
-    const clip = page.waitForRequest(/\/voice\/lesson\/sketch-to-solid\/01-[0-9a-f]+\.en\.mp3$/)
     await page.getByRole("button", { name: "Play from the start" }).click()
-    await clip
+    await expect.poll(async () => (await voice(page))[0]?.file).toMatch(/^01-[0-9a-f]+\.en\.mp3$/)
   })
 
   test("调一调：拔模角太大，拉伸失败并说明为什么", async ({ page }) => {
@@ -161,6 +191,114 @@ test.describe("播放式：互动课", () => {
     expect(aside.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 1)
     expect(barBox.width).toBeGreaterThan(330)
     await expectRendered(page.locator("canvas").first(), "lesson on a phone")
+  })
+})
+
+test.describe("播放式：配音来得慢", () => {
+  test.setTimeout(120_000)
+  const LOADING = "正在加载配音"
+
+  /** The lesson open, at 2× (its first clip is 12 s). */
+  const open = async (page: Page) => {
+    await page.goto(LESSON)
+    const bar = page.getByRole("group", { name: "播放" })
+    await expect(bar.getByRole("button", { name: "关掉配音" })).toBeVisible({ timeout: 30_000 })
+    await bar.getByRole("button", { name: /^播放速度/ }).click()
+    await bar.getByRole("button", { name: /^播放速度/ }).click()
+    return bar
+  }
+
+  test("第一步的配音晚 5 秒到：先等它，念完才进第二步", async ({ page }) => {
+    await watchVoice(page)
+    const letThrough = await holdClip(page, "01")
+    await open(page)
+    await page.getByRole("button", { name: "从头播放" }).click()
+    await expect(page.getByText(LOADING)).toBeVisible()
+    await expect(page.locator("[data-caption]")).toHaveText("建模从「画在哪儿」开始。")
+    await page.waitForTimeout(5_000)
+    letThrough()
+    await expect(page.getByText(LOADING)).toBeHidden()
+    await expect(page.getByText("第 2 步 / 共 8 步", { exact: true })).toBeVisible({ timeout: 20_000 })
+    const first = (await voice(page)).filter((v) => v.file.startsWith("01-"))
+    expect(first.map((v) => v.e), "step 1 is said to its end before step 2").toEqual(["playing", "ended"])
+  })
+
+  test("等的时候演示也不动，配音到了才一起开始", async ({ page }) => {
+    const letThrough = await holdClip(page, "07")
+    const bar = await open(page)
+    await page.getByRole("button", { name: "从头播放" }).click()
+    await bar.getByRole("button", { name: "第 7 步：拉伸的选项" }).click()
+    await expect(page.getByText(LOADING)).toBeVisible()
+    // Left to run, the demo has the option at 「两侧对称」 from 1.5 to 4 s into this step at 2×.
+    await page.waitForTimeout(2_500)
+    const mode = (name: string) => page.getByRole("region", { name: "调一调" }).getByRole("radio", { name })
+    await expect(mode("单向")).toBeChecked()
+    letThrough()
+    await expect(page.getByText(LOADING)).toBeHidden()
+    await expect(mode("两侧对称")).toBeChecked()
+  })
+
+  test("一直不来：等 8 秒就照常往下走，字幕照样一句一句换", async ({ page }) => {
+    await watchVoice(page)
+    await holdClip(page, "01")
+    await open(page)
+    await page.getByRole("button", { name: "从头播放" }).click()
+    await expect(page.getByText(LOADING)).toBeVisible()
+    await expect(page.getByText(LOADING)).toBeHidden({ timeout: 15_000 })
+    await expect(page.getByText("第 1 步 / 共 8 步", { exact: true })).toBeVisible()
+    await expect(page.locator("[data-caption]")).toHaveText(/草图就画在它上面/)
+    await expect(page.getByText("第 2 步 / 共 8 步", { exact: true })).toBeVisible({ timeout: 15_000 })
+    // The connection is fine for the next clip: it is heard.
+    await expect.poll(async () => (await voice(page)).some((v) => v.e === "playing" && v.file.startsWith("02-"))).toBe(true)
+  })
+
+  test("等的时候可以暂停，可以跳到别的步", async ({ page }) => {
+    await watchVoice(page)
+    await holdClip(page, "01")
+    const bar = await open(page)
+    await page.getByRole("button", { name: "从头播放" }).click()
+    await expect(page.getByText(LOADING)).toBeVisible()
+    await bar.getByRole("button", { name: "暂停" }).click()
+    await expect(page.getByText(LOADING)).toBeHidden()
+    await bar.getByRole("button", { name: "播放", exact: true }).click()
+    await expect(page.getByText(LOADING)).toBeVisible()
+    await bar.getByRole("button", { name: /^第 5 步/ }).click()
+    await expect(page.getByText(LOADING)).toBeHidden()
+    await expect(bar.getByRole("button", { name: "暂停" })).toBeVisible()
+    await expect.poll(async () => (await voice(page)).map((v) => v.file.slice(0, 2))).toEqual(["05"])
+  })
+
+  test("第一步的配音在按播放之前就下好；关掉配音时不下", async ({ page }) => {
+    const asked: string[] = []
+    page.on("request", (q) => q.url().endsWith(".mp3") && asked.push(q.url().split("/").pop()!.slice(0, 2)))
+    const clip = page.waitForResponse(/\/voice\/lesson\/sketch-to-solid\/01-[0-9a-f]+\.zh\.mp3$/)
+    const bar = await open(page)
+    await (await clip).finished()
+    expect(new Set(asked), "only the first step's").toEqual(new Set(["01"]))
+    await bar.getByRole("button", { name: "关掉配音" }).click()
+    asked.length = 0
+    await page.reload()
+    await expect(bar.getByRole("button", { name: "打开配音" })).toBeVisible({ timeout: 30_000 })
+    await page.waitForLoadState("load")
+    await page.waitForTimeout(6_000) // longer than the page waits to be idle
+    expect(asked).toEqual([])
+  })
+
+  test("拆解也一样：第一步等配音", async ({ page }) => {
+    await watchVoice(page)
+    const letThrough = await holdClip(page, "01")
+    await page.goto(MUG)
+    const bar = page.getByRole("group", { name: "播放" })
+    await expect(bar.getByRole("button", { name: "关掉配音" })).toBeVisible({ timeout: 30_000 })
+    await bar.getByRole("button", { name: /^播放速度/ }).click()
+    await bar.getByRole("button", { name: /^播放速度/ }).click()
+    await page.getByRole("button", { name: "从头播放" }).click()
+    await expect(page.getByText(LOADING)).toBeVisible()
+    await page.waitForTimeout(5_000)
+    letThrough()
+    await expect(page.getByText("第 2 步，共 9 步")).toBeVisible({ timeout: 20_000 })
+    const first = (await voice(page)).filter((v) => v.file.startsWith("01-"))
+    expect(first.map((v) => v.e), "step 1 is said to its end before step 2").toEqual(["playing", "ended"])
   })
 })
 

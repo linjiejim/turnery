@@ -67,6 +67,20 @@ function frugal() {
   return Boolean(c?.saveData) || /(^|-)2g$/.test(c?.effectiveType ?? "")
 }
 
+/** Once the page has loaded and has nothing better to do, unless the connection is slow or metered. Returns the undo. */
+export function whenSettled(fn: () => void): () => void {
+  const pending = { off: false }
+  const run = () => {
+    if (!pending.off && !frugal()) fn()
+  }
+  const idle = () => (typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(run, { timeout: 5000 }) : window.setTimeout(run, 2000))
+  if (document.readyState === "complete") idle()
+  else window.addEventListener("load", idle, { once: true })
+  return () => {
+    pending.off = true
+  }
+}
+
 /** Listen for links about to be followed, and once the page is idle fetch the lesson page's code. */
 export function installPrefetch() {
   const onIntent = (e: Event) => {
@@ -79,14 +93,10 @@ export function installPrefetch() {
   document.addEventListener("touchstart", onIntent, { passive: true })
   document.addEventListener("focusin", onIntent)
 
-  const idle = (fn: () => void) => (typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(fn, { timeout: 5000 }) : window.setTimeout(fn, 2000))
-  const warm = () => {
-    if (frugal()) return
+  whenSettled(() => {
     const here = window.location.pathname.slice((routerBase ?? "").length)
     // The workbench is downloading its kernel; a lesson already has three.js.
     if (/^\/(studio|learn\/lesson)(\/|$)/.test(here)) return
     import("@/routes/lesson").catch(() => {})
-  }
-  if (document.readyState === "complete") idle(warm)
-  else window.addEventListener("load", () => idle(warm), { once: true })
+  })
 }
