@@ -1,6 +1,7 @@
 import * as React from "react"
 import { prefersReducedMotion } from "@/three/tween"
 import { isEn } from "@/lib/i18n"
+import { tick as tickClock, type StepClock } from "./step-clock"
 
 /**
  * The clock of a played lesson or teardown (docs/dev/lesson-authoring.md): which step is on
@@ -11,6 +12,8 @@ import { isEn } from "@/lib/i18n"
 export type Playback = {
   step: number
   playing: boolean
+  /** Playing, but the clock stands still until the step's narration has loaded (step-clock.ts). */
+  waiting: boolean
   speed: number
   /** The end card follows the last step. */
   atEnd: boolean
@@ -33,6 +36,8 @@ export type Playback = {
   interrupt: () => void
   toggle: () => void
   setSpeed: (s: number) => void
+  /** What the clock waits for, asked every frame while playing (the narration: useStepAudio). Returns the undo. */
+  waitFor: (loading: () => boolean) => () => void
 }
 
 /** How long a step stays on screen at 1×: enough to read its words, 5–10 s. */
@@ -61,6 +66,7 @@ export function usePlayback({
   const [still] = React.useState(prefersReducedMotion)
   const [step, setStep] = React.useState(initial)
   const [playing, setPlaying] = React.useState(false)
+  const [waiting, setWaiting] = React.useState(false)
   const [speed, setSpeed] = React.useState(1)
   const [epoch, setEpoch] = React.useState(0)
   const [interrupted, setInterrupted] = React.useState(false)
@@ -69,7 +75,8 @@ export function usePlayback({
     live.current = playing
   })
   // Opening on a later step: it has been seen, so playing from there moves straight on.
-  const elapsed = React.useRef(initial > 0 ? Infinity : 0)
+  const clock = React.useRef<StepClock>({ elapsed: initial > 0 ? Infinity : 0, waited: 0 })
+  const loading = React.useRef<(() => boolean) | null>(null)
   /** The step as of the last jump, for a play that follows a goTo in the same event (the state isn't there yet). */
   const at = React.useRef(initial)
   const last = hasEnd ? count : count - 1
@@ -78,11 +85,11 @@ export function usePlayback({
     fns.current = { seconds, onStep }
   })
 
-  const goTo = React.useCallback(
+  const enter = React.useCallback(
     (i: number, frac = 0) => {
       const n = Math.max(0, Math.min(last, i))
       const dur = n < count ? fns.current.seconds(n) : 1
-      elapsed.current = frac * dur
+      clock.current.elapsed = frac * dur
       // Always (re)enters the step: picking the step on screen plays its change again.
       at.current = n
       setInterrupted(false)
@@ -93,8 +100,16 @@ export function usePlayback({
     },
     [last, count],
   )
+  /** The learner goes to a step: its narration is worth a full wait again. */
+  const goTo = React.useCallback(
+    (i: number, frac = 0) => {
+      clock.current.waited = 0
+      enter(i, frac)
+    },
+    [enter],
+  )
 
-  // Every frame while playing: add the time, move on when the step's is up.
+  // Every frame while playing: add the time (none while the narration loads), move on when the step's is up.
   React.useEffect(() => {
     if (!playing) return
     const loop = { id: 0, at: performance.now() }
@@ -102,9 +117,9 @@ export function usePlayback({
       // Real time, even when frames are few (a heavy scene, software rendering); a long gap (the tab was hidden) counts as half a second.
       const dt = Math.min(0.5, (now - loop.at) / 1000)
       loop.at = now
-      elapsed.current += dt * speed
-      if (elapsed.current >= fns.current.seconds(step)) {
-        if ((step + 1 < count || hasEnd) && (reach === undefined || step + 1 <= reach)) goTo(step + 1)
+      setWaiting(tickClock(clock.current, dt, speed, loading.current?.() ?? false))
+      if (clock.current.elapsed >= fns.current.seconds(step)) {
+        if ((step + 1 < count || hasEnd) && (reach === undefined || step + 1 <= reach)) enter(step + 1)
         else setPlaying(false)
         return
       }
@@ -112,7 +127,7 @@ export function usePlayback({
     }
     loop.id = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(loop.id)
-  }, [playing, speed, step, count, hasEnd, goTo, reach])
+  }, [playing, speed, step, count, hasEnd, enter, reach])
 
   const play = React.useCallback(() => {
     if (still) return
@@ -120,8 +135,10 @@ export function usePlayback({
     // its change plays with the voice (entering it while paused acted it out already, without a word).
     // Paused partway through a step: on from there.
     const n = at.current
+    const { elapsed } = clock.current
+    clock.current.waited = 0
     if (n >= count) goTo(0)
-    else if (elapsed.current >= fns.current.seconds(n) || elapsed.current < 0.05) goTo(n)
+    else if (elapsed >= fns.current.seconds(n) || elapsed < 0.05) goTo(n)
     setInterrupted(false)
     setPlaying(true)
   }, [still, count, goTo])
@@ -131,20 +148,27 @@ export function usePlayback({
     setPlaying(false)
   }, [])
   const toggle = React.useCallback(() => (playing ? pause() : play()), [playing, pause, play])
+  const waitFor = React.useCallback((fn: () => boolean) => {
+    loading.current = fn
+    return () => {
+      loading.current = null
+    }
+  }, [])
 
   return {
     step,
     playing,
+    waiting: playing && waiting,
     speed,
     atEnd: step >= count,
     still,
-    progress: () => (step >= count ? 1 : Math.min(1, elapsed.current / fns.current.seconds(step))),
-    elapsed: () => elapsed.current,
+    progress: () => (step >= count ? 1 : Math.min(1, clock.current.elapsed / fns.current.seconds(step))),
+    elapsed: () => clock.current.elapsed,
     epoch,
     goTo,
     seek: (frac: number) => {
       if (step >= count) return
-      elapsed.current = Math.max(0, Math.min(1, frac)) * fns.current.seconds(step)
+      clock.current = { elapsed: Math.max(0, Math.min(1, frac)) * fns.current.seconds(step), waited: 0 }
       setEpoch((e) => e + 1)
     },
     play,
@@ -153,5 +177,6 @@ export function usePlayback({
     interrupt,
     toggle,
     setSpeed,
+    waitFor,
   }
 }

@@ -16,7 +16,7 @@ import type { LessonController, LessonDef, StepCtx } from "@/content/lessons/typ
 import type { Viewer } from "@/three/viewer"
 import { prefersReducedMotion } from "@/three/tween"
 import { Caption } from "./caption"
-import { CameraHeld, PausedHint } from "./hints"
+import { CameraHeld, PausedHint, VoiceLoadingHint } from "./hints"
 import { pressPauses } from "./press"
 import { followsVoice } from "./cues"
 import { IdeaCard } from "./idea-card"
@@ -141,13 +141,15 @@ export function PlayLesson({ def }: { def: AnyDef }) {
     for (const p of pending) beat(p.left, p.fn)
     held.current = held.current.map((h) => ({ ...h, left: h.left * k }))
   }, [pb.speed, beat])
-  // Pausing holds the step's demo where it is; playing again picks it up.
-  const wasPlaying = React.useRef(false)
+  // Pausing holds the step's demo where it is, and so does waiting for its narration; playing on picks it up.
+  // A step jumped to while waiting has just set its own beats: they wait too (hence the epoch).
+  const wasRunning = React.useRef(false)
   React.useEffect(() => {
-    if (wasPlaying.current && !pb.playing && !atEnd.current) holdBeats()
-    if (!wasPlaying.current && pb.playing) resumeBeats()
-    wasPlaying.current = pb.playing
-  }, [pb.playing, holdBeats, resumeBeats])
+    const running = pb.playing && !pb.waiting
+    if (pb.waiting || (wasRunning.current && !running && !atEnd.current)) holdBeats()
+    if (!wasRunning.current && running) resumeBeats()
+    wasRunning.current = running
+  }, [pb.playing, pb.waiting, pb.epoch, holdBeats, resumeBeats])
   const [started, setStarted] = React.useState(false)
   /** Not started yet: the big play button stands where the subtitles go. */
   const intro = !started && !pb.still && pb.step === 0 && !pb.playing
@@ -241,6 +243,7 @@ export function PlayLesson({ def }: { def: AnyDef }) {
             )}
             <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col gap-2">
               <PausedHint pb={pb} onPlay={() => pb.play()} />
+              <VoiceLoadingHint pb={pb} />
               {!intro && !pb.atEnd && <Caption key={i} pb={pb} text={s.say} clip={clips?.[i]} voiceAt={voiceAt} />}
               <div data-transport className="pointer-events-auto">
                 <Transport
