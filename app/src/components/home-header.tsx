@@ -12,17 +12,17 @@ import { SearchButton } from "@/components/site-search"
 import { t } from "@/lib/i18n"
 
 const NAV = [
-  // Everything about learning sits under /learn: the contents, teardowns, the atlas and the glossary.
-  { to: learnPath.home, label: t("学习", "Learn") },
   { to: "/studio", label: t("工作台", "Workbench") },
   { to: "/templates", label: t("模板", "Templates") },
   { to: "/desktop", label: t("桌面版", "Desktop app") },
+  // Everything about learning sits under /learn: the contents, teardowns, the atlas and the glossary.
+  { to: learnPath.home, label: t("学习", "Learn") },
 ]
 
 /**
  * The home page's 48px bar. Every other page but the workbench sits in the kit shell, whose sidebar has
  * the same entries (components/learn/learn-shell.tsx); the home page stays a product page on its own, and
- * its 继续学习 is the hero's first button.
+ * its 继续学习 is the button of the course section.
  */
 export function HomeHeader() {
   return (

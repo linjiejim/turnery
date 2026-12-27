@@ -76,8 +76,10 @@ export type OpenNotes = { list: PartNote[]; file: string; onShow: () => void }
  * The conversation, the right panel's first tab: say what to build or change, with pictures to go
  * by. The built-in assistant works with the same commands an outside agent has; or the person's own
  * agent answers (Codex, OpenCode), and can be told more while it works.
+ * `ideas`: things to say first, offered while the conversation is empty (the website's first visit); with
+ * them, the input takes words before a model is set up, and sending asks for one.
  */
-export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
+export function AssistantPanel({ notes, ideas }: { notes?: OpenNotes | null; ideas?: string[] }) {
   const chat = useAssistant()
   const who = useAnswerer(chat)
   return (
@@ -90,10 +92,11 @@ export function AssistantPanel({ notes }: { notes?: OpenNotes | null }) {
           <SquarePen />
         </IconButton>
       </div>
-      <Conversation chat={chat} who={who} />
+      <Conversation chat={chat} who={who} ideas={ideas} />
       <Composer
         chat={chat}
         who={who}
+        eager={Boolean(ideas)}
         className="border-t p-3"
         placeholder={t("例如：把壁厚改成 3，再核对一遍", "For example: make the walls 3 mm thick, then check again")}
         above={notes && notes.list.length > 0 && !chat.busy && <NotesToSend notes={notes} usable={who.usable} onSend={() => chat.send(notesRequest(notes.list, notes.file))} />}
@@ -239,7 +242,7 @@ export function HistoryButton({ chat }: { chat: Assistant }) {
 }
 
 /** The messages, kept at the bottom while the answer grows unless the person scrolled up to read. */
-export function Conversation({ chat, who, className }: { chat: Assistant; who: Answerer; className?: string }) {
+export function Conversation({ chat, who, ideas, className }: { chat: Assistant; who: Answerer; ideas?: string[]; className?: string }) {
   const { agent, usable, signIn, openSettings: onSettings } = who
   const box = React.useRef<HTMLDivElement>(null)
   const stuck = React.useRef(true)
@@ -275,6 +278,7 @@ export function Conversation({ chat, who, className }: { chat: Assistant; who: A
                 {agent ? t(`看看 ${agent.name} 差什么`, `See what ${agent.name} needs`) : t("先配置模型", "Set up a model first")}
               </Button>
             )}
+            {ideas && <Ideas ideas={ideas} onPick={chat.setDraft} />}
           </div>
         ) : (
           <ol className="flex flex-col gap-4">
@@ -290,6 +294,24 @@ export function Conversation({ chat, who, className }: { chat: Assistant; who: A
       </div>
       <ImageViewer images={images} shown={shown} onShow={setShown} />
     </ViewImage.Provider>
+  )
+}
+
+/** Things to say first: a click puts one in the input, to send or change. */
+function Ideas({ ideas, onPick }: { ideas: string[]; onPick: (text: string) => void }) {
+  return (
+    <section aria-label={t("可以这样说", "Things to say")} className="mt-6">
+      <h3 className="font-sans text-caption text-faint-foreground">{t("可以这样说", "Things to say")}</h3>
+      <ul className="mt-2 flex flex-col gap-2">
+        {ideas.map((idea) => (
+          <li key={idea}>
+            <button type="button" onClick={() => onPick(idea)} className="w-full rounded-lg border px-3 py-2 text-left text-small text-foreground transition-colors duration-(--duration-fast) hover:border-input hover:bg-accent/40">
+              {idea}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

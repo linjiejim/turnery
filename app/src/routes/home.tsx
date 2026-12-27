@@ -1,24 +1,21 @@
 import * as React from "react"
 import { Link } from "react-router"
-import { ArrowRight, BookOpen, Box, Download, FileText, Layers, PencilRuler } from "lucide-react"
+import { ArrowRight, Box, Download, FileText, Layers, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { LESSONS } from "@/content/lessons"
 import { OPS } from "@/content/ops"
 import { CARDS } from "@/content/cards"
-import { MoreLink, StartingPoints, StartRoute } from "@/components/learn-path"
 import { TurneryMark } from "@/components/turnery-mark"
 import { HomeHeader } from "@/components/home-header"
 import { useContinue } from "@/lib/progress"
 import { useModelIndex } from "@/lib/use-async"
-import type { ModelIndexEntry } from "@/three/model-index"
+import { cn } from "@/lib/utils"
 import { byLocale, isEn, t } from "@/lib/i18n"
 import { learnPath } from "@/lib/learn-paths"
-import { startRouteMinutes } from "@/lib/learn-items"
 import { ELECTIVES, MAIN_LINE, stageItems } from "@/content/toc"
 
-// The 3D (the mug, the thumbnails) comes with three.js in a chunk of its own: the text shows first.
+// The 3D comes with three.js in a chunk of its own: the text shows first.
 const HeroBuild = React.lazy(() => import("./home-3d").then((m) => ({ default: m.HeroBuild })))
-const ModelThumb = React.lazy(() => import("./home-3d").then((m) => ({ default: m.ModelThumb })))
 
 /** The product's front page, outside the kit shell around every other page (components/learn/learn-shell.tsx). */
 export function HomePage() {
@@ -31,40 +28,40 @@ export function HomePage() {
 }
 
 function Home() {
-  const models = useModelIndex()
-  const next = useContinue()
   return (
     <main>
       <section className="relative overflow-hidden border-b">
         <div className="bg-blueprint pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent)]" aria-hidden />
         <div className="relative mx-auto grid max-w-[1200px] grid-cols-[1fr_1.15fr] items-center gap-10 px-6 pb-16 pt-12 max-lg:grid-cols-1 max-sm:px-4">
           <div>
-            <div className="font-mono text-small text-primary">{t("Turnery / 工业建模互动课", "Turnery / A hands-on course in mechanical CAD")}</div>
+            <div className="font-mono text-small text-primary">{t("Turnery / 给 agent 用的开源 CAD", "Turnery / Open-source CAD for your coding agent")}</div>
             <h1 className="mt-3 text-hero font-semibold tracking-tight">
               {byLocale(
                 <>
-                  看懂每一个特征
+                  agent 来建，内核来核对
                   <br />
-                  是怎么长出来的
+                  你来定方向
                 </>,
                 <>
-                  See how every feature
+                  Your agent builds.
                   <br />
-                  takes shape
+                  The kernel checks.
+                  <br />
+                  You steer.
                 </>,
               )}
             </h1>
             <p className="mt-4 max-w-[34em] text-reading text-muted-foreground">
               {t(
-                "从草图、约束到抽壳、装配，用能亲手操作的 3D 一步步学参数化建模。先讲清概念，再对照 SOLIDWORKS、Fusion、Onshape 里的叫法。",
-                "Learn parametric modeling one step at a time, from sketches and constraints to shells and assemblies, in 3D you work with yourself. Each concept comes first, then what SOLIDWORKS, Fusion and Onshape call it.",
+                "一句话说要什么零件，Claude Code、Codex 一步一步把它建出来。你给的每个尺寸都会量一遍，哪里不对，就点那个面说一句。",
+                "Say what part you need, and Claude Code or Codex builds it step by step. Every size you gave is measured on the result. Something off? Click that face and say so.",
               )}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
-              {/* 开始第一课 for a newcomer, then 继续学习 to the next item not done (the sidebar's first entry too). */}
+              {/* A finished model to take apart, not an empty page: replay it, change a number, watch the checks. */}
               <Button asChild variant="primary" size="lg">
-                <Link to={next.to}>
-                  {next.label}
+                <Link to={TRY_MODEL}>
+                  {t("在浏览器里试", "Try it in your browser")}
                   <ArrowRight />
                 </Link>
               </Button>
@@ -75,12 +72,7 @@ function Home() {
                 </Link>
               </Button>
             </div>
-            <dl className="mt-10 grid max-w-lg grid-cols-4 gap-4">
-              <Stat value={LESSONS.length} label={t("节互动课", "interactive lessons")} />
-              <Stat value={models.length} label={t("个拆解", "teardowns")} />
-              <Stat value={OPS.length} label={t("个建模命令", "modeling commands")} />
-              <Stat value={CARDS.length} label={t("张图文卡", "illustrated cards")} />
-            </dl>
+            <p className="mt-3 text-small text-faint-foreground">{t("网页不用注册。桌面版支持 macOS，MIT 开源。", "No sign-up in the browser. The desktop app is for macOS. MIT licensed.")}</p>
           </div>
           <React.Suspense fallback={<div className="aspect-[5/4] rounded-xl border bg-scene" aria-hidden />}>
             <HeroBuild />
@@ -88,96 +80,43 @@ function Home() {
         </div>
       </section>
 
+      <section className="border-b">
+        <div className="mx-auto max-w-[1200px] px-6 py-12 max-sm:px-4">
+          <h2 className="text-title-lg font-semibold">{t("和 agent 一起做零件，难在说清楚和信得过", "The hard part is pointing at things, and trusting the numbers")}</h2>
+          <ul className="mt-6 grid grid-cols-2 gap-4 max-md:grid-cols-1">
+            {DIFFERENCES.map((d) => (
+              <li key={d.shot} className="flex flex-col">
+                <Shot file={d.shot} className="aspect-[16/10]" />
+                <h3 className="mt-4 text-heading font-semibold">{d.title}</h3>
+                <p className="mt-1 text-body text-muted-foreground">{d.text}</p>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-10 grid grid-cols-2 gap-4 max-md:grid-cols-1">
+            {ALSO.map((d) => (
+              <li key={d.title} className="flex gap-4 rounded-lg border p-5">
+                <span className="mt-0.5 text-primary [&_svg]:size-5">{d.icon}</span>
+                <div>
+                  <h3 className="text-heading font-semibold">{d.title}</h3>
+                  <p className="mt-1 text-body text-muted-foreground">{d.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <Course />
+
       <section className="bg-sunken">
-        <div className="mx-auto max-w-[1200px] px-6 py-12 max-sm:px-4">
-          <h2 className="text-title-lg font-semibold">{t("三步，从看懂到做出来", "Three steps, from understanding to making")}</h2>
-          <ol className="relative mt-6 grid grid-cols-3 gap-4 max-md:grid-cols-1">
-            <span aria-hidden className="absolute top-9 right-[16%] left-[16%] h-px bg-border max-md:hidden" />
-            <Step
-              n={1}
-              icon={<BookOpen />}
-              title={t("动手学概念", "Learn the idea, hands-on")}
-              text={t(
-                `${LESSONS.length} 节 3D 互动课，一步一个概念：拖角点、加约束、拉箭头，先猜结果再看发生了什么。`,
-                `${LESSONS.length} 3D lessons, one concept per step: drag a corner, add a constraint, pull an arrow, guess the result before you see it.`,
-              )}
-              links={[{ to: learnPath.home, label: t("开始学习", "Start learning") }]}
-            />
-            <Step
-              n={2}
-              icon={<Layers />}
-              title={t("看真零件怎么做", "See how real parts are made")}
-              text={t(
-                "马克杯、齿轮、带铰链的盒子按特征树一步步重建，每个面都标着是哪一步做出来的。",
-                "A mug, a gear, a hinged box, rebuilt feature by feature, with every face marked by the step that made it.",
-              )}
-              links={[{ to: "/learn/teardown", label: t("看拆解", "Browse the teardowns") }]}
-            />
-            <Step
-              n={3}
-              icon={<PencilRuler />}
-              title={t("自己做一个", "Make one yourself")}
-              text={t("在工作台里亲手一步步建，做课后练习。", "Build it yourself step by step in the Workbench, and do the lessons’ practices.")}
-              links={[{ to: "/studio", label: t("打开工作台", "Open the Workbench") }]}
-            />
-          </ol>
-          <p className="mt-6 text-small text-muted-foreground">
-            {t("查资料：", "Look things up: ")}
-            <Link to="/learn/atlas" className="font-medium text-foreground underline-offset-4 hover:underline">
-              {t("命令图鉴", "Command atlas")}
-            </Link>
-            {t(`（${OPS.length} 个命令在 8 个软件里的叫法）· `, ` (${OPS.length} commands, named as in 8 CAD packages) · `)}
-            <Link to="/learn/glossary" className="font-medium text-foreground underline-offset-4 hover:underline">
-              {t("术语表", "Glossary")}
-            </Link>
-          </p>
-        </div>
-      </section>
-
-      <WhatYouLearn />
-
-      <section className="mx-auto max-w-[1200px] px-6 py-12 max-sm:px-4">
-        <div className="flex items-end gap-4 max-sm:flex-col max-sm:items-start">
-          <div className="flex-1">
-            <h2 className="text-title-lg font-semibold">{t("从这五节开始", "Start with these five")}</h2>
-            <p className="mt-1 text-body text-muted-foreground">{t(`约 ${startRouteMinutes()} 分钟`, `About ${startRouteMinutes()} min`)}</p>
-          </div>
-          <MoreLink to={learnPath.home}>{t(`全部 ${LESSONS.length} 节课和 ${CARDS.length} 张图文卡`, `All ${LESSONS.length} lessons and ${CARDS.length} cards`)}</MoreLink>
-        </div>
-        <StartRoute className="mt-8" />
-      </section>
-
-      <section className="mx-auto max-w-[1200px] px-6 pb-12 max-sm:px-4">
-        <div className="flex items-center">
-          <h2 className="flex-1 text-title-lg font-semibold">{t("拆解", "Teardowns")}</h2>
-          <Link to="/learn/teardown" className="flex items-center gap-1 text-body text-muted-foreground hover:text-foreground">
-            {t(`全部 ${models.length} 个拆解`, `All ${models.length} teardowns`)}
-            <ArrowRight className="size-4" />
-          </Link>
-        </div>
-        <div className="mt-4 grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1">
-          {featured(models).map((m) => (
-            <MiniModelCard key={m.id} id={m.id} title={m.title} subtitle={m.subtitle} />
-          ))}
-        </div>
-      </section>
-
-      <section className="border-t">
-        <div className="mx-auto max-w-[1200px] px-6 py-12 max-sm:px-4">
-          <h2 className="text-title-lg font-semibold">{t("按你的背景挑起点", "Pick a starting point")}</h2>
-          <StartingPoints className="mt-4" />
-        </div>
-      </section>
-
-      <section className="border-t bg-sunken">
         <div className="mx-auto flex max-w-[1200px] items-center gap-8 px-6 py-12 max-md:flex-col max-md:items-start max-sm:px-4">
           <TurneryMark className="size-14 shrink-0" />
           <div className="flex-1">
-            <h2 className="text-title-lg font-semibold">{t("学会了，就让你的 agent 来建", "Once you know how, let your agent build it")}</h2>
+            <h2 className="text-title-lg font-semibold">{t("接上你的 agent，从一句话开始", "Connect your agent and start with a sentence")}</h2>
             <p className="mt-2 max-w-[44em] text-body text-muted-foreground">
               {t(
-                "Turnery 桌面版让 Claude Code、Codex 等 coding agent 建参数化零件和装配：每一步你都看得到，参数能拖，尺寸和间隙每次重建都自动核对。",
-                "The Turnery desktop app lets Claude Code, Codex and other coding agents build parametric parts and assemblies: you watch every step, drag the parameters, and every rebuild checks the dimensions and clearances.",
+                "用你现有的 Claude Code 或 Codex，不用另外买模型。其他支持 MCP 的 agent 也能接。",
+                "It works with the Claude Code or Codex you already have, with no model to buy. Any other MCP agent connects too.",
               )}
             </p>
           </div>
@@ -199,6 +138,50 @@ function Home() {
   )
 }
 
+/** What a first visitor opens: a finished part with its checks, in the workbench (routes/studio.tsx, ?template=). */
+const TRY_MODEL = "/studio?template=sensor-enclosure"
+
+/** What sets it apart, each shown on the real window (public/shots/). */
+const DIFFERENCES = [
+  {
+    shot: "note",
+    title: t("指给它看，不用描述半天", "Point instead of explaining"),
+    text: t("点一个面，写「这个开口再宽 1 mm」。agent 下一次动手，拿到的就是这个面和这句话。", "Click a face and write “make this opening 1 mm wider”. The agent’s next call gets that exact face and those words."),
+  },
+  {
+    shot: "check",
+    title: t("尺寸是量出来的，不靠 agent 自己说", "The numbers are measured, not claimed"),
+    text: t("你给的外形、壁厚、孔和间隙都变成核对，每改一次重新量一遍。壁厚从 2 改到 3，「壁厚 2」这条马上提醒你。", "The sizes, walls, holes and clearances you asked for become checks, measured again after every change. Take the walls from 2 to 3 mm and the “2 mm walls” check says so at once."),
+  },
+]
+
+const ALSO = [
+  {
+    icon: <Layers />,
+    title: t("交回来的是特征树", "You get a feature tree"),
+    text: t("不是网格，也不是一段脚本：有名字的参数，加上按顺序排的每一步。改一个数，后面都跟着变。", "Not a mesh, not a script: named parameters and every step in order. Change one number and the rest follows."),
+  },
+  {
+    icon: <Users />,
+    title: t("团队的零件，放在你们自己的 GitHub 仓库", "Your team’s parts, in your own GitHub repo"),
+    text: t(
+      "两个人改同一个零件，按参数和步骤合并，改到同一处才问你。agent 能拉取同事的改动，推送要你点头。",
+      "Two people changing one part are merged parameter by parameter and step by step; you’re asked only when both changed the same thing. The agent can pull your teammates’ changes, but pushing takes your click.",
+    ),
+  },
+]
+
+/** A real screenshot, one per appearance and language; a hidden lazy image never downloads. */
+function Shot({ file, className }: { file: string; className?: string }) {
+  const lang = isEn ? "en" : "zh"
+  return (
+    <div className={cn("overflow-hidden rounded-lg border bg-sunken", className)}>
+      <img src={`${import.meta.env.BASE_URL}shots/${file}-${lang}-light.webp`} alt="" loading="lazy" decoding="async" className="size-full object-cover object-top dark:hidden" />
+      <img src={`${import.meta.env.BASE_URL}shots/${file}-${lang}-dark.webp`} alt="" loading="lazy" decoding="async" className="hidden size-full object-cover object-top dark:block" />
+    </div>
+  )
+}
+
 /** Three pictures of the course: a 3D lesson, a teardown, a card (public/shots/, light and dark, per language). */
 const SHOTS = [
   { file: "lesson", icon: Box, caption: t("3D 互动课", "3D lessons") },
@@ -207,23 +190,36 @@ const SHOTS = [
 ]
 
 /**
- * What you can learn here: the main line's four stages in order, the two electives beside them, three
- * pictures, and the way in. The counts stay in the hero's figures above. The section (/learn) has the rest.
+ * The course, for whoever wants to know how parts are modeled: how much there is, the main line's four stages
+ * in order, the two electives beside them, three pictures, and the way in. The section (/learn) has the rest.
  */
-function WhatYouLearn() {
-  const lang = isEn ? "en" : "zh"
+function Course() {
+  const models = useModelIndex()
+  const next = useContinue()
   return (
     <section className="border-b">
       <div className="mx-auto max-w-[1200px] px-6 py-12 max-sm:px-4">
         <div className="flex items-center gap-4 max-md:flex-col max-md:items-start">
-          <h2 className="flex-1 text-title-lg font-semibold">{t("能学什么", "What you can learn")}</h2>
-          <Button asChild variant="primary">
-            <Link to={learnPath.home}>
-              {t("开始学习", "Start learning")}
+          <div className="flex-1">
+            <h2 className="text-title-lg font-semibold">{t("想看懂零件是怎么来的，有一门免费的课", "Want to know how parts are made? There’s a free course")}</h2>
+            <p className="mt-1 max-w-[50em] text-body text-muted-foreground">
+              {t("讲建模的思路，不教某个软件里点哪里。知道一个形状是怎么一步步做出来的，才说得清要 agent 做什么。", "It teaches how modeling thinks, not where to click in one program. Knowing how a shape comes about is what lets you tell an agent what you want.")}
+            </p>
+          </div>
+          <Button asChild variant="secondary">
+            {/* 开始第一课 for a newcomer, then 继续学习 to the next item not done (the sidebar's first entry too). */}
+            <Link to={next.to}>
+              {next.label}
               <ArrowRight />
             </Link>
           </Button>
         </div>
+        <dl className="mt-6 grid max-w-2xl grid-cols-4 gap-4 max-sm:grid-cols-2">
+          <Stat value={LESSONS.length} label={t("节互动课", "interactive lessons")} />
+          <Stat value={models.length} label={t("个拆解", "teardowns")} />
+          <Stat value={OPS.length} label={t("个建模命令", "modeling commands")} />
+          <Stat value={CARDS.length} label={t("张图文卡", "illustrated cards")} />
+        </dl>
 
         <ol className="relative mt-8 grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1">
           {MAIN_LINE.map((stage) => (
@@ -256,11 +252,7 @@ function WhatYouLearn() {
         <div className="mt-8 grid grid-cols-3 gap-4 max-md:grid-cols-1">
           {SHOTS.map((shot) => (
             <figure key={shot.file}>
-              <div className="aspect-[16/10] overflow-hidden rounded-lg border bg-sunken">
-                {/* One picture per appearance; a hidden lazy image never downloads. */}
-                <img src={`${import.meta.env.BASE_URL}shots/${shot.file}-${lang}-light.webp`} alt="" loading="lazy" decoding="async" className="size-full object-cover object-top dark:hidden" />
-                <img src={`${import.meta.env.BASE_URL}shots/${shot.file}-${lang}-dark.webp`} alt="" loading="lazy" decoding="async" className="hidden size-full object-cover object-top dark:block" />
-              </div>
+              <Shot file={shot.file} className="aspect-[16/10]" />
               <figcaption className="mt-2 flex items-center gap-1.5 text-small text-muted-foreground">
                 <shot.icon className="size-3.5 shrink-0" />
                 {shot.caption}
@@ -273,29 +265,6 @@ function WhatYouLearn() {
   )
 }
 
-/** Four teardowns that differ: a turned part, a patterned one, a gear, an assembly (else the first four). */
-const FEATURED = ["mug", "brick", "gear", "enclosure"]
-const featured = (models: ModelIndexEntry[]) => {
-  const picked = FEATURED.flatMap((id) => models.find((m) => m.id === id) ?? [])
-  return picked.length === FEATURED.length ? picked : models.slice(0, 4)
-}
-
-function MiniModelCard({ id, title, subtitle }: { id: string; title: string; subtitle: string }) {
-  return (
-    <Link to={`/learn/teardown/${id}`} className="flex flex-col overflow-hidden rounded-lg border transition-colors duration-(--duration-fast) hover:border-input">
-      <div className="aspect-[4/3] bg-scene">
-        <React.Suspense fallback={null}>
-          <ModelThumb id={id} />
-        </React.Suspense>
-      </div>
-      <div className="border-t p-3">
-        <div className="text-body font-medium">{title}</div>
-        <div className="truncate text-small text-muted-foreground">{subtitle}</div>
-      </div>
-    </Link>
-  )
-}
-
 function Stat({ value, label }: { value: number; label: string }) {
   return (
     <div>
@@ -305,27 +274,5 @@ function Stat({ value, label }: { value: number; label: string }) {
         <div className="text-small text-muted-foreground">{label}</div>
       </dd>
     </div>
-  )
-}
-
-/** One of the three steps on the home page: a big number, what it is, where to go. */
-function Step({ n, icon, title, text, links }: { n: number; icon: React.ReactNode; title: string; text: string; links: { to: string; label: string }[] }) {
-  return (
-    <li className="relative flex flex-col rounded-lg border bg-background p-5">
-      <div className="flex items-center gap-3">
-        <span className="grid size-8 place-items-center rounded-full bg-primary text-body font-semibold text-primary-foreground tabular">{n}</span>
-        <span className="text-primary [&_svg]:size-5">{icon}</span>
-      </div>
-      <div className="mt-4 text-heading font-semibold">{title}</div>
-      <p className="mt-1 flex-1 text-body text-muted-foreground">{text}</p>
-      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
-        {links.map((l) => (
-          <Link key={l.to} to={l.to} className="flex items-center gap-1 text-body font-medium hover:underline">
-            {l.label}
-            <ArrowRight className="size-4" />
-          </Link>
-        ))}
-      </div>
-    </li>
   )
 }
