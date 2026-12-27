@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router"
 import { Box, Hammer } from "lucide-react"
 import { ChapterCard, ChapterGrid, MoreCourses, useCoverArt } from "jim-learn/kit/shell"
 import { Page, PageHeader, Section } from "@/components/ui/page"
-import { StartRoute } from "@/components/learn-path"
+import { StartingPoints, StartRoute } from "@/components/learn-path"
 import { CHAPTER_CARDS } from "@/content/chapter-cards"
 import { chapterDone, codeHref, ELECTIVES, itemDone, ITEMS, MAIN_LINE, openChapters, projectTitle, stageLabel, type TocChapter, type TocStage } from "@/content/toc"
 import { projectSteps } from "@/content/practice"
@@ -14,8 +14,8 @@ import { t } from "@/lib/i18n"
 /**
  * The learning section's landing page: five lessons to start with, then the whole course at a glance, a card per
  * chapter with its drawing and one sentence (content/chapter-cards.ts), the main line first and the two electives
- * after it. The contents on the left hold the same, item by item. Starting points by background are on the home
- * page. Last, the projects and the series' other courses.
+ * after it. The contents on the left hold the same, item by item. Then starting points by background, the
+ * projects and the series' other courses.
  */
 export function LearnPage() {
   const progress = useProgress()
@@ -50,6 +50,8 @@ export function LearnPage() {
       <h2 className="mt-14 text-title font-semibold">{t("选修方向", "Electives")}</h2>
       <p className="mt-1 text-body text-muted-foreground">{t("学完主线前两个阶段就能选修，两个方向互不依赖。", "Open once the first two stages are done; the two don't depend on each other.")}</p>
       <Chapters stages={ELECTIVES} done={progress.done} />
+      <h2 className="mt-14 text-title font-semibold">{t("按你的背景挑起点", "Pick a starting point")}</h2>
+      <StartingPoints className="mt-4" />
       <Projects />
 
       {/* The series' other courses, from jim-learn's registry: the same section their home pages end with. */}

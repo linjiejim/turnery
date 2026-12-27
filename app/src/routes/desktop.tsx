@@ -1,5 +1,5 @@
 import { Link } from "react-router"
-import { Boxes, Download, Ruler, Terminal } from "lucide-react"
+import { Boxes, Download, Ruler, Terminal, Users } from "lucide-react"
 import { TurneryMark } from "@/components/turnery-mark"
 import { CodeBlock } from "@/components/code-block"
 import { Button } from "@/components/ui/button"
@@ -35,6 +35,14 @@ const ABILITIES = [
       "Import the official STEP file of a board or component and build the enclosure around it. Sizes, clearances and interferences become requirements that every rebuild checks again.",
     ),
   },
+  {
+    icon: <Users />,
+    title: t("和同事共用", "Shared with your team"),
+    text: t(
+      "用 GitHub 登录，把一个仓库当成共享空间，里面每个文件夹是一个项目。两个人改同一个零件，按参数和步骤合并，改到同一处才问你。agent 能拉取，推送要你点头。",
+      "Sign in with GitHub and use a repository as a shared space; each folder in it is a project. Two people changing one part are merged parameter by parameter and step by step, and you’re asked only when both changed the same thing. The agent can pull; pushing takes your click.",
+    ),
+  },
 ]
 
 /** Turnery 桌面版: what it adds over the workbench here, where to get it, how to hook up an agent. */
@@ -64,7 +72,7 @@ export function DesktopPage() {
         <p className="text-small text-faint-foreground">{t("Apple 芯片选 arm64，Intel 选 x64。装好后会自动更新。", "arm64 for Apple silicon, x64 for Intel. Once installed, it updates itself.")}</p>
       </div>
 
-      <div className="mt-10 grid grid-cols-3 gap-3 max-md:grid-cols-1">
+      <div className="mt-10 grid grid-cols-2 gap-3 max-md:grid-cols-1">
         {ABILITIES.map((a) => (
           <div key={a.title} className="rounded-lg border p-4">
             <div className="text-muted-foreground [&_svg]:size-5">{a.icon}</div>

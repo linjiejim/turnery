@@ -3,11 +3,11 @@ import { expect, expectRendered, MODELS, test } from "./fixtures"
 
 /** The site's other pages: each opens without errors and its one main interaction works. */
 test.describe("页面", () => {
-  test("/ 首页：自己的顶栏进学习栏目，主按钮开始第一课，也引导下载桌面版", async ({ page }) => {
+  test("/ 首页：主按钮打开一个做好的模型，也引导下载桌面版和开始第一课；自己的顶栏进学习栏目", async ({ page }) => {
     await page.goto("/")
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("看懂每一个特征")
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("你来定方向")
     await expectRendered(page.locator("canvas").first(), "/ hero")
-    await expect(page.getByRole("heading", { name: "能学什么" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "在浏览器里试" })).toHaveAttribute("href", "/studio?template=sensor-enclosure")
     await expect(page.getByRole("link", { name: "下载桌面版" })).toHaveAttribute("href", "/desktop")
     // Outside the kit shell: no sidebar, a top bar of its own.
     await expect(page.getByRole("complementary")).toHaveCount(0)

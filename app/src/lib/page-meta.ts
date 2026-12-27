@@ -35,14 +35,14 @@ export function setEnglishTitles(tables: { LESSONS_EN: typeof LESSONS_EN; CURRIC
 }
 
 export const SITE_NAME = "Turnery"
-const TAGLINE: Record<Locale, string> = { zh: "工业建模互动课", en: "A hands-on course in mechanical CAD" }
+const TAGLINE: Record<Locale, string> = { zh: "给 agent 用的开源 CAD", en: "Open-source CAD for your coding agent" }
 export const SITE_TAGLINE = TAGLINE[locale]
 
 /** Pages with a fixed path, in sitemap order. */
 const STATIC_ZH: Record<string, PageMeta> = {
   "/": {
     title: null,
-    description: "讲概念、不绑定软件的 3D 工业建模互动课。每个概念配一个能亲手操作的 3D 场景，真实零件按特征树一步步重建。学会了，桌面版让你的 agent 来建。",
+    description: "一句话说要什么零件，Claude Code、Codex 一步步建出来；尺寸自动量一遍，哪里不对就点那个面说一句。开源，浏览器里能试。另有一门免费的工业建模互动课。",
   },
   "/learn": {
     title: "学习",
@@ -77,7 +77,7 @@ const STATIC_ZH: Record<string, PageMeta> = {
 const STATIC_EN: Record<string, PageMeta> = {
   "/": {
     title: null,
-    description: "A hands-on course in mechanical CAD, not tied to any one package: a 3D scene you work with for every concept, and real parts rebuilt feature by feature. Once you know how, the desktop app lets your agent build.",
+    description: "Say what part you need and Claude Code or Codex builds it step by step. Every size is measured on the result; click a face to say what to change. Open source, try it in your browser. Plus a free course on how parts are modeled.",
   },
   "/learn": {
     title: "Learn",

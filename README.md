@@ -4,17 +4,22 @@
 
 **Your agent builds. The kernel checks. You steer.**
 
-English · [简体中文](README.zh-CN.md) · [Download for macOS](https://github.com/linjiejim/turnery/releases/latest) · [Try it in the browser](https://turnery.linjiejim.com/en/studio) · [The course](https://turnery.linjiejim.com/en/learn)
+English · [简体中文](README.zh-CN.md) · [Download for macOS](https://github.com/linjiejim/turnery/releases/latest) · [Try it in the browser](https://turnery.linjiejim.com/en/studio?template=sensor-enclosure) · [The course](https://turnery.linjiejim.com/en/learn)
 
-Open-source parametric CAD for Claude Code, Codex and any other MCP agent. Ask for a part in a sentence: the agent builds it feature by feature on an OpenCascade kernel while you watch in a 3D window. What comes back is not a mesh or a script but a feature tree you can read, change and check. Alongside it, a free course on how parts are modeled, in English and Chinese.
+Open-source parametric CAD for Claude Code, Codex and any other MCP agent. Ask for a part in a sentence: the agent builds it feature by feature on an OpenCascade kernel while you watch in a 3D window. What comes back is not a mesh or a script but a feature tree you can read, change and check.
+
+The desktop app runs on macOS. [Open a finished enclosure in your browser](https://turnery.linjiejim.com/en/studio?template=sensor-enclosure) to replay how it was built and change its numbers, with nothing to install and no sign-up.
 
 ![Every number in the request lands on the part, then in a check the kernel measures](docs/media/turnery-intro-en.gif)
 
 ## What makes it different
 
-- **A feature tree, not a mesh.** One JSON file of named parameters and ordered features, each saying why it exists. Change the wall from 2 to 3 mm and everything that refers to it follows. It diffs, it goes in git.
+- **Point instead of explaining.** Click a face and write "make this opening 1 mm wider". The agent's next call gets that exact face and those words.
 - **The kernel measures, the agent doesn't guess.** Every number you give becomes a check (outer size, wall thickness, holes, clearances) that OpenCascade measures again after every change.
-- **Point instead of explaining.** Click a face and write "make this opening 1 mm wider". The agent's next call gets that exact face.
+- **A feature tree, not a mesh.** One JSON file of named parameters and ordered features, each saying why it exists. Change the wall from 2 to 3 mm and everything that refers to it follows. It diffs, it goes in git.
+- **Your team's parts, in your own GitHub repo.** Two people can change the same part and it merges parameter by parameter. [More below](#work-with-your-team).
+
+![A note on the front face: “Make the USB-C opening 1 mm wider”](docs/media/window-note-en.png)
 
 ![With the walls changed to 3 mm, the check “2 mm walls” turns red](docs/media/window-check-en.png)
 
@@ -33,9 +38,19 @@ Open-source parametric CAD for Claude Code, Codex and any other MCP agent. Ask f
 
 With Claude Code or Codex connected, Turnery calls no model and needs no API key. No agent? The window's chat runs the same tools with a model and key you choose, and so does the chat in the [browser workbench](https://turnery.linjiejim.com/en/studio).
 
+## Work with your team
+
+A shared space is a GitHub repository you own; each folder in it is a project. There is no Turnery server in between.
+
+- **Merged as a model, not as text.** When two people change one part, parameters, steps and requirements are merged one by one, and the result is rebuilt and checked again. You're asked only when both sides changed the same thing.
+- **Turnery's tools let the agent pull, not push.** It can bring your teammates' changes in. When there is something of yours to send, a card lists the files and waits for you to click Sync.
+- **One component library for everyone.** A part saved to the space's library is there for the whole team, and newer versions are flagged where it's used.
+
+To start, choose **Manage shared spaces…** in the desktop app and sign in with GitHub. You pick which repositories the [Turnery Spaces](https://github.com/apps/turnery-spaces) GitHub App can read and write.
+
 ## The course
 
-[turnery.linjiejim.com](https://turnery.linjiejim.com/en/learn) teaches how parametric modeling thinks, not where to click in one program: 66 interactive 3D lessons, 30 cards, 12 teardowns of real parts and a command atlas across 8 CAD packages. Each lesson plays like a narrated film you can pause; push a parameter too far and you see how the part breaks, and why. Free, in the browser, nothing to install.
+[turnery.linjiejim.com](https://turnery.linjiejim.com/en/learn) is a free course, in English and Chinese, on how parametric modeling thinks, not where to click in one program: 66 interactive 3D lessons, 30 cards, 12 teardowns of real parts and a command atlas across 8 CAD packages. Each lesson plays like a narrated film you can pause; push a parameter too far and you see how the part breaks, and why. Free, in the browser, nothing to install.
 
 ![A lesson: the draft angle pushed too far, the extrude fails and says why](docs/media/course-lesson-en.png)
 

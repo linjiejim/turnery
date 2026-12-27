@@ -386,6 +386,26 @@ test.describe("工作台", () => {
     // Its five checks come with it, and all pass.
     await expect(page.getByRole("button", { name: /^要求核对 5\/5/ })).toBeVisible()
     await expect(page, "the address no longer asks for the template").not.toHaveURL(/template=/)
+    // What to try with it is said beside the parameters, with the replay one click away; closed, it stays away.
+    const tip = page.getByRole("region", { name: "试一试" })
+    await expect(tip).toContainText("把 t 改成 3")
+    await tip.getByRole("button", { name: "回放建模过程" }).click()
+    await expect(page.getByRole("navigation", { name: "特征树" }).getByRole("button", { name: "暂停" })).toBeVisible()
+    await tip.getByRole("button", { name: "关闭提示" }).click()
+    await expect(tip).toHaveCount(0)
+  })
+
+  test("/studio 空零件：先给一个做好的模型；对话里点一条提示词就填进输入框", async ({ page }) => {
+    await page.goto("/studio")
+    const start = page.getByRole("region", { name: "从这里开始" })
+    await expect(start.getByRole("button", { name: /打开做好的「传感器外壳」/ })).toBeVisible({ timeout: 90_000 })
+    await start.getByRole("button", { name: "用对话来建" }).click()
+    const ideas = page.getByRole("region", { name: "可以这样说" })
+    await ideas.getByRole("button", { name: /法兰盘/ }).click()
+    await expect(page.getByRole("textbox", { name: "对助手说" })).toHaveValue(/外径 120/)
+    await page.getByRole("tab", { name: "参数" }).click()
+    await start.getByRole("button", { name: /打开做好的/ }).click()
+    await expect(page.getByRole("button", { name: /^要求核对 5\/5/ })).toBeVisible({ timeout: 90_000 })
   })
 
   test("/studio?start=flange 现成特征树与改参数", async ({ page }) => {

@@ -31,6 +31,7 @@ import { StudioViewport, type ViewCamera } from "@/studio/ui/studio-viewport"
 import { ConnectorOverlay } from "@/studio/ui/connector-overlay"
 import { OpenInDesktop } from "@/studio/ui/open-in-desktop"
 import { DrawingSheet } from "@/studio/ui/drawing-sheet"
+import { FirstModel, TryIt } from "@/studio/ui/first-model"
 import { useReselect } from "@/studio/use-reselect"
 import { TreeOverlay, type TimelineControl } from "@/studio/ui/tree-overlay"
 import { AssemblyTimeline } from "@/studio/ui/assembly-timeline"
@@ -224,7 +225,19 @@ function Workbench({ host }: { host: WebHost }) {
     if (starter) void run(() => openModel(starter.tree, modelName(starter.title), false))
   }, [booted, openModel, run])
 
-  // /studio?template=<id> (the templates page): that template as a new project.
+  /** The template just opened, for the tip on what to try with it (gone once closed, or in another project). */
+  const [trying, setTrying] = React.useState<{ id: string; root: string } | null>(null)
+  const openTemplate = React.useCallback(
+    async (id: string) => {
+      const made = await host.openTemplate(id)
+      setTrying({ id, root: made })
+      // The tip is with the parameters; the side the person last chose stays as they left it for next time.
+      setSide("params")
+    },
+    [host],
+  )
+
+  // /studio?template=<id> (the home page, the templates page): that template as a new project.
   const templateTaken = React.useRef(false)
   React.useEffect(() => {
     if (!booted || templateTaken.current) return
@@ -234,8 +247,8 @@ function Workbench({ host }: { host: WebHost }) {
     templateTaken.current = true
     url.searchParams.delete("template")
     window.history.replaceState(null, "", url)
-    void run(() => host.openTemplate(id))
-  }, [booted, host, run])
+    void run(() => openTemplate(id))
+  }, [booted, openTemplate, run])
 
   // Back from OpenRouter's sign-in page, with a code to exchange for the person's key.
   const returnTaken = React.useRef(false)
@@ -686,7 +699,7 @@ function Workbench({ host }: { host: WebHost }) {
             <TabsContent value="chat" forceMount className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
               {chatWanted && (
                 <React.Suspense fallback={null}>
-                  <WebChat project={root} part={doc?.path ?? null} onBusy={setChatBusy} />
+                  <WebChat project={root} part={doc?.path ?? null} empty={emptyPart} onBusy={setChatBusy} />
                 </React.Suspense>
               )}
             </TabsContent>
@@ -702,7 +715,8 @@ function Workbench({ host }: { host: WebHost }) {
                   </Button>
                 </div>
               )}
-              {emptyPart && !practicing && <StartHere onSketch={() => timeline.current?.newStep("sketch")} onChat={() => chooseSide("chat")} onStarter={openStarter} />}
+              {trying && trying.root === root && !practicing && <TryIt id={trying.id} onReplay={() => timeline.current?.replay()} onClose={() => setTrying(null)} />}
+              {emptyPart && !practicing && <StartHere onTemplate={(id) => run(() => openTemplate(id))} onSketch={() => timeline.current?.newStep("sketch")} onChat={() => chooseSide("chat")} onStarter={openStarter} />}
               {emptyPart && practicing && (
                 <div className="shrink-0 border-b px-4 py-3">
                   <Button size="sm" variant="primary" onClick={() => timeline.current?.newStep("sketch")}>
@@ -758,9 +772,7 @@ function Workbench({ host }: { host: WebHost }) {
       <TemplateDialog
         open={templating}
         onOpenChange={setTemplating}
-        onPick={async (id) => {
-          await host.openTemplate(id)
-        }}
+        onPick={openTemplate}
       />
       <NewProjectDialog
         open={newProject}
@@ -806,19 +818,18 @@ const PRACTICE_STORE = "arbor:practice"
 /** The part a practice is done in (its checks are pinned while it is open). */
 const PRACTICE_PART = "turnery:practice-part"
 
-/** An empty part, outside a practice: how to start, the ready-made examples, a lesson to learn it from. */
-function StartHere({ onSketch, onChat, onStarter }: { onSketch: () => void; onChat: () => void; onStarter: (tree: Tree) => void }) {
+/** An empty part, outside a practice: a finished model to look into first, then how to start one's own. */
+function StartHere({ onTemplate, onSketch, onChat, onStarter }: { onTemplate: (id: string) => Promise<void>; onSketch: () => void; onChat: () => void; onStarter: (tree: Tree) => void }) {
   return (
     <section aria-label={t("从这里开始", "Start here")} className="shrink-0 space-y-3 border-b px-4 py-4">
-      <p className="text-small text-muted-foreground">
-        {t("先画草图，再拉伸成实体，然后打孔、倒圆角。每一步用时间线末尾的 ＋ 加。", "Sketch first, extrude it into a solid, then add holes and fillets. Add each step with ＋ at the end of the timeline.")}
-      </p>
+      <FirstModel onOpen={onTemplate} />
+      <p className="text-small text-muted-foreground">{t("或者自己建：说出来，或从一张草图开始。", "Or build your own: say what you want, or start from a sketch.")}</p>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="primary" onClick={onSketch}>
-          {t("新建草图", "New sketch")}
-        </Button>
-        <Button size="sm" variant="secondary" onClick={onChat}>
+        <Button size="sm" variant="primary" onClick={onChat}>
           {t("用对话来建", "Build by chat")}
+        </Button>
+        <Button size="sm" variant="secondary" onClick={onSketch}>
+          {t("新建草图", "New sketch")}
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

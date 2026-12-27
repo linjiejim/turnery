@@ -12,7 +12,7 @@ test.describe("English pages", () => {
   test("/en home: English page, English links, the hero renders", async ({ page }) => {
     await page.goto("/en")
     await expect(page.locator("html")).toHaveAttribute("lang", "en")
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("See how every feature")
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Your agent builds.")
     await expectRendered(page.locator("canvas").first(), "/en hero")
     const nav = page.getByRole("banner")
     await expect(nav.getByRole("link", { name: "Learn", exact: true })).toHaveAttribute("href", "/en/learn")
@@ -99,6 +99,6 @@ test.describe("English pages", () => {
     await page.getByRole("banner").getByRole("button", { name: /^Language/ }).click()
     await page.getByRole("menuitemradio", { name: "中文" }).click()
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("看懂每一个特征")
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("你来定方向")
   })
 })
